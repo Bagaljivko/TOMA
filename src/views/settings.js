@@ -1,0 +1,97 @@
+// Podešavanja — language, appearance, Google Drive connection, team (placeholder), app (install, updates, data).
+import { all, local, currentUser, setCurrentUser, resetAll } from '../store.js';
+import { t, getLang, setLang } from '../i18n.js';
+import { esc, icon, seg, onSeg, sheet, toast, confirmSheet, layout, modKey } from '../ui.js';
+import { authState, onAuth, connect, disconnect } from '../auth.js';
+import { syncStatus } from '../sync.js';
+import { isStandalone, isIOS, canPromptInstall, promptInstall, onInstallChange, inAppBrowser } from '../install.js';
+import { APP_VERSION } from '../version.js';
+import { seedData } from '../demo.js';
+import { applyTheme, showShortcuts } from '../shell.js';
+import { checkForUpdate } from '../update.js';
+
+let root, hooked = false;
+const view = {
+  id: 'podesavanja',
+  mount(el) {
+    root = el;
+    el.addEventListener('click', onClick);
+    onSeg(el, 'lang', (v) => setLang(v));
+    onSeg(el, 'theme', (v) => { local.set('theme', v); applyTheme(); });
+    el.addEventListener('change', (e) => { if (e.target.matches('[data-myname]')) { const n = e.target.value.trim(); if (n) { setCurrentUser({ ...currentUser(), name: n }); toast(t('common.saved')); } } });
+    if (!hooked) { hooked = true; onAuth(() => view.render()); onInstallChange(() => view.render()); }
+  },
+  show() { this.render(); },
+  layoutChanged() { this.render(); },
+  render() {
+    if (!root) return;
+    const a = authState(), s = syncStatus(), me = currentUser();
+    root.innerHTML = `
+      <header class="vh"><div class="vh-t"><h1>${esc(t('nav.settings'))}</h1><p class="sub">${esc(t('set.sub'))}</p></div></header>
+      <div class="pane-scroll page narrow">
+        <section class="set-sec"><h2>${esc(t('set.general'))}</h2>
+          <div class="set-row"><span class="set-ic">${icon('globe')}</span><div class="set-t"><b>${esc(t('set.language'))}</b><small>${esc(t('set.languageHint'))}</small></div>${seg('lang', [['sr', 'Srpski'], ['en', 'English']], getLang())}</div>
+          <div class="set-row"><span class="set-ic">${icon('sun')}</span><div class="set-t"><b>${esc(t('set.theme'))}</b><small>${esc(t('set.themeHint'))}</small></div>${seg('theme', [['system', t('set.theme.system'), 'monitor'], ['light', t('set.theme.light'), 'sun'], ['dark', t('set.theme.dark'), 'moon']], local.get('theme', 'system'))}</div>
+        </section>
+
+        <section class="set-sec"><h2>${esc(t('set.drive'))}</h2>
+          <div class="drive-card ${a.connected ? 'on' : ''}">
+            <span class="set-ic big">${icon('drive')}</span>
+            <div class="set-t"><b>${esc(a.connected ? t('set.drive.connected') : t('set.drive.off'))}</b>
+              <small>${esc(a.connected ? (a.email || a.name || '') : t('set.drive.offHint'))}</small>
+              ${a.connected ? `<span class="tag ${s === 'reconnect' ? 'bad' : 'soft'}">${icon(s === 'reconnect' ? 'warn' : 'lock')}${esc(s === 'reconnect' ? t('set.drive.reconnect') : a.longAccess ? t('set.drive.stays') : t('set.drive.short'))}</span>` : ''}</div>
+            <div class="set-a">${a.connected
+              ? `${s === 'reconnect' ? `<button type="button" class="btn primary" data-act="connect">${esc(t('set.drive.reconnectBtn'))}</button>` : ''}<button type="button" class="btn ghost" data-act="disconnect">${icon('logout')}<span>${esc(t('set.drive.disconnect'))}</span></button>`
+              : `<button type="button" class="btn primary" data-act="connect" ${a.busy ? 'disabled' : ''}>${icon('drive')}<span>${esc(a.busy ? t('set.drive.connecting') : t('set.drive.connect'))}</span></button>`}</div>
+          </div>
+          <p class="note">${icon('info')} ${esc(t('set.drive.note'))}</p>
+        </section>
+
+        <section class="set-sec"><h2>${esc(t('set.team'))}</h2>
+          <div class="set-row"><span class="avatar lg me">${esc(me.name.split(' ').map((x) => x[0]).join('').slice(0, 2))}</span><div class="set-t"><b>${esc(me.name)} <span class="tag soft">${esc(t('set.you'))}</span></b><small>${esc(t('role.' + me.role))} · ${esc(t('set.agency', { a: all('plan')[0]?.agency || '' }))}</small></div></div>
+          <label class="fld"><span>${esc(t('set.myName'))}</span><input data-myname value="${esc(me.name)}" autocomplete="name"></label>
+          <div class="set-row ph"><span class="set-ic">${icon('users')}</span><div class="set-t"><b>${esc(t('set.invite'))}</b><small>${esc(t('set.inviteHint'))}</small></div><span class="tag">${esc(t('common.soon'))}</span></div>
+          <div class="roles">${['planner', 'coordinator', 'guide', 'driver'].map((r) => `<div><b>${esc(t('role.' + r))}</b><small>${esc(t('role.' + r + '.d'))}</small></div>`).join('')}</div>
+        </section>
+
+        <section class="set-sec"><h2>${esc(t('set.app'))}</h2>
+          ${isStandalone() ? `<div class="set-row"><span class="set-ic">${icon('check')}</span><div class="set-t"><b>${esc(t('set.installed'))}</b><small>${esc(t('set.installedHint'))}</small></div></div>`
+            : `<button type="button" class="set-row btnrow" data-act="install"><span class="set-ic">${icon('download')}</span><div class="set-t"><b>${esc(t('set.install'))}</b><small>${esc(inAppBrowser() ? t('install.inApp') : isIOS() ? t('set.installIos') : t('set.installHint'))}</small></div>${icon('chevR', 'dim')}</button>`}
+          <button type="button" class="set-row btnrow" data-act="update"><span class="set-ic">${icon('refresh')}</span><div class="set-t"><b>${esc(t('set.update'))}</b><small>${esc(t('set.version', { v: APP_VERSION }))}</small></div>${icon('chevR', 'dim')}</button>
+          ${layout() === 'phone' ? '' : `<button type="button" class="set-row btnrow" data-act="keys"><span class="set-ic">${icon('keyboard')}</span><div class="set-t"><b>${esc(t('set.shortcuts'))}</b><small>${esc(t('set.shortcutsHint', { mod: modKey() }))}</small></div>${icon('chevR', 'dim')}</button>`}
+          <button type="button" class="set-row btnrow" data-act="reset"><span class="set-ic">${icon('refresh')}</span><div class="set-t"><b>${esc(t('set.reset'))}</b><small>${esc(t('set.resetHint'))}</small></div>${icon('chevR', 'dim')}</button>
+        </section>
+        <p class="foot muted">TOMA — Tour Optimization and Management Assistant · v${esc(APP_VERSION)} · ${esc(t('set.stage'))}<br>${esc(t('set.local'))} · <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap</a></p>
+      </div>`;
+  },
+};
+export default view;
+
+async function onClick(e) {
+  const b = e.target.closest('[data-act]'); if (!b) return;
+  const act = b.dataset.act;
+  if (act === 'connect') {
+    try { await connect(); toast(t('set.drive.done')); }
+    catch (err) { if (err.code !== 'cancelled') toast(err.message || t('auth.e.failed'), { kind: 'bad', ms: 6000 }); }
+  } else if (act === 'disconnect') {
+    if (await confirmSheet({ title: t('set.drive.disconnect'), text: t('set.drive.disconnectText'), ok: t('set.drive.disconnect') })) { await disconnect(); toast(t('set.drive.disconnected')); }
+  } else if (act === 'install') installFlow();
+  else if (act === 'update') {
+    b.disabled = true;
+    const r = await checkForUpdate();
+    b.disabled = false;
+    toast(t(`update.${r}`));
+  } else if (act === 'keys') showShortcuts();
+  else if (act === 'reset') {
+    if (await confirmSheet({ title: t('set.reset'), text: t('set.resetText'), ok: t('set.resetOk'), danger: true })) { await resetAll(seedData); toast(t('set.resetDone')); }
+  }
+}
+
+export async function installFlow() {
+  if (inAppBrowser()) { sheet({ title: t('set.install'), size: 'sm', body: `<p>${esc(t('install.inApp'))}</p>`, actions: [{ label: t('common.close'), kind: 'primary' }] }); return; }
+  if (canPromptInstall()) { if (await promptInstall()) toast(t('install.done')); return; }
+  const steps = isIOS()
+    ? [['upload', t('install.ios1')], ['plus', t('install.ios2')], ['check', t('install.ios3')]]
+    : [['more', t('install.and1')], ['download', t('install.and2')], ['check', t('install.and3')]];
+  sheet({ title: t('set.install'), size: 'sm', body: `<div class="in-head"><img src="icons/icon-192.png" alt="" width="56" height="56"><div><b>TOMA</b><small>${esc(t('install.why'))}</small></div></div><ol class="steps">${steps.map(([ic, s]) => `<li><span class="set-ic">${icon(ic)}</span><span>${esc(s)}</span></li>`).join('')}</ol>`, actions: [{ label: t('common.ok'), kind: 'primary' }] });
+}

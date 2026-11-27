@@ -1,0 +1,78 @@
+// Shell helpers shared by main.js and the views: theme, keyboard shortcuts sheet, command palette, install banner.
+import { all, local } from './store.js';
+import { t, setLang, getLang } from './i18n.js';
+import { esc, icon, sheet, layout, modKey, fullName } from './ui.js';
+import { isStandalone, inAppBrowser } from './install.js';
+
+export function applyTheme() {
+  const v = local.get('theme', 'system');
+  const html = document.documentElement;
+  if (v === 'system') html.removeAttribute('data-theme'); else html.dataset.theme = v;
+  const dark = v === 'dark' || (v === 'system' && matchMedia('(prefers-color-scheme: dark)').matches);
+  document.querySelector('meta[name=theme-color]:not([media])')?.setAttribute('content', dark ? '#0f1719' : '#ffffff');
+  html.classList.toggle('is-dark', dark);
+}
+matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', applyTheme);
+
+export function showShortcuts() {
+  const k = (s) => s.split('+').map((x) => `<kbd>${esc(x)}</kbd>`).join('<span>+</span>');
+  const groups = [
+    [t('kbd.general'), [['1 … 5', t('kbd.screens')], [`${modKey()}+K`, t('kbd.palette')], ['?', t('kbd.help')], ['Esc', t('kbd.esc')]]],
+    [t('nav.routes'), [['[  ]', t('kbd.vehicle')], ['F', t('kbd.fit')], ['O', t('kbd.optimize')]]],
+    [t('nav.rooms'), [['H', t('kbd.hotel')], ['M', t('kbd.move')], ['Del', t('kbd.unassign')], [`${modKey()}+Z`, t('kbd.undo')], [t('kbd.rightClick'), t('kbd.menu')]]],
+    [t('nav.groups'), [['N', t('kbd.newGroup')], ['/', t('kbd.search')], ['↑ ↓  Enter', t('kbd.rows')]]],
+    [t('nav.data'), [[`${modKey()}+Enter`, t('kbd.import')]]],
+  ];
+  sheet({ title: t('set.shortcuts'), size: 'md', body: `<div class="kbd-grid">${groups.map(([title, rows]) => `<section><h3>${esc(title)}</h3>${rows.map(([key, d]) => `<div class="kbd-row"><span>${esc(d)}</span><span class="keys">${key.includes('+') ? k(key) : `<kbd>${esc(key)}</kbd>`}</span></div>`).join('')}</section>`).join('')}</div>` });
+}
+
+/** Command palette: screens, groups, passengers, quick actions. */
+export function openPalette(go) {
+  const screens = [['#/podaci', 'data', t('nav.data')], ['#/grupe', 'users', t('nav.groups')], ['#/rute', 'route', t('nav.routes')], ['#/sobe', 'bed', t('nav.rooms')], ['#/podesavanja', 'settings', t('nav.settings')]];
+  const actions = [
+    { ic: 'globe', label: getLang() === 'sr' ? 'Switch to English' : 'Prebaci na srpski', run: () => setLang(getLang() === 'sr' ? 'en' : 'sr') },
+    { ic: 'moon', label: t('pal.theme'), run: () => { const order = ['system', 'light', 'dark']; local.set('theme', order[(order.indexOf(local.get('theme', 'system')) + 1) % 3]); applyTheme(); } },
+    { ic: 'keyboard', label: t('set.shortcuts'), run: showShortcuts },
+  ];
+  const s = sheet({ title: t('pal.title'), size: 'palette', className: 'palette', body: `<label class="search big">${icon('search')}<input data-pal placeholder="${esc(t('pal.ph'))}" autocomplete="off" autofocus></label><div class="pal-list" role="listbox"></div>` });
+  const input = s.body.querySelector('[data-pal]'), list = s.body.querySelector('.pal-list');
+  let items = [], idx = 0;
+  const draw = () => {
+    const q = input.value.trim().toLowerCase();
+    const m = (x) => !q || x.toLowerCase().includes(q);
+    items = [
+      ...screens.filter(([, , l]) => m(l)).map(([href, ic, l]) => ({ ic, label: l, sub: t('pal.screen'), run: () => go(href) })),
+      ...all('group').filter((g) => m(g.name)).slice(0, 5).map((g) => ({ ic: 'users', label: g.name, sub: t('pal.group'), run: () => go(`#/grupe/${g.id}`) })),
+      ...(q.length > 1 ? all('passenger').filter((p) => m(fullName(p))).slice(0, 8).map((p) => ({ ic: 'user', label: fullName(p), sub: all('group').find((g) => g.id === p.groupId)?.name || '', run: () => go(`#/grupe/${p.groupId}?p=${p.id}`) })) : []),
+      ...actions.filter((a) => m(a.label)).map((a) => ({ ...a, sub: t('pal.action') })),
+    ];
+    idx = Math.min(idx, Math.max(0, items.length - 1));
+    list.innerHTML = items.map((it, i) => `<button type="button" role="option" class="pal-it ${i === idx ? 'on' : ''}" data-i="${i}" aria-selected="${i === idx}">${icon(it.ic)}<span><b>${esc(it.label)}</b><small>${esc(it.sub)}</small></span></button>`).join('') || `<p class="hint">${esc(t('common.noResults'))}</p>`;
+    list.querySelector('.on')?.scrollIntoView({ block: 'nearest' });
+  };
+  const run = (i) => { const it = items[i]; if (!it) return; s.close(); it.run(); };
+  input.addEventListener('input', () => { idx = 0; draw(); });
+  input.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowDown') { idx = Math.min(items.length - 1, idx + 1); draw(); e.preventDefault(); }
+    if (e.key === 'ArrowUp') { idx = Math.max(0, idx - 1); draw(); e.preventDefault(); }
+    if (e.key === 'Enter') { run(idx); e.preventDefault(); }
+  });
+  list.addEventListener('click', (e) => { const b = e.target.closest('[data-i]'); if (b) run(+b.dataset.i); });
+  draw();
+  setTimeout(() => { if (!s.el.closest('.out')) input.focus(); }, 30);
+}
+
+/** Slim "install TOMA" banner on phones/tablets in the browser (dismiss = 14 days quiet). */
+export function installBanner(onInstall) {
+  if (isStandalone() || layout() === 'desktop' || navigator.webdriver) return;
+  const st = local.get('inst', {});
+  if (st.until && Date.now() < st.until) return;
+  local.set('inst', { ...st, visits: (st.visits || 0) + 1 });
+  if ((st.visits || 0) < 1 && !inAppBrowser()) return; // from the second visit on
+  const el = document.createElement('div');
+  el.className = 'install-bar';
+  el.innerHTML = `<img src="icons/icon-192.png" alt="" width="36" height="36"><span><b>${esc(t('install.bar'))}</b><small>${esc(inAppBrowser() ? t('install.inApp') : t('install.barSub'))}</small></span><button type="button" class="btn small primary" data-i>${esc(t('install.btn'))}</button><button type="button" class="icon-btn" data-x aria-label="${esc(t('common.close'))}">${icon('x')}</button>`;
+  el.querySelector('[data-i]').onclick = () => { el.remove(); onInstall(); };
+  el.querySelector('[data-x]').onclick = () => { el.remove(); local.set('inst', { ...local.get('inst', {}), until: Date.now() + 14 * 864e5 }); };
+  document.body.append(el);
+}

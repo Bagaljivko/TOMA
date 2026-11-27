@@ -1,0 +1,51 @@
+name: Deploy to GitHub Pages
+
+# Static app (no bundler): the repository root is published. On deploy, module URLs get the cache version (?v=N)
+# and JS/CSS are minified — only in the published copy; the source in the repo stays readable.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: "pages"
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm test
+      - name: Copy the app
+        run: |
+          mkdir -p _site
+          cp -r index.html manifest.webmanifest sw.js .nojekyll src icons vendor fonts screenshots _site/
+      - name: Version module URLs (never mix old and new files)
+        run: node scripts/version-urls.mjs _site
+      - name: Minify JS and CSS (published copy only)
+        run: |
+          npx --yes esbuild@0.24.2 $(find _site/src -name '*.js') --minify --target=es2022 --format=esm --outdir=_site/src --outbase=_site/src --allow-overwrite --log-level=warning
+          npx --yes esbuild@0.24.2 _site/src/styles.css --minify --outdir=_site/src --allow-overwrite --log-level=warning
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

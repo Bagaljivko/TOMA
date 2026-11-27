@@ -1,0 +1,163 @@
+// Browser tests (Playwright, Chromium):  node tests/e2e/run.mjs [--built]
+//   --built  tests the copy exactly as deployed (same steps as .github/workflows/deploy.yml: ?v= URLs + minify)
+import { createRequire } from 'node:module';
+import { mkdtempSync, cpSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { execSync } from 'node:child_process';
+import { serve } from './serve.mjs';
+
+const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
+const { chromium, devices } = createRequire(join(ROOT, 'package.json'))('playwright');
+const built = process.argv.includes('--built');
+const only = process.argv.find((a) => a.startsWith('--only='))?.slice(7);
+
+function buildCopy() {
+  const out = mkdtempSync(join(tmpdir(), 'toma-built-'));
+  for (const f of ['index.html', 'manifest.webmanifest', 'sw.js', '.nojekyll', 'src', 'icons', 'vendor', 'fonts', 'screenshots']) cpSync(join(ROOT, f), join(out, f), { recursive: true });
+  execSync(`node scripts/version-urls.mjs ${out}`, { cwd: ROOT, stdio: 'inherit' });
+  execSync(`npx --yes esbuild@0.24.2 $(find ${out}/src -name '*.js') --minify --target=es2022 --format=esm --outdir=${out}/src --outbase=${out}/src --allow-overwrite --log-level=warning`, { cwd: ROOT, stdio: 'inherit', shell: '/bin/bash' });
+  execSync(`npx --yes esbuild@0.24.2 ${out}/src/styles.css --minify --outdir=${out}/src --allow-overwrite --log-level=warning`, { cwd: ROOT, stdio: 'inherit', shell: '/bin/bash' });
+  return out;
+}
+
+const srv = await serve(built ? buildCopy() : ROOT);
+const browser = await chromium.launch();
+const results = [];
+async function t(name, opts, fn) {
+  if (only && !name.includes(only)) return;
+  const ctx = await browser.newContext({ ...opts, serviceWorkers: opts.sw ? 'allow' : 'block' });
+  delete opts.sw;
+  await ctx.route('https://tile.openstreetmap.org/**', (r) => r.fulfill({ status: 204 }));
+  const page = await ctx.newPage();
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  page.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) errors.push(m.text()); });
+  const t0 = Date.now();
+  try {
+    await fn(page, ctx);
+    if (errors.length) throw new Error('page errors: ' + errors.join(' | '));
+    results.push(['ok', name, Date.now() - t0]);
+  } catch (e) { const at = await page.evaluate(() => location.hash).catch(() => '?'); results.push(['FAIL', name, Date.now() - t0, `${e.message.split('\n')[0]} [at ${at}]`]); }
+  await ctx.close();
+}
+const expect = (cond, msg) => { if (!cond) throw new Error(msg); };
+const DESK = { viewport: { width: 1440, height: 900 } };
+const PHONE = { ...devices['iPhone 13'] };
+const hash = (page, re) => page.waitForFunction((src) => new RegExp(src).test(location.hash), re.source, { timeout: 8000 });
+const errCount = (page) => page.locator('[data-act=issues][data-sev=error] b').innerText().then(Number);
+
+await t('all screens render (desktop)', { ...DESK }, async (page) => {
+  for (const r of ['rute', 'grupe', 'sobe', 'podaci', 'podesavanja']) {
+    await page.goto(srv.base + '#/' + r);
+    await page.locator(`.v-${r} .vh h1`).waitFor();
+  }
+  await page.goto(srv.base + '#/rute');
+  await page.locator('.vcard').first().waitFor();
+  expect(await page.locator('.vcard').count() === 6, 'six vehicles');
+  expect((await page.locator('.v-rute > .kpis .kpi.bad b').innerText()) === '2', 'two unserved');
+  await page.locator('.leaflet-container').waitFor();
+  expect(await page.locator('.pin').count() > 5, 'stop markers on map');
+});
+
+await t('rooms: drag & drop, live warnings, undo, context menu', { ...DESK }, async (page) => {
+  await page.setViewportSize({ width: 1440, height: 1700 });
+  await page.goto(srv.base + '#/sobe');
+  await page.locator('.room').first().waitFor();
+  expect(await errCount(page) === 2, 'starts with 2 errors');
+  const chip = page.locator('[data-room="rm_vrh_213"] .pchip').first(); // the child whose family is in 302
+  const target = page.locator('[data-room="rm_vrh_302"]');
+  await target.evaluate((el) => el.scrollIntoView({ block: 'center' }));
+  const a = await chip.boundingBox(), b = await target.boundingBox();
+  await page.mouse.move(a.x + 20, a.y + a.height / 2); await page.mouse.down();
+  await page.mouse.move(a.x + 40, a.y + 30, { steps: 4 });
+  await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2, { steps: 12 }); await page.mouse.up();
+  await page.waitForTimeout(150);
+  expect(await page.locator('[data-room="rm_vrh_302"] .pchip').count() === 5, 'child joined the family room');
+  expect(await errCount(page) === 1, 'family reunited, 213 fixed; 302 now over capacity');
+  await page.keyboard.press('Control+z'); await page.waitForTimeout(150);
+  expect(await errCount(page) === 2, 'undo restores');
+  await page.locator('[data-room="rm_vrh_301"] .pchip').first().click({ button: 'right' });
+  await page.locator('.ctx').waitFor();
+  expect(await page.locator('.ctx-row').count() >= 3, 'menu items');
+  await page.keyboard.press('Escape');
+  await page.locator('[data-side=rules]').click();
+  await page.locator('[data-rule="rul_capacity"] .switch').click(); await page.waitForTimeout(100);
+  expect(await errCount(page) === 1, 'disabling a rule removes its warnings');
+});
+
+await t('palette, keyboard and language', { ...DESK }, async (page) => {
+  await page.goto(srv.base + '#/rute');
+  await page.locator('.vcard').first().waitFor();
+  await page.keyboard.press('Control+k');
+  await page.locator('[data-pal]').fill('Nordtek'); await page.keyboard.press('Enter');
+  await hash(page, /#\/grupe\/grp_nord/);
+  await page.keyboard.press('4'); await hash(page, /#\/sobe/);
+  await page.keyboard.press('?'); await page.locator('.kbd-grid').waitFor(); await page.keyboard.press('Escape');
+  await page.goto(srv.base + '#/podesavanja');
+  await page.locator('[data-seg=lang] [data-v=en]').click();
+  await page.locator('.nav-it[data-nav=rute]').filter({ hasText: 'Routes' }).waitFor();
+  await page.reload();
+  await page.locator('.nav-it[data-nav=rute]').filter({ hasText: 'Routes' }).waitFor();
+});
+
+await t('groups: edit passenger keeps who/when', { ...DESK }, async (page) => {
+  await page.goto(srv.base + '#/grupe/grp_por');
+  await page.locator('.pax-tbl tbody tr').first().click();
+  const first = page.locator('.pax-form [name=firstName]');
+  await first.fill('Teodora');
+  await page.locator('.pax-form .form-f .primary').click();
+  await page.locator('.pax-tbl tbody tr').first().filter({ hasText: 'Teodora' }).waitFor();
+  expect(/Ana Jovanović/.test(await page.locator('.pax-form .meta').innerText()), 'updatedBy shown');
+  await page.reload();
+  await page.locator('.pax-tbl tbody tr').first().filter({ hasText: 'Teodora' }).waitFor(); // persisted in IndexedDB
+});
+
+await t('data: CSV upload → review → import', { ...DESK }, async (page) => {
+  await page.goto(srv.base + '#/podaci');
+  await page.locator('.hist tbody tr').first().waitFor();
+  const before = await page.locator('.hist tbody tr').count();
+  const csv = 'Ime;Prezime;Godine;Pol;Telefon;Polazište\nMarta;Ilić;31;Ž;+381 64 111 2222;Slavija\nNenad;Pavić;45;M;;Zemun\n';
+  await page.locator('[data-file=passengers]').first().setInputFiles({ name: 'novi.csv', mimeType: 'text/csv', buffer: Buffer.from(csv) });
+  await hash(page, /pregled/);
+  await page.locator('.rv-tbl tbody tr').nth(1).waitFor();
+  expect(await page.locator('.rv-tbl td.warn').count() === 1, 'missing phone flagged');
+  await page.locator('[data-act=import]').click();
+  await hash(page, /#\/podaci$/);
+  await page.locator('.hist tbody tr').nth(before).waitFor({ timeout: 3000 }).catch(() => {});
+  expect(await page.locator('.hist tbody tr').count() === before + 1, 'history grows');
+});
+
+await t('phone: tabs, bottom sheet, tap → actions', { ...PHONE }, async (page) => {
+  await page.goto(srv.base + '#/rute');
+  await page.locator('.psheet').waitFor();
+  await page.locator('.psheet [data-tab=stops]').tap();
+  await page.locator('.psheet .stop').first().waitFor();
+  await page.locator('.nav-it[data-nav=sobe]').tap(); await hash(page, /#\/sobe/);
+  await page.locator('.pchip').first().tap();
+  await page.locator('.sheet .menu-list').waitFor();
+  await page.locator('.sheet [data-close]').tap();
+  await page.locator('.nav-it[data-nav=grupe]').tap();
+  await page.locator('.gcard').first().tap();
+  await page.locator('.v-grupe.has-detail .prow').first().waitFor();
+});
+
+await t('installable + works offline after first visit', { ...DESK, sw: true }, async (page, ctx) => {
+  await page.goto(srv.base);
+  const man = await page.evaluate(async () => (await fetch(document.querySelector('link[rel=manifest]').href)).json());
+  expect(man.display === 'standalone' && man.icons.some((i) => i.purpose === 'maskable'), 'manifest');
+  await page.evaluate(() => navigator.serviceWorker.ready);
+  await page.waitForFunction(() => !!navigator.serviceWorker.controller, null, { timeout: 15000 }).catch(() => page.reload());
+  await page.waitForFunction(async () => (await caches.keys()).some((k) => k.startsWith('toma-v')));
+  await ctx.setOffline(true);
+  await page.reload();
+  await page.locator('.vcard').first().waitFor();
+  await page.goto(srv.base + '#/sobe'); await page.locator('.room').first().waitFor();
+});
+
+await browser.close(); srv.close();
+const report = results.map(([s, n, ms, err]) => `${s.padEnd(4)} ${n} (${ms} ms)${err ? `\n     ${err}` : ''}`).join('\n');
+console.log(report);
+writeFileSync(join(ROOT, 'tests/e2e/last-report.txt'), report + '\n');
+process.exit(results.some((r) => r[0] === 'FAIL') ? 1 : 0);

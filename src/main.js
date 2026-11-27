@@ -1,0 +1,174 @@
+// TOMA — boot, navigation (hash router), layout classes, global keyboard, service worker + update bar.
+import { initStore, events as storeEvents } from './store.js';
+import { seedData } from './demo.js';
+import { t, onLang, initLang } from './i18n.js';
+import { esc, icon, layout, closeTopSheet, sheetOpen, closeMenu, isTyping, modKey, toast } from './ui.js';
+import { applyTheme, showShortcuts, openPalette, installBanner } from './shell.js';
+import { initAuth, onAuth, authState } from './auth.js';
+import { syncStatus } from './sync.js';
+import dataView from './views/data.js';
+import groupsView from './views/groups.js';
+import routesView from './views/routes.js';
+import roomsView from './views/rooms.js';
+import settingsView, { installFlow } from './views/settings.js';
+
+const NAV = [
+  ['podaci', 'data', 'nav.data', dataView],
+  ['grupe', 'users', 'nav.groups', groupsView],
+  ['rute', 'route', 'nav.routes', routesView],
+  ['sobe', 'bed', 'nav.rooms', roomsView],
+  ['podesavanja', 'settings', 'nav.settings', settingsView],
+];
+const DEFAULT = 'rute';
+const viewsEl = document.getElementById('views');
+const navEl = document.getElementById('nav');
+const mounted = new Map(); // id → section
+let active = null;
+
+export const go = (hash) => { if (location.hash === hash) route(); else location.hash = hash; };
+const ctx = { go };
+
+// ---------------- navigation ----------------
+function renderNav() {
+  const plan = 'Zlatibor — zimski vikend';
+  const s = syncStatus(), a = authState();
+  navEl.innerHTML = `
+    <div class="brand"><img src="icons/icon.svg" alt="" width="34" height="34"><div><b>TOMA</b><small>${esc(plan)}</small></div></div>
+    <button type="button" class="nav-search" data-act="palette">${icon('search')}<span>${esc(t('pal.short'))}</span><kbd>${modKey()} K</kbd></button>
+    <div class="nav-items" role="tablist">${NAV.map(([id, ic, key], i) => `<a href="#/${id}" class="nav-it" data-nav="${id}" role="tab" aria-selected="false">${icon(ic)}<span>${esc(t(key + (key === 'nav.groups' ? 'Short' : '')))}</span><kbd>${i + 1}</kbd></a>`).join('')}</div>
+    <div class="nav-foot">
+      <a href="#/podesavanja" class="sync-pill ${s}">${icon(s === 'off' ? 'lock' : s === 'reconnect' ? 'warn' : 'cloud')}<span>${esc(t('sync.' + s))}</span></a>
+      <button type="button" class="nav-help" data-act="keys" title="${esc(t('set.shortcuts'))} (?)">${icon('keyboard')}</button>
+    </div>`;
+  markNav();
+}
+function markNav() { navEl.querySelectorAll('[data-nav]').forEach((a) => { const on = a.dataset.nav === active; a.classList.toggle('on', on); a.setAttribute('aria-selected', String(on)); if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); }); }
+navEl.addEventListener('click', (e) => {
+  const b = e.target.closest('[data-act]');
+  if (b?.dataset.act === 'palette') openPalette(go);
+  if (b?.dataset.act === 'keys') showShortcuts();
+  const a = e.target.closest('[data-nav]');
+  if (a && a.dataset.nav === active && a.getAttribute('href') !== location.hash) { e.preventDefault(); go(`#/${active}`); } // tap active tab → back to its top level
+});
+
+function parse() {
+  const raw = (location.hash || '').replace(/^#\/?/, '');
+  const [path, qs = ''] = raw.split('?');
+  const [name, ...params] = path.split('/').filter(Boolean).map(decodeURIComponent);
+  return { name: NAV.some(([id]) => id === name) ? name : DEFAULT, params, query: new URLSearchParams(qs) };
+}
+function route() {
+  const { name, params, query } = parse();
+  const entry = NAV.find(([id]) => id === name);
+  const v = entry[3];
+  let sec = mounted.get(name);
+  if (!sec) {
+    sec = document.createElement('section');
+    sec.className = `view v-${name}`;
+    sec.dataset.view = name;
+    viewsEl.append(sec);
+    v.mount(sec, ctx);
+    mounted.set(name, sec);
+  }
+  closeMenu();
+  for (const [id, el] of mounted) el.hidden = id !== name;
+  active = name;
+  markNav();
+  document.title = `${t(entry[2])} · TOMA`;
+  v.show(params, query);
+}
+addEventListener('hashchange', route);
+
+// re-render the active screen after data changes (other screens render when shown)
+let raf = 0;
+storeEvents.addEventListener('change', () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(() => { NAV.find(([id]) => id === active)?.[3].render(); }); });
+onLang(() => {
+  document.documentElement.lang = t('html.lang');
+  for (const [, el] of mounted) el.remove();
+  mounted.clear();
+  renderNav(); route();
+});
+onAuth(() => renderNav());
+
+// ---------------- layout ----------------
+let lastLayout = '';
+function applyLayout() {
+  const l = layout();
+  if (l === lastLayout) return;
+  document.body.classList.remove(`l-${lastLayout}`); document.body.classList.add(`l-${l}`);
+  const first = !lastLayout;
+  lastLayout = l;
+  if (!first) for (const [id] of mounted) { const v = NAV.find(([x]) => x === id)[3]; if (id === active) v.layoutChanged?.(); }
+}
+addEventListener('resize', applyLayout);
+
+// ---------------- keyboard ----------------
+addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') { closeMenu(); if (closeTopSheet()) { e.preventDefault(); return; } }
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); if (!sheetOpen()) openPalette(go); return; }
+  if (sheetOpen()) return;
+  const v = NAV.find(([id]) => id === active)?.[3];
+  if (v?.keys?.(e)) { e.preventDefault(); return; }
+  if (isTyping(e) || e.ctrlKey || e.metaKey || e.altKey) return;
+  if (/^[1-5]$/.test(e.key)) { go(`#/${NAV[+e.key - 1][0]}`); e.preventDefault(); }
+  else if (e.key === '?') { showShortcuts(); e.preventDefault(); }
+});
+
+// ---------------- online / offline ----------------
+const offline = document.getElementById('offline');
+const updateOnline = () => { offline.hidden = navigator.onLine !== false; };
+addEventListener('online', updateOnline); addEventListener('offline', updateOnline);
+
+// ---------------- service worker: offline + "new version" bar ----------------
+function registerSW() {
+  if (!('serviceWorker' in navigator)) return;
+  let updating = false;
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (!updating) return;
+    const c = navigator.serviceWorker.controller;
+    if (!c || c.state === 'activated') { location.reload(); return; }
+    c.addEventListener('statechange', () => { if (c.state === 'activated' || c.state === 'redundant') location.reload(); });
+    setTimeout(() => location.reload(), 5000);
+  });
+  const offer = (w) => {
+    const bar = document.getElementById('updateBar');
+    if (!bar || !navigator.serviceWorker.controller) return;
+    bar.querySelector('span').textContent = t('update.ready');
+    const btn = bar.querySelector('button');
+    btn.textContent = t('update.reload');
+    bar.hidden = false;
+    btn.onclick = () => { updating = true; btn.disabled = true; w.postMessage('SKIP_WAITING'); };
+    // in the background (user left the app), apply by itself — but never mid sign-in or with a sheet open (unsaved edits)
+    document.addEventListener('visibilitychange', () => { if (document.hidden && !updating && !sheetOpen() && !(Date.now() - (globalThis.__tomaSigningIn || 0) < 180000)) { updating = true; w.postMessage('SKIP_WAITING'); } });
+  };
+  const onLoad = (fn) => (document.readyState === 'complete' ? fn() : addEventListener('load', fn));
+  onLoad(() => navigator.serviceWorker.register('sw.js').then((reg) => {
+    if (reg.waiting) offer(reg.waiting);
+    reg.addEventListener('updatefound', () => { const w = reg.installing; w?.addEventListener('statechange', () => { if (w.state === 'installed') offer(w); }); });
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) reg.update().catch(() => {}); });
+    setInterval(() => { if (!document.hidden) reg.update().catch(() => {}); }, 30 * 60000);
+  }).catch(() => {}));
+}
+
+async function persistStorage() { try { if (navigator.storage?.persist && !(await navigator.storage.persisted())) await navigator.storage.persist(); } catch {} }
+
+// ---------------- boot ----------------
+async function boot() {
+  applyTheme();
+  initLang();
+  document.documentElement.lang = t('html.lang');
+  applyLayout();
+  await initStore({ seed: seedData });
+  renderNav();
+  if (!location.hash) history.replaceState(null, '', `#/${DEFAULT}`);
+  route();
+  window.__tomaBoot && (window.__tomaBoot.done = true);
+  document.getElementById('boot')?.remove();
+  updateOnline();
+  registerSW();
+  const idle = window.requestIdleCallback || ((f) => setTimeout(f, 800));
+  idle(() => { initAuth(); persistStorage(); });
+  setTimeout(() => installBanner(installFlow), 4000);
+  storeEvents.addEventListener('error', () => toast(t('store.error'), { kind: 'bad' }));
+}
+boot().catch((e) => { console.error(e); window.__tomaBoot?.fail?.(); });

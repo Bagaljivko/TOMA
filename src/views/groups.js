@@ -1,0 +1,279 @@
+// Grupe i putnici — groups (kind, hotel, contact, pickups) and their passengers with tags:
+// family, child/age, gender, "wants to be with", free tags (diet, mobility…), note.
+// Desktop: groups | passengers | passenger editor. Tablet: groups | passengers (+ sheet). Phone: list → group → sheet.
+import { all, get, create, update, currentUser, local } from '../store.js';
+import { t, tn } from '../i18n.js';
+import { esc, icon, fullName, layout, sheet, bindMenu, toast, resizer, isTyping, fmtAgo, seg, onSeg, confirmSheet } from '../ui.js';
+import { groupColor, groupPax } from '../model.js';
+
+const KINDS = ['school', 'seniors', 'families', 'company', 'individual'];
+const PRESET_TAGS = ['vođa grupe', 'vegetarijanac', 'alergija', 'otežano kretanje', 'dečje sedište', 'prizemlje'];
+let root, app, gid = null, pid = null, q = '', pq = '', filter = 'all';
+
+const view = {
+  id: 'grupe',
+  mount(el, ctx) {
+    root = el; app = ctx;
+    el.innerHTML = `
+      <header class="vh">
+        <button type="button" class="icon-btn back only-phone" data-act="back" aria-label="${esc(t('common.back'))}" hidden>${icon('chevL')}</button>
+        <div class="vh-t"><h1 data-slot="title">${esc(t('nav.groups'))}</h1><p class="sub" data-slot="sub"></p></div>
+        <div class="vh-a">
+          <button type="button" class="btn only-phone" data-act="editGroup" hidden>${icon('edit')}<span>${esc(t('group.edit'))}</span></button>
+          <button type="button" class="btn" data-act="newPax" title="${esc(t('groups.newPax'))}">${icon('plus')}<span>${esc(t('groups.newPax'))}</span></button>
+          <button type="button" class="btn primary" data-act="newGroup" title="${esc(t('groups.new'))} (N)">${icon('plus')}<span>${esc(t('groups.new'))}</span></button>
+        </div>
+      </header>
+      <div class="panes">
+        <aside class="pane side" data-pane="left"><div class="pane-tools"><label class="search">${icon('search')}<input type="search" data-q placeholder="${esc(t('groups.search'))}" aria-label="${esc(t('groups.search'))}"></label></div><div class="pane-scroll" data-slot="groups"></div></aside>
+        <div class="gutter" data-g="left"></div>
+        <div class="pane main-pane"><div class="pane-scroll" data-slot="detail"></div></div>
+        <div class="gutter" data-g="right"></div>
+        <aside class="pane side" data-pane="right"><div class="pane-scroll" data-slot="editor"></div></aside>
+      </div>`;
+    resizer(el.querySelector('[data-g=left]'), el.querySelector('[data-pane=left]'), { key: 'groups-left', min: 260, max: 520, fallback: 310 });
+    resizer(el.querySelector('[data-g=right]'), el.querySelector('[data-pane=right]'), { key: 'groups-right', min: 300, max: 560, dir: -1, fallback: 330 });
+    el.addEventListener('click', onClick);
+    el.addEventListener('input', (e) => {
+      if (e.target.matches('[data-q]')) { q = e.target.value; drawGroups(); }
+      if (e.target.matches('[data-pq]')) { pq = e.target.value; drawPax(); }
+    });
+    el.addEventListener('keydown', (e) => {
+      const row = e.target.closest('[data-p]');
+      if (!row) return;
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { const rows = [...root.querySelectorAll('[data-p]')]; rows[rows.indexOf(row) + (e.key === 'ArrowDown' ? 1 : -1)]?.focus(); e.preventDefault(); }
+      if (e.key === 'Enter') openPax(row.dataset.p);
+    });
+    bindMenu(el, '[data-g-id]', (n) => groupMenu(get(n.dataset.gId)), (n) => get(n.dataset.gId)?.name);
+    bindMenu(el, '[data-p]', (n) => paxMenu(get(n.dataset.p)), (n) => fullName(get(n.dataset.p) || {}));
+  },
+  show(params, query) {
+    gid = params[0] || (layout() === 'phone' ? null : gid || all('group')[0]?.id || null);
+    pid = query.get('p') || (gid && pid && get(pid)?.groupId === gid ? pid : null);
+    this.render();
+    if (pid && layout() !== 'desktop') { const id = pid; requestAnimationFrame(() => editSheet(get(id))); }
+  },
+  layoutChanged() { this.render(); },
+  render() {
+    if (!root) return;
+    const ph = layout() === 'phone';
+    const g = gid && get(gid);
+    root.classList.toggle('has-detail', !!g);
+    root.querySelector('[data-act=back]').hidden = !(ph && g);
+    root.querySelector('[data-act=newPax]').hidden = !g;
+    root.querySelector('.vh [data-act=editGroup]').hidden = !(ph && g);
+    root.querySelector('[data-act=newGroup]').hidden = !!(ph && g);
+    root.querySelector('[data-slot=title]').textContent = ph && g ? g.name : t('nav.groups');
+    const pax = all('passenger');
+    root.querySelector('[data-slot=sub]').textContent = ph && g ? `${tn('pax.count', groupPax(g.id).length)} · ${get(g.hotelId)?.name || ''}` : t('groups.sub', { g: all('group').length, p: pax.length });
+    drawGroups();
+    root.querySelector('[data-slot=detail]').innerHTML = g ? detailHtml(g) : `<div class="empty-state">${icon('users')}<p>${esc(t('groups.pick'))}</p></div>`;
+    drawPax();
+    drawEditor();
+  },
+  keys(e) {
+    if (isTyping(e) || e.metaKey || e.ctrlKey || e.altKey) return false;
+    if (e.key === 'n' || e.key === 'N') { groupSheet(); return true; }
+    if (e.key === '/') { root.querySelector(gid ? '[data-pq]' : '[data-q]')?.focus(); return true; }
+    if (e.key === 'Escape' && pid) { pid = null; drawEditor(); drawPax(); return true; }
+    return false;
+  },
+};
+export default view;
+
+// ---------------- html ----------------
+function drawGroups() {
+  const f = q.trim().toLowerCase();
+  const groups = all('group').filter((g) => !f || g.name.toLowerCase().includes(f) || groupPax(g.id).some((p) => fullName(p).toLowerCase().includes(f)));
+  root.querySelector('[data-slot=groups]').innerHTML = `<div class="list">${groups.map((g) => {
+    const pax = groupPax(g.id), kids = pax.filter((p) => p.age < 18).length, fams = new Set(pax.map((p) => p.familyId).filter(Boolean)).size;
+    const cities = [...new Set(pax.map((p) => get(p.pickupId)?.city).filter(Boolean))];
+    return `<button type="button" class="gcard ${g.id === gid ? 'on' : ''}" data-g-id="${g.id}" style="--c:${groupColor(g)}">
+      <span class="gbar"></span>
+      <span class="gmain"><span class="gtop"><span class="tag soft">${esc(t('group.kind.' + g.kind))}</span><b class="gcount">${pax.length}</b></span>
+        <b class="gname">${esc(g.name)}</b>
+        <small>${icon('pin')}${esc(cities.join(', '))} → ${esc(get(g.hotelId)?.name || '—')}</small>
+        <span class="gstats">${kids ? `<span>${icon('child')}${esc(tn('groups.kids', kids))}</span>` : ''}${fams ? `<span>${icon('family')}${esc(tn('groups.families', fams))}</span>` : ''}<span>${icon('user')}${esc(g.contact)}</span></span>
+      </span></button>`;
+  }).join('') || `<p class="hint">${esc(t('common.noResults'))}</p>`}</div>`;
+}
+function detailHtml(g) {
+  const pax = groupPax(g.id);
+  const kids = pax.filter((p) => p.age < 18).length, fams = new Set(pax.map((p) => p.familyId).filter(Boolean)).size;
+  const avg = pax.length ? Math.round(pax.reduce((s, p) => s + p.age, 0) / pax.length) : 0;
+  const noRoom = pax.filter((p) => !p.roomId).length, noBus = pax.filter((p) => !p.vehicleId).length;
+  const pk = new Map(); pax.forEach((p) => pk.set(p.pickupId, (pk.get(p.pickupId) || 0) + 1));
+  const F = [['all', t('filter.all'), pax.length], ['family', t('filter.family'), pax.filter((p) => p.familyId).length], ['child', t('filter.child'), kids], ['m', t('filter.m'), pax.filter((p) => p.gender === 'm').length], ['f', t('filter.f'), pax.filter((p) => p.gender === 'f').length], ['wants', t('filter.wants'), pax.filter((p) => p.wantsWith?.length).length], ['tags', t('filter.tags'), pax.filter((p) => p.tags?.length).length], ['noroom', t('filter.noRoom'), noRoom]];
+  return `<div class="gdetail" style="--c:${groupColor(g)}">
+    <div class="gd-head only-wide"><span class="gbar"></span><div><span class="tag soft">${esc(t('group.kind.' + g.kind))}</span><h2>${esc(g.name)}</h2><p class="muted">${icon('user')} ${esc(g.contact)} · <a href="tel:${esc((g.contactPhone || '').replace(/\s/g, ''))}">${esc(g.contactPhone || '')}</a></p></div><button type="button" class="btn" data-act="editGroup">${icon('edit')}<span>${esc(t('common.edit'))}</span></button></div>
+    <div class="stats">
+      <div><b>${pax.length}</b><small>${esc(t('groups.stat.pax'))}</small></div>
+      <div><b>${kids}</b><small>${esc(t('groups.stat.kids'))}</small></div>
+      <div><b>${fams}</b><small>${esc(t('groups.stat.families'))}</small></div>
+      <div><b>${avg}</b><small>${esc(t('groups.stat.avgAge'))}</small></div>
+      <div class="${noRoom ? 'warn' : ''}"><b>${noRoom}</b><small>${esc(t('groups.stat.noRoom'))}</small></div>
+      <div class="${noBus ? 'bad' : ''}"><b>${noBus}</b><small>${esc(t('groups.stat.noBus'))}</small></div>
+    </div>
+    <div class="trip">
+      <div class="trip-col"><small>${esc(t('groups.pickups'))}</small>${[...pk].map(([id, n]) => { const p = get(id); return `<span class="trip-pt">${icon('pin')}<span><b>${esc(p?.name || '?')}</b><em>${esc(p?.city || '')}</em></span><i>${n}</i></span>`; }).join('')}</div>
+      <span class="trip-arrow">${icon('chevR')}</span>
+      <div class="trip-col"><small>${esc(t('groups.destination'))}</small><span class="trip-pt">${icon('hotel')}<span><b>${esc(get(g.hotelId)?.name || '—')}</b><em>${esc(t('groups.nights', { n: g.nights || 2 }))}</em></span></span></div>
+    </div>
+    <div class="ptools"><label class="search">${icon('search')}<input type="search" data-pq value="${esc(pq)}" placeholder="${esc(t('groups.searchPax'))}" aria-label="${esc(t('groups.searchPax'))}"></label>
+      <div class="chips scroll-x">${F.map(([k, l, n]) => `<button type="button" class="chip ${filter === k ? 'on' : ''}" data-filter="${k}">${esc(l)} <i>${n}</i></button>`).join('')}</div></div>
+    <div data-slot="pax"></div>
+  </div>`;
+}
+function matches(p) {
+  const f = pq.trim().toLowerCase();
+  if (f && !`${fullName(p)} ${(p.tags || []).join(' ')} ${get(p.pickupId)?.city || ''}`.toLowerCase().includes(f)) return false;
+  return filter === 'all' || (filter === 'family' && p.familyId) || (filter === 'child' && p.age < 18) || (filter === 'm' && p.gender === 'm') || (filter === 'f' && p.gender === 'f') || (filter === 'wants' && p.wantsWith?.length) || (filter === 'tags' && p.tags?.length) || (filter === 'noroom' && !p.roomId);
+}
+function drawPax() {
+  const slot = root.querySelector('[data-slot=pax]');
+  if (!slot || !gid) return;
+  const pax = groupPax(gid).filter(matches);
+  const famName = new Map();
+  pax.forEach((p) => { if (p.familyId && !famName.has(p.familyId)) famName.set(p.familyId, p.lastName); });
+  const tagHtml = (p) => [
+    p.familyId ? `<span class="tag fam" title="${esc(t('tag.family'))}">${icon('family')}${esc(famName.get(p.familyId) || '')}</span>` : '',
+    p.age < 18 ? `<span class="tag kid">${icon('child')}${esc(t('tag.childAge', { n: p.age }))}</span>` : '',
+    p.wantsWith?.length ? `<span class="tag want" title="${esc(p.wantsWith.map((id) => fullName(get(id) || {})).join(', '))}">${icon('link')}${esc(p.wantsWith.map((id) => get(id)?.firstName || '?').join(', '))}</span>` : '',
+    ...(p.tags || []).map((x) => `<span class="tag">${esc(x)}</span>`),
+  ].join('');
+  if (layout() === 'phone') {
+    slot.innerHTML = `<div class="list">${pax.map((p) => `<button type="button" class="prow ${p.id === pid ? 'on' : ''}" data-p="${p.id}"><span class="avatar ${p.gender}">${esc(p.firstName[0] + p.lastName[0])}</span><span class="pmain"><b>${esc(fullName(p))}</b><small>${p.age} · ${esc(t('pax.g.' + p.gender))} · ${esc(get(p.pickupId)?.city || '')}${p.roomId ? ` · ${esc(get(p.roomId)?.number)}` : ''}</small><span class="tags">${tagHtml(p)}</span></span>${icon('chevR', 'dim')}</button>`).join('') || `<p class="hint">${esc(t('common.noResults'))}</p>`}</div>`;
+    return;
+  }
+  slot.innerHTML = `<div class="tbl-wrap"><table class="tbl pax-tbl"><thead><tr><th>${esc(t('pax.name'))}</th><th class="num">${esc(t('pax.ageShort'))}</th><th>${esc(t('pax.pickup'))}</th><th>${esc(t('pax.tags'))}</th><th>${esc(t('pax.room'))}</th><th>${esc(t('pax.vehicleShort'))}</th></tr></thead><tbody>
+    ${pax.map((p) => `<tr data-p="${p.id}" tabindex="0" class="${p.id === pid ? 'on' : ''}"><td><span class="avatar sm ${p.gender}">${esc(p.firstName[0] + p.lastName[0])}</span><b>${esc(fullName(p))}</b></td><td class="num">${p.age}</td><td class="ell" title="${esc(get(p.pickupId)?.name || '')}">${esc(get(p.pickupId)?.city || '')}</td><td><span class="tags">${tagHtml(p)}</span></td><td>${p.roomId ? esc(get(p.roomId)?.number) : `<span class="tag bad">${esc(t('filter.noRoom'))}</span>`}</td><td>${p.vehicleId ? `V${(get(p.vehicleId)?.order ?? 0) + 1}` : '<span class="tag bad">—</span>'}</td></tr>`).join('')}
+  </tbody></table></div>${pax.length ? '' : `<p class="hint">${esc(t('common.noResults'))}</p>`}`;
+}
+function drawEditor() {
+  const slot = root.querySelector('[data-slot=editor]');
+  if (layout() !== 'desktop') { slot.innerHTML = ''; return; }
+  const p = pid && get(pid);
+  if (!p) { slot.innerHTML = `<div class="empty-state">${icon('user')}<p>${esc(t('groups.pickPax'))}</p><small class="muted">${esc(t('groups.pickPaxHint'))}</small></div>`; return; }
+  slot.innerHTML = '';
+  slot.append(paxForm(p, { inline: true }));
+}
+
+// ---------------- passenger form ----------------
+function paxForm(p, { inline = false, onDone } = {}) {
+  const isNew = !p.id;
+  const groupMates = groupPax(p.groupId).filter((x) => x.id !== p.id);
+  const fams = [...new Map(groupMates.filter((x) => x.familyId).map((x) => [x.familyId, x.lastName])).entries()];
+  const places = all('place', (x) => x.kind === 'pickup');
+  const d = { ...p, wantsWith: [...(p.wantsWith || [])], tags: [...(p.tags || [])] };
+  const by = p.updatedBy === currentUser().id ? currentUser().name : p.updatedBy === 'seed' ? t('meta.import') : p.updatedBy;
+  const form = document.createElement('form');
+  form.className = 'form pax-form';
+  form.innerHTML = `
+    ${inline ? `<div class="form-h"><span class="avatar lg ${d.gender}">${esc((d.firstName || '?')[0] + (d.lastName || '')[0])}</span><div><h2>${esc(fullName(d) || t('groups.newPax'))}</h2><p class="muted">${esc(get(d.groupId)?.name || '')}</p></div></div>` : ''}
+    <div class="row2"><label class="fld"><span>${esc(t('pax.firstName'))}</span><input name="firstName" required value="${esc(d.firstName || '')}" autocomplete="off"></label>
+    <label class="fld"><span>${esc(t('pax.lastName'))}</span><input name="lastName" required value="${esc(d.lastName || '')}" autocomplete="off"></label></div>
+    <div class="row2"><label class="fld"><span>${esc(t('pax.age'))}</span><input name="age" type="number" min="0" max="110" inputmode="numeric" value="${esc(d.age ?? '')}"></label>
+    <div class="fld"><span>${esc(t('pax.gender'))}</span>${seg('gender', [['f', t('pax.gender.f')], ['m', t('pax.gender.m')]], d.gender || 'f')}</div></div>
+    <label class="fld"><span>${esc(t('pax.phone'))}</span><input name="phone" type="tel" inputmode="tel" value="${esc(d.phone || '')}"></label>
+    <label class="fld"><span>${esc(t('pax.pickup'))}</span><select name="pickupId">${places.map((x) => `<option value="${x.id}" ${x.id === d.pickupId ? 'selected' : ''}>${esc(`${x.city} — ${x.name}`)}</option>`).join('')}</select></label>
+    <label class="fld"><span>${esc(t('pax.family'))}</span><select name="familyId"><option value="">${esc(t('pax.noFamily'))}</option>${fams.map(([id, ln]) => `<option value="${id}" ${id === d.familyId ? 'selected' : ''}>${esc(t('pax.familyOf', { name: ln }))}</option>`).join('')}<option value="__new">${esc(t('pax.newFamily'))}</option></select></label>
+    <div class="fld"><span>${esc(t('pax.wantsWith'))}</span><div class="chips wrap" data-wants></div>
+      <select data-add-want><option value="">${esc(t('pax.addWants'))}</option>${groupMates.map((x) => `<option value="${x.id}">${esc(fullName(x))}</option>`).join('')}</select></div>
+    <div class="fld"><span>${esc(t('pax.tags'))}</span><div class="chips wrap" data-tags></div>
+      <div class="add-tag"><input data-new-tag placeholder="${esc(t('pax.newTag'))}" autocomplete="off"><button type="button" class="btn small" data-act="addTag">${icon('plus')}</button></div></div>
+    <label class="fld"><span>${esc(t('pax.note'))}</span><textarea name="note" rows="2">${esc(d.note || '')}</textarea></label>
+    ${isNew ? '' : `<p class="meta">${icon('clock')} ${esc(t('meta.changed', { who: by, when: fmtAgo(p.updatedAt) }))}<br><small>ID ${esc(p.id)} · ${esc(t('meta.created', { who: p.createdBy === 'seed' ? t('meta.import') : p.createdBy }))}</small></p>`}
+    ${inline ? `<div class="form-f"><button type="button" class="btn ghost" data-act="cancel">${esc(t('common.cancel'))}</button><button type="submit" class="btn primary">${esc(t('common.save'))}</button></div>` : ''}`;
+  const drawChips = () => {
+    form.querySelector('[data-wants]').innerHTML = d.wantsWith.map((id) => `<span class="chip on">${esc(fullName(get(id) || {}))}<button type="button" data-rm-want="${id}" aria-label="${esc(t('common.remove'))}">${icon('x')}</button></span>`).join('') || `<small class="muted">${esc(t('pax.noWants'))}</small>`;
+    form.querySelector('[data-tags]').innerHTML = [...new Set([...PRESET_TAGS, ...d.tags])].map((x) => `<button type="button" class="chip ${d.tags.includes(x) ? 'on' : ''}" data-tag="${esc(x)}">${d.tags.includes(x) ? icon('check') : ''}${esc(x)}</button>`).join('');
+  };
+  drawChips();
+  onSeg(form, 'gender', (v) => { d.gender = v; });
+  form.addEventListener('change', (e) => { if (e.target.matches('[data-add-want]') && e.target.value) { if (!d.wantsWith.includes(e.target.value)) d.wantsWith.push(e.target.value); e.target.value = ''; drawChips(); } });
+  form.addEventListener('click', (e) => {
+    const rm = e.target.closest('[data-rm-want]'); if (rm) { d.wantsWith = d.wantsWith.filter((x) => x !== rm.dataset.rmWant); drawChips(); return; }
+    const tg = e.target.closest('[data-tag]'); if (tg) { const x = tg.dataset.tag; d.tags = d.tags.includes(x) ? d.tags.filter((y) => y !== x) : [...d.tags, x]; drawChips(); return; }
+    if (e.target.closest('[data-act=addTag]')) { const inp = form.querySelector('[data-new-tag]'); const x = inp.value.trim(); if (x && !d.tags.includes(x)) d.tags.push(x); inp.value = ''; drawChips(); }
+    if (e.target.closest('[data-act=cancel]')) { pid = null; drawEditor(); drawPax(); }
+  });
+  form.querySelector('[data-new-tag]').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); form.querySelector('[data-act=addTag]').click(); } });
+  form.save = () => {
+    if (!form.reportValidity()) return false;
+    const fd = new FormData(form);
+    let familyId = fd.get('familyId') || null;
+    if (familyId === '__new') familyId = `fam_${Date.now().toString(36)}`;
+    const data = { firstName: fd.get('firstName').trim(), lastName: fd.get('lastName').trim(), age: Number(fd.get('age')) || 0, gender: d.gender || 'f', phone: fd.get('phone').trim(), pickupId: fd.get('pickupId'), familyId, wantsWith: d.wantsWith, tags: d.tags, note: fd.get('note').trim() };
+    let rec;
+    if (isNew) rec = create('passenger', { ...d, ...data, roomId: null, vehicleId: null, order: 999 });
+    else rec = update(p.id, data);
+    // keep "wants to be with" symmetric
+    for (const id of data.wantsWith) { const o = get(id); if (o && !(o.wantsWith || []).includes(rec.id)) update(id, { wantsWith: [...(o.wantsWith || []), rec.id] }); }
+    for (const id of (p.wantsWith || []).filter((x) => !data.wantsWith.includes(x))) { const o = get(id); if (o) update(id, { wantsWith: (o.wantsWith || []).filter((x) => x !== rec.id) }); }
+    toast(isNew ? t('groups.paxAdded', { name: fullName(rec) }) : t('common.saved'));
+    onDone?.(rec);
+    return rec;
+  };
+  form.addEventListener('submit', (e) => { e.preventDefault(); const r = form.save(); if (r) { pid = r.id; } });
+  return form;
+}
+function editSheet(p) {
+  if (!p) return;
+  const form = paxForm(p);
+  sheet({ title: p.id ? fullName(p) : t('groups.newPax'), sub: get(p.groupId)?.name, size: 'md', body: form,
+    actions: [{ label: t('common.cancel'), kind: 'ghost' }, { label: t('common.save'), kind: 'primary', onClick: () => (form.save() ? undefined : false) }],
+    onClose: () => { if (pid && layout() !== 'desktop') { pid = null; history.replaceState(null, '', `#/grupe/${gid}`); } } });
+}
+function openPax(id) {
+  pid = id;
+  if (layout() === 'desktop') { drawPax(); drawEditor(); root.querySelector('[data-slot=editor] input')?.focus({ preventScroll: true }); }
+  else editSheet(get(id));
+}
+
+// ---------------- group form ----------------
+function groupSheet(g = null) {
+  const d = g || { kind: 'school', hotelId: all('hotel')[0]?.id, nights: 2 };
+  const body = `<form class="form" data-gform>
+    <label class="fld"><span>${esc(t('group.name'))}</span><input name="name" required value="${esc(d.name || '')}" placeholder="${esc(t('group.namePh'))}"></label>
+    <div class="row2"><label class="fld"><span>${esc(t('group.kind'))}</span><select name="kind">${KINDS.map((k) => `<option value="${k}" ${k === d.kind ? 'selected' : ''}>${esc(t('group.kind.' + k))}</option>`).join('')}</select></label>
+    <label class="fld"><span>${esc(t('group.nights'))}</span><input name="nights" type="number" min="0" max="30" value="${esc(d.nights ?? 2)}"></label></div>
+    <label class="fld"><span>${esc(t('groups.destination'))}</span><select name="hotelId">${all('hotel').map((h) => `<option value="${h.id}" ${h.id === d.hotelId ? 'selected' : ''}>${esc(h.name)}</option>`).join('')}</select></label>
+    <div class="row2"><label class="fld"><span>${esc(t('group.contact'))}</span><input name="contact" value="${esc(d.contact || '')}"></label>
+    <label class="fld"><span>${esc(t('pax.phone'))}</span><input name="contactPhone" type="tel" value="${esc(d.contactPhone || '')}"></label></div>
+  </form>`;
+  sheet({ title: g ? t('group.edit') : t('groups.new'), size: 'md', body, actions: [{ label: t('common.cancel'), kind: 'ghost' }, { label: t('common.save'), kind: 'primary', onClick: (s) => {
+    const f = s.body.querySelector('[data-gform]');
+    if (!f.reportValidity()) return false;
+    const fd = Object.fromEntries(new FormData(f));
+    fd.nights = Number(fd.nights) || 0;
+    if (g) { update(g.id, fd); toast(t('common.saved')); }
+    else { const n = create('group', { ...fd, planId: 'pln_zlatibor', order: all('group').length }); toast(t('groups.created')); app.go(`#/grupe/${n.id}`); }
+  } }] });
+}
+function groupMenu(g) {
+  return [
+    { label: t('groups.m.open'), icon: 'users', onClick: () => app.go(`#/grupe/${g.id}`) },
+    { label: t('common.edit'), icon: 'edit', onClick: () => groupSheet(g) },
+    { label: t('groups.m.addPax'), icon: 'plus', onClick: () => { gid = g.id; editSheet({ groupId: g.id, gender: 'f', pickupId: groupPax(g.id)[0]?.pickupId }); } },
+    '-',
+    { label: t('groups.m.delete'), icon: 'trash', danger: true, onClick: async () => { if (await confirmSheet({ title: t('groups.m.delete'), text: t('groups.deleteText', { name: g.name }), ok: t('common.delete'), danger: true })) toast(t('common.stage2')); } },
+  ];
+}
+function paxMenu(p) {
+  return [
+    { label: t('common.edit'), icon: 'edit', onClick: () => openPax(p.id) },
+    { label: t('groups.m.inRooms'), icon: 'bed', onClick: () => app.go('#/sobe') },
+    p.phone ? { label: t('groups.m.call'), icon: 'phone', onClick: () => { location.href = `tel:${p.phone.replace(/\s/g, '')}`; } } : null,
+  ];
+}
+function onClick(e) {
+  const b = e.target.closest('[data-act],[data-g-id],[data-filter],[data-p]');
+  if (!b || b.closest('form')) return;
+  if (b.dataset.act === 'newGroup') groupSheet();
+  else if (b.dataset.act === 'newPax') { const g = get(gid); if (g) editSheet({ groupId: g.id, gender: 'f', pickupId: groupPax(g.id)[0]?.pickupId }); }
+  else if (b.dataset.act === 'editGroup') groupSheet(get(gid));
+  else if (b.dataset.act === 'back') app.go('#/grupe');
+  else if (b.dataset.gId) { if (b.dataset.gId !== gid) { filter = 'all'; pq = ''; pid = null; } app.go(`#/grupe/${b.dataset.gId}`); }
+  else if (b.dataset.filter) { filter = b.dataset.filter; root.querySelectorAll('[data-filter]').forEach((x) => x.classList.toggle('on', x === b)); drawPax(); }
+  else if (b.dataset.p) openPax(b.dataset.p);
+}

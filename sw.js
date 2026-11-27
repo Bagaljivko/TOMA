@@ -1,0 +1,95 @@
+// TOMA service worker: the whole app is cached and served from the cache (always one consistent version, works
+// offline). A new version = new CACHE number (node scripts/update-sw.mjs); the app then shows "Reload".
+// Only TOMA's own files are handled; map tiles and Google go straight to the network.
+// Cache names start with "toma-" — the origin is shared with other apps (e.g. Gitara), whose caches are never touched.
+const CACHE = "toma-v1";
+const SHELL = [
+  "./",
+  "fonts/inter-latin-ext-wght-normal.woff2",
+  "fonts/inter-latin-wght-normal.woff2",
+  "icons/apple-touch-icon.png",
+  "icons/favicon-32.png",
+  "icons/icon-192.png",
+  "icons/icon-512.png",
+  "icons/icon-maskable-192.png",
+  "icons/icon-maskable-512.png",
+  "icons/icon-maskable.svg",
+  "icons/icon.svg",
+  "index.html",
+  "manifest.webmanifest",
+  "src/auth.js",
+  "src/config.js",
+  "src/demo.js",
+  "src/i18n.js",
+  "src/install.js",
+  "src/main.js",
+  "src/map.js",
+  "src/model.js",
+  "src/shell.js",
+  "src/store.js",
+  "src/styles.css",
+  "src/sync.js",
+  "src/ui.js",
+  "src/update.js",
+  "src/version.js",
+  "src/views/data.js",
+  "src/views/groups.js",
+  "src/views/rooms.js",
+  "src/views/routes.js",
+  "src/views/settings.js",
+  "vendor/leaflet/images/layers-2x.png",
+  "vendor/leaflet/images/layers.png",
+  "vendor/leaflet/images/marker-icon-2x.png",
+  "vendor/leaflet/images/marker-icon.png",
+  "vendor/leaflet/images/marker-shadow.png",
+  "vendor/leaflet/leaflet.css",
+  "vendor/leaflet/leaflet.js"
+];
+const fresh = (u) => new Request(u, { cache: "reload" });
+
+let bgSwap = false;
+self.addEventListener("install", (e) => {
+  // First screen straight from the cache without waking the worker (Chrome 123+): no white screen after a long pause.
+  try {
+    if (e.addRoutes && self.URLPattern) {
+      const scope = new URL(self.registration.scope);
+      e.addRoutes({ condition: { requestMode: "navigate", urlPattern: new URLPattern({ protocol: scope.protocol.slice(0, -1), hostname: scope.hostname, pathname: scope.pathname, search: "" }) }, source: { cacheName: CACHE } });
+    }
+  } catch (_) {}
+  e.waitUntil((async () => {
+    const c = await caches.open(CACHE);
+    await c.addAll(SHELL.map(fresh));
+    if (!self.registration.active) { self.skipWaiting(); return; } // first install: take over right away
+    // app in the background (no visible window): switch now, hidden windows reload quietly; visible window: "Reload" bar
+    const wins = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
+    if (wins.length && !wins.some((w) => w.visibilityState === "visible")) { bgSwap = true; self.skipWaiting(); }
+  })());
+});
+self.addEventListener("message", (e) => { if (e.data === "SKIP_WAITING") self.skipWaiting(); });
+self.addEventListener("activate", (e) => {
+  const claimed = self.clients.claim();
+  e.waitUntil(claimed); // activation must be instant; cleanup happens later, in the background
+  if (bgSwap) { bgSwap = false; claimed.then(async () => { for (const c of await self.clients.matchAll({ type: "window" })) if (c.visibilityState === "hidden") c.navigate(c.url).catch(() => {}); }); }
+});
+let cleaning = null;
+const cleanup = () => cleaning || (cleaning = (async () => {
+  const ver = (k) => { const m = /^toma-v(\d+)$/.exec(k); return m ? +m[1] : -1; }, mine = ver(CACHE);
+  const keys = await caches.keys();
+  await Promise.all(keys.filter((k) => k.startsWith("toma-v") && ver(k) < mine).map((k) => caches.delete(k)));
+})().catch(() => {}));
+self.addEventListener("fetch", (e) => {
+  if (e.request.method !== "GET") return;
+  const url = new URL(e.request.url);
+  if (url.origin !== self.location.origin) return; // tiles, Google APIs → network
+  const scope = new URL(self.registration.scope).pathname;
+  if (!url.pathname.startsWith(scope)) return; // another app on the same origin
+  if (!cleaning) e.waitUntil(new Promise((r) => setTimeout(r, 3000)).then(cleanup));
+  e.respondWith((async () => {
+    const cache = await caches.open(CACHE);
+    const isPage = e.request.mode === "navigate";
+    const hit = await cache.match(isPage ? "./" : e.request, { ignoreSearch: true }); // ?v= only busts the HTTP cache
+    if (hit) return hit;
+    try { return await fetch(e.request); }
+    catch (err) { if (isPage) { const home = await cache.match("./"); if (home) return home; } throw err; }
+  })());
+});

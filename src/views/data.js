@@ -1,0 +1,225 @@
+// Podaci — upload fleet lists, passenger lists and rooming lists (CSV / XLSX / photo), then a review screen where the
+// extracted rows are checked and fixed before import. Stage 1: CSV files are really read (header → column guess);
+// XLSX and photos show sample extracted rows (parsing / OCR comes later). Import only records the history entry.
+import { all, get, create, currentUser } from '../store.js';
+import { t, tn } from '../i18n.js';
+import { esc, icon, layout, sheet, toast, fmtAgo, fmtDate, seg, onSeg, isTyping, coarse } from '../ui.js';
+import { sampleExtraction } from '../demo.js';
+
+const KINDS = ['passengers', 'fleet', 'rooming'];
+const FIELDS = {
+  fleet: ['name', 'kind', 'plate', 'seats', 'driver', 'phone'],
+  passengers: ['firstName', 'lastName', 'age', 'gender', 'phone', 'pickup', 'group', 'note'],
+  rooming: ['hotel', 'room', 'roomType', 'guest1', 'guest2', 'guest3', 'guest4'],
+};
+const KIND_IC = { fleet: 'bus', passengers: 'users', rooming: 'bed' };
+let root, app, review = null, show = 'all';
+
+const view = {
+  id: 'podaci',
+  mount(el, ctx) {
+    root = el; app = ctx;
+    el.addEventListener('click', onClick);
+    el.addEventListener('change', onChange);
+    el.addEventListener('input', onInput);
+    el.addEventListener('dragover', (e) => { const z = e.target.closest('[data-zone]'); if (z) { e.preventDefault(); z.classList.add('over'); } });
+    el.addEventListener('dragleave', (e) => { e.target.closest('[data-zone]')?.classList.remove('over'); });
+    el.addEventListener('drop', (e) => { const z = e.target.closest('[data-zone]'); if (!z) return; e.preventDefault(); z.classList.remove('over'); const f = e.dataTransfer.files?.[0]; if (f) readFile(z.dataset.zone, f); });
+    onSeg(el, 'show', (v) => { show = v; drawTable(); });
+  },
+  show(params) {
+    const sub = params[0];
+    if (sub === 'pregled') { if (!review || (params[1] && review.kind !== params[1])) review = fromSample(params[1] || 'passengers', 'sample'); }
+    this.mode = sub === 'pregled' ? 'review' : 'home';
+    this.render();
+  },
+  layoutChanged() { this.render(); },
+  render() {
+    if (!root) return;
+    root.innerHTML = this.mode === 'review' && review ? reviewHtml() : homeHtml();
+    if (this.mode === 'review') drawTable();
+  },
+  keys(e) {
+    if (this.mode !== 'review' || isTyping(e)) return false;
+    if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { doImport(); return true; }
+    if (e.key === 'Escape') { app.go('#/podaci'); return true; }
+    return false;
+  },
+};
+export default view;
+
+// ---------------- home ----------------
+function homeHtml() {
+  const counts = {
+    fleet: tn('data.count.fleet', all('vehicle').length),
+    passengers: tn('data.count.pax', all('passenger').length),
+    rooming: t('data.count.rooming', { h: all('hotel').length, r: all('room').length }),
+  };
+  const imports = all('import').sort((a, b) => b.at - a.at);
+  return `
+    <header class="vh"><div class="vh-t"><h1>${esc(t('nav.data'))}</h1><p class="sub">${esc(t('data.sub'))}</p></div></header>
+    <div class="pane-scroll page">
+      <div class="upload-grid">${KINDS.map((k) => `
+        <section class="ucard" data-zone="${k}">
+          <div class="uc-h"><span class="uc-ic">${icon(KIND_IC[k])}</span><div><h2>${esc(t(`data.kind.${k}`))}</h2><p class="muted">${esc(t(`data.desc.${k}`))}</p></div></div>
+          <p class="uc-now">${icon('check')} ${esc(counts[k])}</p>
+          <div class="uc-drop">${icon('upload')}<span>${esc(coarse() ? t('data.dropTouch') : t('data.drop'))}</span><small>CSV · XLSX · ${esc(t('data.photo'))}</small></div>
+          <div class="uc-a">
+            <label class="btn primary">${icon('file')}<span>${esc(t('data.chooseFile'))}</span><input type="file" hidden accept=".csv,.xlsx,.xls,text/csv,image/*" data-file="${k}"></label>
+            <label class="btn only-touch">${icon('camera')}<span>${esc(t('data.takePhoto'))}</span><input type="file" hidden accept="image/*" capture="environment" data-file="${k}"></label>
+            <button type="button" class="btn ghost" data-sample="${k}">${icon('play')}<span>${esc(t('data.trySample'))}</span></button>
+          </div>
+          <button type="button" class="link" data-template="${k}">${icon('download')} ${esc(t('data.template'))}</button>
+        </section>`).join('')}</div>
+      <section class="sec">
+        <div class="sec-h"><h2>${esc(t('data.history'))}</h2><span class="muted">${imports.length}</span></div>
+        <div class="tbl-wrap"><table class="tbl hist"><thead><tr><th>${esc(t('data.h.file'))}</th><th>${esc(t('data.h.kind'))}</th><th class="num">${esc(t('data.h.rows'))}</th><th>${esc(t('data.h.when'))}</th><th>${esc(t('data.h.by'))}</th></tr></thead><tbody>
+          ${imports.map((i) => `<tr><td>${icon(/\.(jpe?g|png|heic)$/i.test(i.file) ? 'camera' : /\.xlsx?$/i.test(i.file) ? 'sheet' : 'file')} <b>${esc(i.file)}</b></td><td>${esc(t(`data.kind.${i.kind}`))}</td><td class="num">${i.accepted}/${i.rows}</td><td>${esc(fmtDate(i.at, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }))}</td><td>${esc(i.createdBy === 'seed' ? t('meta.planner') : i.createdBy === currentUser().id ? currentUser().name : i.createdBy)}</td></tr>`).join('')}
+        </tbody></table></div>
+      </section>
+    </div>`;
+}
+
+// ---------------- reading files ----------------
+function fromSample(kind, source, file = '', imageUrl = '') {
+  const s = sampleExtraction(kind);
+  return { kind, source, file: file || t(`data.sampleFile.${kind}`), imageUrl, columns: [...s.columns], rows: s.rows.map((r) => [...r]), issues: structuredClone(s.issues || {}), off: new Set() };
+}
+function parseCsv(text) {
+  const first = text.split(/\r?\n/)[0] || '';
+  const delim = (first.match(/;/g) || []).length > (first.match(/,/g) || []).length ? ';' : first.includes('\t') ? '\t' : ',';
+  const rows = []; let row = [], cell = '', q = false;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (q) { if (c === '"' && text[i + 1] === '"') { cell += '"'; i++; } else if (c === '"') q = false; else cell += c; }
+    else if (c === '"') q = true;
+    else if (c === delim) { row.push(cell.trim()); cell = ''; }
+    else if (c === '\n' || c === '\r') { if (c === '\r' && text[i + 1] === '\n') i++; row.push(cell.trim()); if (row.some(Boolean)) rows.push(row); row = []; cell = ''; }
+    else cell += c;
+  }
+  row.push(cell.trim()); if (row.some(Boolean)) rows.push(row);
+  return rows;
+}
+const GUESS = {
+  firstName: /^(ime|first|given)/i, lastName: /(prezime|last|surname|family)/i, age: /(god|age|starost)/i, gender: /(pol|gender|sex)/i, phone: /(tel|phone|mob)/i,
+  pickup: /(polaz|pickup|ukrc|mesto)/i, group: /(grup|group)/i, note: /(napom|note|komentar)/i,
+  name: /(vozilo|naziv|vehicle|model|name)/i, kind: /(tip|vrsta|type|kind)/i, plate: /(tablic|reg|plate)/i, seats: /(mest|sedi|seats|kapac)/i, driver: /(vozač|vozac|driver)/i,
+  hotel: /hotel/i, room: /^(soba|room|br)/i, roomType: /(tip sobe|room ?type|tip)/i, guest1: /(gost|guest).*1|^gost$/i, guest2: /(gost|guest).*2/i, guest3: /(gost|guest).*3/i, guest4: /(gost|guest).*4/i,
+};
+function fromCsv(kind, file, text) {
+  const rows = parseCsv(text);
+  if (rows.length < 2) return null;
+  const head = rows[0], fields = FIELDS[kind];
+  const used = new Set();
+  const columns = head.map((hd) => { const f = fields.find((x) => !used.has(x) && GUESS[x]?.test(hd)); if (f) used.add(f); return f || ''; });
+  const body = rows.slice(1).map((r) => head.map((_, i) => r[i] ?? ''));
+  const issues = {};
+  const req = { passengers: ['firstName', 'lastName', 'phone'], fleet: ['plate', 'seats', 'driver'], rooming: ['room', 'guest1'] }[kind];
+  body.forEach((r, i) => columns.forEach((c, j) => { if (req.includes(c) && !r[j]) (issues[i] = issues[i] || []).push([c, c === 'phone' ? 'missingPhone' : 'missingValue']); }));
+  return { kind, source: 'csv', file: file.name, columns, rows: body, issues, off: new Set() };
+}
+async function readFile(kind, file) {
+  const busy = sheet({ title: t('data.reading'), size: 'sm', body: `<div class="reading"><div class="spin"></div><p><b>${esc(file.name)}</b><br><span class="muted" data-step>${esc(t('data.step1'))}</span></p></div>` });
+  const step = (k) => { const s = busy.body.querySelector('[data-step]'); if (s) s.textContent = t(k); };
+  let r = null;
+  try {
+    if (/\.csv$/i.test(file.name) || file.type === 'text/csv') r = fromCsv(kind, file, await file.text());
+    else if (file.type.startsWith('image/')) r = fromSample(kind, 'photo', file.name, URL.createObjectURL(file));
+    else r = fromSample(kind, 'xlsx', file.name);
+  } catch { r = null; }
+  await new Promise((res) => setTimeout(res, 450)); step('data.step2');
+  await new Promise((res) => setTimeout(res, 450));
+  busy.close();
+  if (!r) { toast(t('data.readFailed'), { kind: 'bad' }); return; }
+  review = r; show = 'all';
+  app.go(`#/podaci/pregled/${kind}`);
+}
+
+// ---------------- review ----------------
+const issueCount = () => Object.entries(review.issues).filter(([i, list]) => list.length && !review.off.has(+i)).reduce((s, [, l]) => s + l.length, 0);
+const included = () => review.rows.length - review.off.size;
+function reviewHtml() {
+  const src = { csv: ['file', 'CSV'], xlsx: ['sheet', 'Excel'], photo: ['camera', t('data.photo')], sample: ['play', t('data.sample')] }[review.source];
+  return `
+    <header class="vh">
+      <button type="button" class="icon-btn back" data-act="back" aria-label="${esc(t('common.back'))}">${icon('chevL')}</button>
+      <div class="vh-t"><h1>${esc(t('data.review'))}</h1><p class="sub">${icon(src[0])} ${esc(review.file)} · ${esc(t(`data.kind.${review.kind}`))}</p></div>
+      <div class="vh-a"><button type="button" class="btn ghost" data-act="back">${esc(t('data.discard'))}</button><button type="button" class="btn primary" data-act="import" title="${esc(t('data.import'))} (Ctrl+Enter)">${icon('check')}<span data-slot="importLabel"></span></button></div>
+    </header>
+    <div class="panes review">
+      ${review.imageUrl ? `<aside class="pane side photo-pane"><div class="pane-scroll"><img src="${esc(review.imageUrl)}" alt="${esc(review.file)}"><p class="hint">${esc(t('data.photoHint'))}</p></div></aside>` : ''}
+      <div class="pane main-pane"><div class="pane-scroll page">
+        <div class="rv-sum" data-slot="sum"></div>
+        ${review.source !== 'csv' ? `<p class="note">${icon('info')} ${esc(t('data.stage1Note'))}</p>` : ''}
+        <div class="rv-tools">${seg('show', [['all', t('data.show.all')], ['issues', t('data.show.issues')], ['off', t('data.show.off')]], show)}</div>
+        <div data-slot="table"></div>
+      </div></div>
+    </div>`;
+}
+function drawTable() {
+  const slot = root.querySelector('[data-slot=table]'); if (!slot) return;
+  const n = issueCount(), inc = included();
+  root.querySelector('[data-slot=sum]').innerHTML = `<div class="kpi"><span class="kpi-t"><small>${esc(t('data.rows'))}</small><b>${review.rows.length}</b></span></div><div class="kpi good"><span class="kpi-t"><small>${esc(t('data.willImport'))}</small><b>${inc}</b></span></div><div class="kpi ${n ? 'warn' : 'good'}"><span class="kpi-t"><small>${esc(t('data.toCheck'))}</small><b>${n}</b></span></div>`;
+  root.querySelector('[data-slot=importLabel]').textContent = t('data.importN', { n: inc });
+  const fields = FIELDS[review.kind];
+  const rows = review.rows.map((r, i) => ({ r, i, iss: review.issues[i] || [] })).filter(({ i, iss }) => show === 'all' || (show === 'issues' && iss.length && !review.off.has(i)) || (show === 'off' && review.off.has(i)));
+  const cellIssue = (iss, col) => iss.find(([c]) => c === col);
+  const colSel = (c, j) => `<select data-col="${j}" aria-label="${esc(t('data.column'))}"><option value="">${esc(t('data.skipCol'))}</option>${fields.map((f) => `<option value="${f}" ${f === c ? 'selected' : ''}>${esc(t(`field.${f}`))}</option>`).join('')}</select>`;
+  if (layout() === 'phone') {
+    slot.innerHTML = `<div class="rv-cards">${rows.map(({ r, i, iss }) => `<div class="rv-card ${review.off.has(i) ? 'off' : ''} ${iss.length ? 'has-issue' : ''}">
+      <label class="rv-ck"><input type="checkbox" data-row="${i}" ${review.off.has(i) ? '' : 'checked'}><b>${esc(t('data.rowN', { n: i + 1 }))}</b>${iss.length ? `<span class="tag warn">${icon('warn')}${iss.length}</span>` : `<span class="tag good">${icon('check')}</span>`}</label>
+      ${review.columns.map((c, j) => (c ? `<label class="fld ${cellIssue(iss, c) ? 'warn' : ''}"><span>${esc(t(`field.${c}`))}</span><input data-cell="${i}:${j}" value="${esc(r[j])}">${cellIssue(iss, c) ? `<em>${esc(t(`issue.${cellIssue(iss, c)[1]}`))}</em>` : ''}</label>` : '')).join('')}
+    </div>`).join('') || `<p class="hint">${esc(t('common.noResults'))}</p>`}</div>`;
+    return;
+  }
+  slot.innerHTML = `<div class="tbl-wrap"><table class="tbl rv-tbl"><thead><tr><th class="ck"><input type="checkbox" data-all ${review.off.size ? '' : 'checked'} aria-label="${esc(t('data.all'))}"></th><th class="num">#</th>${review.columns.map((c, j) => `<th>${colSel(c, j)}</th>`).join('')}<th></th></tr></thead><tbody>
+    ${rows.map(({ r, i, iss }) => `<tr class="${review.off.has(i) ? 'off' : ''}"><td class="ck"><input type="checkbox" data-row="${i}" ${review.off.has(i) ? '' : 'checked'} aria-label="${esc(t('data.rowN', { n: i + 1 }))}"></td><td class="num muted">${i + 1}</td>
+      ${r.map((v, j) => { const ci = cellIssue(iss, review.columns[j]); return `<td class="${ci ? 'warn' : ''}" ${ci ? `title="${esc(t(`issue.${ci[1]}`))}"` : ''}><input data-cell="${i}:${j}" value="${esc(v)}" aria-label="${esc(t(`field.${review.columns[j] || 'skip'}`))}"></td>`; }).join('')}
+      <td class="st">${iss.length ? `<span class="tag warn" title="${esc(iss.map(([, k]) => t(`issue.${k}`)).join('\n'))}">${icon('warn')}${esc(t(`issue.${iss[0][1]}`))}${iss.length > 1 ? ` +${iss.length - 1}` : ''}</span>` : `<span class="tag good">${icon('check')}${esc(t('data.ok'))}</span>`}</td></tr>`).join('')}
+  </tbody></table></div>${rows.length ? '' : `<p class="hint">${esc(t('common.noResults'))}</p>`}`;
+}
+function onInput(e) {
+  const c = e.target.closest('[data-cell]'); if (!c || !review) return;
+  const [i, j] = c.dataset.cell.split(':').map(Number);
+  review.rows[i][j] = c.value;
+  const col = review.columns[j];
+  if (review.issues[i]?.some(([x]) => x === col)) {
+    review.issues[i] = review.issues[i].filter(([x]) => x !== col); // edited → considered checked
+    c.closest('td, .fld')?.classList.remove('warn');
+    clearTimeout(onInput.tm); onInput.tm = setTimeout(drawTable, 600);
+  }
+}
+function onChange(e) {
+  const f = e.target.closest('[data-file]');
+  if (f && f.files?.[0]) { readFile(f.dataset.file, f.files[0]); f.value = ''; return; }
+  if (!review) return;
+  if (e.target.matches('[data-row]')) { const i = +e.target.dataset.row; e.target.checked ? review.off.delete(i) : review.off.add(i); drawTable(); }
+  if (e.target.matches('[data-all]')) { review.off = e.target.checked ? new Set() : new Set(review.rows.map((_, i) => i)); drawTable(); }
+  if (e.target.matches('[data-col]')) { review.columns[+e.target.dataset.col] = e.target.value; drawTable(); }
+}
+function onClick(e) {
+  const b = e.target.closest('[data-act],[data-sample],[data-template]'); if (!b) return;
+  if (b.dataset.act === 'back') app.go('#/podaci');
+  else if (b.dataset.act === 'import') doImport();
+  else if (b.dataset.sample) { review = fromSample(b.dataset.sample, 'sample'); show = 'all'; app.go(`#/podaci/pregled/${b.dataset.sample}`); }
+  else if (b.dataset.template) downloadTemplate(b.dataset.template);
+}
+function doImport() {
+  const n = included();
+  if (!n) { toast(t('data.nothing')); return; }
+  create('import', { kind: review.kind, file: review.file, rows: review.rows.length, accepted: n, at: Date.now(), order: all('import').length });
+  toast(t('data.imported', { n }), { ms: 5000 });
+  if (review.imageUrl) URL.revokeObjectURL(review.imageUrl);
+  review = null;
+  app.go('#/podaci');
+}
+function downloadTemplate(kind) {
+  const head = FIELDS[kind].map((f) => t(`field.${f}`));
+  const ex = sampleExtraction(kind).rows.slice(0, 2);
+  const csv = [head, ...ex].map((r) => r.map((v) => (/[;"\n]/.test(v) ? `"${String(v).replace(/"/g, '""')}"` : v)).join(';')).join('\r\n');
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob(['﻿' + csv], { type: 'text/csv;charset=utf-8' }));
+  a.download = `TOMA-${t(`data.kind.${kind}`)}.csv`;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+}

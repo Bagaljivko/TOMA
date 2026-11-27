@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="sr-Latn">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <title>TOMA</title>
+  <meta name="description" content="TOMA — planiranje ruta i smeštaja za turističku agenciju.">
+  <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0f1719" media="(prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#ffffff">
+  <meta name="color-scheme" content="light dark">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" type="image/svg+xml" href="icons/icon.svg">
+  <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="TOMA">
+  <link rel="preload" href="fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <style>
+    /* first paint: no white/black flash, small loading screen */
+    html, body { margin: 0; background: #f4f6f7; }
+    @media (prefers-color-scheme: dark) { html:not([data-theme="light"]), html:not([data-theme="light"]) body { background: #0b1214; } }
+    html[data-theme="dark"], html[data-theme="dark"] body { background: #0b1214; }
+    .boot { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; font: 600 15px system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; color: #5d6d75; }
+    .boot img { width: 64px; height: 64px; border-radius: 16px; }
+    .boot i { width: 120px; height: 3px; border-radius: 2px; background: rgba(11, 122, 117, .18); overflow: hidden; position: relative; }
+    .boot i::after { content: ''; position: absolute; inset: 0; width: 40%; background: #0b7a75; border-radius: 2px; animation: bootbar 1s ease-in-out infinite; }
+    @keyframes bootbar { from { transform: translateX(-100%); } to { transform: translateX(250%); } }
+    .boot-fail { position: fixed; inset: 0; z-index: 2000; background: inherit; display: flex; align-items: center; justify-content: center; padding: 24px; font: 15px/1.5 system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; color: #0e1a1f; background: #f4f6f7; }
+    .boot-fail > div { max-width: 360px; text-align: center; }
+    .boot-fail h1 { font-size: 20px; margin: 0 0 6px; } .boot-fail p { color: #5d6d75; margin: 0 0 18px; }
+    .boot-fail button { display: block; width: 100%; min-height: 46px; margin: 10px 0 0; border-radius: 12px; border: 1px solid #c9d2d6; background: #fff; font: 600 15px system-ui, sans-serif; color: #0e1a1f; }
+    .boot-fail button.p { background: #0b7a75; border-color: #0b7a75; color: #fff; }
+  </style>
+  <script>
+    // Theme before first paint (saved choice; "system" follows the device).
+    (function () { try { var v = JSON.parse(localStorage.getItem('toma-theme') || '"system"'); if (v !== 'system') document.documentElement.setAttribute('data-theme', v); } catch (e) {} })();
+    // Early guard (same idea as Gitara): keep a small error log on this device and, if the app does not start,
+    // show "Try again" / "Repair the app" (clears only TOMA's cached files — never data) instead of a blank screen.
+    (function () {
+      var KEY = 'toma-diag';
+      function add(e) { try { var a = JSON.parse(localStorage.getItem(KEY) || '[]'); e.t = Date.now(); a.push(e); localStorage.setItem(KEY, JSON.stringify(a.slice(-40))); } catch (_) {} }
+      var boot = window.__tomaBoot = { start: Date.now(), done: false, add: add, fail: fail };
+      addEventListener('error', function (ev) {
+        var tg = ev.target, isScript = tg && tg.tagName === 'SCRIPT';
+        if (!(ev instanceof ErrorEvent) && !isScript) return;
+        if (/ResizeObserver loop/.test(String(ev.message || ''))) return;
+        var ext = isScript && tg.src && tg.src.indexOf(location.origin) !== 0;
+        add({ k: 'error', m: String(ev.message || (isScript ? 'script: ' + tg.src : 'error')).slice(0, 300), s: String(ev.filename || '').split('/').pop() + ':' + (ev.lineno || 0) });
+        if (!boot.done && !ext) fail();
+      }, true);
+      addEventListener('unhandledrejection', function (ev) { var r = ev.reason; add({ k: 'reject', m: String(r && (r.stack || r.message) || r).slice(0, 300) }); });
+      setTimeout(function () { if (!boot.done) { add({ k: 'slowboot' }); fail(); } }, 15000);
+      function fail() {
+        if (document.getElementById('bootFail') || !document.body) return;
+        var en = false; try { en = JSON.parse(localStorage.getItem('toma-lang') || '""') === 'en'; } catch (_) {}
+        var el = document.createElement('div');
+        el.id = 'bootFail'; el.className = 'boot-fail';
+        el.innerHTML = '<div><h1>' + (en ? 'TOMA did not start' : 'TOMA se nije pokrenula') + '</h1><p>' + (en ? 'Your data on this device is safe.' : 'Tvoji podaci na ovom uređaju su sačuvani.') + '</p>' +
+          '<button class="p" data-a="retry">' + (en ? 'Try again' : 'Pokušaj ponovo') + '</button><button data-a="repair">' + (en ? 'Repair the app' : 'Popravi aplikaciju') + '</button></div>';
+        el.addEventListener('click', function (e) { var a = e.target.getAttribute('data-a'); if (a === 'retry') location.reload(); if (a === 'repair') repair(); });
+        document.body.appendChild(el);
+      }
+      function repair() {
+        add({ k: 'repair' });
+        var done = function () { location.replace(location.pathname + '?r=' + Date.now() + location.hash); };
+        var steps = [];
+        try { if (navigator.serviceWorker) steps.push(navigator.serviceWorker.getRegistrations().then(function (rs) { return Promise.all(rs.filter(function (r) { return r.scope.indexOf(location.origin + location.pathname.replace(/[^/]*$/, '')) === 0; }).map(function (r) { return r.unregister(); })); })); } catch (_) {}
+        try { if (window.caches) steps.push(caches.keys().then(function (ks) { return Promise.all(ks.filter(function (k) { return k.indexOf('toma-') === 0; }).map(function (k) { return caches.delete(k); })); })); } catch (_) {}
+        Promise.all(steps).then(done, done); setTimeout(done, 8000);
+      }
+    })();
+    // No pinch-zoom / double-tap zoom (native feel). iOS ignores user-scalable=no, so block its gestures —
+    // except on the map, which keeps its own pinch-zoom.
+    (function () {
+      var inMap = function (ev) { var t = ev.target; return !!(t && t.closest && t.closest('.leaflet-container')); };
+      ['gesturestart', 'gesturechange', 'gestureend'].forEach(function (n) { document.addEventListener(n, function (ev) { if (!inMap(ev)) ev.preventDefault(); }, { passive: false }); });
+      document.addEventListener('touchmove', function (ev) { if ((ev.touches.length > 1 || (ev.scale !== undefined && ev.scale !== 1)) && !inMap(ev)) ev.preventDefault(); }, { passive: false });
+    })();
+  </script>
+  <link rel="stylesheet" href="src/styles.css">
+</head>
+<body>
+  <div class="boot" id="boot" aria-hidden="true"><img src="icons/icon.svg" alt="">TOMA<i></i></div>
+  <div id="shell">
+    <nav id="nav" class="nav" aria-label="TOMA"></nav>
+    <main id="views" class="views"></main>
+  </div>
+  <div id="offline" class="offline-bar" role="status" hidden>Bez interneta — sve radi osim mape</div>
+  <div id="updateBar" class="update-bar" role="status" hidden><span>Nova verzija je spremna.</span><button class="btn small primary" type="button">Osveži</button></div>
+  <script type="module" src="src/main.js"></script>
+</body>
+</html>

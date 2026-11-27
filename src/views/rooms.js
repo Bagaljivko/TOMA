@@ -1,0 +1,338 @@
+// Sobe — hotels, room types and the room board (who sleeps where). Drag & drop passengers between rooms
+// (mouse: drag; touch: press and hold, then drag), undo, live rule warnings and the editable "Pravila" panel.
+import { all, get, update, updateMany, local } from '../store.js';
+import { t, tn } from '../i18n.js';
+import { esc, icon, fmtNum, fullName, layout, sheet, menu, toast, resizer, isTyping, haptic, coarse, seg, onSeg, modKey } from '../ui.js';
+import { occupancy, roomChecks, worst, groupColor } from '../model.js';
+
+let root, app, hotelId = local.get('rm-hotel', 'htl_vrh'), side = 'issues', groupFilter = '', onlyIssues = false, selPax = null, hlRooms = new Set();
+let occ = null, checks = null;
+const undoStack = [];
+
+const view = {
+  id: 'sobe',
+  mount(el, ctx) {
+    root = el; app = ctx;
+    el.innerHTML = `
+      <header class="vh">
+        <div class="vh-t"><h1>${esc(t('nav.rooms'))}</h1><p class="sub" data-slot="sub"></p></div>
+        <div class="vh-a">
+          <div data-slot="hotels"></div>
+          <button type="button" class="btn icon-only-phone" data-act="undo" title="${esc(t('rooms.undo'))} (${modKey()}+Z)" disabled>${icon('undo')}<span>${esc(t('common.undo'))}</span></button>
+          <button type="button" class="btn only-narrow icon-only-phone" data-act="rules" title="${esc(t('rooms.rules'))}">${icon('rules')}<span>${esc(t('rooms.rules'))}</span></button>
+        </div>
+      </header>
+      <div class="strip" data-slot="strip"></div>
+      <div class="panes">
+        <aside class="pane side" data-pane="left"><div class="pane-scroll" data-slot="left"></div></aside>
+        <div class="gutter" data-g="left"></div>
+        <div class="pane board-pane"><div class="board-tools" data-slot="tools"></div><div class="pane-scroll board" data-slot="board"></div></div>
+        <div class="gutter" data-g="right"></div>
+        <aside class="pane side" data-pane="right"><div class="tabs" role="tablist" data-slot="sidetabs"></div><div class="pane-scroll" data-slot="right"></div></aside>
+      </div>`;
+    resizer(el.querySelector('[data-g=left]'), el.querySelector('[data-pane=left]'), { key: 'rooms-left', min: 260, max: 480, fallback: 320 });
+    resizer(el.querySelector('[data-g=right]'), el.querySelector('[data-pane=right]'), { key: 'rooms-right', min: 260, max: 520, dir: -1, fallback: 320 });
+    el.addEventListener('click', onClick);
+    el.addEventListener('dblclick', (e) => { const c = e.target.closest('[data-pax]'); if (c) paxActions(get(c.dataset.pax)); });
+    el.addEventListener('contextmenu', (e) => {
+      const c = e.target.closest('[data-pax]'), r = e.target.closest('[data-room]');
+      if (!c && !r) return;
+      e.preventDefault();
+      if (coarse()) return; // touch: handled by press-and-hold
+      if (c) { selectPax(c.dataset.pax); menu(paxItems(get(c.dataset.pax)), { x: e.clientX, y: e.clientY, title: fullName(get(c.dataset.pax)) }); }
+      else menu(roomItems(get(r.dataset.room)), { x: e.clientX, y: e.clientY, title: t('rooms.roomN', { n: get(r.dataset.room).number }) });
+    });
+    el.addEventListener('change', onChange);
+    onSeg(el, 'hotel', (v) => setHotel(v));
+    dnd(el);
+  },
+  show() { this.render(); },
+  layoutChanged() { this.render(); },
+  render() {
+    if (!root) return;
+    occ = occupancy(); checks = roomChecks(occ);
+    const hotels = all('hotel');
+    if (!get(hotelId)) hotelId = hotels[0]?.id;
+    const hotel = get(hotelId);
+    const rooms = all('room', (r) => r.hotelId === hotelId);
+    const used = rooms.reduce((s, r) => s + (occ.byRoom.get(r.id)?.length || 0), 0), beds = rooms.reduce((s, r) => s + r.beds, 0);
+    root.querySelector('[data-slot=sub]').textContent = t('rooms.sub', { used, beds, rooms: rooms.length });
+    root.querySelector('[data-slot=hotels]').innerHTML = seg('hotel', hotels.map((h) => [h.id, h.name.replace(/^Hotel\s+/, ''), 'hotel']), hotelId);
+    root.querySelector('[data-act=undo]').disabled = !undoStack.length;
+    const n = { error: 0, warn: 0, info: 0 };
+    checks.issues.forEach((i) => n[i.severity]++);
+    root.querySelector('[data-slot=strip]').innerHTML = `${layout() === 'phone' ? `<button type="button" class="pill" data-act="hotelInfo">${icon('hotel')}<span>${esc(t('rooms.hotelInfo'))}</span></button>` : ''}
+      <button type="button" class="pill ${occ.unassigned.length ? 'warn' : ''}" data-act="unassigned">${icon('user')}<b>${occ.unassigned.length}</b><span>${esc(t('rooms.noRoom'))}</span></button>
+      <button type="button" class="pill ${n.error ? 'bad' : ''}" data-act="issues" data-sev="error">${icon('error')}<b>${n.error}</b><span>${esc(t('sev.errors'))}</span></button>
+      <button type="button" class="pill ${n.warn ? 'warn' : ''}" data-act="issues" data-sev="warn">${icon('warn')}<b>${n.warn}</b><span>${esc(t('sev.warns'))}</span></button>
+      <button type="button" class="pill" data-act="issues" data-sev="info">${icon('info')}<b>${n.info}</b><span>${esc(t('sev.infos'))}</span></button>`;
+    const groups = all('group').filter((g) => all('passenger', (p) => p.groupId === g.id && get(p.roomId)?.hotelId === hotelId).length);
+    root.querySelector('[data-slot=tools]').innerHTML = `<div class="chips scroll-x"><button type="button" class="chip ${!groupFilter ? 'on' : ''}" data-gf="">${esc(t('rooms.allGroups'))}</button>${groups.map((g) => `<button type="button" class="chip ${groupFilter === g.id ? 'on' : ''}" data-gf="${g.id}" style="--c:${groupColor(g)}"><i class="sw"></i>${esc(shortGroup(g))}</button>`).join('')}</div>
+      <label class="switch-row"><input type="checkbox" data-only ${onlyIssues ? 'checked' : ''}><span class="switch"></span><span>${esc(t('rooms.onlyIssues'))}</span></label>`;
+    root.querySelector('[data-slot=board]').innerHTML = boardHtml(rooms);
+    const narrow = layout() !== 'desktop';
+    root.querySelector('[data-slot=left]').innerHTML = hotelHtml(hotel, rooms) + (narrow && layout() === 'phone' ? '' : unassignedHtml());
+    root.querySelector('[data-slot=sidetabs]').innerHTML = [['issues', t('rooms.issues'), checks.issues.length], ['rules', t('rooms.rules'), 0]].map(([k, l, c]) => `<button type="button" role="tab" aria-selected="${side === k}" data-side="${k}">${esc(l)}${c ? ` <i class="dot-badge">${c}</i>` : ''}</button>`).join('');
+    root.querySelector('[data-slot=right]').innerHTML = narrow ? '' : side === 'issues' ? issuesHtml() : rulesHtml();
+    markRelated();
+  },
+  keys(e) {
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z' && !isTyping(e)) { undo(); return true; }
+    if (isTyping(e) || e.metaKey || e.ctrlKey || e.altKey) return false;
+    if (e.key === 'h' || e.key === 'H') { const hs = all('hotel'); setHotel(hs[(hs.findIndex((x) => x.id === hotelId) + 1) % hs.length].id); return true; }
+    if (!selPax) return false;
+    const p = get(selPax);
+    if ((e.key === 'Delete' || e.key === 'Backspace') && p?.roomId) { move([p], null); return true; }
+    if (e.key === 'm' || e.key === 'M' || e.key === 'Enter') { moveSheet([p]); return true; }
+    if (e.key === 'Escape') { selPax = null; markRelated(); return true; }
+    return false;
+  },
+};
+export default view;
+
+const shortGroup = (g) => ({ school: t('group.kind.school'), seniors: t('group.kind.seniors'), families: t('group.kind.families'), company: 'Nordtek', individual: t('group.kind.individual') }[g.kind] || g.name);
+
+// ---------------- html ----------------
+function chip(p) {
+  const g = get(p.groupId);
+  const marks = `${p.familyId ? icon('family', 'mk') : ''}${p.wantsWith?.length ? icon('link', 'mk') : ''}`;
+  return `<span class="pchip ${p.gender}" data-pax="${p.id}" style="--c:${groupColor(g)}" tabindex="0" role="button" aria-label="${esc(fullName(p))}">
+    <i class="g">${p.gender === 'f' ? esc(t('pax.f1')) : esc(t('pax.m1'))}</i><span class="nm">${esc(p.firstName)} ${esc(p.lastName[0])}.</span>${p.age < 18 ? `<em class="age">${p.age}</em>` : ''}${marks}</span>`;
+}
+function boardHtml(rooms) {
+  const floors = new Map();
+  rooms.forEach((r) => { if (!floors.has(r.floor)) floors.set(r.floor, []); floors.get(r.floor).push(r); });
+  let html = '';
+  for (const [floor, list] of floors) {
+    const cards = list.map((r) => {
+      const people = occ.byRoom.get(r.id) || [];
+      const iss = checks.byRoom.get(r.id) || [];
+      if (onlyIssues && !iss.length) return '';
+      const w = worst(iss), type = get(r.typeId);
+      const dim = groupFilter && !people.some((p) => p.groupId === groupFilter);
+      const dots = Array.from({ length: Math.max(r.beds, people.length) }, (_, i) => `<i class="${i < people.length ? (i >= r.beds ? 'x' : 'f') : ''}"></i>`).join('');
+      return `<div class="room ${w} ${dim ? 'dim' : ''} ${hlRooms.has(r.id) ? 'hl' : ''} ${!people.length ? 'empty' : ''}" data-room="${r.id}" data-drop="${r.id}">
+        <div class="room-h"><b>${esc(r.number)}</b><span class="rt">${esc(t('roomKind.' + type?.kind))}</span><span class="beds" title="${esc(t('rooms.bedsOf', { n: people.length, beds: r.beds }))}">${dots}</span>${w ? `<span class="rw ${w}" title="${esc(iss.map(issueText).join('\n'))}">${icon(w === 'error' ? 'error' : w === 'warn' ? 'warn' : 'info')}</span>` : ''}</div>
+        <div class="room-b">${people.map(chip).join('') || `<span class="free">${esc(t('rooms.free'))}</span>`}</div></div>`;
+    }).join('');
+    if (cards.trim()) html += `<section class="floor"><h3>${esc(t('rooms.floor', { n: floor }))}</h3><div class="rooms">${cards}</div></section>`;
+  }
+  return html || `<div class="empty-state">${icon('check')}<p>${esc(t('rooms.noIssues'))}</p></div>`;
+}
+function hotelHtml(h, rooms) {
+  if (!h) return '';
+  const types = all('roomType', (x) => x.hotelId === h.id);
+  return `<div class="sec hotel-card"><div class="hc-h"><span class="hc-ic">${icon('hotel')}</span><div><h2>${esc(h.name)}</h2><p class="stars">${'★'.repeat(h.stars)}<span>${'★'.repeat(5 - h.stars)}</span></p></div></div>
+    <dl class="facts tight"><dt>${icon('pin')}</dt><dd>${esc(h.address)}</dd><dt>${icon('clock')}</dt><dd>${esc(t('hotel.checkInOut', { in: h.checkIn, out: h.checkOut }))}</dd><dt>${icon('phone')}</dt><dd><a href="tel:${esc(h.phone.replace(/\s/g, ''))}">${esc(h.phone)}</a> · ${esc(h.contact)}</dd></dl>
+    <table class="tbl compact types"><thead><tr><th>${esc(t('hotel.type'))}</th><th class="num">${esc(t('hotel.rooms'))}</th><th class="num">${esc(t('hotel.beds'))}</th><th class="num">${esc(t('hotel.taken'))}</th></tr></thead><tbody>
+    ${types.map((ty) => { const rs = rooms.filter((r) => r.typeId === ty.id); const taken = rs.reduce((s, r) => s + (occ.byRoom.get(r.id)?.length || 0), 0); const cap = rs.length * ty.beds; return `<tr><td>${esc(t('roomKind.' + ty.kind))}<small>${fmtNum(ty.pricePerBed)} € · ${esc(ty.board)}</small></td><td class="num">${rs.length}</td><td class="num">${cap}</td><td class="num ${taken > cap ? 'bad' : ''}">${taken}</td></tr>`; }).join('')}
+    </tbody></table></div>`;
+}
+function unassignedHtml() {
+  return `<div class="sec drop-zone" data-drop="none"><div class="sec-h"><h2>${esc(t('rooms.noRoom'))}</h2><span class="muted">${occ.unassigned.length}</span></div>
+    ${occ.unassigned.length ? `<div class="chips wrap">${occ.unassigned.map(chip).join('')}</div>` : `<p class="hint">${esc(t('rooms.allPlaced'))}</p>`}
+    <p class="hint">${esc(coarse() ? t('rooms.dragHintTouch') : t('rooms.dragHint'))}</p></div>`;
+}
+function issueText(i) { return t(`rule.${i.key}.issue`, i.vars); }
+function issuesHtml() {
+  if (!checks.issues.length) return `<div class="empty-state">${icon('check')}<p>${esc(t('rooms.noIssues'))}</p></div>`;
+  return `<div class="list">${checks.issues.map((i, k) => { const hs = [...new Set(i.roomIds.map((r) => get(r)?.hotelId))]; return `<button type="button" class="issue ${i.severity}" data-issue="${k}">${icon(i.severity === 'error' ? 'error' : i.severity === 'warn' ? 'warn' : 'info')}<span><b>${esc(t(`rule.${i.key}.name`))}</b><small>${esc(issueText(i))}</small>${hs.length && !hs.includes(hotelId) ? `<em>${esc(get(hs[0])?.name || '')}</em>` : ''}</span></button>`; }).join('')}</div>`;
+}
+function rulesHtml() {
+  const rules = all('rule');
+  const sevOpt = (r) => ['error', 'warn', 'info'].map((s) => `<option value="${s}" ${r.severity === s ? 'selected' : ''}>${esc(t('sev.' + s))}</option>`).join('');
+  return `<p class="hint">${esc(t('rules.intro'))}</p><div class="rules">${rules.map((r) => `<div class="rule ${r.placeholder ? 'ph' : ''} ${r.enabled ? '' : 'off'}" data-rule="${r.id}">
+    <label class="switch-row"><input type="checkbox" data-rule-on ${r.enabled ? 'checked' : ''} ${r.placeholder ? 'disabled' : ''}><span class="switch"></span></label>
+    <div class="rule-t"><b>${esc(t(`rule.${r.key}.name`))}</b><small>${esc(t(`rule.${r.key}.desc`, r.params || {}))}</small>
+      ${r.placeholder ? `<span class="tag">${esc(t('common.soon'))}</span>` : `<div class="rule-c"><select data-rule-sev aria-label="${esc(t('rules.severity'))}">${sevOpt(r)}</select>${r.key === 'kidsWithAdult' ? `<label class="inline">${esc(t('rules.maxAge'))} <input type="number" min="1" max="17" value="${r.params?.maxAge ?? 12}" data-rule-age></label>` : ''}</div>`}</div></div>`).join('')}</div>
+    <button type="button" class="btn wide ghost" data-act="newRule">${icon('plus')}<span>${esc(t('rules.add'))}</span></button>`;
+}
+
+// ---------------- actions ----------------
+function setHotel(id) { hotelId = id; local.set('rm-hotel', id); hlRooms.clear(); view.render(); root.querySelector('[data-slot=board]').scrollTop = 0; }
+function move(people, roomId, { silent = false } = {}) {
+  const changes = people.filter((p) => (p.roomId || null) !== (roomId || null));
+  if (!changes.length) return;
+  undoStack.push(changes.map((p) => [p.id, { roomId: p.roomId || null }]));
+  if (undoStack.length > 50) undoStack.shift();
+  updateMany(changes.map((p) => [p.id, { roomId: roomId || null }]));
+  if (roomId && get(roomId).hotelId !== hotelId) setHotel(get(roomId).hotelId);
+  const label = changes.length > 1 ? tn('pax.count', changes.length) : fullName(changes[0]);
+  if (!silent) toast(roomId ? t('rooms.moved', { who: label, room: get(roomId).number }) : t('rooms.unassigned', { who: label }), { action: t('common.undo'), onAction: undo });
+}
+function undo() {
+  const last = undoStack.pop();
+  if (!last) { toast(t('rooms.nothingToUndo')); return; }
+  updateMany(last); toast(t('rooms.undone'));
+}
+function selectPax(id) { selPax = id; markRelated(); }
+function markRelated() {
+  root.querySelectorAll('.pchip.sel, .pchip.rel').forEach((c) => c.classList.remove('sel', 'rel'));
+  const p = selPax && get(selPax);
+  if (!p) return;
+  const rel = new Set(p.wantsWith || []);
+  if (p.familyId) all('passenger', (q) => q.familyId === p.familyId).forEach((q) => rel.add(q.id));
+  root.querySelectorAll('[data-pax]').forEach((c) => { if (c.dataset.pax === p.id) c.classList.add('sel'); else if (rel.has(c.dataset.pax)) c.classList.add('rel'); });
+}
+function family(p) { return p.familyId ? all('passenger', (q) => q.familyId === p.familyId) : [p]; }
+function paxItems(p) {
+  return [
+    { label: t('rooms.m.moveTo'), icon: 'move', hint: 'M', onClick: () => moveSheet([p]) },
+    p.familyId ? { label: t('rooms.m.moveFamily'), icon: 'family', onClick: () => moveSheet(family(p)) } : null,
+    p.roomId ? { label: t('rooms.m.unassign'), icon: 'x', hint: 'Del', onClick: () => move([p], null) } : null,
+    '-',
+    { label: t('rooms.m.details'), icon: 'user', onClick: () => app.go(`#/grupe/${p.groupId}?p=${p.id}`) },
+  ];
+}
+function roomItems(r) {
+  const people = occ.byRoom.get(r.id) || [];
+  return [
+    { label: t('rooms.m.emptyRoom'), icon: 'trash', disabled: !people.length, onClick: () => move(people, null) },
+    { label: t('rooms.m.showIssues'), icon: 'warn', disabled: !checks.byRoom.get(r.id), onClick: () => { side = 'issues'; layout() === 'desktop' ? view.render() : issuesSheet(); } },
+  ];
+}
+function paxActions(p) {
+  selectPax(p.id);
+  const g = get(p.groupId), r = get(p.roomId);
+  const tags = [p.age < 18 ? t('tag.child') : '', p.familyId ? t('tag.family') : '', ...(p.tags || [])].filter(Boolean);
+  const s = sheet({ title: fullName(p), sub: `${g?.name || ''}`, size: 'sm', body: `<dl class="facts"><dt>${esc(t('pax.age'))}</dt><dd>${p.age} · ${esc(t('pax.gender.' + p.gender))}</dd><dt>${esc(t('pax.room'))}</dt><dd>${r ? esc(`${get(r.hotelId)?.name} · ${r.number}`) : `<span class="bad">${esc(t('rooms.noRoom'))}</span>`}</dd>${tags.length ? `<dt>${esc(t('pax.tags'))}</dt><dd>${tags.map((x) => `<span class="tag">${esc(x)}</span>`).join(' ')}</dd>` : ''}${p.wantsWith?.length ? `<dt>${esc(t('pax.wantsWith'))}</dt><dd>${p.wantsWith.map((id) => esc(fullName(get(id) || {}))).join(', ')}</dd>` : ''}</dl>
+    <div class="menu-list">${paxItems(p).filter(Boolean).map((it, i) => (it === '-' ? '<hr>' : `<button type="button" class="menu-row" data-i="${i}">${icon(it.icon)}<span>${esc(it.label)}</span></button>`)).join('')}</div>` });
+  const items = paxItems(p).filter(Boolean);
+  s.body.addEventListener('click', (e) => { const b = e.target.closest('[data-i]'); if (b) { s.close(); items[+b.dataset.i].onClick(); } });
+}
+function moveSheet(people) {
+  const hotels = all('hotel');
+  const gid = people[0].groupId;
+  let h = get(people[0].roomId)?.hotelId || get(get(gid)?.hotelId)?.id || hotelId;
+  const s = sheet({ title: people.length > 1 ? t('rooms.moveN', { n: people.length }) : t('rooms.moveWho', { who: fullName(people[0]) }), size: 'md', body: '' });
+  const draw = () => {
+    const rooms = all('room', (r) => r.hotelId === h);
+    s.body.innerHTML = `${seg('mh', hotels.map((x) => [x.id, x.name.replace(/^Hotel\s+/, '')]), h)}
+      <div class="pick-rooms">${rooms.map((r) => { const ps = occ.byRoom.get(r.id) || []; const free = r.beds - ps.length; const same = ps.some((p) => p.groupId === gid); return `<button type="button" class="pick-room ${free >= people.length ? 'ok' : 'full'} ${same ? 'same' : ''} ${people.some((p) => p.roomId === r.id) ? 'cur' : ''}" data-to="${r.id}"><b>${esc(r.number)}</b><small>${esc(t('roomKind.' + get(r.typeId)?.kind))}</small><em>${free > 0 ? esc(t('rooms.freeN', { n: free })) : esc(t('rooms.full'))}</em></button>`; }).join('')}</div>
+      <button type="button" class="btn wide ghost" data-to="">${icon('x')}<span>${esc(t('rooms.m.unassign'))}</span></button>`;
+  };
+  draw();
+  onSeg(s.body, 'mh', (v) => { h = v; draw(); });
+  s.body.addEventListener('click', (e) => { const b = e.target.closest('[data-to]'); if (!b) return; s.close(); move(people, b.dataset.to || null); });
+}
+function issuesSheet(sev) {
+  const s = sheet({ title: t('rooms.issues'), body: issuesHtml() });
+  s.body.addEventListener('click', (e) => { const b = e.target.closest('[data-issue]'); if (b) { s.close(); showIssue(checks.issues[+b.dataset.issue]); } });
+  if (sev) s.body.querySelector(`.issue.${sev}`)?.scrollIntoView({ block: 'start' });
+}
+function rulesSheet() {
+  const s = sheet({ title: t('rooms.rules'), body: rulesHtml() });
+  s.body.addEventListener('change', (e) => { onChange(e); s.body.innerHTML = rulesHtml(); });
+  s.body.addEventListener('click', (e) => { if (e.target.closest('[data-act=newRule]')) toast(t('common.stage2')); });
+}
+function unassignedSheet() {
+  const s = sheet({ title: t('rooms.noRoom'), sub: tn('pax.count', occ.unassigned.length), body: occ.unassigned.length ? `<div class="list">${occ.unassigned.map((p) => `<button type="button" class="prow" data-p="${p.id}"><span class="avatar">${esc(p.firstName[0] + p.lastName[0])}</span><span class="pmain"><b>${esc(fullName(p))}</b><small>${esc(get(p.groupId)?.name || '')}</small></span><span class="btn small">${esc(t('rooms.m.moveTo'))}</span></button>`).join('')}</div>` : `<p class="hint">${esc(t('rooms.allPlaced'))}</p>` });
+  s.body.addEventListener('click', (e) => { const b = e.target.closest('[data-p]'); if (b) { s.close(); moveSheet([get(b.dataset.p)]); } });
+}
+function showIssue(i) {
+  hlRooms = new Set(i.roomIds);
+  const hs = get(i.roomIds[0])?.hotelId;
+  if (hs && hs !== hotelId) { hotelId = hs; local.set('rm-hotel', hs); }
+  selPax = i.paxIds[0] || null;
+  view.render();
+  root.querySelector(`[data-room="${i.roomIds[0]}"]`)?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+  setTimeout(() => { hlRooms.clear(); root.querySelectorAll('.room.hl').forEach((r) => r.classList.remove('hl')); }, 2600);
+}
+function onClick(e) {
+  const b = e.target.closest('[data-act],[data-gf],[data-side],[data-issue],[data-pax]');
+  if (!b) { if (selPax && !e.target.closest('.sheet')) { selPax = null; markRelated(); } return; }
+  if (b.dataset.act === 'undo') undo();
+  else if (b.dataset.act === 'rules') rulesSheet();
+  else if (b.dataset.act === 'hotelInfo') { const h = get(hotelId); sheet({ title: h.name, body: hotelHtml(h, all('room', (r) => r.hotelId === hotelId)) }); }
+  else if (b.dataset.act === 'newRule') toast(t('common.stage2'));
+  else if (b.dataset.act === 'unassigned') { if (layout() === 'phone') unassignedSheet(); else root.querySelector('[data-drop=none]')?.scrollIntoView({ behavior: 'smooth' }); }
+  else if (b.dataset.act === 'issues') { if (layout() === 'desktop') { side = 'issues'; view.render(); root.querySelector(`[data-slot=right] .issue.${b.dataset.sev}`)?.scrollIntoView({ block: 'nearest' }); } else issuesSheet(b.dataset.sev); }
+  else if (b.dataset.gf !== undefined) { groupFilter = b.dataset.gf; view.render(); }
+  else if (b.dataset.side) { side = b.dataset.side; view.render(); }
+  else if (b.dataset.issue) showIssue(checks.issues[+b.dataset.issue]);
+  else if (b.dataset.pax) { if (dragJustEnded) return; if (coarse()) paxActions(get(b.dataset.pax)); else selectPax(b.dataset.pax); }
+}
+function onChange(e) {
+  if (e.target.matches('[data-only]')) { onlyIssues = e.target.checked; view.render(); return; }
+  const r = e.target.closest('[data-rule]'); if (!r) return;
+  const rule = get(r.dataset.rule);
+  if (e.target.matches('[data-rule-on]')) update(rule.id, { enabled: e.target.checked });
+  if (e.target.matches('[data-rule-sev]')) update(rule.id, { severity: e.target.value });
+  if (e.target.matches('[data-rule-age]')) update(rule.id, { params: { ...rule.params, maxAge: Math.max(1, Math.min(17, +e.target.value || 12)) } });
+}
+
+// ---------------- drag & drop (pointer events: mouse, pen, touch) ----------------
+let dragJustEnded = false;
+function dnd(el) {
+  let st = null;
+  const board = () => el.querySelector('[data-slot=board]');
+  el.addEventListener('pointerdown', (e) => {
+    const c = e.target.closest('.pchip');
+    if (!c || e.button > 0) return;
+    st = { chip: c, id: c.dataset.pax, x: e.clientX, y: e.clientY, pid: e.pointerId, touch: e.pointerType !== 'mouse', active: false, timer: 0 };
+    if (st.touch) st.timer = setTimeout(() => { if (st && !st.active) { start(); } }, 300);
+  });
+  el.addEventListener('pointermove', (e) => {
+    if (!st || e.pointerId !== st.pid) return;
+    const d = Math.hypot(e.clientX - st.x, e.clientY - st.y);
+    if (!st.active) {
+      if (st.touch) { if (d > 8) { clearTimeout(st.timer); st = null; } return; } // finger moved first → scrolling
+      if (d < 5) return;
+      start();
+    }
+    moveGhost(e.clientX, e.clientY);
+  });
+  // once a touch drag is active, stop the page from scrolling
+  el.addEventListener('touchmove', (e) => { if (st?.active) e.preventDefault(); }, { passive: false });
+  const end = (e) => {
+    if (!st) return;
+    clearTimeout(st.timer);
+    const s = st; st = null;
+    if (!s.active) return;
+    cancelAnimationFrame(scrollRaf);
+    s.ghost.remove(); s.chip.classList.remove('dragging'); document.body.classList.remove('dragging-pax');
+    el.querySelectorAll('.drop-ok,.drop-full').forEach((x) => x.classList.remove('drop-ok', 'drop-full'));
+    dragJustEnded = true; setTimeout(() => { dragJustEnded = false; }, 50);
+    const tgt = e.type === 'pointerup' && dropAt(e.clientX, e.clientY);
+    const p = get(s.id);
+    if (!s.moved && s.touch) { paxActions(p); return; } // press-and-hold without moving → actions
+    if (!tgt) return;
+    const to = tgt.dataset.drop === 'none' ? null : tgt.dataset.drop;
+    if ((p.roomId || null) !== to) { haptic(10); move([p], to); }
+  };
+  el.addEventListener('pointerup', end); el.addEventListener('pointercancel', end);
+
+  function start() {
+    st.active = true; st.moved = false;
+    haptic(14);
+    try { st.chip.setPointerCapture(st.pid); } catch {}
+    const r = st.chip.getBoundingClientRect();
+    st.dx = st.x - r.left; st.dy = st.y - r.top;
+    st.ghost = st.chip.cloneNode(true); st.ghost.classList.add('ghost'); st.ghost.style.width = `${r.width}px`;
+    document.body.append(st.ghost);
+    st.chip.classList.add('dragging'); document.body.classList.add('dragging-pax');
+    selectPax(st.id);
+    moveGhost(st.x, st.y);
+  }
+  let scrollRaf = 0, lastY = 0;
+  function moveGhost(x, y) {
+    if (!st?.ghost) return;
+    if (Math.hypot(x - st.x, y - st.y) > 6) st.moved = true;
+    st.ghost.style.transform = `translate(${x - st.dx}px, ${y - st.dy}px) rotate(-2deg)`;
+    el.querySelectorAll('.drop-ok,.drop-full').forEach((n) => n.classList.remove('drop-ok', 'drop-full'));
+    const tgt = dropAt(x, y);
+    if (tgt) {
+      const room = get(tgt.dataset.drop);
+      const full = room && (occ.byRoom.get(room.id)?.length || 0) >= room.beds && get(st.id).roomId !== room.id;
+      tgt.classList.add(full ? 'drop-full' : 'drop-ok');
+    }
+    lastY = y; cancelAnimationFrame(scrollRaf);
+    const b = board(), br = b.getBoundingClientRect();
+    const edge = (lastY < br.top + 60 ? -1 : lastY > br.bottom - 60 ? 1 : 0);
+    if (edge) { const tick = () => { b.scrollTop += edge * 12; scrollRaf = requestAnimationFrame(tick); }; scrollRaf = requestAnimationFrame(tick); }
+  }
+  function dropAt(x, y) {
+    const n = document.elementFromPoint(x, y);
+    return n?.closest?.('[data-drop]') || null;
+  }
+}
