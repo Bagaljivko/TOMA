@@ -1,6 +1,6 @@
 // Google sign-in for Drive (same proven approach as Gitara):
 //  1. On a tap: Google asks "Allow" once (Google Identity Services, popup, authorization-code flow).
-//  2. The token helper (Apps Script that holds the client secret — never in this repo) swaps the code for a short
+//  2. The token helper (TOMA's Cloudflare Worker, tools/cloudflare-worker.js, holds the client secret) swaps the code for a short
 //     access token (1 h) + a long-lived refresh token, which stays ONLY on this device.
 //  3. From then on a fresh access token is fetched silently through the helper — no popup, no "sign in again".
 //  Fallback without the helper: GIS token client with prompt:'none' (Google may briefly flash its window).
@@ -117,8 +117,10 @@ export async function connect({ pick = false } = {}) {
   st.busy = true; emit();
   globalThis.__tomaSigningIn = Date.now(); // keeps the service worker from reloading the app mid sign-in
   try {
-    try { await codeFlow({ hint: st.email, pick }); }
-    catch (e) { if (['cancelled', 'denied', 'popup', 'offline', 'stuck'].includes(e.code)) throw e; await tokenFlow({ interactive: true, hint: st.email, pick }); }
+    if (TOKEN_HELPER_URL) {
+      try { await codeFlow({ hint: st.email, pick }); }
+      catch (e) { if (['cancelled', 'denied', 'popup', 'offline', 'stuck'].includes(e.code)) throw e; await tokenFlow({ interactive: true, hint: st.email, pick }); }
+    } else await tokenFlow({ interactive: true, hint: st.email, pick });
     st.connected = true;
     await whoAmI().catch(() => {});
     save();

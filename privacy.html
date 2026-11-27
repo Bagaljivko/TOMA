@@ -52,7 +52,7 @@
 
   <article lang="sr-Latn">
     <h1>Politika privatnosti</h1>
-    <p class="muted">Poslednja izmena: 28. 11. 2026.</p>
+    <p class="muted">Poslednja izmena: 28. 11. 2026. (v2)</p>
     <p>TOMA je aplikacija za planiranje grupnih putovanja (putnici, osoblje, hoteli, vozila, rute i smeštaj). Napravljena je tako da podaci ostanu kod tebe i tvoje agencije.</p>
 
     <section>
@@ -79,7 +79,7 @@
       <h2>Gde se podaci čuvaju</h2>
       <ul>
         <li><b>Na tvom uređaju</b> (u memoriji pregledača / instalirane aplikacije).</li>
-        <li><b>Na tvom Google Drive-u</b>, samo ako povežeš Google nalog: u skrivenoj fascikli aplikacije i u fajlovima koje je TOMA sama napravila. Tako se plan, profili, slike i dokumenti usklađuju između tvojih uređaja.</li>
+        <li><b>Na tvom Google Drive-u</b>, samo ako povežeš Google nalog: u fascikli „TOMA“, u fajlovima koje je TOMA sama napravila. Tako se plan, profili, slike i dokumenti usklađuju između tvojih uređaja.</li>
         <li>Ništa se ne čuva na našim serverima.</li>
       </ul>
     </section>
@@ -88,9 +88,8 @@
       <h2>Google prijava i Google Drive</h2>
       <p>TOMA traži pristup Google-u samo za prijavu i za sinhronizaciju preko Google Drive-a:</p>
       <ul>
-        <li><code>drive.appdata</code> — skrivena fascikla aplikacije na tvom Drive-u, za sinhronizaciju između uređaja.</li>
-        <li><code>drive.file</code> — samo fajlovi koje je TOMA sama napravila ili koje si ti otvorio u njoj (npr. izvoz ili rezervna kopija). TOMA ne vidi nijedan drugi fajl na tvom Drive-u.</li>
-        <li>Ime i imejl naloga čitaju se samo da bi se u Podešavanjima videlo koji je nalog povezan.</li>
+        <li><code>openid</code>, <code>userinfo.email</code>, <code>userinfo.profile</code> — prijava: ime, imejl i slika naloga, samo da bi se u aplikaciji videlo ko je prijavljen i ko je šta izmenio.</li>
+        <li><code>drive.file</code> — samo fajlovi koje je TOMA sama napravila (fascikla „TOMA“ na tvom Drive-u: sinhronizacija plana, profila, slika i dokumenata između tvojih uređaja) ili koje si ti otvorio u njoj. TOMA ne vidi nijedan drugi fajl na tvom Drive-u.</li>
         <li>Da ne bi morao stalno ponovo da se prijavljuješ, jednokratni Google-ov kod se preko malog pomoćnog servisa autora aplikacije menja za dozvolu koja ostaje <b>samo na tvom uređaju</b>. Taj servis ništa ne čuva i ne beleži.</li>
         <li>TOMA ne čita tvoju poštu, kontakte, kalendar ni druge Google podatke.</li>
       </ul>
@@ -115,7 +114,7 @@
       <h2>Kako da obrišeš podatke i prekineš vezu sa Google-om</h2>
       <ul>
         <li><b>Prekid veze:</b> Podešavanja → Google Drive → <b>Prekini vezu</b>. Pristup možeš da opozoveš i na <a href="https://myaccount.google.com/permissions" rel="noopener">myaccount.google.com/permissions</a>.</li>
-        <li><b>Podaci na Drive-u:</b> drive.google.com → Podešavanja (zupčanik) → Upravljanje aplikacijama → TOMA → <b>Izbriši skrivene podatke aplikacije</b>. Fajlove koje je TOMA napravila možeš da obrišeš kao i svaki drugi fajl.</li>
+        <li><b>Podaci na Drive-u:</b> obriši fasciklu <b>„TOMA“</b> na <a href="https://drive.google.com" rel="noopener">drive.google.com</a> (i isprazni otpad).</li>
         <li><b>Podaci na uređaju:</b> Podešavanja → <b>Vrati primer plana</b> briše sve tvoje podatke sa uređaja; sve brišeš i kroz podešavanja pregledača (Obriši podatke sajta za <code>bagaljivko.github.io</code>) ili deinstalacijom aplikacije.</li>
       </ul>
     </section>
@@ -129,7 +128,7 @@
 
   <article lang="en">
     <h1>Privacy policy</h1>
-    <p class="muted">Last updated: 28 November 2026.</p>
+    <p class="muted">Last updated: 28 November 2026 (v2).</p>
     <p>TOMA is an app for planning group trips (travelers, staff, hotels, vehicles, routes and rooms). It is built so the data stays with you and your agency.</p>
 
     <section>
@@ -156,7 +155,7 @@
       <h2>Where the data is stored</h2>
       <ul>
         <li><b>On your device</b> (browser / installed app storage).</li>
-        <li><b>In your own Google Drive</b>, only if you connect a Google account: in the app's hidden folder and in files TOMA itself created. This keeps plans, profiles, pictures and documents in sync across your devices.</li>
+        <li><b>In your own Google Drive</b>, only if you connect a Google account: in a "TOMA" folder, in files TOMA itself created. This keeps plans, profiles, pictures and documents in sync across your devices.</li>
         <li>Nothing is stored on our servers.</li>
       </ul>
     </section>
@@ -165,9 +164,8 @@
       <h2>Google sign-in and Google Drive</h2>
       <p>TOMA asks for Google access only to sign in and to sync through Google Drive:</p>
       <ul>
-        <li><code>drive.appdata</code> — the app's hidden folder in your Drive, for syncing between devices.</li>
-        <li><code>drive.file</code> — only files TOMA created or that you opened with it (e.g. an export or backup). TOMA cannot see any other file in your Drive.</li>
-        <li>The account's name and email are read only to show in Settings which account is connected.</li>
+        <li><code>openid</code>, <code>userinfo.email</code>, <code>userinfo.profile</code> — sign-in: the account's name, email and picture, only to show who is signed in and who changed what.</li>
+        <li><code>drive.file</code> — only files TOMA itself created (the "TOMA" folder in your Drive: syncing plans, profiles, pictures and documents between your devices) or that you opened with it. TOMA cannot see any other file in your Drive.</li>
         <li>So you don't have to sign in again and again, Google's one-time code is exchanged, through a small helper service run by the app's author, for a permission that stays <b>only on your device</b>. The helper stores and logs nothing.</li>
         <li>TOMA does not read your email, contacts, calendar or any other Google data.</li>
       </ul>
@@ -192,7 +190,7 @@
       <h2>Deleting data and disconnecting Google</h2>
       <ul>
         <li><b>Disconnect:</b> Settings → Google Drive → <b>Disconnect</b>. You can also revoke access at <a href="https://myaccount.google.com/permissions" rel="noopener">myaccount.google.com/permissions</a>.</li>
-        <li><b>Data in Drive:</b> drive.google.com → Settings (gear) → Manage apps → TOMA → <b>Delete hidden app data</b>. Files TOMA created can be deleted like any other file.</li>
+        <li><b>Data in Drive:</b> delete the <b>"TOMA"</b> folder at <a href="https://drive.google.com" rel="noopener">drive.google.com</a> (and empty the trash).</li>
         <li><b>Data on the device:</b> Settings → <b>Restore sample plan</b> deletes all your data from the device; you can also delete everything through your browser settings (Clear site data for <code>bagaljivko.github.io</code>) or by uninstalling the app.</li>
       </ul>
     </section>

@@ -1,17 +1,23 @@
 // TOMA — one place for everything that changes between environments.
 //
-// Google sign-in: for now TOMA reuses the MARLI Google Cloud project (same origin, bagaljivko.github.io).
-// Before the agency starts using TOMA, create a separate TOMA OAuth client + token helper and swap the two
-// values below — nothing else in the code refers to them.
+// Google sign-in: TOMA's own Google Cloud project "TOMA" (consent screen shows TOMA), web client "TOMA web".
+// Token helper: TOMA's own Cloudflare Worker (tools/cloudflare-worker.js) — it holds the client secret as the Worker
+// secret GOOGLE_CLIENT_SECRET and swaps the one-time sign-in code for a long-lived refresh token, so the user signs in
+// once and then stays signed in silently. Until its URL is set below, sign-in falls back to short Google tokens.
 //
-// Neither value is a secret: the client ID is public by design, and the helper URL only exchanges/refreshes
-// tokens. The client secret lives ONLY in the helper's Apps Script properties (see tools/token-helper.gs).
-export const GOOGLE_CLIENT_ID = '173144250680-avo1ds5dc2b2p6qamtc0ik6sof0ah3ot.apps.googleusercontent.com';
-export const TOKEN_HELPER_URL = 'https://script.google.com/macros/s/AKfycbwcmmpoCw1i3CkWEcQqCjgblIDcl3QU4d4zgyPQ8jvbCtVkuR1EsOOKTWdY3_N8xml9/exec';
+// Neither value is a secret: the client ID is public by design, and the helper URL only exchanges/refreshes tokens.
+export const GOOGLE_CLIENT_ID = '697491932943-q5tfo6jp3mnc644birq1q600r635dch2.apps.googleusercontent.com';
+export const TOKEN_HELPER_URL = ''; // e.g. 'https://toma-auth.<your-subdomain>.workers.dev'
 
-/** Drive scopes: hidden app folder for sync + files TOMA itself creates (exports, backups). */
+/**
+ * Google scopes — exactly the ones on TOMA's consent screen:
+ * sign-in identity (name, email, picture) + drive.file: only files TOMA itself creates (the "TOMA" folder in the
+ * user's Drive, used for sync, pictures and uploaded documents). TOMA never sees any other Drive file.
+ */
 export const DRIVE_SCOPES = [
-  'https://www.googleapis.com/auth/drive.appdata',
+  'openid',
+  'https://www.googleapis.com/auth/userinfo.email',
+  'https://www.googleapis.com/auth/userinfo.profile',
   'https://www.googleapis.com/auth/drive.file',
 ];
 
