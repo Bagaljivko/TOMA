@@ -430,6 +430,7 @@ body.dragging-pax, body.dragging-pax * { cursor: grabbing !important; }
 .set-sec { margin-bottom: 26px; } .set-sec > h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); margin: 0 4px 8px; font-weight: 650; }
 .set-sec > .fld { margin: 6px 0 10px; }
 .set-row { display: flex; align-items: center; gap: 14px; padding: 12px 14px; min-height: 64px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); margin-bottom: 8px; width: 100%; text-align: left; flex-wrap: wrap; }
+a.set-row { color: var(--text); text-decoration: none; }
 .set-row.btnrow:hover { background: var(--surface-2); } .set-row.btnrow:active { transform: scale(.995); }
 .set-row.ph { border-style: dashed; background: var(--surface-2); }
 .set-ic { width: 38px; height: 38px; border-radius: 10px; background: var(--surface-2); color: var(--brand-strong); display: grid; place-items: center; flex: none; }

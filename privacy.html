@@ -1,0 +1,219 @@
+<!doctype html>
+<html lang="sr-Latn">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>TOMA — Politika privatnosti / Privacy policy</title>
+  <meta name="description" content="Politika privatnosti aplikacije TOMA. Privacy policy of the TOMA app.">
+  <meta name="color-scheme" content="light dark">
+  <link rel="icon" type="image/svg+xml" href="icons/icon.svg">
+  <style>
+    :root { --bg: #f5f6f8; --surface: #fff; --line: #e0e4ea; --text: #111827; --muted: #4b5563; --accent: #1d4ed8; color-scheme: light dark; }
+    @media (prefers-color-scheme: dark) { :root { --bg: #0d1117; --surface: #161b22; --line: #2a313c; --text: #e6e9ef; --muted: #a3acb9; --accent: #8fb0ff; } }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.6 system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif; -webkit-text-size-adjust: 100%; }
+    main { max-width: 760px; margin: 0 auto; padding: calc(env(safe-area-inset-top) + 20px) 16px calc(env(safe-area-inset-bottom) + 40px); }
+    header { display: flex; align-items: center; gap: 12px; }
+    header img { width: 44px; height: 44px; border-radius: 10px; }
+    h1 { font-size: 1.55rem; line-height: 1.25; margin: 0; }
+    h2 { font-size: 1.1rem; margin: 0 0 6px; }
+    ul { padding-left: 1.2em; margin: 6px 0; } li { margin: 4px 0; }
+    p { margin: 6px 0; }
+    .muted { color: var(--muted); font-size: .92rem; }
+    nav { display: flex; flex-wrap: wrap; gap: 8px; margin: 16px 0 4px; }
+    nav a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 16px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); color: var(--text); text-decoration: none; font-weight: 600; }
+    nav a[aria-current="true"] { border-color: var(--accent); color: var(--accent); }
+    section { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 16px 18px; margin: 14px 0; }
+    a { color: var(--accent); }
+    code { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: .9em; background: var(--bg); padding: 1px 5px; border-radius: 5px; }
+    /* show the language that matches the app (set by the script below); without the script, both are shown */
+    html[data-lang="sr"] article[lang="en"], html[data-lang="en"] article[lang^="sr"] { display: none; }
+  </style>
+  <script>
+    // Language: ?lang=sr|en, else the TOMA app setting on this device, else the browser language.
+    (function () {
+      var q = /[?&]lang=(sr|en)\b/.exec(location.search), l = q && q[1];
+      if (!l) { try { l = JSON.parse(localStorage.getItem('toma-lang') || 'null'); } catch (e) {} }
+      if (l !== 'sr' && l !== 'en') l = /^(sr|hr|bs|sh|cnr)/i.test(navigator.language || '') ? 'sr' : 'en';
+      document.documentElement.setAttribute('data-lang', l);
+      document.documentElement.lang = l === 'sr' ? 'sr-Latn' : 'en';
+      if (l === 'en') document.title = 'TOMA — Privacy policy';
+    })();
+  </script>
+</head>
+<body>
+<main>
+  <header><img src="icons/icon-192.png" alt="" width="44" height="44"><div><h1>TOMA</h1><span class="muted">Turistički Optimizator Maršruta i Aranžmana · Tour Optimization and Management Assistant</span></div></header>
+  <nav aria-label="Jezik / Language">
+    <a href="?lang=sr" hreflang="sr" data-l="sr">Srpski</a>
+    <a href="?lang=en" hreflang="en" data-l="en">English</a>
+    <a href="./#/podesavanja" data-back>← TOMA</a>
+  </nav>
+
+  <article lang="sr-Latn">
+    <h1>Politika privatnosti</h1>
+    <p class="muted">Poslednja izmena: 28. 11. 2026.</p>
+    <p>TOMA je aplikacija za planiranje grupnih putovanja (putnici, osoblje, hoteli, vozila, rute i smeštaj). Napravljena je tako da podaci ostanu kod tebe i tvoje agencije.</p>
+
+    <section>
+      <h2>Bez našeg servera, bez prikupljanja podataka</h2>
+      <ul>
+        <li>TOMA nema server koji čuva tvoje podatke. Ne prikupljamo, ne analiziramo i ne prodajemo podatke.</li>
+        <li>Nema reklama, analitike ni praćenja. Ne koristimo kolačiće za praćenje.</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2>Koje podatke TOMA obrađuje</h2>
+      <ul>
+        <li><b>Putnici:</b> ime i prezime, godine, pol, kontakt (telefon, imejl), polazište, grupa, porodica, „želi da bude sa“, oznake i napomene (npr. ishrana, otežano kretanje), soba, vozilo i slika profila.</li>
+        <li><b>Osoblje</b> (vodiči, vozači, pratioci): ime, uloga, jezici, kontakt, zaduženja i slika profila.</li>
+        <li><b>Hoteli:</b> adresa, tipovi soba, kontakt osobe (ime, imejl, telefon) i rooming liste.</li>
+        <li><b>Vozni park:</b> vozilo, tablice, broj mesta i vozač.</li>
+        <li><b>Dokumenti i slike</b> koje dodaš (spiskovi, tabele, PDF-ovi, fotografije).</li>
+      </ul>
+      <p>Te podatke unosi agencija koja koristi TOMA. Agencija je odgovorna da ima osnov za njihovu obradu (npr. prema Zakonu o zaštiti podataka o ličnosti) i da obavesti putnike i osoblje. Podaci o deci (npr. na školskim ekskurzijama) unose se samo u meri potrebnoj za putovanje.</p>
+    </section>
+
+    <section>
+      <h2>Gde se podaci čuvaju</h2>
+      <ul>
+        <li><b>Na tvom uređaju</b> (u memoriji pregledača / instalirane aplikacije).</li>
+        <li><b>Na tvom Google Drive-u</b>, samo ako povežeš Google nalog: u skrivenoj fascikli aplikacije i u fajlovima koje je TOMA sama napravila. Tako se plan, profili, slike i dokumenti usklađuju između tvojih uređaja.</li>
+        <li>Ništa se ne čuva na našim serverima.</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2>Google prijava i Google Drive</h2>
+      <p>TOMA traži pristup Google-u samo za prijavu i za sinhronizaciju preko Google Drive-a:</p>
+      <ul>
+        <li><code>drive.appdata</code> — skrivena fascikla aplikacije na tvom Drive-u, za sinhronizaciju između uređaja.</li>
+        <li><code>drive.file</code> — samo fajlovi koje je TOMA sama napravila ili koje si ti otvorio u njoj (npr. izvoz ili rezervna kopija). TOMA ne vidi nijedan drugi fajl na tvom Drive-u.</li>
+        <li>Ime i imejl naloga čitaju se samo da bi se u Podešavanjima videlo koji je nalog povezan.</li>
+        <li>Da ne bi morao stalno ponovo da se prijavljuješ, jednokratni Google-ov kod se preko malog pomoćnog servisa autora aplikacije menja za dozvolu koja ostaje <b>samo na tvom uređaju</b>. Taj servis ništa ne čuva i ne beleži.</li>
+        <li>TOMA ne čita tvoju poštu, kontakte, kalendar ni druge Google podatke.</li>
+      </ul>
+      <p>Korišćenje i prenos podataka dobijenih preko Google API-ja poštuje <a href="https://developers.google.com/terms/api-services-user-data-policy" rel="noopener">Google API Services User Data Policy</a>, uključujući zahteve „Limited Use“.</p>
+    </section>
+
+    <section>
+      <h2>Čitanje dokumenata (Google Gemini)</h2>
+      <ul>
+        <li>Kada dodaš fajl za uvoz (spisak, tabelu, PDF, fotografiju), on se šalje <b>direktno sa tvog uređaja</b> Google-ovom servisu Gemini, uz <b>tvoj sopstveni API ključ</b>, samo da bi se pročitali podaci. Ne prolazi kroz naš server.</li>
+        <li>Na tu obradu primenjuju se <a href="https://ai.google.dev/gemini-api/terms" rel="noopener">uslovi za Gemini API</a>. Važno: na besplatnom nivou Google može da koristi poslati sadržaj za poboljšanje svojih proizvoda. Ako uvoziš lične podatke putnika, razmisli o plaćenom nivou ili šalji samo ono što je potrebno.</li>
+        <li>Tvoj Gemini ključ čuva se na tvom uređaju i na tvom Google Drive-u (da stigne i na drugi uređaj). Nama se nikad ne šalje.</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2>Mapa</h2>
+      <p>Mapa ruta učitava se sa servera OpenStreetMap-a. Kao i kod svake internet stranice, taj server vidi tvoju IP adresu i deo mape koji se prikazuje — ne i podatke o putnicima.</p>
+    </section>
+
+    <section>
+      <h2>Kako da obrišeš podatke i prekineš vezu sa Google-om</h2>
+      <ul>
+        <li><b>Prekid veze:</b> Podešavanja → Google Drive → <b>Prekini vezu</b>. Pristup možeš da opozoveš i na <a href="https://myaccount.google.com/permissions" rel="noopener">myaccount.google.com/permissions</a>.</li>
+        <li><b>Podaci na Drive-u:</b> drive.google.com → Podešavanja (zupčanik) → Upravljanje aplikacijama → TOMA → <b>Izbriši skrivene podatke aplikacije</b>. Fajlove koje je TOMA napravila možeš da obrišeš kao i svaki drugi fajl.</li>
+        <li><b>Podaci na uređaju:</b> Podešavanja → <b>Vrati primer plana</b> briše sve tvoje podatke sa uređaja; sve brišeš i kroz podešavanja pregledača (Obriši podatke sajta za <code>bagaljivko.github.io</code>) ili deinstalacijom aplikacije.</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2>Izmene i kontakt</h2>
+      <p>Ako se ova politika promeni, nova verzija biće na ovoj adresi sa novim datumom.</p>
+      <p>Pitanja i zahtevi: <a href="mailto:milutinovici018+tomasupport@gmail.com">milutinovici018+tomasupport@gmail.com</a></p>
+    </section>
+  </article>
+
+  <article lang="en">
+    <h1>Privacy policy</h1>
+    <p class="muted">Last updated: 28 November 2026.</p>
+    <p>TOMA is an app for planning group trips (travelers, staff, hotels, vehicles, routes and rooms). It is built so the data stays with you and your agency.</p>
+
+    <section>
+      <h2>No server of ours, no data collection</h2>
+      <ul>
+        <li>TOMA has no server that stores your data. We do not collect, analyze or sell data.</li>
+        <li>No ads, analytics or tracking. No tracking cookies.</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2>What data TOMA handles</h2>
+      <ul>
+        <li><b>Travelers:</b> name, age, gender, contact details (phone, email), pickup point, group, family, "wants to be with", tags and notes (e.g. diet, reduced mobility), room, vehicle and profile picture.</li>
+        <li><b>Staff</b> (guides, drivers, escorts): name, role, languages, contact details, assignments and profile picture.</li>
+        <li><b>Hotels:</b> address, room types, contact people (name, email, phone) and rooming lists.</li>
+        <li><b>Fleet:</b> vehicle, plate, number of seats and driver.</li>
+        <li><b>Documents and pictures</b> you add (lists, spreadsheets, PDFs, photos).</li>
+      </ul>
+      <p>This data is entered by the agency using TOMA. The agency is responsible for having a lawful basis to process it (for example under the Serbian Law on Personal Data Protection or the GDPR) and for informing travelers and staff. Data about children (for example on school trips) is entered only as far as the trip requires.</p>
+    </section>
+
+    <section>
+      <h2>Where the data is stored</h2>
+      <ul>
+        <li><b>On your device</b> (browser / installed app storage).</li>
+        <li><b>In your own Google Drive</b>, only if you connect a Google account: in the app's hidden folder and in files TOMA itself created. This keeps plans, profiles, pictures and documents in sync across your devices.</li>
+        <li>Nothing is stored on our servers.</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2>Google sign-in and Google Drive</h2>
+      <p>TOMA asks for Google access only to sign in and to sync through Google Drive:</p>
+      <ul>
+        <li><code>drive.appdata</code> — the app's hidden folder in your Drive, for syncing between devices.</li>
+        <li><code>drive.file</code> — only files TOMA created or that you opened with it (e.g. an export or backup). TOMA cannot see any other file in your Drive.</li>
+        <li>The account's name and email are read only to show in Settings which account is connected.</li>
+        <li>So you don't have to sign in again and again, Google's one-time code is exchanged, through a small helper service run by the app's author, for a permission that stays <b>only on your device</b>. The helper stores and logs nothing.</li>
+        <li>TOMA does not read your email, contacts, calendar or any other Google data.</li>
+      </ul>
+      <p>TOMA's use and transfer of information received from Google APIs adheres to the <a href="https://developers.google.com/terms/api-services-user-data-policy" rel="noopener">Google API Services User Data Policy</a>, including the Limited Use requirements.</p>
+    </section>
+
+    <section>
+      <h2>Reading documents (Google Gemini)</h2>
+      <ul>
+        <li>When you add a file to import (a list, spreadsheet, PDF or photo), it is sent <b>directly from your device</b> to Google's Gemini API, with <b>your own API key</b>, only to extract the data. It does not pass through any server of ours.</li>
+        <li>The <a href="https://ai.google.dev/gemini-api/terms" rel="noopener">Gemini API terms</a> apply. Note: on the free tier, Google may use submitted content to improve its products. If you import travelers' personal data, consider a paid tier or send only what is needed.</li>
+        <li>Your Gemini key is kept on your device and in your own Google Drive (so it reaches your other devices). It is never sent to us.</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2>Map</h2>
+      <p>The route map is loaded from OpenStreetMap's servers. As with any web page, that server sees your IP address and the map area being shown — not any traveler data.</p>
+    </section>
+
+    <section>
+      <h2>Deleting data and disconnecting Google</h2>
+      <ul>
+        <li><b>Disconnect:</b> Settings → Google Drive → <b>Disconnect</b>. You can also revoke access at <a href="https://myaccount.google.com/permissions" rel="noopener">myaccount.google.com/permissions</a>.</li>
+        <li><b>Data in Drive:</b> drive.google.com → Settings (gear) → Manage apps → TOMA → <b>Delete hidden app data</b>. Files TOMA created can be deleted like any other file.</li>
+        <li><b>Data on the device:</b> Settings → <b>Restore sample plan</b> deletes all your data from the device; you can also delete everything through your browser settings (Clear site data for <code>bagaljivko.github.io</code>) or by uninstalling the app.</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2>Changes and contact</h2>
+      <p>If this policy changes, the new version will be published at this address with a new date.</p>
+      <p>Questions and requests: <a href="mailto:milutinovici018+tomasupport@gmail.com">milutinovici018+tomasupport@gmail.com</a></p>
+    </section>
+  </article>
+</main>
+<script>
+  (function () {
+    var l = document.documentElement.getAttribute('data-lang');
+    var links = document.querySelectorAll('nav a[data-l]');
+    for (var i = 0; i < links.length; i++) {
+      links[i].setAttribute('aria-current', String(links[i].getAttribute('data-l') === l));
+    }
+    var back = document.querySelector('[data-back]');
+    back.textContent = '← ' + (l === 'en' ? 'Back to TOMA' : 'Nazad u TOMA');
+  })();
+</script>
+</body>
+</html>

@@ -15,7 +15,7 @@ const only = process.argv.find((a) => a.startsWith('--only='))?.slice(7);
 
 function buildCopy() {
   const out = mkdtempSync(join(tmpdir(), 'toma-built-'));
-  for (const f of ['index.html', 'manifest.webmanifest', 'sw.js', '.nojekyll', 'src', 'icons', 'vendor', 'fonts', 'screenshots']) cpSync(join(ROOT, f), join(out, f), { recursive: true });
+  for (const f of ['index.html', 'privacy.html', 'manifest.webmanifest', 'sw.js', '.nojekyll', 'src', 'icons', 'vendor', 'fonts', 'screenshots']) cpSync(join(ROOT, f), join(out, f), { recursive: true });
   execSync(`node scripts/version-urls.mjs ${out}`, { cwd: ROOT, stdio: 'inherit' });
   execSync(`npx --yes esbuild@0.24.2 $(find ${out}/src -name '*.js') --minify --target=es2022 --format=esm --outdir=${out}/src --outbase=${out}/src --allow-overwrite --log-level=warning`, { cwd: ROOT, stdio: 'inherit', shell: '/bin/bash' });
   execSync(`npx --yes esbuild@0.24.2 ${out}/src/styles.css --minify --outdir=${out}/src --allow-overwrite --log-level=warning`, { cwd: ROOT, stdio: 'inherit', shell: '/bin/bash' });
@@ -154,6 +154,30 @@ await t('installable + works offline after first visit', { ...DESK, sw: true }, 
   await page.reload();
   await page.locator('.vcard').first().waitFor();
   await page.goto(srv.base + '#/sobe'); await page.locator('.room').first().waitFor();
+});
+
+await t('privacy policy: own page, both languages, linked from Settings, offline', { ...DESK, sw: true }, async (page, ctx) => {
+  await page.goto(srv.base + 'privacy.html?lang=en');
+  await page.locator('article[lang=en] h1').filter({ hasText: 'Privacy policy' }).waitFor();
+  expect(!(await page.locator('article[lang^=sr]').isVisible()), 'only English shown');
+  expect(/mailto:/.test(await page.locator('article[lang=en] a[href^=mailto]').getAttribute('href')), 'contact email');
+  await page.goto(srv.base + 'privacy.html?lang=sr');
+  await page.locator('article[lang^=sr] h1').filter({ hasText: 'Politika privatnosti' }).waitFor();
+  // follows the app language when no ?lang
+  await page.goto(srv.base + '#/podesavanja');
+  await page.locator('[data-seg=lang] [data-v=en]').click();
+  const href = await page.locator('[data-privacy]').getAttribute('href');
+  expect(href === 'privacy.html?lang=en', 'settings link carries the app language');
+  await page.goto(srv.base + 'privacy.html');
+  await page.locator('article[lang=en] h1').waitFor();
+  // service worker must serve the policy itself, not the app — also offline
+  await page.evaluate(() => navigator.serviceWorker.ready);
+  await page.waitForFunction(async () => (await caches.keys()).some((k) => k.startsWith('toma-v')));
+  await page.reload(); await page.waitForFunction(() => !!navigator.serviceWorker.controller, null, { timeout: 15000 });
+  await ctx.setOffline(true);
+  await page.reload();
+  await page.locator('article[lang=en] h1').filter({ hasText: 'Privacy policy' }).waitFor();
+  expect(!(await page.locator('#shell').count()), 'not the app shell');
 });
 
 await browser.close(); srv.close();

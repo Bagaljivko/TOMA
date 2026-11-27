@@ -59,9 +59,10 @@ const view = {
             : `<button type="button" class="set-row btnrow" data-act="install"><span class="set-ic">${icon('download')}</span><div class="set-t"><b>${esc(t('set.install'))}</b><small>${esc(inAppBrowser() ? t('install.inApp') : isIOS() ? t('set.installIos') : t('set.installHint'))}</small></div>${icon('chevR', 'dim')}</button>`}
           <button type="button" class="set-row btnrow" data-act="update"><span class="set-ic">${icon('refresh')}</span><div class="set-t"><b>${esc(t('set.update'))}</b><small>${esc(t('set.version', { v: APP_VERSION }))}</small></div>${icon('chevR', 'dim')}</button>
           ${layout() === 'phone' ? '' : `<button type="button" class="set-row btnrow" data-act="keys"><span class="set-ic">${icon('keyboard')}</span><div class="set-t"><b>${esc(t('set.shortcuts'))}</b><small>${esc(t('set.shortcutsHint', { mod: modKey() }))}</small></div>${icon('chevR', 'dim')}</button>`}
+          <a class="set-row btnrow" href="privacy.html?lang=${getLang()}" data-privacy><span class="set-ic">${icon('shield')}</span><div class="set-t"><b>${esc(t('set.privacy'))}</b><small>${esc(t('set.privacyHint'))}</small></div>${icon('chevR', 'dim')}</a>
           <button type="button" class="set-row btnrow" data-act="reset"><span class="set-ic">${icon('refresh')}</span><div class="set-t"><b>${esc(t('set.reset'))}</b><small>${esc(t('set.resetHint'))}</small></div>${icon('chevR', 'dim')}</button>
         </section>
-        <p class="foot muted">TOMA — Tour Optimization and Management Assistant · v${esc(APP_VERSION)} · ${esc(t('set.stage'))}<br>${esc(t('set.local'))} · <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap</a></p>
+        <p class="foot muted">TOMA — Tour Optimization and Management Assistant · v${esc(APP_VERSION)} · ${esc(t('set.stage'))}<br>${esc(t('set.local'))} · <a href="privacy.html?lang=${getLang()}">${esc(t('set.privacy'))}</a> · <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap</a></p>
       </div>`;
   },
 };

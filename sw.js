@@ -2,7 +2,7 @@
 // offline). A new version = new CACHE number (node scripts/update-sw.mjs); the app then shows "Reload".
 // Only TOMA's own files are handled; map tiles and Google go straight to the network.
 // Cache names start with "toma-" — the origin is shared with other apps (e.g. Gitara), whose caches are never touched.
-const CACHE = "toma-v1";
+const CACHE = "toma-v2";
 const SHELL = [
   "./",
   "fonts/inter-latin-ext-wght-normal.woff2",
@@ -17,6 +17,7 @@ const SHELL = [
   "icons/icon.svg",
   "index.html",
   "manifest.webmanifest",
+  "privacy.html",
   "src/auth.js",
   "src/config.js",
   "src/demo.js",
@@ -86,7 +87,7 @@ self.addEventListener("fetch", (e) => {
   if (!cleaning) e.waitUntil(new Promise((r) => setTimeout(r, 3000)).then(cleanup));
   e.respondWith((async () => {
     const cache = await caches.open(CACHE);
-    const isPage = e.request.mode === "navigate";
+    const isPage = e.request.mode === "navigate" && !/\/privacy\.html$/.test(url.pathname); // the policy is its own page
     const hit = await cache.match(isPage ? "./" : e.request, { ignoreSearch: true }); // ?v= only busts the HTTP cache
     if (hit) return hit;
     try { return await fetch(e.request); }

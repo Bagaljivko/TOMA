@@ -28,7 +28,7 @@ jobs:
       - name: Copy the app
         run: |
           mkdir -p _site
-          cp -r index.html manifest.webmanifest sw.js .nojekyll src icons vendor fonts screenshots _site/
+          cp -r index.html privacy.html manifest.webmanifest sw.js .nojekyll src icons vendor fonts screenshots _site/
       - name: Version module URLs (never mix old and new files)
         run: node scripts/version-urls.mjs _site
       - name: Minify JS and CSS (published copy only)

@@ -2,7 +2,7 @@
 import { readFileSync, writeFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 const walk = (d) => readdirSync(d).flatMap((f) => { const p = join(d, f); return statSync(p).isDirectory() ? walk(p) : [p]; });
-const files = ['./', 'index.html', 'manifest.webmanifest',
+const files = ['./', 'index.html', 'privacy.html', 'manifest.webmanifest',
   ...walk('src').filter((f) => /\.(js|css)$/.test(f)),
   ...walk('vendor').filter((f) => /\.(js|css|png)$/.test(f)),
   ...walk('fonts').filter((f) => f.endsWith('.woff2')),
