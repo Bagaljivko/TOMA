@@ -97,6 +97,16 @@ T6: screen checks also on phone landscape and tablet portrait; layout-shift chec
 Gaps closed: (1) update from real older builds — v0.3 (before sync) and v0.4.0 (first sync) from git history, used with real data, then updated through the update bar; a planted database-upgrade bug is caught; (2) scrolling ≥ 55 fps on a 6× slower phone, a planted slow scroll handler is caught (~45 fps). Test server can switch builds at the same address.
 Then: side-by-side of TOMA vs MARLI tests (counts, time, coverage) and what is still missing.
 
+## Plan Phase 1 — blockers (2026-11-28)
+User OK'd the plan (questions 1, 2, 3, 5 = yes; rule values in Q4 stay placeholders until confirmed).
+- 1.2 no hard-coded sample plan: Rute subtitle and new groups use the real plan.
+- 1.5 every traveler without transport says why (no pickup place / group without hotel / no vehicles / family bigger than any vehicle / not placed yet).
+- 1.6 delete group really deletes the group and its travelers, with undo (store: removeMany + restore); 'exclude vehicle' and 'new rule' hidden until they work.
+- 1.7 no empty phone link.
+- 1.8 docs/TESTING.md counts.
+Tests: two new browser tests on own data; on the old code they fail ('Rute subtitle blank', 'exclude vehicle still shown').
+Seen while testing, for 1.1: own plan without routes shows 'Polasci 00:00 — 00:00' on Grupe.
+
 ## Where I stopped
 
 Steps 1–10 done and pushed (+ Gemini upgrade, Settings pages, feedback). Queue, in the user's order:

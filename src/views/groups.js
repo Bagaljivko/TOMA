@@ -1,7 +1,7 @@
 // Grupe i putnici — groups (kind, hotel, contact, pickups) and their passengers with tags:
 // family, child/age, gender, "wants to be with", free tags (diet, mobility…), note.
 // Desktop: groups | passengers | passenger editor. Tablet: groups | passengers (+ sheet). Phone: list → group → sheet.
-import { all, get, create, update, currentUser, local } from '../store.js';
+import { all, get, create, update, removeMany, restore, currentUser, local } from '../store.js';
 import { t, tn } from '../i18n.js';
 import { esc, icon, fullName, layout, sheet, bindMenu, toast, resizer, isTyping, fmtAgo, seg, onSeg, confirmSheet, meBtn } from '../ui.js';
 import { groupColor, groupPax, groupStatus, vehicleColor, hhmm, dateRange, planSummary } from '../model.js';
@@ -170,7 +170,7 @@ function detailHtml(g) {
       ${get(g.guideId) ? `<button type="button" class="glass gd-guide" data-act="pickGuide" title="${esc(t('guide.change'))}">${get(g.guideId).photo ? `<img src="${esc(get(g.guideId).photo)}" alt="">` : ''}<span><small>${esc(t('groups.col.guide'))}</small><b>${esc(get(g.guideId).name)}</b></span></button>`
         : `<button type="button" class="glass gd-guide add" data-act="pickGuide"><i>${icon('plus')}</i><span><small>${esc(t('groups.st.noGuide'))}</small><b>${esc(t('guide.assign'))}</b></span></button>`}
       <button type="button" class="btn glass-btn only-wide" data-act="editGroup">${icon('edit')}<span>${esc(t('common.edit'))}</span></button>
-    </div>` : `<div class="gd-head only-wide"><span class="gbar"></span><div><span class="tag soft">${esc(t('group.kind.' + g.kind))}</span><h2>${esc(g.name)}</h2><p class="muted">${icon('user')} ${esc(g.contact)} · <a href="tel:${esc((g.contactPhone || '').replace(/\s/g, ''))}">${esc(g.contactPhone || '')}</a></p></div><button type="button" class="btn ${get(g.guideId) ? '' : 'primary'}" data-act="pickGuide">${icon('user')}<span>${esc(get(g.guideId) ? get(g.guideId).name : t('guide.assign'))}</span></button><button type="button" class="btn" data-act="editGroup">${icon('edit')}<span>${esc(t('common.edit'))}</span></button></div>`}
+    </div>` : `<div class="gd-head only-wide"><span class="gbar"></span><div><span class="tag soft">${esc(t('group.kind.' + g.kind))}</span><h2>${esc(g.name)}</h2><p class="muted">${icon('user')} ${esc(g.contact)}${g.contactPhone ? ` · <a href="tel:${esc(g.contactPhone.replace(/\s/g, ''))}">${esc(g.contactPhone)}</a>` : ''}</p></div><button type="button" class="btn ${get(g.guideId) ? '' : 'primary'}" data-act="pickGuide">${icon('user')}<span>${esc(get(g.guideId) ? get(g.guideId).name : t('guide.assign'))}</span></button><button type="button" class="btn" data-act="editGroup">${icon('edit')}<span>${esc(t('common.edit'))}</span></button></div>`}
     <div class="stats">
       <div><b>${pax.length}</b><small>${esc(t('groups.stat.pax'))}</small></div>
       <div><b>${kids}</b><small>${esc(t('groups.stat.kids'))}</small></div>
@@ -343,7 +343,7 @@ function groupSheet(g = null) {
     const fd = Object.fromEntries(new FormData(f));
     fd.nights = Number(fd.nights) || 0;
     if (g) { update(g.id, fd); toast(t('common.saved')); }
-    else { const n = create('group', { ...fd, planId: 'pln_zlatibor', order: all('group').length }); toast(t('groups.created')); app.go(`#/grupe/${n.id}`); }
+    else { const n = create('group', { ...fd, planId: all('plan')[0]?.id, order: all('group').length }); toast(t('groups.created')); app.go(`#/grupe/${n.id}`); }
   } }] });
 }
 function groupMenu(g) {
@@ -353,8 +353,14 @@ function groupMenu(g) {
     { label: get(g.guideId) ? t('guide.change') : t('guide.assign'), icon: 'user', onClick: () => guideSheet(g) },
     { label: t('groups.m.addPax'), icon: 'plus', onClick: () => { gid = g.id; editSheet({ groupId: g.id, gender: 'f', pickupId: groupPax(g.id)[0]?.pickupId }); } },
     '-',
-    { label: t('groups.m.delete'), icon: 'trash', danger: true, onClick: async () => { if (await confirmSheet({ title: t('groups.m.delete'), text: t('groups.deleteText', { name: g.name }), ok: t('common.delete'), danger: true })) toast(t('common.stage2')); } },
+    { label: t('groups.m.delete'), icon: 'trash', danger: true, onClick: async () => { if (await confirmSheet({ title: t('groups.m.delete'), text: t('groups.deleteText', { name: g.name }), ok: t('common.delete'), danger: true })) deleteGroup(g); } },
   ];
+}
+/** Deletes the group and its travelers in one step; undo brings all of them back. */
+function deleteGroup(g) {
+  const gone = removeMany([g.id, ...groupPax(g.id).map((p) => p.id)]);
+  if (gid === g.id) app.go('#/grupe');
+  toast(t('groups.deleted', { name: g.name }), { action: t('common.undo'), ms: 8000, onAction: () => { restore(gone); toast(t('groups.restored')); } });
 }
 function paxMenu(p) {
   return [

@@ -167,8 +167,7 @@ function rulesHtml() {
   return `<p class="hint">${esc(t('rules.intro'))}</p><div class="rules">${rules.map((r) => `<div class="rule ${r.placeholder ? 'ph' : ''} ${r.enabled ? '' : 'off'}" data-rule="${r.id}">
     <label class="switch-row"><input type="checkbox" data-rule-on ${r.enabled ? 'checked' : ''} ${r.placeholder ? 'disabled' : ''}><span class="switch"></span></label>
     <div class="rule-t"><b>${esc(t(`rule.${r.key}.name`))}</b><small>${esc(t(`rule.${r.key}.desc`, r.params || {}))}</small>
-      ${r.placeholder ? `<span class="tag">${esc(t('common.soon'))}</span>` : `<div class="rule-c"><select data-rule-sev aria-label="${esc(t('rules.severity'))}">${sevOpt(r)}</select>${r.key === 'kidsWithAdult' ? `<label class="inline">${esc(t('rules.maxAge'))} <input type="number" min="1" max="17" value="${r.params?.maxAge ?? 12}" data-rule-age></label>` : ''}</div>`}</div></div>`).join('')}</div>
-    <button type="button" class="btn wide ghost" data-act="newRule">${icon('plus')}<span>${esc(t('rules.add'))}</span></button>`;
+      ${r.placeholder ? `<span class="tag">${esc(t('common.soon'))}</span>` : `<div class="rule-c"><select data-rule-sev aria-label="${esc(t('rules.severity'))}">${sevOpt(r)}</select>${r.key === 'kidsWithAdult' ? `<label class="inline">${esc(t('rules.maxAge'))} <input type="number" min="1" max="17" value="${r.params?.maxAge ?? 12}" data-rule-age></label>` : ''}</div>`}</div></div>`).join('')}</div>`;
 }
 
 // ---------------- actions ----------------
@@ -246,7 +245,6 @@ function issuesSheet(sev) {
 function rulesSheet() {
   const s = sheet({ title: t('rooms.rules'), body: rulesHtml() });
   s.body.addEventListener('change', (e) => { onChange(e); s.body.innerHTML = rulesHtml(); });
-  s.body.addEventListener('click', (e) => { if (e.target.closest('[data-act=newRule]')) toast(t('common.stage2')); });
 }
 function unassignedSheet() {
   const s = sheet({ title: t('rooms.noRoom'), sub: tn('pax.count', occ.unassigned.length), body: occ.unassigned.length ? `<div class="list">${occ.unassigned.map((p) => `<button type="button" class="prow" data-p="${p.id}"><span class="avatar">${esc(p.firstName[0] + p.lastName[0])}</span><span class="pmain"><b>${esc(fullName(p))}</b><small>${esc(get(p.groupId)?.name || '')}</small></span><span class="btn small">${esc(t('rooms.m.moveTo'))}</span></button>`).join('')}</div>` : `<p class="hint">${esc(t('rooms.allPlaced'))}</p>` });
@@ -269,7 +267,6 @@ function onClick(e) {
   else if (b.dataset.act === 'rules') rulesSheet();
   else if (b.dataset.act === 'hotelInfo') { const h = get(hotelId); sheet({ title: h.name, body: hotelHtml(h, all('room', (r) => r.hotelId === hotelId), true) }); }
   else if (b.dataset.hotel) setHotel(b.dataset.hotel);
-  else if (b.dataset.act === 'newRule') toast(t('common.stage2'));
   else if (b.dataset.act === 'unassigned') { if (layout() === 'phone') unassignedSheet(); else root.querySelector('[data-drop=none]')?.scrollIntoView({ behavior: 'smooth' }); }
   else if (b.dataset.act === 'issues') { if (layout() === 'desktop') { side = 'issues'; view.render(); root.querySelector(`[data-slot=right] .issue.${b.dataset.sev}`)?.scrollIntoView({ block: 'nearest' }); } else issuesSheet(b.dataset.sev); }
   else if (b.dataset.gf !== undefined) { groupFilter = b.dataset.gf; view.render(); }

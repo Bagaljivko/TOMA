@@ -3,7 +3,7 @@
 import { all, get, update, local } from '../store.js';
 import { t, tn } from '../i18n.js';
 import { esc, icon, fmtNum, fmtClock, fmtDur, fmtDate, fullName, layout, sheet, menu, bindMenu, toast, resizer, isTyping, haptic, sheetOpen, meBtn } from '../ui.js';
-import { planSummary, vehicleColor, groupColor } from '../model.js';
+import { planSummary, vehicleColor, groupColor, unservedReason } from '../model.js';
 import { loadLeaflet, addBaseMap } from '../map.js';
 import { driverOf } from '../schema.js';
 import { propose, apply, pathKm } from '../optimize.js';
@@ -56,8 +56,8 @@ const view = {
     if (!root) return;
     sum = planSummary();
     if (sel && !sum.routes.some((r) => r.vehicle?.id === sel)) sel = null;
-    const plan = get('pln_zlatibor');
-    root.querySelector('[data-slot=sub]').textContent = plan ? `${fmtDate(plan.date)} · ${plan.name}` : '';
+    const plan = all('plan')[0];
+    root.querySelector('[data-slot=sub]').textContent = plan ? [plan.date && fmtDate(plan.date), plan.name].filter(Boolean).join(' · ') : '';
     root.querySelector('[data-slot=kpis]').innerHTML = kpis();
     root.querySelector('[data-slot=kpis2]').innerHTML = kpis(true);
     root.querySelector('[data-slot=chips]').innerHTML = chips();
@@ -135,7 +135,7 @@ function groupsHtml() {
   const groups = all('group');
   return `${sum.unserved.length ? `<div class="sec"><div class="sec-h"><h2 class="bad">${icon('warn')}${esc(t('routes.unservedTitle'))}</h2><span class="muted">${sum.unserved.length}</span></div>
     <p class="hint">${esc(t('routes.unservedHint'))}</p>
-    <div class="list">${sum.unserved.map((p) => `<button type="button" class="prow" data-pax="${p.id}"><span class="avatar">${esc(p.firstName[0] + p.lastName[0])}</span><span class="pmain"><b>${esc(fullName(p))}</b><small>${esc(get(p.pickupId)?.city || '')} · ${esc(get(p.groupId)?.name || '')}</small></span>${icon('chevR', 'dim')}</button>`).join('')}</div></div>` : ''}
+    <div class="list">${sum.unserved.map((p) => `<button type="button" class="prow" data-pax="${p.id}"><span class="avatar">${esc(p.firstName[0] + p.lastName[0])}</span><span class="pmain"><b>${esc(fullName(p))}</b><small><em class="why" data-why="${unservedReason(p)}">${esc(t('routes.why.' + unservedReason(p)))}</em> · ${esc(get(p.groupId)?.name || '')}</small></span>${icon('chevR', 'dim')}</button>`).join('')}</div></div>` : ''}
     <div class="sec"><div class="sec-h"><h2>${esc(t('routes.groups'))}</h2></div><div class="list">${groups.map((g) => {
       const pax = sum.pax.filter((p) => p.groupId === g.id);
       const vs = [...new Set(pax.map((p) => p.vehicleId).filter(Boolean))].map(get).filter(Boolean);
@@ -173,8 +173,6 @@ function vehicleMenu(node) {
     { label: t('routes.m.showRoute'), icon: 'map', onClick: () => select(v.id) },
     { label: t('routes.m.vehicle'), icon: 'bus', onClick: () => vehicleSheet(v) },
     { label: t('routes.m.callDriver'), icon: 'phone', onClick: () => { location.href = `tel:${(driverOf(v)?.phone || '').replace(/\s/g, '')}`; } },
-    '-',
-    { label: t('routes.m.exclude'), icon: 'x', onClick: () => toast(t('common.stage2')) },
   ];
 }
 function stopMenu(node) {

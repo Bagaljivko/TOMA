@@ -53,6 +53,76 @@ const PHONE = { ...devices['iPhone 13'] };
 const hash = (page, re) => page.waitForFunction((src) => new RegExp(src).test(location.hash), re.source, { timeout: 8000 });
 const errCount = (page) => page.locator('[data-act=issues][data-sev=error] b').innerText().then(Number);
 
+// Phase 1 blockers: an agency's OWN data (not the sample plan) — each check failed on the old code first
+await t('own data: Rute shows the real plan, new groups join it, travelers without transport say why, delete group with undo, no empty phone link', { ...DESK }, async (page) => {
+  await page.goto(srv.base);
+  await page.evaluate(() => localStorage.setItem('toma-demo', 'false'));
+  await page.reload();
+  await page.waitForFunction(() => window.__toma?.store.all('plan').length === 1, null, { timeout: 10000 });
+  const ids = await page.evaluate(async () => {
+    const S = window.__toma.store, plan = S.all('plan')[0];
+    S.update(plan.id, { name: 'Tara — jun', date: '2027-06-10' });
+    const v = S.create('vehicle', { name: 'Kombi', seats: 4, order: 0 });
+    const from = S.create('place', { name: 'Slavija', city: 'Beograd', lat: 44.8025, lng: 20.4667 });
+    const hotel = S.create('hotel', { name: 'Hotel Omorika', lat: 43.9, lng: 19.5 });
+    const g1 = S.create('group', { name: 'Škola Vuk', kind: 'school', hotelId: hotel.id, planId: plan.id, contact: 'Ana' }); // no phone
+    const g2 = S.create('group', { name: 'Bez hotela', kind: 'seniors', planId: plan.id });
+    const P = (o) => S.create('passenger', { gender: 'f', age: 30, ...o }).id;
+    const r = {
+      plan: plan.id, g1: g1.id, g2: g2.id, v: v.id,
+      noPickup: P({ firstName: 'Ana', lastName: 'Bez', groupId: g1.id }),
+      noHotel: P({ firstName: 'Bora', lastName: 'Hot', groupId: g2.id, pickupId: from.id }),
+      noSeat: P({ firstName: 'Ceca', lastName: 'Sed', groupId: g1.id, pickupId: from.id }),
+      family: [1, 2, 3, 4, 5].map((i) => P({ firstName: 'Član' + i, lastName: 'Perić', groupId: g1.id, pickupId: from.id, familyId: 'fam_peric' })),
+    };
+    await S.flushed();
+    return r;
+  });
+  // 1.2 the route screen shows THIS plan (was blank: it looked for the sample plan's id)
+  await page.goto(srv.base + '#/rute'); await page.locator('.v-rute .vh h1').waitFor();
+  const sub = await page.locator('.v-rute [data-slot=sub]').innerText();
+  expect(sub.includes('Tara — jun'), 'Rute subtitle shows the real plan, got: ' + JSON.stringify(sub));
+  // 1.5 every traveler without transport says why
+  await page.locator('[data-slot=right] .prow[data-pax]').first().waitFor();
+  const why = await page.evaluate(() => Object.fromEntries([...document.querySelectorAll('[data-slot=right] .prow[data-pax]')].map((b) => [b.dataset.pax, b.querySelector('.why')?.dataset.why || null])));
+  expect(why[ids.noPickup] === 'noPickup', 'no pickup place → says so, got ' + why[ids.noPickup]);
+  expect(why[ids.noHotel] === 'noHotel', 'group without hotel → says so, got ' + why[ids.noHotel]);
+  expect(why[ids.noSeat] === 'noSeat', 'not placed yet → run Optimizuj, got ' + why[ids.noSeat]);
+  expect(ids.family.every((id) => why[id] === 'family'), 'family of 5 with a 4-seat van → family too big');
+  // 1.2 a new group made on screen belongs to the real plan (was given the sample plan's id)
+  await page.goto(srv.base + '#/grupe'); await page.locator('.v-grupe [data-act=newGroup]').click();
+  await page.locator('[data-gform] input[name=name]').fill('Nova grupa');
+  await page.locator('.sheet').getByRole('button', { name: 'Sačuvaj' }).click();
+  await hash(page, /#\/grupe\/grp_/);
+  const newPlan = await page.evaluate(() => window.__toma.store.all('group').find((g) => g.name === 'Nova grupa')?.planId);
+  expect(newPlan === ids.plan, 'new group joins the real plan, got ' + newPlan);
+  // 1.7 a group without a phone has no empty phone link
+  await page.goto(srv.base + '#/grupe/' + ids.g1); await page.locator('.gdetail').waitFor();
+  expect(await page.locator('.gdetail a[href="tel:"]').count() === 0, 'no empty tel: link');
+  // 1.6 delete group really deletes the group and its travelers; undo brings all of them back
+  await page.goto(srv.base + '#/grupe'); await page.locator(`[data-g-id="${ids.g1}"]:visible`).first().click({ button: 'right' });
+  await page.locator('.ctx-row', { hasText: 'Obriši grupu' }).click();
+  await page.locator('.sheet').getByRole('button', { name: 'Obriši' }).click();
+  await hash(page, /^#\/grupe$/);
+  const gone = await page.evaluate((ids) => { const S = window.__toma.store; return { g: !!S.get(ids.g1), pax: S.all('passenger', (p) => p.groupId === ids.g1).length }; }, ids);
+  expect(!gone.g && gone.pax === 0, 'group and its 7 travelers deleted, got ' + JSON.stringify(gone));
+  await page.locator('.toast-act').click();
+  await page.waitForFunction((g) => !!window.__toma.store.get(g), ids.g1);
+  const back = await page.evaluate((ids) => window.__toma.store.all('passenger', (p) => p.groupId === ids.g1).length, ids);
+  expect(back === 7, 'undo brings back all 7 travelers, got ' + back);
+});
+
+await t('no placeholder actions: vehicle menu has no "Isključi iz plana", room rules have no "new rule" button', { ...DESK }, async (page) => {
+  await page.goto(srv.base + '#/rute'); await page.locator('[data-veh]').first().waitFor();
+  await page.locator('[data-veh]').first().click({ button: 'right' });
+  await page.locator('.ctx').waitFor();
+  expect(await page.locator('.ctx-row', { hasText: 'Isključi iz plana' }).count() === 0, 'exclude vehicle is hidden until it works');
+  await page.keyboard.press('Escape');
+  await page.goto(srv.base + '#/sobe'); await page.locator('[data-side=rules]').click();
+  await page.locator('[data-rule]').first().waitFor();
+  expect(await page.locator('[data-act=newRule]').count() === 0, 'new rule button is hidden until it works');
+});
+
 await t('all screens render (desktop)', { ...DESK }, async (page) => {
   await page.goto(srv.base); await page.locator('.v-pregled .dash-hero').waitFor();
   for (const r of ['rute', 'grupe', 'sobe', 'podaci', 'podesavanja']) {

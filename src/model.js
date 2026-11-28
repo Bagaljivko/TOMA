@@ -67,6 +67,21 @@ export function planSummary() {
   };
 }
 
+/**
+ * Why a traveler has no seat — the same checks the route solver makes, in its order:
+ * noPickup (no pickup place, or it has no location) · noHotel (group without a hotel with a location) ·
+ * noVehicles (no vehicle with seats) · family (family bigger than the largest vehicle) · noSeat (not placed yet / no room left).
+ */
+export function unservedReason(p) {
+  const hasLoc = (x) => x && Number.isFinite(x.lat) && Number.isFinite(x.lng);
+  if (!hasLoc(get(p.pickupId))) return 'noPickup';
+  if (!hasLoc(get(get(p.groupId)?.hotelId))) return 'noHotel';
+  const maxSeats = Math.max(0, ...all('vehicle').map((v) => v.seats || 0));
+  if (!maxSeats) return 'noVehicles';
+  if (p.familyId && all('passenger', (x) => x.familyId === p.familyId).length > maxSeats) return 'family';
+  return 'noSeat';
+}
+
 // ---------------- rooms ----------------
 export function occupancy() {
   const byRoom = new Map(all('room').map((r) => [r.id, []]));

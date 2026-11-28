@@ -170,6 +170,28 @@ export function remove(id) {
   cache.set(id, t); persist([t]); emit([t]);
 }
 
+/** Delete several records as one write and one change event (a group with its travelers). Returns them for restore(). */
+export function removeMany(ids) {
+  const by = currentUser().id, gone = [], recs = [];
+  for (const id of ids) {
+    const cur = cache.get(id);
+    if (!cur || cur.deleted) continue;
+    gone.push(cur);
+    const t = stamp({ id, type: cur.type, createdAt: cur.createdAt, createdBy: cur.createdBy, deleted: true }, by, false);
+    cache.set(id, t); recs.push(t);
+  }
+  if (recs.length) { persist(recs); emit(recs); }
+  return gone;
+}
+/** Undo for removeMany: the records come back as new versions, so the undo also wins on other devices. */
+export function restore(list) {
+  const by = currentUser().id;
+  const recs = list.map(({ deleted, ...r }) => stamp({ ...r }, by, false));
+  recs.forEach((r) => cache.set(r.id, r));
+  if (recs.length) { persist(recs); emit(recs); }
+  return recs;
+}
+
 /** Outbox as Map(id → rev): records changed here since the last upload (sync.js snapshots it before uploading…) */
 export async function outbox() {
   await writing;
