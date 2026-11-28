@@ -971,9 +971,9 @@ const spill = () => {
   const raw = [...document.querySelectorAll('#views section:not([hidden]) *, .nav *')].filter((e) => e.children.length === 0 && /^[a-z]{2,}(\.[a-zA-Z0-9]+){1,3}$/.test(e.textContent.trim()) && !/\.(jpg|png|csv|xlsx|md|js)$/.test(e.textContent.trim())).map((e) => 'raw key: ' + e.textContent.trim());
   return out.concat(raw.slice(0, 4));
 };
-await t('screens: every screen on phone, tablet and desktop, light and dark, Serbian and English — nothing spills, no cut-off buttons, no raw keys, no errors', { ...DESK }, async (page, ctx) => {
+await t('screens: every screen on phone (both ways), tablet (both ways) and desktop, light and dark, Serbian and English — nothing spills, no cut-off buttons, no raw keys, no errors', { ...DESK }, async (page, ctx) => {
   const bad = [];
-  const sizes = { phone: { ...devices['iPhone 13'] }, tablet: { viewport: { width: 1024, height: 768 } }, desktop: { viewport: { width: 1440, height: 900 } } };
+  const sizes = { phone: { ...devices['iPhone 13'] }, phoneLand: { ...devices['iPhone 13 landscape'] }, tabletPortrait: { viewport: { width: 768, height: 1024 }, isMobile: true, hasTouch: true }, tablet: { viewport: { width: 1024, height: 768 } }, desktop: { viewport: { width: 1440, height: 900 } } };
   for (const [dev, o] of Object.entries(sizes)) for (const scheme of ['light', 'dark']) for (const lang of ['sr', 'en']) {
     const c = await ctx.browser().newContext({ ...o, colorScheme: scheme, serviceWorkers: 'block' });
     await c.route('https://tiles.openfreemap.org/**', (r) => r.fulfill({ status: 204 }));
@@ -1003,7 +1003,17 @@ await t('speed and memory: screens open quickly on a 4× slower phone; going rou
     await page.evaluate(() => { location.hash = '#/pregled'; }); await page.locator('.dash-hero').waitFor(); await page.waitForTimeout(150);
     const t0 = Date.now(); await page.evaluate((h) => { location.hash = h; }, h); await page.locator(sel).first().waitFor({ timeout: 8000 }); times[h] = Date.now() - t0;
   }
+  // screens do not jump while they load (layout shift, measured on the slow phone)
+  await page.evaluate(() => { window.__cls = 0; new PerformanceObserver((l) => l.getEntries().forEach((e) => { if (!e.hadRecentInput) window.__cls += e.value; })).observe({ type: 'layout-shift', buffered: false }); });
+  const cls = {};
+  for (const [h, sel] of [['#/grupe', '.v-grupe .tix'], ...SCREENS.slice(0, 12)]) {
+    await page.evaluate(() => { location.hash = '#/pregled'; }); await page.locator('.dash-hero').waitFor(); await page.waitForTimeout(300);
+    await page.evaluate(() => { window.__cls = 0; }); await page.evaluate((h) => { location.hash = h; }, h); await page.locator(sel).first().waitFor({ timeout: 8000 }); await page.waitForTimeout(1500);
+    cls[h] = +(await page.evaluate(() => window.__cls)).toFixed(3);
+  }
   await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 });
+  const jumpy = Object.entries(cls).filter(([, v]) => v > 0.1);
+  expect(!jumpy.length, 'screens jump while loading (layout shift > 0.1): ' + JSON.stringify(jumpy));
   const slow = Object.entries(times).filter(([, ms]) => ms > 1500);
   expect(!slow.length, 'slow screens (4× slower phone, budget 1.5 s): ' + JSON.stringify(slow));
   await cdp.send('Performance.enable');
