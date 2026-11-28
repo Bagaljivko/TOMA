@@ -2,10 +2,11 @@
 // Desktop: vehicles + stops | map | groups + unserved (resizable). Tablet: list | map. Phone: map + draggable sheet.
 import { all, get, update, local } from '../store.js';
 import { t, tn } from '../i18n.js';
-import { esc, icon, fmtNum, fmtClock, fmtDur, fmtDate, fullName, layout, sheet, menu, bindMenu, toast, resizer, isTyping, haptic } from '../ui.js';
+import { esc, icon, fmtNum, fmtClock, fmtDur, fmtDate, fullName, layout, sheet, menu, bindMenu, toast, resizer, isTyping, haptic, sheetOpen } from '../ui.js';
 import { planSummary, vehicleColor, groupColor } from '../model.js';
 import { loadLeaflet, addBaseMap } from '../map.js';
 import { driverOf } from '../schema.js';
+import { propose, apply, pathKm } from '../optimize.js';
 
 let hooked = false, root, app, map = null, layers = null, sel = local.get('rt-sel', null), tab = 'vehicles', snap = 'peek', sum = null, focusStop = null;
 
@@ -26,7 +27,7 @@ const view = {
       <div class="panes">
         <aside class="pane side" data-pane="left"><div class="pane-scroll" data-slot="left"></div></aside>
         <div class="gutter" data-g="left"></div>
-        <div class="pane map-pane"><div class="map" id="routeMap" aria-label="${esc(t('routes.map'))}"></div><div class="map-chips" data-slot="chips"></div><div class="map-busy" hidden><div class="spin"></div><b>${esc(t('routes.optimizing'))}</b><small data-slot="busy"></small></div></div>
+        <div class="pane map-pane"><div class="map" id="routeMap" aria-label="${esc(t('routes.map'))}"></div><div class="map-chips" data-slot="chips"></div></div>
         <div class="gutter" data-g="right"></div>
         <aside class="pane side" data-pane="right"><div class="pane-scroll" data-slot="right"></div></aside>
       </div>
@@ -223,14 +224,28 @@ function assignSheet(p) {
   });
 }
 
-let busy = false;
+// Real optimisation: the solver runs in a few milliseconds, so there is no waiting screen — straight to the proposal.
 function optimize() {
-  if (busy) return;
-  busy = true;
-  const box = root.querySelector('.map-busy');
-  box.hidden = false;
-  root.querySelector('[data-slot=busy]').textContent = t('routes.optimizingSub', { v: sum.vehicles.length, p: sum.pax.length });
-  setTimeout(() => { box.hidden = true; busy = false; toast(t('routes.optimizedDemo')); }, 1400);
+  if (sheetOpen()) return;
+  const pr = propose();
+  const { before: b, after: a } = pr;
+  const delta = (x, y, unit = '', better = 'down') => { const d = y - x; const good = better === 'down' ? d < 0 : d > 0; return d === 0 ? '' : `<em class="${good ? 'good' : 'bad'}">${d > 0 ? '+' : '−'}${fmtNum(Math.abs(Math.round(d)))}${unit}</em>`; };
+  const rows = pr.res.routes.map((r) => { const v = get(r.vehicleId); return `<li><span class="vbadge" style="--c:${vehicleColor(v)}">V${v.order + 1}</span><span class="opt-v"><b>${esc(v.name)}</b><small>${esc(r.stops.filter((x) => x.kind === 'pickup').map((x) => get(x.ref)?.city || get(x.ref)?.name).filter((x, k, arr) => arr.indexOf(x) === k).join(' → '))} → ${esc(r.stops.filter((x) => x.kind === 'drop').map((x) => get(x.ref)?.name.replace(/^Hotel\s+/, '')).join(', '))}</small></span><span class="opt-n"><b>${r.load}/${r.seats}</b><small>${esc(r.start)} · ${fmtNum(Math.round(pathKm(r.stops)))} km</small></span></li>`; }).join('');
+  sheet({
+    title: t('opt.title'), sub: t('opt.sub', { p: sum.pax.length, v: sum.vehicles.length }), size: 'md',
+    body: `<div class="opt-kpis">
+        <div><small>${esc(t('opt.km'))}</small><b>${fmtNum(Math.round(a.km))}</b><span>${esc(t('opt.was', { v: fmtNum(Math.round(b.km)) }))} ${delta(b.km, a.km, ' km')}</span></div>
+        <div><small>${esc(t('opt.vehicles'))}</small><b>${a.vehicles}</b><span>${esc(t('opt.was', { v: b.vehicles }))} ${delta(b.vehicles, a.vehicles)}</span></div>
+        <div class="${a.unserved ? 'bad' : ''}"><small>${esc(t('opt.unserved'))}</small><b>${a.unserved}</b><span>${esc(t('opt.was', { v: b.unserved }))} ${delta(b.unserved, a.unserved)}</span></div>
+      </div>
+      <p class="hint">${esc(tn('opt.moved', pr.moved))} · ${esc(t('opt.rules'))}</p>
+      <ul class="opt-list">${rows}</ul>`,
+    actions: [{ label: t('common.cancel') }, { label: t('opt.apply'), kind: 'primary', onClick: () => {
+      const undo = apply(pr);
+      sel = null; focusStop = null;
+      toast(t('opt.applied'), { action: t('common.undo'), onAction: () => { undo(); toast(t('opt.undone')); }, ms: 8000 });
+    } }],
+  });
 }
 
 // ---------------- map ----------------

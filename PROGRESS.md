@@ -14,7 +14,7 @@ Cosmetic
 
 Functionality
 6. [x] Data model — profiles for travelers, staff, hotels, vehicles
-7. [ ] Route solver
+7. [x] Route solver
 8. [ ] Automatic room assignment
 9. [ ] Imports drive the plan
 10. [ ] Gemini import (own key, free tier, review screen)
@@ -32,4 +32,4 @@ Functionality
 
 ## Where I stopped
 
-Step 6 done (6a schema + validation, drivers as staff; 6b Podaci → Profili with travelers/staff/hotels/vehicles, edit sheets validated by schema). Waiting on intro pick (board "Uvod"). Next: step 7 — real route solver (src/solver.js: assign pickups to vehicles by capacity, order stops, minimise km; wire 'Optimizuj'; unit tests on small cases + the sample plan).
+Step 7 done (src/solver.js savings + exact capacity check + best stop order + rest stop + start times; src/optimize.js propose/apply/undo; 'Optimizuj' shows a before/after proposal). Sample: 1 112 → 842 km, 5 → 4 vehicles, 2 → 0 without transport. Waiting on intro pick (board "Uvod"). Next: step 8 — automatic room assignment (src/rooming.js: rules from the 'rule' records, families/kids/gender/groups/wantsWith; propose/apply/undo on Sobe).

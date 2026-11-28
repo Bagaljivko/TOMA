@@ -745,6 +745,17 @@ a.set-row { color: var(--text); text-decoration: none; }
 .pf-multi { display: flex; flex-wrap: wrap; gap: 6px; padding-top: 2px; } .pf-multi .chip { cursor: pointer; }
 .fld-err { font-style: normal; color: var(--bad); font-size: calc(12px * var(--ts)); } .fld.bad input, .fld.bad select { border-color: var(--bad); }
 @media (max-width: 759.98px) { .pf-form { grid-template-columns: 1fr; } .pf-tags { display: none; } .pf-tools .btn span { display: none; } }
+/* ---------- routes: optimisation proposal ---------- */
+.opt-kpis { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.opt-kpis > div { padding: 12px 14px; border-radius: 14px; background: var(--surface-2); display: flex; flex-direction: column; gap: 2px; }
+.opt-kpis small { color: var(--muted); font-size: calc(12px * var(--ts)); } .opt-kpis b { font: 650 calc(26px * var(--ts)) var(--font); letter-spacing: -0.02em; }
+.opt-kpis span { font-size: calc(12px * var(--ts)); color: var(--muted); } .opt-kpis em { font: 600 calc(12px * var(--ts)) var(--mono); font-style: normal; margin-left: 4px; }
+.opt-kpis em.good { color: var(--good); } .opt-kpis em.bad, .opt-kpis .bad b { color: var(--bad); }
+.opt-list { list-style: none; margin: 4px 0 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.opt-list li { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; }
+.opt-v, .opt-n { display: flex; flex-direction: column; min-width: 0; } .opt-v { flex: 1; } .opt-n { align-items: flex-end; }
+.opt-v b { font-weight: 600; } .opt-v small, .opt-n small { color: var(--muted); font-size: calc(12px * var(--ts)); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .opt-n b { font: 600 calc(14px * var(--ts)) var(--mono); }
+@media (max-width: 520px) { .opt-kpis b { font-size: calc(21px * var(--ts)); } .opt-kpis > div { padding: 10px; } }
 /* import history: cards on phones (the 5-column table wrapped dates over 3 lines) */
 @media (max-width: 759.98px) {
   .tbl.hist thead { display: none; }

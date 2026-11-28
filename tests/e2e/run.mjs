@@ -385,6 +385,24 @@ await t('profiles: staff, hotels, vehicles; edit with validation; new staff; tra
   await page.locator('.pax-form').waitFor();
 });
 
+await t('optimize: real solver proposes, applies (nobody left without transport) and undoes', { ...DESK }, async (page) => {
+  await page.goto(srv.base + '#/rute');
+  await page.locator('.vcard').first().waitFor();
+  expect((await page.locator('.v-rute > .kpis .kpi.bad b').innerText()) === '2', 'sample: two without transport');
+  await page.keyboard.press('o');
+  await page.locator('.opt-kpis').waitFor();
+  const k = await page.locator('.opt-kpis b').allInnerTexts();
+  expect(Number(k[2]) === 0, 'proposal serves everyone');
+  expect(Number(k[0].replace(/\D/g, '')) < 1112, 'fewer km than the sample');
+  await page.locator('.sheet .btn.primary').click();
+  await page.locator('.toast').filter({ hasText: /primenjene/ }).waitFor();
+  await page.waitForFunction(() => !document.querySelector('.v-rute > .kpis .kpi.bad'), null, { timeout: 5000 });
+  expect(await page.locator('.vcard:not(.idle)').count() === 4, 'four vehicles in use');
+  await page.locator('.toast-act').click();
+  await page.locator('.v-rute > .kpis .kpi.bad b').filter({ hasText: '2' }).waitFor();
+  expect(await page.locator('.vcard:not(.idle)').count() === 5, 'undo restores the previous plan');
+});
+
 await browser.close(); srv.close();
 const report = results.map(([s, n, ms, err]) => `${s.padEnd(4)} ${n} (${ms} ms)${err ? `\n     ${err}` : ''}`).join('\n');
 console.log(report);
