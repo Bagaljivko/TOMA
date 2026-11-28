@@ -82,7 +82,7 @@
       "by": "user"
     }
   ],
-  "now": "Next: N1 Spremnost putovanja on Pregled (replaces 'Šta traži pažnju'; src/health.js groundwork). Then N2, 3d, 4.2–4.4, 5.4. Waiting for the user: Google API key (P2 → 3c), real-account check (T3).",
+  "now": "N1 Spremnost putovanja on Pregled in progress (replaces 'Šta traži pažnju'; src/health.js). Then N2, 3d, 4.2–4.4, 5.4. Waiting for the user: Google API key (P2 → 3c), real-account check (T3).",
   "roadmap": [
     {
       "id": "F1",
@@ -141,7 +141,7 @@
       "id": "N1",
       "src": "new (roadmap 2026-11-28, A)",
       "title": "Trip Health: one readiness screen gathering existing checks (no transport + why, rooms over capacity, child without adult, overloaded vehicles, missing locations/phones, missing documents after 6.1), counts first + score, direct links, auto re-check",
-      "status": "approved (mockup OK 2026-11-28)",
+      "status": "in progress",
       "moved": "approved 2026-11-28 (after documents)",
       "effort": "M–L",
       "groundwork": "logic ready (night run): src/health.js — healthItems (critical first, counts, fix targets), healthScore, gatherHealth from the plan"
