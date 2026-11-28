@@ -28,7 +28,7 @@ export function showShortcuts() {
 
 /** Command palette: screens, groups, passengers, quick actions. */
 export function openPalette(go) {
-  const screens = [['#/pregled', 'home', t('nav.home')], ['#/podaci', 'data', t('nav.data')], ['#/grupe', 'users', t('nav.groups')], ['#/rute', 'route', t('nav.routes')], ['#/sobe', 'bed', t('nav.rooms')], ['#/podesavanja', 'settings', t('nav.settings')]];
+  const screens = [['#/pregled', 'home', t('nav.home')], ['#/grupe', 'users', t('nav.groups')], ['#/rute', 'route', t('nav.routes')], ['#/sobe', 'bed', t('nav.rooms')], ['#/podaci', 'data', t('nav.data')], ['#/podesavanja', 'settings', t('nav.settings')]];
   const actions = [
     { ic: 'globe', label: getLang() === 'sr' ? 'Switch to English' : 'Prebaci na srpski', run: () => setLang(getLang() === 'sr' ? 'en' : 'sr') },
     { ic: 'moon', label: t('pal.theme'), run: () => { const order = ['system', 'light', 'dark']; local.set('theme', order[(order.indexOf(local.get('theme', 'system')) + 1) % 3]); applyTheme(); } },
@@ -41,13 +41,13 @@ export function openPalette(go) {
     const q = input.value.trim().toLowerCase();
     const m = (x) => !q || x.toLowerCase().includes(q);
     items = [
-      ...screens.filter(([, , l]) => m(l)).map(([href, ic, l]) => ({ ic, label: l, sub: t('pal.screen'), run: () => go(href) })),
-      ...all('group').filter((g) => m(g.name)).slice(0, 5).map((g) => ({ ic: 'users', label: g.name, sub: t('pal.group'), run: () => go(`#/grupe/${g.id}`) })),
-      ...(q.length > 1 ? all('passenger').filter((p) => m(fullName(p))).slice(0, 8).map((p) => ({ ic: 'user', label: fullName(p), sub: all('group').find((g) => g.id === p.groupId)?.name || '', run: () => go(`#/grupe/${p.groupId}?p=${p.id}`) })) : []),
-      ...actions.filter((a) => m(a.label)).map((a) => ({ ...a, sub: t('pal.action') })),
+      ...screens.filter(([, , l]) => m(l)).map(([href, ic, l]) => ({ ic, label: l, sub: t('pal.screen'), sec: t('pal.s.screens'), run: () => go(href) })),
+      ...all('group').filter((g) => m(g.name)).slice(0, 5).map((g) => ({ ic: 'users', label: g.name, sub: t('pal.group'), sec: t('pal.s.groups'), run: () => go(`#/grupe/${g.id}`) })),
+      ...(q.length > 1 ? all('passenger').filter((p) => m(fullName(p))).slice(0, 8).map((p) => ({ ic: 'user', label: fullName(p), sub: all('group').find((g) => g.id === p.groupId)?.name || '', sec: t('pal.s.pax'), run: () => go(`#/grupe/${p.groupId}?p=${p.id}`) })) : []),
+      ...actions.filter((a) => m(a.label)).map((a) => ({ ...a, sub: t('pal.action'), sec: t('pal.s.actions') })),
     ];
     idx = Math.min(idx, Math.max(0, items.length - 1));
-    list.innerHTML = items.map((it, i) => `<button type="button" role="option" class="pal-it ${i === idx ? 'on' : ''}" data-i="${i}" aria-selected="${i === idx}">${icon(it.ic)}<span><b>${esc(it.label)}</b><small>${esc(it.sub)}</small></span></button>`).join('') || `<p class="hint">${esc(t('common.noResults'))}</p>`;
+    list.innerHTML = items.map((it, i) => `${it.sec !== items[i - 1]?.sec ? `<div class="pal-sec" role="presentation">${esc(it.sec)}</div>` : ''}<button type="button" role="option" class="pal-it ${i === idx ? 'on' : ''}" data-i="${i}" aria-selected="${i === idx}">${icon(it.ic)}<span><b>${esc(it.label)}</b><small>${esc(it.sub)}</small></span></button>`).join('') || `<p class="hint">${esc(t('common.noResults'))}</p>`;
     list.querySelector('.on')?.scrollIntoView({ block: 'nearest' });
   };
   const run = (i) => { const it = items[i]; if (!it) return; s.close(); it.run(); };

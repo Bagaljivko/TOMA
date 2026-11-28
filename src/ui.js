@@ -33,6 +33,7 @@ const I = {
   warn: '<path d="M10.3 4.3 2.8 17.6A2 2 0 0 0 4.5 20.6h15a2 2 0 0 0 1.7-3L13.7 4.3a2 2 0 0 0-3.4 0z"/><path d="M12 9.5v4.2M12 17h.01"/>',
   error: '<circle cx="12" cy="12" r="8.6"/><path d="M12 7.6v5.2M12 16.3h.01"/>',
   info: '<circle cx="12" cy="12" r="8.6"/><path d="M12 11v5.2M12 7.8h.01"/>',
+  dot: '',
   check: '<path d="m5 12.5 4.4 4.4L19 7.3"/>',
   bus: '<rect x="4.5" y="3.5" width="15" height="14.5" rx="2.6"/><path d="M4.5 11h15M8 18v2.4M16 18v2.4M8 7h8"/><circle cx="8.2" cy="14.6" r=".7" fill="currentColor"/><circle cx="15.8" cy="14.6" r=".7" fill="currentColor"/>',
   clock: '<circle cx="12" cy="12" r="8.6"/><path d="M12 7.3V12l3.1 2"/>',
@@ -301,4 +302,27 @@ export function meBtn() {
   const me = currentUser(), g = local.get('google', null);
   const pic = g?.picture || me.photo;
   return `<a class="me-btn only-phone" href="#/podesavanja" aria-label="${esc(t('nav.settings'))}">${pic ? `<img src="${esc(pic)}" alt="" width="34" height="34" referrerpolicy="no-referrer">` : `<span class="avatar">${esc(me.name.split(' ').map((x) => x[0]).join('').slice(0, 2))}</span>`}<i class="me-dot"></i></a>`;
+}
+
+// ---------------- pickers: custom on desktop (fine pointer), the phone's own picker elsewhere (restyled in CSS) ----------------
+// The real <select> stays in the form (values, validation, keyboard); a button on top shows the choice and opens a menu.
+function enhanceSelect(sel) {
+  if (sel.closest('.csel') || sel.dataset.native != null || sel.multiple) return;
+  const wrap = document.createElement('span'); wrap.className = 'csel';
+  sel.parentNode.insertBefore(wrap, sel); wrap.append(sel);
+  const btn = document.createElement('button'); btn.type = 'button'; btn.className = 'csel-btn';
+  const label = () => { const o = sel.options[sel.selectedIndex]; btn.innerHTML = `<span>${esc(o ? o.textContent : '')}</span>${icon('chevD')}`; };
+  label(); wrap.append(btn); sel.tabIndex = -1;
+  sel.addEventListener('change', label);
+  btn.addEventListener('click', () => {
+    const r = btn.getBoundingClientRect();
+    menu([...sel.options].map((o) => ({ label: o.textContent, icon: o.selected ? 'check' : 'dot', disabled: o.disabled, onClick: () => { sel.value = o.value; sel.dispatchEvent(new Event('change', { bubbles: true })); sel.dispatchEvent(new Event('input', { bubbles: true })); btn.focus(); } })), { x: r.left, y: r.bottom + 4 });
+  });
+}
+export function initPickers() {
+  if (coarse()) return;
+  let raf = 0;
+  const run = () => { raf = 0; document.querySelectorAll('select').forEach(enhanceSelect); };
+  new MutationObserver(() => { if (!raf) raf = requestAnimationFrame(run); }).observe(document.body, { childList: true, subtree: true });
+  run();
 }

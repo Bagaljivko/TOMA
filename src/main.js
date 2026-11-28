@@ -3,7 +3,7 @@ import { initStore, events as storeEvents, all, create, currentUser, demoMode, l
 import { dateRange } from './model.js';
 import { seedData, SEED_VERSION } from './demo.js';
 import { t, tn, onLang, initLang } from './i18n.js';
-import { initEdgeFades, esc, icon, layout, closeTopSheet, closeSheetsOffScreen, sheetOpen, closeMenu, isTyping, modKey, toast } from './ui.js';
+import { initEdgeFades, initPickers, esc, icon, layout, closeTopSheet, closeSheetsOffScreen, sheetOpen, closeMenu, isTyping, modKey, toast } from './ui.js';
 import { applyTheme, showShortcuts, openPalette, installBanner } from './shell.js';
 import { initAuth, onAuth, authState } from './auth.js';
 import { syncStatus, onSync, syncNow, syncInfo } from './sync.js';
@@ -211,6 +211,7 @@ async function boot() {
   document.documentElement.style.setProperty('--demo-label', JSON.stringify(t('demo.badge')));
   renderNav();
   initEdgeFades();
+  initPickers();
   if (!location.hash) history.replaceState(null, '', `#/${DEFAULT}`);
   route();
   window.__tomaBoot && (window.__tomaBoot.done = true);

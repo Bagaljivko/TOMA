@@ -839,6 +839,40 @@ await t('group detail D8: list hides while a group is open, travelers grouped by
   await hash(page, /#\/grupe$/);
 });
 
+await t('design D9: palette sections; desktop custom pickers (phones keep the native one, restyled); pages keep a readable width', { ...DESK }, async (page, ctx) => {
+  await page.goto(srv.base + '#/pregled');
+  await page.locator('.dash-hero').waitFor();
+  await page.keyboard.press('Control+k');
+  await page.locator('.palette .pal-sec').first().waitFor();
+  const secs = await page.locator('.palette .pal-sec').allTextContents();
+  expect(secs.includes('Ekrani') && secs.includes('Radnje'), 'palette sections: ' + secs.join(', '));
+  await page.keyboard.press('Escape');
+  await page.goto(srv.base + '#/grupe/grp_por');
+  await page.locator('.pax-tbl tr[data-p]').first().click();
+  const btn = page.locator('.pax-form .csel:has(select[name=pickupId]) .csel-btn');
+  await btn.waitFor();
+  const before = await page.locator('.pax-form select[name=pickupId]').inputValue();
+  expect((await btn.innerText()).length > 3, 'picker shows the chosen option');
+  await btn.click();
+  const opts = page.locator('.ctx .ctx-row');
+  await opts.nth(1).waitFor();
+  const pick = (await opts.nth(1).innerText()).trim();
+  await opts.nth(1).click();
+  expect(await page.locator('.pax-form select[name=pickupId]').inputValue() !== before && (await btn.innerText()).trim() === pick, 'choosing in the custom picker sets the form value');
+  await page.setViewportSize({ width: 2400, height: 1200 });
+  await page.goto(srv.base + '#/podaci');
+  await page.locator('.ucard').first().waitFor();
+  expect((await page.locator('.v-podaci .page').evaluate((e) => e.firstElementChild.getBoundingClientRect().width)) <= 1320, 'content keeps a readable width on very wide screens');
+  const ph = await ctx.browser().newContext({ ...devices['iPhone 13'], serviceWorkers: 'block' });
+  const pp = await ph.newPage();
+  await pp.goto(srv.base + '#/grupe/grp_por?p=' + 'x');
+  await pp.goto(srv.base + '#/grupe/grp_por');
+  await pp.locator('.prow').first().tap();
+  await pp.locator('.sheet select[name=pickupId]').waitFor();
+  expect(await pp.locator('.sheet .csel').count() === 0 && await pp.locator('.sheet select[name=pickupId]').evaluate((e) => getComputedStyle(e).appearance) === 'none', 'phones keep the native picker, restyled');
+  await ph.close();
+});
+
 // ---------------- Drive sync (step 11): several browser contexts = several devices, one fake Google Drive ----------------
 const devErrors = [];
 async function device(d, dev, opts = {}) {
