@@ -2,7 +2,7 @@
 // offline). A new version = new CACHE number (node scripts/update-sw.mjs); the app then shows "Reload".
 // Only TOMA's own files are handled; map tiles and Google go straight to the network.
 // Cache names start with "toma-" — the origin is shared with other apps (e.g. Gitara), whose caches are never touched.
-const CACHE = "toma-v62";
+const CACHE = "toma-v63";
 const SHELL = [
   "./",
   "fonts/Geist-Variable.woff2",
@@ -57,6 +57,7 @@ const SHELL = [
   "src/rooming.js",
   "src/schema.js",
   "src/seedupgrade.js",
+  "src/share.js",
   "src/shell.js",
   "src/solver.js",
   "src/store.js",
@@ -68,6 +69,7 @@ const SHELL = [
   "src/ui.js",
   "src/update.js",
   "src/version.js",
+  "src/viewer.js",
   "src/views/dashboard.js",
   "src/views/data.js",
   "src/views/groups.js",
@@ -79,6 +81,7 @@ const SHELL = [
   "src/views/trip.js",
   "src/whatsnew.js",
   "src/xlsx.js",
+  "v.html",
   "vendor/leaflet/images/layers-2x.png",
   "vendor/leaflet/images/layers.png",
   "vendor/leaflet/images/marker-icon-2x.png",
@@ -132,7 +135,7 @@ self.addEventListener("fetch", (e) => {
   if (!cleaning) e.waitUntil(new Promise((r) => setTimeout(r, 3000)).then(cleanup));
   e.respondWith((async () => {
     const cache = await caches.open(CACHE);
-    const isPage = e.request.mode === "navigate" && !/\/privacy\.html$/.test(url.pathname); // the policy is its own page
+    const isPage = e.request.mode === "navigate" && !/\/(privacy|v)\.html$/.test(url.pathname); // the policy and the driver's sheet are their own pages
     const hit = await cache.match(isPage ? "./" : e.request, { ignoreSearch: true }); // ?v= only busts the HTTP cache
     if (hit) return hit;
     try { return await fetch(e.request); }

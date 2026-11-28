@@ -8,6 +8,8 @@ import { loadLeaflet, addBaseMap } from '../map.js';
 import { driverOf } from '../schema.js';
 import { propose, apply, pathKm } from '../optimize.js';
 import { navItems, navigate, navBtn } from './navui.js';
+import { driverPackage, encodePkg, viewerUrl } from '../share.js';
+import { go } from '../nav.js';
 
 /** A hotel or place without its map pin yet (plan 1.3/1.4) is listed but never drawn — Leaflet refuses an empty location. */
 const hasLoc = (p) => !!p && Number.isFinite(p.lat) && Number.isFinite(p.lng);
@@ -125,7 +127,7 @@ function stopsHtml() {
   if (!list.length) return '';
   return list.map((r) => {
     const v = r.vehicle, c = vehicleColor(v);
-    return `<div class="sec stops" style="--c:${c}"><div class="sec-h"><h2><i class="sw"></i>${esc(sel ? t('routes.stopsOf', { v: v.name }) : `${shortName(v)} · ${v.name}`)}</h2><span class="muted">${fmtNum(r.km)} km · ${fmtDur(r.minutes)}</span></div>
+    return `<div class="sec stops" style="--c:${c}"><div class="sec-h"><h2><i class="sw"></i>${esc(sel ? t('routes.stopsOf', { v: v.name }) : `${shortName(v)} · ${v.name}`)}</h2><span class="muted">${fmtNum(r.km)} km · ${fmtDur(r.minutes)}</span><button type="button" class="btn small" data-send="${v.id}">${icon('link')}<span>${esc(t('drv.send'))}</span></button></div>
       <ol class="stoplist">${r.stops.map((s) => `<li class="stop ${s.kind} ${focusStop === `${r.route.id}:${s.n}` ? 'focus' : ''}" data-stop="${r.route.id}:${s.n}" tabindex="0">
         <span class="spin-n">${s.kind === 'rest' ? icon('coffee') : s.kind === 'drop' ? icon('hotel') : s.n}</span>
         <span class="smain"><b>${esc(s.place.name)}</b><small>${esc(s.place.city || s.place.address || '')}${s.leg ? ` · ${fmtNum(s.leg)} km` : ''}</small></span>
@@ -153,6 +155,8 @@ function stopOf(node) { const [rid, n] = node.dataset.stop.split(':'); const r =
 function select(id) { sel = id || null; local.set('rt-sel', sel); if (sel && layout() === 'phone' && tab === 'vehicles') tab = 'stops'; focusStop = null; rerender(); fit(); }
 function rerender() { view.render(); }
 function onClick(e) {
+  const sb = e.target.closest('[data-send]');
+  if (sb) { e.stopPropagation(); sendSheet(sb.dataset.send); return; }
   const nb = e.target.closest('[data-nav-stop]');
   if (nb) { e.stopPropagation(); const st = stopOf(nb.closest('[data-stop]') || { dataset: { stop: nb.dataset.navStop } }); if (st) navigate(st.place); return; }
   const b = e.target.closest('[data-act],[data-sel],[data-veh],[data-stop],[data-tab],[data-pax],[data-group]');
@@ -179,6 +183,7 @@ function vehicleMenu(node) {
   return [
     { label: t('routes.m.showRoute'), icon: 'map', onClick: () => select(v.id) },
     { label: t('routes.m.vehicle'), icon: 'bus', onClick: () => vehicleSheet(v) },
+    { label: t('drv.send'), icon: 'link', onClick: () => sendSheet(v.id) },
     { label: t('routes.m.callDriver'), icon: 'phone', onClick: () => { location.href = `tel:${(driverOf(v)?.phone || '').replace(/\s/g, '')}`; } },
   ];
 }
@@ -340,3 +345,29 @@ function phoneSheet(el) {
 }
 
 export default view;
+
+/** Pošalji vozaču (plan 3a): the driver's sheet as a link — only what the driver needs; Viber / WhatsApp / SMS / copy. */
+async function sendSheet(vehicleId) {
+  const pkg = driverPackage(vehicleId), v = get(vehicleId), drv = driverOf(v);
+  if (!pkg) { toast(t('drv.noRoute')); return; }
+  const url = viewerUrl(await encodePkg(pkg));
+  const first = (drv?.name || '').split(' ')[0];
+  const plan = all('plan')[0] || {};
+  const msg = t('drv.msg', { name: first ? ' ' + first : '', trip: plan.name || '', date: plan.date ? fmtDate(plan.date, { weekday: 'short', day: 'numeric', month: 'long' }) : '', v: pkg.veh.filter(Boolean).join(' · '), url });
+  const ph = String(drv?.phone || '').replace(/[^\d+]/g, ''), q = encodeURIComponent(msg);
+  const s = sheet({
+    title: t('drv.send'), sub: pkg.veh.filter(Boolean).join(' · '), size: 'sm', className: 'send-sheet',
+    body: `${drv ? `<div class="set-row send-drv"><span class="avatar">${esc(drv.name.split(' ').map((x) => x[0]).join('').slice(0, 2))}</span><div class="set-t"><b>${esc(drv.name)}</b><small>${esc(t('role.driver'))}${drv.phone ? ' · ' + esc(drv.phone) : ''}</small></div></div>` : `<p class="hint">${esc(t('drv.noDriver'))}</p>`}
+      <p class="hint">${esc(t('drv.gets'))}</p>
+      <ul class="send-list"><li>${icon('check')}${esc(t('drv.g.stops'))}</li><li>${icon('check')}${esc(t('drv.g.names'))}</li><li>${icon('check')}${esc(t('drv.g.phones'))}</li><li class="no">${icon('x')}${esc(t('drv.g.no'))}</li></ul>
+      <div class="rem-apps">${[['viber', 'Viber', 'chat'], ['whatsapp', 'WhatsApp', 'chat'], ['sms', 'SMS', 'phone']].map(([k, l, ic]) => `<button type="button" class="btn" data-share="${k}">${icon(ic)}<span>${l}</span></button>`).join('')}</div>
+      <p class="hint">${esc(t('drv.until', { d: fmtDate(pkg.exp, { day: 'numeric', month: 'long' }) }))}</p>`,
+    actions: [{ label: t('common.close'), kind: 'ghost' }, { label: t('drv.copy'), kind: 'primary', onClick: () => { copy(); return false; } }],
+  });
+  async function copy() { try { await navigator.clipboard.writeText(url); toast(t('drv.copied')); } catch { toast(url); } }
+  s.body.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-share]'); if (!b) return;
+    const L = { viber: `viber://forward?text=${q}`, whatsapp: `https://wa.me/${ph.replace(/^\+/, '')}?text=${q}`, sms: `sms:${ph}?&body=${q}` };
+    go(L[b.dataset.share]);
+  });
+}

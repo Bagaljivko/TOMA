@@ -17,7 +17,7 @@ const only = process.argv.find((a) => a.startsWith('--only='))?.slice(7);
 
 function buildCopy() {
   const out = mkdtempSync(join(tmpdir(), 'toma-built-'));
-  for (const f of ['index.html', 'privacy.html', 'manifest.webmanifest', 'sw.js', '.nojekyll', 'src', 'icons', 'img', 'vendor', 'fonts', 'screenshots']) cpSync(join(ROOT, f), join(out, f), { recursive: true });
+  for (const f of ['index.html', 'v.html', 'privacy.html', 'manifest.webmanifest', 'sw.js', '.nojekyll', 'src', 'icons', 'img', 'vendor', 'fonts', 'screenshots']) cpSync(join(ROOT, f), join(out, f), { recursive: true });
   execSync(`node scripts/version-urls.mjs ${out}`, { cwd: ROOT, stdio: 'inherit' });
   execSync(`npx --yes esbuild@0.24.2 $(find ${out}/src -name '*.js') --minify --target=es2022 --format=esm --outdir=${out}/src --outbase=${out}/src --allow-overwrite --log-level=warning`, { cwd: ROOT, stdio: 'inherit', shell: '/bin/bash' });
   execSync(`npx --yes esbuild@0.24.2 ${out}/src/styles.css --minify --outdir=${out}/src --allow-overwrite --log-level=warning`, { cwd: ROOT, stdio: 'inherit', shell: '/bin/bash' });
@@ -302,6 +302,65 @@ await t('reminder message (plan 5.5): written from the plan (stops, times, vehic
   expect((await navLog(page))[0] === 'https://wa.me/?text=Polazak%2005%3A30%20%E2%80%94%20Slavija', 'WhatsApp opens with the edited text');
   await page.locator('.sheet').getByRole('button', { name: 'Kopiraj tekst' }).click();
   await page.waitForFunction(async () => (await navigator.clipboard.readText()) === 'Polazak 05:30 — Slavija');
+});
+
+await t('driver sheet (plan 3a): send from Rute → the driver opens the link: only whitelisted data, route in Google Maps, head count kept, report text, calendar 1 h before, offline, expiry', { ...DESK }, async (page, ctx) => {
+  await navSpy(page); await ctx.grantPermissions(['clipboard-read', 'clipboard-write']);
+  await page.goto(srv.base + '#/rute'); await page.locator('[data-send]').first().click();
+  await page.locator('.send-sheet [data-share=whatsapp]').click();
+  const wa = (await navLog(page))[0], drvPhone = await page.evaluate(() => { const S = window.__toma.store, v = S.all('vehicle').sort((a, b) => a.order - b.order)[0]; return (S.get(v.driverId)?.phone || '').replace(/[^\d]/g, ''); });
+  expect(wa.startsWith(`https://wa.me/${drvPhone}?text=`) && decodeURIComponent(wa).includes('/v.html#d=1.'), 'WhatsApp goes to the driver with the link: ' + wa.slice(0, 80));
+  await page.locator('.sheet').getByRole('button', { name: 'Kopiraj link' }).click();
+  await page.waitForFunction(async () => /\/v\.html#d=1\.[\w-]+$/.test(await navigator.clipboard.readText()));
+  const link = await page.evaluate(() => navigator.clipboard.readText());
+  // whitelist: names and stops yes — travelers' phones, ages, notes, tags no
+  const chk = await page.evaluate(async (link) => {
+    const S = await import('./src/share.js'), pkg = await S.decodePkg(link.split('#d=')[1]), json = JSON.stringify(pkg), st = window.__toma.store;
+    const riders = st.all('passenger', (p) => p.vehicleId === st.all('route')[0].vehicleId);
+    const phones = st.all('passenger').map((p) => p.phone).filter(Boolean), notes = st.all('passenger').map((p) => p.note).filter((n) => n && n.length > 6);
+    return { k: pkg.k, names: riders.slice(0, 3).every((p) => json.includes(`${p.firstName} ${p.lastName}`)), phone: phones.some((ph) => json.includes(ph)), note: notes.some((n) => json.includes(n)), keys: /"(age|tags|note|phone|roomId|familyId)"/.test(json), len: link.length };
+  }, link);
+  expect(chk.k === 'drv' && chk.names, 'full names of riders are in the sheet');
+  expect(!chk.phone && !chk.note && !chk.keys, 'no traveler phones, notes, ages or tags: ' + JSON.stringify(chk));
+  expect(chk.len < 2000, 'short enough for any message: ' + chk.len);
+
+  // the driver's phone
+  const c = await ctx.browser().newContext({ ...devices['iPhone 13'], serviceWorkers: 'allow', acceptDownloads: true });
+  await c.route('https://tiles.openfreemap.org/**', (r) => r.fulfill({ status: 204 }));
+  const p = await c.newPage(); await navSpy(p); const errs = []; p.on('pageerror', (e) => errs.push(e.message));
+  await p.goto(link); await p.locator('.vw-stop').first().waitFor();
+  expect((await p.locator('.vw-h h1').innerText()).length > 3 && await p.locator('.vw-stop').count() >= 3, 'trip and stops shown');
+  expect(await p.locator('#intro, .boot, .nav-it').count() === 0, 'nothing of the planner app (no intro, no tabs)');
+  await p.locator('[data-act=route]').click();
+  await p.waitForFunction(() => (window.__navLog || []).length === 1);
+  expect(/^https:\/\/www\.google\.com\/maps\/dir\/\?api=1&destination=[\d.]+,[\d.]+&waypoints=/.test((await navLog(p))[0]), 'whole route in Google Maps: ' + (await navLog(p))[0]);
+  // head count: tap two rows, kept after reopening; report names who is missing
+  const cnt = p.locator('[data-count]').first(), total = Number((await cnt.innerText()).split('/')[1]);
+  await cnt.click(); await p.locator('.vw-pax').nth(0).click(); await p.locator('.vw-pax').nth(1).click();
+  expect((await p.locator('.vw-cnt-h b').innerText()) === '2', 'two on board');
+  await p.locator('.vw-count').getByRole('button', { name: 'Javi kancelariji' }).click();
+  await p.locator('.menu-row', { hasText: 'SMS' }).click();
+  await p.waitForFunction(() => (window.__navLog || []).length === 2);
+  const sms = decodeURIComponent((await navLog(p))[1]);
+  expect(sms.startsWith('sms:') && sms.includes(`2/${total}`) && sms.includes('Nema:'), 'report: count + who is missing: ' + sms.slice(0, 120));
+  await p.reload(); await p.locator('[data-count]').first().waitFor();
+  expect((await p.locator('[data-count]').first().innerText()) === `2/${total}`, 'count kept on the phone');
+  // calendar: one alarm, 1 hour before, starts at the first stop
+  const [dl] = await Promise.all([p.waitForEvent('download'), p.locator('[data-act=cal]').click()]);
+  const ics = (await import('node:fs')).readFileSync(await dl.path(), 'utf8');
+  expect(/TRIGGER:-PT1H/.test(ics) && (ics.match(/TRIGGER/g) || []).length === 1 && /DTSTART:\d{8}T053000/.test(ics), 'calendar entry with one alarm 1 h before: ' + ics.slice(0, 200));
+  // offline, opened again from the phone's history
+  await p.waitForFunction(() => navigator.serviceWorker.controller, null, { timeout: 15000 }).catch(() => p.reload().then(() => p.waitForFunction(() => navigator.serviceWorker.controller, null, { timeout: 15000 })));
+  await c.setOffline(true);
+  await p.goto(srv.base + 'v.html'); await p.locator('.vw-stop').first().waitFor({ timeout: 8000 });
+  await c.setOffline(false);
+  // expired sheet wipes itself; damaged link explains
+  const old = await p.evaluate(async () => { const S = await import('./src/share.js'); return S.encodePkg({ v: 1, k: 'drv', exp: '2020-01-01', trip: 'Staro', date: '2019-12-28', veh: ['V1', '', ''], s: [] }); });
+  await p.goto(srv.base + 'v.html#d=' + old); await p.locator('.vw-empty').waitFor();
+  expect((await p.locator('.vw-empty').innerText()).includes('istekao') && await p.evaluate(() => !localStorage.getItem('toma-view-last')), 'expired: message and wiped');
+  await p.goto(srv.base + 'v.html#d=1.AAAA'); await p.waitForFunction(() => document.querySelector('.vw-empty')?.textContent.includes('oštećen'));
+  expect(errs.length === 0, 'no errors on the driver page: ' + errs.join(' | '));
+  await c.close();
 });
 
 await t('all screens render (desktop)', { ...DESK }, async (page) => {

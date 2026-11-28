@@ -31,4 +31,7 @@ let html = readFileSync(join(dir, 'index.html'), 'utf8');
 html = html.replace('src="src/main.js"', `src="src/main.js?v=${v}"`).replace('href="src/styles.css"', `href="src/styles.css?v=${v}"`).replace('</head>', `${preload}\n</head>`);
 if (!html.includes(`main.js?v=${v}`)) throw new Error('index.html: main.js not found');
 writeFileSync(join(dir, 'index.html'), html);
+// the driver's sheet (v.html) loads its own entry module — versioned the same way
+const vp = join(dir, 'v.html');
+try { let vh = readFileSync(vp, 'utf8'); vh = vh.replace('src="src/viewer.js"', `src="src/viewer.js?v=${v}"`).replace('href="src/styles.css"', `href="src/styles.css?v=${v}"`); if (!vh.includes(`viewer.js?v=${v}`)) throw new Error('v.html: viewer.js not found'); writeFileSync(vp, vh); } catch (e) { if (e.code !== 'ENOENT') throw e; }
 console.log(`version-urls: v${v}, ${n} imports, ${seen.size} modulepreload`);
