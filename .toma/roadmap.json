@@ -72,7 +72,7 @@
       "by": "user"
     }
   ],
-  "now": "Waiting for mockup approval: 5.2/5.3/6.1/6.2/N1/N2 and 3d/4.2–4.4/5.4 (open_questions). Next: non-visual groundwork for those (OSM hotel lookup parsing, .toma copy format).",
+  "now": "Waiting for mockup approval (see open_questions). Groundwork done for documents, planner copy and hotel lookup.",
   "roadmap": [
     {
       "id": "F1",
@@ -164,28 +164,32 @@
       "src": "docs/PLAN.md Phase 3",
       "title": "Planner copy: Drive or .toma file, imported as a separate plan",
       "status": "waiting-user (mockup sent 2026-11-28)",
-      "effort": "M"
+      "effort": "M",
+      "groundwork": "format ready (night run): src/plancopy.js — .toma file build/pack/read with checks, Gemini key never included, id remap for N9; screens wait for the mockup OK + the replace-vs-N9 answer"
     },
     {
       "id": "4.2",
       "src": "docs/PLAN.md Phase 4",
       "title": "Hotel from OpenStreetMap + review sheet with sources",
       "status": "waiting-user (mockup sent 2026-11-28)",
-      "effort": "M"
+      "effort": "M",
+      "groundwork": "logic ready (night run): src/hotellookup.js — OSM candidates + fields, Gemini grounded gap-fill (sourced values only, never coordinates), merge with conflicts, Commons photo with author + licence"
     },
     {
       "id": "4.3",
       "src": "docs/PLAN.md Phase 4",
       "title": "Gemini web gap-fill with source links",
       "status": "waiting-user (mockup sent 2026-11-28)",
-      "effort": "M"
+      "effort": "M",
+      "groundwork": "logic ready (night run): src/hotellookup.js — OSM candidates + fields, Gemini grounded gap-fill (sourced values only, never coordinates), merge with conflicts, Commons photo with author + licence"
     },
     {
       "id": "4.4",
       "src": "docs/PLAN.md Phase 4",
       "title": "Free photo from Wikimedia Commons with credits",
       "status": "waiting-user (mockup sent 2026-11-28)",
-      "effort": "S"
+      "effort": "S",
+      "groundwork": "logic ready (night run): src/hotellookup.js — OSM candidates + fields, Gemini grounded gap-fill (sourced values only, never coordinates), merge with conflicts, Commons photo with author + licence"
     },
     {
       "id": "5.4",

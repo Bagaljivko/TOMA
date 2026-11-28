@@ -1,0 +1,44 @@
+// Planner copy groundwork (plan 3d): a .toma file carries the whole trip, never the Gemini key; reading checks it;
+// new ids keep every reference intact.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { seedData } from '../src/demo.js';
+import { buildCopy, packCopy, readCopy, remapIds, COPY_TYPES } from '../src/plancopy.js';
+
+const recs = [...seedData(), { id: 'cfg_gemini', type: 'config', key: 'AIza-secret', rev: 'x' }];
+const db = { all: (type) => recs.filter((r) => r.type === type && !r.deleted) };
+
+test('a copy carries the whole trip and survives the file unchanged; never the Gemini key or store metadata', async () => {
+  const c = buildCopy({ from: 'Ana Jovanović', db, now: 1764000000000 });
+  const back = await readCopy(await packCopy(c));
+  assert.equal(back.trip, 'Zlatibor — zimski vikend'); assert.equal(back.from, 'Ana Jovanović');
+  assert.equal(back.counts.passenger, 120); assert.equal(back.counts.plan, 1); assert.equal(back.counts.route, 5);
+  const json = JSON.stringify(back.records);
+  assert.ok(!json.includes('AIza-secret') && !json.includes('cfg_gemini'), 'no Gemini key');
+  assert.ok(!back.records.some((r) => 'rev' in r || 'createdBy' in r), 'receiving device stamps its own metadata');
+  assert.deepEqual([...new Set(back.records.map((r) => r.type))].sort(), [...COPY_TYPES].filter((t) => back.counts[t]).sort());
+});
+
+test('reading refuses anything that is not a TOMA copy, and says when a newer app made it', async () => {
+  const gz = async (o) => new Uint8Array(await new Response(new Blob([JSON.stringify(o)]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer());
+  await assert.rejects(readCopy(new Uint8Array([1, 2, 3])), { code: 'bad' });
+  await assert.rejects(readCopy(await gz({ app: 'other', k: 'copy', v: 1, records: [] })), { code: 'bad' });
+  await assert.rejects(readCopy(await gz({ app: 'toma', k: 'copy', v: 1, records: [] })), { code: 'bad' }, 'no plan');
+  await assert.rejects(readCopy(await gz({ app: 'toma', k: 'copy', v: 9, records: [{ id: 'p', type: 'plan' }] })), { code: 'newer' });
+  const odd = await readCopy(await gz({ app: 'toma', k: 'copy', v: 1, records: [{ id: 'p', type: 'plan' }, { id: 'x', type: 'config', key: 'k' }, null, 5] }));
+  assert.equal(odd.records.length, 1, 'unknown types dropped');
+});
+
+test('new ids for everything, every reference still points to the right record, nothing collides with the original', () => {
+  const copy = buildCopy({ db }).records, out = remapIds(copy);
+  const ids = new Set(out.map((r) => r.id)), old = new Set(copy.map((r) => r.id));
+  assert.equal(ids.size, copy.length); assert.ok(![...ids].some((i) => old.has(i)), 'no collisions');
+  const byId = new Map(out.map((r) => [r.id, r]));
+  for (const p of out.filter((r) => r.type === 'passenger')) {
+    assert.ok(byId.get(p.groupId)?.type === 'group', 'groupId resolves');
+    if (p.pickupId) assert.ok(byId.get(p.pickupId)?.type === 'place', 'pickupId resolves');
+    if (p.roomId) assert.ok(byId.get(p.roomId)?.type === 'room', 'roomId resolves');
+    for (const w of p.wantsWith || []) assert.ok(byId.get(w)?.type === 'passenger', 'wantsWith resolves');
+  }
+  for (const r of out.filter((x) => x.type === 'route')) for (const s of r.stops) assert.ok(byId.has(s.ref), 'route stop resolves');
+});

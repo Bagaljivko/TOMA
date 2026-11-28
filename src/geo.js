@@ -35,7 +35,9 @@ const addr = (a = {}) => ({
 /** One result as TOMA uses it. */
 export function parseResult(r) {
   const a = addr(r.address), lat = Number(r.lat), lng = Number(r.lon);
-  return { name: latinName(r), street: a.street, city: a.city, area: a.area, kind: toLatin(r.type || r.addresstype || ''), lat, lng };
+  const x = r.extratags || {};
+  const tags = { stars: x.stars || '', phone: x.phone || x['contact:phone'] || '', email: x.email || x['contact:email'] || '', website: x.website || x['contact:website'] || '' };
+  return { name: latinName(r), street: a.street, city: a.city, area: a.area, kind: toLatin(r.type || r.addresstype || ''), lat, lng, tags };
 }
 
 // ---- one queue for every request: â‰¥ 1 s apart -------------------------------------------------------------------
@@ -57,12 +59,12 @@ const key = (q) => toLatin(String(q)).toLowerCase().normalize('NFD').replace(/[Ì
  */
 export async function searchPlaces(q, opts = {}) {
   const o = { ...defaults, ...opts };
-  const k = key(q);
-  if (!k) return [];
+  if (!key(q)) return [];
+  const k = key(q) + (opts.extratags ? '#x' : '');
   const cache = o.cache || local.get('geo-cache', {});
   if (cache[k]) return cache[k];
   if (typeof navigator !== 'undefined' && navigator.onLine === false && !opts.fetchFn) throw Object.assign(new Error('offline'), { code: 'offline' });
-  const url = `${URL_}?format=jsonv2&addressdetails=1&namedetails=1&limit=5&countrycodes=${COUNTRIES}&accept-language=sr-Latn,sr,en&q=${encodeURIComponent(q)}`;
+  const url = `${URL_}?format=jsonv2&addressdetails=1&namedetails=1${opts.extratags ? '&extratags=1' : ''}&limit=5&countrycodes=${COUNTRIES}&accept-language=sr-Latn,sr,en&q=${encodeURIComponent(q)}`;
   const r = await queued(() => o.fetchFn(url, { headers: { Accept: 'application/json' } }).catch(() => { throw Object.assign(new Error('network'), { code: 'network' }); }), o);
   if (r.status === 429) throw Object.assign(new Error('rate'), { code: 'rate' });
   if (!r.ok) throw Object.assign(new Error('http ' + r.status), { code: 'network' });
