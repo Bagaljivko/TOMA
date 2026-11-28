@@ -825,6 +825,8 @@ a.set-row { color: var(--text); text-decoration: none; }
   .dash-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } .dt.big { grid-column: span 2; min-height: 150px; } .dt { min-height: 112px; }
   .dash-acts { grid-template-columns: repeat(2, minmax(0, 1fr)); } .dash-acts .dt:nth-child(3) { grid-column: span 2; }
 }
+tr.will-skip td:not(.st) input, .rv-card.will-skip input { color: var(--muted); text-decoration: line-through; text-decoration-color: color-mix(in srgb, var(--bad) 60%, transparent); }
+
 /* import history: cards on phones (the 5-column table wrapped dates over 3 lines) */
 @media (max-width: 759.98px) {
   .tbl.hist thead { display: none; }
@@ -869,7 +871,7 @@ body.is-demo .vh h1::after { content: var(--demo-label); display: inline-block; 
 :root {
   --g-page: radial-gradient(1100px 520px at 100% -8%, color-mix(in srgb, var(--accent) 6%, transparent), transparent 62%), radial-gradient(900px 480px at -12% 112%, color-mix(in srgb, var(--accent) 3%, transparent), transparent 60%);
   --g-card: linear-gradient(180deg, var(--surface), color-mix(in srgb, var(--surface) 96.5%, var(--bg)));
-  --g-accent: linear-gradient(180deg, color-mix(in srgb, var(--accent) 86%, #fff), var(--accent));
+  --g-accent: linear-gradient(180deg, color-mix(in srgb, var(--accent) 92%, #fff), color-mix(in srgb, var(--accent) 70%, var(--accent-strong)));
   --g-ink: linear-gradient(180deg, color-mix(in srgb, var(--brand) 86%, #8a8a86), var(--brand));
 }
 .views { background: var(--g-page), var(--bg); }
@@ -878,4 +880,14 @@ body.is-demo .vh h1::after { content: var(--demo-label); display: inline-block; 
 .btn.primary { background-image: var(--g-ink); }
 .vh .btn.primary, .update-bar .btn { background-image: var(--g-accent); }
 .btn.primary:hover, .btn.primary:active { background-image: none; }
+/* ---------- phone ergonomics (QA): no iOS zoom on focus, 40px+ tap targets ---------- */
+@media (max-width: 759.98px) {
+  input, select, textarea { font-size: max(16px, calc(15px * var(--ts))) !important; }
+  .chip, .btn.small, .seg button, .seg a { min-height: 40px; }
+  .set-foot a, .gd-b-t a { min-height: 40px; display: inline-flex; align-items: center; }
+}
+/* accent buttons: white text needs the deeper accent in light mode for 4.5:1 contrast */
+:root:not([data-theme="dark"]) .vh .btn.primary { background-color: var(--accent-strong); border-color: var(--accent-strong); background-image: linear-gradient(180deg, color-mix(in srgb, var(--accent-strong) 88%, #fff), var(--accent-strong)); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .vh .btn.primary { background-color: var(--accent); border-color: var(--accent); background-image: var(--g-accent); } }
+
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; } }

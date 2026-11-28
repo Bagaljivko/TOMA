@@ -44,3 +44,14 @@ test('small cases: never over capacity, leftovers reported; deterministic', () =
   assert.equal(r.unassigned.length, 1);
   assert.deepEqual([...assignRooms({ rooms, travelers }).assign], [...assignRooms({ rooms, travelers }).assign]);
 });
+
+test('gentle mode: everyone keeps their room; only travelers without one are placed (fewest moves)', async () => {
+  const { placeUnassigned } = await import('../src/rooming.js');
+  const res = placeUnassigned({ rooms, travelers });
+  const moved = travelers.filter((t) => t.roomId && res.assign.get(t.id) !== t.roomId);
+  assert.equal(moved.length, 0, 'nobody with a room is moved');
+  assert.equal(res.unassigned.length, 0, 'the traveler without a room got one');
+  const ev = evaluate({ rooms, travelers, assign: res.assign });
+  assert.ok(ev.details.length >= 1 && ev.details.every((d) => d.key && d.vars), 'remaining errors are named');
+  for (const r of rooms) assert.ok(travelers.filter((t) => res.assign.get(t.id) === r.id).length <= r.beds || travelers.filter((t) => t.roomId === r.id).length > r.beds, `${r.id} not pushed over capacity`);
+});

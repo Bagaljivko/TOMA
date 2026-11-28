@@ -425,6 +425,12 @@ await t('rooms: automatic assignment proposes, applies (everyone has a room) and
   expect(await errCount(page) === 2, 'sample: 2 errors');
   await page.locator('.vh [data-act=auto]').click();
   await page.locator('.opt-kpis').waitFor();
+  expect(await page.locator('.sheet [data-seg=automode] [data-v=gentle]').getAttribute('aria-checked') === 'true', 'gentle mode first when someone has no room');
+  expect((await page.locator('.sheet .hint').first().innerText()).length > 10, 'mode explained');
+  const g = await page.locator('.opt-kpis b').allInnerTexts();
+  expect(g[1] === '0', 'gentle: nobody without a room');
+  expect((await page.locator('.sheet .hint').nth(1).innerText()).startsWith('1 '), 'gentle: only one traveler moves');
+  await page.locator('.sheet [data-seg=automode] [data-v=full]').click();
   const k = await page.locator('.opt-kpis b').allInnerTexts();
   expect(k[0] === '1' && k[1] === '0', 'proposal: 1 unavoidable error, nobody without a room');
   await page.locator('.sheet .note').waitFor(); // explains the family of five
@@ -606,6 +612,38 @@ await t('sample switch: off → own empty plan (sample hidden), import works, on
   await page.goto(srv.base + '#/podaci/profili/putnici');
   await page.locator('[data-prof-q]').fill('Pantić');
   await page.locator('.pf-row').filter({ hasText: 'Marija Pantić' }).waitFor();
+});
+
+await t('QA fixes: import review predicts skips; empty age refused in Serbian; sheets close on navigation; optimal routes say so', { ...DESK }, async (page) => {
+  await page.goto(srv.base + '#/podaci');
+  await page.locator('[data-sample=passengers]').click();
+  await hash(page, /pregled\/passengers/);
+  await page.locator('.rv-tbl tbody tr.will-skip').first().waitFor();
+  expect(await page.locator('.rv-tbl tbody tr.will-skip').count() === 2, 'missing age + duplicate marked in advance');
+  const n = Number((await page.locator('[data-slot=importLabel]').innerText()).replace(/\D/g, ''));
+  await page.locator('[data-act=import]').click();
+  await page.locator('.sheet .opt-kpis').waitFor();
+  expect(Number(await page.locator('.sheet .opt-kpis b').first().innerText()) >= n - 1, 'promise matches result (new + group)');
+  expect(!(await page.locator('.sheet .imp-why').innerText()).includes('imp.r.'), 'reasons in words, no raw codes');
+  await page.locator('.sheet [data-close]').click();
+  // traveler editor: empty age → app message, not saved as 0
+  await page.goto(srv.base + '#/grupe/grp_por');
+  await page.locator('.pax-tbl tbody tr').first().click();
+  await page.locator('.pax-form [name=age]').fill('');
+  await page.locator('.pax-form .form-f .primary').click();
+  await page.locator('.pax-form .fld.bad .fld-err').filter({ hasText: 'Obavezno' }).waitFor();
+  // a sheet belongs to its screen
+  await page.goto(srv.base + '#/rute');
+  await page.locator('.vcard').first().waitFor();
+  await page.keyboard.press('o'); await page.locator('.opt-kpis').waitFor();
+  await page.evaluate(() => { location.hash = '#/sobe'; });
+  await page.locator('.sheet-back').waitFor({ state: 'detached', timeout: 3000 });
+  // apply, then Optimize again → "already optimal"
+  await page.goto(srv.base + '#/rute'); await page.locator('.vcard').first().waitFor();
+  await page.keyboard.press('o'); await page.locator('.opt-kpis').waitFor();
+  await page.locator('.sheet .btn.primary').click(); await page.locator('.sheet-back').waitFor({ state: 'detached' });
+  await page.keyboard.press('o');
+  await page.locator('.toast').filter({ hasText: 'već optimalne' }).waitFor();
 });
 
 await browser.close(); srv.close();

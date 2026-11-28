@@ -19,7 +19,7 @@ export const HOTEL_AMENITIES = ['pool', 'spa', 'parking', 'restaurant', 'wifi', 
 export const SCHEMA = {
   passenger: {
     firstName: s({ required: true, max: 60 }), lastName: s({ required: true, max: 60 }),
-    gender: s({ required: true, oneOf: ['m', 'f'] }), age: n({ required: true, min: 0, max: 110, int: true }),
+    gender: s({ required: true, oneOf: ['m', 'f'] }), age: n({ required: true, min: 0, max: 110, int: true }), // 0 = infant; unknown age is empty, never 0
     phone: s({ phone: true }), groupId: ref('group', { required: true }), pickupId: ref('place'),
     vehicleId: ref('vehicle'), roomId: ref('room'), familyId: s(), wantsWith: list(ref('passenger')), tags: list(s({ max: 40 })), note: s({ max: 500 }),
   },

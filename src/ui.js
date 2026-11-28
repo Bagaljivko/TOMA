@@ -114,6 +114,8 @@ export function toast(msg, { action, onAction, ms = 3600, kind = '' } = {}) {
 // ---------------- sheets (phone: bottom sheet; tablet/desktop: dialog or side drawer) ----------------
 const stack = [];
 export const sheetOpen = () => stack.length > 0;
+/** Navigation to another screen (back/forward, typed address) closes sheets that belong to the previous one. */
+export function closeSheetsOffScreen(hash = location.hash) { for (const s of [...stack]) if (s.hash.split('?')[0] !== hash.split('?')[0]) s.close(); }
 export function closeTopSheet() { const s = stack[stack.length - 1]; if (s) { s.close(); return true; } return false; }
 
 /**
@@ -152,6 +154,16 @@ export function sheet({ title = '', sub = '', body = '', actions = [], size = 'm
   panel.querySelector('[data-close]').addEventListener('click', () => api.close());
   dragToClose(panel, api);
   api.prevFocus = document.activeElement;
+  api.hash = location.hash; // a sheet belongs to the screen it was opened on (closeSheetsOffScreen)
+  // keep keyboard focus inside the open sheet (aria-modal): Tab wraps from the last to the first control and back
+  panel.addEventListener('keydown', (e) => {
+    if (e.key !== 'Tab') return;
+    const f = [...panel.querySelectorAll('button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])')].filter((x) => !x.disabled && x.offsetParent !== null);
+    if (!f.length) return;
+    const first = f[0], last = f[f.length - 1];
+    if (e.shiftKey && (document.activeElement === first || document.activeElement === panel)) { last.focus(); e.preventDefault(); }
+    else if (!e.shiftKey && document.activeElement === last) { first.focus(); e.preventDefault(); }
+  });
   document.body.append(back);
   stack.push(api);
   requestAnimationFrame(() => { if (closed) return; back.classList.add('in'); if (!coarse()) (panel.querySelector('[autofocus]') || panel.querySelector('.sheet-b input, .sheet-b select, .sheet-b textarea') || panel)?.focus?.({ preventScroll: true }); });

@@ -3,7 +3,7 @@ import { initStore, events as storeEvents, all, create, currentUser, demoMode } 
 import { dateRange } from './model.js';
 import { seedData, SEED_VERSION } from './demo.js';
 import { t, tn, onLang, initLang } from './i18n.js';
-import { esc, icon, layout, closeTopSheet, sheetOpen, closeMenu, isTyping, modKey, toast } from './ui.js';
+import { esc, icon, layout, closeTopSheet, closeSheetsOffScreen, sheetOpen, closeMenu, isTyping, modKey, toast } from './ui.js';
 import { applyTheme, showShortcuts, openPalette, installBanner } from './shell.js';
 import { initAuth, onAuth, authState } from './auth.js';
 import { syncStatus } from './sync.js';
@@ -84,6 +84,7 @@ function route() {
     mounted.set(name, sec);
   }
   closeMenu();
+  closeSheetsOffScreen();
   for (const [id, el] of mounted) el.hidden = id !== name;
   active = name;
   markNav();

@@ -5,6 +5,7 @@ import { all, get, create, update, currentUser, local } from '../store.js';
 import { t, tn } from '../i18n.js';
 import { esc, icon, fullName, layout, sheet, bindMenu, toast, resizer, isTyping, fmtAgo, seg, onSeg, confirmSheet } from '../ui.js';
 import { groupColor, groupPax, groupStatus, vehicleColor, hhmm, dateRange, planSummary } from '../model.js';
+import { validate } from '../schema.js';
 
 const KINDS = ['school', 'seniors', 'families', 'company', 'individual'];
 const PRESET_TAGS = ['vođa grupe', 'vegetarijanac', 'alergija', 'otežano kretanje', 'dečje sedište', 'prizemlje'];
@@ -250,12 +251,21 @@ function paxForm(p, { inline = false, onDone } = {}) {
     if (e.target.closest('[data-act=cancel]')) { pid = null; drawEditor(); drawPax(); }
   });
   form.querySelector('[data-new-tag]').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); form.querySelector('[data-act=addTag]').click(); } });
+  form.noValidate = true; // TOMA's own messages (schema.js, Serbian/English) instead of the browser's
   form.save = () => {
-    if (!form.reportValidity()) return false;
     const fd = new FormData(form);
     let familyId = fd.get('familyId') || null;
     if (familyId === '__new') familyId = `fam_${Date.now().toString(36)}`;
-    const data = { firstName: fd.get('firstName').trim(), lastName: fd.get('lastName').trim(), age: Number(fd.get('age')) || 0, gender: d.gender || 'f', phone: fd.get('phone').trim(), pickupId: fd.get('pickupId'), familyId, wantsWith: d.wantsWith, tags: d.tags, note: fd.get('note').trim() };
+    const ageRaw = String(fd.get('age') ?? '').trim().replace(',', '.');
+    const data = { firstName: fd.get('firstName').trim(), lastName: fd.get('lastName').trim(), age: ageRaw === '' ? null : Number(ageRaw), gender: d.gender || 'f', phone: fd.get('phone').trim(), pickupId: fd.get('pickupId'), familyId, wantsWith: d.wantsWith, tags: d.tags, note: fd.get('note').trim() };
+    // validate exactly like imports and sync do (an empty age is NOT 0 — that would make an adult a "child" for the room rules)
+    const errs = validate('passenger', { ...d, ...data, groupId: d.groupId || p.groupId, phone: data.phone || undefined }).filter((x) => ['firstName', 'lastName', 'age', 'phone'].includes(x.field));
+    form.querySelectorAll('.fld-err').forEach((x) => x.remove()); form.querySelectorAll('.fld.bad').forEach((x) => x.classList.remove('bad'));
+    if (errs.length) {
+      for (const e of errs) { const inp = form.elements[e.field], fld = inp?.closest('.fld'); if (!fld || fld.querySelector('.fld-err')) continue; fld.classList.add('bad'); fld.insertAdjacentHTML('beforeend', `<em class="fld-err">${esc(t('val.' + e.code))}</em>`); }
+      form.querySelector('.fld.bad input')?.focus();
+      return false;
+    }
     let rec;
     if (isNew) rec = create('passenger', { ...d, ...data, roomId: null, vehicleId: null, order: 999 });
     else rec = update(p.id, data);

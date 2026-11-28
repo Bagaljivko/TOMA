@@ -1,5 +1,5 @@
 // Podaci — upload fleet lists, passenger lists and rooming lists (CSV / XLSX / photo), then a review screen where the
-// extracted rows are checked and fixed before import. Stage 1: CSV files are really read (header → column guess);
+// extracted rows are checked and fixed before import. CSV and Excel files are really read (header → column guess);
 // XLSX and photos show sample extracted rows (parsing / OCR comes later). Import only records the history entry.
 import { all, get, create, update, currentUser } from '../store.js';
 import { t, tn } from '../i18n.js';
@@ -99,7 +99,7 @@ function homeHtml() {
 // ---------------- reading files ----------------
 function fromSample(kind, source, file = '', imageUrl = '') {
   const s = sampleExtraction(kind);
-  return { kind, source, file: file || t(`data.sampleFile.${kind}`), imageUrl, columns: [...s.columns], rows: s.rows.map((r) => [...r]), issues: structuredClone(s.issues || {}), off: new Set() };
+  return { kind, source, sample: true, file: file || t(`data.sampleFile.${kind}`), imageUrl, columns: [...s.columns], rows: s.rows.map((r) => [...r]), issues: structuredClone(s.issues || {}), off: new Set() };
 }
 function parseCsv(text) {
   const first = text.split(/\r?\n/)[0] || '';
@@ -189,7 +189,7 @@ function reviewHtml() {
       ${review.imageUrl ? `<aside class="pane side photo-pane"><div class="pane-scroll"><img src="${esc(review.imageUrl)}" alt="${esc(review.file)}"><p class="hint">${esc(t('data.photoHint'))}</p></div></aside>` : ''}
       <div class="pane main-pane"><div class="pane-scroll page">
         <div class="rv-sum" data-slot="sum"></div>
-        ${review.source !== 'csv' ? `<p class="note">${icon('info')} ${esc(t('data.stage1Note'))}</p>` : ''}
+        ${review.sample && review.source !== 'sample' ? `<p class="note">${icon('info')} ${esc(t('data.stage1Note'))}</p>` : ''}
         <div class="rv-tools">${seg('show', [['all', t('data.show.all')], ['issues', t('data.show.issues')], ['off', t('data.show.off')]], show)}</div>
         <div data-slot="table"></div>
       </div></div>
@@ -197,24 +197,24 @@ function reviewHtml() {
 }
 function drawTable() {
   const slot = root.querySelector('[data-slot=table]'); if (!slot) return;
-  const n = issueCount(), inc = included();
-  root.querySelector('[data-slot=sum]').innerHTML = `<div class="kpi"><span class="kpi-t"><small>${esc(t('data.rows'))}</small><b>${review.rows.length}</b></span></div><div class="kpi good"><span class="kpi-t"><small>${esc(t('data.willImport'))}</small><b>${inc}</b></span></div><div class="kpi ${n ? 'warn' : 'good'}"><span class="kpi-t"><small>${esc(t('data.toCheck'))}</small><b>${n}</b></span></div>`;
-  root.querySelector('[data-slot=importLabel]').textContent = t('data.importN', { n: inc });
+  const n = issueCount(), skip = preview(), inc = included() - skip.size;
+  root.querySelector('[data-slot=sum]').innerHTML = `<div class="kpi"><span class="kpi-t"><small>${esc(t('data.rows'))}</small><b>${review.rows.length}</b></span></div><div class="kpi good"><span class="kpi-t"><small>${esc(t('data.willImport'))}</small><b>${inc}</b></span></div><div class="kpi ${n ? 'warn' : 'good'}"><span class="kpi-t"><small>${esc(t('data.toCheck'))}</small><b>${n}</b></span></div>${skip.size ? `<div class="kpi bad"><span class="kpi-t"><small>${esc(t('imp.willSkip'))}</small><b>${skip.size}</b></span></div>` : ''}`;
+  root.querySelector('[data-slot=importLabel]').textContent = t('data.importN', { n: Math.max(0, inc) });
   const fields = FIELDS[review.kind];
   const rows = review.rows.map((r, i) => ({ r, i, iss: review.issues[i] || [] })).filter(({ i, iss }) => show === 'all' || (show === 'issues' && iss.length && !review.off.has(i)) || (show === 'off' && review.off.has(i)));
   const cellIssue = (iss, col) => iss.find(([c]) => c === col);
   const colSel = (c, j) => `<select data-col="${j}" aria-label="${esc(t('data.column'))}"><option value="">${esc(t('data.skipCol'))}</option>${fields.map((f) => `<option value="${f}" ${f === c ? 'selected' : ''}>${esc(t(`field.${f}`))}</option>`).join('')}</select>`;
   if (layout() === 'phone') {
-    slot.innerHTML = `<div class="rv-cards">${rows.map(({ r, i, iss }) => `<div class="rv-card ${review.off.has(i) ? 'off' : ''} ${iss.length ? 'has-issue' : ''}">
-      <label class="rv-ck"><input type="checkbox" data-row="${i}" ${review.off.has(i) ? '' : 'checked'}><b>${esc(t('data.rowN', { n: i + 1 }))}</b>${iss.length ? `<span class="tag warn">${icon('warn')}${iss.length}</span>` : `<span class="tag good">${icon('check')}</span>`}</label>
+    slot.innerHTML = `<div class="rv-cards">${rows.map(({ r, i, iss }) => `<div class="rv-card ${review.off.has(i) ? 'off' : ''} ${iss.length ? 'has-issue' : ''} ${skip.has(i) ? 'will-skip' : ''}">
+      <label class="rv-ck"><input type="checkbox" data-row="${i}" ${review.off.has(i) ? '' : 'checked'}><b>${esc(t('data.rowN', { n: i + 1 }))}</b>${skip.has(i) ? `<span class="tag bad">${icon('x')}${esc(t('imp.skipBecause', { r: reasonText(skip.get(i)[0]) }))}</span>` : iss.length ? `<span class="tag warn">${icon('warn')}${iss.length}</span>` : `<span class="tag good">${icon('check')}</span>`}</label>
       ${review.columns.map((c, j) => (c ? `<label class="fld ${cellIssue(iss, c) ? 'warn' : ''}"><span>${esc(t(`field.${c}`))}</span><input data-cell="${i}:${j}" value="${esc(r[j])}">${cellIssue(iss, c) ? `<em>${esc(t(`issue.${cellIssue(iss, c)[1]}`))}</em>` : ''}</label>` : '')).join('')}
     </div>`).join('') || `<p class="hint">${esc(t('common.noResults'))}</p>`}</div>`;
     return;
   }
   slot.innerHTML = `<div class="tbl-wrap"><table class="tbl rv-tbl"><thead><tr><th class="ck"><input type="checkbox" data-all ${review.off.size ? '' : 'checked'} aria-label="${esc(t('data.all'))}"></th><th class="num">#</th>${review.columns.map((c, j) => `<th>${colSel(c, j)}</th>`).join('')}<th></th></tr></thead><tbody>
-    ${rows.map(({ r, i, iss }) => `<tr class="${review.off.has(i) ? 'off' : ''}"><td class="ck"><input type="checkbox" data-row="${i}" ${review.off.has(i) ? '' : 'checked'} aria-label="${esc(t('data.rowN', { n: i + 1 }))}"></td><td class="num muted">${i + 1}</td>
+    ${rows.map(({ r, i, iss }) => `<tr class="${review.off.has(i) ? 'off' : ''} ${skip.has(i) ? 'will-skip' : ''}"><td class="ck"><input type="checkbox" data-row="${i}" ${review.off.has(i) ? '' : 'checked'} aria-label="${esc(t('data.rowN', { n: i + 1 }))}"></td><td class="num muted">${i + 1}</td>
       ${r.map((v, j) => { const ci = cellIssue(iss, review.columns[j]); return `<td class="${ci ? 'warn' : ''}" ${ci ? `title="${esc(t(`issue.${ci[1]}`))}"` : ''}><input data-cell="${i}:${j}" value="${esc(v)}" aria-label="${esc(t(`field.${review.columns[j] || 'skip'}`))}"></td>`; }).join('')}
-      <td class="st">${iss.length ? `<span class="tag warn" title="${esc(iss.map(([, k]) => t(`issue.${k}`)).join('\n'))}">${icon('warn')}${esc(t(`issue.${iss[0][1]}`))}${iss.length > 1 ? ` +${iss.length - 1}` : ''}</span>` : `<span class="tag good">${icon('check')}${esc(t('data.ok'))}</span>`}</td></tr>`).join('')}
+      <td class="st">${skip.has(i) ? `<span class="tag bad" title="${esc(skip.get(i).map(reasonText).join('\n'))}">${icon('x')}${esc(t('imp.skipBecause', { r: reasonText(skip.get(i)[0]) }))}</span>` : iss.length ? `<span class="tag warn" title="${esc(iss.map(([, k]) => t(`issue.${k}`)).join('\n'))}">${icon('warn')}${esc(t(`issue.${iss[0][1]}`))}${iss.length > 1 ? ` +${iss.length - 1}` : ''}</span>` : `<span class="tag good">${icon('check')}${esc(t('data.ok'))}</span>`}</td></tr>`).join('')}
   </tbody></table></div>${rows.length ? '' : `<p class="hint">${esc(t('common.noResults'))}</p>`}`;
 }
 function onInput(e) {
@@ -226,10 +226,10 @@ function onInput(e) {
   if (review.issues[i]?.some(([x]) => x === col)) {
     review.issues[i] = review.issues[i].filter(([x]) => x !== col); // edited → considered checked
     c.closest('td, .fld')?.classList.remove('warn');
-    clearTimeout(onInput.tm); onInput.tm = setTimeout(drawTable, 600);
   }
 }
 function onChange(e) {
+  if (e.target.matches('[data-cell]') && review) { drawTable(); return; } // after editing a cell: recount what will be imported / skipped
   const f = e.target.closest('[data-file]');
   if (f && f.files?.[0]) { readFile(f.dataset.file, f.files[0]); f.value = ''; return; }
   if (!review) return;
@@ -251,12 +251,21 @@ function onClick(e) {
   else if (b.dataset.sample) { review = fromSample(b.dataset.sample, 'sample'); show = 'all'; app.go(`#/podaci/pregled/${b.dataset.sample}`); }
   else if (b.dataset.template) downloadTemplate(b.dataset.template);
 }
+const importCtx = () => ({ vehicles: all('vehicle'), staff: all('staff'), places: all('place'), groups: all('group'), passengers: all('passenger'), hotels: all('hotel'), rooms: all('room'), roomTypes: all('roomType'), planId: all('plan')[0]?.id, importGroup: t('imp.group', { file: review.file }) });
+const reasonText = (r) => t('imp.r.' + (r.includes('/') ? r.split('/')[1] : r));
+/** What the import will do with each checked row — so the review shows it before, not after. → Map(rowIndex → reasons) */
+function preview() {
+  const idx = review.rows.map((_, i) => i).filter((i) => !review.off.has(i));
+  const planned = planImport(review.kind, review.columns, idx.map((i) => review.rows[i]), importCtx());
+  const skip = new Map();
+  for (const x of planned.skipped) if (!x.partial) skip.set(idx[x.row], x.reasons);
+  return skip;
+}
 function doImport() {
   const n = included();
   if (!n) { toast(t('data.nothing')); return; }
   const rows = review.rows.filter((_, i) => !review.off.has(i));
-  const ctx = { vehicles: all('vehicle'), staff: all('staff'), places: all('place'), groups: all('group'), passengers: all('passenger'), hotels: all('hotel'), rooms: all('room'), roomTypes: all('roomType'), planId: all('plan')[0]?.id, importGroup: t('imp.group', { file: review.file }) };
-  const planned = planImport(review.kind, review.columns, rows, ctx);
+  const planned = planImport(review.kind, review.columns, rows, importCtx());
   const res = applyImport(planned, { create, update, get });
   const skipped = planned.skipped.filter((x) => !x.partial).length;
   create('import', { kind: review.kind, file: review.file, rows: review.rows.length, accepted: n - skipped, at: Date.now(), order: all('import').length });
@@ -264,7 +273,7 @@ function doImport() {
   if (review.imageUrl) URL.revokeObjectURL(review.imageUrl);
   review = null;
   app.go('#/podaci');
-  const reasons = planned.skipped.flatMap((x) => x.reasons.map((r) => `${t('data.row')} ${x.row + 1}: ${t('imp.r.' + r.split('/')[1]) || r}`)).slice(0, 6);
+  const reasons = planned.skipped.flatMap((x) => x.reasons.map((r) => `${t('data.row')} ${x.row + 1}: ${reasonText(r)}`)).slice(0, 6);
   sheet({
     title: t('imp.title'), sub: t(`data.kind.${kind}`), size: 'sm',
     body: `<div class="opt-kpis"><div><small>${esc(t('imp.created'))}</small><b>${res.created}</b></div><div><small>${esc(t('imp.updated'))}</small><b>${res.updated}</b></div><div class="${skipped ? 'bad' : ''}"><small>${esc(t('imp.skipped'))}</small><b>${skipped}</b></div></div>

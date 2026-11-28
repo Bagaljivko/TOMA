@@ -230,6 +230,7 @@ function optimize() {
   if (sheetOpen()) return;
   const pr = propose();
   const { before: b, after: a } = pr;
+  if (!pr.moved && a.unserved === b.unserved && Math.abs(a.km - b.km) < 1) { toast(t('opt.already')); return; } // nothing to improve
   const delta = (x, y, unit = '', better = 'down') => { const d = y - x; const good = better === 'down' ? d < 0 : d > 0; return d === 0 ? '' : `<em class="${good ? 'good' : 'bad'}">${d > 0 ? '+' : '−'}${fmtNum(Math.abs(Math.round(d)))}${unit}</em>`; };
   const rows = pr.res.routes.map((r) => { const v = get(r.vehicleId); return `<li><span class="vbadge" style="--c:${vehicleColor(v)}">V${v.order + 1}</span><span class="opt-v"><b>${esc(v.name)}</b><small>${esc(r.stops.filter((x) => x.kind === 'pickup').map((x) => get(x.ref)?.city || get(x.ref)?.name).filter((x, k, arr) => arr.indexOf(x) === k).join(' → '))} → ${esc(r.stops.filter((x) => x.kind === 'drop').map((x) => get(x.ref)?.name.replace(/^Hotel\s+/, '')).join(', '))}</small></span><span class="opt-n"><b>${r.load}/${r.seats}</b><small>${esc(r.start)} · ${fmtNum(Math.round(pathKm(r.stops)))} km</small></span></li>`; }).join('');
   sheet({

@@ -2,7 +2,7 @@
 // (mouse: drag; touch: press and hold, then drag), undo, live rule warnings and the editable "Pravila" panel.
 import { all, get, update, updateMany, local } from '../store.js';
 import { t, tn } from '../i18n.js';
-import { assignRooms, evaluate } from '../rooming.js';
+import { assignRooms, placeUnassigned, evaluate } from '../rooming.js';
 import { esc, icon, fmtNum, fullName, layout, sheet, menu, toast, resizer, isTyping, haptic, coarse, seg, onSeg, modKey, sheetOpen } from '../ui.js';
 import { occupancy, roomChecks, worst, groupColor } from '../model.js';
 
@@ -367,20 +367,27 @@ function autoSheet() {
   const rooms = all('room');
   const travelers = all('passenger').map((p) => ({ ...p, hotelId: get(p.groupId)?.hotelId }));
   const maxAge = all('rule').find((r) => r.key === 'kidsWithAdult')?.params?.maxAge ?? 12;
-  const res = assignRooms({ rooms, travelers, options: { maxAge } });
   const before = evaluate({ rooms, travelers, assign: new Map(travelers.map((p) => [p.id, p.roomId || null])), maxAge });
-  const after = evaluate({ rooms, travelers, assign: res.assign, maxAge });
-  const changes = travelers.filter((p) => (res.assign.get(p.id) || null) !== (p.roomId || null));
+  const plans = { gentle: placeUnassigned({ rooms, travelers, options: { maxAge } }), full: assignRooms({ rooms, travelers, options: { maxAge } }) };
+  let mode = before.unassigned ? 'gentle' : 'full';
   const maxBeds = Math.max(...rooms.map((r) => r.beds));
   const bigFam = [...new Set(travelers.filter((p) => p.familyId).map((p) => p.familyId))].filter((f) => travelers.filter((p) => p.familyId === f).length > maxBeds).length;
   const cell = (k, a, b, bad) => `<div class="${a && bad ? 'bad' : ''}"><small>${esc(t('auto.' + k))}</small><b>${a}</b><span>${esc(t('opt.was', { v: b }))}${a !== b ? ` <em class="${a < b ? 'good' : 'bad'}">${a > b ? '+' : '−'}${Math.abs(a - b)}</em>` : ''}</span></div>`;
-  sheet({
-    title: t('auto.title'), sub: t('auto.sub'), size: 'md',
-    body: `<div class="opt-kpis">${cell('errors', after.errors, before.errors, true)}${cell('noRoom', after.unassigned, before.unassigned, true)}${cell('empty', after.empty, before.empty)}</div>
-      <p class="hint">${esc(tn('auto.moves', changes.length))} · ${esc(t('auto.rules', { age: maxAge }))}</p>
-      ${bigFam ? `<p class="note">${icon('info')} ${esc(tn('auto.bigFam', bigFam, { beds: maxBeds }))}</p>` : ''}
-      ${after.warns || after.infos ? `<p class="hint">${esc(t('auto.left', { w: after.warns, i: after.infos }))}</p>` : ''}`,
+  const changesOf = (res) => travelers.filter((p) => (res.assign.get(p.id) || null) !== (p.roomId || null));
+  const body = () => {
+    const res = plans[mode], after = evaluate({ rooms, travelers, assign: res.assign, maxAge }), ch = changesOf(res);
+    return `${seg('automode', [['gentle', t('auto.gentle')], ['full', t('auto.full')]], mode)}
+      <p class="hint">${esc(t(mode === 'gentle' ? 'auto.gentleHint' : 'auto.fullHint'))}</p>
+      <div class="opt-kpis">${cell('errors', after.errors, before.errors, true)}${cell('noRoom', after.unassigned, before.unassigned, true)}${cell('empty', after.empty, before.empty)}</div>
+      <p class="hint">${esc(tn('auto.moves', ch.length))} · ${esc(t('auto.rules', { age: maxAge }))}</p>
+      ${after.details.length ? `<ul class="imp-why">${after.details.slice(0, 4).map((d) => `<li>${esc(t('rule.' + d.key + '.issue', d.vars))}</li>`).join('')}</ul>` : ''}
+      ${bigFam && mode === 'full' ? `<p class="note">${icon('info')} ${esc(tn('auto.bigFam', bigFam, { beds: maxBeds }))}</p>` : ''}
+      ${after.warns || after.infos ? `<p class="hint">${esc(t('auto.left', { w: after.warns, i: after.infos }))}</p>` : ''}`;
+  };
+  const sh = sheet({
+    title: t('auto.title'), sub: t('auto.sub'), size: 'md', body: body(),
     actions: [{ label: t('common.cancel') }, { label: t('opt.apply'), kind: 'primary', onClick: () => {
+      const res = plans[mode], changes = changesOf(res);
       if (!changes.length) return;
       undoStack.push(changes.map((p) => [p.id, { roomId: p.roomId || null }]));
       if (undoStack.length > 50) undoStack.shift();
@@ -388,4 +395,5 @@ function autoSheet() {
       toast(t('auto.applied'), { action: t('common.undo'), onAction: () => undo(), ms: 8000 });
     } }],
   });
+  onSeg(sh.body, 'automode', (v) => { mode = v; sh.body.innerHTML = body(); });
 }

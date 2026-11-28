@@ -34,6 +34,22 @@ Functionality
 - Settings split: main (Opšte, Drive, Tim) + own pages Gemini, Povratne informacije, O aplikaciji; privacy in a footer. Feedback & diagnostics like MARLI (src/feedback.js queue, src/diag.js report without keys, Share TOMA with QR via vendor/qrcode). Sheet script tools/feedback-apps-script.gs + tools/FEEDBACK-SETUP.md — FEEDBACK_URL in src/config.js still empty (user deploys, sends URL).
 - Sample plan upgrades itself on devices with older sample data (src/seedupgrade.js; SEED_VERSION in demo.js) — edits kept.
 
+## Review backlog (user: "do all as QA and designer said", test everything before pushing)
+
+QA (done in "QA fixes" commit unless noted): import reasons in words; review predicts skips; empty age refused (schema, Serbian messages); focus trap in sheets; sheets close on navigation; Rasporedi gentle mode + named errors; "already optimal"; 16px phone inputs; 40px tap targets; no "Faza 1"; touch text-size hint; accent button contrast.
+QA still open: truncated names (phone group header, route stops) · tablet Sobe toggle overlapping chips · import review table scroll hint · V6 chip.
+
+Design, in small pushed steps:
+D1 colour discipline: muted 8-colour category palette (bars/dots), no gender colour, neutral info banners, role/stars/family tags neutral, accent max one per view.
+D2 buttons: primary (accent, 1/screen) / confirm (ink, sheets) / secondary (outline); attention list secondary + severity tick; Uvoz one dropzone.
+D3 navigation: tabs Pregled·Grupe·Rute·Sobe·Podaci (phone), sidebar Podaci with sub-items, Settings from avatar; hide 1–5 numbers unless Ctrl/hover; no back arrow on top-level.
+D4 scale: 7 type sizes, radii 6/10/14/22/pill, stat component (hide zeros), page header (no truncation; long names in hero).
+D5 photography: real Serbian places (Wikimedia Commons, credits), no repeats per screen, generated covers, dark-mode dimming, one scrim/glass recipe; Grupe photo-led cards (+ Lista/Kartice), slim trip strip instead of hero on Grupe; vehicle photo cards.
+D6 Pregled: readiness row, hero eyebrow contrast, chips never wrap, departures status dots.
+D7 Rute: Optimizuj preview as right panel over map with proposed routes drawn; phone action in sheet header.
+D8 Group detail: 2 columns + traveler inspector; family grouping; sticky search fix.
+D9 Sobe/Podaci/Profili/Settings notes; edge-fade chip rows; custom pickers instead of native selects; palette sections; intro exit motion; content width rule.
+
 ## Where I stopped
 
 Steps 1–10 done and pushed (+ Gemini upgrade, Settings pages, feedback). Queue, in the user's order:

@@ -90,25 +90,57 @@ function buildUnits(people, maxBeds, maxAge) {
   return units;
 }
 
+/**
+ * Gentle mode: everyone keeps their room; only travelers without a room are placed — first next to their family or their
+ * own group and gender where beds are free, otherwise in an empty room (smallest that fits). Never over capacity,
+ * never mixing groups or genders. → { assign, unassigned }
+ */
+export function placeUnassigned({ rooms, travelers, options = {} }) {
+  const maxAge = options.maxAge ?? 12;
+  const assign = new Map(travelers.map((t) => [t.id, t.roomId || null]));
+  const inRoom = new Map(rooms.map((r) => [r.id, []]));
+  for (const t of travelers) if (t.roomId && inRoom.has(t.roomId)) inRoom.get(t.roomId).push(t);
+  const todo = travelers.filter((t) => !t.roomId || !inRoom.has(t.roomId));
+  const byHotel = new Map();
+  for (const t of todo) { if (!t.hotelId) continue; if (!byHotel.has(t.hotelId)) byHotel.set(t.hotelId, []); byHotel.get(t.hotelId).push(t); }
+  for (const [hotelId, people] of byHotel) {
+    const hr = rooms.filter((r) => r.hotelId === hotelId);
+    if (!hr.length) continue;
+    const units = buildUnits(people, Math.max(...hr.map((r) => r.beds)), maxAge).sort((a, b) => b.length - a.length);
+    for (const u of units) {
+      const fam = u[0].familyId, g = u[0].groupId;
+      const fits = (r) => r.beds - inRoom.get(r.id).length >= u.length;
+      const ok = (r) => { const o = inRoom.get(r.id); if (!o.length) return true; if (fam && o.some((x) => x.familyId === fam)) return true; if (o.some((x) => x.groupId !== g)) return false; const big = [...o, ...u].filter((x) => x.age >= 12); return !big.some((a) => big.some((b) => a.gender !== b.gender && !(a.familyId && a.familyId === b.familyId))) && (!u.some((x) => x.age <= maxAge) || [...o, ...u].some((x) => x.age >= 18)); };
+      const score = (r) => { const o = inRoom.get(r.id); return (fam && o.some((x) => x.familyId === fam) ? 1000 : 0) + (o.length ? 100 : 0) - (r.beds - o.length - u.length) * 2 - r.floor * 0.1; };
+      const cand = hr.filter((r) => fits(r) && ok(r)).sort((a, b) => score(b) - score(a))[0];
+      if (!cand) continue;
+      for (const t of u) { assign.set(t.id, cand.id); inRoom.get(cand.id).push(t); }
+    }
+  }
+  return { assign, unassigned: travelers.filter((t) => !assign.get(t.id)).map((t) => t.id) };
+}
+
 /** Rule check on a proposed assignment (same rules as the room board): counts by severity + empty beds. */
 export function evaluate({ rooms, travelers, assign, maxAge = 12 }) {
   const byRoom = new Map(rooms.map((r) => [r.id, []]));
   for (const t of travelers) { const r = assign.get(t.id); if (r && byRoom.has(r)) byRoom.get(r).push(t); }
   let errors = 0, warns = 0, infos = 0, empty = 0;
+  const dets = [];
   for (const room of rooms) {
     const o = byRoom.get(room.id);
     if (!o.length) continue;
     empty += Math.max(0, room.beds - o.length);
-    if (o.length > room.beds) errors++;
-    if (o.some((p) => p.age <= maxAge) && !o.some((p) => p.age >= 18)) errors++;
+    if (o.length > room.beds) { errors++; dets.push({ key: 'capacity', vars: { room: room.number, n: o.length, beds: room.beds } }); }
+    if (o.some((p) => p.age <= maxAge) && !o.some((p) => p.age >= 18)) { errors++; dets.push({ key: 'kidsWithAdult', vars: { room: room.number, age: maxAge } }); }
     const big = o.filter((p) => p.age >= 12);
     if (big.some((a) => big.some((b) => a.gender !== b.gender && !(a.familyId && a.familyId === b.familyId)))) warns++;
     if (new Set(o.map((p) => p.groupId)).size > 1) warns++;
   }
   const fam = new Map();
   for (const t of travelers) if (t.familyId && assign.get(t.id)) { if (!fam.has(t.familyId)) fam.set(t.familyId, new Set()); fam.get(t.familyId).add(assign.get(t.id)); }
-  for (const s of fam.values()) if (s.size > 1) errors++;
+  const details = dets;
+  for (const [f, s] of fam) if (s.size > 1) { errors++; const m = travelers.find((x) => x.familyId === f); details.push({ key: 'familyTogether', vars: { family: m?.lastName || '', rooms: [...s].map((id) => rooms.find((r) => r.id === id)?.number).join(', ') } }); }
   const ids = new Map(travelers.map((t) => [t.id, t])), seen = new Set();
   for (const t of travelers) for (const q of t.wantsWith || []) { const k = [t.id, q].sort().join('|'); if (seen.has(k) || !ids.has(q)) continue; seen.add(k); const a = assign.get(t.id), b = assign.get(q); if (a && b && a !== b) infos++; }
-  return { errors, warns, infos, empty, unassigned: travelers.filter((t) => !assign.get(t.id)).length };
+  return { errors, warns, infos, empty, details, unassigned: travelers.filter((t) => !assign.get(t.id)).length };
 }

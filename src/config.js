@@ -34,4 +34,4 @@ export const APP_URL = 'https://bagaljivko.github.io/TOMA/';
  * Feedback & diagnostics: the author's own Google Sheet, through a small Apps Script web app (source and setup:
  * tools/feedback-apps-script.gs, tools/FEEDBACK-SETUP.md). Empty = not set up yet: messages wait on the device.
  */
-export const FEEDBACK_URL = '';
+export const FEEDBACK_URL = ''; // pending: deployment must allow 'Anyone' (2026-11-28 it redirected to Google sign-in) — AKfycbwSzSkCgbNhISr5UUTVXSkkj7wfmBOHSKLl3VsaUbnsQYHwrIi6Y_4nVFYkX7P476oI
