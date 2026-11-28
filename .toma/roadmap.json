@@ -72,7 +72,7 @@
       "by": "user"
     }
   ],
-  "now": "Waiting for mockup approval on 5.2/5.3/6.1/6.2/N1/N2. Groundwork for documents done. Next: mockups for the next visual steps in order (3d, 4.2–4.4, 5.4).",
+  "now": "Waiting for mockup approval: 5.2/5.3/6.1/6.2/N1/N2 and 3d/4.2–4.4/5.4 (open_questions). Next: non-visual groundwork for those (OSM hotel lookup parsing, .toma copy format).",
   "roadmap": [
     {
       "id": "F1",
@@ -163,35 +163,35 @@
       "id": "3d",
       "src": "docs/PLAN.md Phase 3",
       "title": "Planner copy: Drive or .toma file, imported as a separate plan",
-      "status": "planned",
+      "status": "waiting-user (mockup sent 2026-11-28)",
       "effort": "M"
     },
     {
       "id": "4.2",
       "src": "docs/PLAN.md Phase 4",
       "title": "Hotel from OpenStreetMap + review sheet with sources",
-      "status": "planned",
+      "status": "waiting-user (mockup sent 2026-11-28)",
       "effort": "M"
     },
     {
       "id": "4.3",
       "src": "docs/PLAN.md Phase 4",
       "title": "Gemini web gap-fill with source links",
-      "status": "planned",
+      "status": "waiting-user (mockup sent 2026-11-28)",
       "effort": "M"
     },
     {
       "id": "4.4",
       "src": "docs/PLAN.md Phase 4",
       "title": "Free photo from Wikimedia Commons with credits",
-      "status": "planned",
+      "status": "waiting-user (mockup sent 2026-11-28)",
       "effort": "S"
     },
     {
       "id": "5.4",
       "src": "docs/PLAN.md Phase 5",
       "title": "Kitchen counts per hotel (vegetarian / allergies)",
-      "status": "planned",
+      "status": "waiting-user (mockup sent 2026-11-28)",
       "effort": "S"
     },
     {
@@ -437,6 +437,29 @@
       "status": "waiting for the user",
       "blocks": [
         "N2"
+      ]
+    },
+    {
+      "q": "Mockup 3d (sent): planner copy as a .toma file (save / send), colleague opens it with a preview. Until N9 (several trips per device) opening a copy REPLACES the current plan, with an automatic backup first. OK, or wait for N9 and do 3d after it?",
+      "status": "waiting for the user",
+      "blocks": [
+        "3d"
+      ]
+    },
+    {
+      "q": "Mockup 4.2–4.4 (sent): hotel 'from the internet' review sheet — each field with its source (OSM / hotel website via Gemini / Commons photo with author + licence), tick what to take; location only from OSM or the pin. Approve?",
+      "status": "waiting for the user",
+      "blocks": [
+        "4.2",
+        "4.3",
+        "4.4"
+      ]
+    },
+    {
+      "q": "Mockup 5.4 (sent): kitchen counts in Sobe › hotel (meals per day, vegetarians, allergies with names, per group) + 'Pošalji hotelu'. Approve?",
+      "status": "waiting for the user",
+      "blocks": [
+        "5.4"
       ]
     },
     {
