@@ -729,6 +729,17 @@ await t('QA leftovers: long names wrap instead of being cut; scrollers fade wher
   await page.waitForFunction(() => { const e = document.querySelector('.v-rute .map-chips'); return e.classList.contains('fx-l') && !e.classList.contains('fx-r'); }, null, { timeout: 3000 });
 });
 
+await t('settings footer: privacy, version and map credit sit on one line (desktop and phone)', { ...DESK }, async (page) => {
+  for (const vp of [{ width: 1440, height: 900 }, { width: 390, height: 844 }]) {
+    await page.setViewportSize(vp);
+    await page.goto(srv.base + '#/podesavanja');
+    await page.locator('.set-foot').waitFor();
+    const mids = await page.locator('.set-foot > *').evaluateAll((l) => l.map((e) => { const r = e.getBoundingClientRect(); const s = getComputedStyle(e); return r.top + r.height / 2 + (parseFloat(s.paddingTop) - parseFloat(s.paddingBottom)) / 2; }));
+    const textMids = await page.locator('.set-foot > *').evaluateAll((l) => l.map((e) => { const rg = document.createRange(); rg.selectNodeContents(e); const r = rg.getBoundingClientRect(); return r.top + r.height / 2; }));
+    expect(Math.max(...textMids) - Math.min(...textMids) < 2, `footer text on one line at ${vp.width}px: ${textMids.map((m) => m.toFixed(1)).join('/')}`);
+  }
+});
+
 // ---------------- Drive sync (step 11): several browser contexts = several devices, one fake Google Drive ----------------
 const devErrors = [];
 async function device(d, dev, opts = {}) {
