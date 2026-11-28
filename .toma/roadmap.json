@@ -82,7 +82,7 @@
       "by": "user"
     }
   ],
-  "now": "Next: 3d planner copy as a .toma file (approved as drawn: opening a copy replaces the plan after an automatic backup, until N9; src/plancopy.js). Then 4.2–4.4, 5.4. Waiting for the user: Google API key (P2 → 3c), real-account check (T3).",
+  "now": "3d planner copy (.toma file) in progress. Then 4.2–4.4, 5.4. Waiting for the user: Google API key (P2 → 3c), real-account check (T3).",
   "roadmap": [
     {
       "id": "F1",
@@ -174,7 +174,7 @@
       "id": "3d",
       "src": "docs/PLAN.md Phase 3",
       "title": "Planner copy: Drive or .toma file, imported as a separate plan",
-      "status": "approved (mockup OK 2026-11-28)",
+      "status": "in progress",
       "effort": "M",
       "groundwork": "format ready (night run): src/plancopy.js — .toma file build/pack/read with checks, Gemini key never included, id remap for N9; screens wait for the mockup OK + the replace-vs-N9 answer"
     },
