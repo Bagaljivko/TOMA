@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { encodePkg, decodePkg, routeLinks, driverIcs, SHARE_V } from '../src/share.js';
 
-const pkg = { v: SHARE_V, k: 'drv', exp: '2026-12-16', trip: 'Zlatibor — zimski vikend', date: '2026-12-11', ag: 'Agencija Sunce', ap: '+381 11 123 4567',
+const pkg = { v: SHARE_V, k: 'drv', id: 'veh_1.pln_main', exp: '2026-12-16', trip: 'Zlatibor — zimski vikend', date: '2026-12-11', ag: 'Agencija Sunce', ap: '+381 11 123 4567',
   veh: ['V1', 'Setra S 516 HD', 'BG 2147-PT'], drv: 'Dragan Milić', g: [['Marko Ilić', '+381 60 301 7920']],
   s: [['p', 'OŠ „Vuk Karadžić“', 'Novi Sad', 'Bulevar 1', 45.25, 19.83, 330, Array.from({ length: 40 }, (_, i) => `Putnik${i} Prezimenović${i}`), 0],
     ['p', 'Železnička stanica', 'Novi Sad', '', 45.265, 19.83, 347, ['Ana Ilić', 'Đorđe Šćekić'], 0], ['r', 'Odmorište Ljig', 'Ljig', '', 44.22, 20.24, 469, [], 0], ['d', 'Hotel Borova Kosa', 'Zlatibor', '', 43.72, 19.7, 580, [], 42]] };
@@ -41,4 +41,21 @@ test('calendar entry: starts at the first stop, one alarm 1 hour before, all sto
   assert.equal((ics.match(/TRIGGER:/g) || []).length, 1, 'exactly one reminder'); assert.match(ics, /TRIGGER:-PT1H\r\n/);
   assert.match(ics.replace(/\r\n /g, ''), /DESCRIPTION:05:30 OŠ „Vuk Karadžić“\\n05:47 Železnička stanica\\; peron 1\\, ulaz B/);
   for (const line of ics.split('\r\n')) assert.ok(new TextEncoder().encode(line).length <= 75, 'folded line: ' + line);
+});
+
+test('F1: a forged link cannot smuggle code — every field is checked and coerced when the link is read', async () => {
+  const evil = { ...pkg, trip: '<b>x</b>', s: [['p', 'A', 'B', '', 45, 19, 330, ['<img src=x onerror=alert(1)>'], '<img src=x onerror=alert(1)>'], ['x', 1, {}, null, 'NaN', 'a', 'b', 'notalist', 3]] };
+  const d = await decodePkg(await encodePkg(evil));
+  assert.equal(d.s[0][8], 0, 'drop count forced to a number');
+  assert.equal(typeof d.s[0][7][0], 'string', 'names stay plain strings (rendered escaped)');
+  assert.deepEqual(d.s[1].slice(0, 4), ['p', '1', '', ''], 'unknown kind/odd types become safe defaults');
+  assert.ok(Number.isNaN(d.s[1][4]) || d.s[1][4] === null || typeof d.s[1][4] === 'number');
+  assert.deepEqual(d.s[1][7], [], 'non-list boarding becomes empty');
+  await assert.rejects(decodePkg(await encodePkg({ ...pkg, veh: 'V1' })), { code: 'bad' }, 'wrong shape refused');
+  await assert.rejects(decodePkg(await encodePkg({ ...pkg, k: 'xyz' })), { code: 'newer' }, 'unknown kind = newer app, not "damaged"');
+});
+
+test('F1: a pickup after midnight lands on the next day in the calendar', () => {
+  const ics = driverIcs({ uid: 'u', date: '2026-12-11', title: 't', location: 'l', description: 'd', startMin: 24 * 60 + 10, endMin: 26 * 60, alarmText: 'a', now: new Date('2026-12-01T10:00:00Z') });
+  assert.match(ics, /DTSTART:20261212T001000\r\n/); assert.match(ics, /DTEND:20261212T020000\r\n/);
 });

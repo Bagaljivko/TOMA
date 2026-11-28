@@ -26,6 +26,7 @@ const ls = {
   get: (k, d = null) => { try { const v = localStorage.getItem(`${NS}-${k}`); return v == null ? d : JSON.parse(v); } catch { return d; } },
   set: (k, v) => { try { localStorage.setItem(`${NS}-${k}`, JSON.stringify(v)); } catch {} },
   del: (k) => { try { localStorage.removeItem(`${NS}-${k}`); } catch {} },
+  keys: (prefix = '') => { try { return Object.keys(localStorage).filter((k) => k.startsWith(`${NS}-${prefix}`)).map((k) => k.slice(NS.length + 1)); } catch { return []; } },
 };
 export { ls as local }; // device-only preferences (language, theme, pane widths) — never synced
 

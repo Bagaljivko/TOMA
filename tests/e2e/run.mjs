@@ -357,10 +357,34 @@ await t('driver sheet (plan 3a): send from Rute → the driver opens the link: o
   // expired sheet wipes itself; damaged link explains
   const old = await p.evaluate(async () => { const S = await import('./src/share.js'); return S.encodePkg({ v: 1, k: 'drv', exp: '2020-01-01', trip: 'Staro', date: '2019-12-28', veh: ['V1', '', ''], s: [] }); });
   await p.goto(srv.base + 'v.html#d=' + old); await p.locator('.vw-empty').waitFor();
-  expect((await p.locator('.vw-empty').innerText()).includes('istekao') && await p.evaluate(() => !localStorage.getItem('toma-view-last')), 'expired: message and wiped');
+  expect((await p.locator('.vw-empty').innerText()).includes('istekao'), 'expired: message');
+  await p.goto(srv.base + 'v.html'); await p.locator('.vw-stop').first().waitFor();
+  expect((await p.locator('[data-count]').first().innerText()) === `2/${total}`, 'an old expired link did not replace the valid sheet (F1)');
   await p.goto(srv.base + 'v.html#d=1.AAAA'); await p.waitForFunction(() => document.querySelector('.vw-empty')?.textContent.includes('oštećen'));
   expect(errs.length === 0, 'no errors on the driver page: ' + errs.join(' | '));
   await c.close();
+});
+
+await t('F1 driver page: a forged link runs no code, expired sheets are swept, sheets never share counts, no map button without a pin', { ...PHONE }, async (page) => {
+  const errs = []; page.on('pageerror', (e) => errs.push(e.message));
+  await page.goto(srv.base + 'v.html');
+  const mk = (o) => page.evaluate(async (o) => (await import('./src/share.js')).encodePkg(o), o);
+  const base = { v: 1, k: 'drv', exp: '2099-01-01', trip: 'Test', date: '2099-01-01', ag: '', ap: '', veh: ['V1', 'Bus', 'BG 1-AA'], drv: '', g: [] };
+  const evil = await mk({ ...base, id: 'evil', trip: '<img src=x onerror="window.__pwned=1">', s: [['p', '<img src=x onerror="window.__pwned=1">', '', '', 44, 20, 330, ['<img src=x onerror="window.__pwned=1">'], 0], ['d', 'Hotel', '', '', 43, 19, 600, [], '<img src=x onerror="window.__pwned=1;document.title=\'HACK\'">']] });
+  await page.goto(srv.base + 'v.html#d=' + evil); await page.locator('.vw-stop').first().waitFor(); await page.waitForTimeout(300);
+  expect(await page.evaluate(() => !window.__pwned && document.title !== 'HACK' && !document.querySelector('img[onerror]')), 'forged link ran no code');
+  // two sheets, same vehicle number and date, different vehicles: counts stay apart
+  const a = await mk({ ...base, id: 'veh_a.p1', s: [['p', 'A', '', '', 44, 20, 330, ['Ana Anić', 'Bora Borić'], 0]] });
+  const b = await mk({ ...base, id: 'veh_b.p2', s: [['p', 'B', '', '', NaN, NaN, 330, ['Ceca Cecić', 'Dule Dulić'], 0]] });
+  await page.goto(srv.base + 'v.html#d=' + a); await page.locator('[data-count]').click(); await page.locator('.vw-pax').first().click(); await page.keyboard.press('Escape');
+  await page.goto(srv.base + 'v.html#d=' + b); await page.locator('[data-count]').waitFor();
+  expect((await page.locator('[data-count]').innerText()) === '0/2', 'sheet B does not inherit sheet A\'s count');
+  expect(await page.locator('.vw-nav').count() === 0, 'no map button for a stop without a pin');
+  // an expired sheet stored on the phone is removed when any sheet opens
+  await page.evaluate(async () => { const S = await import('./src/share.js'); const old = await S.encodePkg({ v: 1, k: 'drv', id: 'old', exp: '2020-01-01', trip: 'Staro', date: '2019-12-30', veh: ['V9', '', ''], s: [['p', 'X', '', '', 44, 20, 300, ['Stari Putnik'], 0]] }); localStorage.setItem('toma-view-pkg-drv-old', JSON.stringify({ p: old, at: 1 })); localStorage.setItem('toma-view-count-drv-old', '{"0":["Stari Putnik"]}'); });
+  await page.goto(srv.base + 'v.html#d=' + a); await page.locator('.vw-stop').first().waitFor();
+  expect(await page.evaluate(() => !localStorage.getItem('toma-view-pkg-drv-old') && !localStorage.getItem('toma-view-count-drv-old')), 'expired names swept from the phone');
+  expect(errs.length === 0, 'no page errors: ' + errs.join(' | '));
 });
 
 await t('all screens render (desktop)', { ...DESK }, async (page) => {

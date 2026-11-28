@@ -48,6 +48,7 @@ const sr = {
   'rule.teacherNearPupils.name': 'Nastavnik blizu učenika', 'rule.teacherNearPupils.desc': 'Bar jedan nastavnik na svakom spratu sa učenicima.',
 
   'data.mode.import': 'Uvoz', 'data.mode.profiles': 'Profili', 'pf.sub': 'Putnici, osoblje, hoteli i vozila agencije', 'pf.search': 'Pretraži profile',
+  'wn.061.safe': 'List za vozača je bezbedniji: lažni link ne može ništa da pokrene, istekli listovi i imena brišu se sa telefona, brojanja se ne mešaju između tura',
   'wn.06.send': 'Pošalji vozaču: link sa listom za vožnju preko Vibera, WhatsAppa ili SMS-a, bez telefona i podataka putnika', 'wn.06.view': 'Vozač otvara list bez aplikacije i naloga, radi i bez mreže: Pokreni celu rutu, navigacija do svake stanice', 'wn.06.count': 'Brojanje putnika na stanici i poruka kancelariji ko nedostaje', 'wn.06.cal': 'Podsetnik u kalendaru vozača, 1 sat pre polaska',
   'wn.052.search': 'Pretraga adrese za mesta polaska i hotele (OpenStreetMap); posle uvoza se nova mesta sama traže', 'wn.052.nav': 'Navigacija: svaka stanica i hotel se otvaraju u Google Maps, Waze ili Apple Mape', 'wn.052.rem': 'Poruka-podsetnik za grupu — tekst iz plana, za Viber, WhatsApp ili SMS',
   'wn.051.trip': 'Podaci o putovanju: naziv, datumi, odredište, vreme dolaska i agencija — olovka na Pregledu', 'wn.051.places': 'Mesta polaska: nova kartica u Profilima, igla na mapi; uvoz pravi nova mesta, hoteli bez izmišljene lokacije', 'wn.051.why': 'Uz svakog putnika bez prevoza piše zašto', 'wn.051.delete': 'Brisanje grupe sa opcijom Poništi',
@@ -242,6 +243,7 @@ const en = {
   'rule.teacherNearPupils.name': 'Teacher near pupils', 'rule.teacherNearPupils.desc': 'At least one teacher on every floor with pupils.',
 
   'data.mode.import': 'Import', 'data.mode.profiles': 'Profiles', 'pf.sub': "The agency's travelers, staff, hotels and vehicles", 'pf.search': 'Search profiles',
+  'wn.061.safe': 'Safer driver sheet: a forged link can\'t run anything, expired sheets and names are removed from the phone, head counts never mix between trips',
   'wn.06.send': 'Send to driver: a driving-sheet link by Viber, WhatsApp or SMS, without passengers\' phones or details', 'wn.06.view': 'The driver opens it without an app or account, even offline: start the whole route, navigate to each stop', 'wn.06.count': 'Head count at each stop and a message to the office about who is missing', 'wn.06.cal': 'A reminder in the driver\'s calendar, 1 hour before departure',
   'wn.052.search': 'Address search for pickup places and hotels (OpenStreetMap); new places are looked up after an import', 'wn.052.nav': 'Navigation: open any stop or hotel in Google Maps, Waze or Apple Maps', 'wn.052.rem': 'Reminder message for a group — written from the plan, for Viber, WhatsApp or SMS',
   'wn.051.trip': 'Trip details: name, dates, destination, arrival time and agency — the pencil on Pregled', 'wn.051.places': 'Pickup places: a new Profili tab with a map pin; imports create new places, hotels no longer get a made-up location', 'wn.051.why': 'Each traveler without transport shows why', 'wn.051.delete': 'Delete a group, with undo',

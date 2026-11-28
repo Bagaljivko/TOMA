@@ -23,8 +23,30 @@ export async function decodePkg(s) {
   const m = /^(\d+)\.([\w-]+)$/.exec(String(s || '').trim());
   if (!m) throw Object.assign(new Error('bad link'), { code: 'bad' });
   if (+m[1] > SHARE_V) throw Object.assign(new Error('newer'), { code: 'newer' });
-  try { return JSON.parse(new TextDecoder().decode(await pipe(unb64u(m[2]), new DecompressionStream('deflate-raw')))); }
+  let raw;
+  try { raw = JSON.parse(new TextDecoder().decode(await pipe(unb64u(m[2]), new DecompressionStream('deflate-raw')))); }
   catch { throw Object.assign(new Error('bad link'), { code: 'bad' }); }
+  return clean(raw);
+}
+
+// A link can be forged by anyone: every field is checked and coerced to the type the viewer expects (F1, agent check).
+export const KINDS = ['drv'];
+const str = (v, max = 300) => (typeof v === 'string' ? v.slice(0, max) : typeof v === 'number' && Number.isFinite(v) ? String(v) : '');
+const num = (v) => (typeof v === 'number' && Number.isFinite(v) ? v : Number.isFinite(+v) && v !== '' && v !== null && typeof v !== 'object' ? +v : NaN);
+const int = (v) => { const n = num(v); return Number.isFinite(n) ? Math.round(n) : 0; };
+const strs = (v, max) => (Array.isArray(v) ? v.slice(0, 500).map((x) => str(x, max)) : []);
+const date = (v) => (typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : '');
+function clean(p) {
+  const bad = () => { throw Object.assign(new Error('bad link'), { code: 'bad' }); };
+  if (!p || typeof p !== 'object' || Array.isArray(p)) bad();
+  if (!KINDS.includes(p.k)) throw Object.assign(new Error('newer'), { code: p.k ? 'newer' : 'bad' });
+  if (!Array.isArray(p.veh) || !Array.isArray(p.s)) bad();
+  return {
+    v: int(p.v), k: p.k, id: str(p.id, 80), exp: date(p.exp), trip: str(p.trip, 120), date: date(p.date), ag: str(p.ag, 80), ap: str(p.ap, 30),
+    veh: [str(p.veh[0], 10), str(p.veh[1], 60), str(p.veh[2], 20)], drv: str(p.drv, 80),
+    g: Array.isArray(p.g) ? p.g.slice(0, 10).map((x) => (Array.isArray(x) ? [str(x[0], 80), str(x[1], 30)] : ['', ''])) : [],
+    s: p.s.slice(0, 60).map((x) => (Array.isArray(x) ? [['p', 'r', 'd'].includes(x[0]) ? x[0] : 'p', str(x[1], 120), str(x[2], 60), str(x[3], 120), num(x[4]), num(x[5]), int(x[6]), strs(x[7], 120), Math.max(0, int(x[8]))] : ['p', '', '', '', NaN, NaN, 0, [], 0])),
+  };
 }
 
 // ---------------- the driver package ----------------
@@ -44,7 +66,7 @@ export function driverPackage(vehicleId, { today = new Date().toISOString().slic
   const guides = [...new Map(groups.map((g) => get(g.guideId)).filter(Boolean).map((s) => [s.id, [s.name, s.phone || '']])).values()];
   const K = { pickup: 'p', rest: 'r', drop: 'd' };
   return {
-    v: SHARE_V, k: 'drv', exp: addDays(plan.returnDate || plan.date || today, 3),
+    v: SHARE_V, k: 'drv', id: `${v.id}.${plan.id || ''}`, exp: addDays(plan.returnDate || plan.date || today, 3),
     trip: plan.name || '', date: plan.date || '', ag: plan.agency || '', ap: plan.agencyPhone || '',
     veh: [`V${(v.order ?? 0) + 1}`, v.name || '', v.plate || ''], drv: drv?.name || v.driver || '', g: guides,
     s: info.stops.map((s) => [K[s.kind] || 'p', s.place.name || '', s.place.city || '', s.place.address || '', r5(s.place.lat), r5(s.place.lng), Math.round(s.arrive), s.board.map(fullName), s.drop.length]),
@@ -69,7 +91,11 @@ export function routeLinks(points, per = 9) {
 
 const icsEsc = (s) => String(s).replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\r?\n/g, '\\n');
 const fold = (line) => { const out = []; let cur = ''; for (const ch of line) { if (new TextEncoder().encode(cur + ch).length > 74) { out.push(cur); cur = ' ' + ch; } else cur += ch; } out.push(cur); return out.join('\r\n'); };
-const stamp = (date, min) => `${date.replace(/-/g, '')}T${String(Math.floor(min / 60) % 24).padStart(2, '0')}${String(Math.round(min % 60)).padStart(2, '0')}00`;
+const stamp = (date, min) => { // minutes past midnight of `date`; 24:10 is 00:10 the next day
+  const d = new Date(date + 'T12:00'); d.setDate(d.getDate() + Math.floor(min / 1440));
+  const m = ((Math.round(min) % 1440) + 1440) % 1440;
+  return `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}T${String(Math.floor(m / 60)).padStart(2, '0')}${String(m % 60).padStart(2, '0')}00`;
+};
 
 /**
  * Calendar entry for the driver: starts at the first stop, ends at the last, one alarm 1 hour before (user's choice).

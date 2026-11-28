@@ -65,15 +65,27 @@
       "date": "2026-11-28",
       "what": "3b parents' page: guide's phone shown; 'Dođite N minuta ranije' with minutes editable per trip; packing list per trip starting from a template. Mockup approved; all agents asked for input before building.",
       "by": "user"
+    },
+    {
+      "date": "2026-11-28",
+      "what": "After the all-agents check on 3b, user approved all recommendations: (1) return time + place fields in trip details; (2) 'link sent at' per group + warning 'promenjeno posle slanja — pošalji ponovo'; (3) staff switch 'telefon sme na stranicu za roditelje' (off by default) — guide phone shown only when on; (4) one editable 'napomene za roditelje' text per trip (day program, late/sick, pocket money, meeting point); (5) parents' calendar: evening before + 1 h before; (6) agency licence number in the page footer; (7) tickable packing list on the parent's phone. Design fixes from the designer accepted (shared viewer components, QR black on white via vendored qrcode-generator, A4 print notice as shared .print-doc for 5.2).",
+      "by": "user"
     }
   ],
-  "now": "3b — traveler page (mockup first)",
+  "now": "3b — parents' page (v0.7.0), with the 7 approved decisions and the designer's fixes",
   "roadmap": [
+    {
+      "id": "F1",
+      "src": "agent check 2026-11-28 (tech-privacy + QA)",
+      "title": "Driver-sheet security & storage fixes (v0.6.1): escape/validate link contents + CSP on v.html (confirmed XSS), sweep expired sheets on every open, expired link never replaces a valid sheet, storage keys per kind + plan + vehicle/group, local-date expiry, after-midnight calendar date, no map button without a pin",
+      "status": "done (v0.6.1)",
+      "effort": "S–M"
+    },
     {
       "id": "3b",
       "src": "docs/PLAN.md Phase 3",
       "title": "Traveler page: one link/QR per group for parents (dates, pickup + time, hotel, what to bring, agency phone; no personal data)",
-      "status": "next — mockup approved, agent input pending",
+      "status": "next — scope includes the 7 approved decisions + design fixes",
       "effort": "S–M"
     },
     {
@@ -345,6 +357,10 @@
     {
       "v": "0.6.0",
       "what": "3a + 3a+ driver sheet (link, route, head count, calendar 1 h before, offline, expiry)"
+    },
+    {
+      "v": "0.6.1",
+      "what": "F1 driver-sheet security & storage fixes (from the first all-agents check)"
     }
   ],
   "not_building": [

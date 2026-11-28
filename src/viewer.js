@@ -10,32 +10,45 @@ import { go } from './nav.js';
 import { navigate } from './views/navui.js';
 
 const el = document.getElementById('vw');
-const today = () => new Date().toISOString().slice(0, 10);
+const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; }; // the phone's local date (Serbia), not UTC
 const dark = () => matchMedia('(prefers-color-scheme: dark)').matches;
 const theme = () => { document.documentElement.classList.toggle('is-dark', dark()); document.querySelector('meta[name=theme-color]')?.setAttribute('content', dark() ? '#0A0A0B' : '#F7F7F5'); };
 theme(); matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', theme);
 
-const keyOf = (p) => `${p.veh?.[0] || ''}-${p.date || ''}`;
+// one storage slot per sheet: kind + its own id (vehicle/group + plan); older links without an id fall back to vehicle + date
+const keyOf = (p) => `${p.k}-${(p.id || `${p.veh?.[0] || ''}-${p.date || ''}`).replace(/[^\w.-]/g, '_')}`;
+const hasPin = (s) => Number.isFinite(s.lat) && Number.isFinite(s.lng);
 const fmtDay = (d) => (d ? new Intl.DateTimeFormat('sr-Latn-RS', { weekday: 'short', day: 'numeric', month: 'long' }).format(new Date(d + 'T00:00')) : '');
 const digits = (ph) => String(ph || '').replace(/[^\d+]/g, '');
 const KIND = { p: 'pickup', r: 'rest', d: 'drop' };
 
+const expired = (p) => !!p.exp && today() > p.exp;
+
+/** Every open: delete every stored sheet whose trip is over (names never linger on the phone). */
+async function sweep() {
+  for (const k of local.keys('view-pkg-')) {
+    const key = k.slice('view-pkg-'.length), rec = local.get(k, null), payload = typeof rec === 'string' ? rec : rec?.p;
+    let p = null; try { p = payload && (await decodePkg(payload)); } catch {}
+    if (!p || expired(p)) wipe(key);
+  }
+}
+function wipe(key) { local.del('view-pkg-' + key); local.del('view-count-' + key); if (local.get('view-last', '') === key) local.del('view-last'); }
+
 async function load() {
+  await sweep();
   const m = /[#&]d=([\w.-]+)/.exec(location.hash);
   let pkg = null;
   if (m) {
     try { pkg = await decodePkg(m[1]); } catch (e) { return fail(t(e.code === 'newer' ? 'vw.newer' : 'vw.bad')); }
-    if (pkg.k !== 'drv' || !Array.isArray(pkg.s)) return fail(t('vw.bad'));
-    local.set('view-last', m[1]); local.set('view-pkg-' + keyOf(pkg), m[1]);
+    if (expired(pkg)) { wipe(keyOf(pkg)); return fail(t('vw.expired')); } // an old link never replaces a valid sheet
+    local.set('view-pkg-' + keyOf(pkg), { p: m[1], at: Date.now() }); local.set('view-last', keyOf(pkg));
   } else {
-    const last = local.get('view-last', '');
-    if (!last) return fail(t('vw.none'));
-    try { pkg = await decodePkg(last); } catch { return fail(t('vw.none')); }
+    const keys = [local.get('view-last', ''), ...local.keys('view-pkg-').map((k) => k.slice('view-pkg-'.length))].filter(Boolean);
+    for (const key of keys) { const rec = local.get('view-pkg-' + key, null); if (!rec) continue; try { pkg = await decodePkg(typeof rec === 'string' ? rec : rec.p); break; } catch {} }
+    if (!pkg) return fail(t('vw.none'));
   }
-  if (pkg.exp && today() > pkg.exp) { wipe(pkg); return fail(t('vw.expired')); }
   render(pkg);
 }
-function wipe(pkg) { local.del('view-last'); local.del('view-pkg-' + keyOf(pkg)); local.del('view-count-' + keyOf(pkg)); }
 function fail(msg) { el.innerHTML = `<div class="vw-empty">${icon('warn')}<p>${esc(msg)}</p></div>`; }
 
 function render(pkg) {
@@ -51,10 +64,10 @@ function render(pkg) {
     <ol class="vw-stops">${stops.map((s) => {
       const n = s.kind === 'pickup' ? String(stops.filter((x) => x.kind === 'pickup').indexOf(s) + 1) : '';
       const sub = s.kind === 'rest' ? t('vw.rest') : s.kind === 'drop' ? t('vw.arrive') : [s.city, s.address].filter(Boolean).join(' · ');
-      const cnt = s.kind === 'pickup' && s.board.length ? `<button type="button" class="vw-cnt ${seated(s) === s.board.length ? 'done' : ''}" data-count="${s.i}">${seated(s)}/${s.board.length}</button>` : s.kind === 'drop' && s.drop ? `<b class="vw-off">−${s.drop}</b>` : '<span></span>';
+      const cnt = s.kind === 'pickup' && s.board.length ? `<button type="button" class="vw-cnt ${seated(s) === s.board.length ? 'done' : ''}" data-count="${s.i}">${seated(s)}/${s.board.length}</button>` : s.kind === 'drop' && s.drop ? `<b class="vw-off">−${esc(String(+s.drop || 0))}</b>` : '<span></span>';
       return `<li class="vw-stop ${s.kind}"><span class="vw-n">${n || icon(s.kind === 'rest' ? 'coffee' : 'hotel')}</span>
         <span class="vw-m"><b>${esc(s.name)}</b><small>${esc(sub)}</small></span><b class="vw-t">${hhmm(s.min)}</b>${cnt}
-        <button type="button" class="btn small vw-nav" data-nav="${s.i}" aria-label="${esc(t('nav.go'))}" title="${esc(t('nav.go'))}">${icon('map')}</button></li>`;
+        ${hasPin(s) ? `<button type="button" class="btn small vw-nav" data-nav="${s.i}" aria-label="${esc(t('nav.go'))}" title="${esc(t('nav.go'))}">${icon('map')}</button>` : '<span class="vw-nav-none"></span>'}</li>`;
     }).join('')}</ol>
     <div class="vw-calls">${(pkg.g || []).filter(([, ph]) => ph).map(([nm, ph]) => `<a class="btn" href="tel:${esc(digits(ph))}">${icon('phone')}<span>${esc(t('vw.guide', { name: nm.split(' ')[0] }))}</span></a>`).join('')}${pkg.ap ? `<a class="btn" href="tel:${esc(digits(pkg.ap))}">${icon('phone')}<span>${esc(t('vw.agency'))}</span></a>` : ''}</div>
     <p class="hint vw-foot">${esc(tn('vw.stops', nPick))} · ${esc(t('vw.until', { d: fmtDay(pkg.exp) }))}</p>`;
