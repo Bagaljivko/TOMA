@@ -46,7 +46,7 @@ test('each device writes only its own file, with the agreed shape and appPropert
   const names = [...d.files.values()].map((f) => f.name).sort();
   assert.deepEqual(names, [ownName('aaa'), ownName('bbb')]);
   const fa = [...d.files.values()].find((f) => f.name === ownName('aaa'));
-  assert.deepEqual(fa.appProperties, { app: 'toma', dev: 'aaa', v: String(SYNC_V) });
+  assert.deepEqual(fa.appProperties, { app: 'toma', dev: 'aaa', v: String(SYNC_V), label: 'aaa' }); // label: device name for the list
   const body = d.read('aaa');
   assert.equal(body.app, 'toma'); assert.equal(body.v, 1); assert.equal(body.dev, 'aaa'); assert.ok(body.at > 0);
   assert.deepEqual(body.records.map((r) => r.id), ['p1'], 'only what this device changed — not B\'s record it pulled');

@@ -7,6 +7,7 @@ import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { execSync } from 'node:child_process';
 import { serve } from './serve.mjs';
+import { createFakeDrive, installDrive, deviceInit } from './fakedrive.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const require = createRequire(join(ROOT, 'package.json'));
@@ -689,6 +690,194 @@ await t('QA fixes: import review predicts skips; empty age refused in Serbian; s
   await page.locator('.sheet .btn.primary').click(); await page.locator('.sheet-back').waitFor({ state: 'detached' });
   await page.keyboard.press('o');
   await page.locator('.toast').filter({ hasText: 'već optimalne' }).waitFor();
+});
+
+
+// ---------------- Drive sync (step 11): several browser contexts = several devices, one fake Google Drive ----------------
+const devErrors = [];
+async function device(d, dev, opts = {}) {
+  const ctx = await browser.newContext({ ...(opts.ctx || DESK), serviceWorkers: 'block' });
+  await ctx.route('https://tiles.openfreemap.org/**', (r) => r.fulfill({ status: 204 }));
+  await ctx.route('https://script.google.com/**', (r) => r.abort());
+  await installDrive(ctx, d, dev);
+  await ctx.addInitScript(deviceInit(dev, opts));
+  const page = await ctx.newPage();
+  page.on('pageerror', (e) => devErrors.push(dev + ': ' + e.message));
+  if (opts.cpu) { const cdp = await ctx.newCDPSession(page); await cdp.send('Emulation.setCPUThrottlingRate', { rate: opts.cpu }); }
+  await page.goto(srv.base + (opts.at || '#/pregled'));
+  await page.waitForFunction(() => window.__toma, null, { timeout: 10000 });
+  return { ctx, page, dev };
+}
+const info = (p) => p.evaluate(() => window.__toma.syncInfo());
+const waitSync = async (p, ms = 15000) => { await p.waitForTimeout(250); return p.waitForFunction(() => { const i = window.__toma?.syncInfo(); return i && i.status === 'synced' && !i.pending && !i.busy; }, null, { timeout: ms }); }; // after an edit: it registers, waits ~3 s, is sent
+const onDrive = async (d, dev, ok, ms = 15000) => { const t0 = Date.now(); while (Date.now() - t0 < ms) { const f = d.read(dev); if (f && ok(f.records)) return; await new Promise((r) => setTimeout(r, 100)); } throw new Error('not on Drive: ' + dev); };
+const waitStatus = (p, s, ms = 10000) => p.waitForFunction((s) => window.__toma?.syncInfo().status === s, s, { timeout: ms });
+const syncNow = (p) => p.evaluate(() => window.__toma.syncNow());
+const mk = (p, type, f) => p.evaluate(([type, f]) => window.__toma.store.create(type, f).id, [type, f]);
+const upd = (p, id, f) => p.evaluate(([id, f]) => { window.__toma.store.update(id, f); }, [id, f]);
+const val = (p, id, k) => p.evaluate(([id, k]) => window.__toma.store.get(id)?.[k] ?? null, [id, k]);
+const snapshot = (p) => p.evaluate(() => JSON.stringify(window.__toma.store.dump().filter((r) => !r.deleted && r.type !== 'import').map((r) => [r.id, r.rev]).sort()));
+const ownOnly = (d) => d.writes.every((w) => w.dev === w.device);
+const closeAll = async (...ds) => { for (const x of ds) await x.ctx.close(); if (devErrors.length) { const e = devErrors.splice(0); throw new Error('page errors: ' + e.join(' | ')); } };
+
+await t('sync: two devices — a change travels both ways, one plan, each device writes only its own file', { ...DESK }, async () => {
+  const d = createFakeDrive();
+  const A = await device(d, 'desk01');
+  await waitSync(A.page);
+  const B = await device(d, 'phon01', { ctx: PHONE });
+  await waitSync(B.page);
+  const gid = await mk(A.page, 'group', { name: 'Sinhro grupa', kind: 'school' });
+  await A.page.waitForFunction(() => window.__toma.syncInfo().pending > 0, null, { timeout: 3000 }); // waiting a few seconds, then sent
+  await waitSync(A.page);
+  await syncNow(B.page);
+  expect(await val(B.page, gid, 'name') === 'Sinhro grupa', 'arrived on the phone');
+  await B.page.goto(srv.base + '#/grupe');
+  await B.page.locator('.v-grupe').filter({ hasText: 'Sinhro grupa' }).first().waitFor();
+  await upd(B.page, gid, { name: 'Sinhro grupa B' });
+  await onDrive(d, 'phon01', (rs) => rs.some((r) => r.id === gid && r.name === 'Sinhro grupa B'));
+  await syncNow(A.page);
+  expect(await val(A.page, gid, 'name') === 'Sinhro grupa B', 'edit came back to the desktop');
+  expect(await A.page.evaluate(() => window.__toma.store.all('plan').length) === 1 && await B.page.evaluate(() => window.__toma.store.all('plan').length) === 1, 'one plan on both (the new device waited for Drive)');
+  expect(d.deviceFiles().length === 2 && ownOnly(d), 'two device files, each written only by its own device');
+  expect(d.read('desk01').app === 'toma' && d.read('desk01').v === 1, 'file format');
+  await A.page.locator('[data-sync-pill=synced]').waitFor();
+  await A.page.goto(srv.base + '#/podesavanja');
+  await A.page.locator('[data-sync-card][data-status=synced] .sync-devs li').nth(1).waitFor();
+  expect(await A.page.locator('.sync-devs li.me').count() === 1, 'device list marks this device');
+  await closeAll(A, B);
+});
+
+await t('sync: offline on one device — both keep working, everything merges when it is back online', { ...DESK }, async () => {
+  const d = createFakeDrive();
+  const A = await device(d, 'desk02'); await waitSync(A.page);
+  const g1 = await mk(A.page, 'group', { name: 'G1', kind: 'school' }), g2 = await mk(A.page, 'group', { name: 'G2', kind: 'school' });
+  await waitSync(A.page);
+  const B = await device(d, 'phon02', { ctx: PHONE }); await waitSync(B.page);
+  await A.ctx.setOffline(true);
+  await waitStatus(A.page, 'offline');
+  await A.page.locator('[data-sync-pill=offline]').filter({ hasText: 'Bez interneta' }).waitFor();
+  await upd(A.page, g1, { contact: 'izmenjeno offline' });
+  await upd(B.page, g2, { contact: 'izmenjeno na telefonu' });
+  await waitSync(B.page);
+  await A.page.waitForTimeout(3500);
+  expect((await info(A.page)).status === 'offline' && (await info(A.page)).pending > 0, 'offline: kept locally, waiting');
+  await A.ctx.setOffline(false); // back online → syncs by itself
+  await A.page.waitForFunction((g2) => window.__toma.store.get(g2)?.contact === 'izmenjeno na telefonu', g2, { timeout: 15000 });
+  await waitSync(A.page);
+  await syncNow(B.page);
+  expect(await val(B.page, g1, 'contact') === 'izmenjeno offline', 'offline edit reached the phone');
+  expect(ownOnly(d), 'own files only');
+  await closeAll(A, B);
+});
+
+await t('sync: two tabs of one device — the other tab sees edits at once, only one syncs at a time (also without Web Locks)', { ...DESK }, async () => {
+  for (const noLocks of [false, true]) {
+    const d = createFakeDrive();
+    const A = await device(d, noLocks ? 'iph03' : 'desk03', { noLocks });
+    await waitSync(A.page);
+    const p2 = await A.ctx.newPage(); await p2.goto(srv.base + '#/pregled'); await p2.waitForFunction(() => window.__toma);
+    const id = await mk(A.page, 'group', { name: 'Iz prvog taba', kind: 'school' });
+    await p2.waitForFunction((id) => window.__toma.store.get(id)?.name === 'Iz prvog taba', id, { timeout: 5000 });
+    d.delay = () => 250;
+    const [r1, r2] = await Promise.all([syncNow(A.page), syncNow(p2)]);
+    expect([r1, r2].includes('busy'), `one tab waited (${noLocks ? 'lease' : 'Web Lock'}): ${r1}/${r2}`);
+    d.delay = 0;
+    expect(d.deviceFiles().length === 1 && ownOnly(d), 'still one file');
+    await closeAll(A);
+  }
+});
+
+await t('sync: status in plain words — off, sample, error with retry, wrong account, newer app, reconnect', { ...DESK }, async () => {
+  const d = createFakeDrive();
+  const off = await device(d, 'off04', { connected: false });
+  await off.page.locator('[data-sync-pill=off]').filter({ hasText: 'Samo na ovom uređaju' }).waitFor();
+  await off.page.evaluate(() => { localStorage.setItem('toma-demo', 'true'); localStorage.setItem('toma-google', JSON.stringify({ connected: true, email: 'a@b.c', userId: '1234' })); localStorage.setItem('toma-google-token', JSON.stringify({ t: 'at-x', exp: Date.now() + 864e5 })); });
+  await off.page.reload(); await off.page.waitForFunction(() => window.__toma);
+  await off.page.locator('[data-sync-pill=demo]').waitFor();
+  expect(d.writes.length === 0, 'the sample plan is never uploaded');
+  await closeAll(off);
+
+  const A = await device(d, 'desk04', { at: '#/podesavanja' }); await waitSync(A.page);
+  d.fail = (dev, m) => m !== 'OPTIONS' && 503;
+  await syncNow(A.page);
+  await A.page.locator('[data-sync-card][data-status=error]').filter({ hasText: 'Drive je vratio grešku' }).waitFor();
+  expect(await A.page.locator('.nav-it.alert[data-nav=podesavanja]').count() === 1, 'dot on Podešavanja');
+  d.fail = null;
+  await waitSync(A.page, 12000); // retries by itself (2 s, 8 s …)
+  await A.page.evaluate(() => localStorage.setItem('toma-sync-account', JSON.stringify({ id: 'other', email: 'drugi@example.com' })));
+  await syncNow(A.page);
+  await A.page.locator('[data-sync-card][data-status=account]').filter({ hasText: 'drugi@example.com' }).waitFor();
+  const before = d.writes.length;
+  await A.page.locator('[data-act=syncAdopt]').click();
+  await waitStatus(A.page, 'synced');
+  expect(JSON.parse(await A.page.evaluate(() => localStorage.getItem('toma-sync-account'))).id === '1234', 'continues with this account');
+  expect(d.writes.length >= before, 'wrote only after the answer');
+  const fld = [...d.files.values()].find((f) => f.folder).id;
+  d.files.set('f_new', { id: 'f_new', name: 'dev-future.json.gz', parent: fld, appProperties: { app: 'toma', dev: 'future', v: '2' }, body: Buffer.from(''), modifiedTime: d.tick() });
+  await syncNow(A.page);
+  await A.page.locator('[data-sync-card][data-status=update]').filter({ hasText: 'novij' }).waitFor();
+  d.files.delete('f_new');
+  d.fail = (dev, m) => m !== 'OPTIONS' && 401; // Google no longer accepts the token and there is no long-term grant
+  await syncNow(A.page);
+  await A.page.locator('[data-sync-card][data-status=reconnect]').waitFor();
+  await A.page.locator('.drive-card [data-act=connect]').waitFor(); // one tap to reconnect — never a popup by itself
+  d.fail = null;
+  await closeAll(A);
+});
+
+await t('sync: another device deleted a lot → asks first; "Zadrži" keeps them on both devices', { ...DESK }, async () => {
+  const d = createFakeDrive();
+  const A = await device(d, 'desk05'); await waitSync(A.page);
+  const ids = await A.page.evaluate(() => Array.from({ length: 20 }, (_, i) => window.__toma.store.create('staff', { name: 'Vodič ' + i, role: 'guide' }).id));
+  await waitSync(A.page);
+  const B = await device(d, 'phon05', { ctx: PHONE }); await waitSync(B.page);
+  expect(await B.page.locator('.sheet').count() === 0, 'first sync never asks');
+  await A.page.evaluate((ids) => ids.slice(0, 12).forEach((id) => window.__toma.store.remove(id)), ids);
+  await onDrive(d, 'desk05', (rs) => rs.filter((r) => r.deleted).length === 12);
+  const pending = syncNow(B.page);
+  await B.page.locator('.sheet').filter({ hasText: 'Drugi uređaj je obrisao mnogo podataka' }).waitFor();
+  expect((await B.page.locator('.sheet').innerText()).includes('12 od 2'), 'says how many');
+  await B.page.locator('.sheet button').filter({ hasText: 'Zadrži' }).click();
+  await pending;
+  expect(await B.page.evaluate(() => window.__toma.store.all('staff').length) === 20, 'kept on the phone');
+  await waitSync(B.page);
+  await syncNow(A.page);
+  expect(await A.page.evaluate(() => window.__toma.store.all('staff').length) === 20, 'and back on the desktop');
+  await closeAll(A, B);
+});
+
+await t('sync simulation: desktop, phone, slow tablet, iPhone without Web Locks — random edits and offline gaps, all end identical', { ...DESK }, async () => {
+  const d = createFakeDrive();
+  d.delay = (dev) => (dev === 'tab06' ? 300 : 20);
+  const D = await device(d, 'desk06'); await waitSync(D.page);
+  await D.page.evaluate(() => { for (let i = 0; i < 30; i++) window.__toma.store.create('staff', { name: 'Osoba ' + i, role: 'driver' }); });
+  await waitSync(D.page);
+  const P = await device(d, 'phon06', { ctx: PHONE });
+  const T = await device(d, 'tab06', { ctx: { viewport: { width: 1024, height: 768 } }, cpu: 4 });
+  const I = await device(d, 'iph06', { ctx: PHONE, noLocks: true });
+  const all4 = [D, P, T, I];
+  for (const x of all4) await waitSync(x.page, 30000);
+  let seed = 11; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  const offline = new Set(); let dels = 0;
+  for (let step = 0; step < 36; step++) {
+    const x = all4[Math.floor(rnd() * 4)], r = rnd();
+    if (r < 0.12) { if (offline.has(x)) { offline.delete(x); await x.ctx.setOffline(false); } else { offline.add(x); await x.ctx.setOffline(true); } continue; }
+    const staff = await x.page.evaluate(() => window.__toma.store.all('staff').map((s) => s.id));
+    if (r < 0.35) await mk(x.page, 'staff', { name: `Novi ${step}`, role: 'guide' });
+    else if (r < 0.9 || dels >= 2) await upd(x.page, staff[Math.floor(rnd() * staff.length)], { phone: `+381 6${step}` , note: x.dev });
+    else { dels++; await x.page.evaluate((id) => window.__toma.store.remove(id), staff[Math.floor(rnd() * staff.length)]); }
+    if (rnd() < 0.3 && !offline.has(x)) await syncNow(x.page);
+    await x.page.waitForTimeout(Math.floor(rnd() * 400));
+  }
+  for (const x of offline) await x.ctx.setOffline(false);
+  for (let k = 0; k < 2; k++) for (const x of all4) { await waitSync(x.page, 30000); await syncNow(x.page); }
+  for (const x of all4) await syncNow(x.page);
+  const snaps = await Promise.all(all4.map((x) => snapshot(x.page)));
+  expect(snaps.every((s) => s === snaps[0]), 'all four devices hold exactly the same records: ' + snaps.map((s) => JSON.parse(s).length).join('/'));
+  expect(JSON.parse(snaps[0]).length >= 30, 'nothing lost');
+  expect(d.deviceFiles().length === 4 && ownOnly(d), 'four files, each written only by its own device');
+  for (const x of all4) expect(await x.page.locator('.sheet').count() === 0, 'no unexpected prompts on ' + x.dev);
+  await closeAll(...all4);
 });
 
 await browser.close(); srv.close();

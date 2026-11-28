@@ -1,0 +1,83 @@
+// A fake Google Drive (the endpoints drive.js uses), shared by several browser contexts = several devices.
+// Tracks who wrote what, so tests can check that each device only ever writes its own file.
+import { gunzipSync } from 'node:zlib';
+
+export function createFakeDrive() {
+  const d = { files: new Map(), n: 0, t: Date.now(), writes: [], fail: null, delay: 0 };
+  d.tick = () => new Date((d.t = Math.max(d.t + 1, Date.now()))).toISOString();
+  d.deviceFiles = () => [...d.files.values()].filter((f) => !f.folder && !f.trashed);
+  d.read = (dev) => { const f = d.deviceFiles().find((x) => x.appProperties?.dev === dev); return f && JSON.parse(gunzipSync(f.body)); };
+  return d;
+}
+
+function multipart(buf, type) {
+  const boundary = /boundary=(.+)$/.exec(type)?.[1];
+  const parts = {}, sep = Buffer.from('--' + boundary);
+  let i = buf.indexOf(sep);
+  while (i !== -1) {
+    const next = buf.indexOf(sep, i + sep.length);
+    if (next === -1) break;
+    const part = buf.subarray(i + sep.length + 2, next - 2), h = part.indexOf('\r\n\r\n');
+    const head = part.subarray(0, h).toString(), name = /name="([^"]+)"/.exec(head)?.[1];
+    parts[name] = part.subarray(h + 4);
+    i = next;
+  }
+  return { meta: JSON.parse(parts.metadata?.toString() || '{}'), body: parts.file };
+}
+
+/** Route Drive for one context (= one device). device: name used in d.writes. */
+export async function installDrive(ctx, d, device) {
+  const cors = { 'access-control-allow-origin': '*', 'content-type': 'application/json' };
+  const json = (r, body, status = 200) => r.fulfill({ status, headers: cors, body: JSON.stringify(body) });
+  await ctx.route('https://www.googleapis.com/**', async (r) => {
+    const req = r.request(), url = new URL(req.url()), m = req.method();
+    if (m === 'OPTIONS') return r.fulfill({ status: 204, headers: { ...cors, 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' } });
+    if (d.delay) await new Promise((res) => setTimeout(res, d.delay(device)));
+    if (d.fail) { const f = d.fail(device, m, url); if (f) return json(r, { error: { message: 'fake ' + f } }, f); }
+    if (!/^Bearer at-/.test(req.headers().authorization || '')) return json(r, { error: { message: 'no token' } }, 401);
+    const path = url.pathname, q = url.searchParams.get('q') || '';
+    if (m === 'GET' && path === '/drive/v3/files') {
+      let list = [...d.files.values()].filter((f) => !f.trashed);
+      if (/mimeType='application\/vnd.google-apps.folder'/.test(q)) list = list.filter((f) => f.folder && (/appProperties/.test(q) ? f.appProperties?.app === 'toma' : f.name === 'TOMA'));
+      else {
+        const parent = /'([^']+)' in parents/.exec(q)?.[1];
+        list = list.filter((f) => !f.folder && f.parent === parent);
+        const dev = /key='dev' and value='([^']+)'/.exec(q)?.[1], name = /name='([^']+)'/.exec(q)?.[1];
+        if (dev) list = list.filter((f) => f.appProperties?.dev === dev);
+        if (name) list = list.filter((f) => f.name === name);
+      }
+      return json(r, { files: list.map(({ id, name, modifiedTime, appProperties }) => ({ id, name, modifiedTime, appProperties })) });
+    }
+    if (m === 'POST' && path === '/drive/v3/files') { const meta = JSON.parse(req.postData()); const id = 'fld_' + ++d.n; d.files.set(id, { id, ...meta, folder: true, modifiedTime: d.tick() }); return json(r, { id }); }
+    const fm = /^\/drive\/v3\/files\/([^/]+)$/.exec(path);
+    if (m === 'GET' && fm) {
+      const f = d.files.get(fm[1]); if (!f) return json(r, { error: { message: 'not found' } }, 404);
+      if (url.searchParams.get('alt') === 'media') return r.fulfill({ status: 200, headers: { 'access-control-allow-origin': '*', 'content-type': 'application/gzip' }, body: f.body });
+      return json(r, { id: f.id, trashed: !!f.trashed });
+    }
+    if (path === '/upload/drive/v3/files' && m === 'POST') {
+      const { meta, body } = multipart(req.postDataBuffer(), req.headers()['content-type']);
+      const id = 'f_' + ++d.n; d.files.set(id, { id, name: meta.name, parent: meta.parents?.[0], appProperties: meta.appProperties, body, modifiedTime: d.tick() });
+      d.writes.push({ device, op: 'create', dev: meta.appProperties?.dev }); return json(r, { id });
+    }
+    const um = /^\/upload\/drive\/v3\/files\/([^/]+)$/.exec(path);
+    if (um && m === 'PATCH') {
+      const f = d.files.get(um[1]); if (!f || f.trashed) return json(r, { error: { message: 'not found' } }, 404);
+      const { meta, body } = multipart(req.postDataBuffer(), req.headers()['content-type']);
+      Object.assign(f, { body, appProperties: meta.appProperties || f.appProperties, modifiedTime: d.tick() });
+      d.writes.push({ device, op: 'update', dev: f.appProperties?.dev }); return json(r, { id: f.id });
+    }
+    return json(r, { error: { message: 'unhandled ' + m + ' ' + path } }, 400);
+  });
+}
+
+/** Local storage for a device that is signed in to Google and uses its real data (not the sample plan). */
+export const deviceInit = (dev, { account = '1234', email = 'ana.test@example.com', noLocks = false, connected = true } = {}) => `
+  if (!localStorage.getItem('toma-device')) {
+    localStorage.setItem('toma-device', JSON.stringify(${JSON.stringify(dev)}));
+    localStorage.setItem('toma-demo', 'false');
+    ${connected ? `localStorage.setItem('toma-google', JSON.stringify({ connected: true, email: ${JSON.stringify(email)}, name: 'Ana', userId: ${JSON.stringify(account)} }));
+    localStorage.setItem('toma-google-token', JSON.stringify({ t: 'at-${dev}', exp: Date.now() + 864e5 }));` : ''}
+  }
+  ${noLocks ? "try { Object.defineProperty(Navigator.prototype, 'locks', { get: () => undefined, configurable: true }); } catch (e) {} window.__tomaNoLocks = true;" : ''}
+`;

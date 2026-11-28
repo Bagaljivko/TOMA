@@ -73,9 +73,9 @@ const view = {
             <span class="set-ic big">${icon('drive')}</span>
             <div class="set-t"><b>${esc(a.connected ? t('set.drive.connected') : t('set.drive.off'))}</b>
               <small>${esc(a.connected ? (a.email || a.name || '') : t('set.drive.offHint'))}</small>
-              ${a.connected ? `<span class="tag ${s === 'reconnect' ? 'bad' : 'soft'}">${icon(s === 'reconnect' ? 'warn' : 'lock')}${esc(s === 'reconnect' ? t('set.drive.reconnect') : a.longAccess ? t('set.drive.stays') : t('set.drive.short'))}</span>` : ''}</div>
+              ${a.connected ? `<span class="tag ${a.needsReconnect ? 'bad' : 'soft'}">${icon(a.needsReconnect ? 'warn' : 'lock')}${esc(a.needsReconnect ? t('set.drive.reconnect') : a.longAccess ? t('set.drive.stays') : t('set.drive.short'))}</span>` : ''}</div>
             <div class="set-a">${a.connected
-              ? `${s === 'reconnect' ? `<button type="button" class="btn primary" data-act="connect">${esc(t('set.drive.reconnectBtn'))}</button>` : ''}<button type="button" class="btn ghost" data-act="disconnect">${icon('logout')}<span>${esc(t('set.drive.disconnect'))}</span></button>`
+              ? `${a.needsReconnect ? `<button type="button" class="btn primary" data-act="connect">${esc(t('set.drive.reconnectBtn'))}</button>` : ''}<button type="button" class="btn ghost" data-act="disconnect">${icon('logout')}<span>${esc(t('set.drive.disconnect'))}</span></button>`
               : `<button type="button" class="btn primary" data-act="connect" ${a.busy ? 'disabled' : ''}>${icon('drive')}<span>${esc(a.busy ? t('set.drive.connecting') : t('set.drive.connect'))}</span></button>`}</div>
           </div>
           ${syncCard()}

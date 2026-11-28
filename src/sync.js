@@ -144,7 +144,7 @@ export function createEngine(deps) {
       const records = (await store.mine()).filter((r) => !purge.includes(r.id));
       const at = now();
       const blob = await deps.gzip({ app: 'toma', v: SYNC_V, dev, at, label: deps.label || '', records });
-      const props = { app: 'toma', dev, v: String(SYNC_V) };
+      const props = { app: 'toma', dev, v: String(SYNC_V), ...(deps.label ? { label: String(deps.label).slice(0, 60) } : {}) };
       if (fileId) {
         try { await drive.update(fileId, blob, props); }
         catch (e) {
@@ -215,16 +215,31 @@ export function initSync(w) {
     return '';
   }
 
-  // one job at a time across tabs: Web Lock when available, else a short lease in localStorage (old iOS)
+  // One job at a time across tabs: a Web Lock when the browser has it. Without (older iPhones): claim a lease in
+  // localStorage, announce the claim to other tabs and wait a moment for an objection — localStorage alone can let two
+  // tabs through at the same instant. The lease is renewed while held and expires by itself if a tab dies.
+  let holding = false;
+  ch?.addEventListener('message', (m) => { if (holding && m.data?.t === 'claim') ch.postMessage({ t: 'held', tab: w.tab }); });
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   async function withLock(fn) {
     if (navigator.locks?.request && !w.noLocks) {
       return navigator.locks.request('toma-sync', { ifAvailable: true }, (lock) => (lock ? fn() : 'busy'));
     }
-    const me = w.tab, t = Date.now(), cur = w.state.get('sync-lease', null);
-    if (cur && cur.tab !== me && cur.until > t) return 'busy';
-    w.state.set('sync-lease', { tab: me, until: t + LEASE_MS });
-    if (w.state.get('sync-lease', null)?.tab !== me) return 'busy';
-    try { return await fn(); } finally { if (w.state.get('sync-lease', null)?.tab === me) w.state.del('sync-lease'); }
+    const me = w.tab, at = Date.now();
+    const other = () => { const c = w.state.get('sync-lease', null); return c && c.tab !== me && c.until > Date.now(); };
+    if (other()) return 'busy';
+    let lost = false;
+    const onMsg = (m) => { const x = m.data || {}; if (x.tab === me) return; if (x.t === 'held' || (x.t === 'claim' && (x.at < at || (x.at === at && x.tab < me)))) lost = true; };
+    ch?.addEventListener('message', onMsg);
+    try {
+      ch?.postMessage({ t: 'claim', tab: me, at });
+      w.state.set('sync-lease', { tab: me, until: at + LEASE_MS });
+      await sleep(120 + Math.random() * 60);
+      if (lost || other() || w.state.get('sync-lease', null)?.tab !== me) return 'busy';
+      holding = true;
+      const renew = setInterval(() => w.state.set('sync-lease', { tab: me, until: Date.now() + LEASE_MS }), LEASE_MS / 3);
+      try { return await fn(); } finally { clearInterval(renew); holding = false; if (w.state.get('sync-lease', null)?.tab === me) w.state.del('sync-lease'); }
+    } finally { ch?.removeEventListener('message', onMsg); }
   }
 
   async function run(opts = {}) {

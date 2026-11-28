@@ -6,7 +6,8 @@ import { t, tn, onLang, initLang } from './i18n.js';
 import { esc, icon, layout, closeTopSheet, closeSheetsOffScreen, sheetOpen, closeMenu, isTyping, modKey, toast } from './ui.js';
 import { applyTheme, showShortcuts, openPalette, installBanner } from './shell.js';
 import { initAuth, onAuth, authState } from './auth.js';
-import { syncStatus, onSync } from './sync.js';
+import { syncStatus, onSync, syncNow, syncInfo } from './sync.js';
+import * as storeApi from './store.js';
 import { startSync } from './syncwire.js';
 import { initFeedback } from './feedback.js';
 import { applyTextSize, stepTextSize, setTextSize, STEP_KEYS } from './textsize.js';
@@ -210,6 +211,7 @@ async function boot() {
   registerSW();
   const idle = window.requestIdleCallback || ((f) => setTimeout(f, 800));
   idle(() => { initAuth(); persistStorage(); initFeedback(); startSync({ onApplied: () => { ensurePlan(); renderNav(); } }); });
+  if (location.hostname === '127.0.0.1') window.__toma = { store: storeApi, syncNow, syncInfo }; // tests only
   let lastSync = '';
   onSync((i) => { if (i.status === 'synced') ensurePlan(); const k = i.status + i.pending; if (k !== lastSync) { lastSync = k; renderNav(); } });
   setTimeout(() => installBanner(installFlow), 4000);

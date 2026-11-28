@@ -38,6 +38,11 @@ Functionality
 - Intro: letter meanings in a 2×2 grid (T O / M A) + one status line (07:30 · PERON 1 — UKRCAVANJE). White phone bar fixed: manifest theme/background #0A0A0B, one theme-color tag driven by window.__tomaBar() (dark during intro, then app theme). Unit + browser tests.
 - Intro switch moved out of Settings: desktop only, a quiet row on O aplikaciji (Aplikacija section). Phones/tablets always play the intro once per start (a stored 'off' is ignored below 1180 px). Browser tests for both.
 - Pregled pills (designer): one pill spec on photos (same height/glass/type, never wraps; shorter text on phones), PRIMER as a tag next to the agency, numbers panel as an even grid (3 + 2 on phones, dividers), attention buttons one quiet style, even width, chevron. Browser test.
+- Step 11 Drive sync (v0.4.0), built to the user's full spec (mockup approval skipped at the user's request):
+  engine + 19 unit tests with a fake Drive (src/sync.js, tests/sync.test.mjs) → Drive layer (src/drive.js), gzip worker,
+  store v2 'mine' + outbox/touch/purge/reload → wiring (src/syncwire.js), Web Lock / claim+lease fallback,
+  BroadcastChannel, polling/backoff → UI (pill, Settings card, device list, prompts) → 6 browser tests incl. the
+  4-device simulation (desktop, phone, slow tablet with 4× CPU throttle, iPhone without Web Locks).
 
 ## Review backlog (user: "do all as QA and designer said", test everything before pushing)
 
@@ -60,7 +65,7 @@ D9 Sobe/Podaci/Profili/Settings notes; edge-fade chip rows; custom pickers inste
 Steps 1–10 done and pushed (+ Gemini upgrade, Settings pages, feedback). Queue, in the user's order:
 1. ✓ Dashboard 'Pregled' is the start screen (trip hero, Šta traži pažnju, Polasci, photo tiles; Podaci is a tile; tab bar Pregled·Grupe·Rute·Sobe·Podešavanja).
 2. Visual pass: one consistent premium design language across every screen, more photos (like Grupe), very subtle consistent gradients (don't overdo), light and fast.
-3. Step 11 Drive sync to the user's full spec (draft on local branch `wip-sync`, NOT pushed; tell the user before pushing).
+3. ✓ Step 11 Drive sync (v0.4.0). Local branch `wip-sync` is obsolete.
 4. Step 12 (share plan by QR/link). Step 13 done.
 5. Comprehensive guided tour of the whole app, at the end.
 Next: design backlog D1 (colour discipline) as its own tested, pushed step.
