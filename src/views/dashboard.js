@@ -1,0 +1,87 @@
+// Pregled — the start screen: the trip at a glance and what needs attention, one tap from every action.
+// Photo hero (trip, countdown, key numbers on frosted glass) · "Šta traži pažnju" (each item fixes itself) · today's departures ·
+// photo tiles to every part of the app (Podaci lives here instead of the tab bar). Light: no map, only data already in memory.
+import { all, get } from '../store.js';
+import { t, tn } from '../i18n.js';
+import { esc, icon, fmtNum } from '../ui.js';
+import { planSummary, groupStatus, roomChecks, occupancy, vehicleColor, hhmm, dateRange } from '../model.js';
+import { geminiKey } from '../gemini.js';
+
+let root, app;
+const view = {
+  id: 'pregled',
+  mount(el, ctx) {
+    root = el; app = ctx;
+    el.addEventListener('click', (e) => {
+      const b = e.target.closest('[data-go]');
+      if (b) { e.preventDefault(); app.go(b.dataset.go); }
+    });
+  },
+  show() { this.render(); },
+  layoutChanged() {},
+  render() {
+    if (!root) return;
+    const plan = all('plan')[0] || {}, sum = planSummary(), groups = all('group');
+    const st = groups.map((g) => groupStatus(g, sum.routes));
+    const occ = occupancy(), checks = roomChecks(occ);
+    const errors = checks.issues.filter((i) => i.severity === 'error').length;
+    const noGuide = st.filter((s) => s.noGuide).length;
+    const days = plan.date ? Math.ceil((new Date(plan.date + 'T00:00') - new Date(new Date().toDateString())) / 864e5) : null;
+    const hotels = all('hotel'), beds = all('room').reduce((s, r) => s + r.beds, 0), taken = [...occ.byRoom.values()].reduce((s, l) => s + l.length, 0);
+    const attention = [
+      sum.unserved.length && { ic: 'bus', sev: 'bad', text: tn('dash.a.noBus', sum.unserved.length), act: t('routes.optimize'), go: '#/rute?o=1' },
+      occ.unassigned.length && { ic: 'bed', sev: 'warn', text: tn('dash.a.noRoom', occ.unassigned.length), act: t('rooms.auto'), go: '#/sobe?a=1' },
+      errors && { ic: 'warn', sev: 'bad', text: tn('dash.a.roomErr', errors), act: t('dash.look'), go: '#/sobe' },
+      noGuide && { ic: 'user', sev: 'warn', text: tn('dash.a.noGuide', noGuide), act: t('dash.assign'), go: '#/grupe' },
+      !geminiKey() && { ic: 'spark', sev: 'info', text: t('dash.a.gemini'), act: t('gem.setUp'), go: '#/podesavanja/gemini' },
+    ].filter(Boolean);
+    const deps = sum.routes.filter((r) => r.riders.length).sort((a, b) => a.start - b.start);
+    const photo = (id) => get(id)?.photo || '';
+    const tile = (go, label, sub, img, ic, cls = '') => `<a class="dt ${cls}" href="${go.replace(/\?.*/, '')}" data-go="${go}">${img ? `<img src="${esc(img)}" alt="" ${cls === 'big' ? '' : 'loading="lazy"'} decoding="async"><span class="dt-shade"></span>` : ''}<span class="dt-ic">${icon(ic)}</span><span class="dt-t"><b>${esc(label)}</b><small>${esc(sub)}</small></span></a>`;
+    root.innerHTML = `
+      <div class="pane-scroll dash">
+        <section class="dash-hero">
+          ${plan.photo ? `<img src="${esc(plan.photo)}" alt="" decoding="async">` : ''}<span class="th-shade"></span>
+          <div class="dh-top"><span class="glass th-pill"><i></i>${esc(dateRange(plan.date, plan.returnDate))}</span>${days != null && days >= 0 ? `<span class="glass dh-count"><b>${days}</b>${esc(tn('dash.days', days))}</span>` : ''}</div>
+          <div class="dh-main">
+            <p class="dh-agency">${esc(plan.agency || '')}</p>
+            <h1>${esc(plan.name || 'TOMA')}</h1>
+            <div class="glass dh-kpis">
+              <span><b>${sum.pax.length}</b><small>${esc(tn('groups.kpi.pax', sum.pax.length))}</small></span>
+              <span><b>${groups.length}</b><small>${esc(tn('groups.kpi.groups', groups.length))}</small></span>
+              <span><b>${sum.used}</b><small>${esc(tn('dash.vehicles', sum.used))}</small></span>
+              <span><b>${fmtNum(Math.round(sum.km))}</b><small>km</small></span>
+              <span><b>${taken}<i>/${beds}</i></b><small>${esc(t('dash.beds'))}</small></span>
+            </div>
+          </div>
+        </section>
+
+        <div class="dash-grid">
+          <section class="dash-card dash-att">
+            <header><h2>${esc(t('dash.attention'))}</h2>${attention.length ? `<span class="dash-n">${attention.length}</span>` : ''}</header>
+            ${attention.length ? `<ul>${attention.map((a) => `<li class="sev-${a.sev}"><span class="da-ic">${icon(a.ic)}</span><span class="da-t">${esc(a.text)}</span><a class="btn small ${a.sev === 'bad' ? 'primary' : ''}" href="${a.go.replace(/\?.*/, '')}" data-go="${a.go}">${esc(a.act)}</a></li>`).join('')}</ul>`
+              : `<p class="dash-ok">${icon('check')}<span>${esc(t('dash.allGood'))}</span></p>`}
+          </section>
+
+          <section class="dash-card dash-deps">
+            <header><h2>${esc(t('dash.departures'))}</h2><span class="dash-n">${deps.length}</span></header>
+            <ol>${deps.map((r) => { const first = r.stops[0]?.place, last = r.stops.at(-1)?.place; return `<li><a href="#/rute" data-go="#/rute"><time>${hhmm(r.start)}</time><span class="vmini" style="--c:${vehicleColor(r.vehicle)}">V${r.vehicle.order + 1}</span><span class="dd-t"><b>${esc(first?.city || first?.name || '')} → ${esc((last?.name || '').replace(/^Hotel\s+/, ''))}</b><small>${esc(r.vehicle.name)} · ${fmtNum(Math.round(r.km))} km</small></span><span class="dd-load"><b>${r.riders.length}</b>/${r.vehicle.seats}</span></a></li>`; }).join('') || `<li class="muted">${esc(t('dash.noDeps'))}</li>`}</ol>
+          </section>
+        </div>
+
+        <section class="dash-tiles">
+          ${tile('#/grupe', t('nav.groupsShort'), `${groups.length} ${tn('groups.kpi.groups', groups.length)} · ${sum.pax.length} ${tn('groups.kpi.pax', sum.pax.length)}`, photo(groups[2]?.id) || photo(groups[0]?.id), 'users', 'big')}
+          ${tile('#/rute', t('nav.routes'), `${sum.used} ${tn('dash.vehicles', sum.used)} · ${fmtNum(Math.round(sum.km))} km`, plan.photo, 'route', 'big')}
+          ${tile('#/sobe', t('nav.rooms'), `${hotels.length} ${tn('dash.hotels', hotels.length)} · ${taken}/${beds}`, hotels[0]?.photo, 'bed', 'big')}
+        </section>
+        <section class="dash-acts">
+          ${tile('#/rute?o=1', t('routes.optimize'), t('dash.t.optimize'), '', 'spark', 'act')}
+          ${tile('#/sobe?a=1', t('rooms.auto'), t('dash.t.assign'), '', 'rules', 'act')}
+          ${tile('#/podaci', t('nav.data'), t('dash.t.data'), '', 'data', 'act')}
+          ${tile('#/podaci?paste=passengers', t('gem.paste'), t('dash.t.paste'), '', 'chat', 'act')}
+          ${tile('#/podaci/profili/putnici', t('data.mode.profiles'), t('dash.t.profiles'), photo('stf_jelena'), 'user', 'act')}
+        </section>
+      </div>`;
+  },
+};
+export default view;

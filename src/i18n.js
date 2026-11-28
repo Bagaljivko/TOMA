@@ -4,7 +4,7 @@ import { local } from './store.js';
 
 const sr = {
   'html.lang': 'sr-Latn',
-  'nav.data': 'Podaci', 'nav.groups': 'Grupe i putnici', 'nav.groupsShort': 'Grupe', 'nav.routes': 'Rute', 'nav.rooms': 'Sobe', 'nav.settings': 'Podešavanja',
+  'nav.home': 'Pregled', 'nav.data': 'Podaci', 'nav.groups': 'Grupe i putnici', 'nav.groupsShort': 'Grupe', 'nav.routes': 'Rute', 'nav.rooms': 'Sobe', 'nav.settings': 'Podešavanja',
   'common.close': 'Zatvori', 'common.cancel': 'Otkaži', 'common.actions': 'Radnje', 'common.resize': 'Prevuci za promenu širine · dvoklik vraća', 'common.undo': 'Poništi', 'common.stage2': 'Stiže u sledećoj fazi — ovo je prikaz ekrana.', 'common.soon': 'Uskoro', 'common.back': 'Nazad', 'common.edit': 'Izmeni', 'common.save': 'Sačuvaj', 'common.saved': 'Sačuvano', 'common.remove': 'Ukloni', 'common.delete': 'Obriši', 'common.noResults': 'Nema rezultata.', 'common.ok': 'U redu',
   'fmt.hm': '{h} h {m} min', 'fmt.m': '{m} min',
   'ago.now': 'upravo sada', 'ago.min': 'pre {n} min', 'ago.h': 'pre {n} h',
@@ -74,6 +74,10 @@ const sr = {
   'fb.k.bug': 'Nešto ne radi', 'fb.k.idea': 'Ideja', 'fb.k.like': 'Sviđa mi se', 'fb.k.dislike': 'Ne sviđa mi se', 'fb.text': 'Poruka', 'fb.textPh': 'Šta se desilo, ili šta bi volela?', 'fb.email': 'Imejl za odgovor', 'fb.attach': 'Priloži tehničke podatke (pomaže da se problem nađe)',
   'fb.sendBtn': 'Pošalji', 'fb.sent': 'Hvala — poslato', 'fb.queuedNow': 'Hvala — poslaće se čim bude moguće', 'fb.diagSub': 'Ovo će biti poslato — pogledaj pre slanja', 'fb.note': 'Napomena', 'fb.notePh': 'Šta si radila kad se desilo?', 'fb.copy': 'Kopiraj', 'fb.copied': 'Kopirano',
   'fb.shareScan': 'Skeniraj kamerom telefona ili pošalji link.', 'fb.copyLink': 'Kopiraj link', 'fb.shareBtn': 'Podeli', 'fb.installed': 'instalirana', 'fb.shareText': 'TOMA — planiranje ruta i smeštaja za grupna putovanja',
+  'dash.days': ['dan do polaska', 'dana do polaska', 'dana do polaska'], 'dash.vehicles': ['vozilo', 'vozila', 'vozila'], 'dash.hotels': ['hotel', 'hotela', 'hotela'], 'dash.beds': 'kreveta zauzeto',
+  'dash.attention': 'Šta traži pažnju', 'dash.allGood': 'Sve je spremno — nema otvorenih problema.', 'dash.departures': 'Polasci', 'dash.noDeps': 'Još nema ruta — pokreni Optimizuj.', 'dash.look': 'Pogledaj', 'dash.assign': 'Dodeli',
+  'dash.a.noBus': ['{n} putnik nema prevoz', '{n} putnika nemaju prevoz', '{n} putnika nema prevoz'], 'dash.a.noRoom': ['{n} putnik nema sobu', '{n} putnika nemaju sobu', '{n} putnika nema sobu'], 'dash.a.roomErr': ['{n} greška u rasporedu soba', '{n} greške u rasporedu soba', '{n} grešaka u rasporedu soba'], 'dash.a.noGuide': ['{n} grupa nema vodiča', '{n} grupe nemaju vodiča', '{n} grupa nema vodiča'], 'dash.a.gemini': 'Podesi Gemini da čitaš fotografije i tekst',
+  'dash.t.optimize': 'Izračunaj najbolje rute', 'dash.t.assign': 'Automatski raspored soba', 'dash.t.data': 'Uvoz spiskova i istorija', 'dash.t.paste': 'Poruka ili spisak → putnici', 'dash.t.profiles': 'Putnici, osoblje, hoteli, vozila',
   'rooms.hotels': 'Hoteli', 'hotel.stars': ['{n} zvezdica', '{n} zvezdice', '{n} zvezdica'], 'hotel.bedsTaken': 'Zauzeto kreveta',
   'groups.all': 'Sve grupe', 'groups.trip': 'Plan putovanja', 'groups.departures': 'POLASCI', 'groups.f.warn': 'Upozorenja', 'groups.f.noGuide': 'Bez vodiča',
   'groups.hotels': ['{n} hotel', '{n} hotela', '{n} hotela'], 'groups.vehicles': ['{n} vozilo', '{n} vozila', '{n} vozila'],
@@ -138,7 +142,7 @@ const sr = {
 
 const en = {
   'html.lang': 'en',
-  'nav.data': 'Data', 'nav.groups': 'Groups & passengers', 'nav.groupsShort': 'Groups', 'nav.routes': 'Routes', 'nav.rooms': 'Rooms', 'nav.settings': 'Settings',
+  'nav.home': 'Overview', 'nav.data': 'Data', 'nav.groups': 'Groups & passengers', 'nav.groupsShort': 'Groups', 'nav.routes': 'Routes', 'nav.rooms': 'Rooms', 'nav.settings': 'Settings',
   'common.close': 'Close', 'common.cancel': 'Cancel', 'common.actions': 'Actions', 'common.resize': 'Drag to resize · double-click to reset', 'common.undo': 'Undo', 'common.stage2': 'Coming in the next stage — this is a screen preview.', 'common.soon': 'Soon', 'common.back': 'Back', 'common.edit': 'Edit', 'common.save': 'Save', 'common.saved': 'Saved', 'common.remove': 'Remove', 'common.delete': 'Delete', 'common.noResults': 'No results.', 'common.ok': 'OK',
   'fmt.hm': '{h} h {m} min', 'fmt.m': '{m} min',
   'ago.now': 'just now', 'ago.min': '{n} min ago', 'ago.h': '{n} h ago',
@@ -208,6 +212,10 @@ const en = {
   'fb.k.bug': "Something's broken", 'fb.k.idea': 'Idea', 'fb.k.like': 'I like it', 'fb.k.dislike': "I don't like it", 'fb.text': 'Message', 'fb.textPh': 'What happened, or what would you like?', 'fb.email': 'E-mail for a reply', 'fb.attach': 'Attach technical details (helps find the problem)',
   'fb.sendBtn': 'Send', 'fb.sent': 'Thank you — sent', 'fb.queuedNow': 'Thank you — it will be sent as soon as possible', 'fb.diagSub': 'This is what will be sent — have a look first', 'fb.note': 'Note', 'fb.notePh': 'What were you doing when it happened?', 'fb.copy': 'Copy', 'fb.copied': 'Copied',
   'fb.shareScan': "Scan with a phone camera or send the link.", 'fb.copyLink': 'Copy link', 'fb.shareBtn': 'Share', 'fb.installed': 'installed', 'fb.shareText': 'TOMA — route and room planning for group travel',
+  'dash.days': ['day to departure', 'days to departure'], 'dash.vehicles': ['vehicle', 'vehicles'], 'dash.hotels': ['hotel', 'hotels'], 'dash.beds': 'beds taken',
+  'dash.attention': 'Needs attention', 'dash.allGood': 'All set — nothing open.', 'dash.departures': 'Departures', 'dash.noDeps': 'No routes yet — run Optimize.', 'dash.look': 'Look', 'dash.assign': 'Assign',
+  'dash.a.noBus': ['{n} traveler has no transport', '{n} travelers have no transport'], 'dash.a.noRoom': ['{n} traveler has no room', '{n} travelers have no room'], 'dash.a.roomErr': ['{n} error in the room plan', '{n} errors in the room plan'], 'dash.a.noGuide': ['{n} group has no guide', '{n} groups have no guide'], 'dash.a.gemini': 'Set up Gemini to read photos and text',
+  'dash.t.optimize': 'Calculate the best routes', 'dash.t.assign': 'Automatic room plan', 'dash.t.data': 'Import lists and history', 'dash.t.paste': 'Message or list → travelers', 'dash.t.profiles': 'Travelers, staff, hotels, vehicles',
   'rooms.hotels': 'Hotels', 'hotel.stars': ['{n} star', '{n} stars'], 'hotel.bedsTaken': 'Beds taken',
   'groups.all': 'All groups', 'groups.trip': 'Trip plan', 'groups.departures': 'DEPARTURES', 'groups.f.warn': 'Warnings', 'groups.f.noGuide': 'No guide',
   'groups.hotels': ['{n} hotel', '{n} hotels'], 'groups.vehicles': ['{n} vehicle', '{n} vehicles'],

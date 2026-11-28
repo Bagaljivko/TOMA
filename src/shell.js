@@ -28,7 +28,7 @@ export function showShortcuts() {
 
 /** Command palette: screens, groups, passengers, quick actions. */
 export function openPalette(go) {
-  const screens = [['#/podaci', 'data', t('nav.data')], ['#/grupe', 'users', t('nav.groups')], ['#/rute', 'route', t('nav.routes')], ['#/sobe', 'bed', t('nav.rooms')], ['#/podesavanja', 'settings', t('nav.settings')]];
+  const screens = [['#/pregled', 'home', t('nav.home')], ['#/podaci', 'data', t('nav.data')], ['#/grupe', 'users', t('nav.groups')], ['#/rute', 'route', t('nav.routes')], ['#/sobe', 'bed', t('nav.rooms')], ['#/podesavanja', 'settings', t('nav.settings')]];
   const actions = [
     { ic: 'globe', label: getLang() === 'sr' ? 'Switch to English' : 'Prebaci na srpski', run: () => setLang(getLang() === 'sr' ? 'en' : 'sr') },
     { ic: 'moon', label: t('pal.theme'), run: () => { const order = ['system', 'light', 'dark']; local.set('theme', order[(order.indexOf(local.get('theme', 'system')) + 1) % 3]); applyTheme(); } },

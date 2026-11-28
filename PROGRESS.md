@@ -37,8 +37,8 @@ Functionality
 ## Where I stopped
 
 Steps 1–10 done and pushed (+ Gemini upgrade, Settings pages, feedback). Queue, in the user's order:
-1. Dashboard as the start screen (Podaci as a button on it) — ideas proposed, waiting for the pick.
-2. Visual pass: one consistent premium design language across every screen, light and fast.
+1. ✓ Dashboard 'Pregled' is the start screen (trip hero, Šta traži pažnju, Polasci, photo tiles; Podaci is a tile; tab bar Pregled·Grupe·Rute·Sobe·Podešavanja).
+2. Visual pass: one consistent premium design language across every screen, more photos (like Grupe), very subtle consistent gradients (don't overdo), light and fast.
 3. Step 11 Drive sync to the user's full spec (draft on local branch `wip-sync`, NOT pushed; tell the user before pushing).
 4. Steps 12–13 (share plan by QR/link, own-data switch).
 5. Comprehensive guided tour of the whole app, at the end.

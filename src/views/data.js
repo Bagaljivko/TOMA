@@ -32,11 +32,13 @@ const view = {
     el.addEventListener('drop', (e) => { const z = e.target.closest('[data-zone]'); if (!z) return; e.preventDefault(); z.classList.remove('over'); const f = e.dataTransfer.files?.[0]; if (f) readFile(z.dataset.zone, f); });
     onSeg(el, 'show', (v) => { show = v; drawTable(); });
   },
-  show(params) {
+  show(params, query) {
     const sub = params[0];
     if (sub === 'pregled') { if (!review || (params[1] && review.kind !== params[1])) review = fromSample(params[1] || 'passengers', 'sample'); }
     if (sub === 'profili') { const k = params[1]; if (TABS.some(([x]) => x === k)) ptab = k; if (params[2]) requestAnimationFrame(() => openProfile(params[2], app.go)); }
     this.mode = sub === 'pregled' ? 'review' : sub === 'profili' ? 'profiles' : 'home';
+    const paste = query?.get?.('paste');
+    if (paste) { history.replaceState(null, '', '#/podaci'); requestAnimationFrame(() => pasteSheet(paste)); }
     this.render();
   },
   layoutChanged() { this.render(); },
@@ -57,7 +59,7 @@ export default view;
 // ---------------- Uvoz | Profili ----------------
 const modeSeg = (cur) => `<div class="seg" role="tablist" data-mode-seg><a role="tab" class="${cur === 'home' ? 'on' : ''}" aria-selected="${cur === 'home'}" href="#/podaci">${icon('upload')}<span>${esc(t('data.mode.import'))}</span></a><a role="tab" class="${cur === 'profiles' ? 'on' : ''}" aria-selected="${cur === 'profiles'}" href="#/podaci/profili/${ptab}">${icon('users')}<span>${esc(t('data.mode.profiles'))}</span></a></div>`;
 function profilesPage() {
-  return `<header class="vh"><div class="vh-t"><h1>${esc(t('nav.data'))}</h1><p class="sub">${esc(t('pf.sub'))}</p></div><div class="vh-a">${modeSeg('profiles')}</div></header>
+  return `<header class="vh"><a class="icon-btn back" href="#/pregled" aria-label="${esc(t('nav.home'))}">${icon('chevL')}</a><div class="vh-t"><h1>${esc(t('nav.data'))}</h1><p class="sub">${esc(t('pf.sub'))}</p></div><div class="vh-a">${modeSeg('profiles')}</div></header>
     <div class="pane-scroll page">${profilesHtml(ptab, pq)}</div>`;
 }
 
@@ -70,7 +72,7 @@ function homeHtml() {
   };
   const imports = all('import').sort((a, b) => b.at - a.at);
   return `
-    <header class="vh"><div class="vh-t"><h1>${esc(t('nav.data'))}</h1><p class="sub">${esc(t('data.sub'))}</p></div><div class="vh-a">${modeSeg('home')}</div></header>
+    <header class="vh"><a class="icon-btn back" href="#/pregled" aria-label="${esc(t('nav.home'))}">${icon('chevL')}</a><div class="vh-t"><h1>${esc(t('nav.data'))}</h1><p class="sub">${esc(t('data.sub'))}</p></div><div class="vh-a">${modeSeg('home')}</div></header>
     <div class="pane-scroll page">
       <div class="upload-grid">${KINDS.map((k) => `
         <section class="ucard" data-zone="${k}">

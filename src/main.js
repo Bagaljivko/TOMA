@@ -9,19 +9,22 @@ import { syncStatus } from './sync.js';
 import { initFeedback } from './feedback.js';
 import { applyTextSize, stepTextSize, setTextSize, STEP_KEYS } from './textsize.js';
 import dataView from './views/data.js';
+import dashboardView from './views/dashboard.js';
 import groupsView from './views/groups.js';
 import routesView from './views/routes.js';
 import roomsView from './views/rooms.js';
 import settingsView, { installFlow } from './views/settings.js';
 
-const NAV = [
-  ['podaci', 'data', 'nav.data', dataView],
+const NAV = [ // the tab bar / sidebar (keys 1–5)
+  ['pregled', 'home', 'nav.home', dashboardView],
   ['grupe', 'users', 'nav.groups', groupsView],
   ['rute', 'route', 'nav.routes', routesView],
   ['sobe', 'bed', 'nav.rooms', roomsView],
   ['podesavanja', 'settings', 'nav.settings', settingsView],
 ];
-const DEFAULT = 'rute';
+// screens reached from the dashboard (not in the tab bar)
+const ROUTES = [...NAV, ['podaci', 'data', 'nav.data', dataView]];
+const DEFAULT = 'pregled';
 const viewsEl = document.getElementById('views');
 const navEl = document.getElementById('nav');
 const mounted = new Map(); // id → section
@@ -57,11 +60,11 @@ function parse() {
   const raw = (location.hash || '').replace(/^#\/?/, '');
   const [path, qs = ''] = raw.split('?');
   const [name, ...params] = path.split('/').filter(Boolean).map(decodeURIComponent);
-  return { name: NAV.some(([id]) => id === name) ? name : DEFAULT, params, query: new URLSearchParams(qs) };
+  return { name: ROUTES.some(([id]) => id === name) ? name : DEFAULT, params, query: new URLSearchParams(qs) };
 }
 function route() {
   const { name, params, query } = parse();
-  const entry = NAV.find(([id]) => id === name);
+  const entry = ROUTES.find(([id]) => id === name);
   const v = entry[3];
   let sec = mounted.get(name);
   if (!sec) {
@@ -83,7 +86,7 @@ addEventListener('hashchange', route);
 
 // re-render the active screen after data changes (other screens render when shown)
 let raf = 0;
-storeEvents.addEventListener('change', () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(() => { NAV.find(([id]) => id === active)?.[3].render(); }); });
+storeEvents.addEventListener('change', () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(() => { ROUTES.find(([id]) => id === active)?.[3].render(); }); });
 onLang(() => {
   document.documentElement.lang = t('html.lang');
   for (const [, el] of mounted) el.remove();
@@ -100,7 +103,7 @@ function applyLayout() {
   document.body.classList.remove(`l-${lastLayout}`); document.body.classList.add(`l-${l}`);
   const first = !lastLayout;
   lastLayout = l;
-  if (!first) for (const [id] of mounted) { const v = NAV.find(([x]) => x === id)[3]; if (id === active) v.layoutChanged?.(); }
+  if (!first) for (const [id] of mounted) { const v = ROUTES.find(([x]) => x === id)[3]; if (id === active) v.layoutChanged?.(); }
 }
 addEventListener('resize', applyLayout);
 
@@ -117,7 +120,7 @@ addEventListener('keydown', (e) => {
   }
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); if (!sheetOpen()) openPalette(go); return; }
   if (sheetOpen()) return;
-  const v = NAV.find(([id]) => id === active)?.[3];
+  const v = ROUTES.find(([id]) => id === active)?.[3];
   if (v?.keys?.(e)) { e.preventDefault(); return; }
   if (isTyping(e) || e.ctrlKey || e.metaKey || e.altKey) return;
   if (/^[1-5]$/.test(e.key)) { go(`#/${NAV[+e.key - 1][0]}`); e.preventDefault(); }

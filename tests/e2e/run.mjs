@@ -50,6 +50,7 @@ const hash = (page, re) => page.waitForFunction((src) => new RegExp(src).test(lo
 const errCount = (page) => page.locator('[data-act=issues][data-sev=error] b').innerText().then(Number);
 
 await t('all screens render (desktop)', { ...DESK }, async (page) => {
+  await page.goto(srv.base); await page.locator('.v-pregled .dash-hero').waitFor();
   for (const r of ['rute', 'grupe', 'sobe', 'podaci', 'podesavanja']) {
     await page.goto(srv.base + '#/' + r);
     await page.locator(`.v-${r} .vh h1`).waitFor();
@@ -165,7 +166,8 @@ await t('installable + works offline after first visit', { ...DESK, sw: true }, 
   await page.waitForFunction(async () => (await caches.keys()).some((k) => k.startsWith('toma-v')));
   await ctx.setOffline(true);
   await page.reload();
-  await page.locator('.vcard').first().waitFor();
+  await page.locator('.dash-hero').waitFor(); // the dashboard, offline
+  await page.goto(srv.base + '#/rute'); await page.locator('.vcard').first().waitFor();
   await page.goto(srv.base + '#/sobe'); await page.locator('.room').first().waitFor();
 });
 
@@ -552,6 +554,25 @@ await t('feedback: queued offline-safe, sent to the sheet with e-mail and techni
   const [fb, dg] = posts.map((x) => JSON.parse(x));
   expect(fb.app === 'toma' && fb.type === 'bug' && fb.text.includes('Rasporedi') && fb.email === 'ana@putokaz.rs' && fb.report.includes('Gemini:'), 'feedback with report');
   expect(dg.kind === 'diag' && !posts.join('').includes('SECRET'), 'diagnostics without the key');
+});
+
+await t('dashboard: start screen, attention items fix themselves, tiles reach every part (Podaci too)', { ...PHONE }, async (page) => {
+  await page.goto(srv.base);
+  await hash(page, /#\/pregled/);
+  await page.locator('.dash-hero img').waitFor();
+  expect(await page.locator('.nav-it[data-nav=podaci]').count() === 0 && await page.locator('.nav-it[data-nav=pregled]').count() === 1, 'tab bar: Pregled instead of Podaci');
+  expect(await page.locator('.dash-att li').count() >= 4, 'what needs attention');
+  await page.locator('.dash-att li.sev-bad a').first().tap(); // "2 travelers without transport" → Optimizuj proposal
+  await hash(page, /#\/rute/);
+  await page.locator('.opt-kpis').waitFor();
+  await page.locator('.sheet [data-close]').tap();
+  await page.locator('.nav-it[data-nav=pregled]').tap();
+  await page.locator('.dash-acts .dt[data-go="#/podaci"]').tap();
+  await hash(page, /#\/podaci$/);
+  await page.locator('.v-podaci .back').tap(); // Podaci has its way back to the dashboard
+  await hash(page, /#\/pregled/);
+  await page.locator('.dash-deps li').first().waitFor();
+  expect(await page.locator('.dash-deps li').count() === 5, 'five departures');
 });
 
 await browser.close(); srv.close();
