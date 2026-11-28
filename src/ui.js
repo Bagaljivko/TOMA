@@ -37,6 +37,8 @@ const I = {
   bus: '<rect x="4.5" y="3.5" width="15" height="14.5" rx="2.6"/><path d="M4.5 11h15M8 18v2.4M16 18v2.4M8 7h8"/><circle cx="8.2" cy="14.6" r=".7" fill="currentColor"/><circle cx="15.8" cy="14.6" r=".7" fill="currentColor"/>',
   clock: '<circle cx="12" cy="12" r="8.6"/><path d="M12 7.3V12l3.1 2"/>',
   pin: '<path d="M12 21s-6.6-5.9-6.6-11.2a6.6 6.6 0 0 1 13.2 0C18.6 15.1 12 21 12 21z"/><circle cx="12" cy="9.8" r="2.4"/>',
+  mobile: '<rect x="7" y="2.8" width="10" height="18.4" rx="2.2"/><path d="M11 17.8h2"/>',
+  laptop: '<rect x="4.5" y="5" width="15" height="10" rx="1.5"/><path d="M2.5 19h19"/>',
   phone: '<path d="M6.2 3.8h2.9l1.6 4.2-2 1.3a10.5 10.5 0 0 0 5.9 5.9l1.3-2 4.2 1.6v2.9a2 2 0 0 1-2.2 2A15.6 15.6 0 0 1 4.2 6a2 2 0 0 1 2-2.2z"/>',
   user: '<circle cx="12" cy="8.2" r="3.8"/><path d="M4.6 20.5c.6-3.8 3.6-6.3 7.4-6.3s6.8 2.5 7.4 6.3"/>',
   family: '<path d="M3.5 11 12 4l8.5 7"/><path d="M5.5 9.6V20h13V9.6"/><path d="M10 20v-5h4v5"/>',

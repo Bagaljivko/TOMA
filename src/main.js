@@ -1,12 +1,13 @@
 // TOMA — boot, navigation (hash router), layout classes, global keyboard, service worker + update bar.
-import { initStore, events as storeEvents, all, create, currentUser, demoMode } from './store.js';
+import { initStore, events as storeEvents, all, create, currentUser, demoMode, local } from './store.js';
 import { dateRange } from './model.js';
 import { seedData, SEED_VERSION } from './demo.js';
 import { t, tn, onLang, initLang } from './i18n.js';
 import { esc, icon, layout, closeTopSheet, closeSheetsOffScreen, sheetOpen, closeMenu, isTyping, modKey, toast } from './ui.js';
 import { applyTheme, showShortcuts, openPalette, installBanner } from './shell.js';
 import { initAuth, onAuth, authState } from './auth.js';
-import { syncStatus } from './sync.js';
+import { syncStatus, onSync } from './sync.js';
+import { startSync } from './syncwire.js';
 import { initFeedback } from './feedback.js';
 import { applyTextSize, stepTextSize, setTextSize, STEP_KEYS } from './textsize.js';
 import dataView from './views/data.js';
@@ -26,6 +27,7 @@ const NAV = [ // the tab bar / sidebar (keys 1–5)
 // screens reached from the dashboard (not in the tab bar)
 const ROUTES = [...NAV, ['podaci', 'data', 'nav.data', dataView]];
 const DEFAULT = 'pregled';
+const ALERT = ['error', 'reconnect', 'account', 'update']; // sync states that put a dot on Podešavanja
 const viewsEl = document.getElementById('views');
 const navEl = document.getElementById('nav');
 const mounted = new Map(); // id → section
@@ -41,10 +43,10 @@ function renderNav() {
   navEl.innerHTML = `
     <div class="brand"><img src="icons/icon.svg" alt="" width="34" height="34"><div><b>TOMA</b><small>${esc(plan)}</small></div></div>
     <button type="button" class="nav-search" data-act="palette">${icon('search')}<span>${esc(t('pal.short'))}</span><kbd>${modKey()} K</kbd></button>
-    <div class="nav-items" role="tablist">${NAV.map(([id, ic, key], i) => `<a href="#/${id}" class="nav-it" data-nav="${id}" role="tab" aria-selected="false">${icon(ic)}<span>${esc(t(key + (key === 'nav.groups' ? 'Short' : '')))}</span><kbd>${i + 1}</kbd></a>`).join('')}</div>
+    <div class="nav-items" role="tablist">${NAV.map(([id, ic, key], i) => `<a href="#/${id}" class="nav-it${id === 'podesavanja' && ALERT.includes(s) ? ' alert' : ''}" data-nav="${id}" role="tab" aria-selected="false">${icon(ic)}<span>${esc(t(key + (key === 'nav.groups' ? 'Short' : '')))}</span><kbd>${i + 1}</kbd></a>`).join('')}</div>
     ${navTrip()}
     <div class="nav-foot">
-      <a href="#/podesavanja" class="sync-pill ${s}">${icon(s === 'off' ? 'lock' : s === 'reconnect' ? 'warn' : 'cloud')}<span>${esc(t('sync.' + s))}</span></a>
+      <a href="#/podesavanja" class="sync-pill ${s}" data-sync-pill="${s}" title="${esc(t('sync.' + s))}">${icon({ off: 'lock', demo: 'star', syncing: 'refresh', synced: 'check', error: 'warn', reconnect: 'warn', account: 'warn', update: 'download' }[s] || 'cloud')}<span>${esc(t('sync.' + s))}</span></a>
       <button type="button" class="nav-help" data-act="keys" title="${esc(t('set.shortcuts'))} (?)">${icon('keyboard')}</button>
     </div>`;
   markNav();
@@ -180,6 +182,14 @@ function registerSW() {
 
 async function persistStorage() { try { if (navigator.storage?.persist && !(await navigator.storage.persisted())) await navigator.storage.persist(); } catch {} }
 
+// Real space: one plan to fill. A device connected to Drive that has not synced yet waits for the first sync first
+// (its plan may already be in Drive) — otherwise every new device would add its own empty "Moj plan".
+function ensurePlan() {
+  if (demoMode() || all('plan').length) return;
+  if (authState().connected && !local.get('sync-at', 0) && navigator.onLine !== false && !ensurePlan.waited) { ensurePlan.waited = true; setTimeout(ensurePlan, 15000); return; }
+  create('plan', { id: 'pln_main', name: t('plan.mine'), agency: '', date: '', returnDate: '' });
+}
+
 // ---------------- boot ----------------
 async function boot() {
   applyTheme();
@@ -188,7 +198,7 @@ async function boot() {
   document.documentElement.lang = t('html.lang');
   applyLayout();
   await initStore({ seed: seedData, seedVersion: SEED_VERSION });
-  if (!demoMode() && !all('plan').length) create('plan', { name: t('plan.mine'), agency: '', date: '', returnDate: '' }); // real space: one plan to fill
+  ensurePlan();
   document.body.classList.toggle('is-demo', demoMode());
   document.documentElement.style.setProperty('--demo-label', JSON.stringify(t('demo.badge')));
   renderNav();
@@ -199,7 +209,9 @@ async function boot() {
   updateOnline();
   registerSW();
   const idle = window.requestIdleCallback || ((f) => setTimeout(f, 800));
-  idle(() => { initAuth(); persistStorage(); initFeedback(); });
+  idle(() => { initAuth(); persistStorage(); initFeedback(); startSync({ onApplied: () => { ensurePlan(); renderNav(); } }); });
+  let lastSync = '';
+  onSync((i) => { if (i.status === 'synced') ensurePlan(); const k = i.status + i.pending; if (k !== lastSync) { lastSync = k; renderNav(); } });
   setTimeout(() => installBanner(installFlow), 4000);
   storeEvents.addEventListener('error', () => toast(t('store.error'), { kind: 'bad' }));
 }

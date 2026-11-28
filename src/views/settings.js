@@ -1,9 +1,9 @@
 // Podešavanja — language, appearance, Google Drive connection, team (placeholder), app (install, updates, data).
-import { all, local, currentUser, setCurrentUser, demoMode, setDemo } from '../store.js';
+import { all, local, currentUser, setCurrentUser, demoMode, setDemo, deviceId } from '../store.js';
 import { t, tn, getLang, setLang } from '../i18n.js';
 import { esc, icon, seg, onSeg, sheet, toast, confirmSheet, layout, modKey, coarse } from '../ui.js';
 import { authState, onAuth, connect, disconnect } from '../auth.js';
-import { syncStatus } from '../sync.js';
+import { syncStatus, syncInfo, onSync, syncNow, adoptAccount } from '../sync.js';
 import { isStandalone, isIOS, canPromptInstall, promptInstall, onInstallChange, inAppBrowser } from '../install.js';
 import { APP_VERSION } from '../version.js';
 import { seedData } from '../demo.js';
@@ -29,7 +29,7 @@ const view = {
     onSeg(el, 'lang', (v) => setLang(v));
     onSeg(el, 'theme', (v) => { local.set('theme', v); applyTheme(); });
     onSeg(el, 'intro', (v) => local.set('intro', v === 'on'));
-    onSeg(el, 'gemsync', (v) => setGeminiSync(v === 'on'));
+    onSeg(el, 'gemsync', (v) => { setGeminiSync(v === 'on'); dispatchEvent(new Event('toma-gemini')); });
     onSeg(el, 'demo', async (v) => {
       const on = v === 'on';
       if (on === demoMode()) return;
@@ -42,12 +42,13 @@ const view = {
       e.preventDefault();
       const f = e.target, k = f.elements.key.value.trim();
       setGemini(k.startsWith('••') ? geminiKey() : k, f.elements.model.value);
+      dispatchEvent(new Event('toma-gemini'));
       toast(t(geminiKey() ? 'set.gemSaved' : 'set.gemRemoved')); view.render();
       if (geminiKey() && !ls.get('gemini-models', null)?.list?.length) listModels().then(() => view.render(), () => {});
     });
     onSeg(el, 'ts', (v) => { setTextSize(v === 'system' ? 'system' : Number(v)); view.render(); });
     el.addEventListener('change', (e) => { if (e.target.matches('[data-myname]')) { const n = e.target.value.trim(); if (n) { setCurrentUser({ ...currentUser(), name: n }); toast(t('common.saved')); } } });
-    if (!hooked) { hooked = true; onAuth(() => view.render()); onInstallChange(() => view.render()); }
+    if (!hooked) { hooked = true; onAuth(() => view.render()); onInstallChange(() => view.render()); onSync(() => { const c = root?.querySelector('[data-sync-card]'); if (c) c.outerHTML = syncCard(); }); }
   },
   show(params) { this.sub = { 'o-aplikaciji': 'about', gemini: 'gemini', 'povratne-informacije': 'feedback' }[params?.[0]] || 'main'; this.render(); root.querySelector('.pane-scroll')?.scrollTo(0, 0); },
   layoutChanged() { this.render(); },
@@ -77,7 +78,7 @@ const view = {
               ? `${s === 'reconnect' ? `<button type="button" class="btn primary" data-act="connect">${esc(t('set.drive.reconnectBtn'))}</button>` : ''}<button type="button" class="btn ghost" data-act="disconnect">${icon('logout')}<span>${esc(t('set.drive.disconnect'))}</span></button>`
               : `<button type="button" class="btn primary" data-act="connect" ${a.busy ? 'disabled' : ''}>${icon('drive')}<span>${esc(a.busy ? t('set.drive.connecting') : t('set.drive.connect'))}</span></button>`}</div>
           </div>
-          <p class="note">${icon('info')} ${esc(t('set.drive.note'))}</p>
+          ${syncCard()}
         </section>
 
 
@@ -135,6 +136,29 @@ function feedbackPage() {
       </div>`;
 }
 
+// ---------------- sync status (Drive section) — refreshed on its own when the status changes ----------------
+export function ago(ms) {
+  const m = Math.round((Date.now() - ms) / 60000);
+  return m < 1 ? t('sync.justNow') : m < 60 ? t('sync.minAgo', { n: m }) : m < 1440 ? t('sync.hAgo', { n: Math.round(m / 60) }) : t('sync.dAgo', { n: Math.round(m / 1440) });
+}
+function syncCard() {
+  const i = syncInfo(), st = i.status;
+  const reason = st === 'synced' ? t('sync.r.synced', { when: ago(i.at) }) : st === 'pending' ? (i.at ? t('sync.r.pending', { n: i.pending }) : t('sync.r.first'))
+    : st === 'error' ? t('sync.r.' + (i.reason || 'failed')) : st === 'reconnect' ? t('sync.r.auth') : st === 'account' ? t('sync.r.account', { email: i.reason || '?', saved: i.savedEmail || '?' })
+    : t('sync.r.' + st);
+  const ic = { synced: 'check', syncing: 'refresh', pending: 'cloud', offline: 'cloud', error: 'warn', reconnect: 'warn', account: 'warn', update: 'download', demo: 'star', off: 'lock' }[st] || 'cloud';
+  const act = st === 'account' ? `<button type="button" class="btn small primary" data-act="syncAdopt">${esc(t('sync.useThis'))}</button>`
+    : st === 'update' ? `<button type="button" class="btn small primary" data-act="update">${esc(t('set.update'))}</button>`
+    : ['synced', 'pending', 'error', 'syncing'].includes(st) ? `<button type="button" class="btn small" data-act="syncNow" ${i.busy ? 'disabled' : ''}>${icon('refresh')}<span>${esc(t('sync.now'))}</span></button>` : '';
+  const devs = st === 'off' || st === 'demo' ? [] : (i.devices || []).slice().sort((a, b) => b.at - a.at);
+  const me = deviceId();
+  return `<div class="sync-card st-${st}" data-sync-card data-status="${st}">
+      <div class="sync-head"><span class="sync-ic">${icon(ic)}</span><div class="set-t"><b>${esc(t('sync.' + st))}</b><small>${esc(reason)}</small></div>${act}</div>
+      ${devs.length ? `<div class="sync-devs"><h3>${esc(t('sync.devices'))}</h3><ul>${devs.map((d) => `<li class="${d.dev === me ? 'me' : ''}"><span>${icon(/iPhone|Android|iPad/.test(d.label) ? 'mobile' : 'laptop')}</span><b>${esc(d.label || d.dev)}</b><small>${esc(d.dev === me ? t('sync.thisDevice') : t('sync.seen', { when: ago(d.at) }))}</small></li>`).join('')}</ul></div>` : ''}
+      <p class="sync-what">${esc(t('sync.what'))}</p>
+    </div>`;
+}
+
 // ---------------- Settings → O aplikaciji (everything that is not a setting) ----------------
 function aboutPage() {
   return `
@@ -182,7 +206,9 @@ function tsSeg() {
 async function onClick(e) {
   const b = e.target.closest('[data-act]'); if (!b) return;
   const act = b.dataset.act;
-  if (act === 'connect') {
+  if (act === 'syncNow') { b.disabled = true; await syncNow(); }
+  else if (act === 'syncAdopt') { await adoptAccount(); }
+  else if (act === 'connect') {
     try { await connect(); toast(t('set.drive.done')); }
     catch (err) { if (err.code !== 'cancelled') toast(err.message || t('auth.e.failed'), { kind: 'bad', ms: 6000 }); }
   } else if (act === 'disconnect') {
@@ -207,7 +233,7 @@ async function onClick(e) {
   } else if (act === 'fbSend') feedbackSheet();
   else if (act === 'fbDiag') diagSheet();
   else if (act === 'fbShare') shareSheet();
-  else if (act === 'gemRemove') { setGemini('', geminiModel()); toast(t('set.gemRemoved')); view.render(); }
+  else if (act === 'gemRemove') { setGemini('', geminiModel()); dispatchEvent(new Event('toma-gemini')); toast(t('set.gemRemoved')); view.render(); }
   else if (act === 'keys') showShortcuts();
   else if (act === 'intro') playIntro();
   else if (act === 'whatsnew') sheet({ title: t('wn.title'), size: 'sm', body: `<div class="wn">${WHATS_NEW.map((r) => `<section><h3><span class="about-ver">v${esc(r.v)}</span></h3><ul>${r.items.map((k) => `<li>${esc(t(k))}</li>`).join('')}</ul></section>`).join('')}</div>`, actions: [{ label: t('common.close'), kind: 'primary' }] });

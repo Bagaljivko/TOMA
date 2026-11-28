@@ -129,9 +129,16 @@ export async function connect({ pick = false } = {}) {
 }
 
 /** A valid access token without any window (stored, or refreshed silently). Throws code 'reconnect' if impossible. */
-export async function getToken() {
-  if (st.token && Date.now() < st.exp) return st.token;
+export async function getToken({ force = false, silent = false } = {}) {
+  if (!force && st.token && Date.now() < st.exp) return st.token;
   if (await refreshQuiet()) return st.token;
+  // background sync never opens a window: without a long-term grant it asks the user to reconnect (one tap)
+  if (silent) {
+    if (navigator.onLine === false) throw new AuthError(t('auth.e.offline'), 'offline');
+    if (local.get('google-rt')?.rt && TOKEN_HELPER_URL) throw new AuthError(t('auth.e.failed'), 'token'); // helper unreachable: try later
+    st.needsReconnect = st.connected; st.token = ''; save(); emit();
+    throw new AuthError(t('auth.e.expired'), 'reconnect');
+  }
   try { await tokenFlow({ interactive: false, hint: st.email }); save(); emit(); return st.token; }
   catch { st.needsReconnect = st.connected; st.token = ''; save(); emit(); throw new AuthError(t('auth.e.expired'), 'reconnect'); }
 }

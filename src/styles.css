@@ -84,8 +84,21 @@ kbd { font: 500 calc(11px * var(--ts))/1 var(--mono); padding: 3px 5px; border-r
 .sync-pill { flex: 1; display: flex; align-items: center; gap: 8px; font-size: calc(12.5px * var(--ts)); color: var(--muted); padding: 7px 10px; border-radius: 9px; background: var(--surface-2); min-width: 0; }
 .sync-pill span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .sync-pill .ic { width: 16px; height: 16px; }
-.sync-pill.local { color: var(--brand-strong); background: var(--brand-soft); }
-.sync-pill.reconnect { color: var(--warn); background: var(--warn-soft); }
+.sync-pill.synced { color: var(--good); background: var(--good-soft); }
+.sync-pill.syncing .ic, .sync-card.st-syncing .sync-ic .ic { animation: spin 1s linear infinite; }
+.sync-pill.reconnect, .sync-pill.account, .sync-pill.update, .sync-pill.error { color: var(--warn); background: var(--warn-soft); }
+.nav-it.alert { position: relative; } .nav-it.alert::after { content: ''; position: absolute; top: 6px; right: calc(50% - 16px); width: 8px; height: 8px; border-radius: 50%; background: var(--warn); box-shadow: 0 0 0 2px var(--surface); }
+/* Settings → Google Drive: sync status card */
+.sync-card { margin-top: 10px; padding: 14px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
+.sync-head { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; } .sync-head .set-t { flex: 1; min-width: 180px; }
+.sync-ic { width: 36px; height: 36px; border-radius: 11px; display: grid; place-items: center; flex: none; background: var(--surface-2); color: var(--text-2); }
+.sync-card.st-synced .sync-ic { color: var(--good); background: var(--good-soft); }
+.sync-card.st-error .sync-ic, .sync-card.st-reconnect .sync-ic, .sync-card.st-account .sync-ic, .sync-card.st-update .sync-ic { color: var(--warn); background: var(--warn-soft); }
+.sync-devs { margin-top: 12px; border-top: 1px solid var(--line); padding-top: 10px; } .sync-devs h3 { margin: 0 0 6px; font-size: calc(11px * var(--ts)); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+.sync-devs ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
+.sync-devs li { display: flex; align-items: center; gap: 10px; padding: 6px 0; } .sync-devs li > span { color: var(--muted); display: grid; } .sync-devs li b { font-weight: 550; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .sync-devs li small { color: var(--muted); white-space: nowrap; }
+.sync-devs li.me small { color: var(--good); }
+.sync-what { margin: 10px 0 0; color: var(--muted); font-size: calc(12.5px * var(--ts)); }
 .nav-help { width: 36px; height: 36px; display: grid; place-items: center; border-radius: 9px; color: var(--muted); }
 .nav-help:hover { background: var(--surface-2); }
 

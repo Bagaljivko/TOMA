@@ -17,7 +17,7 @@ import { upgradeSeed } from './seedupgrade.js';
 // real data has its own. Sync (step 11) only ever touches the real space.
 export const demoMode = () => ls.get('demo', true) !== false;
 const dbName = () => (demoMode() ? NS : `${NS}-data`);
-const DB_VERSION = 1;
+const DB_VERSION = 2; // 2: 'mine' — ids of records this device ever changed (sync uploads them)
 const cache = new Map();
 export const events = new EventTarget();
 
@@ -62,6 +62,14 @@ function open() {
       if (!db.objectStoreNames.contains('records')) db.createObjectStore('records', { keyPath: 'id' }).createIndex('type', 'type');
       if (!db.objectStoreNames.contains('outbox')) db.createObjectStore('outbox'); // id → rev waiting to be synced
       if (!db.objectStoreNames.contains('meta')) db.createObjectStore('meta');
+      if (!db.objectStoreNames.contains('mine')) {
+        const mine = db.createObjectStore('mine');
+        // upgrade from v1: everything last written on this device counts as "changed here"
+        if (req.transaction.objectStoreNames.contains('records')) {
+          const dev = deviceId();
+          req.transaction.objectStore('records').openCursor().onsuccess = (e) => { const c = e.target.result; if (!c) return; if (String(c.value.rev || '').endsWith(':' + dev)) mine.put(1, c.value.id); c.continue(); };
+        }
+      }
     };
     req.onsuccess = () => { const db = req.result; db.onversionchange = () => { db.close(); dbp = null; }; resolve(db); };
     req.onerror = () => reject(req.error);
@@ -75,8 +83,8 @@ let writing = Promise.resolve();
 function persist(recs) {
   writing = writing.then(async () => {
     const db = await open();
-    const tx = db.transaction(['records', 'outbox'], 'readwrite');
-    for (const r of recs) { tx.objectStore('records').put(r); tx.objectStore('outbox').put(r.rev, r.id); }
+    const tx = db.transaction(['records', 'outbox', 'mine'], 'readwrite');
+    for (const r of recs) { tx.objectStore('records').put(r); tx.objectStore('outbox').put(r.rev, r.id); tx.objectStore('mine').put(1, r.id); }
     await done(tx);
   }).catch((e) => { console.error('store write failed', e); events.dispatchEvent(new CustomEvent('error', { detail: e })); });
   return writing;
@@ -123,8 +131,8 @@ function stamp(rec, by, isNew) {
   rec.updatedAt = now; rec.updatedBy = by; rec.rev = tick(now);
   return rec;
 }
-function emit(recs) {
-  events.dispatchEvent(new CustomEvent('change', { detail: { ids: recs.map((r) => r.id), types: [...new Set(recs.map((r) => r.type))] } }));
+function emit(recs, remote = false) {
+  events.dispatchEvent(new CustomEvent('change', { detail: { ids: recs.map((r) => r.id), types: [...new Set(recs.map((r) => r.type))], remote } }));
 }
 
 export const get = (id) => { const r = cache.get(id); return r && !r.deleted ? r : null; };
@@ -162,24 +170,69 @@ export function remove(id) {
   cache.set(id, t); persist([t]); emit([t]);
 }
 
-/** Records waiting to be synced (sync.js reads this; stage 1 nothing consumes it). */
-export async function outbox() { const db = await open(); return reqP(db.transaction('outbox').objectStore('outbox').getAllKeys()); }
+/** Outbox as Map(id → rev): records changed here since the last upload (sync.js snapshots it before uploading…) */
+export async function outbox() {
+  await writing;
+  const os = (await open()).transaction('outbox').objectStore('outbox');
+  const [keys, vals] = await Promise.all([reqP(os.getAllKeys()), reqP(os.getAll())]);
+  return new Map(keys.map((k, i) => [k, vals[i]]));
+}
+/** …and clears exactly those entries afterwards: an edit made during the upload has a new rev and stays queued. */
+export async function clearOutbox(snapshot) {
+  await writing;
+  const db = await open(), tx = db.transaction('outbox', 'readwrite'), os = tx.objectStore('outbox');
+  const now = await reqP(os.getAll()), keys = await reqP(os.getAllKeys()), cur = new Map(keys.map((k, i) => [k, now[i]]));
+  for (const [id, rev] of snapshot) if (cur.get(id) === rev) os.delete(id);
+  await done(tx);
+}
+/** Every record this device ever changed (current version) — what sync writes to this device's own file. */
+export async function mine() {
+  await writing;
+  const ids = await reqP((await open()).transaction('mine').objectStore('mine').getAllKeys());
+  return ids.map((id) => cache.get(id)).filter(Boolean);
+}
 /** Every record including tombstones (sync + backup). */
 export const dump = () => [...cache.values()];
-/** Apply records that came from another device (sync.js): newer rev wins, never re-queued for upload. */
+/** Apply records that came from another device (sync.js): newer rev wins, never re-queued for upload. One change event per batch. */
 export async function applyRemote(recs) {
   const changed = [];
   for (const r of recs) {
+    observe(r.rev); // every rev, applied or not: the local clock never falls behind another device
     const cur = cache.get(r.id);
     if (cur && cur.rev >= r.rev) continue;
-    observe(r.rev); cache.set(r.id, r); changed.push(r);
+    cache.set(r.id, r); changed.push(r);
   }
   if (!changed.length) return 0;
+  await writing;
   const db = await open();
   const tx = db.transaction('records', 'readwrite');
   changed.forEach((r) => tx.objectStore('records').put(r));
   await done(tx);
-  emit(changed);
+  emit(changed, true);
+  return changed.length;
+}
+/** Re-save records as they are (sync: "keep" after a mass-delete prompt — they become newest and travel back). */
+export function touch(ids) {
+  const by = currentUser().id;
+  const recs = ids.map((id) => cache.get(id)).filter((r) => r && !r.deleted).map((r) => stamp({ ...r }, by, false));
+  recs.forEach((r) => cache.set(r.id, r));
+  if (recs.length) { persist(recs); emit(recs); }
+  return writing;
+}
+/** Drop tombstones for good (sync: older than 60 days and every device has seen them). */
+export async function purge(ids) {
+  await writing;
+  const db = await open(), tx = db.transaction(['records', 'outbox', 'mine'], 'readwrite');
+  for (const id of ids) { if (!cache.get(id)?.deleted) continue; cache.delete(id); ['records', 'outbox', 'mine'].forEach((s) => tx.objectStore(s).delete(id)); }
+  await done(tx);
+}
+/** Pick up what another tab wrote to the same database (newer revs win; one change event). */
+export async function reload() {
+  await writing;
+  const recs = await reqP((await open()).transaction('records').objectStore('records').getAll());
+  const changed = [];
+  for (const r of recs) { observe(r.rev); const cur = cache.get(r.id); if (!cur || cur.rev < r.rev) { cache.set(r.id, r); changed.push(r); } }
+  if (changed.length) emit(changed, true);
   return changed.length;
 }
 
@@ -193,8 +246,8 @@ export async function setDemo(on, seed) {
 export async function resetAll(seed) {
   await writing;
   const db = await open();
-  const tx = db.transaction(['records', 'outbox', 'meta'], 'readwrite');
-  ['records', 'outbox', 'meta'].forEach((s) => tx.objectStore(s).clear());
+  const tx = db.transaction(['records', 'outbox', 'meta', 'mine'], 'readwrite');
+  ['records', 'outbox', 'meta', 'mine'].forEach((s) => tx.objectStore(s).clear());
   await done(tx);
   cache.clear();
   await initStore({ seed });

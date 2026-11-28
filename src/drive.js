@@ -1,0 +1,77 @@
+// Google Drive layer for sync.js — only the few calls sync needs, scope drive.file (TOMA sees only files it created).
+//  • Every request: 20 s timeout (uploads get 1 s more per 16 KB). On 401 the token is refreshed once and the request retried.
+//  • token(force) must never open a window: background sync only uses the stored token or a silent refresh.
+//  • Errors carry .status (HTTP) so sync.js can tell "gone" (404), "sign in again" (401/403) and "try later" apart.
+import { FOLDER } from './sync.js';
+
+const API = 'https://www.googleapis.com/drive/v3', UP = 'https://www.googleapis.com/upload/drive/v3';
+const FOLDER_MIME = 'application/vnd.google-apps.folder';
+const q = (s) => encodeURIComponent(s);
+const esc = (s) => String(s).replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+
+export function createDrive({ token, fetchFn = (...a) => fetch(...a), timeout = 20000 }) {
+  async function req(url, opts = {}, size = 0, retried = false) {
+    const tk = await token(retried);
+    const ctrl = new AbortController(), ms = timeout + Math.ceil(size / 16384) * 1000;
+    const tm = setTimeout(() => ctrl.abort(), ms);
+    let r;
+    try { r = await fetchFn(url, { ...opts, signal: ctrl.signal, headers: { Authorization: `Bearer ${tk}`, ...(opts.headers || {}) } }); }
+    catch (e) { throw Object.assign(new Error(e.name === 'AbortError' ? 'timeout' : 'network'), { code: e.name === 'AbortError' ? 'timeout' : 'network' }); }
+    finally { clearTimeout(tm); }
+    if (r.status === 401 && !retried) return req(url, opts, size, true);
+    if (!r.ok) {
+      let msg = ''; try { msg = (await r.json())?.error?.message || ''; } catch {}
+      throw Object.assign(new Error(`drive ${r.status} ${msg}`.trim()), { status: r.status });
+    }
+    return r;
+  }
+  const json = async (url, opts, size) => (await req(url, opts, size)).json();
+
+  function multipart(meta, blob) {
+    const fd = new FormData();
+    fd.append('metadata', new Blob([JSON.stringify(meta)], { type: 'application/json' }));
+    fd.append('file', blob instanceof Blob ? blob : new Blob([blob], { type: 'application/gzip' }));
+    return fd;
+  }
+  const sizeOf = (b) => b?.size ?? b?.byteLength ?? 0;
+
+  return {
+    /** The visible "TOMA" folder (found by its appProperties, else by name; created when missing). */
+    async folder() {
+      const tries = [`appProperties has { key='app' and value='toma' } and mimeType='${FOLDER_MIME}' and trashed=false`, `name='${FOLDER}' and mimeType='${FOLDER_MIME}' and trashed=false`];
+      for (const s of tries) {
+        const r = await json(`${API}/files?q=${q(s)}&fields=files(id)&spaces=drive&pageSize=10`);
+        if (r.files?.[0]?.id) return r.files[0].id;
+      }
+      const r = await json(`${API}/files?fields=id`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ name: FOLDER, mimeType: FOLDER_MIME, appProperties: { app: 'toma' }, description: 'TOMA — planovi, profili i rasporedi (sinhronizacija između uređaja). Ne menjaj ručno.' }) });
+      return r.id;
+    },
+    /** Device files in the folder: id, name, modifiedTime, appProperties. */
+    async list(fid) {
+      const out = []; let page = '';
+      do {
+        const r = await json(`${API}/files?q=${q(`'${esc(fid)}' in parents and trashed=false`)}&fields=nextPageToken,files(id,name,modifiedTime,appProperties)&spaces=drive&pageSize=1000${page ? `&pageToken=${q(page)}` : ''}`);
+        out.push(...(r.files || [])); page = r.nextPageToken || '';
+      } while (page);
+      // a deleted folder answers with an empty list, not 404 → check it still exists when nothing is listed
+      if (!out.length) await json(`${API}/files/${q(fid)}?fields=id,trashed`).then((f) => { if (f.trashed) throw Object.assign(new Error('folder trashed'), { status: 404 }); });
+      return out;
+    },
+    /** This device's own file, by appProperties (falls back to the name). */
+    async findOwn(fid, dev) {
+      for (const s of [`'${esc(fid)}' in parents and appProperties has { key='dev' and value='${esc(dev)}' } and trashed=false`, `'${esc(fid)}' in parents and name='dev-${esc(dev)}.json.gz' and trashed=false`]) {
+        const r = await json(`${API}/files?q=${q(s)}&fields=files(id)&spaces=drive`);
+        if (r.files?.[0]?.id) return r.files[0].id;
+      }
+      return '';
+    },
+    async download(id) { return (await req(`${API}/files/${q(id)}?alt=media`)).blob(); },
+    async create(fid, name, blob, props) {
+      const r = await json(`${UP}/files?uploadType=multipart&fields=id`, { method: 'POST', body: multipart({ name, parents: [fid], mimeType: 'application/gzip', appProperties: props }, blob) }, sizeOf(blob));
+      return r.id;
+    },
+    async update(id, blob, props) {
+      await req(`${UP}/files/${q(id)}?uploadType=multipart&fields=id`, { method: 'PATCH', body: multipart({ appProperties: props }, blob) }, sizeOf(blob));
+    },
+  };
+}
