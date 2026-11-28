@@ -18,6 +18,7 @@ const view = {
     el.addEventListener('click', onClick);
     onSeg(el, 'lang', (v) => setLang(v));
     onSeg(el, 'theme', (v) => { local.set('theme', v); applyTheme(); });
+    onSeg(el, 'intro', (v) => local.set('intro', v === 'on'));
     el.addEventListener('change', (e) => { if (e.target.matches('[data-myname]')) { const n = e.target.value.trim(); if (n) { setCurrentUser({ ...currentUser(), name: n }); toast(t('common.saved')); } } });
     if (!hooked) { hooked = true; onAuth(() => view.render()); onInstallChange(() => view.render()); }
   },
@@ -32,6 +33,7 @@ const view = {
         <section class="set-sec"><h2>${esc(t('set.general'))}</h2>
           <div class="set-row"><span class="set-ic">${icon('globe')}</span><div class="set-t"><b>${esc(t('set.language'))}</b><small>${esc(t('set.languageHint'))}</small></div>${seg('lang', [['sr', 'Srpski'], ['en', 'English']], getLang())}</div>
           <div class="set-row"><span class="set-ic">${icon('sun')}</span><div class="set-t"><b>${esc(t('set.theme'))}</b><small>${esc(t('set.themeHint'))}</small></div>${seg('theme', [['system', t('set.theme.system'), 'monitor'], ['light', t('set.theme.light'), 'sun'], ['dark', t('set.theme.dark'), 'moon']], local.get('theme', 'system'))}</div>
+          <div class="set-row"><span class="set-ic">${icon('play')}</span><div class="set-t"><b>${esc(t('set.intro'))}</b><small>${esc(t('set.introHint'))}</small></div>${seg('intro', [['on', t('set.on')], ['off', t('set.off')]], local.get('intro', true) === false ? 'off' : 'on')}</div>
         </section>
 
         <section class="set-sec"><h2>${esc(t('set.drive'))}</h2>

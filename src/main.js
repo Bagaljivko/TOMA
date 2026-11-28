@@ -163,7 +163,7 @@ async function boot() {
   if (!location.hash) history.replaceState(null, '', `#/${DEFAULT}`);
   route();
   window.__tomaBoot && (window.__tomaBoot.done = true);
-  document.getElementById('boot')?.remove();
+  if (window.__tomaBoot?.hide) window.__tomaBoot.hide(); else document.getElementById('boot')?.remove();
   updateOnline();
   registerSW();
   const idle = window.requestIdleCallback || ((f) => setTimeout(f, 800));

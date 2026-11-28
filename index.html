@@ -17,17 +17,36 @@
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="TOMA">
-  <link rel="preload" href="fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="fonts/Geist-Variable.woff2" as="font" type="font/woff2" crossorigin>
   <style>
-    /* first paint: no white/black flash, small loading screen */
-    html, body { margin: 0; background: #f4f6f7; }
-    @media (prefers-color-scheme: dark) { html:not([data-theme="light"]), html:not([data-theme="light"]) body { background: #0b1214; } }
-    html[data-theme="dark"], html[data-theme="dark"] body { background: #0b1214; }
-    .boot { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; font: 600 15px system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; color: #5d6d75; }
-    .boot img { width: 64px; height: 64px; border-radius: 16px; }
-    .boot i { width: 120px; height: 3px; border-radius: 2px; background: rgba(11, 122, 117, .18); overflow: hidden; position: relative; }
-    .boot i::after { content: ''; position: absolute; inset: 0; width: 40%; background: #0b7a75; border-radius: 2px; animation: bootbar 1s ease-in-out infinite; }
-    @keyframes bootbar { from { transform: translateX(-100%); } to { transform: translateX(250%); } }
+    /* first paint: no white/black flash. Loading screen = TOMA intro (plays once per app start, tap to skip). */
+    @font-face { font-family: 'Geist'; font-style: normal; font-display: swap; font-weight: 100 900; src: url(fonts/Geist-Variable.woff2) format('woff2-variations'); }
+    html, body { margin: 0; background: #F7F7F5; }
+    @media (prefers-color-scheme: dark) { html:not([data-theme="light"]), html:not([data-theme="light"]) body { background: #0A0A0B; } }
+    html[data-theme="dark"], html[data-theme="dark"] body { background: #0A0A0B; }
+    .boot { --bt: #161616; --bm: #74746E; --ba: #E54D2E; position: fixed; inset: 0; z-index: 1500; background: #F7F7F5; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0; padding: 24px; font-family: Geist, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; color: var(--bt); transition: opacity .28s ease; -webkit-user-select: none; user-select: none; }
+    @media (prefers-color-scheme: dark) { html:not([data-theme="light"]) .boot { --bt: #EDEDEC; --bm: #85857F; --ba: #FF6A4D; background: #0A0A0B; } }
+    html[data-theme="dark"] .boot { --bt: #EDEDEC; --bm: #85857F; --ba: #FF6A4D; background: #0A0A0B; }
+    @media (prefers-color-scheme: dark) { html:not([data-theme="light"]) .boot svg { box-shadow: 0 0 0 1px rgba(255, 255, 255, .12); } }
+    html[data-theme="dark"] .boot svg { box-shadow: 0 0 0 1px rgba(255, 255, 255, .12); }
+    .boot.out { opacity: 0; pointer-events: none; }
+    .boot svg { width: 96px; height: 96px; border-radius: 23px; box-shadow: 0 14px 40px rgba(0, 0, 0, .22), 0 0 0 1px rgba(255, 255, 255, .06); overflow: visible; }
+    .boot-name { margin-top: 22px; font-size: 40px; font-weight: 700; letter-spacing: .1em; line-height: 1; padding-left: .1em; }
+    .boot-words { margin-top: 14px; max-width: 360px; text-align: center; font-size: 15px; line-height: 1.5; color: var(--bm); min-height: 1.5em; }
+    .boot-words span { display: inline-block; }
+    .boot-words b { color: var(--ba); font-weight: 650; }
+    .boot:not(.play) .boot-words { visibility: hidden; }
+    .boot.play .bf { transform-box: fill-box; transform-origin: center; animation: bootpop .38s cubic-bezier(.2, .9, .3, 1.35) both; }
+    .boot.play .bf2 { animation-delay: .07s; } .boot.play .bf3 { animation-delay: .14s; }
+    .boot.play .br { animation: bootrise .4s cubic-bezier(.2, .9, .3, 1) .22s both; }
+    .boot.play .bs { transform-box: fill-box; transform-origin: center; animation: bootstrip .26s ease-out .5s both; }
+    .boot.play .boot-name { animation: bootup .4s cubic-bezier(.2, .9, .3, 1) .34s both; }
+    .boot.play .boot-words span { animation: bootup .42s cubic-bezier(.2, .9, .3, 1) both; animation-delay: calc(.5s + var(--d) * .06s); }
+    @keyframes bootpop { from { transform: scale(0); opacity: 0; } to { transform: none; opacity: 1; } }
+    @keyframes bootrise { from { transform: translateY(46px); opacity: 0; } to { transform: none; opacity: 1; } }
+    @keyframes bootstrip { from { transform: scaleY(0); } to { transform: none; } }
+    @keyframes bootup { from { transform: translateY(10px); opacity: 0; } to { transform: none; opacity: 1; } }
+    @media (prefers-reduced-motion: reduce) { .boot.play * { animation-duration: .01ms !important; animation-delay: 0s !important; } }
     .boot-fail { position: fixed; inset: 0; z-index: 2000; background: inherit; display: flex; align-items: center; justify-content: center; padding: 24px; font: 15px/1.5 system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; color: #0e1a1f; background: #f4f6f7; }
     .boot-fail > div { max-width: 360px; text-align: center; }
     .boot-fail h1 { font-size: 20px; margin: 0 0 6px; } .boot-fail p { color: #5d6d75; margin: 0 0 18px; }
@@ -83,7 +102,32 @@
   <link rel="stylesheet" href="src/styles.css">
 </head>
 <body>
-  <div class="boot" id="boot" aria-hidden="true"><img src="icons/icon.svg" alt="">TOMA<i></i></div>
+  <div class="boot" id="boot" aria-hidden="true">
+    <svg viewBox="0 0 512 512"><rect width="512" height="512" rx="120" fill="#161616"/><circle class="bf" cx="184" cy="212" r="64" fill="#6E6E69" stroke="#161616" stroke-width="16"/><circle class="bf bf2" cx="256" cy="212" r="64" fill="#BDBDB8" stroke="#161616" stroke-width="16"/><circle class="bf bf3" cx="328" cy="212" r="64" fill="#E54D2E" stroke="#161616" stroke-width="16"/><g class="br"><rect x="104" y="312" width="304" height="76" rx="22" fill="#fff"/><rect class="bs" x="128" y="334" width="12" height="32" rx="6" fill="#E54D2E"/><rect x="160" y="342" width="150" height="16" rx="8" fill="#161616"/></g></svg>
+    <div class="boot-name">TOMA</div>
+    <div class="boot-words" id="bootWords"></div>
+  </div>
+  <script>
+    // Intro: once per app start (not on every reload), in the app's language. Never holds the app back:
+    // the app loads underneath; the intro is at most ~1.7 s (a tap ends it at once). Off in Settings.
+    (function () {
+      var el = document.getElementById('boot'), boot = window.__tomaBoot || {}, start = Date.now(), gone = false;
+      var get = function (k, d) { try { var v = localStorage.getItem('toma-' + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } };
+      var en = get('lang', 'sr') === 'en', seen = false;
+      try { seen = sessionStorage.getItem('toma-intro-seen') === '1'; } catch (e) {}
+      var force = /[?&]intro=1/.test(location.search);
+      var play = force || (get('intro', true) !== false && !seen && !navigator.webdriver);
+      var W = en ? [['T', 'our'], ['O', 'ptimization'], ['', 'and'], ['M', 'anagement'], ['A', 'ssistant']] : [['T', 'uristički'], ['O', 'ptimizator'], ['M', 'aršruta'], ['', 'i'], ['A', 'ranžmana']];
+      document.getElementById('bootWords').innerHTML = W.map(function (w, i) { return '<span style="--d:' + i + '">' + (w[0] ? '<b>' + w[0] + '</b>' : '') + w[1] + '</span>'; }).join(' ');
+      if (play) { el.classList.add('play'); try { sessionStorage.setItem('toma-intro-seen', '1'); } catch (e) {} }
+      var ready = false;
+      function out() { if (gone) return; gone = true; el.classList.add('out'); setTimeout(function () { el.remove(); }, 300); }
+      el.addEventListener('pointerdown', function () { if (play) { play = false; if (ready) out(); } });
+      // called by the app when it has rendered
+      boot.hide = function () { ready = true; if (!play) return out(); setTimeout(out, Math.max(0, 1700 - (Date.now() - start))); };
+      boot.intro = play;
+    })();
+  </script>
   <div id="shell">
     <nav id="nav" class="nav" aria-label="TOMA"></nav>
     <main id="views" class="views"></main>

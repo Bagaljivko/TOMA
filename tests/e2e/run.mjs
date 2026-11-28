@@ -229,6 +229,24 @@ await t('Google: sign in once, then renew silently; revoked access asks again', 
   expect(!(await ls(page, 'toma-google-token')) && !(await ls(page, 'toma-google-rt')), 'tokens removed');
 });
 
+await t('intro: plays in the app language, tap skips, never blocks; can be turned off', { ...PHONE }, async (page) => {
+  await page.goto(srv.base + '?intro=1#/rute');
+  await page.locator('#boot.play').waitFor();
+  expect((await page.locator('#bootWords').innerText()).replace(/\s+/g, ' ').includes('Turistički Optimizator Maršruta i Aranžmana'), 'Serbian meaning of the letters');
+  await page.locator('.v-rute .vh h1').waitFor({ state: 'attached' }); // the app is already there underneath
+  await page.locator('#boot').click();
+  await page.locator('#boot').waitFor({ state: 'detached', timeout: 1500 });
+  // English, and it ends by itself
+  await page.evaluate(() => localStorage.setItem('toma-lang', '"en"'));
+  await page.reload();
+  expect((await page.locator('#bootWords').innerText()).replace(/\s+/g, ' ').includes('Tour Optimization and Management Assistant'), 'English meaning');
+  await page.locator('#boot').waitFor({ state: 'detached', timeout: 4000 });
+  // without ?intro (and not first start) there is no intro; the setting stores "off"
+  await page.goto(srv.base + '#/podesavanja');
+  await page.locator('[data-seg=intro] button').nth(1).click();
+  expect(await page.evaluate(() => localStorage.getItem('toma-intro')) === 'false', 'intro switched off');
+});
+
 await browser.close(); srv.close();
 const report = results.map(([s, n, ms, err]) => `${s.padEnd(4)} ${n} (${ms} ms)${err ? `\n     ${err}` : ''}`).join('\n');
 console.log(report);
