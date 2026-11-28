@@ -82,7 +82,7 @@
       "by": "user"
     }
   ],
-  "now": "Next: 6.1 emergency fields on the traveler (date of birth, document number, parent/guardian + phone, health & diet; planner + that group's guide only). Then 6.2 rest, N1, N2, 3d, 4.2–4.4, 5.4. Waiting for the user: Google API key (P2 → 3c), real-account check (T3).",
+  "now": "6.1 emergency fields on the traveler in progress (date of birth, document number, parent/guardian + phone, health & diet; planner + that group's guide only; never in driver/parent links). Then 6.2 rest, N1, N2, 3d, 4.2–4.4, 5.4. Waiting for the user: Google API key (P2 → 3c), real-account check (T3).",
   "roadmap": [
     {
       "id": "F1",
@@ -120,7 +120,7 @@
       "id": "6.1",
       "src": "docs/PLAN.md Phase 6",
       "title": "Minors and emergencies: date of birth, ID number, parent's phone, health/diet",
-      "status": "approved (mockup OK 2026-11-28)",
+      "status": "in progress",
       "moved": "approved 2026-11-28 (with documents)",
       "effort": "S–M"
     },
