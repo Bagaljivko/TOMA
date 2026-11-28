@@ -280,7 +280,7 @@ export function onSeg(root, name, fn) {
 }
 
 // ---------------- edge fades: horizontal scrollers show where more content hides ----------------
-const FADE_SEL = '.scroll-x, .tbl-wrap, .kpis, .map-chips';
+const FADE_SEL = '.scroll-x, .tbl-wrap, .kpis, .map-chips, .strip';
 function fadeOne(el) {
   const max = el.scrollWidth - el.clientWidth, more = max > 2;
   el.classList.toggle('fx-l', more && el.scrollLeft > 2);

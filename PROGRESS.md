@@ -89,6 +89,7 @@ D9 Sobe/Podaci/Profili/Settings notes; edge-fade chip rows; custom pickers inste
 7. Fake Gemini: timeout, cut-off answer, daily limit, model removed, wrong key — import never hangs, says what happened.
 8. Guard tests: sync format + merge rules, intro, About layout, translation parity.
 Done so far: T1 guards (tests/guards.test.mjs + scripts/guards.mjs + approve-guard.mjs; 6 locked regions + translation completeness; shown failing on an unapproved edit of the intro and the mass-delete rule).
+T2 screen checks: 15 screens × phone/tablet/desktop × light/dark × sr/en — no sideways scroll/spill (only intended sideways scrollers exempt), no cut-off buttons, no overlapping header controls, no squeezed titles, no raw keys, no console errors; speed on a 4× slower phone (≤1.5 s per screen) and memory over 5 screen rounds and 25 sheet open/close (nodes/listeners flat). The checks found and fixed: phone Sobe photo button off-screen, Rute photo over Optimizuj, Rute title squeezed. Each new check shown failing on a planted problem first.
 Then: side-by-side of TOMA vs MARLI tests (counts, time, coverage) and what is still missing.
 
 ## Where I stopped
