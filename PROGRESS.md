@@ -31,4 +31,4 @@ Functionality
 
 ## Where I stopped
 
-Step 1 done + About page. Waiting on intro pick (board "Uvod"). Next: step 2, new look — start with tokens (colours, Geist, radii) in src/styles.css.
+Step 2a done (Mastilo tokens, Geist, radii, toast/sheet/pins, privacy page). Waiting on intro pick (board "Uvod"). Next: 2b component polish (bigger headings, nav active, chips, mono codes, accent CTA), then 2c text size.

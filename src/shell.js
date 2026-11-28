@@ -9,7 +9,7 @@ export function applyTheme() {
   const html = document.documentElement;
   if (v === 'system') html.removeAttribute('data-theme'); else html.dataset.theme = v;
   const dark = v === 'dark' || (v === 'system' && matchMedia('(prefers-color-scheme: dark)').matches);
-  document.querySelector('meta[name=theme-color]:not([media])')?.setAttribute('content', dark ? '#0f1719' : '#ffffff');
+  document.querySelector('meta[name=theme-color]:not([media])')?.setAttribute('content', dark ? '#0A0A0B' : '#F7F7F5');
   html.classList.toggle('is-dark', dark);
 }
 matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', applyTheme);
