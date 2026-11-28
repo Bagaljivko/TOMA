@@ -1,13 +1,13 @@
 // TOMA — one place for everything that changes between environments.
 //
 // Google sign-in: TOMA's own Google Cloud project "TOMA" (consent screen shows TOMA), web client "TOMA web".
-// Token helper: TOMA's own Cloudflare Worker (tools/cloudflare-worker.js) — it holds the client secret as the Worker
-// secret GOOGLE_CLIENT_SECRET and swaps the one-time sign-in code for a long-lived refresh token, so the user signs in
-// once and then stays signed in silently. Until its URL is set below, sign-in falls back to short Google tokens.
+// Token helper: TOMA's own Google Apps Script (source: tools/token-helper.gs, same setup as MARLI). The client secret
+// lives only in its Script properties. It swaps the one-time sign-in code (popup "postmessage" code flow) for a
+// long-lived refresh token kept on the device, so the user signs in once and then stays signed in silently.
 //
 // Neither value is a secret: the client ID is public by design, and the helper URL only exchanges/refreshes tokens.
 export const GOOGLE_CLIENT_ID = '697491932943-q5tfo6jp3mnc644birq1q600r635dch2.apps.googleusercontent.com';
-export const TOKEN_HELPER_URL = ''; // e.g. 'https://toma-auth.<your-subdomain>.workers.dev'
+export const TOKEN_HELPER_URL = 'https://script.google.com/macros/s/AKfycbwfhZEKeQp0izIiclrbRbwm3X_E5Z3ScG3lOhm768y3GMF0JVIHPVtVe-Vmz7T3U9VJRQ/exec';
 
 /**
  * Google scopes — exactly the ones on TOMA's consent screen:

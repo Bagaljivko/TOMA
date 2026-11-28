@@ -44,9 +44,9 @@ only its own file in the "TOMA" folder in the user's Drive, scope drive.file).
 
 ## Google sign-in
 TOMA's own Google Cloud project and web client ("TOMA web"); scopes: sign-in identity + `drive.file` (TOMA sees only
-the files it creates, in a "TOMA" folder in the user's Drive). Silent token refresh goes through TOMA's Cloudflare
-Worker (`tools/cloudflare-worker.js`), which holds the client secret as the Worker secret `GOOGLE_CLIENT_SECRET`.
-Client ID and Worker URL live only in `src/config.js`. No secrets are ever in this repository.
+the files it creates, in a "TOMA" folder in the user's Drive). Silent token refresh goes through TOMA's own Google Apps
+Script helper (`tools/token-helper.gs`, same as MARLI); the client secret lives only in its Script properties.
+Client ID and helper URL live only in `src/config.js`. No secrets are ever in this repository.
 
 ## Develop, test, release
 ```bash

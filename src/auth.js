@@ -1,6 +1,6 @@
 // Google sign-in for Drive (same proven approach as Gitara):
 //  1. On a tap: Google asks "Allow" once (Google Identity Services, popup, authorization-code flow).
-//  2. The token helper (TOMA's Cloudflare Worker, tools/cloudflare-worker.js, holds the client secret) swaps the code for a short
+//  2. The token helper (TOMA's Apps Script, tools/token-helper.gs, holds the client secret) swaps the code for a short
 //     access token (1 h) + a long-lived refresh token, which stays ONLY on this device.
 //  3. From then on a fresh access token is fetched silently through the helper — no popup, no "sign in again".
 //  Fallback without the helper: GIS token client with prompt:'none' (Google may briefly flash its window).
@@ -14,13 +14,13 @@ const SCOPE = DRIVE_SCOPES.join(' ');
 export class AuthError extends Error { constructor(msg, code) { super(msg); this.code = code; } }
 
 const st = { connected: false, email: '', name: '', token: '', exp: 0, needsReconnect: false, busy: false };
-{ const s = local.get('google'); if (s) Object.assign(st, { connected: !!s.connected, email: s.email || '', name: s.name || '' }); const tk = local.get('google-token'); if (tk && tk.exp > Date.now()) Object.assign(st, { token: tk.t, exp: tk.exp }); }
+{ const s = local.get('google'); if (s) Object.assign(st, { connected: !!s.connected, email: s.email || '', name: s.name || '', userId: s.userId || '', picture: s.picture || '' }); const tk = local.get('google-token'); if (tk && tk.exp > Date.now()) Object.assign(st, { token: tk.t, exp: tk.exp }); }
 const listeners = new Set();
 export const authState = () => ({ ...st, longAccess: !!local.get('google-rt') });
 export const onAuth = (fn) => { listeners.add(fn); return () => listeners.delete(fn); };
 const emit = () => listeners.forEach((fn) => { try { fn(authState()); } catch {} });
 function save() {
-  local.set('google', { connected: st.connected, email: st.email, name: st.name });
+  local.set('google', { connected: st.connected, email: st.email, name: st.name, userId: st.userId || '', picture: st.picture || '' });
   if (st.token) local.set('google-token', { t: st.token, exp: st.exp }); else local.del('google-token');
 }
 const useToken = (tok, expiresIn) => { st.token = tok; st.exp = Date.now() + (Number(expiresIn) || 3600) * 1000 - 60000; st.needsReconnect = false; };
@@ -104,11 +104,12 @@ async function tokenFlow({ interactive, hint, pick }) {
   useToken(resp.access_token, resp.expires_in);
 }
 
+/** Who is signed in (scopes openid + userinfo.email + userinfo.profile): stable id, name, email, picture. */
 async function whoAmI() {
-  const r = await fetch('https://www.googleapis.com/drive/v3/about?fields=user(displayName,emailAddress,permissionId)', { headers: { Authorization: `Bearer ${st.token}` } });
+  const r = await fetch('https://openidconnect.googleapis.com/v1/userinfo', { headers: { Authorization: `Bearer ${st.token}` } });
   if (!r.ok) return;
-  const u = (await r.json()).user || {};
-  st.email = u.emailAddress || st.email; st.name = u.displayName || st.name; st.userId = u.permissionId;
+  const u = await r.json();
+  st.email = u.email || st.email; st.name = u.name || st.name; st.userId = u.sub || st.userId; st.picture = u.picture || st.picture;
 }
 
 // ---------------- public ----------------

@@ -6,7 +6,7 @@ import { GOOGLE_CLIENT_ID, DRIVE_SCOPES, TOKEN_HELPER_URL } from '../src/config.
 test('TOMA uses its own Google client and only the consent-screen scopes', () => {
   assert.match(GOOGLE_CLIENT_ID, /^697491932943-/);
   assert.deepEqual(DRIVE_SCOPES.filter((s) => /drive/.test(s)), ['https://www.googleapis.com/auth/drive.file']);
-  assert.ok(TOKEN_HELPER_URL === '' || /^https:\/\/[\w.-]+\.workers\.dev\/?$/.test(TOKEN_HELPER_URL));
+  assert.match(TOKEN_HELPER_URL, /^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/);
 });
 test('privacy policy names exactly the scopes in use', () => {
   const html = readFileSync('privacy.html', 'utf8');
@@ -14,5 +14,5 @@ test('privacy policy names exactly the scopes in use', () => {
   for (const s of ['drive.file', 'openid', 'userinfo.email', 'userinfo.profile']) assert.ok(html.includes(s), s);
 });
 test('no secrets in the repository', () => {
-  for (const f of ['src/config.js', 'src/auth.js', 'tools/cloudflare-worker.js']) assert.ok(!/GOCSPX-|client_secret\s*[:=]\s*['"][^'"]/.test(readFileSync(f, 'utf8')), f);
+  for (const f of ['src/config.js', 'src/auth.js', 'tools/token-helper.gs']) assert.ok(!/GOCSPX-|client_secret\s*[:=]\s*['"][^'"]/.test(readFileSync(f, 'utf8')), f);
 });
