@@ -22,6 +22,8 @@
 - Nothing is pushed unless all three pass.
 - After every push: confirm the GitHub Pages deploy (Actions run) succeeded, then tell the user in one line:
   version, what changed, deploy OK.
+- Mockups (user rule, 2026-11-28): drawn inside the real app so it looks exactly like TOMA, but economical — one combined
+  low-resolution JPEG (1×, ~100 KB) of the screens, sent in chat. No big artifact pages, no hand-drawn wireframes.
 - Every fix gets its own test, and that test must fail on the old code first — show the user fail-before / pass-after.
 - Approved parts are locked by guard tests (tests/guards.test.mjs, regions marked `guard:<name> {` … `} guard:<name>`):
   sync file format + merge rules, intro, About layout, translation parity. Change them only with the user's OK, then
