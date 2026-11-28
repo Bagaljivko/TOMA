@@ -964,3 +964,11 @@ body[data-sync=error] .me-dot, body[data-sync=reconnect] .me-dot, body[data-sync
 .nav-set { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 9px; color: var(--muted); position: relative; flex: none; } .nav-set:hover { background: var(--surface-2); color: var(--text); }
 .nav-set.alert::after { content: ''; position: absolute; top: 5px; right: 5px; width: 8px; height: 8px; border-radius: 50%; background: var(--warn); box-shadow: 0 0 0 2px var(--surface); }
 @media (max-width: 1179.98px) { .nav-sub { display: none; } }
+
+/* D7: Optimizuj proposal as a panel beside the map (tablet/desktop); current routes dim while the dashed proposal shows */
+@media (min-width: 760px) {
+  .sheet-back:has(.opt-panel) { background: transparent !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; pointer-events: none; }
+  .sheet.opt-panel { pointer-events: auto; position: fixed; top: 92px; right: 16px; bottom: 16px; left: auto; width: min(430px, 42vw); max-height: none; margin: 0; transform: none; border-radius: 20px; box-shadow: 0 24px 64px rgba(0, 0, 0, .22); display: flex; flex-direction: column; }
+  .sheet.opt-panel .sheet-b { flex: 1; overflow: auto; }
+}
+#routeMap.previewing .leaflet-overlay-pane path:not(.opt-prev) { opacity: .18; }

@@ -787,6 +787,20 @@ await t('navigation D3: phone tabs end with Podaci, Settings from the photo; des
   await d.close();
 });
 
+await t('Rute D7: Optimizuj opens as a panel beside the map with the proposed routes drawn; closing removes them', { ...DESK }, async (page) => {
+  await page.goto(srv.base + '#/rute');
+  await page.waitForFunction(() => window.__tomaMap, null, { timeout: 8000 });
+  await page.locator('.v-rute [data-act=optimize]').click();
+  const panel = page.locator('.sheet.opt-panel');
+  await panel.waitFor();
+  const box = await panel.boundingBox(), vw = page.viewportSize().width;
+  expect(box.x > vw * 0.55 && vw - (box.x + box.width) < 40, 'panel on the right: ' + JSON.stringify(box));
+  expect(await page.locator('.sheet-back').evaluate((e) => getComputedStyle(e).backgroundColor) === 'rgba(0, 0, 0, 0)', 'the map stays visible (no dark backdrop)');
+  await page.waitForFunction(() => document.querySelectorAll('#routeMap path.opt-prev').length > 0, null, { timeout: 3000 });
+  await panel.locator('.sheet-f .btn').first().click(); // Otkaži
+  await page.waitForFunction(() => !document.querySelector('#routeMap path.opt-prev'), null, { timeout: 3000 });
+});
+
 // ---------------- Drive sync (step 11): several browser contexts = several devices, one fake Google Drive ----------------
 const devErrors = [];
 async function device(d, dev, opts = {}) {

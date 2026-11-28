@@ -234,8 +234,9 @@ function optimize() {
   if (!pr.moved && a.unserved === b.unserved && Math.abs(a.km - b.km) < 1) { toast(t('opt.already')); return; } // nothing to improve
   const delta = (x, y, unit = '', better = 'down') => { const d = y - x; const good = better === 'down' ? d < 0 : d > 0; return d === 0 ? '' : `<em class="${good ? 'good' : 'bad'}">${d > 0 ? '+' : '−'}${fmtNum(Math.abs(Math.round(d)))}${unit}</em>`; };
   const rows = pr.res.routes.map((r) => { const v = get(r.vehicleId); return `<li><span class="vbadge" style="--c:${vehicleColor(v)}">V${v.order + 1}</span><span class="opt-v"><b>${esc(v.name)}</b><small>${esc(r.stops.filter((x) => x.kind === 'pickup').map((x) => get(x.ref)?.city || get(x.ref)?.name).filter((x, k, arr) => arr.indexOf(x) === k).join(' → '))} → ${esc(r.stops.filter((x) => x.kind === 'drop').map((x) => get(x.ref)?.name.replace(/^Hotel\s+/, '')).join(', '))}</small></span><span class="opt-n"><b>${r.load}/${r.seats}</b><small>${esc(r.start)} · ${fmtNum(Math.round(pathKm(r.stops)))} km</small></span></li>`; }).join('');
+  const preview = drawPreview(pr.res.routes); // the proposal on the map, dashed, while the panel is open
   sheet({
-    title: t('opt.title'), sub: t('opt.sub', { p: sum.pax.length, v: sum.vehicles.length }), size: 'md',
+    title: t('opt.title'), sub: t('opt.sub', { p: sum.pax.length, v: sum.vehicles.length }), size: 'md', className: 'opt-panel', onClose: () => preview(),
     body: `<div class="opt-kpis">
         <div><small>${esc(t('opt.km'))}</small><b>${fmtNum(Math.round(a.km))}</b><span>${esc(t('opt.was', { v: fmtNum(Math.round(b.km)) }))} ${delta(b.km, a.km, ' km')}</span></div>
         <div><small>${esc(t('opt.vehicles'))}</small><b>${a.vehicles}</b><span>${esc(t('opt.was', { v: b.vehicles }))} ${delta(b.vehicles, a.vehicles)}</span></div>
@@ -249,6 +250,22 @@ function optimize() {
       toast(t('opt.applied'), { action: t('common.undo'), onAction: () => { undo(); toast(t('opt.undone')); }, ms: 8000 });
     } }],
   });
+}
+
+/** Proposed routes as dashed lines over the (dimmed) current ones. Returns a function that removes them. */
+function drawPreview(routes) {
+  if (!map || !window.L) return () => {};
+  const L = window.L, g = L.layerGroup().addTo(map);
+  const pt = (p) => (p ? [p.lat, p.lng] : null);
+  for (const r of routes) {
+    const v = get(r.vehicleId), coords = [];
+    r.stops.forEach((s, i) => { if (i) coords.push(...(s.via || [])); const c = pt(get(s.ref)); if (c) coords.push(c); });
+    if (coords.length > 1) L.polyline(coords, { color: vehicleColor(v), weight: 5, opacity: 0.95, dashArray: '10 8', className: 'opt-prev', interactive: false }).addTo(g);
+  }
+  const all = g.getLayers().flatMap((l) => l.getLatLngs());
+  if (all.length && layout() !== 'phone') map.fitBounds(L.latLngBounds(all), { paddingTopLeft: [30, 60], paddingBottomRight: [Math.min(460, innerWidth * 0.44), 30] }); // keep the proposal out from under the panel
+  root.querySelector('#routeMap')?.classList.add('previewing');
+  return () => { g.remove(); root.querySelector('#routeMap')?.classList.remove('previewing'); };
 }
 
 // ---------------- map ----------------
