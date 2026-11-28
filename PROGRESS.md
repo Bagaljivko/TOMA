@@ -126,3 +126,53 @@ Steps 1–10 done and pushed (+ Gemini upgrade, Settings pages, feedback). Queue
 4. Step 12 (share plan by QR/link). Step 13 done.
 5. Comprehensive guided tour of the whole app, at the end.
 Next: 3b traveler page (mockup first, in-app low-res image), then 3c guide share (needs the Google API key). Earlier note: docs/PLAN.md (2026-11-28) — Phase 1 blockers (expert review) → Google API key → step 12 sharing (driver, traveler, guide via encrypted Drive, planner) → hotel/place lookup online (OSM + Gemini grounded, sourced, never guessed) → quick wins → expert's bigger features → 120 Hz after step 12. Waiting for the user's answers to the plan's 5 questions before building.
+
+## v0.5.2 — address search, Navigacija, reminder message (toma-v61, 2026-11-28)
+- Address search (OpenStreetMap) in the place and hotel sheet: only the typed text is sent, 1 request per second, cached on the device, Serbian Latin names; after an import, new pickup places are looked up one by one and pinned when found.
+- Navigacija by pin: Android lets the phone choose (geo:), iPhone asks once and remembers (Settings › Navigacija), desktop opens Google Maps; stop menu with Google Maps, Waze, Kopiraj adresu.
+- Poruka-podsetnik for a group (day before / time change), editable, copy or Viber / WhatsApp / SMS.
+Tests: unit (geo, nav, reminder) + 4 browser tests, each failed on the old code first; tests never call the real OSM.
+
+## v0.6.0 — driver sheet (3a, toma-v63)
+- Rute: 'Pošalji vozaču' (Viber / WhatsApp / SMS, copy). Whitelisted driver package in the link fragment (never travelers' phones, ages, notes), compressed, versioned, expires return + 3 days.
+- v.html: Pokreni celu rutu, navigation per stop, head count check list (user: list, not pills), Javi kancelariji, call guide/agency, calendar entry 1 h before (user), works offline, expired sheets wipe themselves.
+Tests: unit + browser (send → open on a phone → whitelist, route, count, report, calendar, offline, expiry); failed on the old code first.
+
+## Roadmap + agent team (toma-v64)
+.toma/roadmap.json (ordered plan, decisions, not building, open questions), .claude/agents (product, designer, QA, agency expert, tech & privacy; read-only), CLAUDE.md roadmap-first + agent-check protocol. Housekeeping: Drive sync ticked, APP_STAGE 'pilot'.
+
+## v0.6.1 — F1: driver sheet security & storage fixes (first all-agents check, toma-v65)
+- A forged link can't run code (every field checked and coerced, unknown kind = 'newer app', CSP on v.html).
+- Every open sweeps expired sheets off the phone; an expired link never replaces a valid stored sheet; storage per sheet (kind + vehicle + plan), counts never mix; local-date expiry; after-midnight pickups on the right calendar day; no map button for stops without a pin.
+Tests: unit (+2) + browser 'F1 driver page' — failed on v0.6.0 (the forged link ran its code), pass now.
+
+## v0.7.0 — parents' / travelers' page (3b, toma-v67)
+- Group: 'Stranica za roditelje' — QR, Viber / WhatsApp, printable A4 notice with QR, copy link; 'Link je zastareo' when the plan changed after sending.
+- Page (v.html, kind 'trv'): dates, return time + place, the group's pickups with map buttons, 'Dođite N minuta ranije', calendar with two reminders (evening before 20:00 + 1 h), hotel, tickable packing list, notes, guide (phone only with consent), agency, licence, privacy line; nothing about the children.
+- Trip details: return, arrive-early minutes, licence, packing list (from a template), notes for parents. Staff: phone-for-parents consent switch (off by default).
+- Fix: shared pages couldn't scroll and printing was clipped.
+Tests: unit (+4) + two browser tests; failed on v0.6.1 first.
+
+## v0.7.1 — T1 Google sign-in simulator + Drive-permission fix (toma-v68)
+- tests/e2e/fakegoogle.mjs: scenario-driven fake of Google sign-in, the token helper and userinfo; 7 real-world cases (closed window, blocked popup, refused, Drive unticked, helper down at sign-in and later, stuck window).
+- Fix (failed on v0.7.0): unticking Google Drive on the consent screen no longer half-connects TOMA.
+Process slip: the 'in progress' mark went into the release commit, not a separate commit first.
+
+## T2 — browser tests split per area (toma-v69)
+tests/e2e/specs/01-plan … 06-updates-sync + lib.mjs; run.mjs is only the runner (--list, --spec, --only, --built). tests/e2e-structure.test.mjs failed on the old single-file layout.
+
+## Groundwork (no screens; screens wait for the mockup OK)
+- Documents 5.2/5.3/6.2 (toma-v70): src/xlsxw.js (.xlsx + CSV), src/docs.js (passenger list per vehicle, stop list, rooming list with tourist-tax bands marked 'proveri', kitchen list, all travelers). Unit + browser round trip through TOMA's own Excel reader.
+- Planner copy 3d + hotel lookup 4.2–4.4 (toma-v71): src/plancopy.js (.toma copy, never the Gemini key, checked on read, id remap), src/hotellookup.js (OSM fields, Gemini grounded gap-fill with sources only and never coordinates, conflicts offered both ways, Commons photo with author + licence). 7 unit tests, no network.
+- Trip Health N1 + driver hours 6.5 (toma-v72): src/health.js — one ordered list of what keeps a trip from being ready (critical first, count, where to fix), a plain score, driving stretches checked against AETR limits (a setting marked 'proveri'). 3 unit tests + 1 browser test.
+Note: PROGRESS entries for v0.5.2 → groundwork were missing during the night run and were filled in from the commit messages at the end.
+
+## Where I stopped (night run, 2026-11-28)
+Done and pushed: v0.6.1, v0.7.0, v0.7.1, T2, three groundwork steps (toma-v65 … toma-v72); deploys confirmed.
+Half-done: nothing.
+Every next step in the approved order needs the user:
+- Mockup approvals (sent in chat, listed in roadmap open_questions): 5.2/5.3/6.2 documents, 6.1, N1 Trip Health, N2 data handling, 3d planner copy, 4.2–4.4 hotel lookup, 5.4.
+- Question 4 rule values (tourist tax, eTurista, AETR, school night driving) — an agency confirms.
+- Google API key (restricted) for 3c guide share → src/config.js.
+- T3 needs real test accounts.
+Next action once approved: build the screens on the existing groundwork — documents (src/docs.js + src/xlsxw.js), Trip Health on Pregled (src/health.js gatherHealth), planner copy (src/plancopy.js), hotel review sheet (src/hotellookup.js).

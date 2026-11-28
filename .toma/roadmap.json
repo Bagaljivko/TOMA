@@ -72,7 +72,7 @@
       "by": "user"
     }
   ],
-  "now": "Waiting for the user: mockup approvals (5.2/5.3/6.1/6.2/N1/N2, 3d/4.2–4.4/5.4), question 4 rule values, Google API key (3c). Groundwork done for documents, planner copy, hotel lookup, Trip Health and driver hours.",
+  "now": "Night run stopped at a clean point (2026-11-28): everything pushed up to toma-v72. Waiting for the user: mockup approvals (5.2/5.3/6.2, 6.1, N1, N2, 3d, 4.2–4.4, 5.4), question 4 rule values, Google API key (3c), real accounts for T3. Next action once approved: build the screens on the groundwork (src/docs.js + src/xlsxw.js, src/health.js, src/plancopy.js, src/hotellookup.js). See PROGRESS.md 'Where I stopped'.",
   "roadmap": [
     {
       "id": "F1",
