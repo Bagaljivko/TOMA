@@ -13,7 +13,7 @@ Cosmetic
 5. [x] New install screenshots (with the map)
 
 Functionality
-6. [ ] Data model — profiles for travelers, staff, hotels, vehicles
+6. [x] Data model — profiles for travelers, staff, hotels, vehicles
 7. [ ] Route solver
 8. [ ] Automatic room assignment
 9. [ ] Imports drive the plan
@@ -32,4 +32,4 @@ Functionality
 
 ## Where I stopped
 
-Step 6a done (src/schema.js: record types + validate(); drivers are staff profiles linked by vehicle.driverId; vehicle features, hotel amenities). Waiting on intro pick (board "Uvod"). Next: 6b — Profili inside Podaci (seg Uvoz | Profili; tabs Putnici/Osoblje/Hoteli/Vozila; cards + edit sheet using SCHEMA + validate).
+Step 6 done (6a schema + validation, drivers as staff; 6b Podaci → Profili with travelers/staff/hotels/vehicles, edit sheets validated by schema). Waiting on intro pick (board "Uvod"). Next: step 7 — real route solver (src/solver.js: assign pickups to vehicles by capacity, order stops, minimise km; wire 'Optimizuj'; unit tests on small cases + the sample plan).

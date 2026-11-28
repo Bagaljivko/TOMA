@@ -5,6 +5,7 @@ import { all, get, create, currentUser } from '../store.js';
 import { t, tn } from '../i18n.js';
 import { esc, icon, layout, sheet, toast, fmtAgo, fmtDate, seg, onSeg, isTyping, coarse } from '../ui.js';
 import { sampleExtraction } from '../demo.js';
+import { profilesHtml, listHtml, openProfile, TABS } from './profiles.js';
 
 const KINDS = ['passengers', 'fleet', 'rooming'];
 const FIELDS = {
@@ -13,7 +14,7 @@ const FIELDS = {
   rooming: ['hotel', 'room', 'roomType', 'guest1', 'guest2', 'guest3', 'guest4'],
 };
 const KIND_IC = { fleet: 'bus', passengers: 'users', rooming: 'bed' };
-let root, app, review = null, show = 'all';
+let root, app, review = null, show = 'all', ptab = 'putnici', pq = '';
 
 const view = {
   id: 'podaci',
@@ -30,13 +31,14 @@ const view = {
   show(params) {
     const sub = params[0];
     if (sub === 'pregled') { if (!review || (params[1] && review.kind !== params[1])) review = fromSample(params[1] || 'passengers', 'sample'); }
-    this.mode = sub === 'pregled' ? 'review' : 'home';
+    if (sub === 'profili') { const k = params[1]; if (TABS.some(([x]) => x === k)) ptab = k; if (params[2]) requestAnimationFrame(() => openProfile(params[2], app.go)); }
+    this.mode = sub === 'pregled' ? 'review' : sub === 'profili' ? 'profiles' : 'home';
     this.render();
   },
   layoutChanged() { this.render(); },
   render() {
     if (!root) return;
-    root.innerHTML = this.mode === 'review' && review ? reviewHtml() : homeHtml();
+    root.innerHTML = this.mode === 'review' && review ? reviewHtml() : this.mode === 'profiles' ? profilesPage() : homeHtml();
     if (this.mode === 'review') drawTable();
   },
   keys(e) {
@@ -48,6 +50,13 @@ const view = {
 };
 export default view;
 
+// ---------------- Uvoz | Profili ----------------
+const modeSeg = (cur) => `<div class="seg" role="tablist" data-mode-seg><a role="tab" class="${cur === 'home' ? 'on' : ''}" aria-selected="${cur === 'home'}" href="#/podaci">${icon('upload')}<span>${esc(t('data.mode.import'))}</span></a><a role="tab" class="${cur === 'profiles' ? 'on' : ''}" aria-selected="${cur === 'profiles'}" href="#/podaci/profili/${ptab}">${icon('users')}<span>${esc(t('data.mode.profiles'))}</span></a></div>`;
+function profilesPage() {
+  return `<header class="vh"><div class="vh-t"><h1>${esc(t('nav.data'))}</h1><p class="sub">${esc(t('pf.sub'))}</p></div><div class="vh-a">${modeSeg('profiles')}</div></header>
+    <div class="pane-scroll page">${profilesHtml(ptab, pq)}</div>`;
+}
+
 // ---------------- home ----------------
 function homeHtml() {
   const counts = {
@@ -57,7 +66,7 @@ function homeHtml() {
   };
   const imports = all('import').sort((a, b) => b.at - a.at);
   return `
-    <header class="vh"><div class="vh-t"><h1>${esc(t('nav.data'))}</h1><p class="sub">${esc(t('data.sub'))}</p></div></header>
+    <header class="vh"><div class="vh-t"><h1>${esc(t('nav.data'))}</h1><p class="sub">${esc(t('data.sub'))}</p></div><div class="vh-a">${modeSeg('home')}</div></header>
     <div class="pane-scroll page">
       <div class="upload-grid">${KINDS.map((k) => `
         <section class="ucard" data-zone="${k}">
@@ -179,6 +188,7 @@ function drawTable() {
   </tbody></table></div>${rows.length ? '' : `<p class="hint">${esc(t('common.noResults'))}</p>`}`;
 }
 function onInput(e) {
+  if (e.target.matches('[data-prof-q]')) { pq = e.target.value; const type = TABS.find(([k]) => k === ptab)[1]; root.querySelector('[data-slot=pflist]').innerHTML = listHtml(type, pq.trim().toLowerCase()); return; }
   const c = e.target.closest('[data-cell]'); if (!c || !review) return;
   const [i, j] = c.dataset.cell.split(':').map(Number);
   review.rows[i][j] = c.value;
@@ -198,6 +208,12 @@ function onChange(e) {
   if (e.target.matches('[data-col]')) { review.columns[+e.target.dataset.col] = e.target.value; drawTable(); }
 }
 function onClick(e) {
+  const pt = e.target.closest('[data-prof-tab],[data-prof],[data-prof-new]');
+  if (pt) {
+    if (pt.dataset.profTab) { ptab = pt.dataset.profTab; pq = ''; app.go(`#/podaci/profili/${ptab}`); }
+    else openProfile(pt.dataset.prof || pt.dataset.profNew, app.go);
+    return;
+  }
   const b = e.target.closest('[data-act],[data-sample],[data-template]'); if (!b) return;
   if (b.dataset.act === 'back') app.go('#/podaci');
   else if (b.dataset.act === 'import') doImport();

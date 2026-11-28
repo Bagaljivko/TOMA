@@ -348,6 +348,43 @@ await t('rooms: hotel photo cards switch hotels; profile with beds taken; phone 
   await page.locator('.sheet .hp-photo img').waitFor();
 });
 
+await t('profiles: staff, hotels, vehicles; edit with validation; new staff; traveler opens in Grupe', { ...DESK }, async (page) => {
+  await page.goto(srv.base + '#/podaci');
+  await page.locator('[data-mode-seg] a[href*=profili]').click();
+  await hash(page, /#\/podaci\/profili/);
+  await page.locator('[data-prof-tab=vozila]').click();
+  await page.locator('.pf-l-vehicle').waitFor();
+  await page.locator('.pf-card').filter({ hasText: 'Setra' }).click();
+  const plate = page.locator('.pf-form [name=plate]');
+  await plate.fill('BG 9O34-PT');
+  await page.locator('.sheet .btn.primary').click();
+  await page.locator('.fld.bad[data-fld=plate] .fld-err:not([hidden])').waitFor(); // refused: O instead of 0
+  await plate.fill('BG 2148-PT');
+  await page.locator('.sheet .btn.primary').click();
+  await page.locator('.sheet-back').waitFor({ state: 'detached' });
+  await page.locator('.pf-card').filter({ hasText: 'BG 2148-PT' }).waitFor();
+  await page.locator('[data-prof-tab=osoblje]').click();
+  await page.locator('.pf-l-staff').waitFor();
+  const before = await page.locator('.pf-card').count();
+  await page.locator('[data-prof-new=staff]').click();
+  await page.locator('.pf-form [name=name]').fill('Milica Đokić');
+  await page.locator('.pf-form [name=phone]').fill('+381 64 123 4567');
+  await page.locator('.pf-form label.chip').filter({ hasText: 'EN' }).click();
+  await page.locator('.sheet .btn.primary').click();
+  await page.locator('.pf-card').filter({ hasText: 'Milica Đokić' }).waitFor();
+  expect(await page.locator('.pf-card').count() === before + 1, 'new staff member listed');
+  await page.locator('[data-prof-q]').fill('đokić');
+  expect(await page.locator('.pf-card').count() === 1, 'search');
+  await page.locator('[data-prof-tab=hoteli]').click();
+  await page.locator('.pf-l-hotel').waitFor();
+  expect(await page.locator('.pf-hotel img').count() === 2, 'hotel photo cards');
+  await page.locator('[data-prof-tab=putnici]').click();
+  await page.locator('.pf-l-passenger').waitFor();
+  await page.locator('.pf-row').first().click();
+  await hash(page, /#\/grupe\/grp_\w+\?p=pax_/);
+  await page.locator('.pax-form').waitFor();
+});
+
 await browser.close(); srv.close();
 const report = results.map(([s, n, ms, err]) => `${s.padEnd(4)} ${n} (${ms} ms)${err ? `\n     ${err}` : ''}`).join('\n');
 console.log(report);
