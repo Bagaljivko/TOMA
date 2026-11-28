@@ -247,6 +247,27 @@ await t('intro: plays in the app language, tap skips, never blocks; can be turne
   expect(await page.evaluate(() => localStorage.getItem('toma-intro')) === 'false', 'intro switched off');
 });
 
+await t('about: name meaning, version, replay intro, what is new, both languages', { ...PHONE }, async (page) => {
+  await page.goto(srv.base + '#/podesavanja');
+  const about = page.locator('.about');
+  await about.scrollIntoViewIfNeeded();
+  expect((await about.locator('.about-acr').innerText()).includes('Turistički Optimizator Maršruta i Aranžmana'), 'Serbian meaning');
+  expect(await about.locator('.about-acr b').count() === 4, 'the four letters of TOMA are marked');
+  expect(/^v\d+\.\d+\.\d+$/.test(await about.locator('.about-hero .about-ver').innerText()), 'version shown');
+  expect(await about.locator('.about-feat').count() === 4, 'what the app does');
+  await about.locator('[data-act=intro]').click();
+  await page.locator('.boot.play').waitFor();
+  await page.locator('.boot').waitFor({ state: 'detached', timeout: 3000 });
+  await about.locator('[data-act=whatsnew]').click();
+  expect(await page.locator('.sheet .wn li').count() >= 3, 'what is new list');
+  await page.locator('.sheet .btn.primary').click();
+  await about.locator('a.about-feat[href="#/sobe"]').click();
+  await hash(page, /sobe/);
+  await page.goto(srv.base + '#/podesavanja');
+  await page.locator('[data-seg=lang] [data-v=en]').click();
+  expect((await page.locator('.about-acr').innerText()).includes('Tour Optimization and Management Assistant'), 'English meaning');
+});
+
 await browser.close(); srv.close();
 const report = results.map(([s, n, ms, err]) => `${s.padEnd(4)} ${n} (${ms} ms)${err ? `\n     ${err}` : ''}`).join('\n');
 console.log(report);

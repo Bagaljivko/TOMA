@@ -9,6 +9,8 @@ import { APP_VERSION } from '../version.js';
 import { seedData } from '../demo.js';
 import { applyTheme, showShortcuts } from '../shell.js';
 import { checkForUpdate } from '../update.js';
+import { playIntro, acronymHTML } from '../intro.js';
+import { WHATS_NEW } from '../whatsnew.js';
 
 let root, hooked = false;
 const view = {
@@ -64,7 +66,22 @@ const view = {
           <a class="set-row btnrow" href="privacy.html?lang=${getLang()}" data-privacy><span class="set-ic">${icon('shield')}</span><div class="set-t"><b>${esc(t('set.privacy'))}</b><small>${esc(t('set.privacyHint'))}</small></div>${icon('chevR', 'dim')}</a>
           <button type="button" class="set-row btnrow" data-act="reset"><span class="set-ic">${icon('refresh')}</span><div class="set-t"><b>${esc(t('set.reset'))}</b><small>${esc(t('set.resetHint'))}</small></div>${icon('chevR', 'dim')}</button>
         </section>
-        <p class="foot muted">TOMA — Tour Optimization and Management Assistant · v${esc(APP_VERSION)} · ${esc(t('set.stage'))}<br>${esc(t('set.local'))} · <a href="privacy.html?lang=${getLang()}">${esc(t('set.privacy'))}</a> · <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap</a></p>
+        <section class="set-sec about" aria-labelledby="aboutH"><h2 id="aboutH">${esc(t('about.title'))}</h2>
+          <div class="about-hero">
+            <button type="button" class="about-ico" data-act="intro" aria-label="${esc(t('about.replay'))}"><img src="icons/icon.svg" alt="" width="84" height="84"></button>
+            <div class="about-id">
+              <b class="about-name">TOMA</b>
+              <p class="about-acr">${acronymHTML((w) => w)}</p>
+              <div class="about-meta"><span class="about-ver">v${esc(APP_VERSION)}</span><span class="about-stage">${esc(t('about.stage'))}</span></div>
+            </div>
+            <p class="about-lead">${esc(t('about.lead'))}</p>
+            <small class="about-hint">${icon('play')}${esc(t('about.hint'))}</small>
+          </div>
+          <div class="about-feats">${[['users', 'groups', 'grupe'], ['route', 'routes', 'rute'], ['bed', 'rooms', 'sobe'], ['data', 'data', 'podaci']].map(([ic, k, href]) => `<a class="about-feat" href="#/${href}"><span class="set-ic">${icon(ic)}</span><b>${esc(t('about.f.' + k))}</b><small>${esc(t('about.f.' + k + 'D'))}</small></a>`).join('')}</div>
+          <ul class="about-facts">${[['cloud', 'offline'], ['lock', 'local'], ['globe', 'langs']].map(([ic, k]) => `<li>${icon(ic)}<span>${esc(t('about.' + k))}</span></li>`).join('')}</ul>
+          <button type="button" class="set-row btnrow" data-act="whatsnew"><span class="set-ic">${icon('spark')}</span><div class="set-t"><b>${esc(t('about.wn', { v: WHATS_NEW[0].v }))}</b><small>${esc(t(WHATS_NEW[0].items[0]))}…</small></div>${icon('chevR', 'dim')}</button>
+          <p class="about-credits">${esc(t('about.credits'))} · <a href="privacy.html?lang=${getLang()}">${esc(t('set.privacy'))}</a> · <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap</a></p>
+        </section>
       </div>`;
   },
 };
@@ -85,6 +102,8 @@ async function onClick(e) {
     b.disabled = false;
     toast(t(`update.${r}`));
   } else if (act === 'keys') showShortcuts();
+  else if (act === 'intro') playIntro();
+  else if (act === 'whatsnew') sheet({ title: t('wn.title'), size: 'sm', body: `<div class="wn">${WHATS_NEW.map((r) => `<section><h3><span class="about-ver">v${esc(r.v)}</span></h3><ul>${r.items.map((k) => `<li>${esc(t(k))}</li>`).join('')}</ul></section>`).join('')}</div>`, actions: [{ label: t('common.close'), kind: 'primary' }] });
   else if (act === 'reset') {
     if (await confirmSheet({ title: t('set.reset'), text: t('set.resetText'), ok: t('set.resetOk'), danger: true })) { await resetAll(seedData); toast(t('set.resetDone')); }
   }

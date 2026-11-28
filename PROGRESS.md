@@ -26,7 +26,9 @@ Functionality
 
 - Stage 1 screens, PWA, deploy, Google sign-in (confirmed on a real phone), privacy page.
 - Design direction Itinerer + palette Mastilo chosen; app icon "Grupa + red" (ca66aa0).
+- Loading screen (ea3f08e); shortened, no skip hint. About page in Settings (MARLI-style): icon replays intro, letter meanings, version, what the app does, What's new sheet. v0.2.0.
+- Bold intro ideas board (5 live prototypes) on the design canvas — waiting for the user's pick; when picked, replace the intro in index.html + src/intro.js.
 
 ## Where I stopped
 
-Step 1 done (loading screen). Next: step 2, new look — start with tokens (colours, Geist, radii) in src/styles.css.
+Step 1 done + About page. Waiting on intro pick (board "Uvod"). Next: step 2, new look — start with tokens (colours, Geist, radii) in src/styles.css.
