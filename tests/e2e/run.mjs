@@ -1225,38 +1225,52 @@ await t('sync: another device deleted a lot → asks first; "Zadrži" keeps them
   await closeAll(A, B);
 });
 
-await t('sync simulation: desktop, phone, slow tablet, iPhone without Web Locks — random edits and offline gaps, all end identical', { ...DESK }, async () => {
-  const d = createFakeDrive();
-  d.delay = (dev) => (dev === 'tab06' ? 300 : 20);
-  const D = await device(d, 'desk06'); await waitSync(D.page);
-  await D.page.evaluate(() => { for (let i = 0; i < 30; i++) window.__toma.store.create('staff', { name: 'Osoba ' + i, role: 'driver' }); });
-  await waitSync(D.page);
-  const P = await device(d, 'phon06', { ctx: PHONE });
-  const T = await device(d, 'tab06', { ctx: { viewport: { width: 1024, height: 768 } }, cpu: 4 });
-  const I = await device(d, 'iph06', { ctx: PHONE, noLocks: true });
-  const all4 = [D, P, T, I];
-  for (const x of all4) await waitSync(x.page, 30000);
-  let seed = 11; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
-  const offline = new Set(); let dels = 0;
-  for (let step = 0; step < 36; step++) {
-    const x = all4[Math.floor(rnd() * 4)], r = rnd();
-    if (r < 0.12) { if (offline.has(x)) { offline.delete(x); await x.ctx.setOffline(false); } else { offline.add(x); await x.ctx.setOffline(true); } continue; }
-    const staff = await x.page.evaluate(() => window.__toma.store.all('staff').map((s) => s.id));
-    if (r < 0.35) await mk(x.page, 'staff', { name: `Novi ${step}`, role: 'guide' });
-    else if (r < 0.9 || dels >= 2) await upd(x.page, staff[Math.floor(rnd() * staff.length)], { phone: `+381 6${step}` , note: x.dev });
-    else { dels++; await x.page.evaluate((id) => window.__toma.store.remove(id), staff[Math.floor(rnd() * staff.length)]); }
-    if (rnd() < 0.3 && !offline.has(x)) await syncNow(x.page);
-    await x.page.waitForTimeout(Math.floor(rnd() * 400));
+await t('sync simulation, 5 seeds: desktop, phone, slow tablet, iPhone without Web Locks opening at once, a second tab, a late device, a wiped iPhone — all identical, no duplicates, own files only', { ...DESK }, async () => {
+  for (const seed of [11, 23, 37, 59, 83]) {
+    const d = createFakeDrive();
+    d.delay = (dev) => (dev.startsWith('tab') ? 250 : 15);
+    const D = await device(d, `desk${seed}`); await waitSync(D.page);
+    await D.page.evaluate(() => { for (let i = 0; i < 20; i++) window.__toma.store.create('staff', { name: 'Osoba ' + i, role: 'driver' }); });
+    await waitSync(D.page);
+    const [P, Tb, I] = await Promise.all([ // three devices open at the same moment
+      device(d, `phon${seed}`, { ctx: PHONE }),
+      device(d, `tab${seed}`, { ctx: { viewport: { width: 1024, height: 768 } }, cpu: 4 }),
+      device(d, `iph${seed}`, { ctx: PHONE, noLocks: true }),
+    ]);
+    const D2 = await D.ctx.newPage(); await D2.goto(srv.base + '#/pregled'); await D2.waitForFunction(() => window.__toma); // a second tab on the desktop
+    let L = null, W = null;
+    for (const x of [P, Tb, I]) await waitSync(x.page, 30000);
+    let r = seed; const rnd = () => ((r = (r * 16807) % 2147483647) / 2147483647);
+    const offline = new Set(); let dels = 0;
+    for (let step = 0; step < 18; step++) {
+      if (step === 6) { L = await device(d, `late${seed}`); await waitSync(L.page, 30000); } // joins late
+      if (step === 12) { // the iPhone is wiped: synced, closed, opened fresh (new device id) and rebuilt from Drive
+        offline.delete(I); await I.ctx.setOffline(false); await syncNow(I.page); await syncNow(I.page); await I.ctx.close();
+        W = await device(d, `iphw${seed}`, { ctx: PHONE, noLocks: true }); await waitSync(W.page, 30000);
+      }
+      const all = [D, P, Tb, ...(step < 12 ? [I] : [W]), ...(L ? [L] : [])];
+      const x = all[Math.floor(rnd() * all.length)], pg = x === D && rnd() < 0.4 ? D2 : x.page, k = rnd();
+      if (k < 0.12 && x !== D) { if (offline.has(x)) { offline.delete(x); await x.ctx.setOffline(false); } else { offline.add(x); await x.ctx.setOffline(true); } continue; }
+      const staff = await pg.evaluate(() => window.__toma.store.all('staff').map((s) => s.id));
+      if (k < 0.35) await mk(pg, 'staff', { name: `Novi ${seed}-${step}`, role: 'guide' });
+      else if (k < 0.9 || dels >= 2) await upd(pg, staff[Math.floor(rnd() * staff.length)], { phone: `+381 6${step}`, note: x.dev });
+      else { dels++; await pg.evaluate((id) => window.__toma.store.remove(id), staff[Math.floor(rnd() * staff.length)]); }
+      if (rnd() < 0.3) await Promise.all(all.filter((y) => !offline.has(y)).map((y) => syncNow(y.page))); // simultaneous syncs
+      await pg.waitForTimeout(Math.floor(rnd() * 250));
+    }
+    for (const x of offline) await x.ctx.setOffline(false);
+    const fin = [D, P, Tb, W, L];
+    for (let k = 0; k < 2; k++) for (const x of fin) { await waitSync(x.page, 30000); await syncNow(x.page); }
+    for (const x of fin) await syncNow(x.page);
+    await D2.evaluate(() => window.__toma.store.reload());
+    const snaps = await Promise.all([...fin.map((x) => x.page), D2].map((p) => snapshot(p)));
+    expect(snaps.every((v) => v === snaps[0]), `seed ${seed}: all devices and tabs identical — ` + snaps.map((v) => JSON.parse(v).length).join('/'));
+    const per = {}; for (const f of d.deviceFiles()) per[f.appProperties.dev] = (per[f.appProperties.dev] || 0) + 1;
+    expect(Object.values(per).every((n) => n === 1), `seed ${seed}: no duplicate files ${JSON.stringify(per)}`);
+    expect(ownOnly(d), `seed ${seed}: each device wrote only its own file`);
+    for (const x of fin) expect(await x.page.locator('.sheet').count() === 0, `seed ${seed}: no unexpected prompts on ${x.dev}`);
+    await closeAll(D, P, Tb, W, L);
   }
-  for (const x of offline) await x.ctx.setOffline(false);
-  for (let k = 0; k < 2; k++) for (const x of all4) { await waitSync(x.page, 30000); await syncNow(x.page); }
-  for (const x of all4) await syncNow(x.page);
-  const snaps = await Promise.all(all4.map((x) => snapshot(x.page)));
-  expect(snaps.every((s) => s === snaps[0]), 'all four devices hold exactly the same records: ' + snaps.map((s) => JSON.parse(s).length).join('/'));
-  expect(JSON.parse(snaps[0]).length >= 30, 'nothing lost');
-  expect(d.deviceFiles().length === 4 && ownOnly(d), 'four files, each written only by its own device');
-  for (const x of all4) expect(await x.page.locator('.sheet').count() === 0, 'no unexpected prompts on ' + x.dev);
-  await closeAll(...all4);
 });
 
 await browser.close(); srv.close();

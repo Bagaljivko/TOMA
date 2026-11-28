@@ -288,3 +288,15 @@ test('damaged, half-written or vanished files are skipped; a deleted own file is
   const W = device('www', d); await W.sync({ restore: true });
   assert.ok(W.store.get('a1') && W.store.get('b1'), 'a wiped device still gets everything');
 });
+
+test('after an app update, a device rewrites its own file in the current format even with nothing new', async () => {
+  const d = new FakeDrive(), A = device('aaa', d);
+  d.t = T; // Drive's clock = the test clock, so the file is fresh (no weekly rewrite)
+  A.store.create('p1'); await A.sync();
+  T += 1000; await A.sync();
+  const own = [...d.files.values()].find((f) => f.appProperties.dev === 'aaa'); own.appProperties.v = '0'; // written by an older format
+  const before = d.calls.filter((c) => c === 'update').length;
+  await A.sync();
+  assert.equal(d.calls.filter((c) => c === 'update').length, before + 1, 'rewritten');
+  assert.equal(own.appProperties.v, String(SYNC_V));
+});

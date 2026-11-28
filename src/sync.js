@@ -142,7 +142,8 @@ export function createEngine(deps) {
     let fileId = await ownFileId(fid, files), pushed = 0;
     const mineListed = files.find((f) => f.id === fileId) || files.find((f) => f.appProperties?.dev === dev || f.name === ownName(dev));
     const stale = mineListed && (Date.parse(mineListed.modifiedTime) || 0) < now() - HEARTBEAT; // weekly rewrite: "seen", lets old tombstones go
-    if (snap.size || !fileId || first || stale || !mineListed) { // own file missing in Drive (deleted by someone) → write it again
+    const oldFormat = mineListed && Number(mineListed.appProperties?.v || 0) < SYNC_V; // after an app update: rewrite own file in the new format
+    if (snap.size || !fileId || first || stale || !mineListed || oldFormat) { // own file missing in Drive (deleted by someone) → write it again
       const records = (await store.mine()).filter((r) => !purge.includes(r.id));
       const at = now();
       // guard:sync-file {
