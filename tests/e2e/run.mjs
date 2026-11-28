@@ -9,7 +9,8 @@ import { execSync } from 'node:child_process';
 import { serve } from './serve.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
-const { chromium, devices } = createRequire(join(ROOT, 'package.json'))('playwright');
+const require = createRequire(join(ROOT, 'package.json'));
+const { chromium, devices } = require('playwright');
 const built = process.argv.includes('--built');
 const only = process.argv.find((a) => a.startsWith('--only='))?.slice(7);
 
@@ -426,6 +427,69 @@ await t('rooms: automatic assignment proposes, applies (everyone has a room) and
   expect(await page.locator('[data-act=unassigned] b').innerText() === '0', 'nobody without a room');
   await page.keyboard.press('Control+z');
   await page.waitForFunction(() => document.querySelector('[data-act=issues][data-sev=error] b')?.textContent === '2', null, { timeout: 5000 });
+});
+
+// a real .xlsx (zip of XML), built here with node's zlib
+function makeXlsx(rows) {
+  const { deflateRawSync, crc32 } = require('node:zlib');
+  const esc = (v) => String(v).replace(/&/g, '&amp;').replace(/</g, '&lt;');
+  const strings = [...new Set(rows.flat().filter((v) => typeof v === 'string'))];
+  const col = (i) => String.fromCharCode(65 + i);
+  const sheet = `<?xml version="1.0" encoding="UTF-8"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData>${rows.map((r, ri) => `<row r="${ri + 1}">${r.map((v, ci) => (typeof v === 'number' ? `<c r="${col(ci)}${ri + 1}"><v>${v}</v></c>` : `<c r="${col(ci)}${ri + 1}" t="s"><v>${strings.indexOf(v)}</v></c>`)).join('')}</row>`).join('')}</sheetData></worksheet>`;
+  const ss = `<?xml version="1.0" encoding="UTF-8"?><sst xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">${strings.map((x) => `<si><t>${esc(x)}</t></si>`).join('')}</sst>`;
+  const files = [['xl/worksheets/sheet1.xml', sheet], ['xl/sharedStrings.xml', ss]];
+  const parts = [], central = []; let off = 0;
+  for (const [name, text] of files) {
+    const raw = Buffer.from(text), data = deflateRawSync(raw), nm = Buffer.from(name), crc = crc32(raw);
+    const lh = Buffer.alloc(30); lh.writeUInt32LE(0x04034b50, 0); lh.writeUInt16LE(20, 4); lh.writeUInt16LE(8, 8); lh.writeUInt32LE(crc, 14); lh.writeUInt32LE(data.length, 18); lh.writeUInt32LE(raw.length, 22); lh.writeUInt16LE(nm.length, 26);
+    const ch = Buffer.alloc(46); ch.writeUInt32LE(0x02014b50, 0); ch.writeUInt16LE(20, 4); ch.writeUInt16LE(20, 6); ch.writeUInt16LE(8, 10); ch.writeUInt32LE(crc, 16); ch.writeUInt32LE(data.length, 20); ch.writeUInt32LE(raw.length, 24); ch.writeUInt16LE(nm.length, 28); ch.writeUInt32LE(off, 42);
+    parts.push(lh, nm, data); central.push(ch, nm); off += 30 + nm.length + data.length;
+  }
+  const cd = Buffer.concat(central), end = Buffer.alloc(22);
+  end.writeUInt32LE(0x06054b50, 0); end.writeUInt16LE(files.length, 8); end.writeUInt16LE(files.length, 10); end.writeUInt32LE(cd.length, 12); end.writeUInt32LE(off, 16);
+  return Buffer.concat([...parts, cd, end]);
+}
+
+await t('xlsx: a real Excel file is read (no sample rows)', { ...DESK }, async (page) => {
+  await page.goto(srv.base + '#/podaci');
+  const buffer = makeXlsx([['Ime', 'Prezime', 'Godine', 'Pol', 'Telefon', 'Polazište', 'Grupa'], ['Jelisaveta', 'Đurić', 34, 'Ž', '+381 64 555 1212', 'Slavija', 'Penzioneri Zvezdara']]);
+  await page.locator('[data-file=passengers]').first().setInputFiles({ name: 'spisak.xlsx', mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', buffer });
+  await hash(page, /pregled/);
+  await page.locator('.rv-tbl tbody tr').first().waitFor();
+  const vals = () => page.locator('.rv-tbl tbody').evaluate((el) => [...el.querySelectorAll('input, td')].map((x) => x.value ?? x.textContent).join(' '));
+  expect((await vals()).includes('Jelisaveta'), 'row from the file');
+  expect(await page.locator('.rv-tbl tbody tr').count() === 1, 'only the real row');
+});
+
+await t('gemini: key set up once in Settings, pasted text read into the review, then imported', { ...DESK }, async (page, ctx) => {
+  const calls = [];
+  await ctx.route('https://generativelanguage.googleapis.com/**', async (r) => {
+    const req = r.request(); calls.push([req.method(), req.url(), req.headers()['x-goog-api-key']]);
+    if (req.method() === 'GET') return r.fulfill({ contentType: 'application/json', body: '{"name":"models/gemini-2.5-flash"}' });
+    const body = JSON.parse(req.postData());
+    expect(/latinicom/.test(body.contents[0].parts[0].text), 'lean Serbian-Latin prompt');
+    return r.fulfill({ contentType: 'application/json', body: JSON.stringify({ candidates: [{ content: { parts: [{ text: JSON.stringify({ rows: [['Radmila', 'Kostić', '67', 'Ž', '+381 63 222 3333', 'Slavija', 'Penzioneri Zvezdara', 'otežano kretanje']] }) }] } }] }) });
+  });
+  await page.goto(srv.base + '#/podaci');
+  await page.locator('[data-paste=passengers]').click();
+  await page.locator('.sheet .btn.primary').click(); // "Set up" → Settings
+  await hash(page, /podesavanja/);
+  await page.locator('[data-gem-form] [name=key]').fill('AIza-test-key-1234');
+  await page.locator('[data-gem-form] [type=submit]').click();
+  await page.locator('[data-act=gemTest]').click();
+  await page.locator('.toast').filter({ hasText: 'Ključ radi' }).waitFor();
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('toma-gemini-key'))) === 'AIza-test-key-1234', 'key on this device');
+  expect((await page.locator('[data-gem-form] [name=key]').inputValue()).startsWith('••'), 'key masked');
+  await page.goto(srv.base + '#/podaci');
+  await page.locator('[data-paste=passengers]').click();
+  await page.locator('[data-gem-text]').fill('Radmila Kostić, 67 god, ulazi na Slaviji, penzioneri, otežano kretanje');
+  await page.locator('.sheet .btn.primary').click();
+  await hash(page, /pregled\/passengers/);
+  expect((await page.locator('.rv-tbl tbody').evaluate((el) => [...el.querySelectorAll('input, td')].map((x) => x.value ?? x.textContent).join(' '))).includes('Radmila'), 'row from Gemini');
+  expect(calls.every(([, , key]) => key === 'AIza-test-key-1234') && calls.every(([, url]) => !url.includes('key=')), 'key in a header, never in the URL');
+  await page.locator('[data-act=import]').click();
+  await page.locator('.sheet .opt-kpis').waitFor();
+  expect((await page.locator('.sheet .opt-kpis b').first().innerText()) === '1', 'traveler created');
 });
 
 await browser.close(); srv.close();

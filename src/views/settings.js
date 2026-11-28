@@ -9,6 +9,7 @@ import { APP_VERSION } from '../version.js';
 import { seedData } from '../demo.js';
 import { applyTheme, showShortcuts } from '../shell.js';
 import { checkForUpdate } from '../update.js';
+import { geminiKey, geminiModel, setGemini, testKey } from '../gemini.js';
 import { playIntro, acronymHTML } from '../intro.js';
 import { STEPS, STEP_KEYS, textSize, setTextSize } from '../textsize.js';
 import { WHATS_NEW } from '../whatsnew.js';
@@ -22,6 +23,13 @@ const view = {
     onSeg(el, 'lang', (v) => setLang(v));
     onSeg(el, 'theme', (v) => { local.set('theme', v); applyTheme(); });
     onSeg(el, 'intro', (v) => local.set('intro', v === 'on'));
+    el.addEventListener('submit', (e) => {
+      if (!e.target.matches('[data-gem-form]')) return;
+      e.preventDefault();
+      const f = e.target, k = f.elements.key.value.trim();
+      setGemini(k.startsWith('••') ? geminiKey() : k, f.elements.model.value);
+      toast(t(geminiKey() ? 'set.gemSaved' : 'set.gemRemoved')); view.render();
+    });
     onSeg(el, 'ts', (v) => { setTextSize(v === 'system' ? 'system' : Number(v)); view.render(); });
     el.addEventListener('change', (e) => { if (e.target.matches('[data-myname]')) { const n = e.target.value.trim(); if (n) { setCurrentUser({ ...currentUser(), name: n }); toast(t('common.saved')); } } });
     if (!hooked) { hooked = true; onAuth(() => view.render()); onInstallChange(() => view.render()); }
@@ -52,6 +60,16 @@ const view = {
               : `<button type="button" class="btn primary" data-act="connect" ${a.busy ? 'disabled' : ''}>${icon('drive')}<span>${esc(a.busy ? t('set.drive.connecting') : t('set.drive.connect'))}</span></button>`}</div>
           </div>
           <p class="note">${icon('info')} ${esc(t('set.drive.note'))}</p>
+        </section>
+
+        <section class="set-sec"><h2>${esc(t('set.gem'))}</h2>
+          <div class="drive-card ${geminiKey() ? 'on' : ''}"><span class="set-ic big">${icon('spark')}</span><div class="set-t"><b>${esc(geminiKey() ? t('set.gemOn') : t('set.gemOff'))}</b><small>${esc(t('set.gemHint'))}</small></div></div>
+          <form class="gem-form" data-gem-form autocomplete="off">
+            <label class="fld"><span>${esc(t('set.gemKey'))}</span><input name="key" type="password" spellcheck="false" placeholder="AIza…" value="${geminiKey() ? '••••••••' + esc(geminiKey().slice(-4)) : ''}"></label>
+            <label class="fld"><span>${esc(t('set.gemModel'))}</span><input name="model" spellcheck="false" value="${esc(geminiModel())}"></label>
+            <div class="gem-a"><button type="submit" class="btn primary">${esc(t('common.save'))}</button><button type="button" class="btn" data-act="gemTest">${esc(t('set.gemTest'))}</button>${geminiKey() ? `<button type="button" class="btn ghost" data-act="gemRemove">${esc(t('set.gemRemove'))}</button>` : ''}<a class="link" href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">${icon('link')} ${esc(t('set.gemGet'))}</a></div>
+          </form>
+          <p class="note">${icon('info')} ${esc(t('set.gemFree'))}</p>
         </section>
 
         <section class="set-sec"><h2>${esc(t('set.team'))}</h2>
@@ -110,7 +128,13 @@ async function onClick(e) {
     const r = await checkForUpdate();
     b.disabled = false;
     toast(t(`update.${r}`));
-  } else if (act === 'keys') showShortcuts();
+  } else if (act === 'gemTest') {
+    const f = root.querySelector('[data-gem-form]'), k = f.elements.key.value.trim(), key = k.startsWith('••') ? geminiKey() : k;
+    if (!key) { toast(t('gem.e.nokey'), { kind: 'bad' }); return; }
+    b.disabled = true; const r = await testKey(key, f.elements.model.value.trim() || undefined); b.disabled = false;
+    toast(r === 'ok' ? t('set.gemOk') : t('gem.e.' + r), { kind: r === 'ok' ? '' : 'bad' });
+  } else if (act === 'gemRemove') { setGemini('', geminiModel()); toast(t('set.gemRemoved')); view.render(); }
+  else if (act === 'keys') showShortcuts();
   else if (act === 'intro') playIntro();
   else if (act === 'whatsnew') sheet({ title: t('wn.title'), size: 'sm', body: `<div class="wn">${WHATS_NEW.map((r) => `<section><h3><span class="about-ver">v${esc(r.v)}</span></h3><ul>${r.items.map((k) => `<li>${esc(t(k))}</li>`).join('')}</ul></section>`).join('')}</div>`, actions: [{ label: t('common.close'), kind: 'primary' }] });
   else if (act === 'reset') {

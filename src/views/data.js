@@ -7,6 +7,8 @@ import { esc, icon, layout, sheet, toast, fmtAgo, fmtDate, seg, onSeg, isTyping,
 import { sampleExtraction } from '../demo.js';
 import { profilesHtml, listHtml, openProfile, TABS } from './profiles.js';
 import { planImport, applyImport } from '../importer.js';
+import { readXlsx } from '../xlsx.js';
+import { geminiKey, extract, fileToBase64 } from '../gemini.js';
 
 const KINDS = ['passengers', 'fleet', 'rooming'];
 const FIELDS = {
@@ -73,10 +75,11 @@ function homeHtml() {
         <section class="ucard" data-zone="${k}">
           <div class="uc-h"><span class="uc-ic">${icon(KIND_IC[k])}</span><div><h2>${esc(t(`data.kind.${k}`))}</h2><p class="muted">${esc(t(`data.desc.${k}`))}</p></div></div>
           <p class="uc-now">${icon('check')} ${esc(counts[k])}</p>
-          <div class="uc-drop">${icon('upload')}<span>${esc(coarse() ? t('data.dropTouch') : t('data.drop'))}</span><small>CSV · XLSX · ${esc(t('data.photo'))}</small></div>
+          <div class="uc-drop">${icon('upload')}<span>${esc(coarse() ? t('data.dropTouch') : t('data.drop'))}</span><small>CSV · XLSX · PDF · ${esc(t('data.photo'))}</small></div>
           <div class="uc-a">
-            <label class="btn primary">${icon('file')}<span>${esc(t('data.chooseFile'))}</span><input type="file" hidden accept=".csv,.xlsx,.xls,text/csv,image/*" data-file="${k}"></label>
+            <label class="btn primary">${icon('file')}<span>${esc(t('data.chooseFile'))}</span><input type="file" hidden accept=".csv,.xlsx,text/csv,image/*,application/pdf,.pdf" data-file="${k}"></label>
             <label class="btn only-touch">${icon('camera')}<span>${esc(t('data.takePhoto'))}</span><input type="file" hidden accept="image/*" capture="environment" data-file="${k}"></label>
+            <button type="button" class="btn" data-paste="${k}">${icon('spark')}<span>${esc(t('gem.paste'))}</span></button>
             <button type="button" class="btn ghost" data-sample="${k}">${icon('play')}<span>${esc(t('data.trySample'))}</span></button>
           </div>
           <button type="button" class="link" data-template="${k}">${icon('download')} ${esc(t('data.template'))}</button>
@@ -116,40 +119,63 @@ const GUESS = {
   name: /(vozilo|naziv|vehicle|model|name)/i, kind: /(tip|vrsta|type|kind)/i, plate: /(tablic|reg|plate)/i, seats: /(mest|sedi|seats|kapac)/i, driver: /(vozač|vozac|driver)/i,
   hotel: /hotel/i, room: /^(soba|room|br)/i, roomType: /(tip sobe|room ?type|tip)/i, guest1: /(gost|guest).*1|^gost$/i, guest2: /(gost|guest).*2/i, guest3: /(gost|guest).*3/i, guest4: /(gost|guest).*4/i,
 };
-function fromCsv(kind, file, text) {
-  const rows = parseCsv(text);
-  if (rows.length < 2) return null;
-  const head = rows[0], fields = FIELDS[kind];
+function fromCsv(kind, file, text) { return fromRows(kind, file.name, parseCsv(text), 'csv'); }
+/** Table rows (first row = header) → review. Columns are guessed from the header. With `ordered`, rows are already in FIELDS order (Gemini). */
+function fromRows(kind, name, rows, source, ordered = false) {
+  if (!ordered && rows.length < 2) return null;
+  if (ordered && !rows.length) return null;
+  const fields = FIELDS[kind], head = ordered ? fields : rows[0];
   const used = new Set();
-  const columns = head.map((hd) => { const f = fields.find((x) => !used.has(x) && GUESS[x]?.test(hd)); if (f) used.add(f); return f || ''; });
-  const body = rows.slice(1).map((r) => head.map((_, i) => r[i] ?? ''));
+  const columns = ordered ? [...fields] : head.map((hd) => { const f = fields.find((x) => !used.has(x) && GUESS[x]?.test(hd)); if (f) used.add(f); return f || ''; });
+  const body = (ordered ? rows : rows.slice(1)).map((r) => head.map((_, i) => r[i] ?? ''));
   const issues = {};
   const req = { passengers: ['firstName', 'lastName', 'phone'], fleet: ['plate', 'seats', 'driver'], rooming: ['room', 'guest1'] }[kind];
   body.forEach((r, i) => columns.forEach((c, j) => { if (req.includes(c) && !r[j]) (issues[i] = issues[i] || []).push([c, c === 'phone' ? 'missingPhone' : 'missingValue']); }));
-  return { kind, source: 'csv', file: file.name, columns, rows: body, issues, off: new Set() };
+  return { kind, source, file: name, columns, rows: body, issues, off: new Set() };
 }
 async function readFile(kind, file) {
-  const busy = sheet({ title: t('data.reading'), size: 'sm', body: `<div class="reading"><div class="spin"></div><p><b>${esc(file.name)}</b><br><span class="muted" data-step>${esc(t('data.step1'))}</span></p></div>` });
-  const step = (k) => { const s = busy.body.querySelector('[data-step]'); if (s) s.textContent = t(k); };
+  const isImg = file.type.startsWith('image/'), isPdf = file.type === 'application/pdf' || /\.pdf$/i.test(file.name);
+  const ai = (isImg || isPdf) && geminiKey();
+  const busy = ai ? sheet({ title: t('gem.reading'), size: 'sm', body: `<div class="reading"><div class="spin"></div><p><b>${esc(file.name)}</b><br><span class="muted">${esc(t('gem.readingSub'))}</span></p></div>`, actions: [{ label: t('common.cancel'), onClick: () => ctl.abort() }] }) : null;
+  const ctl = new AbortController();
   let r = null;
   try {
     if (/\.csv$/i.test(file.name) || file.type === 'text/csv') r = fromCsv(kind, file, await file.text());
-    else if (file.type.startsWith('image/')) r = fromSample(kind, 'photo', file.name, URL.createObjectURL(file));
+    else if (/\.xlsx$/i.test(file.name)) r = fromRows(kind, file.name, await readXlsx(await file.arrayBuffer()), 'xlsx');
+    else if (ai) r = fromRows(kind, file.name, await extract(kind, { mime: isPdf ? 'application/pdf' : file.type, base64: await fileToBase64(file) }, { signal: ctl.signal }), isPdf ? 'pdf' : 'photo', true);
+    else if (isImg || isPdf) { r = fromSample(kind, 'photo', file.name, isImg ? URL.createObjectURL(file) : ''); toast(t('gem.noKeyHint'), { ms: 6000 }); }
     else r = fromSample(kind, 'xlsx', file.name);
-  } catch { r = null; }
-  await new Promise((res) => setTimeout(res, 450)); step('data.step2');
-  await new Promise((res) => setTimeout(res, 450));
-  busy.close();
+    if (r && isImg && ai) r.imageUrl = URL.createObjectURL(file);
+  } catch (e) { busy?.close(); if (e.code !== 'cancelled') toast(e.code ? t('gem.e.' + e.code) : t('data.readFailed'), { kind: 'bad', ms: 6000 }); return; }
+  busy?.close();
   if (!r) { toast(t('data.readFailed'), { kind: 'bad' }); return; }
   review = r; show = 'all';
   app.go(`#/podaci/pregled/${kind}`);
+}
+/** Paste text (an e-mail, a message, a table copied from anywhere) → Gemini → review. */
+function pasteSheet(kind) {
+  if (!geminiKey()) { sheet({ title: t('gem.title'), size: 'sm', body: `<p>${esc(t('gem.needKey'))}</p>`, actions: [{ label: t('common.close') }, { label: t('gem.setUp'), kind: 'primary', onClick: () => app.go('#/podesavanja') }] }); return; }
+  const ctl = new AbortController();
+  const s = sheet({
+    title: t('gem.pasteTitle'), sub: t(`data.kind.${kind}`), size: 'md',
+    body: `<textarea class="gem-text" data-gem-text rows="10" placeholder="${esc(t('gem.pastePh'))}"></textarea><p class="hint">${esc(t('gem.pasteHint'))}</p>`,
+    actions: [{ label: t('common.cancel'), onClick: () => ctl.abort() }, { label: t('gem.read'), kind: 'primary', onClick: async (api) => {
+      const text = api.body.querySelector('[data-gem-text]').value.trim();
+      if (!text) return false;
+      const btn = api.el.querySelector('.sheet-f .primary'); btn.disabled = true; btn.textContent = t('gem.readingShort');
+      try { const rows = await extract(kind, { text }, { signal: ctl.signal }); review = fromRows(kind, t('gem.pasted'), rows, 'paste', true); show = 'all'; api.close(); app.go(`#/podaci/pregled/${kind}`); }
+      catch (e) { btn.disabled = false; btn.textContent = t('gem.read'); if (e.code !== 'cancelled') toast(t('gem.e.' + (e.code || 'server')), { kind: 'bad', ms: 6000 }); }
+      return false;
+    } }],
+  });
+  requestAnimationFrame(() => s.body.querySelector('[data-gem-text]')?.focus());
 }
 
 // ---------------- review ----------------
 const issueCount = () => Object.entries(review.issues).filter(([i, list]) => list.length && !review.off.has(+i)).reduce((s, [, l]) => s + l.length, 0);
 const included = () => review.rows.length - review.off.size;
 function reviewHtml() {
-  const src = { csv: ['file', 'CSV'], xlsx: ['sheet', 'Excel'], photo: ['camera', t('data.photo')], sample: ['play', t('data.sample')] }[review.source];
+  const src = { csv: ['file', 'CSV'], xlsx: ['sheet', 'Excel'], photo: ['camera', t('data.photo')], pdf: ['file', 'PDF · Gemini'], paste: ['spark', t('gem.pasted')], sample: ['play', t('data.sample')] }[review.source] || ['file', ''];
   return `
     <header class="vh">
       <button type="button" class="icon-btn back" data-act="back" aria-label="${esc(t('common.back'))}">${icon('chevL')}</button>
@@ -215,6 +241,7 @@ function onClick(e) {
     else openProfile(pt.dataset.prof || pt.dataset.profNew, app.go);
     return;
   }
+  const pz = e.target.closest('[data-paste]'); if (pz) { pasteSheet(pz.dataset.paste); return; }
   const b = e.target.closest('[data-act],[data-sample],[data-template]'); if (!b) return;
   if (b.dataset.act === 'back') app.go('#/podaci');
   else if (b.dataset.act === 'import') doImport();

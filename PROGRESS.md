@@ -17,7 +17,7 @@ Functionality
 7. [x] Route solver
 8. [x] Automatic room assignment
 9. [x] Imports drive the plan
-10. [ ] Gemini import (own key, free tier, review screen)
+10. [x] Gemini import (own key, free tier, review screen)
 11. [ ] Drive sync (TOMA folder)
 12. [ ] Share — QR code and link
 13. [ ] "Use my own data" switch (keep "Vrati primer plana")
@@ -32,4 +32,4 @@ Functionality
 
 ## Where I stopped
 
-Step 9 done (src/importer.js planImport/applyImport: fleet by plate + drivers as staff, travelers with group/pickup matching, tags and 'želi sa', duplicates skipped, rooming by hotel/room/guest name; summary sheet → Optimizuj / Rasporedi). Waiting on intro pick (board "Uvod"). Next: step 10 — Gemini import (Settings: own API key, free tier; Podaci: paste text/photo → Gemini extracts rows into the existing review screen; lean prompt; key never synced).
+Step 10 done (src/gemini.js: own key in Settings, device-only, header not URL; photos/PDF/pasted text → strict-JSON rows → review → import; src/xlsx.js reads real .xlsx without a library; fake reading delays removed). Waiting on intro pick (board "Uvod"). Next: step 11 — Drive sync (src/sync.js: visible 'TOMA' folder via drive.file, one file per device dev-<id>.json.gz, merge newest rev; sync button + status pill; tests with a fake Drive).
