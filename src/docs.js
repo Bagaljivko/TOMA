@@ -2,11 +2,12 @@
 // Pure: they read through `db` ({ all, get }, the store by default), so unit tests can feed sample data.
 // Columns that depend on 6.1 (date of birth, document number) stay empty until those fields exist, and are marked
 // '— nedostaje' so the planner sees what to fill in before a border check.
-// Tourist-tax bands are a SETTING (question 4, still to be confirmed by an agency): default under 7 free, 7–15 half.
+// Tourist-tax bands — confirmed values (user, 2026-11-28: assume the agency agrees), still a setting: under 7 free,
+// 7–15 half, 15+ full. The amount per night is set by each town (a setting, not built in).
 import { all as sAll, get as sGet } from './store.js';
 import { t } from './i18n.js';
 
-export const TAX_BANDS = { free: 7, half: 15 }; // 'proveri' — confirmed by an agency before relying on it
+export const TAX_BANDS = { free: 7, half: 15 };
 const store = { all: sAll, get: sGet };
 const full = (p) => `${p.firstName || ''} ${p.lastName || ''}`.trim();
 const fmtD = (d) => (d && /^\d{4}-\d{2}-\d{2}$/.test(d) ? `${d.slice(8, 10)}. ${d.slice(5, 7)}. ${d.slice(0, 4)}.` : '');

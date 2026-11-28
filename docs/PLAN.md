@@ -43,6 +43,7 @@ Effort: **S** = a few hours, **M** = about a day, **L** = several days.
    - **eTurista:** the hotel registers its guests itself. The exact fields are in the official eTurista manual.
    - **Driver hours (AETR):** 45 min break after 4 h 30 (can be split 15 + 30), 9 h a day (10 h twice a week), 11 h daily rest.
    - **School-trip night driving:** no source found for a fixed ban.
+   - **Answer (user, 2026-11-28):** assume the agency agrees — these values are the confirmed defaults (editable settings). Split break only as 15 then 30 min; 10 h days are a warning; no night-driving rule is built in.
    - **Decision:** all values become settings with these defaults, each marked "proveri" with its source, and an agency confirms them before Phase 6.
 5. **Delete group**: should it really delete, with an "undo" for a few seconds? Today it only shows a placeholder. The other placeholder actions get hidden until they work.
 

@@ -176,3 +176,10 @@ Every next step in the approved order needs the user:
 - Google API key (restricted) for 3c guide share → src/config.js.
 - T3 needs real test accounts.
 Next action once approved: build the screens on the existing groundwork — documents (src/docs.js + src/xlsxw.js), Trip Health on Pregled (src/health.js gatherHealth), planner copy (src/plancopy.js), hotel review sheet (src/hotellookup.js).
+
+## Question 4 answered — rule values confirmed (2026-11-28)
+User: "let's assume the agency would agree". The researched values are now the confirmed defaults, still editable settings; 'proveri' marks removed (src/docs.js, src/health.js; roadmap decision + docs/PLAN.md).
+- Tourist tax: under 7 free, 7–15 half, 15+ full; amount per town is a setting.
+- AETR (driverHours): a split break counts only as ≥ 15 min first, then ≥ 30 min (25 + 25 or 30 then 15 no longer reset the 4 h 30 stretch; pauses under 15 min don't count); over 9 h a day = warning (10 h allowed twice a week), over 10 h = critical; Trip Health shows them as h.driver (critical) and h.driverLong (warning).
+- eTurista: the hotel registers guests; the rooming list carries name, date of birth, document number. Night driving: no fixed ban found → no rule built in.
+Tests: 2 new unit tests in tests/health.test.mjs failed on the old code (25 + 25 counted as a break; no warning/critical split), pass now.

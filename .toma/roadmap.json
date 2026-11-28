@@ -70,6 +70,11 @@
       "date": "2026-11-28",
       "what": "After the all-agents check on 3b, user approved all recommendations: (1) return time + place fields in trip details; (2) 'link sent at' per group + warning 'promenjeno posle slanja — pošalji ponovo'; (3) staff switch 'telefon sme na stranicu za roditelje' (off by default) — guide phone shown only when on; (4) one editable 'napomene za roditelje' text per trip (day program, late/sick, pocket money, meeting point); (5) parents' calendar: evening before + 1 h before; (6) agency licence number in the page footer; (7) tickable packing list on the parent's phone. Design fixes from the designer accepted (shared viewer components, QR black on white via vendored qrcode-generator, A4 print notice as shared .print-doc for 5.2).",
       "by": "user"
+    },
+    {
+      "date": "2026-11-28",
+      "what": "Question 4: assume the agency agrees — the researched values become confirmed defaults (still editable settings, no 'proveri' marks): tourist tax under 7 free, 7–15 half, 15+ full (amount per night set per town); AETR 4 h 30 → 45 min break or 15 + 30 in that order, 9 h a day (10 h twice a week = warning, over 10 h = critical); eTurista: the hotel registers guests (name, date of birth, document number in the rooming list); school-trip night driving: no fixed ban found, so no rule is built in. Phase 6 may rely on them.",
+      "by": "user"
     }
   ],
   "now": "Night run stopped at a clean point (2026-11-28): everything pushed up to toma-v72. Waiting for the user: mockup approvals (5.2/5.3/6.2, 6.1, N1, N2, 3d, 4.2–4.4, 5.4), question 4 rule values, Google API key (3c), real accounts for T3. Next action once approved: build the screens on the groundwork (src/docs.js + src/xlsxw.js, src/health.js, src/plancopy.js, src/hotellookup.js). See PROGRESS.md 'Where I stopped'.",
@@ -222,7 +227,7 @@
         "question 4 values"
       ],
       "effort": "S–M",
-      "groundwork": "logic ready (night run): driverHours() in src/health.js — continuous stretch vs 45-min breaks (rest stops add up), daily total; limits a setting marked proveri"
+      "groundwork": "logic ready: driverHours() in src/health.js — continuous stretch vs a 45-min break or a 15 + 30 split (in order), daily total (over 9 h warning, over 10 h critical); limits a setting with the confirmed AETR values"
     },
     {
       "id": "6.6",
@@ -470,7 +475,7 @@
     },
     {
       "q": "Question 4 rule values (tourist tax bands, eTurista fields, AETR, school night driving)",
-      "status": "waiting for an agency to confirm; settings with sources meanwhile"
+      "status": "answered 2026-11-28: assume the agency agrees (see decisions) — values confirmed as defaults"
     },
     {
       "q": "Collaboration across different Google accounts (several planners)",
