@@ -17,7 +17,7 @@ const view = {
       <header class="vh">
         <div class="vh-t"><h1>${esc(t('nav.rooms'))}</h1><p class="sub" data-slot="sub"></p></div>
         <div class="vh-a">
-          <div data-slot="hotels"></div>
+          <div data-slot="hotels" class="only-phone"></div>
           <button type="button" class="btn icon-only-phone" data-act="undo" title="${esc(t('rooms.undo'))} (${modKey()}+Z)" disabled>${icon('undo')}<span>${esc(t('common.undo'))}</span></button>
           <button type="button" class="btn only-narrow icon-only-phone" data-act="rules" title="${esc(t('rooms.rules'))}">${icon('rules')}<span>${esc(t('rooms.rules'))}</span></button>
         </div>
@@ -71,7 +71,7 @@ const view = {
       <label class="switch-row"><input type="checkbox" data-only ${onlyIssues ? 'checked' : ''}><span class="switch"></span><span>${esc(t('rooms.onlyIssues'))}</span></label>`;
     root.querySelector('[data-slot=board]').innerHTML = boardHtml(rooms);
     const narrow = layout() !== 'desktop';
-    root.querySelector('[data-slot=left]').innerHTML = hotelHtml(hotel, rooms) + (narrow && layout() === 'phone' ? '' : unassignedHtml());
+    root.querySelector('[data-slot=left]').innerHTML = hotelPickHtml(hotels) + hotelHtml(hotel, rooms) + (narrow && layout() === 'phone' ? '' : unassignedHtml());
     root.querySelector('[data-slot=sidetabs]').innerHTML = [['issues', t('rooms.issues'), checks.issues.length], ['rules', t('rooms.rules'), 0]].map(([k, l, c]) => `<button type="button" role="tab" aria-selected="${side === k}" data-side="${k}">${esc(l)}${c ? ` <i class="dot-badge">${c}</i>` : ''}</button>`).join('');
     root.querySelector('[data-slot=right]').innerHTML = narrow ? '' : side === 'issues' ? issuesHtml() : rulesHtml();
     markRelated();
@@ -119,13 +119,32 @@ function boardHtml(rooms) {
   }
   return html || `<div class="empty-state">${icon('check')}<p>${esc(t('rooms.noIssues'))}</p></div>`;
 }
-function hotelHtml(h, rooms) {
+/** Hotel picker: one photo card per hotel with stars and beds taken (desktop/tablet left pane). */
+function hotelPickHtml(hotels) {
+  if (hotels.length < 2) return '';
+  return `<div class="hpick" role="radiogroup" aria-label="${esc(t('rooms.hotels'))}">${hotels.map((h) => {
+    const { taken, cap } = hotelLoad(h.id);
+    return `<button type="button" class="hpc ${h.id === hotelId ? 'on' : ''}" role="radio" aria-checked="${h.id === hotelId}" data-hotel="${h.id}" title="${esc(h.name)} (H)">
+      ${h.photo ? `<img src="${esc(h.photo)}" alt="" loading="lazy" decoding="async">` : ''}<span class="hpc-shade"></span>
+      <span class="hpc-t"><b>${esc(h.name.replace(/^Hotel\s+/, ''))}</b><small>${'★'.repeat(h.stars)} · ${taken}/${cap}</small></span></button>`;
+  }).join('')}</div>`;
+}
+function hotelLoad(id) {
+  const rooms = all('room', (r) => r.hotelId === id);
+  return { taken: rooms.reduce((s, r) => s + (occ.byRoom.get(r.id)?.length || 0), 0), cap: rooms.reduce((s, r) => s + r.beds, 0) };
+}
+function hotelHtml(h, rooms, withPhoto = false) {
   if (!h) return '';
   const types = all('roomType', (x) => x.hotelId === h.id);
-  return `<div class="sec hotel-card"><div class="hc-h"><span class="hc-ic">${icon('hotel')}</span><div><h2>${esc(h.name)}</h2><p class="stars">${'★'.repeat(h.stars)}<span>${'★'.repeat(5 - h.stars)}</span></p></div></div>
+  const { taken, cap } = hotelLoad(h.id), pct = cap ? Math.round((taken / cap) * 100) : 0;
+  return `<div class="sec hotel-card">
+    ${withPhoto && h.photo ? `<div class="hp-photo"><img src="${esc(h.photo)}" alt="" decoding="async"><span class="hpc-shade"></span></div>` : ''}
+    <div class="hc-h"><div><h2>${esc(h.name)}</h2><p class="stars" aria-label="${esc(tn('hotel.stars', h.stars))}">${'★'.repeat(h.stars)}<span>${'★'.repeat(5 - h.stars)}</span></p></div></div>
+    ${h.blurb ? `<p class="hp-blurb">${esc(h.blurb)}</p>` : ''}
+    <div class="hp-load ${taken > cap ? 'over' : ''}"><div><span>${esc(t('hotel.bedsTaken'))}</span><b>${taken}<small>/${cap}</small></b></div><i style="--p:${Math.min(100, pct)}%"></i></div>
     <dl class="facts tight"><dt>${icon('pin')}</dt><dd>${esc(h.address)}</dd><dt>${icon('clock')}</dt><dd>${esc(t('hotel.checkInOut', { in: h.checkIn, out: h.checkOut }))}</dd><dt>${icon('phone')}</dt><dd><a href="tel:${esc(h.phone.replace(/\s/g, ''))}">${esc(h.phone)}</a> · ${esc(h.contact)}</dd></dl>
     <table class="tbl compact types"><thead><tr><th>${esc(t('hotel.type'))}</th><th class="num">${esc(t('hotel.rooms'))}</th><th class="num">${esc(t('hotel.beds'))}</th><th class="num">${esc(t('hotel.taken'))}</th></tr></thead><tbody>
-    ${types.map((ty) => { const rs = rooms.filter((r) => r.typeId === ty.id); const taken = rs.reduce((s, r) => s + (occ.byRoom.get(r.id)?.length || 0), 0); const cap = rs.length * ty.beds; return `<tr><td>${esc(t('roomKind.' + ty.kind))}<small>${fmtNum(ty.pricePerBed)} € · ${esc(ty.board)}</small></td><td class="num">${rs.length}</td><td class="num">${cap}</td><td class="num ${taken > cap ? 'bad' : ''}">${taken}</td></tr>`; }).join('')}
+    ${types.map((ty) => { const rs = rooms.filter((r) => r.typeId === ty.id); const tk = rs.reduce((s, r) => s + (occ.byRoom.get(r.id)?.length || 0), 0); const c = rs.length * ty.beds; return `<tr><td>${esc(t('roomKind.' + ty.kind))}<small>${fmtNum(ty.pricePerBed)} € · ${esc(ty.board)}</small></td><td class="num">${rs.length}</td><td class="num">${c}</td><td class="num ${tk > c ? 'bad' : ''}">${tk}</td></tr>`; }).join('')}
     </tbody></table></div>`;
 }
 function unassignedHtml() {
@@ -239,11 +258,12 @@ function showIssue(i) {
   setTimeout(() => { hlRooms.clear(); root.querySelectorAll('.room.hl').forEach((r) => r.classList.remove('hl')); }, 2600);
 }
 function onClick(e) {
-  const b = e.target.closest('[data-act],[data-gf],[data-side],[data-issue],[data-pax]');
+  const b = e.target.closest('[data-act],[data-gf],[data-side],[data-issue],[data-pax],[data-hotel]');
   if (!b) { if (selPax && !e.target.closest('.sheet')) { selPax = null; markRelated(); } return; }
   if (b.dataset.act === 'undo') undo();
   else if (b.dataset.act === 'rules') rulesSheet();
-  else if (b.dataset.act === 'hotelInfo') { const h = get(hotelId); sheet({ title: h.name, body: hotelHtml(h, all('room', (r) => r.hotelId === hotelId)) }); }
+  else if (b.dataset.act === 'hotelInfo') { const h = get(hotelId); sheet({ title: h.name, body: hotelHtml(h, all('room', (r) => r.hotelId === hotelId), true) }); }
+  else if (b.dataset.hotel) setHotel(b.dataset.hotel);
   else if (b.dataset.act === 'newRule') toast(t('common.stage2'));
   else if (b.dataset.act === 'unassigned') { if (layout() === 'phone') unassignedSheet(); else root.querySelector('[data-drop=none]')?.scrollIntoView({ behavior: 'smooth' }); }
   else if (b.dataset.act === 'issues') { if (layout() === 'desktop') { side = 'issues'; view.render(); root.querySelector(`[data-slot=right] .issue.${b.dataset.sev}`)?.scrollIntoView({ block: 'nearest' }); } else issuesSheet(b.dataset.sev); }

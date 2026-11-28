@@ -41,6 +41,7 @@ const sr = {
   'rule.groupSameFloor.name': 'Grupa na istom spratu', 'rule.groupSameFloor.desc': 'Sobe jedne grupe su na istom spratu, jedna do druge.',
   'rule.teacherNearPupils.name': 'Nastavnik blizu učenika', 'rule.teacherNearPupils.desc': 'Bar jedan nastavnik na svakom spratu sa učenicima.',
 
+  'rooms.hotels': 'Hoteli', 'hotel.stars': ['{n} zvezdica', '{n} zvezdice', '{n} zvezdica'], 'hotel.bedsTaken': 'Zauzeto kreveta',
   'groups.all': 'Sve grupe', 'groups.trip': 'Plan putovanja', 'groups.departures': 'POLASCI', 'groups.f.warn': 'Upozorenja', 'groups.f.noGuide': 'Bez vodiča',
   'groups.hotels': ['{n} hotel', '{n} hotela', '{n} hotela'], 'groups.vehicles': ['{n} vozilo', '{n} vozila', '{n} vozila'],
   'groups.kpi.groups': ['grupa', 'grupe', 'grupa'], 'groups.kpi.pax': ['putnik', 'putnika', 'putnika'], 'groups.kpi.warn': ['upozorenje', 'upozorenja', 'upozorenja'],
@@ -141,6 +142,7 @@ const en = {
   'rule.groupSameFloor.name': 'Group on one floor', 'rule.groupSameFloor.desc': 'A group\'s rooms are on the same floor, next to each other.',
   'rule.teacherNearPupils.name': 'Teacher near pupils', 'rule.teacherNearPupils.desc': 'At least one teacher on every floor with pupils.',
 
+  'rooms.hotels': 'Hotels', 'hotel.stars': ['{n} star', '{n} stars'], 'hotel.bedsTaken': 'Beds taken',
   'groups.all': 'All groups', 'groups.trip': 'Trip plan', 'groups.departures': 'DEPARTURES', 'groups.f.warn': 'Warnings', 'groups.f.noGuide': 'No guide',
   'groups.hotels': ['{n} hotel', '{n} hotels'], 'groups.vehicles': ['{n} vehicle', '{n} vehicles'],
   'groups.kpi.groups': ['group', 'groups'], 'groups.kpi.pax': ['traveler', 'travelers'], 'groups.kpi.warn': ['warning', 'warnings'],

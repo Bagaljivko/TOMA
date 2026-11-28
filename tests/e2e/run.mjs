@@ -332,6 +332,21 @@ await t('groups overview: trip photo, ticket rows with guide + status, filters, 
   await page.locator('.v-grupe.ov .tix-row').first().waitFor();
 });
 
+await t('rooms: hotel photo cards switch hotels; profile with beds taken; phone hotel sheet with photo', { ...DESK }, async (page) => {
+  await page.goto(srv.base + '#/sobe');
+  await page.locator('.hpc').first().waitFor();
+  expect(await page.locator('.hpc').count() === 2, 'two hotel cards');
+  await page.locator('.hpc[data-hotel=htl_kosa]').click();
+  await page.locator('.hpc.on[data-hotel=htl_kosa]').waitFor();
+  expect((await page.locator('.hotel-card h2').innerText()).includes('Borova Kosa'), 'profile follows the card');
+  expect(/\d+\/\d+/.test(await page.locator('.hp-load b').innerText()), 'beds taken');
+  await page.keyboard.press('h');
+  await page.locator('.hpc.on[data-hotel=htl_vrh]').waitFor();
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.locator('[data-act=hotelInfo]').click();
+  await page.locator('.sheet .hp-photo img').waitFor();
+});
+
 await browser.close(); srv.close();
 const report = results.map(([s, n, ms, err]) => `${s.padEnd(4)} ${n} (${ms} ms)${err ? `\n     ${err}` : ''}`).join('\n');
 console.log(report);

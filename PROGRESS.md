@@ -8,7 +8,7 @@ If work stops, the last line under "Where I stopped" says exactly what to pick u
 Cosmetic
 1. [x] Loading screen — animated icon, "TOMA" + what each letter means (SR/EN), tap to skip, setting to turn off
 2. [x] New look — Mastilo palette light/dark, Geist fonts, softer radii, text size (4 steps + Ctrl/⌘ +/−)
-3. [ ] Grupe and Sobe — photo cards, hotel selector, realistic sample data with pictures
+3. [x] Grupe and Sobe — photo cards, hotel selector, realistic sample data with pictures
 4. [ ] Map — Latin street names
 5. [ ] New install screenshots (with the map)
 
@@ -32,4 +32,4 @@ Functionality
 
 ## Where I stopped
 
-Step 3a done (Grupe overview: trip photo hero, ticket rows with guide photo + status, filters; sample photos, guides, group codes). Waiting on intro pick (board "Uvod"). Next: 3b Sobe — hotel selector as photo cards with hotel profile (stars, blurb, check-in, contact).
+Step 3 done (3a Grupe overview, 3b Sobe hotel photo picker + profile). Waiting on intro pick (board "Uvod"). Next: step 4 — Latin street names on the map (tile provider with Latin labels).
