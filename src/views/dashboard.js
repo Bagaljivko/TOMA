@@ -1,5 +1,5 @@
 // Pregled — the start screen: the trip at a glance and what needs attention, one tap from every action.
-// Photo hero (trip, countdown, key numbers on frosted glass) · "Šta traži pažnju" (each item fixes itself) · today's departures ·
+// Photo hero (trip, countdown, key numbers on frosted glass) · "Spremnost putovanja" (N1: score + every problem with its fix) · today's departures ·
 // photo tiles to every part of the app (Podaci lives here instead of the tab bar). Light: no map, only data already in memory.
 import { all, get, demoMode } from '../store.js';
 import { t, tn } from '../i18n.js';
@@ -7,6 +7,9 @@ import { esc, icon, fmtNum, meBtn } from '../ui.js';
 import { planSummary, groupStatus, roomChecks, occupancy, vehicleColor, hhmm, dateRange } from '../model.js';
 import { geminiKey } from '../gemini.js';
 import { tripSheet, tripIncomplete } from './trip.js';
+import { healthInput, healthItems, healthScore } from '../health.js';
+import * as M from '../model.js';
+import { linkStale } from './groups.js';
 
 let root, app;
 const view = {
@@ -26,15 +29,11 @@ const view = {
     const plan = all('plan')[0] || {}, sum = planSummary(), groups = all('group');
     const st = groups.map((g) => groupStatus(g, sum.routes));
     const occ = occupancy(), checks = roomChecks(occ);
-    const errors = checks.issues.filter((i) => i.severity === 'error').length;
     const noGuide = st.filter((s) => s.noGuide).length;
     const days = plan.date ? Math.ceil((new Date(plan.date + 'T00:00') - new Date(new Date().toDateString())) / 864e5) : null;
     const hotels = all('hotel'), beds = all('room').reduce((s, r) => s + r.beds, 0), taken = [...occ.byRoom.values()].reduce((s, l) => s + l.length, 0);
-    const attention = [
-      sum.unserved.length && { ic: 'bus', sev: 'bad', text: tn('dash.a.noBus', sum.unserved.length), act: t('routes.optimize'), go: '#/rute?o=1' },
-      occ.unassigned.length && { ic: 'bed', sev: 'warn', text: tn('dash.a.noRoom', occ.unassigned.length), act: t('rooms.auto'), go: '#/sobe?a=1' },
-      errors && { ic: 'warn', sev: 'bad', text: tn('dash.a.roomErr', errors), act: t('dash.look'), go: '#/sobe' },
-      noGuide && { ic: 'user', sev: 'warn', text: tn('dash.a.noGuide', noGuide), act: t('dash.assign'), go: `#/grupe/${groups[st.findIndex((x) => x.noGuide)].id}?guide=1` }, // straight to the group, picker open
+    const hx = healthInput({ all, get, M, linkStale }), items = healthItems(hx), score = healthScore(items);
+    const tips = [ // hints, not problems: they don't count against readiness
       !geminiKey() && { ic: 'spark', sev: 'info', text: t('dash.a.gemini'), act: t('gem.setUp'), go: '#/podesavanja/gemini' },
       !sum.pax.length && { ic: 'upload', sev: 'warn', text: t('dash.a.empty'), act: t('dash.a.import'), go: '#/podaci' },
       !sum.pax.length && !demoMode() && { ic: 'star', sev: 'info', text: t('dash.a.demo'), act: t('dash.a.showDemo'), go: '#/podesavanja' },
@@ -75,11 +74,7 @@ const view = {
         </section>
 
         <div class="dash-grid">
-          <section class="dash-card dash-att">
-            <header><h2>${esc(t('dash.attention'))}</h2>${attention.length ? `<span class="dash-n">${attention.length}</span>` : ''}</header>
-            ${attention.length ? `<ul>${attention.map((a) => `<li class="sev-${a.sev}"><span class="da-ic">${icon(a.ic)}</span><span class="da-t">${esc(a.text)}</span><a class="btn small da-act" href="${a.go.replace(/\?.*/, '')}" data-go="${a.go}">${esc(a.act)}${icon('chevR')}</a></li>`).join('')}</ul>`
-              : `<p class="dash-ok">${icon('check')}<span>${esc(t('dash.allGood'))}</span></p>`}
-          </section>
+          ${readinessHtml(hx, items, score, tips)}
 
           <section class="dash-card dash-deps">
             <header><h2>${esc(t('dash.departures'))}</h2><span class="dash-n">${deps.length}</span></header>
@@ -103,3 +98,41 @@ const view = {
   },
 };
 export default view;
+
+// ---- Spremnost putovanja (N1) ----
+const names = (list, n = 2) => { const xs = list.map((x) => x.name).filter(Boolean); return xs.length > n ? `${xs.slice(0, n).join(', ')} ${t('rd.more', { n: xs.length - n })}` : xs.join(', '); };
+const issueText = (i) => t(`rule.${i.key}.issue`, i.vars);
+function itemView(it, x) {
+  const n = it.count, one = (list) => list?.[0] || {};
+  switch (it.key) {
+    case 'h.unserved': return { ic: 'bus', title: tn('dash.a.noBus', n), sub: `${names(x.unserved)} — ${t('rd.unserved.d')}`, act: t('routes.optimize'), go: '#/rute?o=1' };
+    case 'h.roomError': case 'h.roomWarn': {
+      const list = x.roomIssues.filter((i) => i.severity === (it.key === 'h.roomError' ? 'error' : 'warn')), f = one(list), h = get(get(f.roomIds?.[0])?.hotelId);
+      return { ic: it.key === 'h.roomError' ? 'warn' : 'bed', title: n === 1 ? issueText(f) : tn(it.key === 'h.roomError' ? 'dash.a.roomErr' : 'rd.roomWarn', n),
+        sub: n === 1 ? [h?.name, t(`rule.${f.key}.name`)].filter(Boolean).join(' · ') : list.slice(0, 2).map(issueText).join(' · '), act: t('rd.showRoom'), go: `#/sobe?room=${f.roomIds?.[0] || ''}` };
+    }
+    case 'h.driver': case 'h.driverLong': {
+      const list = x.driver.filter((d) => (it.key === 'h.driver' ? d.sev !== 'warn' : d.sev === 'warn')), f = one(list);
+      return { ic: 'clock', title: tn(it.key === 'h.driver' ? 'rd.driver' : 'rd.driverLong', n), sub: `${f.name || ''} — ${t('rd.' + f.key, { h: fmtHM(f.vars?.min), max: fmtHM(f.vars?.max) })}`, act: t('rd.showRoute'), go: '#/rute' };
+    }
+    case 'h.noRoom': return { ic: 'bed', title: tn('dash.a.noRoom', n), sub: t('rd.noRoom.d'), act: t('rooms.auto'), go: '#/sobe?a=1' };
+    case 'h.unpinnedPlace': { const f = one(x.unpinnedPlaces); return { ic: 'pin', title: n === 1 ? t('rd.place1', { name: f.name }) : tn('rd.places', n), sub: n === 1 ? `${tn('pax.count', f.riders)} · ${t('rd.place.d')}` : names(x.unpinnedPlaces, 3), act: t('rd.setPin'), go: `#/podaci/profili/mesta/${f.id}` }; }
+    case 'h.unpinnedHotel': { const f = one(x.unpinnedHotels); return { ic: 'hotel', title: n === 1 ? t('rd.hotel1', { name: f.name }) : tn('rd.hotels', n), sub: t('rd.hotel.d'), act: t('rd.setPin'), go: `#/podaci/profili/hoteli/${f.id}` }; }
+    case 'h.noGuide': { const f = one(x.noGuide); return { ic: 'user', title: tn('dash.a.noGuide', n), sub: names(x.noGuide), act: t('dash.assign'), go: `#/grupe/${f.id}?guide=1` }; }
+    case 'h.stale': { const f = one(x.stale); return { ic: 'link', title: tn('rd.stale', n), sub: `${names(x.stale)} — ${t('rd.stale.d')}`, act: t('rd.resend'), go: `#/grupe/${f.id}?parents=1` }; }
+    case 'h.missingDocs': { const f = one(x.missingDocs); return { ic: 'file', title: tn('rd.docs', n), sub: t('rd.docs.d'), act: t('rd.fill'), go: `#/grupe/${f.groupId}?p=${f.id}` }; }
+    case 'h.minorsNoParent': { const f = one(x.minorsNoParentPhone); const gs = [...new Set(x.minorsNoParentPhone.map((p) => get(p.groupId)?.name).filter(Boolean))]; return { ic: 'phone', title: tn('rd.parents', n), sub: gs.slice(0, 2).join(', '), act: t('rd.fill'), go: `#/grupe/${f.groupId}?p=${f.id}` }; }
+    default: return { ic: 'warn', title: t(it.key), sub: '', act: t('dash.look'), go: it.go };
+  }
+}
+const fmtHM = (m) => (Number.isFinite(m) ? `${Math.floor(m / 60)} h${m % 60 ? ` ${String(Math.round(m % 60)).padStart(2, '0')}` : ''}` : '');
+function readinessHtml(x, items, score, tips) {
+  const bad = items.filter((i) => i.sev === 'bad').length, warn = items.length - bad;
+  const row = (v, sev, key = '') => `<li class="rd-item sev-${sev}" ${key ? `data-key="${key}"` : ''}><span class="da-ic">${icon(v.ic)}</span><span class="da-t"><b>${esc(v.title)}</b>${v.sub ? `<small>${esc(v.sub)}</small>` : ''}</span><a class="btn small da-act" href="${v.go.replace(/\?.*/, '')}" data-go="${esc(v.go)}">${esc(v.act)}${icon('chevR')}</a></li>`;
+  return `<section class="dash-card dash-att dash-health" data-health aria-label="${esc(t('rd.title'))}">
+    <header><h2>${esc(t('rd.title'))}</h2>${items.length ? `<span class="rd-sum ${bad ? 'bad' : 'warn'}">${esc([bad && tn('rd.bad', bad), warn && tn('rd.warn', warn)].filter(Boolean).join(' · '))}</span>` : ''}</header>
+    <div class="rd-score"><p><b>${score}%</b><span>${esc(t('rd.ready'))}</span></p><span class="bar ${bad ? 'bad' : warn ? 'warn' : ''}"><i style="width:${score}%"></i></span></div>
+    ${items.length ? `<ul>${items.map((it) => row(itemView(it, x), it.sev, it.key)).join('')}</ul>` : `<p class="dash-ok">${icon('check')}<span>${esc(t('rd.allSet'))}</span></p>`}
+    ${tips.length ? `<ul class="rd-tips">${tips.map((a) => `<li class="rd-tip sev-${a.sev}"><span class="da-ic">${icon(a.ic)}</span><span class="da-t">${esc(a.text)}</span><a class="btn small da-act" href="${a.go.replace(/\?.*/, '')}" data-go="${a.go}">${esc(a.act)}${icon('chevR')}</a></li>`).join('')}</ul>` : ''}
+  </section>`;
+}

@@ -836,6 +836,17 @@ a.set-row { color: var(--text); text-decoration: none; }
 .sev-bad .da-ic { color: var(--bad); background: var(--bad-soft); } .sev-warn .da-ic { color: var(--warn); background: var(--warn-soft); } .sev-info .da-ic { color: var(--accent-strong); background: var(--accent-soft); }
 .da-t { flex: 1; min-width: 0; font-weight: 550; font-size: calc(14px * var(--ts)); }
 .da-act { flex: none; min-width: 118px; justify-content: space-between; gap: 6px; padding-right: 8px; } .da-act .ic { width: 16px; height: 16px; color: var(--muted); }
+.dash-health .da-t { display: flex; flex-direction: column; gap: 1px; } .dash-health .da-t b { font-weight: 600; } .dash-health .da-t small { color: var(--muted); font-weight: 450; font-size: calc(12.5px * var(--ts)); overflow-wrap: anywhere; }
+.rd-sum { font-size: calc(12px * var(--ts)); font-weight: 600; padding: 2px 8px; border-radius: 6px; } .rd-sum.bad { color: var(--bad); background: var(--bad-soft); } .rd-sum.warn { color: var(--warn); background: var(--warn-soft); }
+.rd-score { margin: 0 0 12px; } .rd-score p { margin: 0 0 6px; display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; } .rd-score p b { font-size: calc(28px * var(--ts)); font-weight: 700; letter-spacing: -.02em; } .rd-score p span { color: var(--muted); font-size: calc(13px * var(--ts)); }
+.rd-score .bar { display: block; height: 6px; border-radius: 99px; background: var(--surface-3); overflow: hidden; } .rd-score .bar i { display: block; height: 100%; background: var(--text); border-radius: inherit; }
+.rd-tips { margin-top: 8px !important; }
+.dash-health > header { flex-wrap: wrap; row-gap: 6px; } .rd-sum { white-space: nowrap; }
+@media (max-width: 759px) {
+  .dash-health li { flex-wrap: wrap; row-gap: 8px; align-items: flex-start; }
+  .dash-health .da-t { flex-basis: calc(100% - 48px); }
+  .dash-health li .da-act { margin-left: 48px; }
+}
 .dash-ok { display: flex; align-items: center; gap: 10px; margin: 0; padding: 14px; border-radius: 14px; background: var(--good-soft); color: var(--good); font-weight: 600; }
 .dash-deps li a { display: flex; align-items: center; gap: 12px; padding: 8px 6px; border-radius: 12px; color: var(--text); }
 .dash-deps li a:hover { background: var(--surface-2); }

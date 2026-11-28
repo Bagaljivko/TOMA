@@ -48,3 +48,16 @@ test('score: 100 when ready, critical problems cost more than warnings, never be
   assert.equal(healthScore([{ sev: 'bad' }, { sev: 'warn' }, { sev: 'warn' }]), 75);
   assert.equal(healthScore(Array.from({ length: 12 }, () => ({ sev: 'bad' }))), 0);
 });
+
+test('travelers without a room are a warning, right after the critical ones; missing documents / parents\' phones only once the trip uses those fields', async () => {
+  const items = healthItems({ unserved: [{ id: 'p1' }], noRoom: [{ id: 'p2' }, { id: 'p3' }], noGuide: [{ id: 'g1' }] });
+  assert.deepEqual(items.map((i) => [i.key, i.count, i.go]), [['h.unserved', 1, '#/rute'], ['h.noRoom', 2, '#/sobe?a=1'], ['h.noGuide', 1, '#/grupe']]);
+  const { healthInput } = await import('../src/health.js');
+  const M = { planSummary: () => ({ unserved: [], routes: [] }), occupancy: () => ({ unassigned: [], byRoom: new Map() }), roomChecks: () => ({ issues: [] }), unservedReason: () => '' };
+  const pax = (list) => ({ all: (ty, f = () => true) => (ty === 'passenger' ? list : []).filter(f), get: () => null, M });
+  const none = healthInput(pax([{ id: 'a', age: 10 }, { id: 'b', age: 40 }]));
+  assert.equal(none.missingDocs.length + none.minorsNoParentPhone.length, 0, 'fields not used yet: nothing flagged');
+  const some = healthInput(pax([{ id: 'a', age: 10, docNo: 'X1', birthDate: '2016-01-01', guardianPhone: '+381 64 1' }, { id: 'b', age: 9 }, { id: 'c', age: 40, docNo: 'X2' }]));
+  assert.deepEqual(some.missingDocs.map((x) => x.id), ['b', 'c'], 'missing document number or date of birth');
+  assert.deepEqual(some.minorsNoParentPhone.map((x) => x.id), ['b'], 'only minors');
+});

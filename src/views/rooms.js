@@ -49,7 +49,12 @@ const view = {
     onSeg(el, 'hotel', (v) => setHotel(v));
     dnd(el);
   },
-  show(params, query) { this.render(); if (query?.get('a')) { history.replaceState(null, '', '#/sobe'); requestAnimationFrame(() => autoSheet()); } },
+  show(params, query) {
+    this.render();
+    if (query?.get('a')) { history.replaceState(null, '', '#/sobe'); requestAnimationFrame(() => autoSheet()); }
+    const rid = query?.get('room'); // Pregled → "Prikaži sobu": that room, highlighted, with its problem
+    if (rid && get(rid)) { history.replaceState(null, '', '#/sobe'); const i = checks.issues.find((x) => x.roomIds.includes(rid)) || { roomIds: [rid], paxIds: [] }; requestAnimationFrame(() => showIssue(i)); }
+  },
   layoutChanged() { this.render(); },
   render() {
     if (!root) return;

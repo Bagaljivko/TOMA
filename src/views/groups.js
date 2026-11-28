@@ -62,6 +62,7 @@ const view = {
     pid = query.get('p') || (gid && pid && get(pid)?.groupId === gid ? pid : null);
     this.render();
     if (pid && layout() !== 'desktop') { const id = pid; requestAnimationFrame(() => editSheet(get(id))); }
+    if (gid && query.get('parents') === '1') { const id = gid; requestAnimationFrame(() => parentsSheet(get(id))); } // Pregled → "Pošalji ponovo"
     if (gid && query.get('guide') === '1') { const id = gid; requestAnimationFrame(() => guideSheet(get(id))); } // Pregled → "Dodeli"/
   },
   layoutChanged() { this.render(); },
