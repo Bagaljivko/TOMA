@@ -191,7 +191,7 @@ function aboutPage() {
         <section class="set-sec"><h2>${esc(t('about.roles'))}</h2>
           <div class="roles">${['planner', 'coordinator', 'guide', 'driver'].map((r) => `<div><b>${esc(t('role.' + r))}</b><small>${esc(t('role.' + r + '.d'))}</small></div>`).join('')}</div>
         </section>
-          <p class="about-credits">${esc(t('about.credits'))} · <a href="privacy.html?lang=${getLang()}">${esc(t('set.privacy'))}</a> · <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap</a></p>
+          <p class="about-credits">${esc(t('about.credits'))} · <a href="img/CREDITS.md" target="_blank" rel="noopener" data-photo-credits>${esc(t('about.photos'))}</a> · <a href="privacy.html?lang=${getLang()}">${esc(t('set.privacy'))}</a> · <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap</a></p>
 
       </div>`;
 }

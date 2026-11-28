@@ -2,7 +2,7 @@
 // offline). A new version = new CACHE number (node scripts/update-sw.mjs); the app then shows "Reload".
 // Only TOMA's own files are handled; map tiles and Google go straight to the network.
 // Cache names start with "toma-" — the origin is shared with other apps (e.g. Gitara), whose caches are never touched.
-const CACHE = "toma-v42";
+const CACHE = "toma-v44";
 const SHELL = [
   "./",
   "fonts/Geist-Variable.woff2",
@@ -22,12 +22,14 @@ const SHELL = [
   "img/people/women-26.jpg",
   "img/people/women-44.jpg",
   "img/people/women-68.jpg",
-  "img/places/borova-kosa.jpg",
-  "img/places/hotel-planinski-vrh.jpg",
-  "img/places/jezero.jpg",
-  "img/places/tvrdjava.jpg",
-  "img/places/vrhovi.jpg",
-  "img/places/zlatibor-road.jpg",
+  "img/places/kalemegdan.jpg",
+  "img/places/nis-tvrdjava.jpg",
+  "img/places/petrovaradin.jpg",
+  "img/places/zlatibor-borovi.jpg",
+  "img/places/zlatibor-panorama.jpg",
+  "img/places/zlatibor-tornik.jpg",
+  "img/places/zlatibor-vidikovac.jpg",
+  "img/places/zlatibor-visoravan.jpg",
   "index.html",
   "manifest.webmanifest",
   "privacy.html",

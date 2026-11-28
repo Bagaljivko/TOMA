@@ -51,6 +51,7 @@ Functionality
 - D2/D4/D6: Uvoz — the dashed zone is the file picker (no accent buttons in the cards); sheet confirm buttons in ink (one accent per screen); zero 'bez sobe/bez prevoza' stats hidden; radius scale 6·10·14·22·pill; chips never wrap; Pregled readiness row (Prevoz · Smeštaj · Vodiči) + departure status dots. Browser test failed before, passes after.
 - D3 navigation (mockup approved): phone tabs Pregled·Grupe·Rute·Sobe·Podaci, Settings from the photo at the top right (with the sync dot); sidebar Podaci with Uvoz/Profili, gear next to the name (alert dot), shortcut numbers only on hover; no back arrow on Podaci; Settings has a way back; key 5 = Podaci. Browser test failed before, passes after.
 - D7 (mockup approved): Optimizuj proposal opens as a panel beside the map (tablet/desktop; bottom sheet on phones); proposed routes drawn dashed over the dimmed current ones and fitted beside the panel; removed on close. Browser test failed before, passes after.
+- D5 photography (mockup approved): 8 real Serbian places from Wikimedia Commons (credited in img/CREDITS.md + About), SEED_VERSION 3 brings them to devices with the old sample; Grupe Lista/Kartice photo cards (remembered), slim trip strip instead of the hero; no photo twice on a screen; photos dimmed in dark mode. Unit + browser tests failed before, pass after. Vehicle photo cards skipped: no freely licensed photos of these exact vehicles.
 
 ## Review backlog (user: "do all as QA and designer said", test everything before pushing)
 

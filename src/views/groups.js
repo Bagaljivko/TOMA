@@ -46,6 +46,7 @@ const view = {
       if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { const rows = [...root.querySelectorAll('[data-p]')]; rows[rows.indexOf(row) + (e.key === 'ArrowDown' ? 1 : -1)]?.focus(); e.preventDefault(); }
       if (e.key === 'Enter') openPax(row.dataset.p);
     });
+    onSeg(el, 'gview', (v) => { local.set('groups-view', v); if (!gid) root.querySelector('[data-slot=detail]').innerHTML = overviewHtml(); });
     bindMenu(el, '[data-g-id]', (n) => groupMenu(get(n.dataset.gId)), (n) => get(n.dataset.gId)?.name);
     bindMenu(el, '[data-p]', (n) => paxMenu(get(n.dataset.p)), (n) => fullName(get(n.dataset.p) || {}));
   },
@@ -98,19 +99,15 @@ function overviewHtml() {
   const list = groups.filter((g) => ofilter === 'all' || (ofilter === 'warn' && st.get(g.id).level !== 'ok') || (ofilter === 'noguide' && st.get(g.id).noGuide));
   const statusLabel = (s) => (s.level === 'bad' ? tn('groups.st.noBus', s.noBus) : s.noRoom ? tn('groups.st.noRoom', s.noRoom) : s.noGuide ? t('groups.st.noGuide') : t('groups.st.ok'));
   return `<div class="gov">
-    <section class="trip-hero" aria-label="${esc(plan.name || '')}">
-      ${plan.photo ? `<img src="${esc(plan.photo)}" alt="" decoding="async">` : ''}<span class="th-shade"></span>
-      <span class="glass th-pill"><i></i>${esc(t('groups.trip'))}${range ? ` · ${esc(range)}` : ''}</span>
-      <div class="th-title"><h2>${esc(plan.name || '')}</h2><p>${range ? `${esc(range)} · ` : ''}${esc(tn('groups.hotels', hotels))} · ${esc(tn('groups.vehicles', sum.used))} · ${esc(tn('pax.count', sum.pax.length))}</p></div>
-      <div class="glass th-stats">
-        <div class="th-kpis"><span><b>${groups.length}</b><small>${esc(tn('groups.kpi.groups', groups.length))}</small></span><span><b>${sum.pax.length}</b><small>${esc(tn('groups.kpi.pax', sum.pax.length))}</small></span><span class="${warnN ? 'warn' : ''}"><b>${warnN}</b><small>${esc(tn('groups.kpi.warn', warnN))}</small></span></div>
-        <div class="th-deps" aria-hidden="true">${starts.map((s) => `<i style="left:${((s.at - lo) / span) * 100}%;--c:${s.c}" title="${esc(s.v?.name || '')} ${hhmm(s.at)}"></i>`).join('')}</div>
-        <span class="th-cap">${esc(t('groups.departures'))} ${hhmm(lo)} — ${hhmm(hi)}</span>
-      </div>
+    <section class="trip-strip" aria-label="${esc(plan.name || '')}">
+      <div class="ts-t"><b>${esc(plan.name || '')}</b><small>${range ? `${esc(range)} · ` : ''}${esc(tn('groups.hotels', hotels))} · ${esc(tn('groups.vehicles', sum.used))} · ${esc(tn('pax.count', sum.pax.length))}</small></div>
+      <div class="ts-deps"><div class="th-deps" aria-hidden="true">${starts.map((x) => `<i style="left:${((x.at - lo) / span) * 100}%;--c:${x.c}" title="${esc(x.v?.name || '')} ${hhmm(x.at)}"></i>`).join('')}</div><span class="th-cap">${esc(t('groups.departures'))} ${hhmm(lo)} — ${hhmm(hi)}</span></div>
     </section>
     <div class="ov-head"><h2>${esc(t('nav.groupsShort'))}</h2><span class="ov-n">${groups.length}</span>
-      <div class="chips scroll-x">${F.map(([k, l, n]) => `<button type="button" class="chip ${ofilter === k ? 'on' : ''}" data-ofilter="${k}">${esc(l)} <i>${n}</i></button>`).join('')}</div></div>
-    <div class="tix" role="list">
+      <div class="chips scroll-x">${F.map(([k, l, n]) => `<button type="button" class="chip ${ofilter === k ? 'on' : ''}" data-ofilter="${k}">${esc(l)} <i>${n}</i></button>`).join('')}</div>
+      ${seg('gview', [['list', t('groups.v.list')], ['cards', t('groups.v.cards')]], gview())}</div>
+    ${gview() === 'cards' ? `<div class="gcards" role="list">${list.map((g) => cardHtml(g, st.get(g.id), statusLabel)).join('') || `<p class="hint">${esc(t('common.noResults'))}</p>`}</div>` : ''}
+    <div class="tix" role="list" ${gview() === 'cards' ? 'hidden' : ''}>
       <div class="tix-h" aria-hidden="true"><span>${esc(t('groups.col.code'))}</span><span>${esc(t('groups.col.group'))}</span><span>${esc(t('groups.col.dep'))}</span><span>${esc(t('groups.col.pax'))}</span><span>${esc(t('groups.col.vehicle'))}</span><span>${esc(t('groups.col.hotel'))}</span><span>${esc(t('groups.col.guide'))}</span><span>${esc(t('groups.col.status'))}</span></div>
       ${list.map((g) => {
         const s = st.get(g.id), hotel = get(g.hotelId);
@@ -128,6 +125,18 @@ function overviewHtml() {
       }).join('') || `<p class="hint">${esc(t('common.noResults'))}</p>`}
     </div>
   </div>`;
+}
+
+// Grupe as photo cards (designer D5) — the Lista/Kartice choice is remembered on the device
+const gview = () => (local.get('groups-view', 'list') === 'cards' ? 'cards' : 'list');
+function cardHtml(g, s, statusLabel) {
+  const hotel = get(g.hotelId), cities = [...new Set(s.pax.map((p) => get(p.pickupId)?.city).filter(Boolean))];
+  return `<a class="gpc lvl-${s.level}" role="listitem" href="#/grupe/${g.id}" data-g-id="${g.id}" style="--c:${groupColor(g)}">
+    <span class="gc-ph">${g.photo ? `<img src="${esc(g.photo)}" alt="" loading="lazy" decoding="async">` : ''}<span class="gc-shade"></span><span class="glass gc-pill">${esc(g.code || '')} · ${esc(t('group.kind.' + g.kind))}</span><b>${esc(g.name)}</b></span>
+    <span class="gc-b"><small>${esc(cities.join(', '))} → ${esc(hotel?.name || '—')}</small>
+      <span class="gc-n"><span><b>${s.pax.length}</b> ${esc(tn('groups.kpi.pax', s.pax.length))}</span><span><b class="mono">${hhmm(s.departure)}</b> ${esc(t('groups.col.dep').toLowerCase())}</span></span>
+      <span class="gc-f"><span class="tix-guide" data-act="pickGuide" data-gid="${g.id}">${s.guide ? `${s.guide.photo ? `<img src="${esc(s.guide.photo)}" alt="" loading="lazy">` : ''}<span>${esc(s.guide.name)}</span>` : `<i class="tix-noguide">+</i><span class="warn-t">${esc(t('groups.st.noGuide'))}</span>`}</span><span class="tix-status st-${s.level}"><i></i>${esc(statusLabel(s))}</span></span></span>
+  </a>`;
 }
 
 // ---------------- html ----------------

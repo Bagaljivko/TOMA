@@ -157,7 +157,7 @@ await t('phone: tabs, bottom sheet, tap → actions', { ...PHONE }, async (page)
   await page.locator('.tix-row').first().tap();
   await page.locator('.v-grupe.has-detail .prow').first().waitFor();
   await page.locator('.v-grupe [data-act=back]').tap();
-  await page.locator('.v-grupe.ov .trip-hero').waitFor();
+  await page.locator('.v-grupe.ov .trip-strip').waitFor();
 });
 
 await t('installable + works offline after first visit', { ...DESK, sw: true }, async (page, ctx) => {
@@ -363,10 +363,10 @@ await t('update: new version → bar → Reload always reloads (several releases
   srv.swSuffix = '';
 });
 
-await t('groups overview: trip photo, ticket rows with guide + status, filters, open and back', { ...DESK }, async (page) => {
+await t('groups overview: trip strip, ticket rows with photo, guide + status, filters, open and back', { ...DESK }, async (page) => {
   await page.goto(srv.base + '#/grupe');
-  await page.locator('.v-grupe.ov .trip-hero img').waitFor();
-  expect(await page.locator('.trip-hero img').evaluate((i) => i.complete && i.naturalWidth > 0), 'trip photo loads');
+  await page.locator('.v-grupe.ov .trip-strip').waitFor(); // slim strip (designer D5) instead of the big hero
+  await page.waitForFunction(() => { const i = document.querySelector('.tix-row .tix-name img'); return i && i.complete && i.naturalWidth > 0; }, null, { timeout: 8000 });
   expect(await page.locator('.tix-row').count() === 5, 'five groups');
   expect((await page.locator('.tix-row[data-g-id=grp_skola] .tix-dep').innerText()).includes('05:30'), 'departure from the route');
   expect(await page.locator('.tix-row .tix-guide img').count() === 4, 'four guides with photos');
@@ -551,7 +551,7 @@ await t('sample upgrade: a device with the old sample gets photos and guides, ed
       tx.objectStore('meta').put(1, 'seedVersion'); tx.oncomplete = () => res(); tx.onerror = rej; };
   }));
   await page.reload();
-  await page.locator('.trip-hero img').waitFor();
+  await page.locator('.tix-row .tix-name img').first().waitFor();
   expect(await page.locator('.tix-row .tix-guide img').count() === 4, 'guides back');
   expect((await page.locator('.tix-row[data-g-id=grp_penz]').innerText()).includes('Penzioneri — moje ime'), 'the planner\'s edit survived');
   expect(await page.locator('.tix-row[data-g-id=grp_penz] .tix-name img').count() === 1, 'edited group still got its photo');
@@ -799,6 +799,27 @@ await t('Rute D7: Optimizuj opens as a panel beside the map with the proposed ro
   await page.waitForFunction(() => document.querySelectorAll('#routeMap path.opt-prev').length > 0, null, { timeout: 3000 });
   await panel.locator('.sheet-f .btn').first().click(); // Otkaži
   await page.waitForFunction(() => !document.querySelector('#routeMap path.opt-prev'), null, { timeout: 3000 });
+});
+
+await t('photos D5: Grupe as photo cards (Lista/Kartice, remembered), slim trip strip, no photo twice on a screen, photos dimmed in dark mode', { ...DESK }, async (page) => {
+  await page.goto(srv.base + '#/grupe');
+  await page.locator('[data-seg=gview] button').nth(1).click();
+  await page.locator('.gpc img').nth(4).waitFor();
+  expect(await page.locator('.gpc').count() === 5, 'five group cards with photos');
+  await page.reload();
+  await page.locator('.gpc').first().waitFor(); // remembered
+  expect(await page.locator('.v-grupe .trip-strip').count() === 1 && await page.locator('.v-grupe .trip-hero').count() === 0, 'slim trip strip instead of the big hero');
+  for (const h of ['#/pregled', '#/grupe', '#/sobe']) {
+    await page.goto(srv.base + h); await page.waitForTimeout(400);
+    const srcs = await page.evaluate(() => [...document.querySelectorAll('img')].filter((i) => i.getClientRects().length && /img\/places\//.test(i.src)).map((i) => i.src.replace(/\?.*/, '')));
+    expect(srcs.length === new Set(srcs).size, `${h}: no photo twice — ${srcs.map((x) => x.split('/').pop()).join(', ')}`);
+  }
+  await page.goto(srv.base + '#/podesavanja/o-aplikaciji');
+  expect(await page.locator('[data-photo-credits]').getAttribute('href') === 'img/CREDITS.md', 'photo authors credited in the app');
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await page.goto(srv.base + '#/pregled');
+  await page.locator('.dash-hero > img').waitFor();
+  expect(await page.locator('.dash-hero > img').evaluate((i) => getComputedStyle(i).filter) !== 'none', 'photos dimmed in dark mode');
 });
 
 // ---------------- Drive sync (step 11): several browser contexts = several devices, one fake Google Drive ----------------

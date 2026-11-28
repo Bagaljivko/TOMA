@@ -11,7 +11,7 @@ const SURNAMES = ['Petrović', 'Jovanović', 'Nikolić', 'Marković', 'Đorđevi
 
 export const PLAN_ID = 'pln_zlatibor';
 /** Bump when the sample plan gains something devices with the old sample should get (store.js upgrades unedited records). */
-export const SEED_VERSION = 2; // 2: photos, guides, group codes, drivers as staff, amenities
+export const SEED_VERSION = 3; // 2: photos, guides, group codes, drivers as staff, amenities · 3: real Serbian places (Wikimedia Commons)
 
 // Approximate road shapes (no routing engine in stage 1): highway waypoints so lines follow real corridors.
 const TRUNK_A = [[44.655, 20.205], [44.455, 20.075], [44.37, 20.16]]; // Obrenovac → Ub → Lajkovac (A2)
@@ -27,7 +27,7 @@ export function seedData() {
   const add = (type, o) => { out.push({ type, ...o }); return o; };
 
   // ---------------- plan, places, hotels ----------------
-  add('plan', { id: PLAN_ID, name: 'Zlatibor — zimski vikend', agency: 'Putokaz Travel d.o.o., Beograd', date: '2026-12-11', returnDate: '2026-12-13', destination: 'Zlatibor', photo: 'img/places/zlatibor-road.jpg', optimizedAt: Date.UTC(2026, 10, 26, 15, 40), objective: 'minKm' });
+  add('plan', { id: PLAN_ID, name: 'Zlatibor — zimski vikend', agency: 'Putokaz Travel d.o.o., Beograd', date: '2026-12-11', returnDate: '2026-12-13', destination: 'Zlatibor', photo: 'img/places/zlatibor-tornik.jpg', optimizedAt: Date.UTC(2026, 10, 26, 15, 40), objective: 'minKm' });
 
   const places = [
     ['plc_ns_skola', 'OŠ „Vuk Karadžić“', 'Novi Sad', 'Bulevar oslobođenja 54', 45.2551, 19.8361],
@@ -44,8 +44,8 @@ export function seedData() {
   ];
   places.forEach(([id, name, city, address, lat, lng, kind], i) => add('place', { id, name, city, address, lat, lng, kind: kind || 'pickup', order: i }));
 
-  add('hotel', { id: 'htl_vrh', name: 'Hotel Planinski Vrh', stars: 4, address: 'Naselje Zlatibor bb, Zlatibor', lat: 43.7271, lng: 19.6977, checkIn: '14:00', checkOut: '11:00', phone: '+381 31 555 0101', contact: 'Recepcija — Milena', photo: 'img/places/hotel-planinski-vrh.jpg', blurb: 'Wellness, bazen i pogled na Tornik', email: 'recepcija@planinskivrh.rs', amenities: ['pool', 'spa', 'parking', 'restaurant', 'wifi', 'accessible'], order: 0 });
-  add('hotel', { id: 'htl_kosa', name: 'Hotel Borova Kosa', stars: 3, address: 'Kraljeve vode 12, Zlatibor', lat: 43.7196, lng: 19.711, checkIn: '13:00', checkOut: '10:00', phone: '+381 31 555 0244', contact: 'Prodaja — Đorđe', photo: 'img/places/borova-kosa.jpg', blurb: 'Mirna lokacija u borovoj šumi, 800 m od centra', email: 'prodaja@borovakosa.rs', amenities: ['parking', 'restaurant', 'wifi', 'kids'], order: 1 });
+  add('hotel', { id: 'htl_vrh', name: 'Hotel Planinski Vrh', stars: 4, address: 'Naselje Zlatibor bb, Zlatibor', lat: 43.7271, lng: 19.6977, checkIn: '14:00', checkOut: '11:00', phone: '+381 31 555 0101', contact: 'Recepcija — Milena', photo: 'img/places/zlatibor-panorama.jpg', blurb: 'Wellness, bazen i pogled na Tornik', email: 'recepcija@planinskivrh.rs', amenities: ['pool', 'spa', 'parking', 'restaurant', 'wifi', 'accessible'], order: 0 });
+  add('hotel', { id: 'htl_kosa', name: 'Hotel Borova Kosa', stars: 3, address: 'Kraljeve vode 12, Zlatibor', lat: 43.7196, lng: 19.711, checkIn: '13:00', checkOut: '10:00', phone: '+381 31 555 0244', contact: 'Prodaja — Đorđe', photo: 'img/places/zlatibor-visoravan.jpg', blurb: 'Mirna lokacija u borovoj šumi, 800 m od centra', email: 'prodaja@borovakosa.rs', amenities: ['parking', 'restaurant', 'wifi', 'kids'], order: 1 });
 
   const types = [
     ['rty_vrh_1', 'htl_vrh', 'single', 1, 64], ['rty_vrh_2', 'htl_vrh', 'double', 2, 48], ['rty_vrh_3', 'htl_vrh', 'triple', 3, 44], ['rty_vrh_4', 'htl_vrh', 'family', 4, 42],
@@ -94,11 +94,11 @@ export function seedData() {
   staff.forEach(([id, name, role, photo, languages], i) => add('staff', { id, name, role, photo, languages, phone: phone(), order: i }));
 
   const groups = [
-    ['grp_skola', 'OŠ „Vuk Karadžić“ — ekskurzija VIII razred', 'school', 'htl_kosa', 'Gordana Ilić (razredna)', 'ŠK-01', 'stf_marko', 'img/places/tvrdjava.jpg'],
-    ['grp_penz', 'Udruženje penzionera Zvezdara', 'seniors', 'htl_vrh', 'Radomir Stanković', 'PZ-02', 'stf_vesna', 'img/places/jezero.jpg'],
-    ['grp_por', 'Porodični paket „Zimska bajka“', 'families', 'htl_vrh', 'Agencija — Jelena', 'PP-03', 'stf_jelena', 'img/places/vrhovi.jpg'],
-    ['grp_nord', 'Nordtek d.o.o. — team building', 'company', 'htl_vrh', 'Tijana Marković (HR)', 'NT-04', 'stf_nemanja', 'img/places/borova-kosa.jpg'],
-    ['grp_ind', 'Individualni putnici — jug', 'individual', 'htl_kosa', 'Agencija — Miloš', 'IN-05', null, 'img/places/zlatibor-road.jpg'],
+    ['grp_skola', 'OŠ „Vuk Karadžić“ — ekskurzija VIII razred', 'school', 'htl_kosa', 'Gordana Ilić (razredna)', 'ŠK-01', 'stf_marko', 'img/places/petrovaradin.jpg'],
+    ['grp_penz', 'Udruženje penzionera Zvezdara', 'seniors', 'htl_vrh', 'Radomir Stanković', 'PZ-02', 'stf_vesna', 'img/places/kalemegdan.jpg'],
+    ['grp_por', 'Porodični paket „Zimska bajka“', 'families', 'htl_vrh', 'Agencija — Jelena', 'PP-03', 'stf_jelena', 'img/places/zlatibor-vidikovac.jpg'],
+    ['grp_nord', 'Nordtek d.o.o. — team building', 'company', 'htl_vrh', 'Tijana Marković (HR)', 'NT-04', 'stf_nemanja', 'img/places/zlatibor-borovi.jpg'],
+    ['grp_ind', 'Individualni putnici — jug', 'individual', 'htl_kosa', 'Agencija — Miloš', 'IN-05', null, 'img/places/nis-tvrdjava.jpg'],
   ];
   groups.forEach(([id, name, kind, hotelId, contact, code, guideId, photo], i) => add('group', { id, name, kind, hotelId, contact, contactPhone: phone(), planId: PLAN_ID, nights: 2, code, guideId, photo, order: i }));
 

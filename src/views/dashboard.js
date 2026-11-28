@@ -85,7 +85,7 @@ const view = {
 
         <section class="dash-tiles">
           ${tile('#/grupe', t('nav.groupsShort'), `${groups.length} ${tn('groups.kpi.groups', groups.length)} · ${sum.pax.length} ${tn('groups.kpi.pax', sum.pax.length)}`, photo(groups[2]?.id) || photo(groups[0]?.id), 'users', 'big')}
-          ${tile('#/rute', t('nav.routes'), `${sum.used} ${tn('dash.vehicles', sum.used)} · ${fmtNum(Math.round(sum.km))} km`, plan.photo, 'route', 'big')}
+          ${tile('#/rute', t('nav.routes'), `${sum.used} ${tn('dash.vehicles', sum.used)} · ${fmtNum(Math.round(sum.km))} km`, photo(groups[0]?.id), 'route', 'big')}
           ${tile('#/sobe', t('nav.rooms'), `${hotels.length} ${tn('dash.hotels', hotels.length)} · ${taken}/${beds}`, hotels[0]?.photo, 'bed', 'big')}
         </section>
         <section class="dash-acts">

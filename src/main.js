@@ -96,6 +96,7 @@ function route() {
   closeSheetsOffScreen();
   for (const [id, el] of mounted) el.hidden = id !== name;
   active = name;
+  document.body.dataset.view = name; // e.g. the sidebar trip photo hides on Pregled, whose hero already shows it
   markNav();
   document.title = `${t(entry[2])} · TOMA`;
   v.show(params, query);
