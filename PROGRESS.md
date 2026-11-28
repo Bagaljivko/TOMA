@@ -90,6 +90,7 @@ D9 Sobe/Podaci/Profili/Settings notes; edge-fade chip rows; custom pickers inste
 8. Guard tests: sync format + merge rules, intro, About layout, translation parity.
 Done so far: T1 guards (tests/guards.test.mjs + scripts/guards.mjs + approve-guard.mjs; 6 locked regions + translation completeness; shown failing on an unapproved edit of the intro and the mass-delete rule).
 T2 screen checks: 15 screens × phone/tablet/desktop × light/dark × sr/en — no sideways scroll/spill (only intended sideways scrollers exempt), no cut-off buttons, no overlapping header controls, no squeezed titles, no raw keys, no console errors; speed on a 4× slower phone (≤1.5 s per screen) and memory over 5 screen rounds and 25 sheet open/close (nodes/listeners flat). The checks found and fixed: phone Sobe photo button off-screen, Rute photo over Optimizuj, Rute title squeezed. Each new check shown failing on a planted problem first.
+T3 fake Gemini: silent, cut-off (MAX_TOKENS), daily limit, model removed (falls to the next model), wrong key — browser test on the real paste import (answers within seconds, can retry at once) + unit tests. Fixed: one 60 s deadline for the whole read (was up to 5×45 s), 'Gemini se ne javlja' and 'prekinuo odgovor' messages, typo 'ne odgovora'. Browser test failed before (silent import just waited).
 Then: side-by-side of TOMA vs MARLI tests (counts, time, coverage) and what is still missing.
 
 ## Where I stopped

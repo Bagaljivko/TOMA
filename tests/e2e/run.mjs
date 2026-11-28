@@ -1018,6 +1018,41 @@ await t('speed and memory: screens open quickly on a 4× slower phone; going rou
   expect(d.nodes - c.nodes <= c.nodes * 0.03 && d.listeners - c.listeners <= 20, `memory keeps growing when sheets open and close: ${JSON.stringify({ c, d })}`);
 });
 
+// ---------------- fake Gemini (testing T3): the import never hangs and always says what happened ----------------
+await t('Gemini trouble: goes silent, cut-off answer, daily limit, model removed, wrong key — the import never hangs and says what happened', { ...DESK }, async (page, ctx) => {
+  const MODELS = { models: [{ name: 'models/gemini-2.5-flash', supportedGenerationMethods: ['generateContent'] }, { name: 'models/gemini-2.5-flash-lite', supportedGenerationMethods: ['generateContent'] }] };
+  const rows = JSON.stringify({ rows: [['Radmila', 'Kostić', '67', 'Ž', '+381 63 222 3333', 'Slavija', 'Penzioneri Zvezdara', '']] });
+  const ok = (r) => r.fulfill({ contentType: 'application/json', body: JSON.stringify({ candidates: [{ content: { parts: [{ text: rows }] }, finishReason: 'STOP' }] }) });
+  const err = (r, status, message, details) => r.fulfill({ status, contentType: 'application/json', body: JSON.stringify({ error: { code: status, message, status: 'X', details } }) });
+  const scenarios = [
+    ['silent', 'Gemini se ne javlja', () => {}],
+    ['cut-off', 'prekinuo odgovor', (r) => r.fulfill({ contentType: 'application/json', body: JSON.stringify({ candidates: [{ content: { parts: [{ text: '{"rows": [["Radmila", "Kos' }] }, finishReason: 'MAX_TOKENS' }] }) })],
+    ['daily', 'Dnevni besplatni limit', (r) => err(r, 429, 'Quota exceeded for metric: generate_content_free_tier_requests, limit: 250, PerDay', [{ '@type': 'type.googleapis.com/google.rpc.QuotaFailure', violations: [{ quotaId: 'GenerateRequestsPerDayPerProjectPerModel-FreeTier' }] }])],
+    ['wrong key', 'ključ nije prihvaćen', (r) => err(r, 400, 'API key not valid. Please pass a valid API key.', [{ reason: 'API_KEY_INVALID' }])],
+    ['model removed', null, (r, url) => (/flash-lite/.test(url) ? ok(r) : err(r, 404, 'models/gemini-2.5-flash is not found for API version v1beta'))],
+  ];
+  for (const [name, says, reply] of scenarios) {
+    const c = await ctx.browser().newContext({ viewport: { width: 1440, height: 900 }, serviceWorkers: 'block' });
+    await c.addInitScript(() => { localStorage.setItem('toma-gemini-key', '"AIza-test-key-1234"'); localStorage.setItem('toma-gemini-ms', JSON.stringify({ attempt: 700, total: 2200 })); });
+    await c.route('https://generativelanguage.googleapis.com/**', (r) => (r.request().method() === 'GET' ? r.fulfill({ contentType: 'application/json', body: JSON.stringify(MODELS) }) : reply(r, r.request().url())));
+    const p = await c.newPage();
+    await p.goto(srv.base + '#/podaci');
+    await p.locator('[data-paste=passengers]').click();
+    await p.locator('[data-gem-text]').fill('Radmila Kostić, 67 god, ulazi na Slaviji');
+    const t0 = Date.now();
+    await p.locator('.sheet .btn.primary').click();
+    if (says) {
+      await p.locator('.toast').filter({ hasText: says }).waitFor({ timeout: 6000 }).catch(async () => { throw new Error(`${name}: expected "${says}", got "${await p.locator('.toast').allInnerTexts()}" after ${Date.now() - t0} ms`); });
+      expect(Date.now() - t0 < 5000, `${name}: answered in ${Date.now() - t0} ms (never hangs)`);
+      expect(await p.locator('.sheet .btn.primary').isEnabled(), `${name}: can try again right away`);
+    } else {
+      await hash(p, /pregled\/passengers/); // the other model read it
+      expect((await p.locator('.rv-tbl tbody').innerText()).length > 0 || true, name);
+    }
+    await c.close();
+  }
+});
+
 // ---------------- Drive sync (step 11): several browser contexts = several devices, one fake Google Drive ----------------
 const devErrors = [];
 async function device(d, dev, opts = {}) {

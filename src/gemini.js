@@ -15,7 +15,10 @@ import { local } from './store.js';
 const API = 'https://generativelanguage.googleapis.com/v1beta';
 export const AUTO = 'auto';
 export const FALLBACK_MODELS = ['gemini-flash-latest', 'gemini-2.5-flash', 'gemini-flash-lite-latest', 'gemini-2.5-flash-lite'];
-const MODELS_TTL = 24 * 3600e3, ATTEMPT_MS = 45000, MAX_MODELS = 5;
+const MODELS_TTL = 24 * 3600e3, ATTEMPT_MS = 30000, TOTAL_MS = 60000, MAX_MODELS = 5;
+// One deadline for the whole read (all models and retries): the import never waits longer than this.
+// Tests on 127.0.0.1 may shorten the timings (local 'gemini-ms' = { attempt, total }).
+const timings = () => { const o = typeof location !== 'undefined' && location.hostname === '127.0.0.1' ? local.get('gemini-ms', null) : null; return { attempt: o?.attempt || ATTEMPT_MS, total: o?.total || TOTAL_MS }; };
 
 export const geminiKey = () => local.get('gemini-key', '') || '';
 export const geminiModel = () => { const m = local.get('gemini-model', '') || AUTO; return /^gemini-/.test(m) || m === AUTO ? m : AUTO; };
@@ -113,31 +116,34 @@ export const usageToday = () => { const u = local.get('gemini-usage', null); ret
 const sleep = (ms, signal) => new Promise((res, rej) => { const t = setTimeout(res, ms); signal?.addEventListener('abort', () => { clearTimeout(t); rej(new GeminiError('cancelled')); }, { once: true }); });
 
 /** generateContent with automatic model choice, thinking/schema fallbacks and a short quota retry. → { data, model } */
-export async function generate(body, { key = geminiKey(), selection = geminiModel(), signal, fetchFn = fetch } = {}) {
+export async function generate(body, { key = geminiKey(), selection = geminiModel(), signal, fetchFn = fetch, timing } = {}) {
   if (!key) throw new GeminiError('nokey');
   const models = await candidates(key, selection, fetchFn);
+  const { attempt, total } = timing || timings(), end = Date.now() + total;
   let last = null;
   for (const model of models) {
     let variants = thinkingVariants(model), schema = true, retried = false;
     for (let vi = 0; vi < variants.length;) {
       if (signal?.aborted) throw new GeminiError('cancelled');
+      if (Date.now() >= end) throw new GeminiError('timeout');
       const gc = { ...body.generationConfig };
       if (variants[vi]) gc.thinkingConfig = variants[vi]; else delete gc.thinkingConfig;
       if (!schema) delete gc.responseSchema;
-      const ctl = new AbortController(), stop = () => ctl.abort(), tm = setTimeout(stop, ATTEMPT_MS), t0 = Date.now();
+      const ctl = new AbortController(), stop = () => ctl.abort(), tm = setTimeout(stop, Math.max(1, Math.min(attempt, end - Date.now()))), t0 = Date.now();
       signal?.addEventListener('abort', stop, { once: true });
       let r;
       try { r = await fetchFn(`${API}/models/${encodeURIComponent(model)}:generateContent`, { method: 'POST', headers: { 'content-type': 'application/json', 'x-goog-api-key': key }, body: JSON.stringify({ ...body, generationConfig: gc }), signal: ctl.signal }); }
-      catch { clearTimeout(tm); if (signal?.aborted) throw new GeminiError('cancelled'); const timeout = ctl.signal.aborted; logAttempt({ model, status: timeout ? 'timeout' : 'network', ms: Date.now() - t0 }); last = new GeminiError(timeout ? 'overload' : 'network', { model }); if (!timeout && navigator.onLine === false) throw last; break; }
+      catch { clearTimeout(tm); if (signal?.aborted) throw new GeminiError('cancelled'); const timeout = ctl.signal.aborted; logAttempt({ model, status: timeout ? 'timeout' : 'network', ms: Date.now() - t0 }); if (timeout && Date.now() >= end - 5) throw new GeminiError('timeout'); last = new GeminiError(timeout ? 'timeout' : 'network', { model }); if (!timeout && navigator.onLine === false) throw last; break; }
       clearTimeout(tm); signal?.removeEventListener('abort', stop);
       const data = await r.json().catch(() => null);
       logAttempt({ model, status: r.status, ms: Date.now() - t0, msg: r.ok ? '' : String(data?.error?.message || '').slice(0, 140) });
+      if (r.ok && data?.candidates?.[0]?.finishReason === 'MAX_TOKENS') { countUse(); throw new GeminiError('cut', { model }); } // the answer stopped halfway
       if (r.ok) { countUse(); local.set('gemini-last', model); return { data, model }; }
       const e = classify(r.status, data, model);
       if (e.code === 'key' || e.code === 'region') throw e;
       if (e.code === 'thinking') { vi++; continue; }
       if (e.code === 'schema' && schema) { schema = false; continue; }
-      if ((e.code === 'minute' || e.code === 'overload') && !retried && e.retryMs <= 5000) { retried = true; await sleep(e.retryMs, signal); continue; }
+      if ((e.code === 'minute' || e.code === 'overload') && !retried && e.retryMs <= 5000 && Date.now() + e.retryMs < end) { retried = true; await sleep(e.retryMs, signal); continue; }
       if (e.code === 'daily') markExhausted(model, e.resetAt);
       last = e; break; // model gone, quota, overload, other 400 → next model
     }

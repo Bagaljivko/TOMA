@@ -138,3 +138,18 @@ test('every model used up: the message says when it resets, without calling Goog
   await assert.rejects(generate(buildRequest('passengers', { text: 'x' }), { fetchFn: g.fetchFn }), (e) => e.code === 'daily' && e.resetAt === until);
   assert.equal(g.calls.filter((c) => c.model !== 'list').length, 0);
 });
+
+test('one deadline for the whole read: a silent Gemini ends with "timeout", never a long wait', async () => {
+  mem.clear();
+  const models = { models: [{ name: 'models/gemini-2.5-flash', supportedGenerationMethods: ['generateContent'] }, { name: 'models/gemini-2.5-flash-lite', supportedGenerationMethods: ['generateContent'] }] };
+  const fetchFn = (url, o = {}) => (o.method === 'POST' ? new Promise((_, rej) => o.signal?.addEventListener('abort', () => rej(Object.assign(new Error('aborted'), { name: 'AbortError' })))) : Promise.resolve(new Response(JSON.stringify(models))));
+  const t0 = Date.now();
+  await assert.rejects(generate({ contents: [], generationConfig: {} }, { key: 'AIza-silent-deadline-77', selection: 'auto', fetchFn, timing: { attempt: 60, total: 150 } }), (e) => (e.code === 'timeout') || assert.fail('got ' + e.code));
+  assert.ok(Date.now() - t0 < 600, 'gave up within the deadline');
+});
+test('an answer that stopped halfway (MAX_TOKENS) is reported as cut, not read as rows', async () => {
+  mem.clear();
+  const models = { models: [{ name: 'models/gemini-2.5-flash', supportedGenerationMethods: ['generateContent'] }] };
+  const fetchFn = async (url, o = {}) => new Response(JSON.stringify(o.method === 'POST' ? { candidates: [{ content: { parts: [{ text: '{"rows":[["Ana","Pe' }] }, finishReason: 'MAX_TOKENS' }] } : models));
+  await assert.rejects(generate({ contents: [], generationConfig: {} }, { key: 'AIza-cut-maxtokens-88', selection: 'auto', fetchFn, timing: { attempt: 500, total: 1000 } }), (e) => (e.code === 'cut') || assert.fail('got ' + e.code));
+});
