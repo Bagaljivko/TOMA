@@ -105,4 +105,4 @@ Steps 1–10 done and pushed (+ Gemini upgrade, Settings pages, feedback). Queue
 3. ✓ Step 11 Drive sync (v0.4.0). Local branch `wip-sync` is obsolete.
 4. Step 12 (share plan by QR/link). Step 13 done.
 5. Comprehensive guided tour of the whole app, at the end.
-Next: design backlog D1 (colour discipline) as its own tested, pushed step.
+Next: docs/PLAN.md (2026-11-28) — Phase 1 blockers (expert review) → Google API key → step 12 sharing (driver, traveler, guide via encrypted Drive, planner) → hotel/place lookup online (OSM + Gemini grounded, sourced, never guessed) → quick wins → expert's bigger features → 120 Hz after step 12. Waiting for the user's answers to the plan's 5 questions before building.
