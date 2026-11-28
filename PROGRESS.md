@@ -37,6 +37,7 @@ Functionality
 - Feedback live: FEEDBACK_URL set; test feedback + diagnostics POSTs answered {"ok":true} (2026-11-28).
 - Intro: letter meanings in a 2×2 grid (T O / M A) + one status line (07:30 · PERON 1 — UKRCAVANJE). White phone bar fixed: manifest theme/background #0A0A0B, one theme-color tag driven by window.__tomaBar() (dark during intro, then app theme). Unit + browser tests.
 - Intro switch moved out of Settings: desktop only, a quiet row on O aplikaciji (Aplikacija section). Phones/tablets always play the intro once per start (a stored 'off' is ignored below 1180 px). Browser tests for both.
+- Pregled pills (designer): one pill spec on photos (same height/glass/type, never wraps; shorter text on phones), PRIMER as a tag next to the agency, numbers panel as an even grid (3 + 2 on phones, dividers), attention buttons one quiet style, even width, chevron. Browser test.
 
 ## Review backlog (user: "do all as QA and designer said", test everything before pushing)
 

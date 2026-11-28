@@ -44,9 +44,9 @@ const view = {
       <div class="pane-scroll dash">
         <section class="dash-hero">
           ${plan.photo ? `<img src="${esc(plan.photo)}" alt="" decoding="async">` : ''}<span class="th-shade"></span>
-          <div class="dh-top">${plan.date ? `<span class="glass th-pill"><i></i>${esc(dateRange(plan.date, plan.returnDate))}</span>` : '<span></span>'}${demoMode() ? `<span class="glass dh-demo">${esc(t('demo.badge'))}</span>` : ''}${days != null && days >= 0 ? `<span class="glass dh-count"><b>${days}</b>${esc(tn('dash.days', days))}</span>` : ''}</div>
+          <div class="dh-top">${plan.date ? `<span class="glass hpill"><i></i>${esc(dateRange(plan.date, plan.returnDate).replace(/ (\d{4})$/, ''))}<span class="hp-more">&nbsp;${esc((plan.returnDate || plan.date).slice(0, 4))}</span></span>` : '<span></span>'}${days != null && days >= 0 ? `<span class="glass hpill dh-count"><b>${days}</b>${esc(tn('dash.daysShort', days))}<span class="hp-more">&nbsp;${esc(t('dash.toGo'))}</span></span>` : ''}</div>
           <div class="dh-main">
-            <p class="dh-agency">${esc(plan.agency || '')}</p>
+            <p class="dh-agency"><span>${esc(plan.agency || '')}</span>${demoMode() ? `<span class="dh-demo">${esc(t('demo.badge'))}</span>` : ''}</p>
             <h1>${esc(plan.name || 'TOMA')}</h1>
             <div class="glass dh-kpis">
               <span><b>${sum.pax.length}</b><small>${esc(tn('groups.kpi.pax', sum.pax.length))}</small></span>
@@ -61,7 +61,7 @@ const view = {
         <div class="dash-grid">
           <section class="dash-card dash-att">
             <header><h2>${esc(t('dash.attention'))}</h2>${attention.length ? `<span class="dash-n">${attention.length}</span>` : ''}</header>
-            ${attention.length ? `<ul>${attention.map((a) => `<li class="sev-${a.sev}"><span class="da-ic">${icon(a.ic)}</span><span class="da-t">${esc(a.text)}</span><a class="btn small ${a.sev === 'bad' ? 'primary' : ''}" href="${a.go.replace(/\?.*/, '')}" data-go="${a.go}">${esc(a.act)}</a></li>`).join('')}</ul>`
+            ${attention.length ? `<ul>${attention.map((a) => `<li class="sev-${a.sev}"><span class="da-ic">${icon(a.ic)}</span><span class="da-t">${esc(a.text)}</span><a class="btn small da-act" href="${a.go.replace(/\?.*/, '')}" data-go="${a.go}">${esc(a.act)}${icon('chevR')}</a></li>`).join('')}</ul>`
               : `<p class="dash-ok">${icon('check')}<span>${esc(t('dash.allGood'))}</span></p>`}
           </section>
 

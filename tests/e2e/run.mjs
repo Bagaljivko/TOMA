@@ -606,6 +606,13 @@ await t('dashboard: start screen, attention items fix themselves, tiles reach ev
   await page.locator('.dash-hero img').waitFor();
   expect(await page.locator('.nav-it[data-nav=podaci]').count() === 0 && await page.locator('.nav-it[data-nav=pregled]').count() === 1, 'tab bar: Pregled instead of Podaci');
   expect(await page.locator('.dash-att li').count() >= 4, 'what needs attention');
+  const pills = await page.locator('.dh-top .hpill').evaluateAll((l) => l.map((x) => x.getBoundingClientRect().height));
+  expect(pills.length === 2 && pills.every((h) => h === pills[0] && h <= 36), 'photo pills: two, same height, never wrap');
+  expect(await page.locator('.dh-agency .dh-demo').count() === 1, 'sample tag sits with the agency, not as a third pill');
+  const acts = await page.locator('.dash-att .da-act').evaluateAll((l) => l.map((x) => [Math.round(x.getBoundingClientRect().width), x.classList.contains('primary')]));
+  expect(acts.every(([w, p]) => !p && w >= 110), 'attention buttons: one quiet style, even width');
+  const k = await page.locator('.dh-kpis span').evaluateAll((l) => l.map((x) => Math.round(x.getBoundingClientRect().top)));
+  expect(new Set(k).size === 2 && k.slice(0, 3).every((y) => y === k[0]), 'numbers panel: 3 + 2 on a phone');
   await page.locator('.dash-att li.sev-bad a').first().tap(); // "2 travelers without transport" → Optimizuj proposal
   await hash(page, /#\/rute/);
   await page.locator('.opt-kpis').waitFor();
