@@ -406,6 +406,11 @@ body.dragging-pax, body.dragging-pax * { cursor: grabbing !important; }
 .form { display: flex; flex-direction: column; gap: 12px; }
 .form-h { display: flex; gap: 12px; align-items: center; margin-bottom: 4px; } .form-h h2 { font-size: calc(18px * var(--ts)); } .form-h p { margin: 2px 0 0; font-size: calc(13px * var(--ts)); }
 .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+/* traveler: Za hitne slučajeve (6.1) */
+.pax-emerg { border: 0; border-top: 1px solid var(--line); margin: 6px 0 0; padding: 14px 0 0; min-width: 0; display: flex; flex-direction: column; gap: 12px; }
+.pax-emerg legend { padding: 0 8px 0 0; font: 600 calc(11.5px * var(--ts)) var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.pax-emerg .row2 > .fld { min-width: 0; } .pax-emerg input { min-width: 0; width: 100%; }
+.pax-emerg .hint { margin: 0; display: flex; gap: 6px; align-items: flex-start; } .pax-emerg .hint .ic { width: 14px; height: 14px; flex: none; margin-top: 2px; }
 .fld { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
 .fld > span { font-size: calc(12.5px * var(--ts)); font-weight: 600; color: var(--text-2); }
 .fld input, .fld select, .fld textarea, .add-tag input, .fld > select { width: 100%; min-height: 42px; padding: 8px 11px; border: 1px solid var(--line-strong); border-radius: 10px; background: var(--surface); outline: 0; }

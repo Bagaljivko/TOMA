@@ -53,3 +53,15 @@ test('places and the trip have their own rules; a hotel or place may wait for it
   assert.deepEqual(codes({ name: '', date: '10.6.2027', arriveBy: '25:00', agencyPhone: 'abc' }, 'plan'), ['name/required', 'date/date', 'arriveBy/time', 'agencyPhone/phone']);
   assert.deepEqual(codes({ name: 'Tara', date: '2027-06-12', returnDate: '2027-06-10' }, 'plan'), ['returnDate/order'], 'return before departure is caught');
 });
+
+test('traveler emergency fields (6.1): date of birth (never in the future), document number, guardian + phone, health — all optional', () => {
+  const p = recs.find((r) => r.type === 'passenger');
+  const v = (x) => validate('passenger', { ...p, ...x }, lookup).map((e) => `${e.field}:${e.code}`);
+  for (const f of ['birthDate', 'docNo', 'guardianName', 'guardianPhone', 'health']) assert.ok(SCHEMA.passenger[f], 'field ' + f);
+  assert.deepEqual(v({ birthDate: '2012-03-12', docNo: 'đ. knj. 004512', guardianName: 'Jelena Popović', guardianPhone: '+381 64 555 1234', health: 'alergija na orašaste plodove · nosi EpiPen' }), []);
+  assert.deepEqual(v({}), [], 'all optional');
+  assert.deepEqual(v({ birthDate: '2999-01-01' }), ['birthDate:future']);
+  assert.deepEqual(v({ birthDate: '12.03.2012' }), ['birthDate:date']);
+  assert.deepEqual(v({ guardianPhone: 'zovi mamu' }), ['guardianPhone:phone']);
+  assert.deepEqual(v({ health: 'x'.repeat(301) }), ['health:tooLong']);
+});

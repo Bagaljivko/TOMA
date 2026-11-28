@@ -22,6 +22,8 @@ export const SCHEMA = {
     gender: s({ required: true, oneOf: ['m', 'f'] }), age: n({ required: true, min: 0, max: 110, int: true }), // 0 = infant; unknown age is empty, never 0
     phone: s({ phone: true }), groupId: ref('group', { required: true }), pickupId: ref('place'),
     vehicleId: ref('vehicle'), roomId: ref('room'), familyId: s(), wantsWith: list(ref('passenger')), tags: list(s({ max: 40 })), note: s({ max: 500 }),
+    // for emergencies and border papers (plan 6.1) — the planner and that group's guide only; never in driver / parent links
+    birthDate: s({ date: true, past: true }), docNo: s({ max: 30 }), guardianName: s({ max: 80 }), guardianPhone: s({ phone: true }), health: s({ max: 300 }),
   },
   staff: {
     name: s({ required: true, max: 80 }), role: s({ required: true, oneOf: ROLES }), phone: s({ phone: true }), email: s({ email: true }),
@@ -71,6 +73,7 @@ export function validate(type, rec, lookup = get) {
       if (f.email && !EMAIL.test(v)) out.push({ field, code: 'email' });
       if (f.time && !TIME.test(v)) out.push({ field, code: 'time' });
       if (f.date && !DATE.test(v)) out.push({ field, code: 'date' });
+      else if (f.past && v > new Date().toISOString().slice(0, 10)) out.push({ field, code: 'future' });
       if (f.plate && !PLATE.test(v.toUpperCase())) out.push({ field, code: 'plate' });
     } else if (f.kind === 'number') {
       if (typeof v !== 'number' || Number.isNaN(v)) return out.push({ field, code: 'type' });

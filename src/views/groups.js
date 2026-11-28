@@ -12,6 +12,7 @@ import { travelerPackage, encodePkg, viewerUrl, pkgSig } from '../share.js';
 import { qrSvg } from '../feedback.js';
 import { packingTemplate } from './trip.js';
 import { go } from '../nav.js';
+import { ageOn } from '../docs.js';
 
 const KINDS = ['school', 'seniors', 'families', 'company', 'individual'];
 const PRESET_TAGS = ['vođa grupe', 'vegetarijanac', 'alergija', 'otežano kretanje', 'dečje sedište', 'prizemlje'];
@@ -276,6 +277,14 @@ function paxForm(p, { inline = false, onDone } = {}) {
     <div class="fld"><span>${esc(t('pax.tags'))}</span><div class="chips wrap" data-tags></div>
       <div class="add-tag"><input data-new-tag placeholder="${esc(t('pax.newTag'))}" autocomplete="off"><button type="button" class="btn small" data-act="addTag">${icon('plus')}</button></div></div>
     <label class="fld"><span>${esc(t('pax.note'))}</span><textarea name="note" rows="2">${esc(d.note || '')}</textarea></label>
+    <fieldset class="pax-emerg"><legend>${esc(t('pax.emerg'))}</legend>
+      <div class="row2"><label class="fld"><span>${esc(t('pax.birthDate'))}</span><input name="birthDate" type="date" max="${new Date().toISOString().slice(0, 10)}" value="${esc(d.birthDate || '')}"></label>
+      <label class="fld"><span>${esc(t('pax.docNo'))}</span><input name="docNo" maxlength="30" placeholder="${esc(t('pax.docNoPh'))}" value="${esc(d.docNo || '')}" autocomplete="off"></label></div>
+      <div class="row2"><label class="fld"><span>${esc(t('pax.guardian'))}</span><input name="guardianName" maxlength="80" value="${esc(d.guardianName || '')}" autocomplete="off"></label>
+      <label class="fld"><span>${esc(t('pax.guardianPhone'))}</span><input name="guardianPhone" type="tel" inputmode="tel" value="${esc(d.guardianPhone || '')}"></label></div>
+      <label class="fld"><span>${esc(t('pax.health'))}</span><input name="health" maxlength="300" placeholder="${esc(t('pax.healthPh'))}" value="${esc(d.health || '')}" autocomplete="off"></label>
+      <p class="hint">${icon('lock')} ${esc(t('pax.emergHint'))}</p>
+    </fieldset>
     ${isNew ? '' : `<p class="meta">${icon('clock')} ${esc(t('meta.changed', { who: by, when: fmtAgo(p.updatedAt) }))}<br><small>ID ${esc(p.id)} · ${esc(t('meta.created', { who: p.createdBy === 'seed' ? t('meta.import') : p.createdBy }))}</small></p>`}
     ${inline ? `<div class="form-f"><button type="button" class="btn ghost" data-act="cancel">${esc(t('common.cancel'))}</button><button type="submit" class="btn primary">${esc(t('common.save'))}</button></div>` : ''}`;
   const drawChips = () => {
@@ -308,8 +317,11 @@ function paxForm(p, { inline = false, onDone } = {}) {
     if (familyId === '__new') familyId = `fam_${Date.now().toString(36)}`;
     const ageRaw = String(fd.get('age') ?? '').trim().replace(',', '.');
     const data = { firstName: fd.get('firstName').trim(), lastName: fd.get('lastName').trim(), age: ageRaw === '' ? null : Number(ageRaw), gender: d.gender || 'f', phone: fd.get('phone').trim(), pickupId: fd.get('pickupId') || null, familyId, wantsWith: d.wantsWith, tags: d.tags, note: fd.get('note').trim() };
+    const em = (k) => String(fd.get(k) ?? '').trim();
+    Object.assign(data, { birthDate: em('birthDate') || null, docNo: em('docNo'), guardianName: em('guardianName'), guardianPhone: em('guardianPhone'), health: em('health') });
+    if (data.birthDate && /^\d{4}-\d{2}-\d{2}$/.test(data.birthDate)) { const a = ageOn({ birthDate: data.birthDate }, all('plan')[0]?.date || new Date().toISOString().slice(0, 10)); if (a != null && a >= 0) data.age = a; } // age follows the date of birth (on the trip date)
     // validate exactly like imports and sync do (an empty age is NOT 0 — that would make an adult a "child" for the room rules)
-    const errs = validate('passenger', { ...d, ...data, groupId: d.groupId || p.groupId, phone: data.phone || undefined }).filter((x) => ['firstName', 'lastName', 'age', 'phone'].includes(x.field));
+    const errs = validate('passenger', { ...d, ...data, groupId: d.groupId || p.groupId, phone: data.phone || undefined, birthDate: data.birthDate || undefined, guardianPhone: data.guardianPhone || undefined }).filter((x) => ['firstName', 'lastName', 'age', 'phone', 'birthDate', 'docNo', 'guardianPhone', 'health'].includes(x.field));
     form.querySelectorAll('.fld-err').forEach((x) => x.remove()); form.querySelectorAll('.fld.bad').forEach((x) => x.classList.remove('bad'));
     if (errs.length) {
       for (const e of errs) { const inp = form.elements[e.field], fld = inp?.closest('.fld'); if (!fld || fld.querySelector('.fld-err')) continue; fld.classList.add('bad'); fld.insertAdjacentHTML('beforeend', `<em class="fld-err">${esc(t('val.' + e.code))}</em>`); }

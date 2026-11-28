@@ -191,3 +191,7 @@ User approved the mockups ("Mockup look good").
 - Fixes found while checking: rooming list showed the internal room type ('DOUBLE') → Serbian label (unit test failed before); download names with č/ć/š/ž/đ or a dash were saved as 'download' by Chromium → file names in plain ASCII.
 - Phone: the scope chip shrinks, 'Svi hoteli (2)' instead of a cut-off list. Checked phone, tablet (dark), desktop (light), A4.
 Tests: tests/e2e/specs/07-documents.mjs (3) — all failed on v0.7.1 (no card), pass now; docs unit test for the room-type label.
+
+## v0.8.1 — Emergency fields on the traveler (6.1; completes 6.2) (2026-11-28)
+Approved mockup. Traveler form: 'Za hitne slučajeve' — date of birth (never in the future; age follows it on the trip date), document number, parent/guardian + phone, health & diet, with the line on who sees it (that group's guide and the planner; never the driver or other parents). Schema fields birthDate / docNo / guardianName / guardianPhone / health (+ 'future' check). The passenger list now prints the date of birth and document number; Trip Health groundwork can count missing ones. Driver and parents' links stay whitelists — a browser test checks none of these values reach them. The planner copy (3d) carries them (colleague planner only; the mockup's warning says so).
+Tests: unit (schema 6.1) + tests/e2e/specs/08-emergency.mjs (2) — all failed on v0.8.0, pass now.
