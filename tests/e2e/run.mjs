@@ -26,9 +26,11 @@ function buildCopy() {
 const srv = await serve(built ? buildCopy() : ROOT);
 const browser = await chromium.launch();
 const results = [];
+let realSheetHits = 0;
 async function t(name, opts, fn) {
   if (only && !name.includes(only)) return;
   const ctx = await browser.newContext({ ...opts, serviceWorkers: opts.sw ? 'allow' : 'block' });
+  await ctx.route('https://script.google.com/**', (r) => { realSheetHits++; r.abort(); }); // tests never write to the real feedback Sheet
   delete opts.sw;
   await ctx.route('https://tiles.openfreemap.org/**', (r) => r.fulfill({ status: 204 })); // base map: no network in tests
   const page = await ctx.newPage();
@@ -555,10 +557,12 @@ await t('feedback: queued offline-safe, sent to the sheet with e-mail and techni
   await page.locator('.sheet [data-kind=bug]').click();
   await page.locator('.sheet textarea[name=text]').fill('Dugme Rasporedi ne reaguje na tabletu');
   expect(await page.locator('.sheet [name=email]').inputValue() === 'ana@putokaz.rs', 'e-mail prefilled');
+  await ctx.setOffline(true);
   await page.locator('.sheet .btn.primary').click();
-  await page.locator('.toast').filter({ hasText: 'poslaće se' }).waitFor(); // no address yet → waits on the device
+  await page.locator('.toast').filter({ hasText: 'poslaće se' }).waitFor(); // offline → waits on the device
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem('toma-fb-queue')).length) === 1, 'queued');
   await page.evaluate(() => localStorage.setItem('toma-fb-url-test', '"https://fb.test/exec"'));
+  await ctx.setOffline(false);
   await page.locator('[data-act=fbDiag]').click();
   await page.locator('.sheet .diag-report').waitFor();
   const preview = await page.locator('.sheet .diag-report').innerText();
@@ -569,6 +573,7 @@ await t('feedback: queued offline-safe, sent to the sheet with e-mail and techni
   const [fb, dg] = posts.map((x) => JSON.parse(x));
   expect(fb.app === 'toma' && fb.type === 'bug' && fb.text.includes('Rasporedi') && fb.email === 'ana@putokaz.rs' && fb.report.includes('Gemini:'), 'feedback with report');
   expect(dg.kind === 'diag' && !posts.join('').includes('SECRET'), 'diagnostics without the key');
+  expect(realSheetHits === 0, 'the real Sheet is never written by tests');
 });
 
 await t('dashboard: start screen, attention items fix themselves, tiles reach every part (Podaci too)', { ...PHONE }, async (page) => {
