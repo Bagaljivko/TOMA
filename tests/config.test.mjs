@@ -31,3 +31,11 @@ test('install screenshots: files exist with the declared size, phone + desktop, 
     assert.equal(`${w}x${h}`, s.sizes, s.src);
   }
 });
+
+test('installed app: system bars and splash are dark like the intro (no white strip on dark phones); one theme-color tag', () => {
+  const m = JSON.parse(readFileSync(new URL('../manifest.webmanifest', import.meta.url), 'utf8'));
+  assert.equal(m.background_color, '#0A0A0B');
+  assert.equal(m.theme_color, '#0A0A0B');
+  const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  assert.equal((html.match(/name="theme-color"/g) || []).length, 1, 'a media-specific tag would override the app theme');
+});

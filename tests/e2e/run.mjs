@@ -250,11 +250,20 @@ await t('intro: departures board in the app language, tap skips, never blocks; c
   await page.locator('#boot.play .boot-cell').nth(3).waitFor();
   expect((await page.locator('#boot .boot-strip').evaluateAll((s) => s.map((x) => x.lastElementChild.textContent).join(''))) === 'TOMA', 'flaps land on TOMA');
   expect((await page.locator('#boot .boot-rows').textContent()).includes('TURISTIČKI') && (await page.locator('#boot .boot-rows').textContent()).includes('ARANŽMANA'), 'Serbian meaning of the letters');
+  expect(await page.locator('#boot .boot-rows').evaluate((g) => getComputedStyle(g).gridTemplateColumns.split(' ').length) === 2, 'the four words sit in a 2×2 grid');
+  const [tBox, oBox] = await Promise.all([0, 1].map((i) => page.locator('#boot .boot-rows > div').nth(i).boundingBox()));
+  expect(Math.abs(tBox.y - oBox.y) < 2 && oBox.x > tBox.x, 'T and O share the first line (read left to right)');
+  expect(await page.locator('meta[name=theme-color]').count() === 1 && await page.locator('meta[name=theme-color]').getAttribute('content') === '#0A0A0B', 'system bars dark while the intro plays');
   await page.locator('.v-rute .vh h1').waitFor({ state: 'attached' }); // the app is already there underneath
   await page.locator('#boot').click();
   await page.locator('#boot').waitFor({ state: 'detached', timeout: 1500 });
+  expect(await page.locator('meta[name=theme-color]').getAttribute('content') === '#F7F7F5', 'after the intro the bars follow the light theme');
+  await page.evaluate(() => { localStorage.setItem('toma-theme', '"dark"'); });
+  await page.goto(srv.base + '#/podesavanja'); await page.locator('.v-podesavanja .set-row').first().waitFor();
+  await page.waitForFunction(() => document.querySelector('meta[name=theme-color]').content === '#0A0A0B');
+  await page.evaluate(() => { localStorage.removeItem('toma-theme'); });
   await page.evaluate(() => localStorage.setItem('toma-lang', '"en"'));
-  await page.reload();
+  await page.goto(srv.base + '?intro=1#/rute');
   expect((await page.locator('#boot .boot-rows').textContent()).includes('MANAGEMENT'), 'English meaning');
   await page.locator('#boot').waitFor({ state: 'detached', timeout: 4000 }); // ends by itself
   await page.goto(srv.base + '#/podesavanja');

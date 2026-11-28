@@ -33,6 +33,9 @@ Functionality
 - Gemini upgrade (MARLI lessons): Automatski model from the key's model list (cached), last good model first, fallback on gone/overload/quota, minimal thinking, schema/thinking refusals retried, short quota waits only, daily-limit reset time, real key check reporting the model, attempt log, usage today; 'key on all my devices' switch (on) — honoured by Drive sync in step 11.
 - Settings split: main (Opšte, Drive, Tim) + own pages Gemini, Povratne informacije, O aplikaciji; privacy in a footer. Feedback & diagnostics like MARLI (src/feedback.js queue, src/diag.js report without keys, Share TOMA with QR via vendor/qrcode). Sheet script tools/feedback-apps-script.gs + tools/FEEDBACK-SETUP.md — FEEDBACK_URL in src/config.js still empty (user deploys, sends URL).
 - Sample plan upgrades itself on devices with older sample data (src/seedupgrade.js; SEED_VERSION in demo.js) — edits kept.
+- QA review fixes (import reasons/skips, age validation, focus trap, sheets close on navigation, gentle Rasporedi, 'already optimal', phone inputs/targets, contrast). Release run caught a Settings crash (missing `coarse` import) — fixed before push.
+- Feedback live: FEEDBACK_URL set; test feedback + diagnostics POSTs answered {"ok":true} (2026-11-28).
+- Intro: letter meanings in a 2×2 grid (T O / M A) + one status line (07:30 · PERON 1 — UKRCAVANJE). White phone bar fixed: manifest theme/background #0A0A0B, one theme-color tag driven by window.__tomaBar() (dark during intro, then app theme). Unit + browser tests.
 
 ## Review backlog (user: "do all as QA and designer said", test everything before pushing)
 
@@ -58,4 +61,4 @@ Steps 1–10 done and pushed (+ Gemini upgrade, Settings pages, feedback). Queue
 3. Step 11 Drive sync to the user's full spec (draft on local branch `wip-sync`, NOT pushed; tell the user before pushing).
 4. Step 12 (share plan by QR/link). Step 13 done.
 5. Comprehensive guided tour of the whole app, at the end.
-Waiting on the user: FEEDBACK_URL (deploy tools/feedback-apps-script.gs).
+Next: design backlog D1 (colour discipline) as its own tested, pushed step.

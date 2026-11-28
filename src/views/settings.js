@@ -1,7 +1,7 @@
 // Podešavanja — language, appearance, Google Drive connection, team (placeholder), app (install, updates, data).
 import { all, local, currentUser, setCurrentUser, demoMode, setDemo } from '../store.js';
 import { t, tn, getLang, setLang } from '../i18n.js';
-import { esc, icon, seg, onSeg, sheet, toast, confirmSheet, layout, modKey } from '../ui.js';
+import { esc, icon, seg, onSeg, sheet, toast, confirmSheet, layout, modKey, coarse } from '../ui.js';
 import { authState, onAuth, connect, disconnect } from '../auth.js';
 import { syncStatus } from '../sync.js';
 import { isStandalone, isIOS, canPromptInstall, promptInstall, onInstallChange, inAppBrowser } from '../install.js';
