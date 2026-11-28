@@ -13,5 +13,6 @@ export async function checkForUpdate() {
   if (!w) return navigator.serviceWorker.controller && reg.active ? 'latest' : 'unsupported';
   navigator.serviceWorker.addEventListener('controllerchange', () => location.reload(), { once: true });
   w.postMessage('SKIP_WAITING');
+  setTimeout(() => location.reload(), 3000); // never stuck on "loading the new version"
   return 'updating';
 }

@@ -131,29 +131,35 @@ addEventListener('online', updateOnline); addEventListener('offline', updateOnli
 // ---------------- service worker: offline + "new version" bar ----------------
 function registerSW() {
   if (!('serviceWorker' in navigator)) return;
-  let updating = false;
-  navigator.serviceWorker.addEventListener('controllerchange', () => {
-    if (!updating) return;
-    const c = navigator.serviceWorker.controller;
-    if (!c || c.state === 'activated') { location.reload(); return; }
-    c.addEventListener('statechange', () => { if (c.state === 'activated' || c.state === 'redundant') location.reload(); });
-    setTimeout(() => location.reload(), 5000);
-  });
-  const offer = (w) => {
-    const bar = document.getElementById('updateBar');
-    if (!bar || !navigator.serviceWorker.controller) return;
+  let updating = false, reg = null;
+  navigator.serviceWorker.addEventListener('controllerchange', () => { if (updating) location.reload(); });
+  // Always ask the registration for the version waiting *now*: after several quick releases the one first offered may already
+  // be replaced (posting to it does nothing — the bar used to stay with a greyed-out button). And never leave anyone stuck:
+  // if the switch doesn't come within 3 s, reload anyway (the newest files are already in the cache).
+  const apply = () => {
+    if (updating) return;
+    updating = true;
+    const w = reg?.waiting;
+    if (w) w.postMessage('SKIP_WAITING');
+    setTimeout(() => location.reload(), w ? 3000 : 0);
+  };
+  const bar = document.getElementById('updateBar');
+  const offer = () => {
+    if (!bar || !navigator.serviceWorker.controller || updating) return;
     bar.querySelector('span').textContent = t('update.ready');
     const btn = bar.querySelector('button');
     btn.textContent = t('update.reload');
+    btn.disabled = false;
+    btn.onclick = () => { btn.disabled = true; btn.textContent = t('update.loading'); apply(); };
     bar.hidden = false;
-    btn.onclick = () => { updating = true; btn.disabled = true; w.postMessage('SKIP_WAITING'); };
-    // in the background (user left the app), apply by itself — but never mid sign-in or with a sheet open (unsaved edits)
-    document.addEventListener('visibilitychange', () => { if (document.hidden && !updating && !sheetOpen() && !(Date.now() - (globalThis.__tomaSigningIn || 0) < 180000)) { updating = true; w.postMessage('SKIP_WAITING'); } });
   };
+  // in the background (user left the app), apply by itself — but never mid sign-in or with a sheet open (unsaved edits)
+  document.addEventListener('visibilitychange', () => { if (document.hidden && bar && !bar.hidden && !updating && !sheetOpen() && !(Date.now() - (globalThis.__tomaSigningIn || 0) < 180000)) apply(); });
   const onLoad = (fn) => (document.readyState === 'complete' ? fn() : addEventListener('load', fn));
-  onLoad(() => navigator.serviceWorker.register('sw.js').then((reg) => {
-    if (reg.waiting) offer(reg.waiting);
-    reg.addEventListener('updatefound', () => { const w = reg.installing; w?.addEventListener('statechange', () => { if (w.state === 'installed') offer(w); }); });
+  onLoad(() => navigator.serviceWorker.register('sw.js').then((r) => {
+    reg = r;
+    if (reg.waiting) offer();
+    reg.addEventListener('updatefound', () => { const w = reg.installing; w?.addEventListener('statechange', () => { if (w.state === 'installed') offer(); }); });
     document.addEventListener('visibilitychange', () => { if (!document.hidden) reg.update().catch(() => {}); });
     setInterval(() => { if (!document.hidden) reg.update().catch(() => {}); }, 30 * 60000);
   }).catch(() => {}));

@@ -93,6 +93,7 @@ await t('palette, keyboard and language', { ...DESK }, async (page) => {
   await page.keyboard.press('Control+k');
   await page.locator('[data-pal]').fill('Nordtek'); await page.keyboard.press('Enter');
   await hash(page, /#\/grupe\/grp_nord/);
+  await page.locator('.sheet-back').waitFor({ state: 'detached' }); // palette fully closed (keys are ignored while a sheet is open)
   await page.keyboard.press('4'); await hash(page, /#\/sobe/);
   await page.keyboard.press('?'); await page.locator('.kbd-grid').waitFor(); await page.keyboard.press('Escape');
   await page.goto(srv.base + '#/podesavanja');
@@ -291,6 +292,23 @@ await t('text size: setting with four steps, Ctrl +/− and 0, remembered, layou
     await page.goto(srv.base + '#/' + r); await page.locator(`.v-${r} .vh h1`).waitFor();
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), `no sideways scroll on ${r}`);
   }
+});
+
+await t('update: new version → bar → Reload always reloads (several releases in a row, lost switch message)', { ...PHONE, sw: true }, async (page, ctx) => {
+  await page.goto(srv.base + '#/rute');
+  await page.waitForFunction(() => navigator.serviceWorker.controller, null, { timeout: 8000 });
+  for (const n of [1, 2]) { // two releases while the app stays open: the bar must use the newest waiting version
+    srv.swSuffix = `\n// next ${n}\n`;
+    await page.evaluate(async () => (await navigator.serviceWorker.getRegistration()).update());
+    await page.locator('#updateBar:not([hidden])').waitFor({ timeout: 8000 });
+    await page.waitForFunction(async () => !!(await navigator.serviceWorker.getRegistration()).waiting, null, { timeout: 8000 });
+  }
+  // worst case seen on a phone: the "switch now" message gets lost (the waiting version was replaced mid-tap) → must still reload
+  await page.evaluate(() => { window.__before = 1; ServiceWorker.prototype.postMessage = () => {}; });
+  await page.locator('#updateBar button').click();
+  await page.waitForFunction(() => !window.__before, null, { timeout: 6000 }); // reloaded
+  await page.locator('.v-rute .vh h1').waitFor();
+  srv.swSuffix = '';
 });
 
 await browser.close(); srv.close();
