@@ -111,14 +111,14 @@ await t('palette, keyboard and language', { ...DESK }, async (page) => {
 
 await t('groups: edit passenger keeps who/when', { ...DESK }, async (page) => {
   await page.goto(srv.base + '#/grupe/grp_por');
-  await page.locator('.pax-tbl tbody tr').first().click();
+  await page.locator('.pax-tbl tbody tr[data-p]').first().click(); // traveler rows (family header rows sit between them)
   const first = page.locator('.pax-form [name=firstName]');
   await first.fill('Teodora');
   await page.locator('.pax-form .form-f .primary').click();
-  await page.locator('.pax-tbl tbody tr').first().filter({ hasText: 'Teodora' }).waitFor();
+  await page.locator('.pax-tbl tbody tr[data-p]').first().filter({ hasText: 'Teodora' }).waitFor();
   expect(/Ana Jovanović/.test(await page.locator('.pax-form .meta').innerText()), 'updatedBy shown');
   await page.reload();
-  await page.locator('.pax-tbl tbody tr').first().filter({ hasText: 'Teodora' }).waitFor(); // persisted in IndexedDB
+  await page.locator('.pax-tbl tbody tr[data-p]').first().filter({ hasText: 'Teodora' }).waitFor(); // persisted in IndexedDB
 });
 
 await t('data: CSV upload → review → import', { ...DESK }, async (page) => {
@@ -671,7 +671,7 @@ await t('QA fixes: import review predicts skips; empty age refused in Serbian; s
   await page.locator('.sheet [data-close]').click();
   // traveler editor: empty age → app message, not saved as 0
   await page.goto(srv.base + '#/grupe/grp_por');
-  await page.locator('.pax-tbl tbody tr').first().click();
+  await page.locator('.pax-tbl tbody tr[data-p]').first().click();
   await page.locator('.pax-form [name=age]').fill('');
   await page.locator('.pax-form .form-f .primary').click();
   await page.locator('.pax-form .fld.bad .fld-err').filter({ hasText: 'Obavezno' }).waitFor();
@@ -820,6 +820,23 @@ await t('photos D5: Grupe as photo cards (Lista/Kartice, remembered), slim trip 
   await page.goto(srv.base + '#/pregled');
   await page.locator('.dash-hero > img').waitFor();
   expect(await page.locator('.dash-hero > img').evaluate((i) => getComputedStyle(i).filter) !== 'none', 'photos dimmed in dark mode');
+});
+
+await t('group detail D8: list hides while a group is open, travelers grouped by family, traveler inspector, sticky search', { ...DESK }, async (page) => {
+  await page.goto(srv.base + '#/grupe/grp_por');
+  await page.locator('.pax-tbl').waitFor();
+  expect(!(await page.locator('.v-grupe [data-pane=left]').isVisible()), 'group list hidden while a group is open');
+  const heads = page.locator('.pax-tbl tr.fam-h');
+  expect(await heads.count() >= 3 && (await heads.first().innerText()).includes('Porodica'), 'family header rows');
+  await page.locator('.pax-tbl tr[data-p]').first().click();
+  const insp = page.locator('.pinsp');
+  await insp.waitFor();
+  const txt = await insp.innerText();
+  expect(txt.includes('Soba') && txt.includes('Vozilo') && txt.includes('Porodica'), 'inspector shows room, vehicle, family');
+  expect(await page.locator('.v-grupe [data-slot=editor] form').count() === 1, 'edit form still right there');
+  expect(await page.locator('.ptools').evaluate((e) => getComputedStyle(e).position) === 'sticky', 'search stays at the top while scrolling');
+  await page.locator('.v-grupe .vh [data-act=back]').click();
+  await hash(page, /#\/grupe$/);
 });
 
 // ---------------- Drive sync (step 11): several browser contexts = several devices, one fake Google Drive ----------------

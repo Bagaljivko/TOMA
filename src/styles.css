@@ -398,7 +398,7 @@ body.dragging-pax, body.dragging-pax * { cursor: grabbing !important; }
 .trip-pt span { flex: 1; min-width: 0; display: flex; flex-direction: column; } .trip-pt b { font-size: calc(13.5px * var(--ts)); } .trip-pt em { font-style: normal; color: var(--muted); font-size: calc(12px * var(--ts)); }
 .trip-pt i { font-style: normal; font-weight: 700; font-size: calc(13px * var(--ts)); background: var(--surface-2); border-radius: 6px; padding: 1px 7px; }
 .trip-arrow { display: grid; place-items: center; color: var(--faint); }
-.ptools { display: flex; flex-direction: column; gap: 10px; margin-bottom: 12px; }
+.ptools { display: flex; flex-direction: column; gap: 10px; margin-bottom: 12px; position: sticky; top: 0; z-index: 3; background: var(--bg); padding: 8px 0 6px; } /* search stays at the top while scrolling (D8) */
 .pax-tbl td:first-child { white-space: nowrap; }
 .pax-tbl td.ell { max-width: 120px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .pax-tbl .tags { max-width: 260px; } .pax-tbl td:first-child b { font-weight: 600; }
@@ -993,3 +993,16 @@ body[data-sync=error] .me-dot, body[data-sync=reconnect] .me-dot, body[data-sync
 .is-dark .dash-hero > img, .is-dark .gd-banner > img, .is-dark .dt > img, .is-dark .gc-ph img, .is-dark .hpc img, .is-dark .nav-trip img { filter: brightness(.82) saturate(.92); }
 @media (max-width: 759.98px) { .trip-strip { flex-direction: column; align-items: stretch; gap: 10px; } .trip-strip .ts-deps { width: auto; } .gc-ph { height: 130px; } }
 body[data-view=pregled] .nav-trip { display: none; } /* no photo twice on one screen */
+
+/* D8 group detail: the list makes room while a group is open; families grouped; traveler inspector */
+@media (min-width: 1180px) { .v-grupe.has-detail [data-pane=left], .v-grupe.has-detail .gutter[data-g=left] { display: none; } }
+.pax-tbl tr.fam-h td { background: var(--surface-2); padding: 8px 12px; font-size: calc(12.5px * var(--ts)); color: var(--muted); }
+.pax-tbl tr.fam-h b { color: var(--text); font-weight: 650; } .pax-tbl tr.fam-h .ic { width: 15px; height: 15px; vertical-align: -3px; margin-right: 6px; color: var(--muted); }
+.pinsp { padding: 16px 16px 4px; display: flex; flex-direction: column; gap: 12px; border-bottom: 1px solid var(--line); margin-bottom: 4px; }
+.pi-h { display: flex; gap: 12px; align-items: center; } .pi-h .avatar { width: 48px; height: 48px; font-size: calc(17px * var(--ts)); flex: none; }
+.pi-h b { display: block; font-size: calc(17px * var(--ts)); font-weight: 650; } .pi-h small { color: var(--muted); font-size: calc(12.5px * var(--ts)); }
+.pi-g { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.pi-t { background: var(--surface-2); border-radius: var(--radius-sm); padding: 9px 11px; min-width: 0; } .pi-t small { display: block; color: var(--muted); font-size: calc(11.5px * var(--ts)); } .pi-t b { font-weight: 620; display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pi-t.bad b { color: var(--bad); }
+.pi-a { display: flex; gap: 8px; flex-wrap: wrap; padding-bottom: 8px; }
+.pinsp + form .form-h { display: none; } /* the inspector already says who it is */
