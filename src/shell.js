@@ -3,6 +3,7 @@ import { all, local } from './store.js';
 import { t, setLang, getLang } from './i18n.js';
 import { esc, icon, sheet, layout, modKey, fullName } from './ui.js';
 import { isStandalone, inAppBrowser } from './install.js';
+import { startTour } from './tour.js';
 
 export function applyTheme() {
   const v = local.get('theme', 'system');
@@ -33,6 +34,7 @@ export function openPalette(go) {
     { ic: 'globe', label: getLang() === 'sr' ? 'Switch to English' : 'Prebaci na srpski', run: () => setLang(getLang() === 'sr' ? 'en' : 'sr') },
     { ic: 'moon', label: t('pal.theme'), run: () => { const order = ['system', 'light', 'dark']; local.set('theme', order[(order.indexOf(local.get('theme', 'system')) + 1) % 3]); applyTheme(); } },
     { ic: 'keyboard', label: t('set.shortcuts'), run: showShortcuts },
+    { ic: 'play', label: t('tour.title'), run: () => startTour(go) },
   ];
   const s = sheet({ title: t('pal.title'), size: 'palette', className: 'palette', body: `<label class="search big">${icon('search')}<input data-pal placeholder="${esc(t('pal.ph'))}" autocomplete="off" autofocus></label><div class="pal-list" role="listbox"></div>` });
   const input = s.body.querySelector('[data-pal]'), list = s.body.querySelector('.pal-list');

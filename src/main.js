@@ -9,6 +9,7 @@ import { initAuth, onAuth, authState } from './auth.js';
 import { syncStatus, onSync, syncNow, syncInfo } from './sync.js';
 import * as storeApi from './store.js';
 import { startSync } from './syncwire.js';
+import { offerTour } from './tour.js';
 import { initFeedback } from './feedback.js';
 import { applyTextSize, stepTextSize, setTextSize, STEP_KEYS } from './textsize.js';
 import dataView from './views/data.js';
@@ -224,6 +225,7 @@ async function boot() {
   let lastSync = '';
   onSync((i) => { if (i.status === 'synced') ensurePlan(); const k = i.status + i.pending; if (k !== lastSync) { lastSync = k; renderNav(); } });
   setTimeout(() => installBanner(installFlow), 4000);
+  setTimeout(() => offerTour(go), window.__tomaBoot?.intro ? 2600 : 1200); // first launch: a one-time offer of the guided tour
   storeEvents.addEventListener('error', () => toast(t('store.error'), { kind: 'bad' }));
 }
 boot().catch((e) => { console.error(e); window.__tomaBoot?.fail?.(); });

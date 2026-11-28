@@ -43,7 +43,7 @@ async function t(name, opts, fn) {
     await fn(page, ctx);
     if (errors.length) throw new Error('page errors: ' + errors.join(' | '));
     results.push(['ok', name, Date.now() - t0]);
-  } catch (e) { const at = await page.evaluate(() => location.hash).catch(() => '?'); results.push(['FAIL', name, Date.now() - t0, `${e.message.split('\n')[0]} [at ${at}]`]); }
+  } catch (e) { const at = await page.evaluate(() => location.hash).catch(() => '?'); const waitingFor = (e.message.match(/waiting for (locator\([^\n]*\)|[^\n]*)/) || [])[1]; results.push(['FAIL', name, Date.now() - t0, `${e.message.split('\n')[0]}${waitingFor ? ` — waiting for ${waitingFor.slice(0, 160)}` : ''} [at ${at}]`]); }
   await ctx.close();
 }
 const expect = (cond, msg) => { if (!cond) throw new Error(msg); };
@@ -871,6 +871,59 @@ await t('design D9: palette sections; desktop custom pickers (phones keep the na
   await pp.locator('.sheet select[name=pickupId]').waitFor();
   expect(await pp.locator('.sheet .csel').count() === 0 && await pp.locator('.sheet select[name=pickupId]').evaluate((e) => getComputedStyle(e).appearance) === 'none', 'phones keep the native picker, restyled');
   await ph.close();
+});
+
+await t('guided tour: starts from About, walks every part of the app on desktop and phone, highlights the real thing, Esc ends; first-run offer once', { ...DESK }, async (page, ctx) => {
+  for (const [label, p] of [['desktop', page], ['phone', await (await ctx.browser().newContext({ ...devices['iPhone 13'], serviceWorkers: 'block' })).newPage()]]) {
+    await p.goto(srv.base + '#/podesavanja/o-aplikaciji');
+    await p.locator('[data-act=tour]').click();
+    const card = p.locator('.tour-card');
+    await card.waitFor();
+    const total = Number((await card.locator('.tour-n').innerText()).split('/')[1]);
+    expect(total >= 9, label + ': at least 9 steps');
+    const seen = new Set();
+    for (let i = 1; i <= total; i++) {
+      await p.waitForFunction((i) => document.querySelector('.tour-n')?.textContent.startsWith(i + '/'), i, { timeout: 6000 });
+      await p.waitForTimeout(250);
+      seen.add(await p.evaluate(() => location.hash.split('?')[0].split('/')[1]));
+      const c = await card.boundingBox(), vp = p.viewportSize();
+      expect(c.y >= 0 && c.y + c.height <= vp.height + 1 && c.x >= 0 && c.x + c.width <= vp.width + 1, `${label} step ${i}: card on screen`);
+      const hole = await p.locator('.tour-hole').boundingBox();
+      if (hole) expect(hole.width > 10 && hole.height > 10, `${label} step ${i}: something is highlighted`);
+      await card.locator('[data-tour=next]').click();
+    }
+    await p.locator('.tour').waitFor({ state: 'detached' });
+    expect(['pregled', 'grupe', 'rute', 'sobe', 'podaci', 'podesavanja'].every((x) => seen.has(x)), label + ': visits every part: ' + [...seen].join(','));
+    expect(await p.evaluate(() => localStorage.getItem('toma-tour-done')) === 'true', label + ': remembered as done');
+    // Esc ends it any time
+    await p.goto(srv.base + '#/podesavanja/o-aplikaciji');
+    await p.locator('[data-act=tour]').click();
+    await card.waitFor();
+    await p.keyboard.press('Escape');
+    await p.locator('.tour').waitFor({ state: 'detached' });
+    if (label === 'phone') await p.context().close();
+  }
+  // first launch (not a test browser): a one-time offer
+  const fresh = await ctx.browser().newContext({ viewport: { width: 1440, height: 900 }, serviceWorkers: 'block' });
+  const fp = await fresh.newPage();
+  await fp.addInitScript(() => { Object.defineProperty(navigator, 'webdriver', { get: () => false }); sessionStorage.setItem('toma-intro-seen', '1'); });
+  await fp.goto(srv.base + '#/pregled');
+  await fp.locator('.tour-offer').waitFor({ timeout: 8000 });
+  await fp.locator('.tour-offer [data-tour=later]').click();
+  await fp.reload();
+  await fp.waitForTimeout(3500);
+  expect(await fp.locator('.tour-offer').count() === 0, 'offered only once');
+  await fresh.close();
+});
+
+await t('sheets: auto-focus never steals focus from a field you already clicked (typing went into the wrong field)', { ...DESK }, async (page) => {
+  await page.goto(srv.base + '#/podaci/profili/vozila');
+  await page.locator('.pf-l-vehicle .pf-card').first().waitFor();
+  await page.evaluate(() => { document.querySelector('.pf-l-vehicle .pf-card').click(); document.querySelector('.pf-form [name=plate]').focus(); }); // open + click a field in the same instant
+  await page.waitForTimeout(150);
+  expect(await page.evaluate(() => document.activeElement?.name) === 'plate', 'focus stays where the user put it');
+  await page.keyboard.type('X');
+  expect(!(await page.locator('.pf-form [name=name]').inputValue()).includes('X'), 'nothing typed into the name field');
 });
 
 // ---------------- Drive sync (step 11): several browser contexts = several devices, one fake Google Drive ----------------

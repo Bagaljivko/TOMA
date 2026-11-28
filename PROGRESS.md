@@ -54,6 +54,8 @@ Functionality
 - D5 photography (mockup approved): 8 real Serbian places from Wikimedia Commons (credited in img/CREDITS.md + About), SEED_VERSION 3 brings them to devices with the old sample; Grupe Lista/Kartice photo cards (remembered), slim trip strip instead of the hero; no photo twice on a screen; photos dimmed in dark mode. Unit + browser tests failed before, pass after. Vehicle photo cards skipped: no freely licensed photos of these exact vehicles.
 - D8 group detail (mockup approved): on desktop the group list makes room while a group is open (back arrow returns); travelers grouped by family (household · people · rooms), then those travelling alone; traveler inspector (room, vehicle + time, family, phone, Prikaži u sobama, Pozovi) above the edit form; search/filter bar sticky. Browser test failed before, passes after.
 - D9: command palette in sections (Ekrani · Grupe · Putnici · Radnje, screens in tab order); custom pickers on desktop (the real select stays for values/keyboard), phones keep their own picker restyled; pages keep a readable width (1280 px) on very wide screens; edge fades were done with the QA leftovers. Intro exit motion NOT done: the intro is locked by the user (needs their OK). Browser test failed before, passes after.
+- Guided tour (v0.5.0): 11 spotlight steps across Pregled, Grupe, Rute, Sobe, Podaci, Settings (phone/tablet/desktop), Nazad/Dalje/Preskoči, arrows and Esc; from About, the palette, and a one-time first-launch offer. Browser test failed before, passes after. Design backlog D1–D9 + QA leftovers done (intro exit motion waits for the user's OK).
+- Bug found through a flaky test: a sheet's delayed auto-focus could steal focus from a field the user had just clicked, so typing landed in the first field (plate text appended to the vehicle name). Fixed in ui.js sheet(); its own browser test failed before, passes after; profiles test 8/8. Test runner now reports which element a failed wait was for.
 
 ## Review backlog (user: "do all as QA and designer said", test everything before pushing)
 
@@ -92,7 +94,7 @@ Then: side-by-side of TOMA vs MARLI tests (counts, time, coverage) and what is s
 
 Steps 1–10 done and pushed (+ Gemini upgrade, Settings pages, feedback). Queue, in the user's order:
 1. ✓ Dashboard 'Pregled' is the start screen (trip hero, Šta traži pažnju, Polasci, photo tiles; Podaci is a tile; tab bar Pregled·Grupe·Rute·Sobe·Podešavanja).
-2. Visual pass: one consistent premium design language across every screen, more photos (like Grupe), very subtle consistent gradients (don't overdo), light and fast.
+2. ✓ Visual pass + designer D1–D9 + guided tour (v0.5.0).
 3. ✓ Step 11 Drive sync (v0.4.0). Local branch `wip-sync` is obsolete.
 4. Step 12 (share plan by QR/link). Step 13 done.
 5. Comprehensive guided tour of the whole app, at the end.
