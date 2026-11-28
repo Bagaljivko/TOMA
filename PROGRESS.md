@@ -183,3 +183,11 @@ User: "let's assume the agency would agree". The researched values are now the c
 - AETR (driverHours): a split break counts only as ≥ 15 min first, then ≥ 30 min (25 + 25 or 30 then 15 no longer reset the 4 h 30 stretch; pauses under 15 min don't count); over 9 h a day = warning (10 h allowed twice a week), over 10 h = critical; Trip Health shows them as h.driver (critical) and h.driverLong (warning).
 - eTurista: the hotel registers guests; the rooming list carries name, date of birth, document number. Night driving: no fixed ban found → no rule built in.
 Tests: 2 new unit tests in tests/health.test.mjs failed on the old code (25 + 25 counted as a break; no warning/critical split), pass now.
+
+## v0.8.0 — Documents & export (5.2 + 5.3, most of 6.2) (2026-11-28)
+User approved the mockups ("Mockup look good").
+- Podaci › Uvoz: 'Dokumenti i izvoz' card above the upload cards — passenger list per vehicle, stop list per vehicle, rooming list per hotel, kitchen list, all travelers. Each: a scope chip (all vehicles / hotels, or one), Štampaj (A4, ink only, one page per vehicle or hotel) and Excel (real .xlsx, one sheet per vehicle or hotel) — src/views/docsui.js on top of src/docs.js + src/xlsxw.js.
+- Passenger list: agency + licence, vehicle + plate, driver, missing birth date / document number shown as '— nedostaje' (never invented), totals (children / adults), signature lines. Rooming list: tax bands, guest-nights, eTurista line.
+- Fixes found while checking: rooming list showed the internal room type ('DOUBLE') → Serbian label (unit test failed before); download names with č/ć/š/ž/đ or a dash were saved as 'download' by Chromium → file names in plain ASCII.
+- Phone: the scope chip shrinks, 'Svi hoteli (2)' instead of a cut-off list. Checked phone, tablet (dark), desktop (light), A4.
+Tests: tests/e2e/specs/07-documents.mjs (3) — all failed on v0.7.1 (no card), pass now; docs unit test for the room-type label.

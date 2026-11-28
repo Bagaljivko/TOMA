@@ -82,7 +82,7 @@
       "by": "user"
     }
   ],
-  "now": "Building the approved mockups in roadmap order: 5.2 + 5.3 documents (Podaci › Dokumenti i izvoz, print + Excel) in progress; then 6.1, 6.2, N1, N2, 3d, 4.2–4.4, 5.4. Waiting for the user: Google API key (P2 → 3c), real accounts for T3.",
+  "now": "Next: 6.1 emergency fields on the traveler (date of birth, document number, parent/guardian + phone, health & diet; planner + that group's guide only). Then 6.2 rest, N1, N2, 3d, 4.2–4.4, 5.4. Waiting for the user: Google API key (P2 → 3c), real-account check (T3).",
   "roadmap": [
     {
       "id": "F1",
@@ -102,7 +102,7 @@
       "id": "5.2",
       "src": "docs/PLAN.md Phase 5",
       "title": "Print: vehicle stop list, hotel rooming list (clean paper layout)",
-      "status": "in progress",
+      "status": "done (v0.8.0)",
       "moved": "approved 2026-11-28 (after 3b)",
       "effort": "S–M",
       "groundwork": "logic ready without screens (night run): src/xlsxw.js (real .xlsx + CSV), src/docs.js (passenger list, stop list, rooming list with tax bands, kitchen list, all travelers) — screens wait for the mockup OK"
@@ -111,7 +111,7 @@
       "id": "5.3",
       "src": "docs/PLAN.md Phase 5",
       "title": "CSV/Excel export of passenger and rooming lists",
-      "status": "approved (mockup OK 2026-11-28)",
+      "status": "done (v0.8.0)",
       "moved": "approved 2026-11-28 (after 3b)",
       "effort": "S",
       "groundwork": "logic ready without screens (night run): src/xlsxw.js (real .xlsx + CSV), src/docs.js (passenger list, stop list, rooming list with tax bands, kitchen list, all travelers) — screens wait for the mockup OK"
@@ -128,7 +128,7 @@
       "id": "6.2",
       "src": "docs/PLAN.md Phase 6",
       "title": "Documents: bus manifest (border/police), rooming list in hotel format with tourist-tax bands + eTurista fields, kitchen list",
-      "status": "approved (mockup OK 2026-11-28)",
+      "status": "in part (v0.8.0): passenger list, rooming list with tax bands, kitchen list printed + Excel; document numbers / dates of birth come with 6.1",
       "moved": "approved 2026-11-28 (with documents)",
       "depends": [
         "6.1",

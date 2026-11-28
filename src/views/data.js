@@ -11,6 +11,7 @@ import { searchPlaces } from '../geo.js';
 import { readXlsx } from '../xlsx.js';
 import { geminiKey, extract, fileToBase64 } from '../gemini.js';
 import { gemErr } from './settings.js';
+import { docsCardHtml, docsClick } from './docsui.js';
 
 const KINDS = ['passengers', 'fleet', 'rooming'];
 const FIELDS = {
@@ -76,6 +77,7 @@ function homeHtml() {
   return `
     <header class="vh"><div class="vh-t"><h1>${esc(t('nav.data'))}</h1><p class="sub">${esc(t('data.sub'))}</p></div><div class="vh-a">${modeSeg('home')}${meBtn()}</div></header>
     <div class="pane-scroll page">
+      ${docsCardHtml()}
       <div class="upload-grid">${KINDS.map((k) => `
         <section class="ucard" data-zone="${k}">
           <div class="uc-h"><span class="uc-ic">${icon(KIND_IC[k])}</span><div><h2>${esc(t(`data.kind.${k}`))}</h2><p class="muted">${esc(t(`data.desc.${k}`))}</p></div></div>
@@ -245,6 +247,7 @@ function onClick(e) {
     else openProfile(pt.dataset.prof || pt.dataset.profNew, app.go);
     return;
   }
+  if (docsClick(e, () => { const c = root.querySelector('[data-docs]'); if (c) c.outerHTML = docsCardHtml(); })) return;
   const pz = e.target.closest('[data-paste]'); if (pz) { pasteSheet(pz.dataset.paste); return; }
   const b = e.target.closest('[data-act],[data-sample],[data-template]'); if (!b) return;
   if (b.dataset.act === 'back') app.go('#/podaci');

@@ -35,6 +35,8 @@ test('rooming list per hotel: rooms in number order, each guest once, tax bands 
   assert.equal(r.guestNights, r.guests * r.nights); assert.ok(r.nights >= 1);
   const numbers = r.rows.map((x) => x[0]).filter(Boolean);
   assert.deepEqual(numbers, [...numbers].sort((a, b) => a.localeCompare(b, 'sr', { numeric: true })), 'rooms in order');
+  const types = r.rows.map((x) => x[1]).filter(Boolean);
+  assert.ok(types.length && types.every((x) => /krevetna|apartman/.test(x)), 'room type in Serbian (Dvokrevetna…), never the internal DOUBLE: ' + types.slice(0, 3));
 });
 
 test('kitchen list and all-travelers export cover everyone, no one invented', () => {

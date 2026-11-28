@@ -51,7 +51,7 @@ export function rooming(hotelId, { db = store, bands = TAX_BANDS } = {}) {
     const guests = db.all('passenger', (p) => p.roomId === r.id);
     guests.forEach((p, i) => {
       const band = taxBand(ageOn(p, plan.date), bands); count[band]++;
-      rows.push([i ? '' : String(r.number ?? ''), i ? '' : String(db.get(r.typeId)?.kind || '').toUpperCase(), full(p), fmtD(p.birthDate), band ? t('doc.tax.' + band) : t('doc.missing')]);
+      rows.push([i ? '' : String(r.number ?? ''), i ? '' : (db.get(r.typeId)?.kind ? t('roomKind.' + db.get(r.typeId).kind) : ''), full(p), fmtD(p.birthDate), band ? t('doc.tax.' + band) : t('doc.missing')]);
     });
   }
   const nights = Math.max(1, Math.round((new Date((plan.returnDate || plan.date) + 'T12:00') - new Date(plan.date + 'T12:00')) / 864e5) || 1);
