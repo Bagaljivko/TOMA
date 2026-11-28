@@ -3,11 +3,14 @@
 // Desktop: groups | passengers | passenger editor. Tablet: groups | passengers (+ sheet). Phone: list → group → sheet.
 import { all, get, create, update, removeMany, restore, currentUser, local } from '../store.js';
 import { t, tn } from '../i18n.js';
-import { esc, icon, fullName, layout, sheet, bindMenu, toast, resizer, isTyping, fmtAgo, seg, onSeg, confirmSheet, meBtn } from '../ui.js';
+import { esc, icon, fullName, layout, sheet, bindMenu, toast, resizer, isTyping, fmtAgo, seg, onSeg, confirmSheet, meBtn, fmtDate } from '../ui.js';
 import { groupColor, groupPax, groupStatus, vehicleColor, hhmm, dateRange, planSummary } from '../model.js';
 import { validate } from '../schema.js';
 import { openProfile } from './profiles.js';
 import { reminderFor, shareLinks } from '../reminder.js';
+import { travelerPackage, encodePkg, viewerUrl, pkgSig } from '../share.js';
+import { qrSvg } from '../feedback.js';
+import { packingTemplate } from './trip.js';
 import { go } from '../nav.js';
 
 const KINDS = ['school', 'seniors', 'families', 'company', 'individual'];
@@ -187,7 +190,7 @@ function detailHtml(g) {
       <span class="trip-arrow">${icon('chevR')}</span>
       <div class="trip-col"><small>${esc(t('groups.destination'))}</small><span class="trip-pt">${icon('hotel')}<span><b>${esc(get(g.hotelId)?.name || '—')}</b><em>${esc(t('groups.nights', { n: g.nights || 2 }))}</em></span></span></div>
     </div>
-    <div class="gd-acts"><button type="button" class="btn small" data-act="remind">${icon('chat')}<span>${esc(t('rem.title'))}</span></button></div>
+    <div class="gd-acts"><button type="button" class="btn small" data-act="parents">${icon('link')}<span>${esc(t(g.kind === 'school' ? 'trv.title' : 'trv.titleAdult'))}</span></button><button type="button" class="btn small" data-act="remind">${icon('chat')}<span>${esc(t('rem.title'))}</span></button>${linkStale(g) ? `<span class="tag warn" data-stale>${esc(t('trv.stale'))}</span>` : ''}</div>
     <div class="ptools"><label class="search">${icon('search')}<input type="search" data-pq value="${esc(pq)}" placeholder="${esc(t('groups.searchPax'))}" aria-label="${esc(t('groups.searchPax'))}"></label>
       <div class="chips scroll-x">${F.map(([k, l, n]) => `<button type="button" class="chip ${filter === k ? 'on' : ''}" data-filter="${k}">${esc(l)} <i>${n}</i></button>`).join('')}</div></div>
     <div data-slot="pax"></div>
@@ -364,12 +367,66 @@ function groupMenu(g) {
     { label: t('groups.m.open'), icon: 'users', onClick: () => app.go(`#/grupe/${g.id}`) },
     { label: t('common.edit'), icon: 'edit', onClick: () => groupSheet(g) },
     { label: get(g.guideId) ? t('guide.change') : t('guide.assign'), icon: 'user', onClick: () => guideSheet(g) },
+    { label: t(g.kind === 'school' ? 'trv.title' : 'trv.titleAdult'), icon: 'link', onClick: () => parentsSheet(g) },
     { label: t('rem.title'), icon: 'chat', onClick: () => reminderSheet(g) },
     { label: t('groups.m.addPax'), icon: 'plus', onClick: () => { gid = g.id; editSheet({ groupId: g.id, gender: 'f', pickupId: groupPax(g.id)[0]?.pickupId }); } },
     '-',
     { label: t('groups.m.delete'), icon: 'trash', danger: true, onClick: async () => { if (await confirmSheet({ title: t('groups.m.delete'), text: t('groups.deleteText', { name: g.name }), ok: t('common.delete'), danger: true })) deleteGroup(g); } },
   ];
 }
+// ---------------- Stranica za roditelje (plan 3b) ----------------
+const pkgFor = (g) => travelerPackage(g.id, { packingFallback: packingTemplate(g.kind === 'school').split('\n').map((x) => x.replace(/^[-•*]\s*/, '').trim()).filter(Boolean) });
+/** The link sent to this group went out of date (times, places, dates, texts changed since). */
+export const linkStale = (g) => !!(g?.parentsLinkSig && pkgSig(pkgFor(g)) !== g.parentsLinkSig);
+
+async function parentsSheet(g) {
+  if (!g) return;
+  const pkg = pkgFor(g), url = viewerUrl(await encodePkg(pkg)), adult = g.kind !== 'school';
+  const mark = () => update(g.id, { parentsLinkAt: Date.now(), parentsLinkSig: pkgSig(pkg) });
+  let qr = ''; try { qr = await qrSvg(url, 3); } catch {}
+  const stale = linkStale(g);
+  const s = sheet({
+    title: t(adult ? 'trv.titleAdult' : 'trv.title'), sub: tn('pax.count', groupPax(g.id).length), size: 'sm', className: 'trv-sheet',
+    body: `${stale ? `<p class="note warn" data-stale>${esc(t('trv.staleLong'))}</p>` : ''}${pkg.tbd ? `<p class="note">${esc(t('trv.tbdNote'))}</p>` : ''}
+      <div class="trv-share"><div class="qr-tile" data-qr>${qr}</div>
+      <ul class="send-list">${['trv.g.dates', 'trv.g.stops', 'trv.g.hotel', 'trv.g.phones'].map((k) => `<li>${icon('check')}<span>${esc(t(k))}</span></li>`).join('')}<li class="no">${icon('x')}<span>${esc(t(adult ? 'trv.g.noAdult' : 'trv.g.no'))}</span></li></ul></div>
+      <div class="rem-apps two">${[['viber', 'Viber'], ['whatsapp', 'WhatsApp']].map(([k, l]) => `<button type="button" class="btn" data-share="${k}">${icon('chat')}<span>${l}</span></button>`).join('')}</div>
+      <button type="button" class="btn wide" data-act="print">${icon('file')}<span>${esc(t('trv.print'))}</span></button>
+      <p class="hint">${esc(t('trv.oneLink'))}</p>`,
+    actions: [{ label: t('common.close'), kind: 'ghost' }, { label: t('drv.copy'), kind: 'primary', onClick: () => { copy(); return false; } }],
+  });
+  async function copy() { mark(); try { await navigator.clipboard.writeText(url); toast(t('drv.copied')); } catch { toast(url); } }
+  s.body.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-share],[data-act=print]'); if (!b) return;
+    if (b.dataset.act === 'print') { mark(); printNotice(pkg, url); return; }
+    const msg = encodeURIComponent(t('trv.msg', { grp: g.name, trip: pkg.trip, url }));
+    mark(); go(b.dataset.share === 'viber' ? `viber://forward?text=${msg}` : `https://wa.me/?text=${msg}`);
+  });
+}
+
+/** Printable notice (one A4 page, ink only): what the parents' page shows + QR to the latest version. */
+async function printNotice(pkg, url) {
+  document.querySelector('.print-doc')?.remove();
+  let qr = ''; try { qr = await qrSvg(url, 4); } catch {}
+  const day = (d) => (d ? fmtDate(d, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }) : '');
+  const doc = document.createElement('section');
+  doc.className = 'print-doc';
+  doc.innerHTML = `<header class="pd-h"><div><small>${esc(pkg.ag || 'TOMA')}</small><h1>${esc(t(pkg.gk === 'school' ? 'trv.noticeTitle' : 'trv.noticeTitleAdult'))}</h1><p class="pd-trip"><b>${esc(pkg.trip)}</b> · ${esc(pkg.grp)}</p></div><figure class="pd-qr">${qr}<figcaption>${esc(t('trv.qrCap'))}</figcaption></figure></header>
+    <table class="pd-tbl pd-dates"><tr><th>${esc(t('trip.date'))}</th><td>${esc(day(pkg.date))}</td></tr>${pkg.rd ? `<tr><th>${esc(t('trip.returnDate'))}</th><td>${esc([day(pkg.rd), pkg.rt && t('trv.approx', { t: pkg.rt }), pkg.rp].filter(Boolean).join(' · '))}</td></tr>` : ''}</table>
+    <h2>${esc(t('trv.pickup'))}</h2>
+    ${pkg.s.length ? `<table class="pd-tbl"><thead><tr><th>${esc(t('trv.time'))}</th><th>${esc(t('trv.place'))}</th><th>${esc(t('trv.address'))}</th></tr></thead><tbody>${pkg.s.map(([n, c, a, , , m]) => `<tr><td class="pd-t">${hhmm(m)}</td><td>${esc(n)}</td><td>${esc([a, c].filter(Boolean).join(', '))}</td></tr>`).join('')}</tbody></table>` : `<p>${esc(t('trv.tbd'))}</p>`}
+    ${pkg.early ? `<p class="pd-early">${esc(t('trv.early', { n: pkg.early }))}</p>` : ''}
+    ${pkg.h ? `<h2>${esc(t('trv.hotel'))}</h2><p>${esc(pkg.h[0])} — ${esc([pkg.h[1], pkg.h[2]].filter(Boolean).join(', '))}${pkg.h[5] ? ` · ${esc(t('trv.checkIn', { t: pkg.h[5] }))}` : ''}</p>` : ''}
+    ${pkg.pk.length ? `<h2>${esc(t('trv.packing'))}</h2><ul class="pd-pack">${pkg.pk.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}
+    ${pkg.nt ? `<h2>${esc(t('trv.notes'))}</h2><p class="pd-notes">${esc(pkg.nt)}</p>` : ''}
+    <h2>${esc(t('trv.contacts'))}</h2><p>${pkg.gd?.[1] ? `${esc(t('trv.guide', { name: pkg.gd[0] }))}: <b>${esc(pkg.gd[1])}</b> · ` : ''}${esc(t('vw.agency'))}: <b>${esc(pkg.ap || '—')}</b></p>
+    <footer class="pd-f">${esc([pkg.lic && t('trv.licence', { l: pkg.lic }), t('trv.printed', { d: fmtDate(Date.now(), { day: 'numeric', month: 'long', year: 'numeric' }) }), t('vw.until', { d: fmtDate(pkg.exp, { day: 'numeric', month: 'long' }) })].filter(Boolean).join(' · '))}</footer>`;
+  document.body.append(doc);
+  const done = () => { doc.remove(); removeEventListener('afterprint', done); };
+  addEventListener('afterprint', done);
+  try { window.print(); } catch {}
+}
+
 /** Poruka-podsetnik (plan 5.5): text from the plan, editable, then copied or opened in the planner's own Viber / WhatsApp / SMS. */
 function reminderSheet(g) {
   if (!g) return;
@@ -408,6 +465,7 @@ function onClick(e) {
   else if (b.dataset.act === 'newPax') { const g = get(gid); if (g) editSheet({ groupId: g.id, gender: 'f', pickupId: groupPax(g.id)[0]?.pickupId }); }
   else if (b.dataset.act === 'editGroup') groupSheet(get(gid));
   else if (b.dataset.act === 'remind') reminderSheet(get(gid));
+  else if (b.dataset.act === 'parents') parentsSheet(get(gid));
   else if (b.dataset.act === 'pickGuide') { e.preventDefault(); e.stopPropagation(); guideSheet(get(b.dataset.gid || gid)); }
   else if (b.dataset.act === 'back') app.go('#/grupe');
   else if (b.dataset.ofilter) { ofilter = b.dataset.ofilter; root.querySelector('[data-slot=detail]').innerHTML = overviewHtml(); }

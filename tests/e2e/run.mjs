@@ -387,6 +387,70 @@ await t('F1 driver page: a forged link runs no code, expired sheets are swept, s
   expect(errs.length === 0, 'no page errors: ' + errs.join(' | '));
 });
 
+await t('parents\' page (plan 3b): send from the group (QR, Viber, print), only trip data in the link, guide phone only with consent, stale warning, page with calendar (2 reminders), packing ticks, notes, licence', { ...DESK }, async (page, ctx) => {
+  await navSpy(page); await ctx.grantPermissions(['clipboard-read', 'clipboard-write']);
+  await page.goto(srv.base); await page.waitForFunction(() => window.__toma?.store.all('plan').length);
+  const guide = await page.evaluate(() => { const S = window.__toma.store, pl = S.all('plan')[0], g = S.get('grp_skola'); S.update(pl.id, { returnTime: '21:00', returnPlace: 'ispred škole', agencyPhone: '+381 11 123 4567', agencyLicense: 'OTP 123/2024', notesParents: 'Dan 1: Tornik.\nDan 2: Sirogojno.', earlyMin: 15 }); S.update(g.guideId, { parentsPhone: false }); return S.get(g.guideId); });
+  await page.goto(srv.base + '#/grupe/grp_skola'); await page.locator('[data-act=parents]').click();
+  await page.locator('.trv-sheet [data-qr] svg').waitFor();
+  await page.locator('.trv-sheet [data-share=viber]').click();
+  expect(decodeURIComponent((await navLog(page))[0]).includes('/v.html#d=1.'), 'Viber opens with the link');
+  await page.locator('.sheet').getByRole('button', { name: 'Kopiraj link' }).click();
+  await page.waitForFunction(async () => /v\.html#d=1\./.test(await navigator.clipboard.readText()));
+  const link = await page.evaluate(() => navigator.clipboard.readText());
+  const chk = await page.evaluate(async (link) => {
+    const S = await import('./src/share.js'), st = window.__toma.store, pkg = await S.decodePkg(link.split('#d=')[1]), json = JSON.stringify(pkg);
+    const names = st.all('passenger').flatMap((p) => [`${p.firstName} ${p.lastName}`]);
+    const mine = new Set(st.all('passenger', (p) => p.groupId === 'grp_skola').map((p) => st.get(p.pickupId)?.name));
+    return { k: pkg.k, noNames: !names.some((n) => json.includes(n)), onlyMine: pkg.s.length > 0 && pkg.s.every((x) => mine.has(x[0])), guidePhone: pkg.gd?.[1], keys: /"(board|age|phone|tags|note|roomId)"/.test(json), len: link.length };
+  }, link);
+  expect(chk.k === 'trv' && chk.noNames && !chk.keys, 'no travelers\' names or details in the link: ' + JSON.stringify(chk));
+  expect(chk.onlyMine, 'only this group\'s pickup places');
+  expect(chk.guidePhone === '', 'guide phone hidden without consent');
+  expect(chk.len < 1200, 'link fits a printed QR: ' + chk.len);
+  // print: the notice exists and is the only thing on paper
+  await page.evaluate(() => { window.print = () => {}; });
+  await page.locator('.trv-sheet [data-act=print]').click(); await page.locator('.print-doc .pd-qr svg').waitFor({ state: 'attached' });
+  await page.emulateMedia({ media: 'print' });
+  expect(await page.locator('.print-doc').isVisible() && !(await page.locator('.nav').first().isVisible()), 'printed: only the notice');
+  expect((await page.locator('.print-doc').innerText()).includes('Dođite 15 minuta ranije'), 'notice has the arrive-early line');
+  await page.emulateMedia({ media: 'screen' }); await page.evaluate(() => document.querySelector('.print-doc')?.remove()); await page.keyboard.press('Escape');
+  // stale warning after a time change
+  await page.goto(srv.base + '#/grupe/grp_skola'); await page.locator('.gd-acts').waitFor();
+  expect(await page.locator('[data-stale]').count() === 0, 'fresh link: no warning');
+  await page.evaluate(() => { const S = window.__toma.store, r = S.all('route').find((x) => S.all('passenger', (p) => p.groupId === 'grp_skola' && p.vehicleId === x.vehicleId).length); const [h, m] = r.start.split(':').map(Number); S.update(r.id, { start: `${String(h).padStart(2, '0')}:${String(m + 10).padStart(2, '0')}` }); });
+  await page.locator('.gd-acts [data-stale]').waitFor();
+  // guide consent switch in the staff profile → phone in a new link
+  await page.goto(srv.base + '#/podaci/profili/osoblje/' + guide.id); await page.locator('[data-fld=parentsPhone]').click(); await page.locator('.sheet').getByRole('button', { name: 'Sačuvaj' }).click();
+  await page.waitForFunction((id) => window.__toma.store.get(id).parentsPhone === true, guide.id);
+  const phoneNow = await page.evaluate(async () => { const S = await import('./src/share.js'); return S.travelerPackage('grp_skola').gd[1]; });
+  expect(phoneNow === guide.phone, 'with consent the guide\'s phone is on the page');
+
+  // the parent's phone
+  const c = await ctx.browser().newContext({ ...devices['iPhone 13'], acceptDownloads: true }); const p = await c.newPage(); const errs = []; p.on('pageerror', (e) => errs.push(e.message));
+  await p.goto(link); await p.locator('.vw-stop.pt').first().waitFor();
+  const txt = await p.locator('#vw').innerText();
+  expect(txt.includes('Dođite 15 minuta ranije') && txt.includes('ispred škole') && txt.includes('Dan 2: Sirogojno') && txt.includes('Licenca: OTP 123/2024') && txt.includes('bez podataka o deci'), 'page shows return, early line, notes, licence, privacy line');
+  expect(!txt.includes('★') && (await p.title()).includes('roditelje'), 'no hotel stars; title for parents');
+  await p.locator('[data-pk="0"]').click(); await p.reload(); await p.locator('[data-pk="0"]').waitFor();
+  expect((await p.locator('[data-pk="0"]').getAttribute('aria-checked')) === 'true', 'packing tick kept on the phone');
+  const [dl] = await Promise.all([p.waitForEvent('download'), p.locator('[data-act=cal]').click()]);
+  const ics = (await import('node:fs')).readFileSync(await dl.path(), 'utf8');
+  expect((ics.match(/TRIGGER:[^\r]+/g) || []).join(',') === 'TRIGGER:-PT1H,TRIGGER:-PT9H30M', 'two reminders: 1 h before and the evening before at 20:00 — ' + (ics.match(/TRIGGER:[^\r]+/g) || []).join(','));
+  await p.evaluate(() => window.scrollTo(0, 99999)); expect(await p.evaluate(() => scrollY > 100), 'the page scrolls');
+  expect(errs.length === 0, 'no errors: ' + errs.join(' | '));
+  await c.close();
+});
+
+await t('shared pages scroll on a phone: a long driver sheet shows its last stop', { ...PHONE }, async (page) => {
+  await page.goto(srv.base + 'v.html');
+  const link = await page.evaluate(async () => (await import('./src/share.js')).encodePkg({ v: 1, k: 'drv', id: 'long', exp: '2099-01-01', trip: 'Dugačka tura', date: '2099-01-01', ag: '', ap: '', veh: ['V1', 'Bus', 'BG 1-AA'], drv: '', g: [], s: Array.from({ length: 16 }, (_, i) => ['p', `Stanica ${i + 1}`, 'Grad', '', 44 + i / 100, 20, 300 + i * 10, ['A B'], 0]) }));
+  await page.goto(srv.base + 'v.html#d=' + link); await page.locator('.vw-stop').nth(15).waitFor();
+  await page.locator('.vw-stop').nth(15).scrollIntoViewIfNeeded();
+  const box = await page.locator('.vw-stop').nth(15).boundingBox();
+  expect(box && box.y >= 0 && box.y + box.height <= 844 && await page.evaluate(() => scrollY > 0), 'last stop reachable by scrolling: ' + JSON.stringify(box));
+});
+
 await t('all screens render (desktop)', { ...DESK }, async (page) => {
   await page.goto(srv.base); await page.locator('.v-pregled .dash-hero').waitFor();
   for (const r of ['rute', 'grupe', 'sobe', 'podaci', 'podesavanja']) {

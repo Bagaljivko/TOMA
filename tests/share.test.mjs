@@ -59,3 +59,32 @@ test('F1: a pickup after midnight lands on the next day in the calendar', () => 
   const ics = driverIcs({ uid: 'u', date: '2026-12-11', title: 't', location: 'l', description: 'd', startMin: 24 * 60 + 10, endMin: 26 * 60, alarmText: 'a', now: new Date('2026-12-01T10:00:00Z') });
   assert.match(ics, /DTSTART:20261212T001000\r\n/); assert.match(ics, /DTEND:20261212T020000\r\n/);
 });
+
+// ---- 3b: parents' / travelers' page ----
+import { pkgSig } from '../src/share.js';
+const trv = { v: 1, k: 'trv', id: 'grp_skola.pln_main', at: 1764000000000, exp: '2026-12-16', trip: 'Zlatibor', date: '2026-12-11', rd: '2026-12-13', rt: '21:00', rp: 'ispred škole',
+  ag: 'Agencija Sunce', ap: '+381 11 123 4567', lic: 'OTP 123/2024', grp: 'OŠ „Vuk Karadžić“ — VIII', gk: 'school', early: 15, tbd: 0,
+  s: [['OŠ „Vuk Karadžić“', 'Novi Sad', 'Bulevar 102', 45.25, 19.83, 330], ['Železnička stanica', 'Novi Sad', '', 45.26, 19.83, 347]],
+  h: ['Hotel Borova Kosa', 'Kraljeve vode 12', 'Zlatibor', 43.72, 19.7, '14:00'], pk: ['đačka knjižica', 'zdravstvena knjižica'], nt: 'Džeparac do 3000 din.', gd: ['Marko', '+381 60 301 7920'], ph: 'img/places/zlatibor-tornik.jpg' };
+
+test('3b: the parents\' page survives the link unchanged and stays short enough for a printed QR', async () => {
+  const s = await encodePkg(trv);
+  assert.deepEqual(await decodePkg(s), trv);
+  assert.ok(s.length < 700, `short link for a 4 cm QR: ${s.length}`);
+});
+
+test('3b: a forged parents\' link is cleaned — wrong times, foreign photo URLs, odd shapes never reach the page', async () => {
+  const d = await decodePkg(await encodePkg({ ...trv, rt: '25:99"><script>', ph: 'https://evil.example/x.jpg', early: 9999, h: 'nope', gd: 'x', pk: 'nope', s: [['a', 'b', 'c', 'x', 'y', 'z']] }));
+  assert.equal(d.rt, ''); assert.equal(d.ph, ''); assert.equal(d.early, 120); assert.equal(d.h, null); assert.equal(d.gd, null); assert.deepEqual(d.pk, []);
+  assert.ok(Number.isNaN(d.s[0][3]) && d.s[0][5] === 0);
+});
+
+test('3b: the change fingerprint ignores when the link was made, but notices any changed time or place', () => {
+  assert.equal(pkgSig(trv), pkgSig({ ...trv, at: trv.at + 99999 }), 'same content, later link → same');
+  assert.notEqual(pkgSig(trv), pkgSig({ ...trv, s: [['OŠ „Vuk Karadžić“', 'Novi Sad', 'Bulevar 102', 45.25, 19.83, 335], trv.s[1]] }), '5 minutes later → changed');
+});
+
+test('3b: parents\' calendar entry has two reminders — the evening before at 20:00 and 1 hour before', () => {
+  const ics = driverIcs({ uid: 'u', date: '2026-12-11', title: 't', location: 'l', description: 'd', startMin: 330, endMin: 360, alarmText: 'a', alarms: [60, 330 + 240], now: new Date('2026-12-01T10:00:00Z') });
+  assert.deepEqual(ics.match(/TRIGGER:[^\r]+/g), ['TRIGGER:-PT1H', 'TRIGGER:-PT9H30M']);
+});

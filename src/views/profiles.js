@@ -78,7 +78,7 @@ export const hasLoc = (x) => !!x && Number.isFinite(x.lat) && Number.isFinite(x.
 
 // ---------------- edit sheet (staff / hotel / vehicle) ----------------
 const FORMS = {
-  staff: [['name'], ['role', 'select', ROLES, 'role.'], ['phone', 'tel'], ['email', 'email'], ['languages', 'multi', LANGS], ['license'], ['note', 'area']],
+  staff: [['name'], ['role', 'select', ROLES, 'role.'], ['phone', 'tel'], ['parentsPhone', 'check'], ['email', 'email'], ['languages', 'multi', LANGS], ['license'], ['note', 'area']],
   hotel: [['name'], ['stars', 'number'], ['address'], ['loc', 'pin'], ['checkIn', 'time'], ['checkOut', 'time'], ['phone', 'tel'], ['email', 'email'], ['contact'], ['blurb', 'area'], ['amenities', 'multi', HOTEL_AMENITIES, 'am.']],
   place: [['name'], ['city'], ['address'], ['loc', 'pin']],
   vehicle: [['name'], ['kind', 'select', ['bus', 'midibus', 'minibus', 'van'], 'vehicle.kind.'], ['plate'], ['seats', 'number'], ['year', 'number'], ['driverId', 'driver'], ['features', 'multi', VEHICLE_FEATURES, 'vf.'], ['depot']],
@@ -92,6 +92,7 @@ const NEW = {
 
 const pinTag = (lat, lng) => (Number.isFinite(lat) ? `${lat.toFixed(5)}, ${lng.toFixed(5)} · ${t('pf.pinSet')}` : t('pf.noLoc'));
 function fieldHtml(type, rec, [key, kind = 'text', opts = [], prefix = '']) {
+  if (kind === 'check') return `<label class="fld pf-check switch-row" data-fld="${key}"><input type="checkbox" name="${key}" ${rec[key] ? 'checked' : ''}><span class="switch"></span><span>${esc(t('pf.f.' + key))}<small>${esc(t('pf.f.' + key + 'Hint'))}</small></span></label>`;
   if (kind === 'pin') return `<div class="fld pf-pin" data-fld="lat"><span>${esc(t('pf.f.loc'))}</span>
     <div class="pin-search"><label class="search">${icon('search')}<input type="search" data-geo-q enterkeyhint="search" placeholder="${esc(t('geo.ph'))}" aria-label="${esc(t('geo.ph'))}" autocomplete="off"></label><button type="button" class="btn small" data-geo-go>${esc(t('geo.find'))}</button></div>
     <div class="geo-res" data-geo-res hidden></div>
@@ -126,12 +127,13 @@ export function openProfile(id, go, onSaved) {
   }
   const form = s.body.querySelector('form');
   if (pinEl) wireSearch(s.body, mountPin(pinEl, s.body.querySelector('[data-pin-tag]')), form);
-  form.addEventListener('change', (e) => { if (e.target.type === 'checkbox') e.target.closest('.chip').classList.toggle('on', e.target.checked); });
+  form.addEventListener('change', (e) => { if (e.target.type === 'checkbox') e.target.closest('.chip')?.classList.toggle('on', e.target.checked); });
   form.addEventListener('submit', (e) => { e.preventDefault(); if (save() !== false) s.close(); });
   function read() {
     const out = { ...data };
     for (const [key, kind] of FORMS[type]) {
       if (kind === 'pin') { const la = parseFloat(pinEl.dataset.lat), ln = parseFloat(pinEl.dataset.lng); out.lat = Number.isFinite(la) ? la : null; out.lng = Number.isFinite(ln) ? ln : null; continue; }
+      if (kind === 'check') { out[key] = !!form.elements[key].checked; continue; }
       if (kind === 'multi') out[key] = [...form.querySelectorAll(`[name="${key}"]:checked`)].map((x) => x.value);
       else { const raw = form.elements[key].value.trim(); out[key] = kind === 'number' ? (raw === '' ? null : Number(raw)) : raw || (kind === 'driver' ? null : ''); }
     }

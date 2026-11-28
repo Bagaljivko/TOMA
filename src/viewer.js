@@ -32,7 +32,7 @@ async function sweep() {
     if (!p || expired(p)) wipe(key);
   }
 }
-function wipe(key) { local.del('view-pkg-' + key); local.del('view-count-' + key); if (local.get('view-last', '') === key) local.del('view-last'); }
+function wipe(key) { local.del('view-pkg-' + key); local.del('view-count-' + key); local.del('view-pack-' + key); if (local.get('view-last', '') === key) local.del('view-last'); }
 
 async function load() {
   await sweep();
@@ -52,6 +52,8 @@ async function load() {
 function fail(msg) { el.innerHTML = `<div class="vw-empty">${icon('warn')}<p>${esc(msg)}</p></div>`; }
 
 function render(pkg) {
+  document.title = t(pkg.k === 'trv' ? (pkg.gk === 'school' ? 'vw.titleParents' : 'vw.titleTravelers') : 'vw.titleDriver');
+  if (pkg.k === 'trv') return renderTrv(pkg);
   const stops = pkg.s.map(([k, name, city, address, lat, lng, min, board, drop], i) => ({ i, kind: KIND[k] || 'pickup', name, city, address, lat, lng, min, board: board || [], drop: drop || 0 }));
   const key = keyOf(pkg), counts = local.get('view-count-' + key, {});
   const seated = (s) => (counts[s.i] || []).filter((n) => s.board.includes(n)).length;
@@ -119,6 +121,47 @@ function render(pkg) {
     document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 4000);
     toast(t('vw.calDone'));
   }
+}
+
+// ---------------- parents' / travelers' page (plan 3b) ----------------
+function renderTrv(pkg) {
+  const key = keyOf(pkg), ticks = new Set(local.get('view-pack-' + key, []));
+  const adult = pkg.gk !== 'school';
+  const stops = pkg.s.map(([name, city, address, lat, lng, min], i) => ({ i, name, city, address, lat, lng, min }));
+  const h = pkg.h ? { name: pkg.h[0], address: pkg.h[1], city: pkg.h[2], lat: pkg.h[3], lng: pkg.h[4], checkIn: pkg.h[5] } : null;
+  const when = (d, tm) => [fmtDay(d), tm].filter(Boolean).join(' · ');
+  const first = stops[0];
+  const lbl = (k) => `<h2 class="vw-lbl">${esc(t(k))}</h2>`;
+  const packRows = () => pkg.pk.map((x, i) => `<button type="button" class="vw-pax ${ticks.has(i) ? 'on' : ''}" data-pk="${i}" role="checkbox" aria-checked="${ticks.has(i)}"><span class="vw-box">${ticks.has(i) ? icon('check') : ''}</span><span class="vw-pn">${esc(x)}</span></button>`).join('');
+  el.innerHTML = `
+    <header class="vw-top"><img src="icons/icon.svg" alt="" width="26" height="26"><span>${esc([pkg.ag || 'TOMA', t(adult ? 'vw.forTravelers' : 'vw.forParents')].join(' · '))}</span></header>
+    ${pkg.ph ? `<div class="vw-hero"><img src="${esc(pkg.ph)}" alt=""><span class="th-shade"></span><div><small>${esc(pkg.grp)}</small><h1>${esc(pkg.trip || 'TOMA')}</h1></div></div>` : `<div class="vw-h"><p>${esc(pkg.grp)}</p><h1>${esc(pkg.trip || 'TOMA')}</h1></div>`}
+    <div class="vw-card vw-dates"><div><small>${esc(t('trv.depart'))}</small><b>${esc(when(pkg.date, first ? hhmm(first.min) : ''))}</b></div><div><small>${esc(t('trv.return'))}</small><b>${esc(when(pkg.rd, pkg.rt && t('trv.approx', { t: pkg.rt })) || '—')}</b>${pkg.rp ? `<span>${esc(pkg.rp)}</span>` : ''}</div></div>
+    ${lbl('trv.pickup')}
+    <ol class="vw-stops">${stops.length ? stops.map((s) => `<li class="vw-stop pt"><b class="vw-t">${hhmm(s.min)}</b><span class="vw-m"><b>${esc(s.name)}</b><small>${esc([s.address, s.city].filter(Boolean).join(', '))}</small></span>${hasPin(s) ? `<button type="button" class="btn small vw-nav" data-nav="${s.i}" aria-label="${esc(t('nav.go'))}" title="${esc(t('nav.go'))}">${icon('map')}</button>` : ''}</li>`).join('') : `<li class="vw-stop"><span class="vw-m"><small>${esc(t('trv.tbd'))}</small></span></li>`}</ol>
+    ${pkg.tbd && stops.length ? `<p class="hint">${esc(t('trv.tbdMore'))}</p>` : ''}
+    ${pkg.early ? `<p class="vw-early">${icon('clock')}<span>${esc(t('trv.early', { n: pkg.early }))}</span></p>` : ''}
+    ${pkg.date && first ? `<button type="button" class="btn vw-cal" data-act="cal">${icon('calendar')}<span>${esc(t('trv.cal'))}</span></button>` : ''}
+    ${h ? `${lbl('trv.hotel')}<div class="vw-card vw-hotel"><span class="vw-m"><b>${esc(h.name)}</b><small>${esc([[h.address, h.city].filter(Boolean).join(', '), h.checkIn && t('trv.checkIn', { t: h.checkIn })].filter(Boolean).join(' · '))}</small></span>${hasPin(h) ? `<button type="button" class="btn small vw-nav" data-nav="h" aria-label="${esc(t('nav.go'))}">${icon('map')}</button>` : ''}</div>` : ''}
+    ${pkg.pk.length ? `${lbl('trv.packing')}<div class="vw-card vw-pack" data-pack>${packRows()}</div>` : ''}
+    ${pkg.nt ? `${lbl('trv.notes')}<div class="vw-card vw-notes">${esc(pkg.nt)}</div>` : ''}
+    <div class="vw-calls">${pkg.gd?.[1] ? `<a class="btn" href="tel:${esc(digits(pkg.gd[1]))}">${icon('phone')}<span>${esc(t('trv.guide', { name: pkg.gd[0] }))}</span></a>` : ''}${pkg.ap ? `<a class="btn" href="tel:${esc(digits(pkg.ap))}">${icon('phone')}<span>${esc(t('vw.agency'))}</span></a>` : ''}</div>
+    <p class="hint vw-priv">${esc(t(adult ? 'trv.privacyAdult' : 'trv.privacy'))}</p>
+    <p class="hint vw-foot">${esc([pkg.lic && t('trv.licence', { l: pkg.lic }), pkg.at && t('trv.updated', { d: new Intl.DateTimeFormat('sr-Latn-RS', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }).format(new Date(pkg.at)) }), pkg.exp && t('vw.until', { d: fmtDay(pkg.exp) })].filter(Boolean).join(' · '))}</p>`;
+  el.onclick = (e) => {
+    const b = e.target.closest('[data-act],[data-nav],[data-pk]'); if (!b) return;
+    if (b.dataset.nav) { const p = b.dataset.nav === 'h' ? h : stops[+b.dataset.nav]; navigate({ lat: p.lat, lng: p.lng, name: p.name }); }
+    else if (b.dataset.pk) { const i = +b.dataset.pk; if (ticks.has(i)) ticks.delete(i); else ticks.add(i); local.set('view-pack-' + key, [...ticks]); el.querySelector('[data-pack]').innerHTML = packRows(); }
+    else if (b.dataset.act === 'cal') {
+      const ics = driverIcs({ uid: `trv-${key}`, date: pkg.date, title: t('trv.calTitle', { trip: pkg.trip }), location: [first.name, first.address, first.city].filter(Boolean).join(', '),
+        description: [...stops.map((s) => `${hhmm(s.min)} ${s.name}${s.city ? ', ' + s.city : ''}`), pkg.early ? t('trv.early', { n: pkg.early }) : '', pkg.rd ? `${t('trv.return')}: ${when(pkg.rd, pkg.rt)}${pkg.rp ? ', ' + pkg.rp : ''}` : '', '', `${t('vw.sheet')}: ${location.href}`].filter((x) => x !== undefined).join('\n'),
+        startMin: first.min, endMin: first.min + 30, alarmText: t('trv.calAlarm', { stop: first.name, time: hhmm(first.min) }), url: location.href, alarms: [60, first.min + 240] });
+      const url = URL.createObjectURL(new Blob([ics], { type: 'text/calendar;charset=utf-8' }));
+      const a = Object.assign(document.createElement('a'), { href: url, download: `polazak-${pkg.date}.ics` });
+      document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 4000);
+      toast(t('vw.calDone'));
+    }
+  };
 }
 
 addEventListener('hashchange', load);
