@@ -10,6 +10,7 @@
 // Data lives on the device (IndexedDB "toma"), is loaded into memory at start (it is small: fleets, groups,
 // passengers, rooms, plans) and every write is queued in the "outbox" for sync.js. Views never touch IndexedDB.
 import { NS } from './config.js';
+import { upgradeSeed } from './seedupgrade.js';
 
 const DB_NAME = NS;
 const DB_VERSION = 1;
@@ -83,7 +84,9 @@ async function setMeta(key, val) { const db = await open(); const tx = db.transa
 
 // ---------------- public API ----------------
 /** Load everything into memory. seed() → array of { type, ...fields } used once on a fresh device. */
-export async function initStore({ seed } = {}) {
+let seedV = 1;
+export async function initStore({ seed, seedVersion = seedV } = {}) {
+  seedV = seedVersion;
   const db = await open();
   const all = await reqP(db.transaction('records').objectStore('records').getAll());
   cache.clear();
@@ -91,6 +94,18 @@ export async function initStore({ seed } = {}) {
   if (!all.length && seed && !(await getMeta('seeded'))) {
     await insertMany(seed(), { by: 'seed' });
     await setMeta('seeded', Date.now());
+    await setMeta('seedVersion', seedVersion);
+  } else if (seed && all.length && (await getMeta('seeded')) && ((await getMeta('seedVersion')) || 0) < seedVersion) {
+    // this device has an older sample plan → bring in the new sample (photos, guides…), keeping every edit
+    const { replace, patch, insert } = upgradeSeed(cache, seed());
+    const recs = [
+      ...replace.map((r) => stamp(r, 'seed', false)),
+      ...insert.map((r) => stamp({ ...r }, 'seed', true)),
+      ...patch.map(([id, add, by]) => stamp({ ...cache.get(id), ...add }, by, false)),
+    ];
+    recs.forEach((r) => cache.set(r.id, r));
+    if (recs.length) { persist(recs); await writing; }
+    await setMeta('seedVersion', seedVersion);
   }
 }
 

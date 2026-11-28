@@ -1,6 +1,6 @@
 // TOMA — boot, navigation (hash router), layout classes, global keyboard, service worker + update bar.
 import { initStore, events as storeEvents } from './store.js';
-import { seedData } from './demo.js';
+import { seedData, SEED_VERSION } from './demo.js';
 import { t, onLang, initLang } from './i18n.js';
 import { esc, icon, layout, closeTopSheet, sheetOpen, closeMenu, isTyping, modKey, toast } from './ui.js';
 import { applyTheme, showShortcuts, openPalette, installBanner } from './shell.js';
@@ -174,7 +174,7 @@ async function boot() {
   initLang();
   document.documentElement.lang = t('html.lang');
   applyLayout();
-  await initStore({ seed: seedData });
+  await initStore({ seed: seedData, seedVersion: SEED_VERSION });
   renderNav();
   if (!location.hash) history.replaceState(null, '', `#/${DEFAULT}`);
   route();

@@ -28,8 +28,10 @@ Functionality
 - Design direction Itinerer + palette Mastilo chosen; app icon "Grupa + red" (ca66aa0).
 - Loading screen (ea3f08e); shortened, no skip hint. About page in Settings (MARLI-style): icon replays intro, letter meanings, version, what the app does, What's new sheet. v0.2.0.
 - Fix: update bar could get stuck (c4b9845). Import history as cards on phone.
-- Bold intro ideas board (5 live prototypes) on the design canvas — waiting for the user's pick; when picked, replace the intro in index.html + src/intro.js.
+- Intro: departures board (user's pick, idea 1), scales from phone to big desktop screens.
+- Settings simplified; About is its own page (Settings → O aplikaciji); About card light/dark from tokens. v0.3.0.
+- Sample plan upgrades itself on devices with older sample data (src/seedupgrade.js; SEED_VERSION in demo.js) — edits kept.
 
 ## Where I stopped
 
-Step 10 done (src/gemini.js: own key in Settings, device-only, header not URL; photos/PDF/pasted text → strict-JSON rows → review → import; src/xlsx.js reads real .xlsx without a library; fake reading delays removed). Waiting on intro pick (board "Uvod"). Next: step 11 — Drive sync (src/sync.js: visible 'TOMA' folder via drive.file, one file per device dev-<id>.json.gz, merge newest rev; sync button + status pill; tests with a fake Drive).
+Steps 1–10 done and pushed. Step 11 (Drive sync) is being rebuilt to the user's detailed spec (engine + unit tests → Drive layer → UI mockup for approval → e2e → 4-device simulation). A first draft is on local branch `wip-sync` (NOT pushed). Do not push sync until all three test runs + the simulation pass, and tell the user first. Next after sync: visual pass against the renders (desktop sidebar trip card + avatar, Rute photo header, group detail, room board, phone layouts).

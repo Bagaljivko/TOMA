@@ -10,6 +10,8 @@ const FEMALE = ['Ana', 'Milica', 'Jelena', 'Marija', 'Jovana', 'Teodora', 'Sara'
 const SURNAMES = ['Petrović', 'Jovanović', 'Nikolić', 'Marković', 'Đorđević', 'Stojanović', 'Ilić', 'Stanković', 'Pavlović', 'Milošević', 'Popović', 'Todorović', 'Kostić', 'Ristić', 'Lazić', 'Simić', 'Mitrović', 'Živković', 'Tomić', 'Radovanović', 'Vasić', 'Obradović', 'Savić', 'Lukić', 'Filipović', 'Janković', 'Babić', 'Kovačević', 'Stevanović', 'Božić', 'Gajić', 'Matić', 'Pešić', 'Antić', 'Cvetković', 'Radić', 'Vuković', 'Milenković', 'Đukić', 'Bogdanović'];
 
 export const PLAN_ID = 'pln_zlatibor';
+/** Bump when the sample plan gains something devices with the old sample should get (store.js upgrades unedited records). */
+export const SEED_VERSION = 2; // 2: photos, guides, group codes, drivers as staff, amenities
 
 // Approximate road shapes (no routing engine in stage 1): highway waypoints so lines follow real corridors.
 const TRUNK_A = [[44.655, 20.205], [44.455, 20.075], [44.37, 20.16]]; // Obrenovac → Ub → Lajkovac (A2)

@@ -34,11 +34,12 @@ const view = {
     el.addEventListener('change', (e) => { if (e.target.matches('[data-myname]')) { const n = e.target.value.trim(); if (n) { setCurrentUser({ ...currentUser(), name: n }); toast(t('common.saved')); } } });
     if (!hooked) { hooked = true; onAuth(() => view.render()); onInstallChange(() => view.render()); }
   },
-  show() { this.render(); },
+  show(params) { this.sub = params?.[0] === 'o-aplikaciji' ? 'about' : 'main'; this.render(); root.querySelector('.pane-scroll')?.scrollTo(0, 0); },
   layoutChanged() { this.render(); },
   render() {
     if (!root) return;
     const a = authState(), s = syncStatus(), me = currentUser();
+    if (this.sub === 'about') { root.innerHTML = aboutPage(); return; }
     root.innerHTML = `
       <header class="vh"><div class="vh-t"><h1>${esc(t('nav.settings'))}</h1><p class="sub">${esc(t('set.sub'))}</p></div></header>
       <div class="pane-scroll page narrow">
@@ -76,18 +77,20 @@ const view = {
           <div class="set-row"><span class="avatar lg me">${esc(me.name.split(' ').map((x) => x[0]).join('').slice(0, 2))}</span><div class="set-t"><b>${esc(me.name)} <span class="tag soft">${esc(t('set.you'))}</span></b><small>${esc(t('role.' + me.role))} · ${esc(t('set.agency', { a: all('plan')[0]?.agency || '' }))}</small></div></div>
           <label class="fld"><span>${esc(t('set.myName'))}</span><input data-myname value="${esc(me.name)}" autocomplete="name"></label>
           <div class="set-row ph"><span class="set-ic">${icon('users')}</span><div class="set-t"><b>${esc(t('set.invite'))}</b><small>${esc(t('set.inviteHint'))}</small></div><span class="tag">${esc(t('common.soon'))}</span></div>
-          <div class="roles">${['planner', 'coordinator', 'guide', 'driver'].map((r) => `<div><b>${esc(t('role.' + r))}</b><small>${esc(t('role.' + r + '.d'))}</small></div>`).join('')}</div>
         </section>
 
-        <section class="set-sec"><h2>${esc(t('set.app'))}</h2>
-          ${isStandalone() ? `<div class="set-row"><span class="set-ic">${icon('check')}</span><div class="set-t"><b>${esc(t('set.installed'))}</b><small>${esc(t('set.installedHint'))}</small></div></div>`
-            : `<button type="button" class="set-row btnrow" data-act="install"><span class="set-ic">${icon('download')}</span><div class="set-t"><b>${esc(t('set.install'))}</b><small>${esc(inAppBrowser() ? t('install.inApp') : isIOS() ? t('set.installIos') : t('set.installHint'))}</small></div>${icon('chevR', 'dim')}</button>`}
-          <button type="button" class="set-row btnrow" data-act="update"><span class="set-ic">${icon('refresh')}</span><div class="set-t"><b>${esc(t('set.update'))}</b><small>${esc(t('set.version', { v: APP_VERSION }))}</small></div>${icon('chevR', 'dim')}</button>
-          ${layout() === 'phone' ? '' : `<button type="button" class="set-row btnrow" data-act="keys"><span class="set-ic">${icon('keyboard')}</span><div class="set-t"><b>${esc(t('set.shortcuts'))}</b><small>${esc(t('set.shortcutsHint', { mod: modKey() }))}</small></div>${icon('chevR', 'dim')}</button>`}
-          <a class="set-row btnrow" href="privacy.html?lang=${getLang()}" data-privacy><span class="set-ic">${icon('shield')}</span><div class="set-t"><b>${esc(t('set.privacy'))}</b><small>${esc(t('set.privacyHint'))}</small></div>${icon('chevR', 'dim')}</a>
-          <button type="button" class="set-row btnrow" data-act="reset"><span class="set-ic">${icon('refresh')}</span><div class="set-t"><b>${esc(t('set.reset'))}</b><small>${esc(t('set.resetHint'))}</small></div>${icon('chevR', 'dim')}</button>
-        </section>
-        <section class="set-sec about" aria-labelledby="aboutH"><h2 id="aboutH">${esc(t('about.title'))}</h2>
+        <a class="set-row btnrow about-link" href="#/podesavanja/o-aplikaciji"><img src="icons/icon.svg" alt="" width="38" height="38"><div class="set-t"><b>${esc(t('about.title'))}</b><small>TOMA · v${esc(APP_VERSION)} · ${esc(t('about.linkHint'))}</small></div>${icon('chevR', 'dim')}</a>
+      </div>`;
+  },
+};
+export default view;
+
+// ---------------- Settings → O aplikaciji (everything that is not a setting) ----------------
+function aboutPage() {
+  return `
+      <header class="vh"><a class="icon-btn back" href="#/podesavanja" aria-label="${esc(t('nav.settings'))}">${icon('chevL')}</a><div class="vh-t"><h1>${esc(t('about.title'))}</h1><p class="sub">TOMA · v${esc(APP_VERSION)}</p></div></header>
+      <div class="pane-scroll page narrow">
+        <section class="set-sec about">
           <div class="about-hero">
             <button type="button" class="about-ico" data-act="intro" aria-label="${esc(t('about.replay'))}"><img src="icons/icon.svg" alt="" width="84" height="84"></button>
             <div class="about-id">
@@ -101,12 +104,24 @@ const view = {
           <div class="about-feats">${[['users', 'groups', 'grupe'], ['route', 'routes', 'rute'], ['bed', 'rooms', 'sobe'], ['data', 'data', 'podaci']].map(([ic, k, href]) => `<a class="about-feat" href="#/${href}"><span class="set-ic">${icon(ic)}</span><b>${esc(t('about.f.' + k))}</b><small>${esc(t('about.f.' + k + 'D'))}</small></a>`).join('')}</div>
           <ul class="about-facts">${[['cloud', 'offline'], ['lock', 'local'], ['globe', 'langs']].map(([ic, k]) => `<li>${icon(ic)}<span>${esc(t('about.' + k))}</span></li>`).join('')}</ul>
           <button type="button" class="set-row btnrow" data-act="whatsnew"><span class="set-ic">${icon('spark')}</span><div class="set-t"><b>${esc(t('about.wn', { v: WHATS_NEW[0].v }))}</b><small>${esc(t(WHATS_NEW[0].items[0]))}…</small></div>${icon('chevR', 'dim')}</button>
-          <p class="about-credits">${esc(t('about.credits'))} · <a href="privacy.html?lang=${getLang()}">${esc(t('set.privacy'))}</a> · <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap</a></p>
         </section>
+
+        <section class="set-sec"><h2>${esc(t('set.app'))}</h2>
+          ${isStandalone() ? `<div class="set-row"><span class="set-ic">${icon('check')}</span><div class="set-t"><b>${esc(t('set.installed'))}</b><small>${esc(t('set.installedHint'))}</small></div></div>`
+            : `<button type="button" class="set-row btnrow" data-act="install"><span class="set-ic">${icon('download')}</span><div class="set-t"><b>${esc(t('set.install'))}</b><small>${esc(inAppBrowser() ? t('install.inApp') : isIOS() ? t('set.installIos') : t('set.installHint'))}</small></div>${icon('chevR', 'dim')}</button>`}
+          <button type="button" class="set-row btnrow" data-act="update"><span class="set-ic">${icon('refresh')}</span><div class="set-t"><b>${esc(t('set.update'))}</b><small>${esc(t('set.version', { v: APP_VERSION }))}</small></div>${icon('chevR', 'dim')}</button>
+          ${layout() === 'phone' ? '' : `<button type="button" class="set-row btnrow" data-act="keys"><span class="set-ic">${icon('keyboard')}</span><div class="set-t"><b>${esc(t('set.shortcuts'))}</b><small>${esc(t('set.shortcutsHint', { mod: modKey() }))}</small></div>${icon('chevR', 'dim')}</button>`}
+          <a class="set-row btnrow" href="privacy.html?lang=${getLang()}" data-privacy><span class="set-ic">${icon('shield')}</span><div class="set-t"><b>${esc(t('set.privacy'))}</b><small>${esc(t('set.privacyHint'))}</small></div>${icon('chevR', 'dim')}</a>
+          <button type="button" class="set-row btnrow" data-act="reset"><span class="set-ic">${icon('refresh')}</span><div class="set-t"><b>${esc(t('set.reset'))}</b><small>${esc(t('set.resetHint'))}</small></div>${icon('chevR', 'dim')}</button>
+        </section>
+        <section class="set-sec"><h2>${esc(t('about.roles'))}</h2>
+          <div class="roles">${['planner', 'coordinator', 'guide', 'driver'].map((r) => `<div><b>${esc(t('role.' + r))}</b><small>${esc(t('role.' + r + '.d'))}</small></div>`).join('')}</div>
+        </section>
+          <p class="about-credits">${esc(t('about.credits'))} · <a href="privacy.html?lang=${getLang()}">${esc(t('set.privacy'))}</a> · <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap</a></p>
+
       </div>`;
-  },
-};
-export default view;
+}
+
 
 function tsSeg() {
   const cur = String(textSize());

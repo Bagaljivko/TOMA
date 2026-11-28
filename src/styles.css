@@ -594,19 +594,19 @@ a.set-row { color: var(--text); text-decoration: none; }
 }
 .ts-seg button { min-width: 40px; justify-content: center; } .ts-seg button span { line-height: 1; font-weight: 650; }
 /* ---------- settings → about (dark hero card, same in both themes) ---------- */
-.about-hero { position: relative; overflow: hidden; display: grid; grid-template-columns: auto 1fr; gap: 16px 18px; align-items: center; padding: 22px; border-radius: 22px; color: #EDEDEC; background: radial-gradient(120% 90% at 100% 0%, rgba(229, 77, 46, .24), transparent 55%), linear-gradient(160deg, #1C1C1F, #0C0C0E); box-shadow: 0 18px 40px rgba(0, 0, 0, .18), inset 0 0 0 1px rgba(255, 255, 255, .06); }
+.about-hero { position: relative; overflow: hidden; display: grid; grid-template-columns: auto 1fr; gap: 16px 18px; align-items: center; padding: 22px; border-radius: 22px; color: var(--text); background: radial-gradient(110% 120% at 100% 0%, color-mix(in srgb, var(--accent) 14%, transparent), transparent 58%), var(--surface); border: 1px solid var(--line); box-shadow: var(--shadow-1); }
 .about-ico { border-radius: 20px; transition: transform .12s; }
-.about-ico img { display: block; border-radius: 20px; box-shadow: 0 0 0 1px rgba(255, 255, 255, .12), 0 12px 30px rgba(0, 0, 0, .5); }
+.about-ico img { display: block; border-radius: 20px; box-shadow: 0 0 0 1px var(--line), 0 10px 26px rgba(0, 0, 0, .18); }
 .about-ico:active { transform: scale(.94); }
 .about-name { display: block; font: 750 calc(34px * var(--ts))/1 'Geist', var(--font); letter-spacing: .1em; }
-.about-acr { margin: 8px 0 0; color: #BDBDB8; font-size: calc(14.5px * var(--ts)); line-height: 1.45; }
-.about-acr b { color: #FF6A4D; font-weight: 650; }
+.about-acr { margin: 8px 0 0; color: var(--text-2); font-size: calc(14.5px * var(--ts)); line-height: 1.45; }
+.about-acr b { color: var(--accent); font-weight: 650; }
 .about-meta { margin-top: 12px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .about-ver { font: 500 calc(12px * var(--ts))/1 'Geist Mono', ui-monospace, monospace; padding: 5px 8px; border-radius: 6px; background: var(--surface-2); color: var(--text-2); }
-.about-hero .about-ver { background: rgba(255, 255, 255, .09); color: #EDEDEC; }
-.about-stage { font-size: calc(12.5px * var(--ts)); color: #85857F; }
-.about-lead { grid-column: 1 / -1; margin: 0; font-size: calc(15px * var(--ts)); line-height: 1.55; color: #EDEDEC; max-width: 60ch; }
-.about-hint { grid-column: 1 / -1; display: flex; align-items: center; gap: 6px; color: #85857F; font-size: calc(12.5px * var(--ts)); }
+.about-hero .about-ver { background: var(--surface-2); color: var(--text); border: 1px solid var(--line); }
+.about-stage { font-size: calc(12.5px * var(--ts)); color: var(--muted); }
+.about-lead { grid-column: 1 / -1; margin: 0; font-size: calc(15px * var(--ts)); line-height: 1.55; color: var(--text-2); max-width: 60ch; }
+.about-hint { grid-column: 1 / -1; display: flex; align-items: center; gap: 6px; color: var(--muted); font-size: calc(12.5px * var(--ts)); }
 .about-hint .ic { width: 14px; height: 14px; }
 .about-feats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 10px 0; }
 .about-feat { display: grid; grid-template-columns: auto 1fr; column-gap: 12px; align-content: center; padding: 12px 14px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); color: var(--text); transition: background .12s; }
@@ -615,6 +615,7 @@ a.set-row { color: var(--text); text-decoration: none; }
 .about-facts { list-style: none; padding: 0; margin: 4px 0 12px; display: flex; flex-wrap: wrap; gap: 6px; }
 .about-facts li { display: inline-flex; align-items: center; gap: 6px; font-size: calc(12.5px * var(--ts)); color: var(--text-2); padding: 6px 11px; border-radius: 999px; background: var(--surface-2); border: 1px solid var(--line); }
 .about-facts .ic { width: 15px; height: 15px; color: var(--muted); }
+.about-link img { border-radius: 10px; box-shadow: 0 0 0 1px var(--line); flex: none; }
 .about-credits { font-size: calc(12px * var(--ts)); color: var(--muted); text-align: center; line-height: 1.7; margin: 16px 0 8px; }
 .wn section + section { margin-top: 16px; } .wn h3 { margin: 0 0 6px; } .wn ul { margin: 0; padding-left: 18px; } .wn li { margin: 5px 0; line-height: 1.45; }
 /* ---------- groups: trip overview (photo hero + ticket rows) ---------- */

@@ -169,7 +169,7 @@ await t('installable + works offline after first visit', { ...DESK, sw: true }, 
   await page.goto(srv.base + '#/sobe'); await page.locator('.room').first().waitFor();
 });
 
-await t('privacy policy: own page, both languages, linked from Settings, offline', { ...DESK, sw: true }, async (page, ctx) => {
+await t('privacy policy: own page, both languages, linked from Settings → About, offline', { ...DESK, sw: true }, async (page, ctx) => {
   await page.goto(srv.base + 'privacy.html?lang=en');
   await page.locator('article[lang=en] h1').filter({ hasText: 'Privacy policy' }).waitFor();
   expect(!(await page.locator('article[lang^=sr]').isVisible()), 'only English shown');
@@ -179,6 +179,7 @@ await t('privacy policy: own page, both languages, linked from Settings, offline
   // follows the app language when no ?lang
   await page.goto(srv.base + '#/podesavanja');
   await page.locator('[data-seg=lang] [data-v=en]').click();
+  await page.locator('.about-link').click(); // Settings → About
   const href = await page.locator('[data-privacy]').getAttribute('href');
   expect(href === 'privacy.html?lang=en', 'settings link carries the app language');
   await page.goto(srv.base + 'privacy.html');
@@ -242,19 +243,18 @@ await t('Google: sign in once, then renew silently; revoked access asks again', 
   expect(!(await ls(page, 'toma-google-token')) && !(await ls(page, 'toma-google-rt')), 'tokens removed');
 });
 
-await t('intro: plays in the app language, tap skips, never blocks; can be turned off', { ...PHONE }, async (page) => {
+await t('intro: departures board in the app language, tap skips, never blocks; can be turned off', { ...PHONE }, async (page) => {
   await page.goto(srv.base + '?intro=1#/rute');
-  await page.locator('#boot.play').waitFor();
-  expect((await page.locator('#bootWords').innerText()).replace(/\s+/g, ' ').includes('Turistički Optimizator Maršruta i Aranžmana'), 'Serbian meaning of the letters');
+  await page.locator('#boot.play .boot-cell').nth(3).waitFor();
+  expect((await page.locator('#boot .boot-strip').evaluateAll((s) => s.map((x) => x.lastElementChild.textContent).join(''))) === 'TOMA', 'flaps land on TOMA');
+  expect((await page.locator('#boot .boot-rows').textContent()).includes('TURISTIČKI') && (await page.locator('#boot .boot-rows').textContent()).includes('ARANŽMANA'), 'Serbian meaning of the letters');
   await page.locator('.v-rute .vh h1').waitFor({ state: 'attached' }); // the app is already there underneath
   await page.locator('#boot').click();
   await page.locator('#boot').waitFor({ state: 'detached', timeout: 1500 });
-  // English, and it ends by itself
   await page.evaluate(() => localStorage.setItem('toma-lang', '"en"'));
   await page.reload();
-  expect((await page.locator('#bootWords').innerText()).replace(/\s+/g, ' ').includes('Tour Optimization and Management Assistant'), 'English meaning');
-  await page.locator('#boot').waitFor({ state: 'detached', timeout: 4000 });
-  // without ?intro (and not first start) there is no intro; the setting stores "off"
+  expect((await page.locator('#boot .boot-rows').textContent()).includes('MANAGEMENT'), 'English meaning');
+  await page.locator('#boot').waitFor({ state: 'detached', timeout: 4000 }); // ends by itself
   await page.goto(srv.base + '#/podesavanja');
   await page.locator('[data-seg=intro] button').nth(1).click();
   expect(await page.evaluate(() => localStorage.getItem('toma-intro')) === 'false', 'intro switched off');
@@ -262,8 +262,11 @@ await t('intro: plays in the app language, tap skips, never blocks; can be turne
 
 await t('about: name meaning, version, replay intro, what is new, both languages', { ...PHONE }, async (page) => {
   await page.goto(srv.base + '#/podesavanja');
+  await page.locator('.about-link').click(); // Settings stay settings; everything else is on its own page
+  await hash(page, /o-aplikaciji/);
   const about = page.locator('.about');
   await about.scrollIntoViewIfNeeded();
+  expect(await page.locator('.v-podesavanja [data-act=update]').count() === 1 && await page.locator('.v-podesavanja [data-privacy]').count() === 1, 'updates and privacy live on About');
   expect((await about.locator('.about-acr').innerText()).includes('Turistički Optimizator Maršruta i Aranžmana'), 'Serbian meaning');
   expect(await about.locator('.about-acr b').count() === 4, 'the four letters of TOMA are marked');
   expect(/^v\d+\.\d+\.\d+$/.test(await about.locator('.about-hero .about-ver').innerText()), 'version shown');
@@ -277,7 +280,9 @@ await t('about: name meaning, version, replay intro, what is new, both languages
   await about.locator('a.about-feat[href="#/sobe"]').click();
   await hash(page, /sobe/);
   await page.goto(srv.base + '#/podesavanja');
+  expect(await page.locator('.v-podesavanja [data-act=update]').count() === 0, 'not on the Settings page');
   await page.locator('[data-seg=lang] [data-v=en]').click();
+  await page.goto(srv.base + '#/podesavanja/o-aplikaciji');
   expect((await page.locator('.about-acr').innerText()).includes('Tour Optimization and Management Assistant'), 'English meaning');
 });
 
@@ -490,6 +495,22 @@ await t('gemini: key set up once in Settings, pasted text read into the review, 
   await page.locator('[data-act=import]').click();
   await page.locator('.sheet .opt-kpis').waitFor();
   expect((await page.locator('.sheet .opt-kpis b').first().innerText()) === '1', 'traveler created');
+});
+
+await t('sample upgrade: a device with the old sample gets photos and guides, edits kept', { ...DESK }, async (page) => {
+  await page.goto(srv.base + '#/grupe');
+  await page.locator('.tix-row').first().waitFor();
+  await page.evaluate(() => new Promise((res, rej) => { // make this device look like v0.2: no photos/guides, sample version 1, one edit
+    const r = indexedDB.open('toma'); r.onerror = rej;
+    r.onsuccess = () => { const db = r.result, tx = db.transaction(['records', 'meta'], 'readwrite'), os = tx.objectStore('records');
+      os.getAll().onsuccess = (e) => { for (const rec of e.target.result) { if (rec.type === 'staff') { os.delete(rec.id); continue; } delete rec.photo; delete rec.guideId; delete rec.code; if (rec.id === 'grp_penz') { rec.name = 'Penzioneri — moje ime'; rec.updatedBy = 'u-planer'; } os.put(rec); } };
+      tx.objectStore('meta').put(1, 'seedVersion'); tx.oncomplete = () => res(); tx.onerror = rej; };
+  }));
+  await page.reload();
+  await page.locator('.trip-hero img').waitFor();
+  expect(await page.locator('.tix-row .tix-guide img').count() === 4, 'guides back');
+  expect((await page.locator('.tix-row[data-g-id=grp_penz]').innerText()).includes('Penzioneri — moje ime'), 'the planner\'s edit survived');
+  expect(await page.locator('.tix-row[data-g-id=grp_penz] .tix-name img').count() === 1, 'edited group still got its photo');
 });
 
 await browser.close(); srv.close();
