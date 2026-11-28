@@ -362,6 +362,54 @@
         "6.7"
       ],
       "effort": "M–L"
+    },
+    {
+      "id": "FA",
+      "src": "user proposal (future pipeline)",
+      "title": "Field Assistant — FUTURE PROPOSALS — NOT IMPLEMENTED — AWAITING EVALUATION",
+      "status": "proposed",
+      "parts": [
+        "FA.1 Guide's day view on the phone: today's stops, head count, contacts",
+        "FA.2 Offline quick actions: report a delay or incident to the office",
+        "FA.3 On-the-go checklists: boarding, hotel check-in, return"
+      ],
+      "depends": [
+        "3c",
+        "N9"
+      ],
+      "tech": "Offline-first, same whitelist and privacy rules as the driver and parents' links; no new server unless evaluation shows it is needed."
+    },
+    {
+      "id": "MI",
+      "src": "user proposal (future pipeline)",
+      "title": "AI Meeting Intelligence — FUTURE PROPOSALS — NOT IMPLEMENTED — AWAITING EVALUATION",
+      "status": "proposed",
+      "parts": [
+        "MI.1 Summaries of client and agency meetings",
+        "MI.2 Action items attached to the right trip or group",
+        "MI.3 Search across past meetings"
+      ],
+      "depends": [
+        "N2"
+      ],
+      "tech": "Explicit consent before anything is recorded or sent; data stays where the user chooses; uses the planner's own AI key like the Gemini import."
+    },
+    {
+      "id": "CR",
+      "src": "user proposal (future pipeline)",
+      "title": "Call Recording — FUTURE PROPOSALS — NOT IMPLEMENTED — AWAITING EVALUATION",
+      "status": "proposed",
+      "parts": [
+        "CR.1 First investigate preserving representatives' existing Serbian mobile numbers through operator/PBX integrations, before considering a TOMA-connected VoIP solution",
+        "CR.2 Recording consent and a legal check for Serbia",
+        "CR.3 Transcript and summary linked to the trip"
+      ],
+      "depends": [
+        "CR.1 findings",
+        "N2",
+        "legal review"
+      ],
+      "tech": "Needs a server or third-party telephony service — beyond today's static PWA; evaluate cost, data location and consent before any build."
     }
   ],
   "done_recently": [
