@@ -10,7 +10,7 @@ Cosmetic
 2. [x] New look — Mastilo palette light/dark, Geist fonts, softer radii, text size (4 steps + Ctrl/⌘ +/−)
 3. [x] Grupe and Sobe — photo cards, hotel selector, realistic sample data with pictures
 4. [x] Map — Latin street names
-5. [ ] New install screenshots (with the map)
+5. [x] New install screenshots (with the map)
 
 Functionality
 6. [ ] Data model — profiles for travelers, staff, hotels, vehicles
@@ -32,4 +32,4 @@ Functionality
 
 ## Where I stopped
 
-Step 4 done (vector base map from OpenFreeMap via MapLibre 5.24.1 + Leaflet binding, own Mastilo style light/dark, labels name:sr-Latn → name:latin — never Cyrillic). Waiting on intro pick (board "Uvod"). Next: step 5 — new install screenshots showing the map (scripts/screenshots.mjs; needs real tiles, so run in this environment with tiles.openfreemap.org allowed).
+Cosmetic steps 1–5 done. Waiting on intro pick (board "Uvod"). Next: step 6 — data model with profiles (travelers, staff, hotels, vehicles): plan the record types first, then migrate demo data + views in small chunks.

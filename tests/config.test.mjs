@@ -16,3 +16,18 @@ test('privacy policy names exactly the scopes in use', () => {
 test('no secrets in the repository', () => {
   for (const f of ['src/config.js', 'src/auth.js', 'tools/token-helper.gs']) assert.ok(!/GOCSPX-|client_secret\s*[:=]\s*['"][^'"]/.test(readFileSync(f, 'utf8')), f);
 });
+
+test('install screenshots: files exist with the declared size, phone + desktop, map included', async () => {
+  const { readFileSync, existsSync } = await import('node:fs');
+  const m = JSON.parse(readFileSync(new URL('../manifest.webmanifest', import.meta.url), 'utf8'));
+  assert.ok(m.screenshots.some((s) => s.form_factor === 'narrow') && m.screenshots.some((s) => s.form_factor === 'wide'));
+  assert.ok(m.screenshots.some((s) => /routes/.test(s.src)), 'a screenshot with the map');
+  for (const s of m.screenshots) {
+    const f = new URL('../' + s.src, import.meta.url);
+    assert.ok(existsSync(f), s.src);
+    const b = readFileSync(f); // WebP (VP8 lossy): width/height at bytes 26..29 (14-bit, little endian)
+    assert.equal(b.toString('ascii', 0, 4), 'RIFF'); assert.equal(b.toString('ascii', 12, 16), 'VP8 ');
+    const w = b.readUInt16LE(26) & 0x3fff, h = b.readUInt16LE(28) & 0x3fff;
+    assert.equal(`${w}x${h}`, s.sizes, s.src);
+  }
+});

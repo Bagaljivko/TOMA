@@ -54,25 +54,39 @@
   ],
   "screenshots": [
     {
-      "src": "screenshots/phone-rooms.png",
+      "src": "screenshots/phone-routes.webp",
       "sizes": "780x1688",
-      "type": "image/png",
+      "type": "image/webp",
+      "form_factor": "narrow",
+      "label": "Rute — vozila i stanice na mapi"
+    },
+    {
+      "src": "screenshots/phone-groups.webp",
+      "sizes": "780x1688",
+      "type": "image/webp",
+      "form_factor": "narrow",
+      "label": "Grupe — plan putovanja i grupe"
+    },
+    {
+      "src": "screenshots/phone-rooms.webp",
+      "sizes": "780x1688",
+      "type": "image/webp",
       "form_factor": "narrow",
       "label": "Sobe — raspored po sobama"
     },
     {
-      "src": "screenshots/phone-groups.png",
-      "sizes": "780x1688",
-      "type": "image/png",
-      "form_factor": "narrow",
-      "label": "Grupe i putnici"
+      "src": "screenshots/desktop-routes.webp",
+      "sizes": "1440x900",
+      "type": "image/webp",
+      "form_factor": "wide",
+      "label": "Rute — mapa, vozila i putnici bez prevoza"
     },
     {
-      "src": "screenshots/desktop-rooms.png",
+      "src": "screenshots/desktop-groups.webp",
       "sizes": "1440x900",
-      "type": "image/png",
+      "type": "image/webp",
       "form_factor": "wide",
-      "label": "Sobe — hotel, raspored i upozorenja"
+      "label": "Grupe — plan putovanja sa fotografijama"
     }
   ],
   "shortcuts": [
