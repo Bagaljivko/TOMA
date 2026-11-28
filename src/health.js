@@ -1,0 +1,73 @@
+// Trip Health (plan N1) + driver hours (plan 6.5) — groundwork: one list of everything that keeps a trip from being ready,
+// with severity, counts, a fix target and a score. Screens wait for the mockup OK.
+// Pure functions (healthItems, healthScore, driverHours) are unit-tested; gatherHealth() reads the current plan.
+// Driver-hour limits are a SETTING marked 'proveri' (question 4) until an agency confirms them.
+export const DRIVER_RULES = { maxContinuous: 270, minBreak: 45, maxDaily: 540 }; // 4 h 30 driving → 45 min break; 9 h a day
+
+/**
+ * Driving time for one route (routeInfo): continuous driving between real breaks (a stop of ≥ minBreak minutes, or a rest
+ * stop that adds up to it), the longest stretch, the total — and what breaks the rules.
+ */
+export function driverHours(info, rules = DRIVER_RULES) {
+  let stretch = 0, longest = 0, total = 0, brk = 0;
+  const stops = info?.stops || [];
+  for (let i = 1; i < stops.length; i++) {
+    const drive = Math.max(0, stops[i].arrive - stops[i - 1].depart);
+    total += drive; stretch += drive; longest = Math.max(longest, stretch);
+    const pause = Math.max(0, (stops[i].depart ?? stops[i].arrive) - stops[i].arrive);
+    brk = stops[i].kind === 'rest' || pause >= 15 ? brk + pause : 0;
+    if (brk >= rules.minBreak) { stretch = 0; brk = 0; }
+  }
+  const issues = [];
+  if (longest > rules.maxContinuous) issues.push({ key: 'aetr.continuous', vars: { min: Math.round(longest), max: rules.maxContinuous } });
+  if (total > rules.maxDaily) issues.push({ key: 'aetr.daily', vars: { min: Math.round(total), max: rules.maxDaily } });
+  return { total: Math.round(total), longest: Math.round(longest), issues };
+}
+
+/**
+ * input = { unserved: [{ id, reason }], roomIssues: [{ key, severity, roomIds, paxIds }], unpinnedPlaces: [{ id, name, riders }],
+ *           unpinnedHotels: [{ id, name }], noGuide: [{ id, name }], stale: [{ id, name }], driver: [{ vehicleId, key, vars }],
+ *           missingDocs: [{ id }], minorsNoParentPhone: [{ id }] }
+ * → items [{ key, sev: 'bad' | 'warn', count, ids, go }] — critical first.
+ */
+export function healthItems(x = {}) {
+  const items = [];
+  const add = (key, sev, list, go) => { if (list?.length) items.push({ key, sev, count: list.length, ids: list.map((i) => i.id ?? i.vehicleId), go }); };
+  add('h.unserved', 'bad', x.unserved, '#/rute');
+  add('h.roomError', 'bad', (x.roomIssues || []).filter((i) => i.severity === 'error').map((i, k) => ({ id: i.roomIds?.[0] || k })), '#/sobe');
+  add('h.driver', 'bad', x.driver, '#/rute');
+  add('h.unpinnedPlace', 'warn', x.unpinnedPlaces, '#/podaci/profili/mesta');
+  add('h.unpinnedHotel', 'warn', x.unpinnedHotels, '#/podaci/profili/hoteli');
+  add('h.roomWarn', 'warn', (x.roomIssues || []).filter((i) => i.severity === 'warn').map((i, k) => ({ id: i.roomIds?.[0] || k })), '#/sobe');
+  add('h.noGuide', 'warn', x.noGuide, '#/grupe');
+  add('h.stale', 'warn', x.stale, '#/grupe');
+  add('h.missingDocs', 'warn', x.missingDocs, '#/grupe');
+  add('h.minorsNoParent', 'warn', x.minorsNoParentPhone, '#/grupe');
+  return items;
+}
+
+/** 100 = ready. Each kind of critical problem costs 15, each kind of warning 5 — counts are shown next to it, not hidden in it. */
+export const healthScore = (items) => Math.max(0, 100 - items.reduce((s, i) => s + (i.sev === 'bad' ? 15 : 5), 0));
+
+/** The current plan → input for healthItems (reads the store through model.js; screens call this). */
+export async function gatherHealth() {
+  const { all, get } = await import('./store.js');
+  const M = await import('./model.js');
+  const sum = M.planSummary(), occ = M.occupancy(), checks = M.roomChecks(occ);
+  const pin = (x) => x && Number.isFinite(x.lat) && Number.isFinite(x.lng);
+  const pax = all('passenger');
+  const riders = (placeId) => pax.filter((p) => p.pickupId === placeId).length;
+  let stale = [];
+  try { const G = await import('./views/groups.js'); stale = all('group').filter((g) => G.linkStale(g)).map((g) => ({ id: g.id, name: g.name })); } catch {}
+  return {
+    unserved: sum.unserved.map((p) => ({ id: p.id, reason: M.unservedReason(p) })),
+    roomIssues: checks.issues,
+    unpinnedPlaces: all('place', (x) => (x.kind || 'pickup') === 'pickup' && !pin(x) && riders(x.id) > 0).map((x) => ({ id: x.id, name: x.name, riders: riders(x.id) })),
+    unpinnedHotels: all('hotel', (h) => !pin(h) && all('group', (g) => g.hotelId === h.id).length).map((h) => ({ id: h.id, name: h.name })),
+    noGuide: all('group', (g) => !get(g.guideId)).map((g) => ({ id: g.id, name: g.name })),
+    stale,
+    driver: sum.routes.flatMap((r) => driverHours(r).issues.map((i) => ({ vehicleId: r.vehicle?.id, ...i }))),
+    missingDocs: pax.filter((p) => 'docNo' in p && !p.docNo).map((p) => ({ id: p.id })), // counted once 6.1 adds the field
+    minorsNoParentPhone: pax.filter((p) => (p.age ?? 99) < 18 && 'guardianPhone' in p && !p.guardianPhone).map((p) => ({ id: p.id })),
+  };
+}

@@ -708,3 +708,15 @@ await t('Excel export groundwork (5.3): a file written by TOMA is read back by T
   expect(back.n === back.want, `every row read back: ${back.n}/${back.want}`);
   expect(back.head[0] === 'Ime i prezime' && JSON.stringify(back.first.slice(0, 3)) === JSON.stringify(back.wantFirst.slice(0, 3)), 'same content: ' + JSON.stringify([back.first, back.wantFirst]));
 });
+
+await t('Trip Health groundwork (N1): the sample plan\'s problems are gathered — travelers without transport, guides, room rules — no crash, sensible score', { ...DESK }, async (page) => {
+  await page.goto(srv.base + '#/pregled'); await page.waitForFunction(() => window.__toma);
+  const h = await page.evaluate(async () => {
+    const H = await import('./src/health.js'), M = await import('./src/model.js');
+    const items = H.healthItems(await H.gatherHealth());
+    return { items: items.map((i) => [i.key, i.count]), score: H.healthScore(items), unserved: M.planSummary().unserved.length };
+  });
+  const un = h.items.find(([k]) => k === 'h.unserved');
+  expect((h.unserved ? un?.[1] === h.unserved : !un), 'travelers without transport counted: ' + JSON.stringify(h));
+  expect(h.score >= 0 && h.score <= 100, 'score 0–100: ' + h.score);
+});
