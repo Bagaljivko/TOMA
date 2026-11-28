@@ -52,3 +52,12 @@ test('small cases: merge on the way, capacity split, not enough seats, determini
   const inp = sampleInput();
   assert.deepEqual(JSON.stringify(solve(inp).routes), JSON.stringify(solve(inp).routes));
 });
+
+test('a pickup place or hotel still waiting for its map pin is left unserved, never routed with empty coordinates (plan 1.3/1.4)', () => {
+  const places = new Map([['A', { lat: 45.0, lng: 20.0 }], ['N', { name: 'Zvezdra' }], ['H', { lat: 44.0, lng: 20.0 }], ['H2', { name: 'Vila Javor' }]]);
+  const travelers = [{ id: 'a1', pickupId: 'A', hotelId: 'H' }, { id: 'n1', pickupId: 'N', hotelId: 'H' }, { id: 'h1', pickupId: 'A', hotelId: 'H2' }];
+  const r = solve({ vehicles: [{ id: 'bus', seats: 50, order: 0 }], travelers, places });
+  assert.deepEqual(r.unserved.sort(), ['h1', 'n1'], 'no-location pickup and no-location hotel are unserved');
+  assert.ok(Number.isFinite(r.km) && r.routes.every((x) => Number.isFinite(x.km)), 'distances stay real numbers, got ' + r.km);
+  assert.ok(r.routes.every((x) => x.stops.every((s) => s.ref !== 'N' && s.ref !== 'H2')), 'no stop at a place without a location');
+});

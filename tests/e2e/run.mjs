@@ -123,6 +123,92 @@ await t('no placeholder actions: vehicle menu has no "Isključi iz plana", room 
   expect(await page.locator('[data-act=newRule]').count() === 0, 'new rule button is hidden until it works');
 });
 
+const ownData = async (page) => { // a fresh device with the agency's own (empty) plan, not the sample
+  await page.goto(srv.base);
+  await page.evaluate(() => { localStorage.setItem('toma-demo', 'false'); localStorage.setItem('toma-tour-offered', 'true'); });
+  await page.reload();
+  await page.waitForFunction(() => window.__toma?.store.all('plan').length === 1, null, { timeout: 10000 });
+};
+
+await t('trip details (plan 1.1): own plan asks for them on Pregled; saved name, dates and arrival show everywhere; return before departure refused', { ...DESK }, async (page) => {
+  await ownData(page);
+  await page.goto(srv.base + '#/pregled'); await page.locator('.dash-trip').click();
+  const f = (k) => page.locator(`[data-trip] [name=${k}]`);
+  expect(await f('arriveBy').inputValue() === '11:00', 'arrival starts at the usual 11:00');
+  await f('name').fill('Tara — ekskurzija'); await f('destination').fill('Tara, Kaluđerske Bare');
+  await f('date').fill('2027-06-12'); await f('returnDate').fill('2027-06-10'); await f('arriveBy').fill('10:30');
+  await f('agency').fill('Agencija Sunce'); await f('agencyPhone').fill('+381 11 123 4567');
+  await page.locator('.sheet').getByRole('button', { name: 'Sačuvaj' }).click();
+  await page.locator('[data-fld=returnDate].bad .fld-err:not([hidden])').waitFor();
+  expect((await page.locator('[data-fld=returnDate] .fld-err').innerText()).includes('pre polaska'), 'return before departure explained');
+  expect(await page.evaluate(() => !window.__toma.store.all('plan')[0].date), 'nothing saved while wrong');
+  await f('date').fill('2027-06-10'); await f('returnDate').fill('2027-06-12');
+  await page.locator('.sheet').getByRole('button', { name: 'Sačuvaj' }).click();
+  await page.waitForFunction(() => window.__toma.store.all('plan')[0].date === '2027-06-10');
+  const plan = await page.evaluate(() => window.__toma.store.all('plan')[0]);
+  expect(plan.name === 'Tara — ekskurzija' && plan.arriveBy === '10:30' && plan.returnDate === '2027-06-12' && plan.agencyPhone === '+381 11 123 4567' && plan.destination === 'Tara, Kaluđerske Bare', 'all trip fields saved: ' + JSON.stringify(plan));
+  await page.locator('.dash-trip').waitFor({ state: 'detached' });
+  expect((await page.locator('.dh-main h1').innerText()).includes('Tara — ekskurzija'), 'hero shows the trip name');
+  expect(await page.locator('.dash-hero .hpill').count() > 0, 'hero shows the dates');
+  // the pencil opens the same sheet with the saved values
+  await page.locator('.dh-edit').click(); expect(await f('destination').inputValue() === 'Tara, Kaluđerske Bare', 'pencil opens the saved trip');
+  await page.keyboard.press('Escape');
+  // Grupe: a plan without routes says so instead of "00:00 — 00:00"
+  await page.goto(srv.base + '#/grupe'); await page.locator('.trip-strip').waitFor();
+  const cap = await page.locator('.trip-strip .th-cap').innerText();
+  expect(!cap.includes('00:00'), 'no fake 00:00 — 00:00 departures, got ' + cap);
+});
+
+await t('pickup places (plan 1.3/1.4): Mesta polaska tab, map pin, no-location warning; new place from the traveler form; hotels start without a location', { ...DESK }, async (page) => {
+  await ownData(page);
+  const gid = await page.evaluate(async () => { const S = window.__toma.store, plan = S.all('plan')[0]; const h = S.create('hotel', { name: 'Hotel Omorika', lat: 43.89, lng: 19.46 }); const g = S.create('group', { name: 'Škola', kind: 'school', planId: plan.id, hotelId: h.id }); await S.flushed(); return g.id; });
+  await page.goto(srv.base + '#/podaci/profili/mesta'); await page.locator('[data-prof-new=place]').click();
+  const sh = page.locator('.sheet.pf-sheet');
+  await sh.locator('[name=name]').fill('Slavija'); await sh.locator('[name=city]').fill('Beograd');
+  await sh.locator('.pin-map.leaflet-container').waitFor();
+  await page.waitForTimeout(400);
+  await sh.locator('.pin-map').click({ position: { x: 200, y: 120 } });
+  await sh.locator('[data-pin-tag]:not(.warn)').waitFor();
+  await sh.getByRole('button', { name: 'Sačuvaj' }).click();
+  await page.waitForFunction(() => window.__toma.store.all('place').some((x) => x.name === 'Slavija' && Number.isFinite(x.lat) && Number.isFinite(x.lng) && x.kind === 'pickup'));
+  // a place saved without a pin is listed with the warning
+  await page.locator('[data-prof-new=place]').click();
+  await sh.locator('[name=name]').fill('Spens'); await sh.getByRole('button', { name: 'Sačuvaj' }).click();
+  await page.locator('.pf-place', { hasText: 'Spens' }).locator('[data-noloc]').waitFor();
+  expect(await page.locator('.pf-place', { hasText: 'Slavija' }).locator('[data-noloc]').count() === 0, 'pinned place has no warning');
+  // a new hotel has no made-up location
+  await page.goto(srv.base + '#/podaci/profili/hoteli'); await page.locator('[data-prof-new=hotel]').click();
+  expect(await sh.locator('[data-pin-tag].warn').count() === 1, 'new hotel starts without a location');
+  await sh.locator('[name=name]').fill('Vila Javor'); await sh.getByRole('button', { name: 'Sačuvaj' }).click();
+  await page.waitForFunction(() => window.__toma.store.all('hotel').some((h) => h.name === 'Vila Javor' && h.lat == null));
+  await page.locator('.pf-hotel', { hasText: 'Vila Javor' }).locator('[data-noloc]').waitFor();
+  // traveler form: "+ Novo mesto polaska…" creates the place and selects it
+  await page.goto(srv.base + '#/grupe/' + gid); await page.locator('[data-act=newPax]').first().click();
+  const pax = page.locator('form.pax-form');
+  await pax.locator('[name=firstName]').fill('Mina'); await pax.locator('[name=lastName]').fill('Ilić'); await pax.locator('[name=age]').fill('13');
+  await pax.locator('.csel:has([data-pickup]) button').click(); // the desktop picker (D9), as a person uses it
+  await page.locator('.ctx-row', { hasText: 'Novo mesto polaska' }).click();
+  await sh.locator('[name=name]').fill('Autobuska stanica'); await sh.locator('[name=city]').fill('Čačak');
+  await sh.getByRole('button', { name: 'Sačuvaj' }).click();
+  await page.waitForFunction(() => { const s = document.querySelector('form.pax-form [data-pickup]'); return s && s.selectedOptions[0]?.textContent.includes('Autobuska stanica'); });
+  await page.waitForFunction(() => document.querySelector('form.pax-form .csel:has([data-pickup]) button')?.textContent.includes('Autobuska stanica'), null, { timeout: 3000 }).catch(() => { throw new Error('the picker label shows the new place'); });
+  await page.locator('.sheet:not(.pf-sheet)').getByRole('button', { name: 'Sačuvaj' }).last().click();
+  await page.waitForFunction(() => { const S = window.__toma.store, p = S.all('passenger').find((x) => x.firstName === 'Mina'); return p && S.get(p.pickupId)?.name === 'Autobuska stanica'; }, null, { timeout: 5000 });
+});
+
+await t('import: unknown pickup places are created without a location and the result asks to pin them', { ...DESK }, async (page) => {
+  await page.goto(srv.base + '#/podaci');
+  await page.locator('[data-sample=passengers]').click();
+  await hash(page, /pregled\/passengers/);
+  await page.locator('[data-act=import]').click();
+  await page.locator('.sheet [data-new-places]').waitFor();
+  const made = await page.evaluate(() => window.__toma.store.all('place').filter((x) => x.name === 'Zvezdra'));
+  expect(made.length === 1 && made[0].lat == null, 'Zvezdra created once, without a location');
+  await page.locator('.sheet').getByRole('button', { name: 'Postavi lokacije' }).click();
+  await hash(page, /profili\/mesta/);
+  await page.locator('.pf-place', { hasText: 'Zvezdra' }).locator('[data-noloc]').waitFor();
+});
+
 await t('all screens render (desktop)', { ...DESK }, async (page) => {
   await page.goto(srv.base); await page.locator('.v-pregled .dash-hero').waitFor();
   for (const r of ['rute', 'grupe', 'sobe', 'podaci', 'podesavanja']) {

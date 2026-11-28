@@ -107,7 +107,17 @@ User OK'd the plan (questions 1, 2, 3, 5 = yes; rule values in Q4 stay placehold
 Tests: two new browser tests on own data; on the old code they fail ('Rute subtitle blank', 'exclude vehicle still shown').
 Seen while testing, for 1.1: own plan without routes shows 'Polasci 00:00 — 00:00' on Grupe.
 
-## Where I stopped
+## Plan Phase 1 — trip details + pickup places (v0.5.1, 2026-11-28)
+User approved the mockups ("Great do it").
+- 1.1 Trip details sheet (src/views/trip.js): name, destination, dates, latest arrival (Optimizuj), agency + phone; 'Dodaj podatke o putovanju' card on Pregled until the date is set, pencil on the hero; return before departure refused. Grupe no longer shows 'Polasci 00:00 — 00:00' without routes.
+- 1.3 Pickup places: schema 'place' (kind pickup/rest, location optional); Profili › Mesta polaska tab with no-location warning; place sheet with a draggable map pin (tap or drag), riders listed, delete with confirm; traveler form '+ Novo mesto polaska…'; import creates one new place per unknown pickup text (never a guessed match) and the result asks to pin them.
+- 1.4 Hotels: no made-up Zlatibor location; pin in the hotel sheet; warning in the list.
+- Schema: 'plan' rules (date format, return after departure, arrival time, agency phone).
+Tests: unit (schema place/plan rules, import new places) + 3 browser tests; all failed on the old code first.
+Caught by the full run: Rute crashed (map) and the route calculator would use empty coordinates when a pickup place or hotel has no pin yet → maps skip them, solver/route info/km treat them as not routable (unit test failed before; the QA browser test failed in verify before the fix).
+Design pass (user: follow app design + designer recommendations): trip prompt neutral (D1, design test), desktop picker label follows the new place (D9, failed before the fix), map + address full width, pin tag sized to its text; checked phone/tablet/desktop, light/dark.
+Question 4 (rules): user unsure → values become settings with sources, an agency confirms before Phase 6 (docs/PLAN.md).
+
 
 Steps 1–10 done and pushed (+ Gemini upgrade, Settings pages, feedback). Queue, in the user's order:
 1. ✓ Dashboard 'Pregled' is the start screen (trip hero, Šta traži pažnju, Polasci, photo tiles; Podaci is a tile; tab bar Pregled·Grupe·Rute·Sobe·Podešavanja).

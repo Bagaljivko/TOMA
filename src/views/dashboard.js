@@ -6,6 +6,7 @@ import { t, tn } from '../i18n.js';
 import { esc, icon, fmtNum, meBtn } from '../ui.js';
 import { planSummary, groupStatus, roomChecks, occupancy, vehicleColor, hhmm, dateRange } from '../model.js';
 import { geminiKey } from '../gemini.js';
+import { tripSheet, tripIncomplete } from './trip.js';
 
 let root, app;
 const view = {
@@ -13,6 +14,7 @@ const view = {
   mount(el, ctx) {
     root = el; app = ctx;
     el.addEventListener('click', (e) => {
+      if (e.target.closest('[data-act=trip]')) { tripSheet(); return; }
       const b = e.target.closest('[data-go]');
       if (b) { e.preventDefault(); app.go(b.dataset.go); }
     });
@@ -55,7 +57,7 @@ const view = {
           <div class="dh-top">${plan.date ? `<span class="glass hpill"><i></i>${esc(dateRange(plan.date, plan.returnDate).replace(/ (\d{4})$/, ''))}<span class="hp-more">&nbsp;${esc((plan.returnDate || plan.date).slice(0, 4))}</span></span>` : '<span></span>'}${days != null && days >= 0 ? `<span class="glass hpill dh-count"><b>${days}</b>${esc(tn('dash.daysShort', days))}<span class="hp-more">&nbsp;${esc(t('dash.toGo'))}</span></span>` : ''}</div>
           <div class="dh-main">
             <p class="dh-agency"><span>${esc(plan.agency || '')}</span>${demoMode() ? `<span class="dh-demo">${esc(t('demo.badge'))}</span>` : ''}</p>
-            <h1>${esc(plan.name || 'TOMA')}</h1>
+            <h1>${esc(plan.name || 'TOMA')}<button type="button" class="glass dh-edit" data-act="trip" title="${esc(t('trip.edit'))}" aria-label="${esc(t('trip.edit'))}">${icon('edit')}</button></h1>
             <div class="glass dh-kpis">
               <span><b>${sum.pax.length}</b><small>${esc(tn('groups.kpi.pax', sum.pax.length))}</small></span>
               <span><b>${groups.length}</b><small>${esc(tn('groups.kpi.groups', groups.length))}</small></span>
@@ -65,6 +67,8 @@ const view = {
             </div>
           </div>
         </section>
+
+        ${tripIncomplete(plan) && plan.id ? `<button type="button" class="dash-trip" data-act="trip"><span class="dtr-ic">${icon('calendar')}</span><span class="dtr-t"><b>${esc(t('trip.add'))}</b><small>${esc(t('trip.addSub'))}</small></span>${icon('chevR', 'dim')}</button>` : ''}
 
         <section class="dash-ready" aria-label="${esc(t('dash.ready'))}">
           ${ready.map((r) => `<a href="${r.go}" data-go="${r.go}" class="${r.cls}"><span class="dr-t"><span>${esc(r.label)}</span><b>${r.n}<i>/${r.of}</i></b></span><span class="bar"><i style="width:${r.of ? Math.round((r.n / r.of) * 100) : 0}%"></i></span></a>`).join('')}

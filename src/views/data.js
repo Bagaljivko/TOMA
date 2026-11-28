@@ -45,6 +45,7 @@ const view = {
   render() {
     if (!root) return;
     root.innerHTML = this.mode === 'review' && review ? reviewHtml() : this.mode === 'profiles' ? profilesPage() : homeHtml();
+    if (this.mode === 'profiles') { const on = root.querySelector('.pf-tools .chip.on'), bar = on?.parentElement; if (bar && on.offsetLeft + on.offsetWidth > bar.clientWidth) bar.scrollLeft = on.offsetLeft - 16; } // keep the open tab in view on phones
     if (this.mode === 'review') drawTable();
   },
   keys(e) {
@@ -267,6 +268,7 @@ function doImport() {
   const planned = planImport(review.kind, review.columns, rows, importCtx());
   const res = applyImport(planned, { create, update, get });
   const skipped = planned.skipped.filter((x) => !x.partial).length;
+  const newPlaces = planned.creates.filter((c) => c.type === 'place').length; // unknown pickups: created without a location → pin them
   create('import', { kind: review.kind, file: review.file, rows: review.rows.length, accepted: n - skipped, at: Date.now(), order: all('import').length });
   const kind = review.kind;
   if (review.imageUrl) URL.revokeObjectURL(review.imageUrl);
@@ -277,8 +279,8 @@ function doImport() {
     title: t('imp.title'), sub: t(`data.kind.${kind}`), size: 'sm',
     body: `<div class="opt-kpis"><div><small>${esc(t('imp.created'))}</small><b>${res.created}</b></div><div><small>${esc(t('imp.updated'))}</small><b>${res.updated}</b></div><div class="${skipped ? 'bad' : ''}"><small>${esc(t('imp.skipped'))}</small><b>${skipped}</b></div></div>
       ${reasons.length ? `<ul class="imp-why">${reasons.map((r) => `<li>${esc(r)}</li>`).join('')}</ul>` : ''}
-      <p class="hint">${esc(t(kind === 'rooming' ? 'imp.nextRooms' : 'imp.nextRoutes'))}</p>`,
-    actions: [{ label: t('common.close') }, kind === 'rooming'
+      ${newPlaces ? `<p class="hint warn" data-new-places>${esc(tn('imp.newPlaces', newPlaces))}</p>` : `<p class="hint">${esc(t(kind === 'rooming' ? 'imp.nextRooms' : 'imp.nextRoutes'))}</p>`}`,
+    actions: [{ label: t('common.close') }, newPlaces ? { label: t('imp.pinPlaces'), kind: 'primary', onClick: () => app.go('#/podaci/profili/mesta') } : kind === 'rooming'
       ? { label: t('rooms.auto'), kind: 'primary', onClick: () => app.go('#/sobe?a=1') }
       : { label: t('routes.optimize'), kind: 'primary', onClick: () => app.go('#/rute?o=1') }],
   });

@@ -60,7 +60,16 @@ export function planImport(kind, columns, rows, ctx) {
   }
 
   if (kind === 'passengers') {
-    const groups = [...(ctx.groups || [])], seen = new Set(), wants = [];
+    const groups = [...(ctx.groups || [])], seen = new Set(), wants = [], newPlaces = new Map();
+    // unknown pickup text → a new place without a location (never a guessed match); the planner pins it in Profili › Mesta polaska
+    const pickupOf = (text) => {
+      if (!text) return null;
+      const hit = bestMatch(text, ctx.places || [], (x) => [x.name, x.city]);
+      if (hit) return hit.id;
+      const k = norm(text).replace(/[^a-z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim();
+      if (!newPlaces.has(k)) newPlaces.set(k, plan('place', { name: text.trim().slice(0, 80), kind: 'pickup' }));
+      return newPlaces.get(k);
+    };
     rows.forEach((r, i) => {
       const first = col(r, 'firstName'), last = col(r, 'lastName'), note = col(r, 'note');
       let groupId = null;
@@ -70,9 +79,9 @@ export function planImport(kind, columns, rows, ctx) {
         if (g) groupId = g.id;
         else { groupId = plan('group', { name: gName, kind: 'individual', planId: ctx.planId, nights: 2, code: `NG-${String(groups.length + 1).padStart(2, '0')}`, order: groups.length }); groups.push({ id: groupId, name: gName }); }
       }
-      const place = bestMatch(col(r, 'pickup'), ctx.places || [], (x) => [x.name, x.city]);
+      const pickupId = pickupOf(col(r, 'pickup'));
       const tags = TAGS.filter(([re]) => re.test(norm(note))).map(([, tg]) => tg);
-      const p = { firstName: first, lastName: last, age: num(col(r, 'age')), gender: GENDER(col(r, 'gender')), phone: col(r, 'phone'), groupId, pickupId: place?.id || null, vehicleId: null, roomId: null, familyId: null, wantsWith: [], tags, note };
+      const p = { firstName: first, lastName: last, age: num(col(r, 'age')), gender: GENDER(col(r, 'gender')), phone: col(r, 'phone'), groupId, pickupId, vehicleId: null, roomId: null, familyId: null, wantsWith: [], tags, note };
       if (!p.phone) delete p.phone;
       if (!check('passenger', p, i)) return;
       const key = `${norm(first)}|${norm(last)}|${p.age}`;
@@ -123,7 +132,7 @@ export function applyImport(planned, api) {
   const idOf = new Map();
   const resolve = (v) => (typeof v === 'string' && idOf.has(v) ? idOf.get(v) : v);
   // create in dependency order: staff/groups/rooms first, then vehicles/passengers that point to them
-  const orderOf = { staff: 0, group: 0, room: 0, vehicle: 1, passenger: 1 };
+  const orderOf = { staff: 0, group: 0, room: 0, place: 0, vehicle: 1, passenger: 1 };
   for (const c of [...planned.creates].sort((a, b) => (orderOf[a.type] ?? 2) - (orderOf[b.type] ?? 2))) {
     const fields = Object.fromEntries(Object.entries(c.fields).map(([k, v]) => [k, resolve(v)]));
     idOf.set(c.ref, api.create(c.type, fields).id);

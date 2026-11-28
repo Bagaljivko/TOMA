@@ -8,7 +8,7 @@ export function pathKm(stops) {
   let d = 0;
   for (let i = 1; i < stops.length; i++) {
     const a = place(stops[i - 1].ref), b = place(stops[i].ref);
-    if (!a || !b) continue;
+    if (!a || !b || !Number.isFinite(a.lat) || !Number.isFinite(b.lat)) continue; // a place without its pin adds no distance
     const pts = [[a.lat, a.lng], ...(stops[i].via || []), [b.lat, b.lng]];
     for (let k = 1; k < pts.length; k++) d += km(pts[k - 1], pts[k]);
   }

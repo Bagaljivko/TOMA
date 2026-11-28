@@ -6,6 +6,7 @@ import { t, tn } from '../i18n.js';
 import { esc, icon, fullName, layout, sheet, bindMenu, toast, resizer, isTyping, fmtAgo, seg, onSeg, confirmSheet, meBtn } from '../ui.js';
 import { groupColor, groupPax, groupStatus, vehicleColor, hhmm, dateRange, planSummary } from '../model.js';
 import { validate } from '../schema.js';
+import { openProfile } from './profiles.js';
 
 const KINDS = ['school', 'seniors', 'families', 'company', 'individual'];
 const PRESET_TAGS = ['vođa grupe', 'vegetarijanac', 'alergija', 'otežano kretanje', 'dečje sedište', 'prizemlje'];
@@ -101,7 +102,7 @@ function overviewHtml() {
   return `<div class="gov">
     <section class="trip-strip" aria-label="${esc(plan.name || '')}">
       <div class="ts-t"><b>${esc(plan.name || '')}</b><small>${range ? `${esc(range)} · ` : ''}${esc(tn('groups.hotels', hotels))} · ${esc(tn('groups.vehicles', sum.used))} · ${esc(tn('pax.count', sum.pax.length))}</small></div>
-      <div class="ts-deps"><div class="th-deps" aria-hidden="true">${starts.map((x) => `<i style="left:${((x.at - lo) / span) * 100}%;--c:${x.c}" title="${esc(x.v?.name || '')} ${hhmm(x.at)}"></i>`).join('')}</div><span class="th-cap">${esc(t('groups.departures'))} ${hhmm(lo)} — ${hhmm(hi)}</span></div>
+      <div class="ts-deps"><div class="th-deps" aria-hidden="true">${starts.map((x) => `<i style="left:${((x.at - lo) / span) * 100}%;--c:${x.c}" title="${esc(x.v?.name || '')} ${hhmm(x.at)}"></i>`).join('')}</div>${starts.length ? `<span class="th-cap">${esc(t('groups.departures'))} ${hhmm(lo)} — ${hhmm(hi)}</span>` : `<span class="th-cap">${esc(t('groups.noDepartures'))}</span>`}</div>
     </section>
     <div class="ov-head"><h2>${esc(t('nav.groupsShort'))}</h2><span class="ov-n">${groups.length}</span>
       <div class="chips scroll-x">${F.map(([k, l, n]) => `<button type="button" class="chip ${ofilter === k ? 'on' : ''}" data-ofilter="${k}">${esc(l)} <i>${n}</i></button>`).join('')}</div>
@@ -250,7 +251,7 @@ function paxForm(p, { inline = false, onDone } = {}) {
   const isNew = !p.id;
   const groupMates = groupPax(p.groupId).filter((x) => x.id !== p.id);
   const fams = [...new Map(groupMates.filter((x) => x.familyId).map((x) => [x.familyId, x.lastName])).entries()];
-  const places = all('place', (x) => x.kind === 'pickup');
+  const places = all('place', (x) => (x.kind || 'pickup') === 'pickup');
   const d = { ...p, wantsWith: [...(p.wantsWith || [])], tags: [...(p.tags || [])] };
   const by = p.updatedBy === currentUser().id ? currentUser().name : p.updatedBy === 'seed' ? t('meta.import') : p.updatedBy;
   const form = document.createElement('form');
@@ -262,7 +263,7 @@ function paxForm(p, { inline = false, onDone } = {}) {
     <div class="row2"><label class="fld"><span>${esc(t('pax.age'))}</span><input name="age" type="number" min="0" max="110" inputmode="numeric" value="${esc(d.age ?? '')}"></label>
     <div class="fld"><span>${esc(t('pax.gender'))}</span>${seg('gender', [['f', t('pax.gender.f')], ['m', t('pax.gender.m')]], d.gender || 'f')}</div></div>
     <label class="fld"><span>${esc(t('pax.phone'))}</span><input name="phone" type="tel" inputmode="tel" value="${esc(d.phone || '')}"></label>
-    <label class="fld"><span>${esc(t('pax.pickup'))}</span><select name="pickupId">${places.map((x) => `<option value="${x.id}" ${x.id === d.pickupId ? 'selected' : ''}>${esc(`${x.city} — ${x.name}`)}</option>`).join('')}</select></label>
+    <label class="fld"><span>${esc(t('pax.pickup'))}</span><select name="pickupId" data-pickup><option value="">${esc(t('pax.noPickup'))}</option>${places.map((x) => `<option value="${x.id}" ${x.id === d.pickupId ? 'selected' : ''}>${esc([x.city, x.name].filter(Boolean).join(' — '))}</option>`).join('')}<option value="__new">${esc(t('pax.newPickup'))}</option></select></label>
     <label class="fld"><span>${esc(t('pax.family'))}</span><select name="familyId"><option value="">${esc(t('pax.noFamily'))}</option>${fams.map(([id, ln]) => `<option value="${id}" ${id === d.familyId ? 'selected' : ''}>${esc(t('pax.familyOf', { name: ln }))}</option>`).join('')}<option value="__new">${esc(t('pax.newFamily'))}</option></select></label>
     <div class="fld"><span>${esc(t('pax.wantsWith'))}</span><div class="chips wrap" data-wants></div>
       <select data-add-want><option value="">${esc(t('pax.addWants'))}</option>${groupMates.map((x) => `<option value="${x.id}">${esc(fullName(x))}</option>`).join('')}</select></div>
@@ -277,6 +278,15 @@ function paxForm(p, { inline = false, onDone } = {}) {
   };
   drawChips();
   onSeg(form, 'gender', (v) => { d.gender = v; });
+  let lastPickup = d.pickupId || '';
+  form.addEventListener('change', (e) => {
+    const pk = e.target.closest('[data-pickup]');
+    if (!pk) return;
+    if (pk.value !== '__new') { lastPickup = pk.value; return; }
+    const pick = (v) => { pk.value = v; pk.dispatchEvent(new Event('change', { bubbles: true })); }; // 'change' keeps the desktop picker's label in step (D9)
+    pick(lastPickup); // until the new place is saved
+    openProfile('place', app.go, (rec) => { pk.querySelector('option[value="__new"]').insertAdjacentHTML('beforebegin', `<option value="${rec.id}">${esc([rec.city, rec.name].filter(Boolean).join(' — '))}</option>`); pick(rec.id); });
+  });
   form.addEventListener('change', (e) => { if (e.target.matches('[data-add-want]') && e.target.value) { if (!d.wantsWith.includes(e.target.value)) d.wantsWith.push(e.target.value); e.target.value = ''; drawChips(); } });
   form.addEventListener('click', (e) => {
     const rm = e.target.closest('[data-rm-want]'); if (rm) { d.wantsWith = d.wantsWith.filter((x) => x !== rm.dataset.rmWant); drawChips(); return; }
@@ -291,7 +301,7 @@ function paxForm(p, { inline = false, onDone } = {}) {
     let familyId = fd.get('familyId') || null;
     if (familyId === '__new') familyId = `fam_${Date.now().toString(36)}`;
     const ageRaw = String(fd.get('age') ?? '').trim().replace(',', '.');
-    const data = { firstName: fd.get('firstName').trim(), lastName: fd.get('lastName').trim(), age: ageRaw === '' ? null : Number(ageRaw), gender: d.gender || 'f', phone: fd.get('phone').trim(), pickupId: fd.get('pickupId'), familyId, wantsWith: d.wantsWith, tags: d.tags, note: fd.get('note').trim() };
+    const data = { firstName: fd.get('firstName').trim(), lastName: fd.get('lastName').trim(), age: ageRaw === '' ? null : Number(ageRaw), gender: d.gender || 'f', phone: fd.get('phone').trim(), pickupId: fd.get('pickupId') || null, familyId, wantsWith: d.wantsWith, tags: d.tags, note: fd.get('note').trim() };
     // validate exactly like imports and sync do (an empty age is NOT 0 — that would make an adult a "child" for the room rules)
     const errs = validate('passenger', { ...d, ...data, groupId: d.groupId || p.groupId, phone: data.phone || undefined }).filter((x) => ['firstName', 'lastName', 'age', 'phone'].includes(x.field));
     form.querySelectorAll('.fld-err').forEach((x) => x.remove()); form.querySelectorAll('.fld.bad').forEach((x) => x.classList.remove('bad'));

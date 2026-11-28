@@ -24,3 +24,9 @@ test('no colour coding by gender; family/child/wants tags and info banners are n
   assert.ok(!/#db2777|#2563eb|#7c3aed/i.test(css.match(/\.tag\.(fam|kid|want)[^}]*}/g)?.join('') || ''), 'family/child/wants tags neutral');
   assert.ok(!/--info/.test(rule('.note')), 'info banner is neutral');
 });
+
+test('plan 1.1/1.3: the trip prompt on Pregled is neutral, place rows use the warn colour only for a missing location (D1)', () => {
+  assert.ok(!/--accent/.test(rule('.dtr-ic')), 'trip prompt icon is neutral (accent is for the one primary action)');
+  assert.ok(!/--accent/.test(rule('.dash-trip')), 'trip prompt card is neutral');
+  assert.ok(/--warn/.test(rule('.pf-av.ini.warn')) && !/--accent|--bad/.test(rule('.pf-av.ini.warn')), 'missing location = warning, not error');
+});

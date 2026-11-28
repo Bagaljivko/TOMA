@@ -16,7 +16,7 @@ export function km([a, b], [c, d]) {
   return 2 * R * Math.asin(Math.sqrt(x * x + Math.cos(a * rad) * Math.cos(c * rad) * y * y));
 }
 export const toMin = (hhmm) => { const [h, m] = String(hhmm || '0:0').split(':').map(Number); return h * 60 + (m || 0); };
-const at = (rec) => (rec ? [rec.lat, rec.lng] : null);
+const at = (rec) => (rec && Number.isFinite(rec.lat) && Number.isFinite(rec.lng) ? [rec.lat, rec.lng] : null); // no map pin yet → skipped
 
 /** One vehicle's route with arrival times, boarding/drop-off and load after each stop. */
 export function routeInfo(route) {

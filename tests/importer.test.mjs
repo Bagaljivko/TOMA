@@ -36,7 +36,9 @@ test('passengers: groups and pickups matched, tags and "wants to be with" read, 
   const milena = created.find((p) => p.firstName === 'Milena');
   assert.equal(milena.groupId, 'grp_penz'); assert.equal(milena.pickupId, 'plc_bg_slavija'); assert.equal(milena.gender, 'f');
   assert.deepEqual(created.find((p) => p.firstName === 'Petar').tags, ['otežano kretanje']);
-  assert.equal(created.find((p) => p.firstName === 'Nikola').pickupId, null, 'unknown pickup left empty, not guessed');
+  // an unknown pickup is never guessed (Zvezdra ≠ Zvezdara): it becomes a NEW place without a location, for the planner to pin (plan 1.3)
+  const nik = created.find((p) => p.firstName === 'Nikola'), plc = out.creates.find((c) => c.ref === nik.pickupId);
+  assert.ok(plc && plc.type === 'place' && plc.fields.name === 'Zvezdra' && plc.fields.lat == null, 'unknown pickup → new place to pin, got ' + JSON.stringify(plc));
   assert.ok(out.skipped.some((x) => x.reasons.includes('duplicate')), 'second Ana Petrović skipped');
   assert.ok(out.skipped.some((x) => x.reasons.includes('age/required')), 'missing age refused');
   assert.equal(out.links.length, 1, 'Marija → Dušan Ilić');
@@ -58,4 +60,13 @@ test('rooming: rooms matched by number (O → 0), guests by name, unknown and ov
   assert.ok(out.skipped.some((x) => x.row === 0 && x.reasons.includes('guest2/unknown')));
   const room = out.creates.find((c) => c.type === 'room');
   assert.equal(room.fields.number, '999'); assert.equal(room.fields.beds, 3); assert.equal(room.fields.hotelId, 'htl_vrh');
+});
+
+test('passengers: one new place per unknown pickup text (same text in several rows → one place), empty pickup stays empty', () => {
+  const rows = [['Ana', 'Ilić', '30', 'Ž', '', 'Smederevska Palanka, stanica', 'Grupa X', ''], ['Bora', 'Ilić', '31', 'M', '', 'smederevska palanka stanica', 'Grupa X', ''], ['Ceca', 'Ilić', '32', 'Ž', '', '', 'Grupa X', '']];
+  const out = planImport('passengers', FIELDS.passengers, rows, ctx);
+  const places = out.creates.filter((c) => c.type === 'place'), pax = out.creates.filter((c) => c.type === 'passenger').map((c) => c.fields);
+  assert.equal(places.length, 1, 'one place for both spellings');
+  assert.equal(pax[0].pickupId, places[0].ref); assert.equal(pax[1].pickupId, places[0].ref);
+  assert.equal(pax[2].pickupId, null, 'no pickup text → no place');
 });

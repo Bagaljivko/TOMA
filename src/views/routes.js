@@ -8,6 +8,9 @@ import { loadLeaflet, addBaseMap } from '../map.js';
 import { driverOf } from '../schema.js';
 import { propose, apply, pathKm } from '../optimize.js';
 
+/** A hotel or place without its map pin yet (plan 1.3/1.4) is listed but never drawn — Leaflet refuses an empty location. */
+const hasLoc = (p) => !!p && Number.isFinite(p.lat) && Number.isFinite(p.lng);
+
 let hooked = false, root, app, map = null, layers = null, sel = local.get('rt-sel', null), tab = 'vehicles', snap = 'peek', sum = null, focusStop = null;
 
 const view = {
@@ -254,7 +257,7 @@ function optimize() {
 function drawPreview(routes) {
   if (!map || !window.L) return () => {};
   const L = window.L, g = L.layerGroup().addTo(map);
-  const pt = (p) => (p ? [p.lat, p.lng] : null);
+  const pt = (p) => (hasLoc(p) ? [p.lat, p.lng] : null);
   for (const r of routes) {
     const v = get(r.vehicleId), coords = [];
     r.stops.forEach((s, i) => { if (i) coords.push(...(s.via || [])); const c = pt(get(s.ref)); if (c) coords.push(c); });
@@ -299,10 +302,10 @@ function drawMap() {
         .on('click', (e) => { L.DomEvent.stop(e); focusOn({ ...s, info: r }); });
     });
   }
-  for (const hgl of all('hotel')) mk(hgl.lat, hgl.lng, `<div class="pin hotel">${icon('hotel')}</div>`, '', 500).addTo(layers).bindTooltip(`<b>${esc(hgl.name)}</b>`, { direction: 'top', offset: [0, -16] });
+  for (const hgl of all('hotel').filter(hasLoc)) mk(hgl.lat, hgl.lng, `<div class="pin hotel">${icon('hotel')}</div>`, '', 500).addTo(layers).bindTooltip(`<b>${esc(hgl.name)}</b>`, { direction: 'top', offset: [0, -16] });
   const byPlace = new Map();
   sum.unserved.forEach((p) => byPlace.set(p.pickupId, (byPlace.get(p.pickupId) || 0) + 1));
-  for (const [pid, n] of byPlace) { const pl = get(pid); if (pl) mk(pl.lat, pl.lng, `<div class="pin unserved">${n}</div>`, '', 800).addTo(layers).bindTooltip(esc(t('routes.unservedAt', { n, city: pl.city })), { direction: 'bottom', offset: [0, 14] }).on('click', () => { if (layout() === 'phone') { tab = 'groups'; setSnap('half'); rerender(); } }); }
+  for (const [pid, n] of byPlace) { const pl = get(pid); if (hasLoc(pl)) mk(pl.lat, pl.lng, `<div class="pin unserved">${n}</div>`, '', 800).addTo(layers).bindTooltip(esc(t('routes.unservedAt', { n, city: pl.city })), { direction: 'bottom', offset: [0, 14] }).on('click', () => { if (layout() === 'phone') { tab = 'groups'; setSnap('half'); rerender(); } }); }
 }
 function fit(anim = true) {
   if (!map || !sum) return;

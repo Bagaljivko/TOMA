@@ -43,3 +43,13 @@ test('driverOf falls back to the old free-text driver of early data', () => {
   assert.deepEqual(driverOf({ driver: 'Pera Perić', driverPhone: '+381 60 1' }, lookup), { name: 'Pera Perić', phone: '+381 60 1', role: 'driver' });
   assert.equal(driverOf({}, lookup), null);
 });
+
+test('places and the trip have their own rules; a hotel or place may wait for its map pin (plan 1.1, 1.3, 1.4)', () => {
+  const codes = (rec, type) => validate(type, rec, () => null).map((e) => `${e.field}/${e.code}`);
+  assert.deepEqual(codes({ name: 'Slavija', city: 'Beograd' }, 'place'), [], 'a place without a location is allowed (pinned later)');
+  assert.deepEqual(codes({ city: 'Beograd', lat: 99 }, 'place'), ['name/required', 'lat/range']);
+  assert.deepEqual(codes({ name: 'Vila Javor', stars: 3 }, 'hotel'), [], 'a new hotel needs no address or coordinates yet');
+  assert.deepEqual(codes({ name: 'Tara', date: '2027-06-10', returnDate: '2027-06-12', arriveBy: '11:00', agencyPhone: '+381 11 123 4567' }, 'plan'), []);
+  assert.deepEqual(codes({ name: '', date: '10.6.2027', arriveBy: '25:00', agencyPhone: 'abc' }, 'plan'), ['name/required', 'date/date', 'arriveBy/time', 'agencyPhone/phone']);
+  assert.deepEqual(codes({ name: 'Tara', date: '2027-06-12', returnDate: '2027-06-10' }, 'plan'), ['returnDate/order'], 'return before departure is caught');
+});

@@ -31,7 +31,7 @@ const hhmm = (min) => `${String(Math.floor(min / 60)).padStart(2, '0')}:${String
  */
 export function solve({ vehicles, travelers, places, legs = [], options = {} }) {
   const P = places instanceof Map ? places : new Map(Object.entries(places));
-  const at = (id) => { const p = P.get(id); return p ? [p.lat, p.lng] : null; };
+  const at = (id) => { const p = P.get(id); return p && Number.isFinite(p.lat) && Number.isFinite(p.lng) ? [p.lat, p.lng] : null; }; // no map pin yet → not routable
   const dist = (a, b) => km(at(a), at(b)) * ROAD;
   const arriveBy = toMin(options.arriveBy || '11:00'), restAfter = options.restAfterKm ?? 150;
   const fleet = [...vehicles].filter((v) => v.seats > 0).sort((a, b) => b.seats - a.seats || a.order - b.order);

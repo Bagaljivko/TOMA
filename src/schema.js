@@ -28,8 +28,8 @@ export const SCHEMA = {
     photo: s(), languages: list(s({ oneOf: LANGS })), license: s({ max: 20 }), note: s({ max: 500 }),
   },
   hotel: {
-    name: s({ required: true, max: 80 }), stars: n({ min: 1, max: 5, int: true }), address: s({ required: true, max: 120 }),
-    lat: n({ required: true, min: -90, max: 90 }), lng: n({ required: true, min: -180, max: 180 }),
+    name: s({ required: true, max: 80 }), stars: n({ min: 1, max: 5, int: true }), address: s({ max: 120 }),
+    lat: n({ min: -90, max: 90 }), lng: n({ min: -180, max: 180 }), // no location yet = "lokacija nije postavljena" until the planner places the pin
     checkIn: s({ time: true }), checkOut: s({ time: true }), phone: s({ phone: true }), email: s({ email: true }), contact: s({ max: 80 }),
     photo: s(), blurb: s({ max: 200 }), amenities: list(s({ oneOf: HOTEL_AMENITIES })),
   },
@@ -38,13 +38,20 @@ export const SCHEMA = {
     seats: n({ required: true, min: 1, max: 90, int: true }), driverId: ref('staff'), year: n({ min: 1980, max: 2100, int: true }),
     features: list(s({ oneOf: VEHICLE_FEATURES })), depot: s({ max: 80 }),
   },
+  /** Pickup place — where travelers board. No location yet is allowed: routes skip it and say why until it is pinned. */
+  place: { name: s({ required: true, max: 80 }), kind: s({ oneOf: ['pickup', 'rest'] }), city: s({ max: 60 }), address: s({ max: 120 }), lat: n({ min: -90, max: 90 }), lng: n({ min: -180, max: 180 }) },
+  /** The trip itself (Putovanje): what every screen and every shared sheet shows. arriveBy = latest arrival at the hotel (Optimizuj). */
+  plan: {
+    name: s({ required: true, max: 120 }), destination: s({ max: 120 }), date: s({ date: true }), returnDate: s({ date: true }),
+    arriveBy: s({ time: true }), agency: s({ max: 80 }), agencyPhone: s({ phone: true }), photo: s(),
+  },
   group: {
     name: s({ required: true, max: 120 }), kind: s({ required: true, oneOf: ['school', 'seniors', 'families', 'company', 'individual'] }),
     code: s({ max: 8 }), hotelId: ref('hotel'), guideId: ref('staff'), contact: s({ max: 80 }), contactPhone: s({ phone: true }), nights: n({ min: 0, max: 60, int: true }), photo: s(),
   },
 };
 
-const PHONE = /^\+?[\d\s/()-]{6,20}$/, EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/, TIME = /^([01]\d|2[0-3]):[0-5]\d$/, PLATE = /^[A-ZČĆŠŽĐ]{2}\s?\d{3,4}-?[A-ZČĆŠŽĐ]{2}$/;
+const PHONE = /^\+?[\d\s/()-]{6,20}$/, EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/, TIME = /^([01]\d|2[0-3]):[0-5]\d$/, DATE = /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/, PLATE = /^[A-ZČĆŠŽĐ]{2}\s?\d{3,4}-?[A-ZČĆŠŽĐ]{2}$/;
 const empty = (v) => v == null || v === '' || (Array.isArray(v) && !v.length);
 
 /** Field problems as [{ field, code }] — code is an i18n key suffix (val.required, val.range …). `lookup` resolves references. */
@@ -61,6 +68,7 @@ export function validate(type, rec, lookup = get) {
       if (f.phone && !PHONE.test(v)) out.push({ field, code: 'phone' });
       if (f.email && !EMAIL.test(v)) out.push({ field, code: 'email' });
       if (f.time && !TIME.test(v)) out.push({ field, code: 'time' });
+      if (f.date && !DATE.test(v)) out.push({ field, code: 'date' });
       if (f.plate && !PLATE.test(v.toUpperCase())) out.push({ field, code: 'plate' });
     } else if (f.kind === 'number') {
       if (typeof v !== 'number' || Number.isNaN(v)) return out.push({ field, code: 'type' });
@@ -75,6 +83,7 @@ export function validate(type, rec, lookup = get) {
     }
   };
   for (const [field, f] of Object.entries(def)) check(field, f, rec[field]);
+  if (type === 'plan' && DATE.test(rec.date || '') && DATE.test(rec.returnDate || '') && rec.returnDate < rec.date) out.push({ field: 'returnDate', code: 'order' });
   return out;
 }
 

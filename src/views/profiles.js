@@ -1,19 +1,20 @@
 // Podaci → Profili: everyone and everything the agency works with — travelers, staff (guides, drivers), hotels, vehicles.
 // Cards with photos, search, and an edit sheet built from schema.js (same validation as imports and sync).
 // Travelers are edited in Grupe (their group context lives there); the card opens that editor.
-import { all, get, create, update } from '../store.js';
+import { all, get, create, update, remove } from '../store.js';
 import { t, tn } from '../i18n.js';
-import { esc, icon, sheet, toast, fullName } from '../ui.js';
+import { esc, icon, sheet, toast, fullName, confirmSheet } from '../ui.js';
+import { loadLeaflet, addBaseMap } from '../map.js';
 import { SCHEMA, validate, driverOf, ROLES, LANGS, VEHICLE_FEATURES, HOTEL_AMENITIES } from '../schema.js';
 import { vehicleColor, groupColor } from '../model.js';
 
-export const TABS = [['putnici', 'passenger', 'users'], ['osoblje', 'staff', 'user'], ['hoteli', 'hotel', 'hotel'], ['vozila', 'vehicle', 'bus']];
+export const TABS = [['putnici', 'passenger', 'users'], ['osoblje', 'staff', 'user'], ['hoteli', 'hotel', 'hotel'], ['vozila', 'vehicle', 'bus'], ['mesta', 'place', 'pin']];
 const initials = (name) => String(name || '?').split(/\s+/).map((x) => x[0]).join('').slice(0, 2).toUpperCase();
 const avatar = (rec, name) => (rec.photo ? `<img class="pf-av" src="${esc(rec.photo)}" alt="" loading="lazy">` : `<span class="pf-av ini">${esc(initials(name))}</span>`);
 
 export function profilesHtml(tab, q) {
   const f = (q || '').trim().toLowerCase();
-  const counts = { putnici: all('passenger').length, osoblje: all('staff').length, hoteli: all('hotel').length, vozila: all('vehicle').length };
+  const counts = { putnici: all('passenger').length, osoblje: all('staff').length, hoteli: all('hotel').length, vozila: all('vehicle').length, mesta: all('place', isPickup).length };
   const type = TABS.find(([k]) => k === tab)?.[1] || 'passenger';
   return `<div class="pf">
     <div class="pf-tools">
@@ -21,6 +22,7 @@ export function profilesHtml(tab, q) {
       <label class="search">${icon('search')}<input type="search" data-prof-q value="${esc(q || '')}" placeholder="${esc(t('pf.search'))}" aria-label="${esc(t('pf.search'))}"></label>
       ${type === 'passenger' ? '' : `<button type="button" class="btn primary" data-prof-new="${type}">${icon('plus')}<span>${esc(t('pf.new.' + type))}</span></button>`}
     </div>
+    ${type === 'place' ? `<p class="hint pf-hint">${esc(t('pf.placesHint'))}</p>` : ''}
     <div class="pf-list pf-l-${type}" data-slot="pflist">${listHtml(type, f)}</div>
   </div>`;
 }
@@ -50,9 +52,18 @@ export function listHtml(type, f = '') {
     return all('hotel').filter((h) => hit(h.name, h.address)).map((h) => {
       const beds = all('room', (r) => r.hotelId === h.id).reduce((s, r) => s + r.beds, 0);
       return `<button type="button" class="pf-hotel" data-prof="${h.id}">${h.photo ? `<img src="${esc(h.photo)}" alt="" loading="lazy">` : ''}<span class="hpc-shade"></span>
-        <span class="pf-ht"><b>${esc(h.name)}</b><small>${'★'.repeat(h.stars || 0)} · ${esc(tn('pf.beds', beds))}</small></span>
+        <span class="pf-ht"><b>${esc(h.name)}</b><small>${'★'.repeat(h.stars || 0)} · ${esc(tn('pf.beds', beds))}</small>${hasLoc(h) ? '' : `<span class="tag warn" data-noloc>${esc(t('pf.noLoc'))}</span>`}</span>
         <span class="pf-am">${(h.amenities || []).map((a) => `<i>${esc(t('am.' + a))}</i>`).join('')}</span></button>`;
     }).join('') || empty();
+  }
+  if (type === 'place') {
+    const rows = all('place', isPickup).filter((x) => hit(x.name, x.city, x.address)).sort((a, b) => hasLoc(a) - hasLoc(b) || String(a.city || '').localeCompare(String(b.city || '')) || a.name.localeCompare(b.name));
+    return rows.map((x) => { const n = all('passenger', (p) => p.pickupId === x.id).length; return `<button type="button" class="pf-row pf-place" data-prof="${x.id}">
+      <span class="pf-av ini ${hasLoc(x) ? '' : 'warn'}">${icon(hasLoc(x) ? 'pin' : 'warn')}</span>
+      <span class="pf-main"><b>${esc(x.name)}</b><small>${esc([x.city, x.address].filter(Boolean).join(' · ') || '—')}</small></span>
+      <span class="pf-grp">${esc(tn('pax.count', n))}</span>
+      <span class="pf-tags">${hasLoc(x) ? `<span class="tag">${esc(t('pf.hasLoc'))}</span>` : `<span class="tag warn" data-noloc>${esc(t('pf.noLoc'))}</span>`}</span>
+    </button>`; }).join('') || empty();
   }
   return all('vehicle').filter((v) => hit(v.name, v.plate, driverOf(v)?.name)).map((v) => `<button type="button" class="pf-card" data-prof="${v.id}">
     <span class="vbadge" style="--c:${vehicleColor(v)}">V${v.order + 1}</span>
@@ -60,20 +71,27 @@ export function listHtml(type, f = '') {
     <span class="pf-langs">${(v.features || []).map((x) => `<i>${esc(t('vf.' + x))}</i>`).join('')}</span></span></button>`).join('') || empty();
 }
 const empty = () => `<p class="hint">${esc(t('common.noResults'))}</p>`;
+const isPickup = (x) => (x.kind || 'pickup') === 'pickup';
+export const hasLoc = (x) => !!x && Number.isFinite(x.lat) && Number.isFinite(x.lng);
 
 // ---------------- edit sheet (staff / hotel / vehicle) ----------------
 const FORMS = {
   staff: [['name'], ['role', 'select', ROLES, 'role.'], ['phone', 'tel'], ['email', 'email'], ['languages', 'multi', LANGS], ['license'], ['note', 'area']],
-  hotel: [['name'], ['stars', 'number'], ['address'], ['checkIn', 'time'], ['checkOut', 'time'], ['phone', 'tel'], ['email', 'email'], ['contact'], ['blurb', 'area'], ['amenities', 'multi', HOTEL_AMENITIES, 'am.']],
+  hotel: [['name'], ['stars', 'number'], ['address'], ['loc', 'pin'], ['checkIn', 'time'], ['checkOut', 'time'], ['phone', 'tel'], ['email', 'email'], ['contact'], ['blurb', 'area'], ['amenities', 'multi', HOTEL_AMENITIES, 'am.']],
+  place: [['name'], ['city'], ['address'], ['loc', 'pin']],
   vehicle: [['name'], ['kind', 'select', ['bus', 'midibus', 'minibus', 'van'], 'vehicle.kind.'], ['plate'], ['seats', 'number'], ['year', 'number'], ['driverId', 'driver'], ['features', 'multi', VEHICLE_FEATURES, 'vf.'], ['depot']],
 };
 const NEW = {
   staff: () => ({ name: '', role: 'guide', languages: ['sr'], order: all('staff').length }),
-  hotel: () => ({ name: '', stars: 3, address: '', lat: 43.7225, lng: 19.6935, checkIn: '14:00', checkOut: '10:00', amenities: [], order: all('hotel').length }),
+  hotel: () => ({ name: '', stars: 3, address: '', checkIn: '14:00', checkOut: '10:00', amenities: [], order: all('hotel').length }), // no default location: the planner places the pin
+  place: () => ({ name: '', city: '', address: '', kind: 'pickup' }),
   vehicle: () => ({ name: '', kind: 'bus', plate: '', seats: 50, features: [], order: all('vehicle').length }),
 };
 
+const pinTag = (lat, lng) => (Number.isFinite(lat) ? `${lat.toFixed(5)}, ${lng.toFixed(5)} · ${t('pf.pinSet')}` : t('pf.noLoc'));
 function fieldHtml(type, rec, [key, kind = 'text', opts = [], prefix = '']) {
+  if (kind === 'pin') return `<div class="fld pf-pin" data-fld="lat"><span>${esc(t('pf.f.loc'))}</span><div class="pin-map" data-pin-map data-lat="${rec.lat ?? ''}" data-lng="${rec.lng ?? ''}"></div>
+    <small class="hint">${esc(t('pf.pinHint'))}</small><span class="tag ${hasLoc(rec) ? '' : 'warn'}" data-pin-tag>${esc(pinTag(rec.lat, rec.lng))}</span><em class="fld-err" hidden></em></div>`;
   const v = rec[key], label = t('pf.f.' + key), req = SCHEMA[type][key]?.required ? ' *' : '';
   let input;
   if (kind === 'select') input = `<select name="${key}">${opts.map((o) => `<option value="${o}" ${o === v ? 'selected' : ''}>${esc(t(prefix + o))}</option>`).join('')}</select>`;
@@ -84,23 +102,31 @@ function fieldHtml(type, rec, [key, kind = 'text', opts = [], prefix = '']) {
   return `<label class="fld" data-fld="${key}"><span>${esc(label)}${req}</span>${input}<em class="fld-err" hidden></em></label>`;
 }
 
-export function openProfile(id, go) {
+export function openProfile(id, go, onSaved) {
   const rec = id && get(id);
   if (rec?.type === 'passenger') { go(`#/grupe/${rec.groupId}?p=${rec.id}`); return; }
   const type = rec?.type || id; // id may be a type name for "new"
   if (!FORMS[type]) return;
   const data = rec ? { ...rec } : NEW[type]();
+  const riders = type === 'place' && rec ? all('passenger', (p) => p.pickupId === rec.id) : [];
   const s = sheet({
-    title: rec ? (rec.name || '') : t('pf.new.' + type), sub: t('pf.type.' + type), size: 'md', className: 'pf-sheet',
-    body: `<form class="pf-form" novalidate>${FORMS[type].map((f) => fieldHtml(type, data, f)).join('')}</form>`,
-    actions: [{ label: t('common.cancel') }, { label: t('common.save'), kind: 'primary', onClick: () => save() }],
+    title: rec ? (rec.name || '') : t('pf.new.' + type), sub: type === 'place' && rec ? tn('pf.boardHere', riders.length) : t('pf.type.' + type), size: 'md', className: 'pf-sheet',
+    body: `<form class="pf-form" novalidate>${FORMS[type].map((f) => fieldHtml(type, data, f)).join('')}${riders.length ? `<p class="hint">${esc(t('pf.ridersHere', { names: riders.slice(0, 6).map(fullName).join(', ') + (riders.length > 6 ? ' …' : '') }))}</p>` : ''}</form>`,
+    actions: [...(type === 'place' && rec ? [{ label: t('common.delete'), kind: 'ghost', onClick: () => { delPlace(); return false; } }] : []), { label: t('common.cancel') }, { label: t('common.save'), kind: 'primary', onClick: () => save() }],
   });
+  const pinEl = s.body.querySelector('[data-pin-map]');
+  if (pinEl) mountPin(pinEl, s.body.querySelector('[data-pin-tag]'));
+  async function delPlace() {
+    if (!(await confirmSheet({ title: t('pf.delPlace'), text: tn('pf.delPlaceText', riders.length, { name: rec.name }), ok: t('common.delete'), danger: true }))) return;
+    remove(rec.id); s.close(); toast(t('pf.placeDeleted'));
+  }
   const form = s.body.querySelector('form');
   form.addEventListener('change', (e) => { if (e.target.type === 'checkbox') e.target.closest('.chip').classList.toggle('on', e.target.checked); });
   form.addEventListener('submit', (e) => { e.preventDefault(); if (save() !== false) s.close(); });
   function read() {
     const out = { ...data };
     for (const [key, kind] of FORMS[type]) {
+      if (kind === 'pin') { const la = parseFloat(pinEl.dataset.lat), ln = parseFloat(pinEl.dataset.lng); out.lat = Number.isFinite(la) ? la : null; out.lng = Number.isFinite(ln) ? ln : null; continue; }
       if (kind === 'multi') out[key] = [...form.querySelectorAll(`[name="${key}"]:checked`)].map((x) => x.value);
       else { const raw = form.elements[key].value.trim(); out[key] = kind === 'number' ? (raw === '' ? null : Number(raw)) : raw || (kind === 'driver' ? null : ''); }
     }
@@ -116,8 +142,31 @@ export function openProfile(id, go) {
       return false;
     }
     const { id: _i, type: _t, createdAt, createdBy, updatedAt, updatedBy, rev, ...fields } = out;
-    if (rec) update(rec.id, fields); else create(type, fields);
+    if (fields.lat == null) { delete fields.lat; delete fields.lng; }
+    const saved = rec ? update(rec.id, fields) : create(type, fields);
     toast(t('common.saved'));
+    onSaved?.(saved);
     return true;
   }
+}
+
+/** Map with one draggable pin: tap the map or drag the pin. Writes data-lat/lng on the element (read() picks them up). */
+async function mountPin(el, tag) {
+  let L;
+  try { L = await loadLeaflet(); } catch { el.innerHTML = `<p class="hint">${esc(t('pf.mapOffline'))}</p>`; return; }
+  if (!el.isConnected) return;
+  const la = parseFloat(el.dataset.lat), ln = parseFloat(el.dataset.lng), has = Number.isFinite(la);
+  const map = L.map(el, { zoomControl: true, attributionControl: true }).setView(has ? [la, ln] : [44.0, 20.9], has ? 15 : 7); // no pin yet: Serbia
+  addBaseMap(map);
+  const pinIcon = L.divIcon({ className: 'pin-mk', html: '<i></i>', iconSize: [30, 30], iconAnchor: [15, 30] });
+  let mk = null;
+  const set = (ll, pan) => {
+    el.dataset.lat = ll.lat.toFixed(6); el.dataset.lng = ll.lng.toFixed(6);
+    if (!mk) { mk = L.marker(ll, { draggable: true, icon: pinIcon, keyboard: false }).addTo(map); mk.on('dragend', () => set(mk.getLatLng())); } else mk.setLatLng(ll);
+    if (pan) map.panTo(ll);
+    if (tag) { tag.textContent = pinTag(ll.lat, ll.lng); tag.classList.remove('warn'); }
+  };
+  if (has) set({ lat: la, lng: ln });
+  map.on('click', (e) => set(e.latlng));
+  setTimeout(() => map.invalidateSize(), 250); // the sheet animates open
 }
