@@ -6,7 +6,7 @@ const dir = new URL('../icons/', import.meta.url);
 const jobs = [
   ['icon.svg', 'icon-192.png', 192, true], ['icon.svg', 'icon-512.png', 512, true],
   ['icon-maskable.svg', 'icon-maskable-192.png', 192], ['icon-maskable.svg', 'icon-maskable-512.png', 512],
-  ['icon-maskable.svg', 'apple-touch-icon.png', 180], ['icon.svg', 'favicon-32.png', 32, true],
+  ['icon-maskable.svg', 'apple-touch-icon.png', 180], ['favicon.svg', 'favicon-32.png', 32, true],
 ];
 const browser = await chromium.launch();
 const page = await browser.newPage();
