@@ -88,6 +88,7 @@ D9 Sobe/Podaci/Profili/Settings notes; edge-fade chip rows; custom pickers inste
    no console errors; render time per screen; memory-leak check (open/close screens and sheets many times).
 7. Fake Gemini: timeout, cut-off answer, daily limit, model removed, wrong key — import never hangs, says what happened.
 8. Guard tests: sync format + merge rules, intro, About layout, translation parity.
+Done so far: T1 guards (tests/guards.test.mjs + scripts/guards.mjs + approve-guard.mjs; 6 locked regions + translation completeness; shown failing on an unapproved edit of the intro and the mass-delete rule).
 Then: side-by-side of TOMA vs MARLI tests (counts, time, coverage) and what is still missing.
 
 ## Where I stopped

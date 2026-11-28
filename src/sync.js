@@ -19,6 +19,7 @@
 // This file holds the engine (pure: Drive, store and clock come in as dependencies → unit-tested with a fake Drive) and
 // the browser wiring (when to sync, one job at a time across tabs, status for the UI).
 
+// guard:sync-merge {
 export const SYNC_V = 1;
 export const FOLDER = 'TOMA';
 const DAY = 864e5, TOMB_DAYS = 60, HEARTBEAT = 7 * DAY;
@@ -49,6 +50,7 @@ export function deletions(local, incoming) {
 }
 /** Ask before a pull deletes more than 10 records or more than 20 % of them (at least 2 — one delete never asks). */
 export const massDelete = (n, total) => n > 10 || (n >= 2 && total > 0 && n / total > 0.2);
+// } guard:sync-merge
 
 /**
  * The sync engine. deps:
@@ -143,8 +145,10 @@ export function createEngine(deps) {
     if (snap.size || !fileId || first || stale) {
       const records = (await store.mine()).filter((r) => !purge.includes(r.id));
       const at = now();
+      // guard:sync-file {
       const blob = await deps.gzip({ app: 'toma', v: SYNC_V, dev, at, label: deps.label || '', records });
       const props = { app: 'toma', dev, v: String(SYNC_V), ...(deps.label ? { label: String(deps.label).slice(0, 60) } : {}) };
+      // } guard:sync-file
       if (fileId) {
         try { await drive.update(fileId, blob, props); }
         catch (e) {

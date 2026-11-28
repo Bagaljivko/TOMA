@@ -24,6 +24,7 @@
     html, body { margin: 0; background: #F7F7F5; }
     @media (prefers-color-scheme: dark) { html:not([data-theme="light"]), html:not([data-theme="light"]) body { background: #0A0A0B; } }
     html[data-theme="dark"], html[data-theme="dark"] body { background: #0A0A0B; }
+    /* guard:intro-style { */
     /* Intro: departures board — split-flap letters flip to TOMA, the rows print what each letter means. Dark in both themes. */
     .boot { position: fixed; inset: 0; z-index: 1500; background: #0A0A0B; color: #EDEDEC; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 24px; font-family: 'Geist Mono', ui-monospace, Menlo, monospace; -webkit-user-select: none; user-select: none; --u: clamp(56px, min(11vmin, 9vw), 150px); }
     .boot { transition: opacity .34s ease, transform .34s cubic-bezier(.2, .7, .2, 1), filter .34s ease; }
@@ -46,6 +47,7 @@
     @keyframes boottype { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
     .boot:not(.play) .boot-rows { visibility: hidden; }
     @media (prefers-reduced-motion: reduce) { .boot.play * { animation-duration: .01ms !important; animation-delay: 0s !important; } }
+    /* } guard:intro-style */
     .boot-fail { position: fixed; inset: 0; z-index: 2000; background: inherit; display: flex; align-items: center; justify-content: center; padding: 24px; font: 15px/1.5 system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; color: #161616; background: #F7F7F5; }
     .boot-fail > div { max-width: 360px; text-align: center; }
     .boot-fail h1 { font-size: 20px; margin: 0 0 6px; } .boot-fail p { color: #74746E; margin: 0 0 18px; }
@@ -101,6 +103,7 @@
   <link rel="stylesheet" href="src/styles.css">
 </head>
 <body>
+  <!-- guard:intro { -->
   <div class="boot" id="boot" aria-hidden="true"></div>
   <script>
     // Intro (departures board), in the app's language. Once per app start (not on every reload); the app loads underneath;
@@ -146,6 +149,7 @@
       };
     })();
   </script>
+  <!-- } guard:intro -->
   <div id="shell">
     <nav id="nav" class="nav" aria-label="TOMA"></nav>
     <main id="views" class="views"></main>

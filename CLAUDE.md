@@ -23,7 +23,10 @@
 - After every push: confirm the GitHub Pages deploy (Actions run) succeeded, then tell the user in one line:
   version, what changed, deploy OK.
 - Every fix gets its own test, and that test must fail on the old code first — show the user fail-before / pass-after.
-- Approved parts are locked by guard tests (sync file format + merge rules, intro, About layout, translation parity):
-  change them only with the user's OK.
+- Approved parts are locked by guard tests (tests/guards.test.mjs, regions marked `guard:<name> {` … `} guard:<name>`):
+  sync file format + merge rules, intro, About layout, translation parity. Change them only with the user's OK, then
+  `node scripts/approve-guard.mjs <name> --user-approved`.
 - After the current backlog (QA leftovers, design D1–D9, guided tour): bring testing up to MARLI's level as its own step
   before any new feature (see PROGRESS.md "Testing upgrade").
+- MARLI lives in the Gitara repository (read-only reference at /home/user/bagaljivko/gitara in cloud sessions):
+  read it only for ideas and approaches — never edit or push to it, never copy its code into TOMA.

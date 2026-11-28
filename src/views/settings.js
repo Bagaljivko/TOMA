@@ -161,6 +161,7 @@ function syncCard() {
 }
 
 // ---------------- Settings → O aplikaciji (everything that is not a setting) ----------------
+// guard:about {
 function aboutPage() {
   return `
       <header class="vh"><a class="icon-btn back" href="#/podesavanja" aria-label="${esc(t('nav.settings'))}">${icon('chevL')}</a><div class="vh-t"><h1>${esc(t('about.title'))}</h1><p class="sub">TOMA · v${esc(APP_VERSION)}</p></div></header>
@@ -197,7 +198,7 @@ function aboutPage() {
 
       </div>`;
 }
-
+// } guard:about
 
 function tsSeg() {
   const cur = String(textSize());

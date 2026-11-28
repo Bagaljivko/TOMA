@@ -1,0 +1,32 @@
+{
+  "sync-merge": {
+    "hash": "33ea0b6f1ae4d73b36aa",
+    "what": "sync file name, format version, merge rule (newest rev wins, tombstones), mass-delete rule",
+    "approved": "2026-11-28"
+  },
+  "sync-file": {
+    "hash": "9de9521bce6de866bebb",
+    "what": "sync file body { app, v, dev, at, label, records } and appProperties",
+    "approved": "2026-11-28"
+  },
+  "intro": {
+    "hash": "00e9c76435fbc060b271",
+    "what": "intro: departures board markup, words, times, once-per-start logic",
+    "approved": "2026-11-28"
+  },
+  "intro-style": {
+    "hash": "02c67ebf3f397dad6be0",
+    "what": "intro: look and motion",
+    "approved": "2026-11-28"
+  },
+  "about": {
+    "hash": "83a0397bcd07828679fb",
+    "what": "About page layout",
+    "approved": "2026-11-28"
+  },
+  "about-name": {
+    "hash": "c13c903269453174b917",
+    "what": "About: the name in two lines of two words",
+    "approved": "2026-11-28"
+  }
+}
