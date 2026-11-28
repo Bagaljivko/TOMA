@@ -36,6 +36,7 @@ Functionality
 - QA review fixes (import reasons/skips, age validation, focus trap, sheets close on navigation, gentle Rasporedi, 'already optimal', phone inputs/targets, contrast). Release run caught a Settings crash (missing `coarse` import) — fixed before push.
 - Feedback live: FEEDBACK_URL set; test feedback + diagnostics POSTs answered {"ok":true} (2026-11-28).
 - Intro: letter meanings in a 2×2 grid (T O / M A) + one status line (07:30 · PERON 1 — UKRCAVANJE). White phone bar fixed: manifest theme/background #0A0A0B, one theme-color tag driven by window.__tomaBar() (dark during intro, then app theme). Unit + browser tests.
+- Intro switch moved out of Settings: desktop only, a quiet row on O aplikaciji (Aplikacija section). Phones/tablets always play the intro once per start (a stored 'off' is ignored below 1180 px). Browser tests for both.
 
 ## Review backlog (user: "do all as QA and designer said", test everything before pushing)
 

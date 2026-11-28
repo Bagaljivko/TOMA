@@ -268,9 +268,33 @@ await t('intro: departures board in the app language, tap skips, never blocks; c
   await page.goto(srv.base + '?intro=1#/rute');
   expect((await page.locator('#boot .boot-rows').textContent()).includes('MANAGEMENT'), 'English meaning');
   await page.locator('#boot').waitFor({ state: 'detached', timeout: 4000 }); // ends by itself
+  // phone: the switch is nowhere — not in Settings, not on About; a stored "off" is ignored, the intro still plays
   await page.goto(srv.base + '#/podesavanja');
-  await page.locator('[data-seg=intro] button').nth(1).click();
+  await page.locator('.v-podesavanja .set-row').first().waitFor();
+  expect(await page.locator('[data-seg=intro]').count() === 0, 'no intro switch in Settings on phone');
+  await page.locator('.about-link').click();
+  await page.locator('.about-hero').waitFor();
+  expect(await page.locator('[data-seg=intro]').count() === 0, 'no intro switch on About on phone');
+  const ctx2 = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  const p2 = await ctx2.newPage();
+  await p2.addInitScript(() => { Object.defineProperty(navigator, 'webdriver', { get: () => false }); localStorage.setItem('toma-intro', 'false'); });
+  await p2.goto(srv.base + '#/pregled');
+  expect(await p2.locator('#boot.play').count() === 1, 'phone shows the intro even if it was switched off');
+  await ctx2.close();
+});
+
+await t('intro switch: desktop only, quietly on the About page; off really skips the intro', { ...DESK }, async (page, ctx) => {
+  await page.goto(srv.base + '#/podesavanja');
+  await page.locator('.v-podesavanja .set-row').first().waitFor();
+  expect(await page.locator('[data-seg=intro]').count() === 0, 'not on the main Settings page');
+  await page.locator('.about-link').click();
+  await page.locator('[data-intro-row] [data-seg=intro] button').nth(1).click();
   expect(await page.evaluate(() => localStorage.getItem('toma-intro')) === 'false', 'intro switched off');
+  const p2 = await ctx.newPage();
+  await p2.addInitScript(() => Object.defineProperty(navigator, 'webdriver', { get: () => false }));
+  await p2.goto(srv.base + '#/pregled');
+  await p2.locator('.dash-hero').waitFor();
+  expect(await p2.locator('#boot.play').count() === 0, 'desktop: off means no intro');
 });
 
 await t('about: name meaning, version, replay intro, what is new, both languages', { ...PHONE }, async (page) => {

@@ -135,7 +135,8 @@
       var el = document.getElementById('boot'), lang = get('lang', 'sr'), seen = false;
       try { seen = sessionStorage.getItem('toma-intro-seen') === '1'; } catch (e) {}
       var force = /[?&]intro=1/.test(location.search);
-      var playIt = force || (get('intro', true) !== false && !seen && !navigator.webdriver);
+      // The off switch lives on desktop only (Settings → O aplikaciji); phones and tablets always show it, once per start.
+      var playIt = force || ((get('intro', true) !== false || innerWidth < 1180) && !seen && !navigator.webdriver);
       el.innerHTML = markup(lang);
       var ready = false, ctl = play(el, function () { return ready; }, 2000);
       if (playIt) { el.classList.add('play'); try { sessionStorage.setItem('toma-intro-seen', '1'); } catch (e) {} }
