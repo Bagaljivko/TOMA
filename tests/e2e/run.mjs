@@ -127,8 +127,16 @@ await t('data: CSV upload → review → import', { ...DESK }, async (page) => {
   expect(await page.locator('.rv-tbl td.warn').count() === 1, 'missing phone flagged');
   await page.locator('[data-act=import]').click();
   await hash(page, /#\/podaci$/);
-  await page.locator('.hist tbody tr').nth(before).waitFor({ timeout: 3000 }).catch(() => {});
+  await page.locator('.sheet .opt-kpis').waitFor();
+  expect((await page.locator('.sheet .opt-kpis b').first().innerText()) === '3', 'two travelers + their new group created');
+  await page.locator('.hist tbody tr').nth(before).waitFor({ state: 'attached' });
   expect(await page.locator('.hist tbody tr').count() === before + 1, 'history grows');
+  await page.locator('.sheet .btn.primary').click(); // → Optimizuj with the new travelers
+  await hash(page, /#\/rute$/);
+  await page.locator('.sheet-back:not(.out) .opt-kpis').filter({ hasText: 'km' }).waitFor();
+  await page.locator('.sheet-back:not(.out) [data-close]').click();
+  await page.goto(srv.base + '#/grupe');
+  await page.locator('.tix-row').filter({ hasText: 'novi.csv' }).waitFor(); // the import group is in Grupe
 });
 
 await t('phone: tabs, bottom sheet, tap → actions', { ...PHONE }, async (page) => {

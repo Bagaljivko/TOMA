@@ -45,8 +45,9 @@ const view = {
     bindMenu(el, '[data-pax]', paxMenu, (n) => fullName(get(n.dataset.pax) || {}));
     phoneSheet(el.querySelector('.psheet'));
   },
-  async show() {
+  async show(params, query) {
     this.render();
+    if (query?.get('o')) { history.replaceState(null, '', '#/rute'); requestAnimationFrame(() => optimize()); } // from an import: straight to the proposal
     await initMap();
     requestAnimationFrame(() => map?.invalidateSize());
   },

@@ -1,11 +1,12 @@
 // Podaci — upload fleet lists, passenger lists and rooming lists (CSV / XLSX / photo), then a review screen where the
 // extracted rows are checked and fixed before import. Stage 1: CSV files are really read (header → column guess);
 // XLSX and photos show sample extracted rows (parsing / OCR comes later). Import only records the history entry.
-import { all, get, create, currentUser } from '../store.js';
+import { all, get, create, update, currentUser } from '../store.js';
 import { t, tn } from '../i18n.js';
 import { esc, icon, layout, sheet, toast, fmtAgo, fmtDate, seg, onSeg, isTyping, coarse } from '../ui.js';
 import { sampleExtraction } from '../demo.js';
 import { profilesHtml, listHtml, openProfile, TABS } from './profiles.js';
+import { planImport, applyImport } from '../importer.js';
 
 const KINDS = ['passengers', 'fleet', 'rooming'];
 const FIELDS = {
@@ -223,11 +224,26 @@ function onClick(e) {
 function doImport() {
   const n = included();
   if (!n) { toast(t('data.nothing')); return; }
-  create('import', { kind: review.kind, file: review.file, rows: review.rows.length, accepted: n, at: Date.now(), order: all('import').length });
-  toast(t('data.imported', { n }), { ms: 5000 });
+  const rows = review.rows.filter((_, i) => !review.off.has(i));
+  const ctx = { vehicles: all('vehicle'), staff: all('staff'), places: all('place'), groups: all('group'), passengers: all('passenger'), hotels: all('hotel'), rooms: all('room'), roomTypes: all('roomType'), planId: all('plan')[0]?.id, importGroup: t('imp.group', { file: review.file }) };
+  const planned = planImport(review.kind, review.columns, rows, ctx);
+  const res = applyImport(planned, { create, update, get });
+  const skipped = planned.skipped.filter((x) => !x.partial).length;
+  create('import', { kind: review.kind, file: review.file, rows: review.rows.length, accepted: n - skipped, at: Date.now(), order: all('import').length });
+  const kind = review.kind;
   if (review.imageUrl) URL.revokeObjectURL(review.imageUrl);
   review = null;
   app.go('#/podaci');
+  const reasons = planned.skipped.flatMap((x) => x.reasons.map((r) => `${t('data.row')} ${x.row + 1}: ${t('imp.r.' + r.split('/')[1]) || r}`)).slice(0, 6);
+  sheet({
+    title: t('imp.title'), sub: t(`data.kind.${kind}`), size: 'sm',
+    body: `<div class="opt-kpis"><div><small>${esc(t('imp.created'))}</small><b>${res.created}</b></div><div><small>${esc(t('imp.updated'))}</small><b>${res.updated}</b></div><div class="${skipped ? 'bad' : ''}"><small>${esc(t('imp.skipped'))}</small><b>${skipped}</b></div></div>
+      ${reasons.length ? `<ul class="imp-why">${reasons.map((r) => `<li>${esc(r)}</li>`).join('')}</ul>` : ''}
+      <p class="hint">${esc(t(kind === 'rooming' ? 'imp.nextRooms' : 'imp.nextRoutes'))}</p>`,
+    actions: [{ label: t('common.close') }, kind === 'rooming'
+      ? { label: t('rooms.auto'), kind: 'primary', onClick: () => app.go('#/sobe?a=1') }
+      : { label: t('routes.optimize'), kind: 'primary', onClick: () => app.go('#/rute?o=1') }],
+  });
 }
 function downloadTemplate(kind) {
   const head = FIELDS[kind].map((f) => t(`field.${f}`));

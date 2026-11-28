@@ -48,7 +48,7 @@ const view = {
     onSeg(el, 'hotel', (v) => setHotel(v));
     dnd(el);
   },
-  show() { this.render(); },
+  show(params, query) { this.render(); if (query?.get('a')) { history.replaceState(null, '', '#/sobe'); requestAnimationFrame(() => autoSheet()); } },
   layoutChanged() { this.render(); },
   render() {
     if (!root) return;

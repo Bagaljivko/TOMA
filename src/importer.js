@@ -1,0 +1,137 @@
+// Imports drive the plan: reviewed rows → records (create / update), validated by schema.js.
+// planImport() is pure (data in, changes out) so it is unit-tested; applyImport() writes the changes through store.js.
+import { validate } from './schema.js';
+
+// ---------------- matching helpers (diacritics-insensitive, tolerant of word endings) ----------------
+const DIA = { š: 's', č: 'c', ć: 'c', ž: 'z', đ: 'dj' };
+export const norm = (s) => String(s ?? '').toLowerCase().replace(/[šččćžđ]/g, (c) => DIA[c] || c).normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
+const tokens = (s) => norm(s).split(' ').filter((w) => w.length >= 3 && !['doo', 'grupa', 'the'].includes(w));
+const stem = (w) => w.slice(0, Math.max(4, Math.min(6, w.length - 1)));
+/** Best record whose label(s) share the most word stems with `text` (at least half of the text's words). */
+export function bestMatch(text, items, labels) {
+  const want = tokens(text);
+  if (!want.length) return null;
+  let best = null;
+  for (const it of items) {
+    const have = labels(it).flatMap(tokens).map(stem);
+    const score = want.filter((w) => have.includes(stem(w))).length;
+    if (score >= Math.max(1, Math.ceil(want.length / 2)) && (!best || score > best.score)) best = { it, score };
+  }
+  return best?.it || null;
+}
+const KIND = { autobus: 'bus', bus: 'bus', coach: 'bus', minibus: 'minibus', kombi: 'van', van: 'van', midibus: 'midibus' };
+const GENDER = (g) => { const x = norm(g); return /^(m|muski|male)$/.test(x) ? 'm' : /^(z|zenski|f|female|zz)$/.test(x) || String(g).trim().toUpperCase() === 'Ž' ? 'f' : ''; };
+const TAGS = [[/vegetarij/, 'vegetarijanac'], [/otezano|kolica|mobilnost/, 'otežano kretanje'], [/sediste/, 'dečje sedište'], [/prizemlj/, 'prizemlje'], [/alergij/, 'alergija'], [/vodja|vodj/, 'vođa grupe']];
+const plateKey = (p) => norm(p).replace(/ /g, '');
+const num = (v) => { const x = String(v ?? '').trim().replace(',', '.'); return x === '' ? null : Number(x); };
+
+/**
+ * @param {'fleet'|'passengers'|'rooming'} kind
+ * @param {string[]} columns field names (FIELDS in data.js)
+ * @param {string[][]} rows   only the rows to import
+ * @param {object} ctx { vehicles, staff, places, groups, passengers, hotels, rooms, roomTypes, planId, importGroup? }
+ * @returns {{ creates: {ref, type, fields}[], updates: [id, patch][], skipped: {row, reasons}[], links: {from, to}[] }}
+ */
+export function planImport(kind, columns, rows, ctx) {
+  const col = (r, f) => { const j = columns.indexOf(f); return j < 0 ? '' : String(r[j] ?? '').trim(); };
+  const out = { creates: [], updates: [], skipped: [], links: [] };
+  const known = new Map(); // id → record (existing + planned), for reference checks
+  for (const list of Object.values(ctx)) if (Array.isArray(list)) for (const r of list) known.set(r.id, r);
+  let seq = 0;
+  const plan = (type, fields) => { const ref = `new:${type}:${++seq}`; out.creates.push({ ref, type, fields }); known.set(ref, { ...fields, id: ref, type }); return ref; };
+  const lookup = (id) => known.get(id);
+  const check = (type, rec, i) => { const errs = validate(type, rec, lookup); if (errs.length) out.skipped.push({ row: i, reasons: errs.map((e) => `${e.field}/${e.code}`) }); return !errs.length; };
+
+  if (kind === 'fleet') {
+    const staff = [...(ctx.staff || [])];
+    rows.forEach((r, i) => {
+      const driverName = col(r, 'driver');
+      let driverId = null;
+      if (driverName) {
+        const d = staff.find((s) => s.role === 'driver' && norm(s.name) === norm(driverName));
+        if (d) { driverId = d.id; if (col(r, 'phone') && !d.phone) out.updates.push([d.id, { phone: col(r, 'phone') }]); }
+        else { const rec = { name: driverName, role: 'driver', phone: col(r, 'phone'), languages: ['sr'], license: 'D' }; if (!rec.phone) delete rec.phone; driverId = plan('staff', rec); staff.push({ ...rec, id: driverId }); }
+      }
+      const v = { name: col(r, 'name'), kind: KIND[norm(col(r, 'kind'))] || '', plate: col(r, 'plate').toUpperCase(), seats: num(col(r, 'seats')), driverId };
+      if (!check('vehicle', v, i)) { if (driverId?.startsWith('new:')) { out.creates = out.creates.filter((c) => c.ref !== driverId); } return; }
+      const cur = (ctx.vehicles || []).find((x) => plateKey(x.plate) === plateKey(v.plate));
+      if (cur) out.updates.push([cur.id, v]); else plan('vehicle', { ...v, depot: '', features: [], order: (ctx.vehicles || []).length + i });
+    });
+  }
+
+  if (kind === 'passengers') {
+    const groups = [...(ctx.groups || [])], seen = new Set(), wants = [];
+    rows.forEach((r, i) => {
+      const first = col(r, 'firstName'), last = col(r, 'lastName'), note = col(r, 'note');
+      let groupId = null;
+      const gName = col(r, 'group') || ctx.importGroup || ''; // no group column → one group named after the file
+      if (gName) {
+        const g = bestMatch(gName, groups, (x) => [x.name, x.code || '']);
+        if (g) groupId = g.id;
+        else { groupId = plan('group', { name: gName, kind: 'individual', planId: ctx.planId, nights: 2, code: `NG-${String(groups.length + 1).padStart(2, '0')}`, order: groups.length }); groups.push({ id: groupId, name: gName }); }
+      }
+      const place = bestMatch(col(r, 'pickup'), ctx.places || [], (x) => [x.name, x.city]);
+      const tags = TAGS.filter(([re]) => re.test(norm(note))).map(([, tg]) => tg);
+      const p = { firstName: first, lastName: last, age: num(col(r, 'age')), gender: GENDER(col(r, 'gender')), phone: col(r, 'phone'), groupId, pickupId: place?.id || null, vehicleId: null, roomId: null, familyId: null, wantsWith: [], tags, note };
+      if (!p.phone) delete p.phone;
+      if (!check('passenger', p, i)) return;
+      const key = `${norm(first)}|${norm(last)}|${p.age}`;
+      if (seen.has(key)) { out.skipped.push({ row: i, reasons: ['duplicate'] }); return; }
+      seen.add(key);
+      const cur = (ctx.passengers || []).find((x) => `${norm(x.firstName)}|${norm(x.lastName)}|${x.age}` === key && x.groupId === groupId);
+      let id;
+      if (cur) { id = cur.id; const patch = { pickupId: p.pickupId || cur.pickupId, note: p.note || cur.note, tags: [...new Set([...(cur.tags || []), ...tags])] }; if (p.phone) patch.phone = p.phone; out.updates.push([cur.id, patch]); }
+      else id = plan('passenger', { ...p, order: (ctx.passengers || []).length + i });
+      const m = /zeli sa\s*:?\s*(.+)$/.exec(norm(note));
+      if (m) wants.push([id, m[1], groupId]);
+    });
+    // "želi sa: Ime Prezime" → link both ways inside the same group
+    const all = [...(ctx.passengers || []), ...out.creates.filter((c) => c.type === 'passenger').map((c) => ({ ...c.fields, id: c.ref }))];
+    for (const [id, who, gid] of wants) { const q = all.find((x) => x.groupId === gid && x.id !== id && norm(`${x.firstName} ${x.lastName}`) === who.trim()); if (q) out.links.push({ from: id, to: q.id }); }
+  }
+
+  if (kind === 'rooming') {
+    const rooms = [...(ctx.rooms || [])];
+    const pax = ctx.passengers || [];
+    rows.forEach((r, i) => {
+      const hotel = bestMatch(col(r, 'hotel'), ctx.hotels || [], (x) => [x.name]);
+      if (!hotel) { out.skipped.push({ row: i, reasons: ['hotel/ref'] }); return; }
+      const number = col(r, 'room').replace(/o/gi, '0');
+      let room = rooms.find((x) => x.hotelId === hotel.id && String(x.number) === number);
+      if (!/^\d{2,4}$/.test(number)) { out.skipped.push({ row: i, reasons: ['room/number'] }); return; }
+      if (!room) {
+        const beds = Number((/(\d)/.exec(col(r, 'roomType')) || [])[1]) || 2;
+        const type = (ctx.roomTypes || []).find((x) => x.hotelId === hotel.id && x.beds === beds);
+        const id = plan('room', { hotelId: hotel.id, typeId: type?.id || null, number, floor: Math.floor(Number(number) / 100) || 0, beds, order: Number(number) });
+        room = { id, hotelId: hotel.id, number, beds }; rooms.push(room);
+      }
+      const guests = ['guest1', 'guest2', 'guest3', 'guest4'].map((f) => col(r, f)).filter(Boolean);
+      const reasons = [];
+      guests.forEach((g, k) => {
+        if (k >= room.beds) { reasons.push(`guest${k + 1}/overCapacity`); return; }
+        const hits = pax.filter((x) => norm(`${x.firstName} ${x.lastName}`) === norm(g));
+        if (hits.length === 1) out.updates.push([hits[0].id, { roomId: room.id }]); else reasons.push(`guest${k + 1}/${hits.length ? 'ambiguous' : 'unknown'}`);
+      });
+      if (reasons.length) out.skipped.push({ row: i, reasons, partial: true });
+    });
+  }
+  return out;
+}
+
+/** Writes a planned import through the store. `api` = { create, update } from store.js. Returns { created, updated }. */
+export function applyImport(planned, api) {
+  const idOf = new Map();
+  const resolve = (v) => (typeof v === 'string' && idOf.has(v) ? idOf.get(v) : v);
+  // create in dependency order: staff/groups/rooms first, then vehicles/passengers that point to them
+  const orderOf = { staff: 0, group: 0, room: 0, vehicle: 1, passenger: 1 };
+  for (const c of [...planned.creates].sort((a, b) => (orderOf[a.type] ?? 2) - (orderOf[b.type] ?? 2))) {
+    const fields = Object.fromEntries(Object.entries(c.fields).map(([k, v]) => [k, resolve(v)]));
+    idOf.set(c.ref, api.create(c.type, fields).id);
+  }
+  for (const [id, patch] of planned.updates) api.update(id, Object.fromEntries(Object.entries(patch).map(([k, v]) => [k, resolve(v)])));
+  for (const { from, to } of planned.links) {
+    const a = resolve(from), b = resolve(to), ra = api.get(a), rb = api.get(b);
+    if (ra && rb) { api.update(a, { wantsWith: [...new Set([...(ra.wantsWith || []), b])] }); api.update(b, { wantsWith: [...new Set([...(rb.wantsWith || []), a])] }); }
+  }
+  return { created: planned.creates.length, updated: new Set(planned.updates.map(([id]) => id)).size };
+}

@@ -16,7 +16,7 @@ Functionality
 6. [x] Data model — profiles for travelers, staff, hotels, vehicles
 7. [x] Route solver
 8. [x] Automatic room assignment
-9. [ ] Imports drive the plan
+9. [x] Imports drive the plan
 10. [ ] Gemini import (own key, free tier, review screen)
 11. [ ] Drive sync (TOMA folder)
 12. [ ] Share — QR code and link
@@ -32,4 +32,4 @@ Functionality
 
 ## Where I stopped
 
-Step 8 done (src/rooming.js assignRooms + evaluate; Sobe → 'Rasporedi' proposal with undo; sample: 2 → 1 error (family of 5, unavoidable), 1 → 0 without a room, 0 warnings). Waiting on intro pick (board "Uvod"). Next: step 9 — imports drive the plan (review → import creates/updates passengers, vehicles, rooms via schema validation; match pickups/groups by name; then offer 'Optimizuj' / 'Rasporedi').
+Step 9 done (src/importer.js planImport/applyImport: fleet by plate + drivers as staff, travelers with group/pickup matching, tags and 'želi sa', duplicates skipped, rooming by hotel/room/guest name; summary sheet → Optimizuj / Rasporedi). Waiting on intro pick (board "Uvod"). Next: step 10 — Gemini import (Settings: own API key, free tier; Podaci: paste text/photo → Gemini extracts rows into the existing review screen; lean prompt; key never synced).
