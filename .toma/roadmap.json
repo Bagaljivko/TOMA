@@ -72,7 +72,7 @@
       "by": "user"
     }
   ],
-  "now": "T2 — browser tests split per area (in progress). Waiting for mockup approval on 5.2/5.3/6.1/6.2/N1/N2.",
+  "now": "Waiting for mockup approval on 5.2/5.3/6.1/6.2/N1/N2 (open_questions). Next steps not needing the user: none left in order except T3 (needs real accounts) — remaining items need mockups or the API key.",
   "roadmap": [
     {
       "id": "F1",
@@ -258,7 +258,7 @@
       "id": "T2",
       "src": "docs/TESTING.md still missing",
       "title": "Browser tests split per area",
-      "status": "in progress (night run)"
+      "status": "done (v0.7.1 · toma-v69)"
     },
     {
       "id": "T3",
@@ -369,6 +369,10 @@
     {
       "v": "0.7.1",
       "what": "T1 Google sign-in simulator (tests/e2e/fakegoogle.mjs) + fix: Drive permission unticked no longer half-connects"
+    },
+    {
+      "v": "0.7.1 (toma-v69)",
+      "what": "T2 browser tests split per area (tests/e2e/specs + lib.mjs, --list/--spec)"
     }
   ],
   "not_building": [

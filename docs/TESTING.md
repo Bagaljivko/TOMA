@@ -27,7 +27,7 @@ checked. Every fix gets its own test that failed on the old code first.
 
 | | TOMA | MARLI |
 |---|---|---|
-| Unit test files / tests | 21 / 119 | 46 / 237 |
+| Unit test files / tests | 22 / 121 | 46 / 237 |
 | Browser tests | 66 tests (several loop over many screens, sizes, seeds) | 60 spec files / 507 checks |
 | Full run | ~13 min for all three runs (unit 1 s, browser ~6 min, built ~6 min) | ~10 min browser (README) |
 | Run protocol | `npm run verify`: one at a time, tree hash, lock | one at a time, never in parallel (README) |
@@ -44,7 +44,8 @@ checked. Every fix gets its own test that failed on the old code first.
 
 1. ~~Google sign-in simulator~~ — closed 2026-11-28: tests/e2e/fakegoogle.mjs (GIS code/token clients, token helper,
    userinfo, switchable scenarios) + 7 real-world sign-in cases.
-2. **Browser tests split per area** (`specs/`, `--list`) — TOMA keeps them in one file (works, harder to navigate).
+2. ~~Browser tests split per area~~ — closed 2026-11-28: `tests/e2e/specs/` (01-plan, 02-core, 03-google, 04-app, 05-quality,
+   06-updates-sync), shared harness `tests/e2e/lib.mjs`, runner flags `--list`, `--spec=<area>`, `--only=<name>`.
 3. **Real-account smoke checks** (real Google Drive, real Gemini) — manual for both; not automated.
 
 Closed on 2026-11-28: updating from a real older build (two releases), scroll smoothness on a slow phone.
