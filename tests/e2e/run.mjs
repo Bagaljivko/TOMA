@@ -470,9 +470,10 @@ await t('gemini: key set up once in Settings, pasted text read into the review, 
   const calls = [];
   await ctx.route('https://generativelanguage.googleapis.com/**', async (r) => {
     const req = r.request(); calls.push([req.method(), req.url(), req.headers()['x-goog-api-key']]);
-    if (req.method() === 'GET') return r.fulfill({ contentType: 'application/json', body: '{"name":"models/gemini-2.5-flash"}' });
+    if (req.method() === 'GET') return r.fulfill({ contentType: 'application/json', body: JSON.stringify({ models: [{ name: 'models/gemini-2.5-flash', supportedGenerationMethods: ['generateContent'] }, { name: 'models/gemini-2.5-flash-lite', supportedGenerationMethods: ['generateContent'] }, { name: 'models/text-embedding-004', supportedGenerationMethods: ['embedContent'] }] }) });
     const body = JSON.parse(req.postData());
-    expect(/latinicom/.test(body.contents[0].parts[0].text), 'lean Serbian-Latin prompt');
+    if (!/latinicom/.test(body.contents[0].parts[0].text)) return r.fulfill({ contentType: 'application/json', body: JSON.stringify({ candidates: [{ content: { parts: [{ text: 'OK' }] } }] }) }); // key check
+    expect(body.generationConfig.thinkingConfig?.thinkingBudget === 0, 'no thinking for reading a list');
     return r.fulfill({ contentType: 'application/json', body: JSON.stringify({ candidates: [{ content: { parts: [{ text: JSON.stringify({ rows: [['Radmila', 'Kostić', '67', 'Ž', '+381 63 222 3333', 'Slavija', 'Penzioneri Zvezdara', 'otežano kretanje']] }) }] } }] }) });
   });
   await page.goto(srv.base + '#/podaci');
@@ -481,8 +482,10 @@ await t('gemini: key set up once in Settings, pasted text read into the review, 
   await hash(page, /podesavanja/);
   await page.locator('[data-gem-form] [name=key]').fill('AIza-test-key-1234');
   await page.locator('[data-gem-form] [type=submit]').click();
+  await page.locator('[data-gem-form] select[name=model] option[value="gemini-2.5-flash-lite"]').waitFor({ state: 'attached' }); // models this key can use
+  expect(await page.locator('[data-gem-form] select[name=model] option').count() === 3, 'Automatski + two Gemini models (no embedding model)');
   await page.locator('[data-act=gemTest]').click();
-  await page.locator('.toast').filter({ hasText: 'Ključ radi' }).waitFor();
+  await page.locator('.toast').filter({ hasText: 'odgovorio je gemini-2.5-flash' }).waitFor();
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem('toma-gemini-key'))) === 'AIza-test-key-1234', 'key on this device');
   expect((await page.locator('[data-gem-form] [name=key]').inputValue()).startsWith('••'), 'key masked');
   await page.goto(srv.base + '#/podaci');

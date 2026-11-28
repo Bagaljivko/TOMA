@@ -30,6 +30,7 @@ Functionality
 - Fix: update bar could get stuck (c4b9845). Import history as cards on phone.
 - Intro: departures board (user's pick, idea 1), scales from phone to big desktop screens.
 - Settings simplified; About is its own page (Settings → O aplikaciji); About card light/dark from tokens. v0.3.0.
+- Gemini upgrade (MARLI lessons): Automatski model from the key's model list (cached), last good model first, fallback on gone/overload/quota, minimal thinking, schema/thinking refusals retried, short quota waits only, daily-limit reset time, real key check reporting the model, attempt log, usage today; 'key on all my devices' switch (on) — honoured by Drive sync in step 11.
 - Sample plan upgrades itself on devices with older sample data (src/seedupgrade.js; SEED_VERSION in demo.js) — edits kept.
 
 ## Where I stopped

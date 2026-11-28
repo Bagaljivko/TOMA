@@ -9,7 +9,10 @@ import { APP_VERSION } from '../version.js';
 import { seedData } from '../demo.js';
 import { applyTheme, showShortcuts } from '../shell.js';
 import { checkForUpdate } from '../update.js';
-import { geminiKey, geminiModel, setGemini, testKey } from '../gemini.js';
+import { geminiKey, geminiModel, setGemini, testKey, listModels, lastModel, usageToday, quotaResetAt, geminiSyncKey, setGeminiSync, AUTO } from '../gemini.js';
+import { local as ls } from '../store.js';
+const modelList = () => ls.get('gemini-models', null)?.list || [];
+export const gemErr = (e) => t('gem.e.' + (e?.code || 'server'), { time: e?.resetAt ? new Date(e.resetAt).toLocaleTimeString(getLang() === 'en' ? 'en-GB' : 'sr-Latn', { hour: '2-digit', minute: '2-digit' }) : '' });
 import { playIntro, acronymHTML } from '../intro.js';
 import { STEPS, STEP_KEYS, textSize, setTextSize } from '../textsize.js';
 import { WHATS_NEW } from '../whatsnew.js';
@@ -23,12 +26,14 @@ const view = {
     onSeg(el, 'lang', (v) => setLang(v));
     onSeg(el, 'theme', (v) => { local.set('theme', v); applyTheme(); });
     onSeg(el, 'intro', (v) => local.set('intro', v === 'on'));
+    onSeg(el, 'gemsync', (v) => setGeminiSync(v === 'on'));
     el.addEventListener('submit', (e) => {
       if (!e.target.matches('[data-gem-form]')) return;
       e.preventDefault();
       const f = e.target, k = f.elements.key.value.trim();
       setGemini(k.startsWith('••') ? geminiKey() : k, f.elements.model.value);
       toast(t(geminiKey() ? 'set.gemSaved' : 'set.gemRemoved')); view.render();
+      if (geminiKey() && !modelList().length) listModels().then(() => view.render(), () => {});
     });
     onSeg(el, 'ts', (v) => { setTextSize(v === 'system' ? 'system' : Number(v)); view.render(); });
     el.addEventListener('change', (e) => { if (e.target.matches('[data-myname]')) { const n = e.target.value.trim(); if (n) { setCurrentUser({ ...currentUser(), name: n }); toast(t('common.saved')); } } });
@@ -64,12 +69,14 @@ const view = {
         </section>
 
         <section class="set-sec"><h2>${esc(t('set.gem'))}</h2>
-          <div class="drive-card ${geminiKey() ? 'on' : ''}"><span class="set-ic big">${icon('spark')}</span><div class="set-t"><b>${esc(geminiKey() ? t('set.gemOn') : t('set.gemOff'))}</b><small>${esc(t('set.gemHint'))}</small></div></div>
+          <div class="drive-card ${geminiKey() ? 'on' : ''}"><span class="set-ic big">${icon('spark')}</span><div class="set-t"><b>${esc(geminiKey() ? t('set.gemOn') : t('set.gemOff'))}</b><small>${esc(geminiKey() && lastModel() ? t('set.gemWorks', { m: lastModel() }) : t('set.gemHint'))}</small></div></div>
           <form class="gem-form" data-gem-form autocomplete="off">
             <label class="fld"><span>${esc(t('set.gemKey'))}</span><input name="key" type="password" spellcheck="false" placeholder="AIza…" value="${geminiKey() ? '••••••••' + esc(geminiKey().slice(-4)) : ''}"></label>
-            <label class="fld"><span>${esc(t('set.gemModel'))}</span><input name="model" spellcheck="false" value="${esc(geminiModel())}"></label>
+            <label class="fld"><span>${esc(t('set.gemModel'))}</span><span class="gem-model"><select name="model">${[AUTO, ...modelList()].map((m) => `<option value="${esc(m)}" ${m === geminiModel() ? 'selected' : ''}>${esc(m === AUTO ? t('set.gemAuto') : m)}</option>`).join('')}</select><button type="button" class="icon-btn" data-act="gemModels" title="${esc(t('set.gemRefresh'))}" aria-label="${esc(t('set.gemRefresh'))}" ${geminiKey() ? '' : 'disabled'}>${icon('refresh')}</button></span></label>
             <div class="gem-a"><button type="submit" class="btn primary">${esc(t('common.save'))}</button><button type="button" class="btn" data-act="gemTest">${esc(t('set.gemTest'))}</button>${geminiKey() ? `<button type="button" class="btn ghost" data-act="gemRemove">${esc(t('set.gemRemove'))}</button>` : ''}<a class="link" href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">${icon('link')} ${esc(t('set.gemGet'))}</a></div>
           </form>
+          <div class="set-row"><span class="set-ic">${icon('cloud')}</span><div class="set-t"><b>${esc(t('set.gemSync'))}</b><small>${esc(t('set.gemSyncHint'))}</small></div>${seg('gemsync', [['on', t('set.on')], ['off', t('set.off')]], geminiSyncKey() ? 'on' : 'off')}</div>
+          ${geminiKey() ? `<p class="gem-usage">${icon('clock')}<span>${esc(t('set.gemUsage', { n: usageToday(), time: new Date(quotaResetAt()).toLocaleTimeString(getLang() === 'en' ? 'en-GB' : 'sr-Latn', { hour: '2-digit', minute: '2-digit' }) }))}</span></p>` : ''}
           <p class="note">${icon('info')} ${esc(t('set.gemFree'))}</p>
         </section>
 
@@ -146,8 +153,14 @@ async function onClick(e) {
   } else if (act === 'gemTest') {
     const f = root.querySelector('[data-gem-form]'), k = f.elements.key.value.trim(), key = k.startsWith('••') ? geminiKey() : k;
     if (!key) { toast(t('gem.e.nokey'), { kind: 'bad' }); return; }
-    b.disabled = true; const r = await testKey(key, f.elements.model.value.trim() || undefined); b.disabled = false;
-    toast(r === 'ok' ? t('set.gemOk') : t('gem.e.' + r), { kind: r === 'ok' ? '' : 'bad' });
+    b.disabled = true;
+    try { const m = await testKey(key, f.elements.model.value); toast(t('set.gemOk', { m })); if (key === geminiKey()) view.render(); }
+    catch (e) { toast(gemErr(e), { kind: 'bad', ms: 6000 }); }
+    finally { b.disabled = false; }
+  } else if (act === 'gemModels') {
+    b.disabled = true;
+    try { const l = await listModels(geminiKey(), { force: true }); toast(t('set.gemListed', { n: l.length })); view.render(); }
+    catch (e) { toast(gemErr(e), { kind: 'bad' }); b.disabled = false; }
   } else if (act === 'gemRemove') { setGemini('', geminiModel()); toast(t('set.gemRemoved')); view.render(); }
   else if (act === 'keys') showShortcuts();
   else if (act === 'intro') playIntro();

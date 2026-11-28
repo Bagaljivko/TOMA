@@ -1,7 +1,9 @@
 // Gemini import: lean prompt with a strict JSON schema; responses become clean rows; errors are mapped.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { buildRequest, parseResponse } from '../src/gemini.js';
+const mem = new Map();
+globalThis.localStorage = { getItem: (k) => (mem.has(k) ? mem.get(k) : null), setItem: (k, v) => mem.set(k, String(v)), removeItem: (k) => mem.delete(k) };
+const { buildRequest, parseResponse, rankModels, usableModels, thinkingVariants, classify, generate, testKey, usageToday, quotaResetAt, setGemini, lastModel, AUTO } = await import('../src/gemini.js');
 
 test('request: Serbian Latin rule, columns in order, strict JSON schema, temperature 0', () => {
   const b = buildRequest('passengers', { text: 'Petar Petrović, 71, Slavija' });
@@ -24,4 +26,89 @@ test('response → rows padded to the column count, empty rows dropped; unusable
   assert.throws(() => parseResponse('passengers', json([])), (e) => e.code === 'empty');
   assert.throws(() => parseResponse('passengers', { promptFeedback: { blockReason: 'SAFETY' } }), (e) => e.code === 'blocked');
   assert.throws(() => parseResponse('passengers', { candidates: [{ content: { parts: [{ text: 'not json' }] } }] }), (e) => e.code === 'empty');
+});
+
+// fake Google: scripted answers per model; records what was asked
+function fakeGoogle(script) {
+  const calls = [];
+  const fetchFn = async (url, opts = {}) => {
+    const model = (/models\/([^:?]+)(:generateContent)?/.exec(url) || [])[1];
+    const body = opts.body ? JSON.parse(opts.body) : null;
+    calls.push({ model: url.includes(':generateContent') ? model : 'list', body, key: opts.headers?.['x-goog-api-key'] });
+    const step = (url.includes(':generateContent') ? script[model] : script.list)?.shift?.() ?? script[model] ?? { status: 500 };
+    const s = typeof step === 'function' ? step(body) : step;
+    return { ok: s.status === 200, status: s.status, json: async () => s.json ?? {} };
+  };
+  return { calls, fetchFn };
+}
+const OK = { status: 200, json: { candidates: [{ content: { parts: [{ text: '{"rows":[["Ana","Ilić"]]}' }] } }] } };
+
+test('model list: generateContent-capable Gemini models, best for reading lists first', () => {
+  const list = usableModels([
+    { name: 'models/gemini-2.5-flash', supportedGenerationMethods: ['generateContent'] },
+    { name: 'models/gemini-2.5-flash-lite', supportedGenerationMethods: ['generateContent'] },
+    { name: 'models/gemini-2.5-pro', supportedGenerationMethods: ['generateContent'] },
+    { name: 'models/text-embedding-004', supportedGenerationMethods: ['embedContent'] },
+    { name: 'models/gemini-2.5-flash-preview-tts', supportedGenerationMethods: ['generateContent'] },
+    { name: 'models/gemini-3.0-flash', supportedGenerationMethods: ['generateContent'] },
+  ]);
+  assert.deepEqual(list, ['gemini-3.0-flash', 'gemini-2.5-flash', 'gemini-2.5-flash-lite', 'gemini-2.5-pro']);
+  assert.deepEqual(rankModels(['gemini-2.5-flash', 'gemini-flash-latest']).slice(0, 1), ['gemini-flash-latest']);
+});
+
+test('thinking: lowest each family accepts, always ending with "no setting"', () => {
+  assert.deepEqual(thinkingVariants('gemini-2.5-flash'), [{ thinkingBudget: 0 }, null]);
+  assert.deepEqual(thinkingVariants('gemini-2.0-flash'), [null]);
+  assert.deepEqual(thinkingVariants('gemini-3.1-flash').at(-1), null);
+});
+
+test('errors: bad key, daily vs per-minute quota, overload, region, gone model', () => {
+  assert.equal(classify(400, { error: { message: 'API key not valid. Please pass a valid API key.' } }).code, 'key');
+  const d = classify(429, { error: { message: 'Quota exceeded for metric: generate_content_free_tier_requests, limit: 250, GenerateRequestsPerDayPerProjectPerModel' } });
+  assert.equal(d.code, 'daily'); assert.ok(d.resetAt > Date.now());
+  const m = classify(429, { error: { message: 'Resource exhausted', details: [{ retryDelay: '3s' }] } });
+  assert.equal(m.code, 'minute'); assert.equal(m.retryMs, 3000);
+  assert.equal(classify(503, { error: { message: 'The model is overloaded.' } }).code, 'overload');
+  assert.equal(classify(400, { error: { message: 'User location is not supported for the API use.' } }).code, 'region');
+  assert.equal(classify(404, { error: { message: 'models/gemini-1.0-pro is not found' } }).code, 'model');
+});
+
+test('automatic model: gone/overloaded model → next one; the one that worked is tried first next time', async () => {
+  mem.clear(); setGemini('AIza-test', AUTO);
+  const g = fakeGoogle({ list: [{ status: 200, json: { models: [{ name: 'models/gemini-2.5-flash', supportedGenerationMethods: ['generateContent'] }, { name: 'models/gemini-2.5-flash-lite', supportedGenerationMethods: ['generateContent'] }] } }], 'gemini-2.5-flash': [{ status: 503, json: { error: { message: 'overloaded' } } }], 'gemini-2.5-flash-lite': [OK, OK] });
+  const r = await generate(buildRequest('passengers', { text: 'x' }), { fetchFn: g.fetchFn });
+  assert.equal(r.model, 'gemini-2.5-flash-lite');
+  assert.equal(lastModel(), 'gemini-2.5-flash-lite');
+  assert.ok(g.calls.every((c) => c.key === 'AIza-test'), 'key in the header');
+  await generate(buildRequest('passengers', { text: 'x' }), { fetchFn: g.fetchFn });
+  assert.equal(g.calls.filter((c) => c.model !== 'list').at(-1).model, 'gemini-2.5-flash-lite', 'last good model first');
+  assert.equal(g.calls.filter((c) => c.model === 'list').length, 1, 'model list cached');
+  assert.equal(usageToday(), 2);
+});
+
+test('thinking and schema refusals are retried without them; bad key stops at once', async () => {
+  mem.clear(); setGemini('AIza-test', 'gemini-2.5-flash');
+  const g = fakeGoogle({ 'gemini-2.5-flash': [{ status: 400, json: { error: { message: 'thinking_budget is not supported' } } }, { status: 400, json: { error: { message: 'Invalid JSON payload: response_schema' } } }, OK] });
+  await generate(buildRequest('passengers', { text: 'x' }), { fetchFn: g.fetchFn });
+  const b = g.calls.map((c) => c.body.generationConfig);
+  assert.deepEqual(b[0].thinkingConfig, { thinkingBudget: 0 }); assert.equal(b[1].thinkingConfig, undefined); assert.ok(b[1].responseSchema); assert.equal(b[2].responseSchema, undefined);
+  const bad = fakeGoogle({ 'gemini-2.5-flash': [{ status: 400, json: { error: { message: 'API key not valid' } } }] });
+  await assert.rejects(generate(buildRequest('passengers', { text: 'x' }), { fetchFn: bad.fetchFn }), (e) => e.code === 'key');
+});
+
+test('short per-minute wait is honoured once; a daily limit on the only model ends with the reset time (no long wait)', async () => {
+  mem.clear(); setGemini('AIza-test', 'gemini-2.5-flash');
+  const g = fakeGoogle({ 'gemini-2.5-flash': [{ status: 429, json: { error: { message: 'exhausted', details: [{ retryDelay: '0.05s' }] } } }, OK] });
+  assert.equal((await generate(buildRequest('passengers', { text: 'x' }), { fetchFn: g.fetchFn })).model, 'gemini-2.5-flash');
+  const d = fakeGoogle({ 'gemini-2.5-flash': [{ status: 429, json: { error: { message: 'GenerateRequestsPerDayPerProjectPerModel', details: [{ retryDelay: '40s' }] } } }] });
+  const t0 = Date.now();
+  await assert.rejects(generate(buildRequest('passengers', { text: 'x' }), { fetchFn: d.fetchFn }), (e) => e.code === 'daily' && e.resetAt > Date.now());
+  assert.ok(Date.now() - t0 < 1000, 'did not wait 40 s');
+  assert.ok(quotaResetAt() - Date.now() <= 24 * 3600e3);
+});
+
+test('key check is a real call and reports the model that answered', async () => {
+  mem.clear();
+  const g = fakeGoogle({ list: [{ status: 200, json: { models: [{ name: 'models/gemini-2.5-flash', supportedGenerationMethods: ['generateContent'] }] } }], 'gemini-2.5-flash': [OK] });
+  assert.equal(await testKey('AIza-new', AUTO, { fetchFn: g.fetchFn }), 'gemini-2.5-flash');
 });

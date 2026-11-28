@@ -9,6 +9,7 @@ import { profilesHtml, listHtml, openProfile, TABS } from './profiles.js';
 import { planImport, applyImport } from '../importer.js';
 import { readXlsx } from '../xlsx.js';
 import { geminiKey, extract, fileToBase64 } from '../gemini.js';
+import { gemErr } from './settings.js';
 
 const KINDS = ['passengers', 'fleet', 'rooming'];
 const FIELDS = {
@@ -146,7 +147,7 @@ async function readFile(kind, file) {
     else if (isImg || isPdf) { r = fromSample(kind, 'photo', file.name, isImg ? URL.createObjectURL(file) : ''); toast(t('gem.noKeyHint'), { ms: 6000 }); }
     else r = fromSample(kind, 'xlsx', file.name);
     if (r && isImg && ai) r.imageUrl = URL.createObjectURL(file);
-  } catch (e) { busy?.close(); if (e.code !== 'cancelled') toast(e.code ? t('gem.e.' + e.code) : t('data.readFailed'), { kind: 'bad', ms: 6000 }); return; }
+  } catch (e) { busy?.close(); if (e.code !== 'cancelled') toast(e.code ? gemErr(e) : t('data.readFailed'), { kind: 'bad', ms: 6000 }); return; }
   busy?.close();
   if (!r) { toast(t('data.readFailed'), { kind: 'bad' }); return; }
   review = r; show = 'all';
@@ -164,7 +165,7 @@ function pasteSheet(kind) {
       if (!text) return false;
       const btn = api.el.querySelector('.sheet-f .primary'); btn.disabled = true; btn.textContent = t('gem.readingShort');
       try { const rows = await extract(kind, { text }, { signal: ctl.signal }); review = fromRows(kind, t('gem.pasted'), rows, 'paste', true); show = 'all'; api.close(); app.go(`#/podaci/pregled/${kind}`); }
-      catch (e) { btn.disabled = false; btn.textContent = t('gem.read'); if (e.code !== 'cancelled') toast(t('gem.e.' + (e.code || 'server')), { kind: 'bad', ms: 6000 }); }
+      catch (e) { btn.disabled = false; btn.textContent = t('gem.read'); if (e.code !== 'cancelled') toast(gemErr(e), { kind: 'bad', ms: 6000 }); }
       return false;
     } }],
   });

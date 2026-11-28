@@ -758,6 +758,8 @@ a.set-row { color: var(--text); text-decoration: none; }
 .opt-v b { font-weight: 600; } .opt-v small, .opt-n small { color: var(--muted); font-size: calc(12px * var(--ts)); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .opt-n b { font: 600 calc(14px * var(--ts)) var(--mono); }
 @media (max-width: 520px) { .opt-kpis b { font-size: calc(21px * var(--ts)); } .opt-kpis > div { padding: 10px; } }
 .gem-form { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 14px; margin-top: 10px; } .gem-a { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; } .gem-a .link { margin-left: auto; }
+.gem-model { display: flex; gap: 6px; align-items: center; } .gem-model select { flex: 1; min-width: 0; }
+.gem-usage { display: flex; align-items: center; gap: 8px; margin: 4px 4px 0; color: var(--muted); font-size: calc(12.5px * var(--ts)); } .gem-usage .ic { width: 15px; height: 15px; }
 .gem-text { width: 100%; min-height: 200px; padding: 12px; border: 1px solid var(--line-strong); border-radius: 12px; background: var(--surface); resize: vertical; font: inherit; font-size: calc(14px * var(--ts)); }
 @media (max-width: 759.98px) { .gem-form { grid-template-columns: 1fr; } .gem-a .link { margin-left: 0; } }
 .imp-why { margin: 10px 0 0; padding-left: 18px; color: var(--text-2); font-size: calc(13px * var(--ts)); } .imp-why li { margin: 3px 0; }
