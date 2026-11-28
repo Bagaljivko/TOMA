@@ -72,7 +72,7 @@
       "by": "user"
     }
   ],
-  "now": "Waiting for mockup approval on 5.2/5.3/6.1/6.2/N1/N2. Meanwhile: T2 (browser tests split per area).",
+  "now": "T2 — browser tests split per area (in progress). Waiting for mockup approval on 5.2/5.3/6.1/6.2/N1/N2.",
   "roadmap": [
     {
       "id": "F1",
@@ -258,7 +258,7 @@
       "id": "T2",
       "src": "docs/TESTING.md still missing",
       "title": "Browser tests split per area",
-      "status": "planned"
+      "status": "in progress (night run)"
     },
     {
       "id": "T3",
