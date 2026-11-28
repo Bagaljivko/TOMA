@@ -75,7 +75,7 @@ const view = {
 
 
         <section class="set-sec"><h2>${esc(t('set.team'))}</h2>
-          <div class="set-row"><span class="avatar lg me">${esc(me.name.split(' ').map((x) => x[0]).join('').slice(0, 2))}</span><div class="set-t"><b>${esc(me.name)} <span class="tag soft">${esc(t('set.you'))}</span></b><small>${esc(t('role.' + me.role))} · ${esc(t('set.agency', { a: all('plan')[0]?.agency || '' }))}</small></div></div>
+          <div class="set-row">${me.photo ? `<img class="avatar lg me-photo" src="${esc(me.photo)}" alt="" width="52" height="52">` : `<span class="avatar lg me">${esc(me.name.split(' ').map((x) => x[0]).join('').slice(0, 2))}</span>`}<div class="set-t"><b>${esc(me.name)} <span class="tag soft">${esc(t('set.you'))}</span></b><small>${esc(t('role.' + me.role))} · ${esc(t('set.agency', { a: all('plan')[0]?.agency || '' }))}</small></div></div>
           <label class="fld"><span>${esc(t('set.myName'))}</span><input data-myname value="${esc(me.name)}" autocomplete="name"></label>
           <div class="set-row ph"><span class="set-ic">${icon('users')}</span><div class="set-t"><b>${esc(t('set.invite'))}</b><small>${esc(t('set.inviteHint'))}</small></div><span class="tag">${esc(t('common.soon'))}</span></div>
         </section>

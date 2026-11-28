@@ -151,7 +151,13 @@ function detailHtml(g) {
   const pk = new Map(); pax.forEach((p) => pk.set(p.pickupId, (pk.get(p.pickupId) || 0) + 1));
   const F = [['all', t('filter.all'), pax.length], ['family', t('filter.family'), pax.filter((p) => p.familyId).length], ['child', t('filter.child'), kids], ['m', t('filter.m'), pax.filter((p) => p.gender === 'm').length], ['f', t('filter.f'), pax.filter((p) => p.gender === 'f').length], ['wants', t('filter.wants'), pax.filter((p) => p.wantsWith?.length).length], ['tags', t('filter.tags'), pax.filter((p) => p.tags?.length).length], ['noroom', t('filter.noRoom'), noRoom]];
   return `<div class="gdetail" style="--c:${groupColor(g)}">
-    <div class="gd-head only-wide"><span class="gbar"></span><div><span class="tag soft">${esc(t('group.kind.' + g.kind))}</span><h2>${esc(g.name)}</h2><p class="muted">${icon('user')} ${esc(g.contact)} · <a href="tel:${esc((g.contactPhone || '').replace(/\s/g, ''))}">${esc(g.contactPhone || '')}</a></p></div><button type="button" class="btn" data-act="editGroup">${icon('edit')}<span>${esc(t('common.edit'))}</span></button></div>
+    ${g.photo ? `<div class="gd-banner">
+      <img src="${esc(g.photo)}" alt="" decoding="async"><span class="th-shade"></span>
+      <span class="glass th-pill"><i></i>${esc(g.code || '')} · ${esc(t('group.kind.' + g.kind))}</span>
+      <div class="gd-b-t"><h2>${esc(g.name)}</h2><p>${icon('user')} ${esc(g.contact)}${g.contactPhone ? ` · <a href="tel:${esc(g.contactPhone.replace(/\s/g, ''))}">${esc(g.contactPhone)}</a>` : ''}</p></div>
+      ${get(g.guideId) ? `<span class="glass gd-guide">${get(g.guideId).photo ? `<img src="${esc(get(g.guideId).photo)}" alt="">` : ''}<span><small>${esc(t('groups.col.guide'))}</small><b>${esc(get(g.guideId).name)}</b></span></span>` : ''}
+      <button type="button" class="btn glass-btn only-wide" data-act="editGroup">${icon('edit')}<span>${esc(t('common.edit'))}</span></button>
+    </div>` : `<div class="gd-head only-wide"><span class="gbar"></span><div><span class="tag soft">${esc(t('group.kind.' + g.kind))}</span><h2>${esc(g.name)}</h2><p class="muted">${icon('user')} ${esc(g.contact)} · <a href="tel:${esc((g.contactPhone || '').replace(/\s/g, ''))}">${esc(g.contactPhone || '')}</a></p></div><button type="button" class="btn" data-act="editGroup">${icon('edit')}<span>${esc(t('common.edit'))}</span></button></div>`}
     <div class="stats">
       <div><b>${pax.length}</b><small>${esc(t('groups.stat.pax'))}</small></div>
       <div><b>${kids}</b><small>${esc(t('groups.stat.kids'))}</small></div>

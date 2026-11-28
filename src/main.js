@@ -1,7 +1,8 @@
 // TOMA — boot, navigation (hash router), layout classes, global keyboard, service worker + update bar.
-import { initStore, events as storeEvents } from './store.js';
+import { initStore, events as storeEvents, all, currentUser } from './store.js';
+import { dateRange } from './model.js';
 import { seedData, SEED_VERSION } from './demo.js';
-import { t, onLang, initLang } from './i18n.js';
+import { t, tn, onLang, initLang } from './i18n.js';
 import { esc, icon, layout, closeTopSheet, sheetOpen, closeMenu, isTyping, modKey, toast } from './ui.js';
 import { applyTheme, showShortcuts, openPalette, installBanner } from './shell.js';
 import { initAuth, onAuth, authState } from './auth.js';
@@ -41,11 +42,18 @@ function renderNav() {
     <div class="brand"><img src="icons/icon.svg" alt="" width="34" height="34"><div><b>TOMA</b><small>${esc(plan)}</small></div></div>
     <button type="button" class="nav-search" data-act="palette">${icon('search')}<span>${esc(t('pal.short'))}</span><kbd>${modKey()} K</kbd></button>
     <div class="nav-items" role="tablist">${NAV.map(([id, ic, key], i) => `<a href="#/${id}" class="nav-it" data-nav="${id}" role="tab" aria-selected="false">${icon(ic)}<span>${esc(t(key + (key === 'nav.groups' ? 'Short' : '')))}</span><kbd>${i + 1}</kbd></a>`).join('')}</div>
+    ${navTrip()}
     <div class="nav-foot">
       <a href="#/podesavanja" class="sync-pill ${s}">${icon(s === 'off' ? 'lock' : s === 'reconnect' ? 'warn' : 'cloud')}<span>${esc(t('sync.' + s))}</span></a>
       <button type="button" class="nav-help" data-act="keys" title="${esc(t('set.shortcuts'))} (?)">${icon('keyboard')}</button>
     </div>`;
   markNav();
+}
+function navTrip() { // desktop sidebar: the open trip as a photo card + who is signed in
+  const plan = all('plan')[0], me = currentUser(), a = authState();
+  const pax = all('passenger').length;
+  return `<div class="nav-extra">${plan?.photo ? `<a href="#/pregled" class="nav-trip"><img src="${esc(plan.photo)}" alt="" loading="lazy" decoding="async"><span class="glass"><b>${esc(plan.destination || plan.name)}</b><small>${esc(dateRange(plan.date, plan.returnDate))} · ${esc(tn('pax.count', pax))}</small></span></a>` : ''}
+    <a href="#/podesavanja" class="nav-me">${a.picture || me.photo ? `<img src="${esc(a.picture || me.photo)}" alt="" width="32" height="32" referrerpolicy="no-referrer">` : `<span class="avatar">${esc(me.name.split(' ').map((x) => x[0]).join('').slice(0, 2))}</span>`}<span><b>${esc(a.name || me.name)}</b><small>${esc(t('role.' + me.role))}</small></span></a></div>`;
 }
 function markNav() { navEl.querySelectorAll('[data-nav]').forEach((a) => { const on = a.dataset.nav === active; a.classList.toggle('on', on); a.setAttribute('aria-selected', String(on)); if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); }); }
 navEl.addEventListener('click', (e) => {

@@ -31,7 +31,7 @@ export function deviceId() {
   return d;
 }
 /** The signed-in team member. Stage 1: one local planner. Later: { id: Google permissionId, name, email, role }. */
-export function currentUser() { return ls.get('user', { id: 'u-planer', name: 'Ana Jovanović', role: 'planner' }); }
+export function currentUser() { return { photo: 'img/people/women-26.jpg', ...ls.get('user', { id: 'u-planer', name: 'Ana Jovanović', role: 'planner' }) }; }
 export function setCurrentUser(u) { ls.set('user', u); }
 
 // ---------------- hybrid logical clock ----------------

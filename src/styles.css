@@ -839,4 +839,39 @@ a.set-row { color: var(--text); text-decoration: none; }
   .tbl.hist td:nth-child(5) { grid-row: 3; grid-column: 2; color: var(--muted); font-size: calc(12.5px * var(--ts)); }
 }
 @media (max-width: 520px) { .about-feats { grid-template-columns: 1fr; } .about-hero { padding: 18px; } .about-name { font-size: calc(30px * var(--ts)); } }
+/* ---------- sidebar: trip photo card + who is signed in (desktop) ---------- */
+.nav-extra { margin-top: auto; padding: 0 12px 10px; display: flex; flex-direction: column; gap: 10px; }
+.nav-extra + .nav-foot { margin-top: 0; }
+.nav-trip { position: relative; height: 112px; border-radius: 16px; overflow: hidden; display: block; background: #1C1C1F; box-shadow: var(--shadow-1); }
+.nav-trip img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: transform .35s; } .nav-trip:hover img { transform: scale(1.04); }
+.nav-trip .glass { position: absolute; left: 8px; right: 8px; bottom: 8px; padding: 7px 10px; border-radius: 11px; display: flex; flex-direction: column; background: rgba(10, 10, 11, .3); }
+.nav-trip b { font-size: calc(13px * var(--ts)); font-weight: 600; } .nav-trip small { font: 500 calc(10.5px * var(--ts)) var(--mono); opacity: .88; }
+.nav-me { display: flex; align-items: center; gap: 10px; padding: 4px 6px; border-radius: 12px; color: var(--text); } .nav-me:hover { background: var(--surface-2); }
+.nav-me img, .nav-me .avatar { width: 32px; height: 32px; border-radius: 50%; object-fit: cover; flex: none; box-shadow: 0 0 0 1px var(--line); }
+.nav-me span { display: flex; flex-direction: column; min-width: 0; } .nav-me b { font-size: calc(13px * var(--ts)); font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .nav-me small { font-size: calc(12px * var(--ts)); color: var(--muted); }
+.me-photo { width: 52px; height: 52px; border-radius: 50%; object-fit: cover; flex: none; box-shadow: 0 0 0 1px var(--line); }
+@media (max-width: 1179.98px) { .nav-extra { display: none; } .nav-foot { margin-top: auto; } }
+/* ---------- group detail: photo banner ---------- */
+.gd-banner { position: relative; height: 200px; border-radius: 20px; overflow: hidden; background: #1C1C1F; color: #fff; margin-bottom: 14px; box-shadow: var(--shadow-1); }
+.gd-banner > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.gd-banner .th-pill { position: absolute; left: 16px; top: 14px; }
+.gd-b-t { position: absolute; left: 20px; right: 220px; bottom: 16px; } .gd-b-t h2 { font-size: calc(26px * var(--ts)); font-weight: 650; letter-spacing: -0.02em; line-height: 1.1; text-shadow: 0 1px 12px rgba(0, 0, 0, .3); }
+.gd-b-t p { margin: 6px 0 0; display: flex; align-items: center; gap: 6px; font-size: calc(13px * var(--ts)); opacity: .92; } .gd-b-t p .ic { width: 15px; height: 15px; } .gd-b-t a { color: #fff; text-decoration: underline; text-underline-offset: 3px; }
+.gd-guide { position: absolute; right: 16px; bottom: 16px; display: flex; align-items: center; gap: 10px; padding: 8px 12px 8px 8px; border-radius: 14px; background: rgba(10, 10, 11, .3); }
+.gd-guide img { width: 34px; height: 34px; border-radius: 50%; object-fit: cover; box-shadow: 0 0 0 2px rgba(255, 255, 255, .5); } .gd-guide span { display: flex; flex-direction: column; } .gd-guide small { font-size: calc(11px * var(--ts)); opacity: .8; } .gd-guide b { font-size: calc(13.5px * var(--ts)); font-weight: 600; }
+.glass-btn { position: absolute; right: 16px; top: 14px; background: rgba(255, 255, 255, .16) !important; border: 1px solid rgba(255, 255, 255, .3) !important; color: #fff !important; box-shadow: none; -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); background-image: none !important; }
+@media (max-width: 759.98px) { .gd-banner { height: 176px; } .gd-b-t { right: 16px; bottom: 72px; } .gd-b-t h2 { display: none; } .gd-guide { left: 16px; right: auto; bottom: 12px; } }
+/* ---------- subtle gradients — one small system, used sparingly (light + dark from the same tokens) ---------- */
+:root {
+  --g-page: radial-gradient(1100px 520px at 100% -8%, color-mix(in srgb, var(--accent) 6%, transparent), transparent 62%), radial-gradient(900px 480px at -12% 112%, color-mix(in srgb, var(--accent) 3%, transparent), transparent 60%);
+  --g-card: linear-gradient(180deg, var(--surface), color-mix(in srgb, var(--surface) 96.5%, var(--bg)));
+  --g-accent: linear-gradient(180deg, color-mix(in srgb, var(--accent) 86%, #fff), var(--accent));
+  --g-ink: linear-gradient(180deg, color-mix(in srgb, var(--brand) 86%, #8a8a86), var(--brand));
+}
+.views { background: var(--g-page), var(--bg); }
+.nav { background-image: linear-gradient(180deg, transparent, color-mix(in srgb, var(--bg) 40%, transparent)); }
+.dash-card, .set-row, .tix-row, .pf-row, .pf-card, .fb-card, .ucard, .room, .vcard, .about-feat, .drive-card, .sec.hotel-card, .opt-list li { background-image: var(--g-card); }
+.btn.primary { background-image: var(--g-ink); }
+.vh .btn.primary, .update-bar .btn { background-image: var(--g-accent); }
+.btn.primary:hover, .btn.primary:active { background-image: none; }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; } }
