@@ -27,8 +27,8 @@ checked. Every fix gets its own test that failed on the old code first.
 
 | | TOMA | MARLI |
 |---|---|---|
-| Unit test files / tests | 22 / 121 | 46 / 237 |
-| Browser tests | 66 tests (several loop over many screens, sizes, seeds) | 60 spec files / 507 checks |
+| Unit test files / tests | 24 / 127 | 46 / 237 |
+| Browser tests | 67 tests (several loop over many screens, sizes, seeds) | 60 spec files / 507 checks |
 | Full run | ~13 min for all three runs (unit 1 s, browser ~6 min, built ~6 min) | ~10 min browser (README) |
 | Run protocol | `npm run verify`: one at a time, tree hash, lock | one at a time, never in parallel (README) |
 | Screen sizes | phone ×2, tablet ×2, desktop × light/dark × sr/en | phone ×2, tablet ×2, desktop |

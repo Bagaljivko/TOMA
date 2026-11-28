@@ -695,3 +695,16 @@ await t('intro exit: a gentle zoom and blur as it leaves (approved by the user);
   expect(t2 === 'none', 'reduced motion: no zoom');
   await rm.close();
 });
+
+await t('Excel export groundwork (5.3): a file written by TOMA is read back by TOMA\'s own Excel reader — Serbian letters, numbers, every row', { ...DESK }, async (page) => {
+  await page.goto(srv.base + '#/pregled'); await page.waitForFunction(() => window.__toma);
+  const back = await page.evaluate(async () => {
+    const W = await import('./src/xlsxw.js'), R = await import('./src/xlsx.js'), D = await import('./src/docs.js');
+    const list = D.allTravelers();
+    const bytes = await W.writeXlsx([{ name: 'Putnici', rows: [list.columns, ...list.rows] }]);
+    const rows = await R.readXlsx(bytes.buffer);
+    return { n: rows.length, want: list.rows.length + 1, head: rows[0], first: rows[1], wantFirst: list.rows[0].map(String) };
+  });
+  expect(back.n === back.want, `every row read back: ${back.n}/${back.want}`);
+  expect(back.head[0] === 'Ime i prezime' && JSON.stringify(back.first.slice(0, 3)) === JSON.stringify(back.wantFirst.slice(0, 3)), 'same content: ' + JSON.stringify([back.first, back.wantFirst]));
+});

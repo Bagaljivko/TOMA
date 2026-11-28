@@ -72,7 +72,7 @@
       "by": "user"
     }
   ],
-  "now": "Waiting for mockup approval on 5.2/5.3/6.1/6.2/N1/N2 (open_questions). Next steps not needing the user: none left in order except T3 (needs real accounts) — remaining items need mockups or the API key.",
+  "now": "Waiting for mockup approval on 5.2/5.3/6.1/6.2/N1/N2. Groundwork for documents done. Next: mockups for the next visual steps in order (3d, 4.2–4.4, 5.4).",
   "roadmap": [
     {
       "id": "F1",
@@ -94,7 +94,8 @@
       "title": "Print: vehicle stop list, hotel rooming list (clean paper layout)",
       "status": "waiting-user (mockup sent 2026-11-28)",
       "moved": "approved 2026-11-28 (after 3b)",
-      "effort": "S–M"
+      "effort": "S–M",
+      "groundwork": "logic ready without screens (night run): src/xlsxw.js (real .xlsx + CSV), src/docs.js (passenger list, stop list, rooming list with tax bands, kitchen list, all travelers) — screens wait for the mockup OK"
     },
     {
       "id": "5.3",
@@ -102,7 +103,8 @@
       "title": "CSV/Excel export of passenger and rooming lists",
       "status": "waiting-user (mockup sent 2026-11-28)",
       "moved": "approved 2026-11-28 (after 3b)",
-      "effort": "S"
+      "effort": "S",
+      "groundwork": "logic ready without screens (night run): src/xlsxw.js (real .xlsx + CSV), src/docs.js (passenger list, stop list, rooming list with tax bands, kitchen list, all travelers) — screens wait for the mockup OK"
     },
     {
       "id": "6.1",
@@ -122,7 +124,8 @@
         "6.1",
         "question 4 values"
       ],
-      "effort": "M"
+      "effort": "M",
+      "groundwork": "logic ready without screens (night run): src/xlsxw.js (real .xlsx + CSV), src/docs.js (passenger list, stop list, rooming list with tax bands, kitchen list, all travelers) — screens wait for the mockup OK"
     },
     {
       "id": "N1",
