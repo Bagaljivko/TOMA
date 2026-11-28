@@ -763,8 +763,8 @@ await t('design D2/D4/D6: one accent action per screen, Uvoz one drop zone per l
 
 await t('navigation D3: phone tabs end with Podaci, Settings from the photo; desktop Podaci with Uvoz/Profili, gear by the name; no back arrow on top-level screens', { ...PHONE }, async (page, ctx) => {
   await page.goto(srv.base + '#/pregled');
-  await page.locator('.nav-it[data-nav]').first().waitFor();
-  const tabs = await page.locator('.nav-it[data-nav]').evaluateAll((l) => l.filter((x) => x.getClientRects().length && getComputedStyle(x).display !== 'none').map((x) => x.dataset.nav));
+  // the bar redraws once when the sync status settles — read it when it has its five tabs
+  const tabs = await page.waitForFunction(() => { const l = [...document.querySelectorAll('.nav-it[data-nav]')].filter((x) => x.getClientRects().length && getComputedStyle(x).display !== 'none').map((x) => x.dataset.nav); return l.length === 5 && l; }, null, { timeout: 5000 }).then((h) => h.jsonValue()).catch(() => []);
   expect(tabs.join() === 'pregled,grupe,rute,sobe,podaci', 'phone tabs: ' + tabs.join());
   await page.locator('.me-btn').first().tap();
   await hash(page, /#\/podesavanja$/);
@@ -924,6 +924,22 @@ await t('sheets: auto-focus never steals focus from a field you already clicked 
   expect(await page.evaluate(() => document.activeElement?.name) === 'plate', 'focus stays where the user put it');
   await page.keyboard.type('X');
   expect(!(await page.locator('.pf-form [name=name]').inputValue()).includes('X'), 'nothing typed into the name field');
+});
+
+await t('intro exit: a gentle zoom and blur as it leaves (approved by the user); a plain fade with reduced motion', { ...PHONE }, async (page, ctx) => {
+  await page.goto(srv.base + '?intro=1#/pregled');
+  await page.locator('#boot.play').waitFor();
+  await page.locator('#boot').click(); // tap ends it
+  const st = await page.waitForFunction(() => { const b = document.querySelector('#boot.out'); if (!b) return null; const c = getComputedStyle(b); return { tr: c.transitionProperty, op: c.opacity }; }, null, { timeout: 3000 }).then((h) => h.jsonValue());
+  expect(/transform/.test(st.tr) && /filter/.test(st.tr), 'zoom and blur on exit: ' + st.tr);
+  const rm = await ctx.browser().newContext({ ...devices['iPhone 13'], reducedMotion: 'reduce', serviceWorkers: 'block' });
+  const p2 = await rm.newPage();
+  await p2.goto(srv.base + '?intro=1#/pregled');
+  await p2.locator('#boot.play').waitFor();
+  await p2.locator('#boot').click();
+  const t2 = await p2.waitForFunction(() => { const b = document.querySelector('#boot.out'); return b ? getComputedStyle(b).transform : null; }, null, { timeout: 3000 }).then((h) => h.jsonValue());
+  expect(t2 === 'none', 'reduced motion: no zoom');
+  await rm.close();
 });
 
 // ---------------- Drive sync (step 11): several browser contexts = several devices, one fake Google Drive ----------------
