@@ -103,7 +103,7 @@ export function createEngine(deps) {
       if (seen[f.id] === f.modifiedTime) continue;
       let data;
       try { data = await deps.gunzip(await drive.download(f.id)); }
-      catch (e) { if (e && e.status) throw e; corrupt++; log({ k: 'sync-corrupt', file: f.name }); seen[f.id] = f.modifiedTime; continue; }
+      catch (e) { if (e && e.status === 404) continue; /* deleted between listing and download */ if (e && e.status) throw e; corrupt++; log({ k: 'sync-corrupt', file: f.name }); seen[f.id] = f.modifiedTime; continue; }
       if (!data || data.app !== 'toma' || !Array.isArray(data.records)) { corrupt++; log({ k: 'sync-corrupt', file: f.name }); seen[f.id] = f.modifiedTime; continue; }
       if (Number(data.v) > SYNC_V) { newer = true; continue; }
       incoming.push(data.records);
@@ -140,9 +140,9 @@ export function createEngine(deps) {
     // ---------- push ----------
     const snap = await store.outbox();
     let fileId = await ownFileId(fid, files), pushed = 0;
-    const mineListed = files.find((f) => f.id === fileId);
+    const mineListed = files.find((f) => f.id === fileId) || files.find((f) => f.appProperties?.dev === dev || f.name === ownName(dev));
     const stale = mineListed && (Date.parse(mineListed.modifiedTime) || 0) < now() - HEARTBEAT; // weekly rewrite: "seen", lets old tombstones go
-    if (snap.size || !fileId || first || stale) {
+    if (snap.size || !fileId || first || stale || !mineListed) { // own file missing in Drive (deleted by someone) → write it again
       const records = (await store.mine()).filter((r) => !purge.includes(r.id));
       const at = now();
       // guard:sync-file {
@@ -250,6 +250,8 @@ export function initSync(w) {
     clearTimeout(timer);
     const base = baseStatus();
     if (base) { await refreshStatus(); return base; }
+    const cool = w.state.get('sync-cool', 0); // Google asked to slow down: wait until then, even across reopening
+    if (cool > Date.now()) { set({ busy: false, status: 'error', reason: 'rate', until: cool }); schedule(cool - Date.now() + 50); return 'cool'; }
     set({ busy: true, status: 'syncing' });
     const r = await withLock(async () => {
       await w.engineDeps.store.reload?.();
@@ -259,14 +261,16 @@ export function initSync(w) {
     if (r.status === 'account') { set({ busy: false, status: 'account', reason: r.acct?.email || '', savedEmail: r.saved?.email || '' }); return 'account'; }
     if (r.status === 'error') {
       const e = r.error || {};
-      const reason = e.code === 'reconnect' || e.status === 401 ? 'auth' : e.status === 403 ? 'forbidden' : e.name === 'AbortError' || e.code === 'timeout' ? 'timeout' : e.status === 507 || /quota|storage/i.test(e.message || '') ? 'quota' : 'failed';
+      const reason = e.code === 'rate' ? 'rate' : e.code === 'reconnect' || e.status === 401 ? 'auth' : e.status === 403 ? 'forbidden' : e.name === 'AbortError' || e.code === 'timeout' ? 'timeout' : e.status === 507 || /quota|storage/i.test(e.message || '') ? 'quota' : 'failed';
       w.log?.({ k: 'sync-error', reason, status: e.status || 0, msg: String(e.message || '').slice(0, 120) });
       failures++;
-      set({ busy: false, status: reason === 'auth' ? 'reconnect' : 'error', reason });
-      if (reason !== 'auth') schedule(BACKOFF[Math.min(failures - 1, BACKOFF.length - 1)]);
+      const wait = Math.max(BACKOFF[Math.min(failures - 1, BACKOFF.length - 1)], reason === 'rate' ? (e.retryAfter || 30000) : 0);
+      if (reason === 'rate') w.state.set('sync-cool', Date.now() + wait);
+      set({ busy: false, status: reason === 'auth' ? 'reconnect' : 'error', reason, until: Date.now() + wait });
+      if (reason !== 'auth') schedule(wait);
       return 'error';
     }
-    failures = 0;
+    failures = 0; w.state.del('sync-cool');
     if (r.pulled || r.pushed) quiet = 0; else quiet = Math.min(quiet + 1, POLL.length - 1);
     if (r.pulled || r.kept) ch?.postMessage({ t: 'data' });
     set({ busy: false, status: r.status === 'update' ? 'update' : 'synced', reason: '', at: w.state.get('sync-at', 0) });

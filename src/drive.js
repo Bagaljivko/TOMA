@@ -20,8 +20,13 @@ export function createDrive({ token, fetchFn = (...a) => fetch(...a), timeout = 
     finally { clearTimeout(tm); }
     if (r.status === 401 && !retried) return req(url, opts, size, true);
     if (!r.ok) {
-      let msg = ''; try { msg = (await r.json())?.error?.message || ''; } catch {}
-      throw Object.assign(new Error(`drive ${r.status} ${msg}`.trim()), { status: r.status });
+      let err = null; try { err = (await r.json())?.error || null; } catch {}
+      const reasons = (err?.errors || []).map((x) => x.reason).join(' ');
+      // Google's "slow down" (429, or 403 rateLimitExceeded) is a pause — never "no access" and never "deleted"
+      if (r.status === 429 || (r.status === 403 && /rateLimitExceeded|userRateLimitExceeded/.test(reasons + ' ' + (err?.message || '')))) {
+        throw Object.assign(new Error(`drive ${r.status} rate limit`), { status: r.status, code: 'rate', retryAfter: (Number(r.headers.get('retry-after')) || 0) * 1000 });
+      }
+      throw Object.assign(new Error(`drive ${r.status} ${err?.message || ''}`.trim()), { status: r.status });
     }
     return r;
   }

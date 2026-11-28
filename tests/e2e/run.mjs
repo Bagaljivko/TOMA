@@ -1185,6 +1185,25 @@ await t('sync: status in plain words — off, sample, error with retry, wrong ac
   await closeAll(A);
 });
 
+await t('sync: Google asks to slow down (429 / 403 rateLimitExceeded) — plain words, waits as asked, the pause survives reopening, nothing lost', { ...DESK }, async () => {
+  const d = createFakeDrive();
+  const A = await device(d, 'desk07', { at: '#/podesavanja' }); await waitSync(A.page);
+  let hits = 0;
+  d.fail = (dev, m) => { if (m === 'OPTIONS') return 0; hits++; return 'rate'; };
+  await A.ctx.route('https://www.googleapis.com/**', async (r) => { if (d.fail && d.fail('x', r.request().method()) === 'rate') return r.fulfill({ status: 403, headers: { 'access-control-allow-origin': '*', 'access-control-expose-headers': 'Retry-After', 'retry-after': '3', 'content-type': 'application/json' }, body: JSON.stringify({ error: { code: 403, message: 'Rate Limit Exceeded', errors: [{ domain: 'usageLimits', reason: 'rateLimitExceeded' }] } }) }); return r.fallback(); });
+  const gid = await mk(A.page, 'group', { name: 'Za vreme pauze', kind: 'school' });
+  await A.page.locator('[data-sync-card][data-status=error]').filter({ hasText: 'traži kratku pauzu' }).waitFor({ timeout: 10000 });
+  expect(!(await A.page.locator('[data-sync-card]').innerText()).includes('odbio pristup'), 'a slow-down is never shown as "access refused"');
+  const during = hits;
+  await A.page.reload(); await A.page.waitForFunction(() => window.__toma);
+  await A.page.waitForTimeout(1200);
+  expect(hits === during, 'the pause survives reopening (no new calls before the time Google gave)');
+  d.fail = null;
+  await A.page.waitForFunction(() => window.__toma.syncInfo().status === 'synced' && !window.__toma.syncInfo().pending, null, { timeout: 15000 }); // carries on by itself
+  expect(d.read('desk07').records.some((r) => r.id === gid), 'the change made during the pause arrived');
+  await closeAll(A);
+});
+
 await t('sync: another device deleted a lot → asks first; "Zadrži" keeps them on both devices', { ...DESK }, async () => {
   const d = createFakeDrive();
   const A = await device(d, 'desk05'); await waitSync(A.page);

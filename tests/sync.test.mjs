@@ -234,3 +234,57 @@ test('Drive errors surface (for backoff) and leave the outbox intact', async () 
   d.fail = null; await A.sync();
   assert.equal((await A.store.outbox()).size, 0);
 });
+
+test('rate limit / outage: errors for many rounds in a row keep the outbox; recovery sends everything, nothing lost', async () => {
+  const d = new FakeDrive(), A = device('aaa', d), B = device('bbb', d);
+  A.store.create('p1'); await A.sync(); await B.sync();
+  d.fail = () => true; d.failStatus = 429;
+  for (let i = 0; i < 12; i++) { T += 3600e3; A.store.edit('p1', { v: i }); A.store.create('n' + i); await assert.rejects(A.sync()); }
+  assert.equal((await A.store.outbox()).size, 13, 'everything still waiting');
+  d.fail = null; await A.sync(); await B.sync();
+  assert.equal(B.store.get('p1').v, 11); assert.equal(ids(B.store).length, 13);
+});
+
+test('a stale device (weeks behind, two weeks of failed uploads) comes back: nothing lost, nothing older overwrites newer, photos and links survive', async () => {
+  const d = new FakeDrive(), A = device('aaa', d), S = device('sss', d);
+  A.store.create('g1', { type: 'group', name: 'Grupa', photo: 'img/places/kalemegdan.jpg' });
+  A.store.create('p1', { firstName: 'Ana', wantsWith: ['p2'] }); A.store.create('p2', { firstName: 'Bojan' });
+  await A.sync(); await S.sync();
+  // S goes quiet: edits locally, every upload fails for two weeks
+  T += 1000; S.store.edit('p1', { firstName: 'Ana (staro)' }); S.store.edit('p2', { note: 'samo na S' }); S.store.create('s1', { firstName: 'Nova sa S' });
+  const realFail = d.fail; d.fail = (op) => op === 'update' || op === 'create';
+  for (let day = 0; day < 14; day++) { T += 864e5; await assert.rejects(S.sync()); }
+  d.fail = realFail;
+  // meanwhile A changed p1 later (newer) and added more
+  A.store.edit('p1', { firstName: 'Ana Marija' }); A.store.create('a2'); await A.sync();
+  await S.sync(); await A.sync(); await S.sync();
+  for (const X of [A, S]) {
+    assert.equal(X.store.get('p1').firstName, 'Ana Marija', 'the newer edit wins on ' + X.dev);
+    assert.deepEqual(X.store.get('p1').wantsWith, ['p2'], 'link survives');
+    assert.equal(X.store.get('p2').note, 'samo na S', 'the stale device\'s own edit survives');
+    assert.equal(X.store.get('g1').photo, 'img/places/kalemegdan.jpg', 'photo survives');
+    assert.ok(X.store.get('s1') && X.store.get('a2'), 'nothing lost');
+  }
+});
+
+test('damaged, half-written or vanished files are skipped; a deleted own file is written again at the next sync', async () => {
+  const d = new FakeDrive(), A = device('aaa', d), B = device('bbb', d);
+  A.store.create('a1'); await A.sync(); B.store.create('b1'); await B.sync(); await A.sync();
+  const { gzipSync } = await import('node:zlib');
+  d.put(ownName('half'), null, { app: 'toma', dev: 'half', v: '1' }, gzipSync('{"app":"toma","v":1,"dev":"half","records":[{"id":"x1","rev":"00'));
+  d.put(ownName('trunc'), null, { app: 'toma', dev: 'trunc', v: '1' }, gzipSync(JSON.stringify({ app: 'toma', v: 1, records: [] })).subarray(0, 12));
+  const gone = d.put(ownName('gone'), { app: 'toma', v: 1, dev: 'gone', records: [] }, { app: 'toma', dev: 'gone', v: '1' });
+  const realDownload = d.download.bind(d);
+  d.download = async (id) => { if (id === gone) throw Object.assign(new Error('gone'), { status: 404 }); return realDownload(id); }; // deleted between list and download
+  T += 1000; A.store.edit('a1', { v: 2 });
+  const r = await A.sync();
+  assert.equal(r.corrupt, 2, 'two damaged files skipped');
+  assert.ok(A.store.get('b1') && A.store.get('a1').v === 2, 'the rest still synced');
+  d.download = realDownload;
+  // someone deletes B's file in Drive; B has nothing new — it notices and writes it again
+  for (const f of d.files.values()) if (f.appProperties.dev === 'bbb') f.trashed = true;
+  await B.sync();
+  assert.ok(d.read('bbb') && d.read('bbb').records.some((x) => x.id === 'b1'), 'own file back with its records');
+  const W = device('www', d); await W.sync({ restore: true });
+  assert.ok(W.store.get('a1') && W.store.get('b1'), 'a wiped device still gets everything');
+});
