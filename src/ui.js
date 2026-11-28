@@ -169,7 +169,7 @@ export function sheet({ title = '', sub = '', body = '', actions = [], size = 'm
   });
   document.body.append(back);
   stack.push(api);
-  requestAnimationFrame(() => { if (closed) return; back.classList.add('in'); if (!coarse()) (panel.querySelector('[autofocus]') || panel.querySelector('.sheet-b input, .sheet-b select, .sheet-b textarea') || panel)?.focus?.({ preventScroll: true }); });
+  requestAnimationFrame(() => { if (closed) return; back.classList.add('in'); if (!coarse() && !panel.contains(document.activeElement)) (panel.querySelector('[autofocus]') || panel.querySelector('.sheet-b input, .sheet-b select, .sheet-b textarea') || panel)?.focus?.({ preventScroll: true }); });
   panel.tabIndex = -1;
   return api;
 }
