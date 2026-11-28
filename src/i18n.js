@@ -48,6 +48,7 @@ const sr = {
   'rule.teacherNearPupils.name': 'Nastavnik blizu učenika', 'rule.teacherNearPupils.desc': 'Bar jedan nastavnik na svakom spratu sa učenicima.',
 
   'data.mode.import': 'Uvoz', 'data.mode.profiles': 'Profili', 'pf.sub': 'Putnici, osoblje, hoteli i vozila agencije', 'pf.search': 'Pretraži profile',
+  'wn.071.scope': 'Ako pri prijavi isključiš pristup Google Drive-u, TOMA to sada kaže umesto da se poveže napola',
   'wn.07.page': 'Stranica za roditelje (i putnike): jedan link po grupi — polazak, povratak, smeštaj, šta poneti, napomene, kalendar sa dva podsetnika, bez podataka o deci', 'wn.07.print': 'Obaveštenje za štampu sa QR kodom (A4)', 'wn.07.stale': 'Upozorenje kad se posle slanja promene vremena — pošalji ponovo', 'wn.07.trip': 'U podacima o putovanju: povratak, koliko ranije doći, licenca agencije, šta poneti i napomene; telefon vodiča samo uz saglasnost',
   'wn.061.safe': 'List za vozača je bezbedniji: lažni link ne može ništa da pokrene, istekli listovi i imena brišu se sa telefona, brojanja se ne mešaju između tura',
   'wn.06.send': 'Pošalji vozaču: link sa listom za vožnju preko Vibera, WhatsAppa ili SMS-a, bez telefona i podataka putnika', 'wn.06.view': 'Vozač otvara list bez aplikacije i naloga, radi i bez mreže: Pokreni celu rutu, navigacija do svake stanice', 'wn.06.count': 'Brojanje putnika na stanici i poruka kancelariji ko nedostaje', 'wn.06.cal': 'Podsetnik u kalendaru vozača, 1 sat pre polaska',
@@ -207,6 +208,7 @@ const sr = {
   'install.and1': 'Otvori meni pregledača (⋮).', 'install.and2': 'Izaberi „Instaliraj aplikaciju“.', 'install.and3': 'Potvrdi — TOMA se otvara u svom prozoru.',
   'kbd.general': 'Opšte', 'kbd.screens': 'Prelazak na ekran', 'kbd.palette': 'Brza pretraga i komande', 'kbd.help': 'Ova pomoć', 'kbd.esc': 'Zatvori prozor ili meni', 'kbd.vehicle': 'Prethodno / sledeće vozilo', 'kbd.fit': 'Prikaži sve na mapi', 'kbd.optimize': 'Optimizuj rute', 'kbd.hotel': 'Sledeći hotel', 'kbd.move': 'Premesti izabranog putnika', 'kbd.unassign': 'Ukloni iz sobe', 'kbd.undo': 'Poništi premeštanje', 'kbd.rightClick': 'Desni klik', 'kbd.menu': 'Meni sa opcijama', 'kbd.newGroup': 'Nova grupa', 'kbd.search': 'Pretraga', 'kbd.rows': 'Kretanje kroz putnike', 'kbd.import': 'Uvezi proverene redove',
   'pal.title': 'Pretraga', 'pal.ph': 'Ekran, grupa, putnik ili komanda…', 'pal.short': 'Pretraga', 'pal.screen': 'Ekran', 'pal.group': 'Grupa', 'pal.action': 'Komanda', 'pal.theme': 'Promeni izgled (sistem / svetla / tamna)',
+  'auth.e.scope': 'Google nije dao pristup Drive-u. Pokušaj ponovo i ostavi štikliran „Google Drive“.',
   'auth.e.offline': 'Nema interneta.', 'auth.e.load': 'Google prijava se nije učitala. Proveri internet.', 'auth.e.stuck': 'Google nije odgovorio. Pokušaj ponovo.', 'auth.e.denied': 'Pristup nije odobren.', 'auth.e.failed': 'Povezivanje sa Google-om nije uspelo.', 'auth.e.cancelled': 'Prijava je otkazana.', 'auth.e.popup': 'Pregledač je blokirao Google prozor — dozvoli iskačuće prozore.', 'auth.e.expired': 'Pristup Google Drive-u je istekao — poveži ponovo.',
 };
 
@@ -256,6 +258,7 @@ const en = {
   'rule.teacherNearPupils.name': 'Teacher near pupils', 'rule.teacherNearPupils.desc': 'At least one teacher on every floor with pupils.',
 
   'data.mode.import': 'Import', 'data.mode.profiles': 'Profiles', 'pf.sub': "The agency's travelers, staff, hotels and vehicles", 'pf.search': 'Search profiles',
+  'wn.071.scope': 'If you untick Google Drive access when signing in, TOMA now says so instead of half-connecting',
   'wn.07.page': 'Page for parents (and travelers): one link per group — departure, return, hotel, what to bring, notes, calendar with two reminders, no children\'s data', 'wn.07.print': 'Printable notice with a QR code (A4)', 'wn.07.stale': 'A warning when times change after sending — send again', 'wn.07.trip': 'Trip details now hold return time and place, how early to come, agency licence, packing list and notes; guide phone only with consent',
   'wn.061.safe': 'Safer driver sheet: a forged link can\'t run anything, expired sheets and names are removed from the phone, head counts never mix between trips',
   'wn.06.send': 'Send to driver: a driving-sheet link by Viber, WhatsApp or SMS, without passengers\' phones or details', 'wn.06.view': 'The driver opens it without an app or account, even offline: start the whole route, navigate to each stop', 'wn.06.count': 'Head count at each stop and a message to the office about who is missing', 'wn.06.cal': 'A reminder in the driver\'s calendar, 1 hour before departure',
@@ -415,6 +418,7 @@ const en = {
   'install.and1': 'Open the browser menu (⋮).', 'install.and2': 'Choose "Install app".', 'install.and3': 'Confirm — TOMA opens in its own window.',
   'kbd.general': 'General', 'kbd.screens': 'Go to screen', 'kbd.palette': 'Quick search and commands', 'kbd.help': 'This help', 'kbd.esc': 'Close dialog or menu', 'kbd.vehicle': 'Previous / next vehicle', 'kbd.fit': 'Show everything on the map', 'kbd.optimize': 'Optimize routes', 'kbd.hotel': 'Next hotel', 'kbd.move': 'Move selected passenger', 'kbd.unassign': 'Remove from room', 'kbd.undo': 'Undo move', 'kbd.rightClick': 'Right-click', 'kbd.menu': 'Options menu', 'kbd.newGroup': 'New group', 'kbd.search': 'Search', 'kbd.rows': 'Move through passengers', 'kbd.import': 'Import checked rows',
   'pal.title': 'Search', 'pal.ph': 'Screen, group, passenger or command…', 'pal.short': 'Search', 'pal.screen': 'Screen', 'pal.group': 'Group', 'pal.action': 'Command', 'pal.theme': 'Change appearance (system / light / dark)',
+  'auth.e.scope': 'Google did not grant Drive access. Try again and keep "Google Drive" ticked.',
   'auth.e.offline': 'No internet connection.', 'auth.e.load': 'Google sign-in did not load. Check your connection.', 'auth.e.stuck': 'Google did not respond. Try again.', 'auth.e.denied': 'Access was not granted.', 'auth.e.failed': 'Connecting to Google failed.', 'auth.e.cancelled': 'Sign-in cancelled.', 'auth.e.popup': 'The browser blocked Google\'s window — allow pop-ups.', 'auth.e.expired': 'Google Drive access expired — reconnect.',
 };
 

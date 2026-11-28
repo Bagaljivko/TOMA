@@ -8,6 +8,7 @@ import { fileURLToPath } from 'node:url';
 import { execSync } from 'node:child_process';
 import { serve } from './serve.mjs';
 import { createFakeDrive, installDrive, deviceInit } from './fakedrive.mjs';
+import { installGoogle } from './fakegoogle.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const require = createRequire(join(ROOT, 'package.json'));
@@ -617,6 +618,39 @@ async function fakeGoogle(ctx, calls) {
   await ctx.route('https://openidconnect.googleapis.com/v1/userinfo', (r) => r.fulfill({ headers: cors, body: JSON.stringify({ sub: '1234', name: 'Ana Test', email: 'ana.test@example.com', picture: '' }) }));
 }
 const ls = (page, k) => page.evaluate((key) => JSON.parse(localStorage.getItem(key) || 'null'), k);
+
+await t('Google sign-in simulator (T1): closed window, blocked popup, refused, Drive unticked, helper down (fallback + later), stuck window — each says what happened, nothing half-connected', { ...DESK }, async (page, ctx) => {
+  const g = await installGoogle(ctx, HELPER);
+  await page.clock.install();
+  await page.goto(srv.base + '#/podesavanja'); await page.locator('[data-act=connect]').waitFor();
+  const toast = async (re) => { await page.locator('.toast', { hasText: re }).waitFor({ timeout: 4000 }); await page.evaluate(() => document.querySelectorAll('.toast').forEach((x) => x.remove())); };
+  const state = () => page.evaluate(() => ({ g: JSON.parse(localStorage.getItem('toma-google') || 'null'), rt: localStorage.getItem('toma-google-rt'), tok: localStorage.getItem('toma-google-token') }));
+  const notConnected = async (why) => { const s = await state(); expect(!s.g?.connected && !s.rt && !s.tok, why + ': nothing half-connected ' + JSON.stringify(s)); };
+  const tap = async () => { await page.locator('[data-act=connect]').click(); await page.clock.runFor(200); };
+  // 1. the user closes Google's window → quiet, not connected
+  await g.set({ gis: 'closed' }); await tap(); await page.clock.runFor(500);
+  expect(await page.locator('.toast.bad').count() === 0, 'closing the window is not an error'); await notConnected('closed');
+  // 2. popup blocked → says so
+  await g.set({ gis: 'blocked' }); await tap(); await toast(/prozor|blokir|popup/i); await notConnected('blocked');
+  // 3. refused → says so
+  await g.set({ gis: 'denied' }); await tap(); await toast('Pristup nije odobren'); await notConnected('denied');
+  // 4. Drive unticked on Google's consent screen → explain, do not connect
+  await g.set({ gis: 'ok', scope: 'openid https://www.googleapis.com/auth/userinfo.email' }); await tap(); await toast('štikliran „Google Drive“'); await notConnected('Drive unticked');
+  // 5. token helper down during sign-in → falls back to Google's own token (connected, but no long access)
+  await g.set({ scope: undefined }); g.scenario.scope = (await import('./fakegoogle.mjs')).FULL_SCOPE; await g.set({ helper: 'down' }); await tap(); await page.clock.runFor(1000);
+  await page.locator('.drive-card.on').filter({ hasText: 'ana.test@example.com' }).waitFor();
+  expect(!(await state()).rt, 'no long access without the helper');
+  // 6. later the helper is down while the short token expired → "try later", never "sign in again"
+  await page.evaluate(() => { localStorage.setItem('toma-google-rt', JSON.stringify({ rt: 'rt-1' })); localStorage.setItem('toma-google-token', JSON.stringify({ t: 'x', exp: 1 })); });
+  await g.set({ refresh: 'down' }); await page.reload(); await page.locator('[data-act=disconnect], [data-act=connect]').first().waitFor();
+  const silent = await page.evaluate(async () => { const A = await import('./src/auth.js'); try { await A.getToken({ silent: true }); return 'ok'; } catch (e) { return e.code + ':' + A.authState().needsReconnect; } });
+  expect(silent === 'token:false', 'helper down → try later, no reconnect prompt: ' + silent);
+  // 7. Google's window never answers (e.g. a family-managed account): back on TOMA → after 12 s "Google did not respond"
+  await page.evaluate(() => { localStorage.clear(); }); await page.reload(); await page.locator('[data-act=connect]').waitFor();
+  await g.set({ gis: 'silent', helper: 'ok', refresh: 'ok' }); await page.locator('[data-act=connect]').click(); await page.clock.runFor(100);
+  await page.evaluate(() => { dispatchEvent(new Event('blur')); dispatchEvent(new Event('focus')); });
+  await page.clock.runFor(13000); await toast('Google nije odgovorio'); await notConnected('stuck');
+});
 
 await t('Google: sign in once, then renew silently; revoked access asks again', { ...DESK }, async (page, ctx) => {
   const calls = [];

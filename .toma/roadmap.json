@@ -72,7 +72,7 @@
       "by": "user"
     }
   ],
-  "now": "Waiting for mockup approval on 5.2/5.3/6.1/6.2/N1/N2 (see open_questions). Meanwhile: next steps that don't need the user (T1 sign-in simulator, T2 split browser tests).",
+  "now": "Waiting for mockup approval on 5.2/5.3/6.1/6.2/N1/N2. Meanwhile: T2 (browser tests split per area).",
   "roadmap": [
     {
       "id": "F1",
@@ -252,7 +252,7 @@
       "id": "T1",
       "src": "docs/TESTING.md still missing",
       "title": "Google sign-in/project simulator",
-      "status": "planned"
+      "status": "done (v0.7.1)"
     },
     {
       "id": "T2",
@@ -365,6 +365,10 @@
     {
       "v": "0.7.0",
       "what": "3b parents'/travelers' page + printable notice + stale-link warning + trip fields for parents + guide phone consent; shared pages scroll (fix)"
+    },
+    {
+      "v": "0.7.1",
+      "what": "T1 Google sign-in simulator (tests/e2e/fakegoogle.mjs) + fix: Drive permission unticked no longer half-connects"
     }
   ],
   "not_building": [

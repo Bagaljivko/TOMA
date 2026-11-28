@@ -23,6 +23,8 @@ function save() {
   local.set('google', { connected: st.connected, email: st.email, name: st.name, userId: st.userId || '', picture: st.picture || '' });
   if (st.token) local.set('google-token', { t: st.token, exp: st.exp }); else local.del('google-token');
 }
+/** Google's consent screen lets people untick Drive: without drive.file TOMA can't sync — say so instead of connecting. */
+const needDrive = (scope) => { if (scope && !/\/auth\/drive\.file\b/.test(scope)) throw new AuthError(t('auth.e.scope'), 'scope'); };
 const useToken = (tok, expiresIn) => { st.token = tok; st.exp = Date.now() + (Number(expiresIn) || 3600) * 1000 - 60000; st.needsReconnect = false; };
 
 // ---------------- Google Identity Services ----------------
@@ -82,6 +84,7 @@ async function codeFlow({ hint, pick }) {
   let r = null;
   try { r = await helper({ a: 'exchange', code }); } catch { r = null; }
   if (!r?.access_token) throw new AuthError(t('auth.e.failed'), 'helper');
+  needDrive(r.scope);
   useToken(r.access_token, r.expires_in);
   if (r.refresh_token) local.set('google-rt', { rt: r.refresh_token, scope: r.scope || '' });
 }
@@ -101,6 +104,7 @@ async function tokenFlow({ interactive, hint, pick }) {
     tokenClient.requestAccessToken(opts);
     if (!interactive) setTimeout(() => { if (pending?.resolve === resolve) { pending = null; reject(new AuthError(t('auth.e.failed'), 'auth')); } }, 20000);
   });
+  needDrive(resp.scope);
   useToken(resp.access_token, resp.expires_in);
 }
 
@@ -120,7 +124,7 @@ export async function connect({ pick = false } = {}) {
   try {
     if (TOKEN_HELPER_URL) {
       try { await codeFlow({ hint: st.email, pick }); }
-      catch (e) { if (['cancelled', 'denied', 'popup', 'offline', 'stuck'].includes(e.code)) throw e; await tokenFlow({ interactive: true, hint: st.email, pick }); }
+      catch (e) { if (['cancelled', 'denied', 'popup', 'offline', 'stuck', 'scope'].includes(e.code)) throw e; await tokenFlow({ interactive: true, hint: st.email, pick }); }
     } else await tokenFlow({ interactive: true, hint: st.email, pick });
     st.connected = true;
     await whoAmI().catch(() => {});

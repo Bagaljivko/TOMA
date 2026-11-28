@@ -28,7 +28,7 @@ checked. Every fix gets its own test that failed on the old code first.
 | | TOMA | MARLI |
 |---|---|---|
 | Unit test files / tests | 21 / 119 | 46 / 237 |
-| Browser tests | 65 tests (several loop over many screens, sizes, seeds) | 60 spec files / 507 checks |
+| Browser tests | 66 tests (several loop over many screens, sizes, seeds) | 60 spec files / 507 checks |
 | Full run | ~13 min for all three runs (unit 1 s, browser ~6 min, built ~6 min) | ~10 min browser (README) |
 | Run protocol | `npm run verify`: one at a time, tree hash, lock | one at a time, never in parallel (README) |
 | Screen sizes | phone ×2, tablet ×2, desktop × light/dark × sr/en | phone ×2, tablet ×2, desktop |
@@ -42,8 +42,8 @@ checked. Every fix gets its own test that failed on the old code first.
 
 ## Still missing (compared with MARLI)
 
-1. **Google sign-in/project simulator** — MARLI simulates OAuth clients, projects and the token helper in depth; TOMA fakes
-   Google sign-in and Drive more simply.
+1. ~~Google sign-in simulator~~ — closed 2026-11-28: tests/e2e/fakegoogle.mjs (GIS code/token clients, token helper,
+   userinfo, switchable scenarios) + 7 real-world sign-in cases.
 2. **Browser tests split per area** (`specs/`, `--list`) — TOMA keeps them in one file (works, harder to navigate).
 3. **Real-account smoke checks** (real Google Drive, real Gemini) — manual for both; not automated.
 
