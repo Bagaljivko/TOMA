@@ -82,7 +82,7 @@
       "by": "user"
     }
   ],
-  "now": "Next: N2 Podešavanja › Podaci i privatnost (where data lives, who sees what in links, consent text to copy, delete a traveler everywhere). Then 3d, 4.2–4.4, 5.4. Waiting for the user: Google API key (P2 → 3c), real-account check (T3).",
+  "now": "N2 Podešavanja › Podaci i privatnost in progress. Then 3d, 4.2–4.4, 5.4. Waiting for the user: Google API key (P2 → 3c), real-account check (T3).",
   "roadmap": [
     {
       "id": "F1",
@@ -150,7 +150,7 @@
       "id": "N2",
       "src": "new (roadmap 2026-11-28)",
       "title": "Data handling & consent: what is stored where, consent text for photo import and sharing, delete a traveler everywhere, data notice for parents",
-      "status": "approved (mockup OK 2026-11-28)",
+      "status": "in progress",
       "moved": "approved 2026-11-28 (before any agency pilot, before N5)",
       "effort": "S–M"
     },
