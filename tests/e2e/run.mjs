@@ -690,6 +690,28 @@ await t('QA fixes: import review predicts skips; empty age refused in Serbian; s
 });
 
 
+await t('guide: "Dodeli" on Pregled opens the group with the guide picker; the group shows who leads it; change from the list too', { ...PHONE }, async (page) => {
+  await page.goto(srv.base + '#/pregled');
+  const item = page.locator('.dash-att li').filter({ hasText: 'vodiča' });
+  await item.locator('a').tap();
+  await hash(page, /#\/grupe\/grp_[^?]+\?guide=1/);
+  await page.locator('.sheet .gp-row').first().waitFor();
+  expect((await page.locator('.sheet').innerText()).includes('slobodan') || (await page.locator('.sheet').innerText()).includes('već vodi'), 'shows who is free or busy');
+  const name = (await page.locator('.sheet .gp-row b').first().innerText()).trim();
+  await page.locator('.sheet .gp-row').first().tap();
+  await page.locator('.toast').filter({ hasText: name }).waitFor();
+  await page.locator('.gd-guide:not(.add)').filter({ hasText: name }).waitFor(); // visible on the group's photo
+  await page.goto(srv.base + '#/pregled');
+  expect(await page.locator('.dash-att li').filter({ hasText: 'vodiča' }).count() === 0, 'attention item gone');
+  // change it again from the group photo, then remove from the overview row
+  await page.goto(srv.base + '#/grupe');
+  await page.locator('.tix-row .tix-guide').first().tap();
+  await page.locator('.sheet .gp-row.on').waitFor();
+  await page.locator('.sheet .gp-none').tap();
+  await page.locator('.toast').filter({ hasText: 'bez vodiča' }).waitFor();
+  await page.locator('.tix-row .tix-noguide').first().waitFor();
+});
+
 // ---------------- Drive sync (step 11): several browser contexts = several devices, one fake Google Drive ----------------
 const devErrors = [];
 async function device(d, dev, opts = {}) {

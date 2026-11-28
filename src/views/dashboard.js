@@ -32,7 +32,7 @@ const view = {
       sum.unserved.length && { ic: 'bus', sev: 'bad', text: tn('dash.a.noBus', sum.unserved.length), act: t('routes.optimize'), go: '#/rute?o=1' },
       occ.unassigned.length && { ic: 'bed', sev: 'warn', text: tn('dash.a.noRoom', occ.unassigned.length), act: t('rooms.auto'), go: '#/sobe?a=1' },
       errors && { ic: 'warn', sev: 'bad', text: tn('dash.a.roomErr', errors), act: t('dash.look'), go: '#/sobe' },
-      noGuide && { ic: 'user', sev: 'warn', text: tn('dash.a.noGuide', noGuide), act: t('dash.assign'), go: '#/grupe' },
+      noGuide && { ic: 'user', sev: 'warn', text: tn('dash.a.noGuide', noGuide), act: t('dash.assign'), go: `#/grupe/${groups[st.findIndex((x) => x.noGuide)].id}?guide=1` }, // straight to the group, picker open
       !geminiKey() && { ic: 'spark', sev: 'info', text: t('dash.a.gemini'), act: t('gem.setUp'), go: '#/podesavanja/gemini' },
       !sum.pax.length && { ic: 'upload', sev: 'warn', text: t('dash.a.empty'), act: t('dash.a.import'), go: '#/podaci' },
       !sum.pax.length && !demoMode() && { ic: 'star', sev: 'info', text: t('dash.a.demo'), act: t('dash.a.showDemo'), go: '#/podesavanja' },

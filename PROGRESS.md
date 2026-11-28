@@ -44,6 +44,7 @@ Functionality
   BroadcastChannel, polling/backoff → UI (pill, Settings card, device list, prompts) → 6 browser tests incl. the
   4-device simulation (desktop, phone, slow tablet with 4× CPU throttle, iPhone without Web Locks).
 - User clarified: the 2×2 request was the About text, not the intro. Intro back to the original four rows; About shows 'Turistički Optimizator' / 'Maršruta i Aranžmana' (EN: 'Tour Optimization and' / 'Management Assistant').
+- Tester feedback (Aleksa): could not find how to assign a guide. Now: 'Dodeli vodiča' on the group photo (or head), guide picker (photo, languages, free / already leads X, remove), Pregled 'Dodeli' opens the group with the picker, overview row and group menu open it too. Browser test.
 
 ## Review backlog (user: "do all as QA and designer said", test everything before pushing)
 

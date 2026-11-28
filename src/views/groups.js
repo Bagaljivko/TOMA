@@ -53,6 +53,7 @@ const view = {
     pid = query.get('p') || (gid && pid && get(pid)?.groupId === gid ? pid : null);
     this.render();
     if (pid && layout() !== 'desktop') { const id = pid; requestAnimationFrame(() => editSheet(get(id))); }
+    if (gid && query.get('guide') === '1') { const id = gid; requestAnimationFrame(() => guideSheet(get(id))); } // Pregled → "Dodeli"/
   },
   layoutChanged() { this.render(); },
   render() {
@@ -120,7 +121,7 @@ function overviewHtml() {
           <span class="tix-pax"><small>${esc(t('groups.col.pax'))}</small>${s.pax.length}</span>
           <span class="tix-veh">${s.vehicles.map((v) => `<i class="vmini" style="--c:${vehicleColor(v)}" title="${esc(v.name)}">V${v.order + 1}</i>`).join('') || '<span class="muted">—</span>'}</span>
           <span class="tix-hotel">${esc(hotel?.name || '—')}</span>
-          <span class="tix-guide">${s.guide ? `${s.guide.photo ? `<img src="${esc(s.guide.photo)}" alt="" loading="lazy">` : `<i class="avatar sm">${esc(s.guide.name.split(' ').map((x) => x[0]).join(''))}</i>`}<span>${esc(s.guide.name)}</span>` : `<i class="tix-noguide">+</i><span class="warn-t">${esc(t('groups.st.noGuide'))}</span>`}</span>
+          <span class="tix-guide" data-act="pickGuide" data-gid="${g.id}" title="${esc(s.guide ? t('guide.change') : t('guide.assign'))}">${s.guide ? `${s.guide.photo ? `<img src="${esc(s.guide.photo)}" alt="" loading="lazy">` : `<i class="avatar sm">${esc(s.guide.name.split(' ').map((x) => x[0]).join(''))}</i>`}<span>${esc(s.guide.name)}</span>` : `<i class="tix-noguide">+</i><span class="warn-t">${esc(t('groups.st.noGuide'))}</span>`}</span>
           <span class="tix-status st-${s.level}"><i></i>${esc(statusLabel(s))}</span>
         </a>`;
       }).join('') || `<p class="hint">${esc(t('common.noResults'))}</p>`}
@@ -156,9 +157,10 @@ function detailHtml(g) {
       <img src="${esc(g.photo)}" alt="" decoding="async"><span class="th-shade"></span>
       <span class="glass th-pill"><i></i>${esc(g.code || '')} · ${esc(t('group.kind.' + g.kind))}</span>
       <div class="gd-b-t"><h2>${esc(g.name)}</h2><p>${icon('user')} ${esc(g.contact)}${g.contactPhone ? ` · <a href="tel:${esc(g.contactPhone.replace(/\s/g, ''))}">${esc(g.contactPhone)}</a>` : ''}</p></div>
-      ${get(g.guideId) ? `<span class="glass gd-guide">${get(g.guideId).photo ? `<img src="${esc(get(g.guideId).photo)}" alt="">` : ''}<span><small>${esc(t('groups.col.guide'))}</small><b>${esc(get(g.guideId).name)}</b></span></span>` : ''}
+      ${get(g.guideId) ? `<button type="button" class="glass gd-guide" data-act="pickGuide" title="${esc(t('guide.change'))}">${get(g.guideId).photo ? `<img src="${esc(get(g.guideId).photo)}" alt="">` : ''}<span><small>${esc(t('groups.col.guide'))}</small><b>${esc(get(g.guideId).name)}</b></span></button>`
+        : `<button type="button" class="glass gd-guide add" data-act="pickGuide"><i>${icon('plus')}</i><span><small>${esc(t('groups.st.noGuide'))}</small><b>${esc(t('guide.assign'))}</b></span></button>`}
       <button type="button" class="btn glass-btn only-wide" data-act="editGroup">${icon('edit')}<span>${esc(t('common.edit'))}</span></button>
-    </div>` : `<div class="gd-head only-wide"><span class="gbar"></span><div><span class="tag soft">${esc(t('group.kind.' + g.kind))}</span><h2>${esc(g.name)}</h2><p class="muted">${icon('user')} ${esc(g.contact)} · <a href="tel:${esc((g.contactPhone || '').replace(/\s/g, ''))}">${esc(g.contactPhone || '')}</a></p></div><button type="button" class="btn" data-act="editGroup">${icon('edit')}<span>${esc(t('common.edit'))}</span></button></div>`}
+    </div>` : `<div class="gd-head only-wide"><span class="gbar"></span><div><span class="tag soft">${esc(t('group.kind.' + g.kind))}</span><h2>${esc(g.name)}</h2><p class="muted">${icon('user')} ${esc(g.contact)} · <a href="tel:${esc((g.contactPhone || '').replace(/\s/g, ''))}">${esc(g.contactPhone || '')}</a></p></div><button type="button" class="btn ${get(g.guideId) ? '' : 'primary'}" data-act="pickGuide">${icon('user')}<span>${esc(get(g.guideId) ? get(g.guideId).name : t('guide.assign'))}</span></button><button type="button" class="btn" data-act="editGroup">${icon('edit')}<span>${esc(t('common.edit'))}</span></button></div>`}
     <div class="stats">
       <div><b>${pax.length}</b><small>${esc(t('groups.stat.pax'))}</small></div>
       <div><b>${kids}</b><small>${esc(t('groups.stat.kids'))}</small></div>
@@ -316,6 +318,7 @@ function groupMenu(g) {
   return [
     { label: t('groups.m.open'), icon: 'users', onClick: () => app.go(`#/grupe/${g.id}`) },
     { label: t('common.edit'), icon: 'edit', onClick: () => groupSheet(g) },
+    { label: get(g.guideId) ? t('guide.change') : t('guide.assign'), icon: 'user', onClick: () => guideSheet(g) },
     { label: t('groups.m.addPax'), icon: 'plus', onClick: () => { gid = g.id; editSheet({ groupId: g.id, gender: 'f', pickupId: groupPax(g.id)[0]?.pickupId }); } },
     '-',
     { label: t('groups.m.delete'), icon: 'trash', danger: true, onClick: async () => { if (await confirmSheet({ title: t('groups.m.delete'), text: t('groups.deleteText', { name: g.name }), ok: t('common.delete'), danger: true })) toast(t('common.stage2')); } },
@@ -334,9 +337,40 @@ function onClick(e) {
   if (b.dataset.act === 'newGroup') groupSheet();
   else if (b.dataset.act === 'newPax') { const g = get(gid); if (g) editSheet({ groupId: g.id, gender: 'f', pickupId: groupPax(g.id)[0]?.pickupId }); }
   else if (b.dataset.act === 'editGroup') groupSheet(get(gid));
+  else if (b.dataset.act === 'pickGuide') { e.preventDefault(); e.stopPropagation(); guideSheet(get(b.dataset.gid || gid)); }
   else if (b.dataset.act === 'back') app.go('#/grupe');
   else if (b.dataset.ofilter) { ofilter = b.dataset.ofilter; root.querySelector('[data-slot=detail]').innerHTML = overviewHtml(); }
   else if (b.dataset.gId) { e.preventDefault(); if (b.dataset.gId !== gid) { filter = 'all'; pq = ''; pid = null; } app.go(`#/grupe/${b.dataset.gId}`); }
   else if (b.dataset.filter) { filter = b.dataset.filter; root.querySelectorAll('[data-filter]').forEach((x) => x.classList.toggle('on', x === b)); drawPax(); }
   else if (b.dataset.p) openPax(b.dataset.p);
+}
+
+// ---------------- guide picker: who leads this group (photo, languages, already busy?) ----------------
+export function guideSheet(g) {
+  if (!g) return;
+  const guides = all('staff', (x) => x.role === 'guide');
+  const busy = (id) => all('group', (x) => x.guideId === id && x.id !== g.id);
+  const order = guides.slice().sort((a, b) => (a.id === g.guideId ? -1 : b.id === g.guideId ? 1 : 0) || busy(a.id).length - busy(b.id).length || a.name.localeCompare(b.name));
+  const row = (x) => {
+    const other = busy(x.id), on = x.id === g.guideId;
+    return `<button type="button" class="gp-row ${on ? 'on' : ''}" data-guide="${x.id}" role="radio" aria-checked="${on}">
+      ${x.photo ? `<img src="${esc(x.photo)}" alt="" loading="lazy">` : `<i class="avatar">${esc(x.name.split(' ').map((w) => w[0]).join('').slice(0, 2))}</i>`}
+      <span class="gp-t"><b>${esc(x.name)}</b><small>${(x.languages || []).map((l) => `<em>${esc(l.toUpperCase())}</em>`).join('')}${other.length ? `<span class="gp-busy">${esc(t('guide.busy', { g: other.map((o) => o.code || o.name).join(', ') }))}</span>` : `<span class="gp-free">${esc(t('guide.free'))}</span>`}</small></span>
+      <span class="gp-check">${on ? icon('check') : ''}</span></button>`;
+  };
+  const api = sheet({
+    title: t('guide.title'), sub: g.name, size: 'sm',
+    body: (el) => {
+      el.innerHTML = guides.length ? `<div class="gp-list" role="radiogroup" aria-label="${esc(t('guide.title'))}">${order.map(row).join('')}</div>${g.guideId ? `<button type="button" class="btn ghost gp-none" data-guide="">${icon('x')}<span>${esc(t('guide.none'))}</span></button>` : ''}`
+        : `<p class="muted">${esc(t('guide.empty'))}</p><a class="btn primary" href="#/podaci/profili/osoblje">${esc(t('guide.addStaff'))}</a>`;
+      el.addEventListener('click', (e) => {
+        const b = e.target.closest('[data-guide]'); if (!b) return;
+        const id = b.dataset.guide || null;
+        update(g.id, { guideId: id });
+        toast(id ? t('guide.done', { name: get(id).name, g: g.code || g.name }) : t('guide.removed'));
+        api.close();
+      });
+    },
+  });
+  return api;
 }
