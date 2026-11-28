@@ -34,6 +34,12 @@ Effort: **S** = a few hours, **M** = about a day, **L** = several days.
    - **eTurista** fields the hotels need.
    - **Driver hours** (AETR): 45-minute break after 4 h 30 of driving, 9 h a day.
    - **School-trip night-driving rules.**
+   *Update 2026-11-28 (quick web check, still to confirm with an agency):*
+   - **Tourist tax:** under 7 free, 7–15 pays 50% (news sources). The amount is set by each town (90–240 din a day from 15 Oct 2026). One source says school trips are exempt in Belgrade.
+   - **eTurista:** the hotel registers its guests itself. The exact fields are in the official eTurista manual.
+   - **Driver hours (AETR):** 45 min break after 4 h 30 (can be split 15 + 30), 9 h a day (10 h twice a week), 11 h daily rest.
+   - **School-trip night driving:** no source found for a fixed ban.
+   - **Decision:** all values become settings with these defaults, each marked "proveri" with its source, and an agency confirms them before Phase 6.
 5. **Delete group**: should it really delete, with an "undo" for a few seconds? Today it only shows a placeholder. The other placeholder actions get hidden until they work.
 
 ---
