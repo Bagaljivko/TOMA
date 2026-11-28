@@ -1,5 +1,9 @@
 # TOMA — work plan (from 2026-11-28)
 
+> **Order approved 2026-11-28 (user):** after 3b come documents & exports (5.2, 5.3, 6.1, 6.2), then Trip Health (N1), then
+> data handling & consent (N2); everything else keeps the order below; new items N3–N10 follow. The live, ordered list with
+> decisions is `.toma/roadmap.json`. Nothing below was deleted or rewritten.
+
 **In short:**
 - Start with **Phase 1**, the blockers: about 1–2 sessions. Without these fixes, an agency can't plan a real trip with its own data.
 - **Phase 2** is about 10 minutes of work for you in Google Cloud.

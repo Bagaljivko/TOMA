@@ -18,7 +18,7 @@ Functionality
 8. [x] Automatic room assignment
 9. [x] Imports drive the plan
 10. [x] Gemini import (own key, free tier, review screen)
-11. [ ] Drive sync (TOMA folder)
+11. [x] Drive sync (TOMA folder) — shipped v0.4.0 (ticked 2026-11-28 with the user's OK)
 12. [ ] Share — QR code and link
 13. [x] Sample-plan switch (Settings → Opšte): on = fresh sample for showing TOMA, badge on every screen; off = own data (separate database `toma-data`), untouched. Replaces "Vrati primer plana".
 

@@ -1,5 +1,12 @@
 # TOMA — working rules
 
+- **Roadmap first:** read `.toma/roadmap.json` at the start of every session — the ordered plan, the user's decisions and what we
+  do NOT build. Keep it updated (status, decisions). Never delete, reorder or rewrite items without the user's OK; outside
+  input and new ideas are appended as `proposed`. Anything that should move earlier is a recommendation for the user.
+- **"All agents run a check" / "svi agenti — provera":** run every agent in `.claude/agents/` in parallel (read-only: product,
+  designer, QA, agency expert, tech & privacy), merge their reports, append ideas to the roadmap as `proposed`, list confirmed
+  bugs as fixes (fail-first tests), and give the user a short summary of what needs their decision. See `agent_check` in the roadmap.
+
 - Static PWA, no bundler. Paths are relative (app lives at /TOMA/). Same technical setup as Gitara; own look.
 - **All data goes through `src/store.js`** (create/update/updateMany/remove). Never touch IndexedDB or localStorage
   for app data elsewhere; device-only preferences use `local` from store.js. Every record keeps
