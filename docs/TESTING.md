@@ -15,7 +15,8 @@ checked. Every fix gets its own test that failed on the old code first.
 | Gemini | `tests/gemini.test.mjs` + browser | model choice, fallbacks, daily limit reset, one deadline, cut-off answers; browser: silent, cut-off, daily limit, model removed, wrong key on the real import |
 | Data logic | `solver`, `rooming`, `importer`, `schema`, `seedupgrade`, `photos`, `design`, `i18n` tests | routes, rooms, imports, validation, sample upgrade, photo credits, colour rules |
 | Screens | browser | 15 screens × phone (portrait + landscape), tablet (portrait + landscape), desktop × light/dark × sr/en: no sideways spill, no cut-off buttons, no overlapping header controls, no squeezed titles, no raw keys, no console errors |
-| Speed + memory | browser | each screen < 1.5 s on a 4× slower phone; no layout jump while loading (CLS ≤ 0.1); nodes/listeners flat over screen rounds and 25 sheet open/close |
+| Speed + memory | browser | each screen < 1.5 s on a 4× slower phone; no layout jump while loading (CLS ≤ 0.1); scrolling ≥ 55 fps on a 6× slower phone (Pregled, 42-traveler group, traveler list, Sobe); nodes/listeners flat over screen rounds and 25 sheet open/close |
+| Updating from older versions | browser | real older builds from git history (v0.3 before sync, v0.4.0 first sync) used with real data, then updated at the same address through the update bar: data, links, settings, Gemini key survive; database upgrades; sync carries on with the same file, no duplicates, no prompts |
 | Sync in the browser | browser | two devices, offline merge, two tabs (Web Lock + fallback), every status, rate-limit pause surviving reopen, mass delete, 5-seed simulation (3 devices opening at once, second tab, late device, wiped iPhone) |
 | Features | browser | every screen's flows: groups, guide picker, routes + Optimizuj panel, rooms, import/review, profiles, settings, feedback, intro, tour, update flow, offline, install |
 
@@ -29,19 +30,18 @@ checked. Every fix gets its own test that failed on the old code first.
 | Run protocol | `npm run verify`: one at a time, tree hash, lock | one at a time, never in parallel (README) |
 | Screen sizes | phone ×2, tablet ×2, desktop × light/dark × sr/en | phone ×2, tablet ×2, desktop |
 | Spill / raw keys / errors | yes (+ overlapping controls, squeezed titles) | yes |
-| Slow device | 4× CPU: screen times + layout shift | 6× CPU: start, transitions, scroll fps |
+| Slow device | 4× CPU: screen times + layout shift; 6× CPU: scroll fps | 6× CPU: start, transitions, scroll fps |
 | Memory | nodes/listeners over 5 rounds + 25 sheets | nodes/listeners over 3 rounds |
 | Locked parts | 6 guarded regions + translations | tuner fingerprint |
 | Drive rate limits | unit + browser (pause survives reopen) | browser (shared pause) |
 | Multi-device simulation | unit: 6 seeds × 1000 steps + 24 upgrade orders; browser: 5 seeds | browser: Drive simulator, 24 orders, simultaneous, tabs, late, offline, wrong, wiped |
-| Format / version upgrade | simulated v2 around today's engine | real old build (git worktree) → new build |
+| Format / version upgrade | real old builds (v0.3, v0.4.0) → new build through the update bar; next format simulated in 24 orders | real old build (git worktree) → new build |
 
 ## Still missing (compared with MARLI)
 
-1. **Upgrade from a real older build** — MARLI opens the previous release in the same browser data and then the new one. TOMA's
-   upgrade test simulates the next format; it does not yet run an old TOMA build against a new one.
-2. **Scroll smoothness (frames per second)** on a slow device — TOMA measures screen times and layout shift, not scrolling fps.
-3. **Google sign-in/project simulator** — MARLI simulates OAuth clients, projects and the token helper in depth; TOMA fakes
+1. **Google sign-in/project simulator** — MARLI simulates OAuth clients, projects and the token helper in depth; TOMA fakes
    Google sign-in and Drive more simply.
-4. **Browser tests split per area** (`specs/`, `--list`) — TOMA keeps them in one file (works, harder to navigate).
-5. **Real-account smoke checks** (real Google Drive, real Gemini) — manual for both; not automated.
+2. **Browser tests split per area** (`specs/`, `--list`) — TOMA keeps them in one file (works, harder to navigate).
+3. **Real-account smoke checks** (real Google Drive, real Gemini) — manual for both; not automated.
+
+Closed on 2026-11-28: updating from a real older build (two releases), scroll smoothness on a slow phone.

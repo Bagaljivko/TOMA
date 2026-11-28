@@ -24,7 +24,8 @@ function buildCopy() {
   return out;
 }
 
-const srv = await serve(built ? buildCopy() : ROOT);
+const APP_DIR = built ? buildCopy() : ROOT; // the build under test (the 'new version' in the update tests)
+const srv = await serve(APP_DIR);
 const browser = await chromium.launch();
 const results = [];
 let realSheetHits = 0;
@@ -1028,6 +1029,28 @@ await t('speed and memory: screens open quickly on a 4× slower phone; going rou
   expect(d.nodes - c.nodes <= c.nodes * 0.03 && d.listeners - c.listeners <= 20, `memory keeps growing when sheets open and close: ${JSON.stringify({ c, d })}`);
 });
 
+await t('scrolling stays smooth on a 6× slower phone: long screens (Pregled, a 42-traveler group, the traveler list, Sobe) keep ≥ 55 frames per second', { ...PHONE }, async (page) => {
+  if (process.env.TOMA_PLANT_SLOW_SCROLL) await page.addInitScript(() => document.addEventListener('scroll', () => { const t = performance.now(); while (performance.now() - t < 20); }, true));
+  const cdp = await page.context().newCDPSession(page);
+  await page.goto(srv.base + '#/pregled'); await page.locator('.dash-hero').waitFor();
+  await cdp.send('Emulation.setCPUThrottlingRate', { rate: 6 });
+  const res = {};
+  for (const h of ['#/pregled', '#/grupe/grp_skola', '#/podaci/profili/putnici', '#/sobe']) {
+    await page.evaluate((h) => { location.hash = h; }, h); await page.waitForTimeout(1500);
+    res[h] = await page.evaluate(async () => {
+      const el = [...document.querySelectorAll('#views section:not([hidden]) .pane-scroll')].find((e) => e.scrollHeight > e.clientHeight + 200);
+      if (!el) return null;
+      el.scrollTop = 0; await new Promise((r) => setTimeout(r, 200));
+      const max = el.scrollHeight - el.clientHeight, dur = 1500; let frames = 0, slow = 0, last = performance.now(); const t0 = last;
+      await new Promise((done) => { const step = (now) => { frames++; if (now - last > 34) slow++; last = now; const k = Math.min(1, (now - t0) / dur); el.scrollTop = max * k; if (k < 1) requestAnimationFrame(step); else done(); }; requestAnimationFrame(step); });
+      return { fps: Math.round(frames / (dur / 1000)), slow };
+    });
+  }
+  await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 });
+  const bad = Object.entries(res).filter(([, r]) => !r || r.fps < 55 || r.slow > 2);
+  expect(!bad.length, 'scrolling not smooth: ' + JSON.stringify(res));
+});
+
 // ---------------- fake Gemini (testing T3): the import never hangs and always says what happened ----------------
 await t('Gemini trouble: goes silent, cut-off answer, daily limit, model removed, wrong key — the import never hangs and says what happened', { ...DESK }, async (page, ctx) => {
   const MODELS = { models: [{ name: 'models/gemini-2.5-flash', supportedGenerationMethods: ['generateContent'] }, { name: 'models/gemini-2.5-flash-lite', supportedGenerationMethods: ['generateContent'] }] };
@@ -1062,6 +1085,60 @@ await t('Gemini trouble: goes silent, cut-off answer, daily limit, model removed
     await c.close();
   }
 });
+
+// ---------------- updating from a real older build (closing gap 1 vs MARLI) ----------------
+// An actual older TOMA from the git history is served first, used like a planner would, then the same address serves
+// the build under test and the app updates through its own update bar — exactly what happens on a phone.
+function oldBuild(commit) {
+  const dir = mkdtempSync(join(tmpdir(), `toma-${commit}-`));
+  execSync(`git archive ${commit} | tar -x -C ${dir}`, { cwd: ROOT, shell: '/bin/bash' });
+  return dir;
+}
+async function updateTo(page, server) {
+  server.dir = APP_DIR;
+  await page.evaluate(async () => (await navigator.serviceWorker.getRegistration()).update());
+  await page.locator('#updateBar:not([hidden])').waitFor({ timeout: 10000 });
+  await page.evaluate(() => { window.__old = 1; });
+  await page.locator('#updateBar button').click();
+  await page.waitForFunction(() => !window.__old && window.__toma, null, { timeout: 10000 }); // reloaded into the new version
+}
+
+await t('update from a real older build (v0.3, before sync): real data, settings and Gemini key survive; the database upgrades; every screen works', { ...PHONE }, async (page, ctx) => {
+  const old = await serve(oldBuild('e9d4451')), errs = [];
+  const c = await ctx.browser().newContext({ ...devices['iPhone 13'], serviceWorkers: 'allow' });
+  await c.route('https://tiles.openfreemap.org/**', (r) => r.fulfill({ status: 204 }));
+  const p = await c.newPage(); p.on('pageerror', (e) => errs.push(e.message));
+  await p.goto(old.base + '#/pregled');
+  await p.waitForFunction(() => navigator.serviceWorker.controller, null, { timeout: 10000 });
+  await p.evaluate(() => { localStorage.setItem('toma-demo', 'false'); localStorage.setItem('toma-theme', '"dark"'); localStorage.setItem('toma-gemini-key', '"AIza-old-device-key"'); });
+  await p.reload(); await p.waitForTimeout(800);
+  const ids = await p.evaluate(async () => { // the planner's real data, made by the OLD app's own store
+    const S = await import('./src/store.js');
+    const plan = S.all('plan')[0]; S.update(plan.id, { name: 'Banja Koviljača — maj', date: '2027-05-14', returnDate: '2027-05-16' });
+    const g = S.create('group', { name: 'Penzioneri Novi Sad', kind: 'seniors', code: 'PN-01' });
+    const a = S.create('passenger', { firstName: 'Mira', lastName: 'Jović', gender: 'f', age: 71, groupId: g.id, tags: ['otežano kretanje'] });
+    const b = S.create('passenger', { firstName: 'Stevan', lastName: 'Jović', gender: 'm', age: 74, groupId: g.id, wantsWith: [a.id], familyId: 'fam_jovic' });
+    await S.flushed();
+    return { g: g.id, a: a.id, b: b.id, plan: plan.id };
+  });
+  expect(errs.length === 0, 'old build runs cleanly: ' + errs.join(' | '));
+  await updateTo(p, old);
+  const after = await p.evaluate((ids) => { const S = window.__toma.store; return { plan: S.get(ids.plan)?.name, g: S.get(ids.g)?.name, a: S.get(ids.a)?.tags, b: S.get(ids.b)?.wantsWith, demo: S.demoMode(), plans: S.all('plan').length }; }, ids);
+  expect(after.plan === 'Banja Koviljača — maj' && after.plans === 1, 'the plan survived, no second plan');
+  expect(after.g === 'Penzioneri Novi Sad' && after.a?.[0] === 'otežano kretanje' && after.b?.[0] === ids.a, 'groups, tags and links survived');
+  expect(after.demo === false, 'still on the real data, not the sample');
+  const mine = await p.evaluate(() => new Promise((res) => { const r = indexedDB.open('toma-data'); r.onsuccess = () => { const db = r.result; if (!db.objectStoreNames.contains('mine')) return res({ v: db.version, mine: null }); db.transaction('mine').objectStore('mine').getAllKeys().onsuccess = (e) => res({ v: db.version, mine: e.target.result }); }; }));
+  expect(mine.v === 2 && [ids.g, ids.a, ids.b].every((x) => mine.mine.includes(x)), 'database upgraded (v2) and knows what this device wrote — ready to sync');
+  expect(await p.evaluate(() => document.documentElement.classList.contains('is-dark')) && await p.evaluate(() => JSON.parse(localStorage.getItem('toma-gemini-key'))) === 'AIza-old-device-key', 'theme and Gemini key kept');
+  const realScreens = [['#/pregled', '.dash-hero'], ['#/grupe', '.v-grupe .vh h1'], [`#/grupe/${ids.g}`, '.v-grupe .stats'], ['#/rute', '.v-rute .vh h1'], ['#/sobe', '.v-sobe .vh h1'], ['#/podaci', '.ucard'], ['#/podaci/profili/putnici', '.pf-list'], ['#/podesavanja', '.v-podesavanja .set-row']];
+  for (const [h, sel] of realScreens) { await p.evaluate((h) => { location.hash = h; }, h); await p.locator(sel).first().waitFor({ timeout: 6000 }).catch(() => { throw new Error('after update, screen broken: ' + h); }); }
+  expect((await p.locator('.v-podesavanja').count()) === 1 && (await p.evaluate((g) => document.querySelector('.pf-list')?.textContent.includes('Jović'), ids.g)), 'the planner\'s travelers are listed after the update');
+  await p.goto(old.base + '#/podesavanja/o-aplikaciji');
+  expect(/v0\.[5-9]|v[1-9]/.test(await p.locator('.about-hero .about-ver').innerText()), 'the new version is running');
+  expect(errs.length === 0, 'no errors after the update: ' + errs.join(' | '));
+  await c.close(); old.close();
+});
+
 
 // ---------------- Drive sync (step 11): several browser contexts = several devices, one fake Google Drive ----------------
 const devErrors = [];
@@ -1212,6 +1289,31 @@ await t('sync: Google asks to slow down (429 / 403 rateLimitExceeded) — plain 
   await A.page.waitForFunction(() => window.__toma.syncInfo().status === 'synced' && !window.__toma.syncInfo().pending, null, { timeout: 15000 }); // carries on by itself
   expect(d.read('desk07').records.some((r) => r.id === gid), 'the change made during the pause arrived');
   await closeAll(A);
+});
+
+await t('update from a real older build (v0.4.0, first sync): a synced device updates and carries on — same file, no duplicates, no first-sync prompts, identical with a new device', { ...DESK }, async () => {
+  const d = createFakeDrive(), old = await serve(oldBuild('7555e53'));
+  const ctxA = await browser.newContext({ viewport: { width: 1440, height: 900 }, serviceWorkers: 'allow' });
+  await ctxA.route('https://tiles.openfreemap.org/**', (r) => r.fulfill({ status: 204 }));
+  await installDrive(ctxA, d, 'oldA'); await ctxA.addInitScript(deviceInit('oldA'));
+  const A = await ctxA.newPage(); const errs = []; A.on('pageerror', (e) => errs.push(e.message));
+  await A.goto(old.base + '#/pregled');
+  await A.waitForFunction(() => navigator.serviceWorker.controller && window.__toma, null, { timeout: 10000 });
+  await waitSync(A, 20000);
+  await A.evaluate(() => { for (let i = 0; i < 15; i++) window.__toma.store.create('staff', { name: 'Vozač ' + i, role: 'driver' }); });
+  await waitSync(A, 20000);
+  const fileBefore = d.deviceFiles().find((f) => f.appProperties.dev === 'oldA').id;
+  const B = await device(d, 'newB'); await waitSync(B.page);
+  await upd(B.page, (await B.page.evaluate(() => window.__toma.store.all('staff')[0].id)), { phone: '+381 64 111 2222' });
+  await waitSync(B.page);
+  await updateTo(A, old); // the old device updates to the build under test
+  await waitSync(A, 20000); await syncNow(A); await syncNow(B.page); await syncNow(A);
+  expect(d.deviceFiles().filter((f) => f.appProperties.dev === 'oldA').length === 1 && d.deviceFiles().find((f) => f.appProperties.dev === 'oldA').id === fileBefore, 'the updated device keeps its own file (no duplicate)');
+  expect(await A.locator('.sheet').count() === 0, 'no first-sync or mass-delete prompt after the update');
+  expect(await snapshot(A) === await snapshot(B.page), 'updated device and new device hold the same data');
+  expect(ownOnly(d), 'each device wrote only its own file');
+  expect(errs.length === 0, 'no errors: ' + errs.join(' | '));
+  await ctxA.close(); await closeAll(B); old.close();
 });
 
 await t('sync: another device deleted a lot → asks first; "Zadrži" keeps them on both devices', { ...DESK }, async () => {
