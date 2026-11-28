@@ -166,8 +166,8 @@ function detailHtml(g) {
       <div><b>${kids}</b><small>${esc(t('groups.stat.kids'))}</small></div>
       <div><b>${fams}</b><small>${esc(t('groups.stat.families'))}</small></div>
       <div><b>${avg}</b><small>${esc(t('groups.stat.avgAge'))}</small></div>
-      <div class="${noRoom ? 'warn' : ''}"><b>${noRoom}</b><small>${esc(t('groups.stat.noRoom'))}</small></div>
-      <div class="${noBus ? 'bad' : ''}"><b>${noBus}</b><small>${esc(t('groups.stat.noBus'))}</small></div>
+      ${noRoom ? `<div class="warn"><b>${noRoom}</b><small>${esc(t('groups.stat.noRoom'))}</small></div>` : ''}
+      ${noBus ? `<div class="bad"><b>${noBus}</b><small>${esc(t('groups.stat.noBus'))}</small></div>` : ''}
     </div>
     <div class="trip">
       <div class="trip-col"><small>${esc(t('groups.pickups'))}</small>${[...pk].map(([id, n]) => { const p = get(id); return `<span class="trip-pt">${icon('pin')}<span><b>${esc(p?.name || '?')}</b><em>${esc(p?.city || '')}</em></span><i>${n}</i></span>`; }).join('')}</div>

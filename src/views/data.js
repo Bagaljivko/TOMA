@@ -78,9 +78,8 @@ function homeHtml() {
         <section class="ucard" data-zone="${k}">
           <div class="uc-h"><span class="uc-ic">${icon(KIND_IC[k])}</span><div><h2>${esc(t(`data.kind.${k}`))}</h2><p class="muted">${esc(t(`data.desc.${k}`))}</p></div></div>
           <p class="uc-now">${icon('check')} ${esc(counts[k])}</p>
-          <div class="uc-drop">${icon('upload')}<span>${esc(coarse() ? t('data.dropTouch') : t('data.drop'))}</span><small>CSV · XLSX · PDF · ${esc(t('data.photo'))}</small></div>
+          <label class="uc-drop">${icon('upload')}<span>${esc(coarse() ? t('data.dropTouch') : t('data.drop'))}</span><small>CSV · XLSX · PDF · ${esc(t('data.photo'))}</small><input type="file" hidden accept=".csv,.xlsx,text/csv,image/*,application/pdf,.pdf" data-file="${k}"></label>
           <div class="uc-a">
-            <label class="btn primary">${icon('file')}<span>${esc(t('data.chooseFile'))}</span><input type="file" hidden accept=".csv,.xlsx,text/csv,image/*,application/pdf,.pdf" data-file="${k}"></label>
             <label class="btn only-touch">${icon('camera')}<span>${esc(t('data.takePhoto'))}</span><input type="file" hidden accept="image/*" capture="environment" data-file="${k}"></label>
             <button type="button" class="btn" data-paste="${k}">${icon('spark')}<span>${esc(t('gem.paste'))}</span></button>
             <button type="button" class="btn ghost" data-sample="${k}">${icon('play')}<span>${esc(t('data.trySample'))}</span></button>

@@ -48,6 +48,7 @@ Functionality
 - D1 colour discipline: one muted 8-colour category palette (no red) for vehicles and groups; no gender colour; family/child/wants tags, avatars and info banners neutral; hotel stars neutral. tests/design.test.mjs (failed on the old code, passes now).
 - `npm run verify` added (release protocol as one command).
 - Settings footer: privacy · version · map credit on one line (align-items center). Browser test failed before, passes after.
+- D2/D4/D6: Uvoz — the dashed zone is the file picker (no accent buttons in the cards); sheet confirm buttons in ink (one accent per screen); zero 'bez sobe/bez prevoza' stats hidden; radius scale 6·10·14·22·pill; chips never wrap; Pregled readiness row (Prevoz · Smeštaj · Vodiči) + departure status dots. Browser test failed before, passes after.
 
 ## Review backlog (user: "do all as QA and designer said", test everything before pushing)
 

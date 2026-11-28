@@ -740,6 +740,27 @@ await t('settings footer: privacy, version and map credit sit on one line (deskt
   }
 });
 
+await t('design D2/D4/D6: one accent action per screen, Uvoz one drop zone per list, zero stats hidden, readiness row, chips never wrap', { ...DESK }, async (page) => {
+  await page.goto(srv.base + '#/podaci');
+  await page.locator('.ucard').first().waitFor();
+  expect(await page.locator('.ucard .btn.primary').count() === 0, 'no accent buttons in the upload cards');
+  expect(await page.locator('label.uc-drop input[data-file]').count() === 3, 'the drop zone is the file picker');
+  await page.goto(srv.base + '#/pregled');
+  await page.locator('.dash-ready a').nth(2).waitFor();
+  expect((await page.locator('.dash-ready').innerText()).includes('Prevoz') && (await page.locator('.dash-ready').innerText()).includes('/120'), 'readiness: transport / rooms / guides');
+  expect(await page.locator('.dash-deps .dd-dot').count() >= 1, 'departures have status dots');
+  await page.goto(srv.base + '#/grupe/grp_por');
+  await page.locator('.stats').waitFor();
+  expect(!(await page.locator('.stats').innerText()).includes('bez sobe'), 'a zero "bez sobe" stat is hidden');
+  expect(await page.locator('.chip').first().evaluate((e) => getComputedStyle(e).whiteSpace) === 'nowrap', 'chips never wrap');
+  await page.locator('.gd-banner [data-act=editGroup]').click();
+  const confirm = page.locator('.sheet-f .btn.primary');
+  await confirm.waitFor();
+  const [bg, accent] = await confirm.evaluate((e) => [getComputedStyle(e).backgroundColor, getComputedStyle(document.documentElement).getPropertyValue('--accent').trim()]);
+  const hex = (c) => '#' + c.match(/\d+/g).slice(0, 3).map((n) => Number(n).toString(16).padStart(2, '0')).join('');
+  expect(hex(bg).toLowerCase() !== accent.toLowerCase(), 'sheet confirm uses ink, not the accent: ' + bg);
+});
+
 // ---------------- Drive sync (step 11): several browser contexts = several devices, one fake Google Drive ----------------
 const devErrors = [];
 async function device(d, dev, opts = {}) {
