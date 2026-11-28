@@ -72,7 +72,7 @@
       "by": "user"
     }
   ],
-  "now": "3b — parents' page (v0.7.0), with the 7 approved decisions and the designer's fixes",
+  "now": "3b — parents' page (v0.7.0) in progress",
   "roadmap": [
     {
       "id": "F1",
@@ -85,7 +85,7 @@
       "id": "3b",
       "src": "docs/PLAN.md Phase 3",
       "title": "Traveler page: one link/QR per group for parents (dates, pickup + time, hotel, what to bring, agency phone; no personal data)",
-      "status": "next — scope includes the 7 approved decisions + design fixes",
+      "status": "in progress (night run 2026-11-28)",
       "effort": "S–M"
     },
     {
