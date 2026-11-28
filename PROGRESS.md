@@ -32,4 +32,4 @@ Functionality
 
 ## Where I stopped
 
-Cosmetic steps 1–5 done. Waiting on intro pick (board "Uvod"). Next: step 6 — data model with profiles (travelers, staff, hotels, vehicles): plan the record types first, then migrate demo data + views in small chunks.
+Step 6a done (src/schema.js: record types + validate(); drivers are staff profiles linked by vehicle.driverId; vehicle features, hotel amenities). Waiting on intro pick (board "Uvod"). Next: 6b — Profili inside Podaci (seg Uvoz | Profili; tabs Putnici/Osoblje/Hoteli/Vozila; cards + edit sheet using SCHEMA + validate).

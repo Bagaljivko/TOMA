@@ -42,8 +42,8 @@ export function seedData() {
   ];
   places.forEach(([id, name, city, address, lat, lng, kind], i) => add('place', { id, name, city, address, lat, lng, kind: kind || 'pickup', order: i }));
 
-  add('hotel', { id: 'htl_vrh', name: 'Hotel Planinski Vrh', stars: 4, address: 'Naselje Zlatibor bb, Zlatibor', lat: 43.7271, lng: 19.6977, checkIn: '14:00', checkOut: '11:00', phone: '+381 31 555 0101', contact: 'Recepcija — Milena', photo: 'img/places/hotel-planinski-vrh.jpg', blurb: 'Wellness, bazen i pogled na Tornik', order: 0 });
-  add('hotel', { id: 'htl_kosa', name: 'Hotel Borova Kosa', stars: 3, address: 'Kraljeve vode 12, Zlatibor', lat: 43.7196, lng: 19.711, checkIn: '13:00', checkOut: '10:00', phone: '+381 31 555 0244', contact: 'Prodaja — Đorđe', photo: 'img/places/borova-kosa.jpg', blurb: 'Mirna lokacija u borovoj šumi, 800 m od centra', order: 1 });
+  add('hotel', { id: 'htl_vrh', name: 'Hotel Planinski Vrh', stars: 4, address: 'Naselje Zlatibor bb, Zlatibor', lat: 43.7271, lng: 19.6977, checkIn: '14:00', checkOut: '11:00', phone: '+381 31 555 0101', contact: 'Recepcija — Milena', photo: 'img/places/hotel-planinski-vrh.jpg', blurb: 'Wellness, bazen i pogled na Tornik', email: 'recepcija@planinskivrh.rs', amenities: ['pool', 'spa', 'parking', 'restaurant', 'wifi', 'accessible'], order: 0 });
+  add('hotel', { id: 'htl_kosa', name: 'Hotel Borova Kosa', stars: 3, address: 'Kraljeve vode 12, Zlatibor', lat: 43.7196, lng: 19.711, checkIn: '13:00', checkOut: '10:00', phone: '+381 31 555 0244', contact: 'Prodaja — Đorđe', photo: 'img/places/borova-kosa.jpg', blurb: 'Mirna lokacija u borovoj šumi, 800 m od centra', email: 'prodaja@borovakosa.rs', amenities: ['parking', 'restaurant', 'wifi', 'kids'], order: 1 });
 
   const types = [
     ['rty_vrh_1', 'htl_vrh', 'single', 1, 64], ['rty_vrh_2', 'htl_vrh', 'double', 2, 48], ['rty_vrh_3', 'htl_vrh', 'triple', 3, 44], ['rty_vrh_4', 'htl_vrh', 'family', 4, 42],
@@ -73,7 +73,12 @@ export function seedData() {
     ['veh_5', 'VW Transporter T6', 'van', 'BG 7710-PT', 8, 'Saša Mladenović'],
     ['veh_6', 'Isuzu Novo Lux', 'midibus', 'BG 9034-PT', 31, 'Bojan Ćirić'],
   ];
-  fleet.forEach(([id, name, kind, plate, seats, driver], i) => add('vehicle', { id, name, kind, plate, seats, driver, driverPhone: phone(), depot: 'Beograd, Autokomanda', order: i }));
+  const FEAT = { bus: ['wc', 'wifi', 'ac', 'usb', 'fridge'], midibus: ['ac', 'usb', 'wifi'], minibus: ['ac', 'usb'], van: ['ac'] };
+  fleet.forEach(([id, name, kind, plate, seats, driver], i) => {
+    const driverId = `stf_drv_${id.slice(4)}`;
+    add('staff', { id: driverId, name: driver, role: 'driver', phone: phone(), license: 'D', languages: ['sr'], order: 100 + i });
+    add('vehicle', { id, name, kind, plate, seats, driverId, year: [2019, 2021, 2018, 2022, 2020, 2016][i], features: FEAT[kind], depot: 'Beograd, Autokomanda', order: i });
+  });
 
   // ---------------- groups ----------------
   // ---------------- staff (guides) ----------------

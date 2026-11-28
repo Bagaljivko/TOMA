@@ -5,6 +5,7 @@ import { t, tn } from '../i18n.js';
 import { esc, icon, fmtNum, fmtClock, fmtDur, fmtDate, fullName, layout, sheet, menu, bindMenu, toast, resizer, isTyping, haptic } from '../ui.js';
 import { planSummary, vehicleColor, groupColor } from '../model.js';
 import { loadLeaflet, addBaseMap } from '../map.js';
+import { driverOf } from '../schema.js';
 
 let hooked = false, root, app, map = null, layers = null, sel = local.get('rt-sel', null), tab = 'vehicles', snap = 'peek', sum = null, focusStop = null;
 
@@ -105,7 +106,7 @@ function vehiclesHtml() {
       const v = r.vehicle, c = vehicleColor(v);
       return `<button type="button" class="vcard ${sel === v.id ? 'on' : ''}" data-veh="${v.id}" style="--c:${c}">
         <span class="vbadge">${esc(shortName(v))}</span>
-        <span class="vmain"><b>${esc(v.name)}</b><small>${esc(v.plate)} · ${esc(v.driver)}</small>
+        <span class="vmain"><b>${esc(v.name)}</b><small>${esc(v.plate)} · ${esc(driverOf(v)?.name || '—')}</small>
           <span class="vstats"><span>${icon('route')}${fmtNum(r.km)} km</span><span>${icon('clock')}${fmtClock(r.start)}–${fmtClock(r.end)}</span><span>${icon('pin')}${r.stops.length}</span></span></span>
         <span class="vload"><b>${r.maxLoad}<small>/${v.seats}</small></b>${loadBar(r.maxLoad, v.seats)}</span>
       </button>`;
@@ -168,7 +169,7 @@ function vehicleMenu(node) {
   return [
     { label: t('routes.m.showRoute'), icon: 'map', onClick: () => select(v.id) },
     { label: t('routes.m.vehicle'), icon: 'bus', onClick: () => vehicleSheet(v) },
-    { label: t('routes.m.callDriver'), icon: 'phone', onClick: () => { location.href = `tel:${v.driverPhone.replace(/\s/g, '')}`; } },
+    { label: t('routes.m.callDriver'), icon: 'phone', onClick: () => { location.href = `tel:${(driverOf(v)?.phone || '').replace(/\s/g, '')}`; } },
     '-',
     { label: t('routes.m.exclude'), icon: 'x', onClick: () => toast(t('common.stage2')) },
   ];
@@ -197,7 +198,7 @@ function vehicleSheet(v) {
   const r = sum.routes.find((x) => x.vehicle.id === v.id);
   sheet({ title: v.name, sub: `${v.plate} · ${t('vehicle.kind.' + v.kind)}`, body: `<dl class="facts">
     <dt>${esc(t('vehicle.seats'))}</dt><dd>${v.seats}</dd>
-    <dt>${esc(t('vehicle.driver'))}</dt><dd>${esc(v.driver)}<br><a href="tel:${esc(v.driverPhone.replace(/\s/g, ''))}">${esc(v.driverPhone)}</a></dd>
+    <dt>${esc(t('vehicle.driver'))}</dt><dd>${esc(driverOf(v)?.name || '—')}<br><a href="tel:${esc((driverOf(v)?.phone || '').replace(/\s/g, ''))}">${esc(driverOf(v)?.phone || '')}</a></dd>
     <dt>${esc(t('vehicle.depot'))}</dt><dd>${esc(v.depot)}</dd>
     <dt>${esc(t('routes.kpi.km'))}</dt><dd>${r ? `${fmtNum(r.km)} km · ${fmtDur(r.minutes)}` : '—'}</dd>
     <dt>${esc(t('routes.kpi.pax'))}</dt><dd>${r ? r.riders.length : 0} / ${v.seats}</dd></dl>`, actions: [{ label: t('common.close'), kind: 'ghost' }] });

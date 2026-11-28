@@ -1,0 +1,45 @@
+// Record types: every sample record is valid; the validator catches what forms and imports must refuse.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { seedData } from '../src/demo.js';
+import { SCHEMA, validate, driverOf } from '../src/schema.js';
+
+const recs = seedData();
+const byId = new Map(recs.map((r) => [r.id, r]));
+const lookup = (id) => byId.get(id);
+
+test('every sample record of a described type is valid', () => {
+  const bad = [];
+  for (const r of recs) if (SCHEMA[r.type]) { const e = validate(r.type, r, lookup); if (e.length) bad.push(`${r.id}: ${e.map((x) => `${x.field}/${x.code}`).join(', ')}`); }
+  assert.deepEqual(bad, []);
+});
+
+test('profiles exist for travelers, staff (guides + drivers), hotels and vehicles', () => {
+  const n = (t, f = () => true) => recs.filter((r) => r.type === t && f(r)).length;
+  assert.equal(n('passenger'), 120);
+  assert.ok(n('staff', (s) => s.role === 'guide') >= 4);
+  assert.equal(n('staff', (s) => s.role === 'driver'), n('vehicle'), 'one driver profile per vehicle');
+  for (const v of recs.filter((r) => r.type === 'vehicle')) assert.equal(driverOf(v, lookup)?.role, 'driver', v.id);
+});
+
+test('validator catches missing, malformed, out-of-range and dangling values', () => {
+  const p = { ...recs.find((r) => r.type === 'passenger') };
+  const codes = (rec, type = 'passenger') => validate(type, rec, lookup).map((e) => `${e.field}/${e.code}`);
+  assert.deepEqual(codes({ ...p, firstName: '' }), ['firstName/required']);
+  assert.deepEqual(codes({ ...p, age: 140 }), ['age/range']);
+  assert.deepEqual(codes({ ...p, age: 7.5 }), ['age/int']);
+  assert.deepEqual(codes({ ...p, gender: 'x' }), ['gender/oneOf']);
+  assert.deepEqual(codes({ ...p, phone: 'call me' }), ['phone/phone']);
+  assert.deepEqual(codes({ ...p, groupId: 'grp_nope' }), ['groupId/ref']);
+  assert.deepEqual(codes({ ...p, roomId: 'veh_1' }), ['roomId/ref'], 'a reference must point to the right type');
+  const v = recs.find((r) => r.type === 'vehicle');
+  assert.deepEqual(codes({ ...v, plate: 'BG 9O34-PT' }, 'vehicle'), ['plate/plate'], 'OCR mix-up O/0 is caught');
+  assert.deepEqual(codes({ ...v, seats: 0, features: ['wc', 'jacuzzi'] }, 'vehicle'), ['seats/range', 'features/oneOf']);
+  const h = recs.find((r) => r.type === 'hotel');
+  assert.deepEqual(codes({ ...h, checkIn: '25:00', email: 'nope' }, 'hotel'), ['checkIn/time', 'email/email']);
+});
+
+test('driverOf falls back to the old free-text driver of early data', () => {
+  assert.deepEqual(driverOf({ driver: 'Pera Perić', driverPhone: '+381 60 1' }, lookup), { name: 'Pera Perić', phone: '+381 60 1', role: 'driver' });
+  assert.equal(driverOf({}, lookup), null);
+});
