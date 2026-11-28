@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 const mem = new Map();
 globalThis.localStorage = { getItem: (k) => (mem.has(k) ? mem.get(k) : null), setItem: (k, v) => mem.set(k, String(v)), removeItem: (k) => mem.delete(k) };
-const { buildRequest, parseResponse, rankModels, usableModels, thinkingVariants, classify, generate, testKey, usageToday, quotaResetAt, setGemini, lastModel, AUTO } = await import('../src/gemini.js');
+const { buildRequest, parseResponse, rankModels, usableModels, thinkingVariants, classify, generate, testKey, usageToday, quotaResetAt, setGemini, lastModel, exhaustedModels, AUTO } = await import('../src/gemini.js');
 
 test('request: Serbian Latin rule, columns in order, strict JSON schema, temperature 0', () => {
   const b = buildRequest('passengers', { text: 'Petar Petrović, 71, Slavija' });
@@ -111,4 +111,30 @@ test('key check is a real call and reports the model that answered', async () =>
   mem.clear();
   const g = fakeGoogle({ list: [{ status: 200, json: { models: [{ name: 'models/gemini-2.5-flash', supportedGenerationMethods: ['generateContent'] }] } }], 'gemini-2.5-flash': [OK] });
   assert.equal(await testKey('AIza-new', AUTO, { fetchFn: g.fetchFn }), 'gemini-2.5-flash');
+});
+
+test('daily limit: the used-up model is skipped (no wasted request) until the reset, then comes back by itself', async () => {
+  mem.clear(); setGemini('AIza-test', AUTO);
+  const LIST = { status: 200, json: { models: [{ name: 'models/gemini-2.5-flash', supportedGenerationMethods: ['generateContent'] }, { name: 'models/gemini-2.5-flash-lite', supportedGenerationMethods: ['generateContent'] }] } };
+  const DAILY = { status: 429, json: { error: { message: 'GenerateRequestsPerDayPerProjectPerModel exceeded' } } };
+  const g = fakeGoogle({ list: [LIST], 'gemini-2.5-flash': [DAILY, OK], 'gemini-2.5-flash-lite': [OK, OK] });
+  assert.equal((await generate(buildRequest('passengers', { text: 'x' }), { fetchFn: g.fetchFn })).model, 'gemini-2.5-flash-lite', 'switched automatically');
+  assert.deepEqual(exhaustedModels(), ['gemini-2.5-flash']);
+  localStorage.setItem('toma-gemini-last', JSON.stringify('')); // even without "last good", the used-up model is not asked
+  await generate(buildRequest('passengers', { text: 'x' }), { fetchFn: g.fetchFn });
+  assert.equal(g.calls.filter((c) => c.model === 'gemini-2.5-flash').length, 1, 'no second request to the used-up model');
+  // the free quota resets → the model is back without anyone doing anything
+  localStorage.setItem('toma-gemini-exhausted', JSON.stringify({ 'gemini-2.5-flash': Date.now() - 1000 }));
+  localStorage.setItem('toma-gemini-last', JSON.stringify(''));
+  assert.deepEqual(exhaustedModels(), []);
+  assert.equal((await generate(buildRequest('passengers', { text: 'x' }), { fetchFn: g.fetchFn })).model, 'gemini-2.5-flash');
+});
+
+test('every model used up: the message says when it resets, without calling Google again', async () => {
+  mem.clear(); setGemini('AIza-test', 'gemini-2.5-flash');
+  const until = Date.now() + 3600e3;
+  localStorage.setItem('toma-gemini-exhausted', JSON.stringify(Object.fromEntries(['gemini-2.5-flash', 'gemini-flash-latest', 'gemini-flash-lite-latest', 'gemini-2.5-flash-lite'].map((m) => [m, until]))));
+  const g = fakeGoogle({ list: [{ status: 500 }] });
+  await assert.rejects(generate(buildRequest('passengers', { text: 'x' }), { fetchFn: g.fetchFn }), (e) => e.code === 'daily' && e.resetAt === until);
+  assert.equal(g.calls.filter((c) => c.model !== 'list').length, 0);
 });

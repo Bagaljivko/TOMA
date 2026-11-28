@@ -12,7 +12,7 @@ import { checkForUpdate } from '../update.js';
 import { pending, enqueue, userEmail, shareApp, qrSvg, feedbackReady } from '../feedback.js';
 import { buildReport } from '../diag.js';
 import { APP_URL } from '../config.js';
-import { geminiKey, geminiModel, setGemini, testKey, listModels, lastModel, usageToday, quotaResetAt, geminiSyncKey, setGeminiSync, AUTO } from '../gemini.js';
+import { geminiKey, geminiModel, setGemini, testKey, listModels, lastModel, usageToday, quotaResetAt, geminiSyncKey, setGeminiSync, exhaustedModels, AUTO } from '../gemini.js';
 import { local as ls } from '../store.js';
 const modelList = () => ls.get('gemini-models', null)?.list || [];
 export const gemErr = (e) => t('gem.e.' + (e?.code || 'server'), { time: e?.resetAt ? new Date(e.resetAt).toLocaleTimeString(getLang() === 'en' ? 'en-GB' : 'sr-Latn', { hour: '2-digit', minute: '2-digit' }) : '' });
@@ -107,6 +107,7 @@ function geminiPage() {
           </form>
           <div class="set-row"><span class="set-ic">${icon('cloud')}</span><div class="set-t"><b>${esc(t('set.gemSync'))}</b><small>${esc(t('set.gemSyncHint'))}</small></div>${seg('gemsync', [['on', t('set.on')], ['off', t('set.off')]], geminiSyncKey() ? 'on' : 'off')}</div>
           ${geminiKey() ? `<p class="gem-usage">${icon('clock')}<span>${esc(t('set.gemUsage', { n: usageToday(), time: new Date(quotaResetAt()).toLocaleTimeString(getLang() === 'en' ? 'en-GB' : 'sr-Latn', { hour: '2-digit', minute: '2-digit' }) }))}</span></p>` : ''}
+          ${exhaustedModels().length ? `<p class="gem-usage">${icon('clock')}<span>${esc(t('set.gemPaused', { m: exhaustedModels().join(', ') }))}</span></p>` : ''}
           <p class="note">${icon('info')} ${esc(t('set.gemFree'))}</p>
         </section>
       </div>`;

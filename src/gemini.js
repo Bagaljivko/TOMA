@@ -6,6 +6,7 @@
 //    thinking setting are retried without it. A model that rejects the strict JSON schema is retried without the schema.
 //  • No long waits in the user flow: a short Google "retry in Ns" (≤ 5 s) is honoured once, longer ones go to the next
 //    model or end with a clear message (daily limit + when it resets, per-minute limit, overload, bad key, region, offline).
+//  • A model that hits its daily free limit is skipped (no wasted request) until the quota resets, then returns by itself.
 //  • Each attempt is logged (model, status, ms) for diagnostics; requests today are counted on this device.
 // Storage: the key and its preferences live in `local` (device). With "sync key" on (default), Drive sync (step 11) will
 // carry the key to the planner's other devices through their own Drive — never anywhere else.
@@ -53,14 +54,23 @@ export async function listModels(key = geminiKey(), { force = false, fetchFn = f
   local.set('gemini-models', { tag, at: Date.now(), list });
   return list;
 }
+// Daily limits: a model that hit its free daily limit is skipped until Google resets the quota (midnight in California),
+// then it comes back by itself. Kept per device in `local`.
+const exhausted = () => { const now = Date.now(), m = local.get('gemini-exhausted', {}); return Object.fromEntries(Object.entries(m).filter(([, until]) => until > now)); };
+export const exhaustedModels = () => Object.keys(exhausted());
+function markExhausted(model, until) { local.set('gemini-exhausted', { ...exhausted(), [model]: until || quotaResetAt() }); }
+
 async function candidates(key, selection, fetchFn) {
-  if (selection && selection !== AUTO) return [selection];
+  const out = exhausted();
+  if (selection && selection !== AUTO && !out[selection]) return [selection]; // a pinned model that ran out falls back to automatic until the reset
   let list = null;
   try { list = await listModels(key, { fetchFn }); } catch (e) { if (e.code === 'key') throw e; }
-  const names = list?.length ? list : FALLBACK_MODELS, last = lastModel(), out = [];
-  if (last && (!list || list.includes(last))) out.push(last);
-  for (const n of names) if (!out.includes(n)) out.push(n);
-  return out.slice(0, MAX_MODELS);
+  const names = list?.length ? list : FALLBACK_MODELS, last = lastModel(), order = [];
+  if (last && (!list || list.includes(last))) order.push(last);
+  for (const n of names) if (!order.includes(n)) order.push(n);
+  const usable = order.filter((n) => !out[n]);
+  if (!usable.length) throw new GeminiError('daily', { resetAt: Math.min(...Object.values(out)) });
+  return usable.slice(0, MAX_MODELS);
 }
 /** Lowest thinking a model accepts (reading a list needs none); the last variant sends no setting at all. */
 export function thinkingVariants(model) {
@@ -128,6 +138,7 @@ export async function generate(body, { key = geminiKey(), selection = geminiMode
       if (e.code === 'thinking') { vi++; continue; }
       if (e.code === 'schema' && schema) { schema = false; continue; }
       if ((e.code === 'minute' || e.code === 'overload') && !retried && e.retryMs <= 5000) { retried = true; await sleep(e.retryMs, signal); continue; }
+      if (e.code === 'daily') markExhausted(model, e.resetAt);
       last = e; break; // model gone, quota, overload, other 400 → next model
     }
   }
