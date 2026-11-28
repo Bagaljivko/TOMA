@@ -3,8 +3,10 @@
 // stored records, so edits (moving a passenger to another room or vehicle) are reflected immediately.
 import { all, get } from './store.js';
 
-export const VEHICLE_COLORS = ['#2563eb', '#ea580c', '#7c3aed', '#db2777', '#65a30d', '#a16207', '#0891b2', '#dc2626'];
-export const GROUP_COLORS = { school: '#2563eb', seniors: '#a16207', families: '#db2777', company: '#7c3aed', individual: '#0891b2' };
+// One muted category palette for vehicles and groups (bars, dots, map lines). No red: red means "error" in TOMA.
+export const CATEGORY = ['#4C6EDB', '#D9773F', '#8B63C9', '#C45A86', '#5E9B48', '#B48A2C', '#2E93A3', '#6E7F96']; // indigo, terracotta, plum, rose, moss, ochre, teal, slate
+export const VEHICLE_COLORS = CATEGORY;
+export const GROUP_COLORS = { school: CATEGORY[0], seniors: CATEGORY[5], families: CATEGORY[3], company: CATEGORY[2], individual: CATEGORY[6] };
 export const vehicleColor = (v) => v?.color || VEHICLE_COLORS[(v?.order ?? 0) % VEHICLE_COLORS.length];
 export const groupColor = (g) => g?.color || GROUP_COLORS[g?.kind] || '#64748b';
 

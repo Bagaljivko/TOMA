@@ -17,7 +17,7 @@
 
 ## Release protocol (user rules, from 2026-11-28)
 - Run the three suites one at a time, in order: `npm test` → `node tests/e2e/run.mjs` → `node tests/e2e/run.mjs --built`
-  (after `npm run release`). Soon: `npm run verify` does this and fails if the source tree hash changes during the run.
+  — all in `npm run verify` (release bump, suites in order, source-tree hash before/after, lock against overlapping runs).
 - Never edit or commit while a run is going; never let two runs overlap. If a file changes during a run, start over.
 - Nothing is pushed unless all three pass.
 - After every push: confirm the GitHub Pages deploy (Actions run) succeeded, then tell the user in one line:

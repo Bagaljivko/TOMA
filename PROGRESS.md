@@ -45,6 +45,8 @@ Functionality
   4-device simulation (desktop, phone, slow tablet with 4× CPU throttle, iPhone without Web Locks).
 - User clarified: the 2×2 request was the About text, not the intro. Intro back to the original four rows; About shows 'Turistički Optimizator' / 'Maršruta i Aranžmana' (EN: 'Tour Optimization and' / 'Management Assistant').
 - Tester feedback (Aleksa): could not find how to assign a guide. Now: 'Dodeli vodiča' on the group photo (or head), guide picker (photo, languages, free / already leads X, remove), Pregled 'Dodeli' opens the group with the picker, overview row and group menu open it too. Browser test.
+- D1 colour discipline: one muted 8-colour category palette (no red) for vehicles and groups; no gender colour; family/child/wants tags, avatars and info banners neutral; hotel stars neutral. tests/design.test.mjs (failed on the old code, passes now).
+- `npm run verify` added (release protocol as one command).
 
 ## Review backlog (user: "do all as QA and designer said", test everything before pushing)
 
