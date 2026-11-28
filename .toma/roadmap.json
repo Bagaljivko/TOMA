@@ -75,9 +75,14 @@
       "date": "2026-11-28",
       "what": "Question 4: assume the agency agrees — the researched values become confirmed defaults (still editable settings, no 'proveri' marks): tourist tax under 7 free, 7–15 half, 15+ full (amount per night set per town); AETR 4 h 30 → 45 min break or 15 + 30 in that order, 9 h a day (10 h twice a week = warning, over 10 h = critical); eTurista: the hotel registers guests (name, date of birth, document number in the rooming list); school-trip night driving: no fixed ban found, so no rule is built in. Phase 6 may rely on them.",
       "by": "user"
+    },
+    {
+      "date": "2026-11-28",
+      "what": "Mockups approved ('Mockup look good'): 5.2/5.3/6.2 documents (Excel as a real .xlsx, the recommended option), 6.1 emergency fields, N1 Spremnost putovanja, N2 Podaci i privatnost, 3d planner copy as drawn (opening a copy replaces the current plan after an automatic backup, until N9), 4.2–4.4 hotel from the internet, 5.4 kitchen.",
+      "by": "user"
     }
   ],
-  "now": "Night run stopped at a clean point (2026-11-28): everything pushed up to toma-v72. Waiting for the user: mockup approvals (5.2/5.3/6.2, 6.1, N1, N2, 3d, 4.2–4.4, 5.4), question 4 rule values, Google API key (3c), real accounts for T3. Next action once approved: build the screens on the groundwork (src/docs.js + src/xlsxw.js, src/health.js, src/plancopy.js, src/hotellookup.js). See PROGRESS.md 'Where I stopped'.",
+  "now": "Building the approved mockups in roadmap order: 5.2 + 5.3 documents (Podaci › Dokumenti i izvoz, print + Excel) in progress; then 6.1, 6.2, N1, N2, 3d, 4.2–4.4, 5.4. Waiting for the user: Google API key (P2 → 3c), real accounts for T3.",
   "roadmap": [
     {
       "id": "F1",
@@ -97,7 +102,7 @@
       "id": "5.2",
       "src": "docs/PLAN.md Phase 5",
       "title": "Print: vehicle stop list, hotel rooming list (clean paper layout)",
-      "status": "waiting-user (mockup sent 2026-11-28)",
+      "status": "in progress",
       "moved": "approved 2026-11-28 (after 3b)",
       "effort": "S–M",
       "groundwork": "logic ready without screens (night run): src/xlsxw.js (real .xlsx + CSV), src/docs.js (passenger list, stop list, rooming list with tax bands, kitchen list, all travelers) — screens wait for the mockup OK"
@@ -106,7 +111,7 @@
       "id": "5.3",
       "src": "docs/PLAN.md Phase 5",
       "title": "CSV/Excel export of passenger and rooming lists",
-      "status": "waiting-user (mockup sent 2026-11-28)",
+      "status": "approved (mockup OK 2026-11-28)",
       "moved": "approved 2026-11-28 (after 3b)",
       "effort": "S",
       "groundwork": "logic ready without screens (night run): src/xlsxw.js (real .xlsx + CSV), src/docs.js (passenger list, stop list, rooming list with tax bands, kitchen list, all travelers) — screens wait for the mockup OK"
@@ -115,7 +120,7 @@
       "id": "6.1",
       "src": "docs/PLAN.md Phase 6",
       "title": "Minors and emergencies: date of birth, ID number, parent's phone, health/diet",
-      "status": "waiting-user (mockup sent 2026-11-28)",
+      "status": "approved (mockup OK 2026-11-28)",
       "moved": "approved 2026-11-28 (with documents)",
       "effort": "S–M"
     },
@@ -123,7 +128,7 @@
       "id": "6.2",
       "src": "docs/PLAN.md Phase 6",
       "title": "Documents: bus manifest (border/police), rooming list in hotel format with tourist-tax bands + eTurista fields, kitchen list",
-      "status": "waiting-user (mockup sent 2026-11-28)",
+      "status": "approved (mockup OK 2026-11-28)",
       "moved": "approved 2026-11-28 (with documents)",
       "depends": [
         "6.1",
@@ -136,7 +141,7 @@
       "id": "N1",
       "src": "new (roadmap 2026-11-28, A)",
       "title": "Trip Health: one readiness screen gathering existing checks (no transport + why, rooms over capacity, child without adult, overloaded vehicles, missing locations/phones, missing documents after 6.1), counts first + score, direct links, auto re-check",
-      "status": "waiting-user (mockup sent 2026-11-28)",
+      "status": "approved (mockup OK 2026-11-28)",
       "moved": "approved 2026-11-28 (after documents)",
       "effort": "M–L",
       "groundwork": "logic ready (night run): src/health.js — healthItems (critical first, counts, fix targets), healthScore, gatherHealth from the plan"
@@ -145,7 +150,7 @@
       "id": "N2",
       "src": "new (roadmap 2026-11-28)",
       "title": "Data handling & consent: what is stored where, consent text for photo import and sharing, delete a traveler everywhere, data notice for parents",
-      "status": "waiting-user (mockup sent 2026-11-28)",
+      "status": "approved (mockup OK 2026-11-28)",
       "moved": "approved 2026-11-28 (before any agency pilot, before N5)",
       "effort": "S–M"
     },
@@ -169,7 +174,7 @@
       "id": "3d",
       "src": "docs/PLAN.md Phase 3",
       "title": "Planner copy: Drive or .toma file, imported as a separate plan",
-      "status": "waiting-user (mockup sent 2026-11-28)",
+      "status": "approved (mockup OK 2026-11-28)",
       "effort": "M",
       "groundwork": "format ready (night run): src/plancopy.js — .toma file build/pack/read with checks, Gemini key never included, id remap for N9; screens wait for the mockup OK + the replace-vs-N9 answer"
     },
@@ -177,7 +182,7 @@
       "id": "4.2",
       "src": "docs/PLAN.md Phase 4",
       "title": "Hotel from OpenStreetMap + review sheet with sources",
-      "status": "waiting-user (mockup sent 2026-11-28)",
+      "status": "approved (mockup OK 2026-11-28)",
       "effort": "M",
       "groundwork": "logic ready (night run): src/hotellookup.js — OSM candidates + fields, Gemini grounded gap-fill (sourced values only, never coordinates), merge with conflicts, Commons photo with author + licence"
     },
@@ -185,7 +190,7 @@
       "id": "4.3",
       "src": "docs/PLAN.md Phase 4",
       "title": "Gemini web gap-fill with source links",
-      "status": "waiting-user (mockup sent 2026-11-28)",
+      "status": "approved (mockup OK 2026-11-28)",
       "effort": "M",
       "groundwork": "logic ready (night run): src/hotellookup.js — OSM candidates + fields, Gemini grounded gap-fill (sourced values only, never coordinates), merge with conflicts, Commons photo with author + licence"
     },
@@ -193,7 +198,7 @@
       "id": "4.4",
       "src": "docs/PLAN.md Phase 4",
       "title": "Free photo from Wikimedia Commons with credits",
-      "status": "waiting-user (mockup sent 2026-11-28)",
+      "status": "approved (mockup OK 2026-11-28)",
       "effort": "S",
       "groundwork": "logic ready (night run): src/hotellookup.js — OSM candidates + fields, Gemini grounded gap-fill (sourced values only, never coordinates), merge with conflicts, Commons photo with author + licence"
     },
@@ -201,7 +206,7 @@
       "id": "5.4",
       "src": "docs/PLAN.md Phase 5",
       "title": "Kitchen counts per hotel (vegetarian / allergies)",
-      "status": "waiting-user (mockup sent 2026-11-28)",
+      "status": "approved (mockup OK 2026-11-28)",
       "effort": "S"
     },
     {
@@ -422,7 +427,7 @@
   "open_questions": [
     {
       "q": "Mockup 5.2 / 5.3 / 6.2 (sent 2026-11-28 night): 'Dokumenti i izvoz' card on Podaci (vehicle passenger list, vehicle stop list, hotel rooming list with tourist-tax bands, kitchen list, all passengers — each Štampaj + Excel) and the A4 layouts. Approve? Excel as a real .xlsx file (recommended) or CSV? Signature lines on the passenger list?",
-      "status": "waiting for the user",
+      "status": "approved 2026-11-28 ('Mockup look good')",
       "blocks": [
         "5.2",
         "5.3",
@@ -431,35 +436,35 @@
     },
     {
       "q": "Mockup 6.1 (sent): traveler form section 'Za hitne slučajeve' — date of birth, document number, parent/guardian + phone, health & diet; visible only to the planner and that group's guide. Approve?",
-      "status": "waiting for the user",
+      "status": "approved 2026-11-28 ('Mockup look good')",
       "blocks": [
         "6.1"
       ]
     },
     {
       "q": "Mockup N1 (sent): 'Spremnost putovanja' replaces 'Šta traži pažnju' on Pregled — score, critical/warning counts, each item with a fix button, re-checked after every change. Approve?",
-      "status": "waiting for the user",
+      "status": "approved 2026-11-28 ('Mockup look good')",
       "blocks": [
         "N1"
       ]
     },
     {
       "q": "Mockup N2 (sent): Settings › 'Podaci i privatnost' — where data lives, who sees what in links, consent text to copy, delete a traveler everywhere. Approve?",
-      "status": "waiting for the user",
+      "status": "approved 2026-11-28 ('Mockup look good')",
       "blocks": [
         "N2"
       ]
     },
     {
       "q": "Mockup 3d (sent): planner copy as a .toma file (save / send), colleague opens it with a preview. Until N9 (several trips per device) opening a copy REPLACES the current plan, with an automatic backup first. OK, or wait for N9 and do 3d after it?",
-      "status": "waiting for the user",
+      "status": "approved 2026-11-28 ('Mockup look good')",
       "blocks": [
         "3d"
       ]
     },
     {
       "q": "Mockup 4.2–4.4 (sent): hotel 'from the internet' review sheet — each field with its source (OSM / hotel website via Gemini / Commons photo with author + licence), tick what to take; location only from OSM or the pin. Approve?",
-      "status": "waiting for the user",
+      "status": "approved 2026-11-28 ('Mockup look good')",
       "blocks": [
         "4.2",
         "4.3",
@@ -468,7 +473,7 @@
     },
     {
       "q": "Mockup 5.4 (sent): kitchen counts in Sobe › hotel (meals per day, vegetarians, allergies with names, per group) + 'Pošalji hotelu'. Approve?",
-      "status": "waiting for the user",
+      "status": "approved 2026-11-28 ('Mockup look good')",
       "blocks": [
         "5.4"
       ]
