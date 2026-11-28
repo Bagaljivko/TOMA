@@ -484,8 +484,8 @@ await t('gemini: key set up once in Settings, pasted text read into the review, 
   await hash(page, /podesavanja/);
   await page.locator('[data-gem-form] [name=key]').fill('AIza-test-key-1234');
   await page.locator('[data-gem-form] [type=submit]').click();
-  await page.locator('[data-gem-form] select[name=model] option[value="gemini-2.5-flash-lite"]').waitFor({ state: 'attached' }); // models this key can use
-  expect(await page.locator('[data-gem-form] select[name=model] option').count() === 3, 'Automatski + two Gemini models (no embedding model)');
+  await page.waitForFunction(() => document.querySelectorAll('[data-gem-form] select[name=model] option').length === 3, null, { timeout: 5000 }); // Automatski + the two models this key can use (no embedding model)
+  expect(await page.locator('[data-gem-form] select[name=model]').inputValue() === 'auto', 'Automatski by default');
   await page.locator('[data-act=gemTest]').click();
   await page.locator('.toast').filter({ hasText: 'odgovorio je gemini-2.5-flash' }).waitFor();
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem('toma-gemini-key'))) === 'AIza-test-key-1234', 'key on this device');
@@ -573,6 +573,39 @@ await t('dashboard: start screen, attention items fix themselves, tiles reach ev
   await hash(page, /#\/pregled/);
   await page.locator('.dash-deps li').first().waitFor();
   expect(await page.locator('.dash-deps li').count() === 5, 'five departures');
+});
+
+await t('sample switch: off → own empty plan (sample hidden), import works, on → fresh sample with badge, off → own data back', { ...DESK }, async (page) => {
+  await page.goto(srv.base + '#/podesavanja');
+  await page.locator('[data-seg=demo] [data-v=off]').click();
+  await page.locator('.sheet .btn.primary').click();
+  await page.waitForFunction(() => location.hash.startsWith('#/pregled') && document.querySelector('.dash-hero'), null, { timeout: 8000 });
+  expect(!(await page.evaluate(() => document.body.classList.contains('is-demo'))), 'no sample badge');
+  expect((await page.locator('.dash-hero h1').innerText()) === 'Moj plan', 'own (empty) plan');
+  await page.locator('.dash-att li').filter({ hasText: 'Plan je prazan' }).waitFor();
+  // own data: one imported traveler
+  await page.goto(srv.base + '#/podaci');
+  const csv = 'Ime;Prezime;Godine;Pol;Telefon;Polazište;Grupa\nMarija;Pantić;40;Ž;+381 64 100 2000;Slavija;Moja grupa\n';
+  await page.locator('[data-file=passengers]').first().setInputFiles({ name: 'moji.csv', mimeType: 'text/csv', buffer: Buffer.from(csv) });
+  await hash(page, /pregled/); await page.locator('[data-act=import]').click();
+  await page.locator('.sheet .opt-kpis').waitFor(); await page.locator('.sheet [data-close]').click();
+  // sample on: fresh sample, badge on every screen, own data hidden
+  await page.goto(srv.base + '#/podesavanja');
+  await page.locator('[data-seg=demo] [data-v=on]').click();
+  await page.locator('.sheet .btn.primary').click();
+  await page.waitForFunction(() => document.body.classList.contains('is-demo') && document.querySelector('.dash-hero h1')?.textContent.includes('Zlatibor'), null, { timeout: 8000 });
+  await page.locator('.dh-demo').waitFor();
+  await page.goto(srv.base + '#/podaci/profili/putnici');
+  await page.locator('[data-prof-q]').fill('Pantić');
+  expect(await page.locator('.pf-row').count() === 0, 'own traveler hidden in the sample');
+  // off again: own data back, untouched
+  await page.goto(srv.base + '#/podesavanja');
+  await page.locator('[data-seg=demo] [data-v=off]').click();
+  await page.locator('.sheet .btn.primary').click();
+  await page.waitForFunction(() => !document.body.classList.contains('is-demo') && document.querySelector('.dash-hero'), null, { timeout: 8000 });
+  await page.goto(srv.base + '#/podaci/profili/putnici');
+  await page.locator('[data-prof-q]').fill('Pantić');
+  await page.locator('.pf-row').filter({ hasText: 'Marija Pantić' }).waitFor();
 });
 
 await browser.close(); srv.close();

@@ -14,7 +14,7 @@ import { local } from './store.js';
 
 const API = 'https://generativelanguage.googleapis.com/v1beta';
 export const AUTO = 'auto';
-const FALLBACK_MODELS = ['gemini-flash-latest', 'gemini-2.5-flash', 'gemini-flash-lite-latest', 'gemini-2.5-flash-lite'];
+export const FALLBACK_MODELS = ['gemini-flash-latest', 'gemini-2.5-flash', 'gemini-flash-lite-latest', 'gemini-2.5-flash-lite'];
 const MODELS_TTL = 24 * 3600e3, ATTEMPT_MS = 45000, MAX_MODELS = 5;
 
 export const geminiKey = () => local.get('gemini-key', '') || '';

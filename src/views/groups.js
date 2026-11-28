@@ -97,8 +97,8 @@ function overviewHtml() {
   return `<div class="gov">
     <section class="trip-hero" aria-label="${esc(plan.name || '')}">
       ${plan.photo ? `<img src="${esc(plan.photo)}" alt="" decoding="async">` : ''}<span class="th-shade"></span>
-      <span class="glass th-pill"><i></i>${esc(t('groups.trip'))} · ${esc(range)}</span>
-      <div class="th-title"><h2>${esc(plan.name || '')}</h2><p>${esc(range)} · ${esc(tn('groups.hotels', hotels))} · ${esc(tn('groups.vehicles', sum.used))} · ${esc(tn('pax.count', sum.pax.length))}</p></div>
+      <span class="glass th-pill"><i></i>${esc(t('groups.trip'))}${range ? ` · ${esc(range)}` : ''}</span>
+      <div class="th-title"><h2>${esc(plan.name || '')}</h2><p>${range ? `${esc(range)} · ` : ''}${esc(tn('groups.hotels', hotels))} · ${esc(tn('groups.vehicles', sum.used))} · ${esc(tn('pax.count', sum.pax.length))}</p></div>
       <div class="glass th-stats">
         <div class="th-kpis"><span><b>${groups.length}</b><small>${esc(tn('groups.kpi.groups', groups.length))}</small></span><span><b>${sum.pax.length}</b><small>${esc(tn('groups.kpi.pax', sum.pax.length))}</small></span><span class="${warnN ? 'warn' : ''}"><b>${warnN}</b><small>${esc(tn('groups.kpi.warn', warnN))}</small></span></div>
         <div class="th-deps" aria-hidden="true">${starts.map((s) => `<i style="left:${((s.at - lo) / span) * 100}%;--c:${s.c}" title="${esc(s.v?.name || '')} ${hhmm(s.at)}"></i>`).join('')}</div>

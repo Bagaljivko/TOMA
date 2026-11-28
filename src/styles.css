@@ -861,6 +861,10 @@ a.set-row { color: var(--text); text-decoration: none; }
 .gd-guide img { width: 34px; height: 34px; border-radius: 50%; object-fit: cover; box-shadow: 0 0 0 2px rgba(255, 255, 255, .5); } .gd-guide span { display: flex; flex-direction: column; } .gd-guide small { font-size: calc(11px * var(--ts)); opacity: .8; } .gd-guide b { font-size: calc(13.5px * var(--ts)); font-weight: 600; }
 .glass-btn { position: absolute; right: 16px; top: 14px; background: rgba(255, 255, 255, .16) !important; border: 1px solid rgba(255, 255, 255, .3) !important; color: #fff !important; box-shadow: none; -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); background-image: none !important; }
 @media (max-width: 759.98px) { .gd-banner { height: 176px; } .gd-b-t { right: 16px; bottom: 72px; } .gd-b-t h2 { display: none; } .gd-guide { left: 16px; right: auto; bottom: 12px; } }
+/* ---------- demo (sample plan) badge — on every screen while the sample is shown ---------- */
+body.is-demo .vh h1::after { content: var(--demo-label); display: inline-block; margin-left: 10px; vertical-align: 4px; font: 600 calc(10.5px * var(--ts)) var(--mono); letter-spacing: .1em; padding: 3px 8px; border-radius: 999px; background: var(--accent-soft); color: var(--accent-strong); }
+.dh-demo { padding: 6px 12px; border-radius: 999px; background: rgba(10, 10, 11, .34); font: 600 calc(11px * var(--ts)) var(--mono); letter-spacing: .1em; margin-left: auto; margin-right: 8px; }
+
 /* ---------- subtle gradients — one small system, used sparingly (light + dark from the same tokens) ---------- */
 :root {
   --g-page: radial-gradient(1100px 520px at 100% -8%, color-mix(in srgb, var(--accent) 6%, transparent), transparent 62%), radial-gradient(900px 480px at -12% 112%, color-mix(in srgb, var(--accent) 3%, transparent), transparent 60%);

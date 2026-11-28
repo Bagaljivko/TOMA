@@ -20,7 +20,7 @@ Functionality
 10. [x] Gemini import (own key, free tier, review screen)
 11. [ ] Drive sync (TOMA folder)
 12. [ ] Share — QR code and link
-13. [ ] "Use my own data" switch (keep "Vrati primer plana")
+13. [x] Sample-plan switch (Settings → Opšte): on = fresh sample for showing TOMA, badge on every screen; off = own data (separate database `toma-data`), untouched. Replaces "Vrati primer plana".
 
 ## Done log
 
@@ -40,6 +40,6 @@ Steps 1–10 done and pushed (+ Gemini upgrade, Settings pages, feedback). Queue
 1. ✓ Dashboard 'Pregled' is the start screen (trip hero, Šta traži pažnju, Polasci, photo tiles; Podaci is a tile; tab bar Pregled·Grupe·Rute·Sobe·Podešavanja).
 2. Visual pass: one consistent premium design language across every screen, more photos (like Grupe), very subtle consistent gradients (don't overdo), light and fast.
 3. Step 11 Drive sync to the user's full spec (draft on local branch `wip-sync`, NOT pushed; tell the user before pushing).
-4. Steps 12–13 (share plan by QR/link, own-data switch).
+4. Step 12 (share plan by QR/link). Step 13 done.
 5. Comprehensive guided tour of the whole app, at the end.
 Waiting on the user: FEEDBACK_URL (deploy tools/feedback-apps-script.gs).

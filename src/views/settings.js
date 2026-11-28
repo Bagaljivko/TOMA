@@ -1,5 +1,5 @@
 // Podešavanja — language, appearance, Google Drive connection, team (placeholder), app (install, updates, data).
-import { all, local, currentUser, setCurrentUser, resetAll } from '../store.js';
+import { all, local, currentUser, setCurrentUser, demoMode, setDemo } from '../store.js';
 import { t, tn, getLang, setLang } from '../i18n.js';
 import { esc, icon, seg, onSeg, sheet, toast, confirmSheet, layout, modKey } from '../ui.js';
 import { authState, onAuth, connect, disconnect } from '../auth.js';
@@ -12,9 +12,9 @@ import { checkForUpdate } from '../update.js';
 import { pending, enqueue, userEmail, shareApp, qrSvg, feedbackReady } from '../feedback.js';
 import { buildReport } from '../diag.js';
 import { APP_URL } from '../config.js';
-import { geminiKey, geminiModel, setGemini, testKey, listModels, lastModel, usageToday, quotaResetAt, geminiSyncKey, setGeminiSync, exhaustedModels, AUTO } from '../gemini.js';
+import { geminiKey, geminiModel, setGemini, testKey, listModels, lastModel, usageToday, quotaResetAt, geminiSyncKey, setGeminiSync, exhaustedModels, FALLBACK_MODELS, AUTO } from '../gemini.js';
 import { local as ls } from '../store.js';
-const modelList = () => ls.get('gemini-models', null)?.list || [];
+const modelList = () => ls.get('gemini-models', null)?.list || FALLBACK_MODELS; // never an empty dropdown; the key's own list replaces it
 export const gemErr = (e) => t('gem.e.' + (e?.code || 'server'), { time: e?.resetAt ? new Date(e.resetAt).toLocaleTimeString(getLang() === 'en' ? 'en-GB' : 'sr-Latn', { hour: '2-digit', minute: '2-digit' }) : '' });
 import { playIntro, acronymHTML } from '../intro.js';
 import { STEPS, STEP_KEYS, textSize, setTextSize } from '../textsize.js';
@@ -30,13 +30,20 @@ const view = {
     onSeg(el, 'theme', (v) => { local.set('theme', v); applyTheme(); });
     onSeg(el, 'intro', (v) => local.set('intro', v === 'on'));
     onSeg(el, 'gemsync', (v) => setGeminiSync(v === 'on'));
+    onSeg(el, 'demo', async (v) => {
+      const on = v === 'on';
+      if (on === demoMode()) return;
+      if (!(await confirmSheet({ title: t(on ? 'demo.onTitle' : 'demo.offTitle'), text: t(on ? 'demo.onText' : 'demo.offText'), ok: t(on ? 'demo.onOk' : 'demo.offOk') }))) { view.render(); return; }
+      await setDemo(on, seedData);
+      location.hash = '#/pregled'; location.reload();
+    });
     el.addEventListener('submit', (e) => {
       if (!e.target.matches('[data-gem-form]')) return;
       e.preventDefault();
       const f = e.target, k = f.elements.key.value.trim();
       setGemini(k.startsWith('••') ? geminiKey() : k, f.elements.model.value);
       toast(t(geminiKey() ? 'set.gemSaved' : 'set.gemRemoved')); view.render();
-      if (geminiKey() && !modelList().length) listModels().then(() => view.render(), () => {});
+      if (geminiKey() && !ls.get('gemini-models', null)?.list?.length) listModels().then(() => view.render(), () => {});
     });
     onSeg(el, 'ts', (v) => { setTextSize(v === 'system' ? 'system' : Number(v)); view.render(); });
     el.addEventListener('change', (e) => { if (e.target.matches('[data-myname]')) { const n = e.target.value.trim(); if (n) { setCurrentUser({ ...currentUser(), name: n }); toast(t('common.saved')); } } });
@@ -48,7 +55,7 @@ const view = {
     if (!root) return;
     const a = authState(), s = syncStatus(), me = currentUser();
     if (this.sub === 'about') { root.innerHTML = aboutPage(); return; }
-    if (this.sub === 'gemini') { root.innerHTML = geminiPage(); if (geminiKey() && !modelList().length) listModels().then(() => { if (this.sub === 'gemini') view.render(); }, () => {}); return; }
+    if (this.sub === 'gemini') { root.innerHTML = geminiPage(); if (geminiKey() && !ls.get('gemini-models', null)?.list?.length) listModels().then(() => { if (this.sub === 'gemini') view.render(); }, () => {}); return; }
     if (this.sub === 'feedback') { root.innerHTML = feedbackPage(); return; }
     root.innerHTML = `
       <header class="vh"><div class="vh-t"><h1>${esc(t('nav.settings'))}</h1><p class="sub">${esc(t('set.sub'))}</p></div></header>
@@ -58,6 +65,7 @@ const view = {
           <div class="set-row"><span class="set-ic">${icon('sun')}</span><div class="set-t"><b>${esc(t('set.theme'))}</b><small>${esc(t('set.themeHint'))}</small></div>${seg('theme', [['system', t('set.theme.system'), 'monitor'], ['light', t('set.theme.light'), 'sun'], ['dark', t('set.theme.dark'), 'moon']], local.get('theme', 'system'))}</div>
           <div class="set-row"><span class="set-ic">${icon('text')}</span><div class="set-t"><b>${esc(t('set.ts'))}</b><small>${esc(t('set.tsHint'))}</small></div>${tsSeg()}</div>
           <div class="set-row"><span class="set-ic">${icon('play')}</span><div class="set-t"><b>${esc(t('set.intro'))}</b><small>${esc(t('set.introHint'))}</small></div>${seg('intro', [['on', t('set.on')], ['off', t('set.off')]], local.get('intro', true) === false ? 'off' : 'on')}</div>
+          <div class="set-row demo-row"><span class="set-ic">${icon('star')}</span><div class="set-t"><b>${esc(t('demo.title'))}</b><small>${esc(t('demo.hint'))}</small></div>${seg('demo', [['on', t('set.on')], ['off', t('set.off')]], demoMode() ? 'on' : 'off')}</div>
         </section>
 
         <section class="set-sec"><h2>${esc(t('set.drive'))}</h2>
@@ -155,7 +163,6 @@ function aboutPage() {
           <button type="button" class="set-row btnrow" data-act="update"><span class="set-ic">${icon('refresh')}</span><div class="set-t"><b>${esc(t('set.update'))}</b><small>${esc(t('set.version', { v: APP_VERSION }))}</small></div>${icon('chevR', 'dim')}</button>
           ${layout() === 'phone' ? '' : `<button type="button" class="set-row btnrow" data-act="keys"><span class="set-ic">${icon('keyboard')}</span><div class="set-t"><b>${esc(t('set.shortcuts'))}</b><small>${esc(t('set.shortcutsHint', { mod: modKey() }))}</small></div>${icon('chevR', 'dim')}</button>`}
           <a class="set-row btnrow" href="privacy.html?lang=${getLang()}" data-privacy><span class="set-ic">${icon('shield')}</span><div class="set-t"><b>${esc(t('set.privacy'))}</b><small>${esc(t('set.privacyHint'))}</small></div>${icon('chevR', 'dim')}</a>
-          <button type="button" class="set-row btnrow" data-act="reset"><span class="set-ic">${icon('refresh')}</span><div class="set-t"><b>${esc(t('set.reset'))}</b><small>${esc(t('set.resetHint'))}</small></div>${icon('chevR', 'dim')}</button>
         </section>
         <section class="set-sec"><h2>${esc(t('about.roles'))}</h2>
           <div class="roles">${['planner', 'coordinator', 'guide', 'driver'].map((r) => `<div><b>${esc(t('role.' + r))}</b><small>${esc(t('role.' + r + '.d'))}</small></div>`).join('')}</div>
@@ -204,9 +211,6 @@ async function onClick(e) {
   else if (act === 'keys') showShortcuts();
   else if (act === 'intro') playIntro();
   else if (act === 'whatsnew') sheet({ title: t('wn.title'), size: 'sm', body: `<div class="wn">${WHATS_NEW.map((r) => `<section><h3><span class="about-ver">v${esc(r.v)}</span></h3><ul>${r.items.map((k) => `<li>${esc(t(k))}</li>`).join('')}</ul></section>`).join('')}</div>`, actions: [{ label: t('common.close'), kind: 'primary' }] });
-  else if (act === 'reset') {
-    if (await confirmSheet({ title: t('set.reset'), text: t('set.resetText'), ok: t('set.resetOk'), danger: true })) { await resetAll(seedData); toast(t('set.resetDone')); }
-  }
 }
 
 export async function installFlow() {

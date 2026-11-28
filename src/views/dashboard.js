@@ -1,7 +1,7 @@
 // Pregled — the start screen: the trip at a glance and what needs attention, one tap from every action.
 // Photo hero (trip, countdown, key numbers on frosted glass) · "Šta traži pažnju" (each item fixes itself) · today's departures ·
 // photo tiles to every part of the app (Podaci lives here instead of the tab bar). Light: no map, only data already in memory.
-import { all, get } from '../store.js';
+import { all, get, demoMode } from '../store.js';
 import { t, tn } from '../i18n.js';
 import { esc, icon, fmtNum } from '../ui.js';
 import { planSummary, groupStatus, roomChecks, occupancy, vehicleColor, hhmm, dateRange } from '../model.js';
@@ -34,6 +34,8 @@ const view = {
       errors && { ic: 'warn', sev: 'bad', text: tn('dash.a.roomErr', errors), act: t('dash.look'), go: '#/sobe' },
       noGuide && { ic: 'user', sev: 'warn', text: tn('dash.a.noGuide', noGuide), act: t('dash.assign'), go: '#/grupe' },
       !geminiKey() && { ic: 'spark', sev: 'info', text: t('dash.a.gemini'), act: t('gem.setUp'), go: '#/podesavanja/gemini' },
+      !sum.pax.length && { ic: 'upload', sev: 'warn', text: t('dash.a.empty'), act: t('dash.a.import'), go: '#/podaci' },
+      !sum.pax.length && !demoMode() && { ic: 'star', sev: 'info', text: t('dash.a.demo'), act: t('dash.a.showDemo'), go: '#/podesavanja' },
     ].filter(Boolean);
     const deps = sum.routes.filter((r) => r.riders.length).sort((a, b) => a.start - b.start);
     const photo = (id) => get(id)?.photo || '';
@@ -42,7 +44,7 @@ const view = {
       <div class="pane-scroll dash">
         <section class="dash-hero">
           ${plan.photo ? `<img src="${esc(plan.photo)}" alt="" decoding="async">` : ''}<span class="th-shade"></span>
-          <div class="dh-top"><span class="glass th-pill"><i></i>${esc(dateRange(plan.date, plan.returnDate))}</span>${days != null && days >= 0 ? `<span class="glass dh-count"><b>${days}</b>${esc(tn('dash.days', days))}</span>` : ''}</div>
+          <div class="dh-top">${plan.date ? `<span class="glass th-pill"><i></i>${esc(dateRange(plan.date, plan.returnDate))}</span>` : '<span></span>'}${demoMode() ? `<span class="glass dh-demo">${esc(t('demo.badge'))}</span>` : ''}${days != null && days >= 0 ? `<span class="glass dh-count"><b>${days}</b>${esc(tn('dash.days', days))}</span>` : ''}</div>
           <div class="dh-main">
             <p class="dh-agency">${esc(plan.agency || '')}</p>
             <h1>${esc(plan.name || 'TOMA')}</h1>

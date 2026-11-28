@@ -12,7 +12,11 @@
 import { NS } from './config.js';
 import { upgradeSeed } from './seedupgrade.js';
 
-const DB_NAME = NS;
+// Two spaces on each device: the demo plan (for showing TOMA to someone) and the planner's real data. They never mix:
+// switching only changes which database is open. The demo keeps the original database name (it always held the sample);
+// real data has its own. Sync (step 11) only ever touches the real space.
+export const demoMode = () => ls.get('demo', true) !== false;
+const dbName = () => (demoMode() ? NS : `${NS}-data`);
 const DB_VERSION = 1;
 const cache = new Map();
 export const events = new EventTarget();
@@ -52,7 +56,7 @@ let dbp = null;
 function open() {
   if (dbp) return dbp;
   dbp = new Promise((resolve, reject) => {
-    const req = indexedDB.open(DB_NAME, DB_VERSION);
+    const req = indexedDB.open(dbName(), DB_VERSION);
     req.onupgradeneeded = () => {
       const db = req.result;
       if (!db.objectStoreNames.contains('records')) db.createObjectStore('records', { keyPath: 'id' }).createIndex('type', 'type');
@@ -91,6 +95,7 @@ export async function initStore({ seed, seedVersion = seedV } = {}) {
   const all = await reqP(db.transaction('records').objectStore('records').getAll());
   cache.clear();
   for (const r of all) { cache.set(r.id, r); observe(r.rev); }
+  if (!demoMode()) seed = null; // real data is never mixed with the sample
   if (!all.length && seed && !(await getMeta('seeded'))) {
     await insertMany(seed(), { by: 'seed' });
     await setMeta('seeded', Date.now());
@@ -178,7 +183,13 @@ export async function applyRemote(recs) {
   return changed.length;
 }
 
-/** Wipe local data and start over with the sample plan. */
+/** Demo switch. On: a fresh copy of the sample plan; real data stays untouched in its own database. The caller reloads. */
+export async function setDemo(on, seed) {
+  await writing;
+  if (on) { ls.set('demo', true); dbp?.then((db) => db.close()); dbp = null; await resetAll(seed); }
+  else { ls.set('demo', false); dbp?.then((db) => db.close()); dbp = null; }
+}
+/** Wipe the open space and start over with the sample plan. */
 export async function resetAll(seed) {
   await writing;
   const db = await open();

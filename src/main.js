@@ -1,5 +1,5 @@
 // TOMA — boot, navigation (hash router), layout classes, global keyboard, service worker + update bar.
-import { initStore, events as storeEvents, all, currentUser } from './store.js';
+import { initStore, events as storeEvents, all, create, currentUser, demoMode } from './store.js';
 import { dateRange } from './model.js';
 import { seedData, SEED_VERSION } from './demo.js';
 import { t, tn, onLang, initLang } from './i18n.js';
@@ -36,7 +36,7 @@ const ctx = { go };
 
 // ---------------- navigation ----------------
 function renderNav() {
-  const plan = 'Zlatibor — zimski vikend';
+  const plan = all('plan')[0]?.name || 'TOMA';
   const s = syncStatus(), a = authState();
   navEl.innerHTML = `
     <div class="brand"><img src="icons/icon.svg" alt="" width="34" height="34"><div><b>TOMA</b><small>${esc(plan)}</small></div></div>
@@ -187,6 +187,9 @@ async function boot() {
   document.documentElement.lang = t('html.lang');
   applyLayout();
   await initStore({ seed: seedData, seedVersion: SEED_VERSION });
+  if (!demoMode() && !all('plan').length) create('plan', { name: t('plan.mine'), agency: '', date: '', returnDate: '' }); // real space: one plan to fill
+  document.body.classList.toggle('is-demo', demoMode());
+  document.documentElement.style.setProperty('--demo-label', JSON.stringify(t('demo.badge')));
   renderNav();
   if (!location.hash) history.replaceState(null, '', `#/${DEFAULT}`);
   route();
