@@ -21,6 +21,7 @@ import { playIntro, acronymHTML } from '../intro.js';
 import { startTour } from '../tour.js';
 import { STEPS, STEP_KEYS, textSize, setTextSize } from '../textsize.js';
 import { WHATS_NEW } from '../whatsnew.js';
+import { privacyBody, privacyWire } from './privacy.js';
 
 let root, hooked = false;
 const view = {
@@ -53,7 +54,7 @@ const view = {
     el.addEventListener('change', (e) => { if (e.target.matches('[data-myname]')) { const n = e.target.value.trim(); if (n) { setCurrentUser({ ...currentUser(), name: n }); toast(t('common.saved')); } } });
     if (!hooked) { hooked = true; onAuth(() => view.render()); onInstallChange(() => view.render()); onSync(() => { const c = root?.querySelector('[data-sync-card]'); if (c) c.outerHTML = syncCard(); }); }
   },
-  show(params) { this.sub = { 'o-aplikaciji': 'about', gemini: 'gemini', 'povratne-informacije': 'feedback' }[params?.[0]] || 'main'; this.render(); root.querySelector('.pane-scroll')?.scrollTo(0, 0); },
+  show(params) { this.sub = { 'o-aplikaciji': 'about', gemini: 'gemini', 'povratne-informacije': 'feedback', 'podaci-i-privatnost': 'privacy' }[params?.[0]] || 'main'; this.render(); root.querySelector('.pane-scroll')?.scrollTo(0, 0); },
   layoutChanged() { this.render(); },
   render() {
     if (!root) return;
@@ -61,6 +62,7 @@ const view = {
     if (this.sub === 'about') { root.innerHTML = aboutPage(); return; }
     if (this.sub === 'gemini') { root.innerHTML = geminiPage(); if (geminiKey() && !ls.get('gemini-models', null)?.list?.length) listModels().then(() => { if (this.sub === 'gemini') view.render(); }, () => {}); return; }
     if (this.sub === 'feedback') { root.innerHTML = feedbackPage(); return; }
+    if (this.sub === 'privacy') { root.innerHTML = `${subHead(t('pv.title'), t('pv.sub'))}<div class="pane-scroll page narrow">${privacyBody()}</div>`; privacyWire(root, () => view.render()); return; }
     root.innerHTML = `
       <header class="vh"><a class="icon-btn back" href="#/pregled" aria-label="${esc(t('nav.home'))}">${icon('chevL')}</a><div class="vh-t"><h1>${esc(t('nav.settings'))}</h1><p class="sub">${esc(t('set.sub'))}</p></div></header>
       <div class="pane-scroll page narrow">
@@ -93,6 +95,7 @@ const view = {
         </section>
 
         <section class="set-sec"><h2>${esc(t('set.more'))}</h2>
+          <a class="set-row btnrow" href="#/podesavanja/podaci-i-privatnost" data-sub="privacy"><span class="set-ic">${icon('shield')}</span><div class="set-t"><b>${esc(t('pv.title'))}</b><small>${esc(t('pv.rowHint'))}</small></div>${icon('chevR', 'dim')}</a>
           <a class="set-row btnrow" href="#/podesavanja/gemini" data-sub="gemini"><span class="set-ic">${icon('spark')}</span><div class="set-t"><b>${esc(t('set.gem'))}</b><small>${esc(geminiKey() ? (lastModel() ? t('set.gemWorks', { m: lastModel() }) : t('set.gemOn')) : t('set.gemOff'))}</small></div>${icon('chevR', 'dim')}</a>
           <a class="set-row btnrow" href="#/podesavanja/povratne-informacije" data-sub="feedback"><span class="set-ic">${icon('chat')}</span><div class="set-t"><b>${esc(t('fb.title'))}</b><small>${esc(t('fb.rowHint'))}</small></div>${pending() ? `<span class="tag warn">${esc(tn('fb.waiting', pending()))}</span>` : ''}${icon('chevR', 'dim')}</a>
           <a class="set-row btnrow about-link" href="#/podesavanja/o-aplikaciji"><img src="icons/icon.svg" alt="" width="38" height="38"><div class="set-t"><b>${esc(t('about.title'))}</b><small>TOMA · v${esc(APP_VERSION)} · ${esc(t('about.linkHint'))}</small></div>${icon('chevR', 'dim')}</a>

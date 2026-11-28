@@ -1,0 +1,39 @@
+// Data & privacy (plan N2): Podešavanja › Podaci i privatnost — where data lives, who sees what in links, consent text
+// for parents to copy, delete a traveler everywhere (nothing personal left behind).
+/* eslint-disable no-unused-vars */
+import { t, expect, srv, DESK, PHONE } from '../lib.mjs';
+
+await t('privacy page (N2): reached from Settings; says where data lives and who sees what; the consent text is copied with the agency and trip filled in', { ...DESK }, async (page) => {
+  await page.goto(srv.base + '#/podesavanja'); await page.waitForFunction(() => window.__toma);
+  await page.locator('a[href="#/podesavanja/podaci-i-privatnost"]').click();
+  const pg = page.locator('[data-privacy]'); await pg.waitFor();
+  const text = await pg.innerText();
+  for (const w of ['Na ovom uređaju', 'Google Drive', 'Gemini', 'OpenStreetMap', 'Vozač', 'Roditelji', 'ističu']) expect(text.includes(w), 'mentions ' + w);
+  await page.evaluate(() => { window.__copied = ''; navigator.clipboard.writeText = async (s) => { window.__copied = s; }; });
+  await pg.locator('[data-act=copyConsent]').click();
+  const copied = await page.waitForFunction(() => window.__copied).then((h) => h.jsonValue());
+  const plan = await page.evaluate(() => window.__toma.store.all('plan')[0]);
+  expect(copied.includes(plan.agency) && copied.includes(plan.name) && /saglasn/i.test(copied), 'consent text with agency + trip: ' + copied.slice(0, 160));
+});
+
+await t('delete a traveler everywhere (N2): found by name, confirmed, gone — only an empty marker syncs on, other travelers forget them', { ...DESK }, async (page) => {
+  await page.goto(srv.base + '#/podesavanja/podaci-i-privatnost'); await page.waitForFunction(() => window.__toma);
+  const target = await page.evaluate(() => { const S = window.__toma.store; const p = S.all('passenger').find((x) => x.wantsWith?.length); return { id: p.id, name: `${p.firstName} ${p.lastName}`, friends: p.wantsWith }; });
+  const pg = page.locator('[data-privacy]');
+  await pg.locator('[data-erase-q]').fill(target.name);
+  await pg.locator(`[data-erase="${target.id}"]`).click();
+  const sh = page.locator('.sheet').last();
+  expect(/svuda|Drive/.test(await sh.innerText()), 'the confirm says it goes everywhere');
+  await sh.getByRole('button', { name: /Obriši/ }).click();
+  await page.waitForFunction((id) => !window.__toma.store.get(id), target.id);
+  const left = await page.evaluate((x) => { const S = window.__toma.store; const tomb = S.dump().find((r) => r.id === x.id); return { tomb: tomb ? Object.keys(tomb).filter((k) => !['id', 'type', 'createdAt', 'createdBy', 'updatedAt', 'updatedBy', 'rev', 'deleted', 'dev'].includes(k)) : [], friends: x.friends.filter((f) => (S.get(f)?.wantsWith || []).includes(x.id)).length }; }, target);
+  expect(left.tomb.length === 0, 'nothing personal in the marker: ' + left.tomb.join(','));
+  expect(left.friends === 0, 'other travelers no longer point at them');
+});
+
+await t('privacy page on a phone: fits, consent text readable, nothing cut off', { ...PHONE }, async (page) => {
+  await page.goto(srv.base + '#/podesavanja/podaci-i-privatnost'); await page.waitForFunction(() => window.__toma);
+  const pg = page.locator('[data-privacy]'); await pg.waitFor();
+  const fit = await pg.evaluate((p) => ({ w: p.scrollWidth, cw: p.clientWidth, vw: innerWidth, r: p.getBoundingClientRect().right }));
+  expect(fit.w <= fit.cw + 1 && fit.r <= fit.vw, 'fits: ' + JSON.stringify(fit));
+});
