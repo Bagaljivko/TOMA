@@ -49,7 +49,7 @@ Functionality
 ## Review backlog (user: "do all as QA and designer said", test everything before pushing)
 
 QA (done in "QA fixes" commit unless noted): import reasons in words; review predicts skips; empty age refused (schema, Serbian messages); focus trap in sheets; sheets close on navigation; Rasporedi gentle mode + named errors; "already optimal"; 16px phone inputs; 40px tap targets; no "Faza 1"; touch text-size hint; accent button contrast.
-QA still open: truncated names (phone group header, route stops) · tablet Sobe toggle overlapping chips · import review table scroll hint · V6 chip.
+QA leftovers done: long names wrap to two lines (phone header, route stops), reserve vehicle (V6) line readable, horizontal scrollers fade where more hides (tablet Sobe chips, map chips, tables, KPI rows), review numbers 2×2 on phones. Browser test.
 
 Design, in small pushed steps:
 D1 colour discipline: muted 8-colour category palette (bars/dots), no gender colour, neutral info banners, role/stars/family tags neutral, accent max one per view.

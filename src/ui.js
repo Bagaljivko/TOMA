@@ -277,3 +277,20 @@ export function onSeg(root, name, fn) {
     fn(b.dataset.v);
   });
 }
+
+// ---------------- edge fades: horizontal scrollers show where more content hides ----------------
+const FADE_SEL = '.scroll-x, .tbl-wrap, .kpis, .map-chips';
+function fadeOne(el) {
+  const max = el.scrollWidth - el.clientWidth, more = max > 2;
+  el.classList.toggle('fx-l', more && el.scrollLeft > 2);
+  el.classList.toggle('fx-r', more && el.scrollLeft < max - 2);
+}
+export function initEdgeFades() {
+  let raf = 0;
+  const run = () => { raf = 0; document.querySelectorAll(FADE_SEL).forEach(fadeOne); };
+  const later = () => { if (!raf) raf = requestAnimationFrame(run); };
+  document.addEventListener('scroll', (e) => { if (e.target instanceof Element && e.target.matches(FADE_SEL)) fadeOne(e.target); }, true);
+  new MutationObserver(later).observe(document.getElementById('views') || document.body, { childList: true, subtree: true });
+  addEventListener('resize', later);
+  later();
+}

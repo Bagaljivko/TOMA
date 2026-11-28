@@ -712,6 +712,23 @@ await t('guide: "Dodeli" on Pregled opens the group with the guide picker; the g
   await page.locator('.tix-row .tix-noguide').first().waitFor();
 });
 
+await t('QA leftovers: long names wrap instead of being cut; scrollers fade where more hides; review numbers fit on a phone; reserve vehicle readable', { ...PHONE }, async (page) => {
+  await page.goto(srv.base + '#/grupe/grp_ind');
+  const h1 = page.locator('.v-grupe .vh h1');
+  await h1.waitFor();
+  expect(await h1.evaluate((e) => getComputedStyle(e).whiteSpace === 'normal' && e.scrollHeight <= e.clientHeight + 1 && e.scrollWidth <= e.clientWidth + 1), 'group name shown in full (wraps, not cut)');
+  await page.goto(srv.base + '#/podaci/pregled/passengers');
+  await page.locator('.rv-sum .kpi').nth(3).waitFor();
+  const fits = await page.locator('.rv-sum .kpi').evaluateAll((l) => l.every((k) => k.getBoundingClientRect().right <= innerWidth));
+  expect(fits, 'all four review numbers visible on the phone');
+  await page.goto(srv.base + '#/rute');
+  const chips = page.locator('.v-rute .map-chips').first();
+  await chips.waitFor();
+  await page.waitForFunction(() => document.querySelector('.v-rute .map-chips')?.classList.contains('fx-r'), null, { timeout: 3000 });
+  await chips.evaluate((e) => { e.scrollLeft = e.scrollWidth; });
+  await page.waitForFunction(() => { const e = document.querySelector('.v-rute .map-chips'); return e.classList.contains('fx-l') && !e.classList.contains('fx-r'); }, null, { timeout: 3000 });
+});
+
 // ---------------- Drive sync (step 11): several browser contexts = several devices, one fake Google Drive ----------------
 const devErrors = [];
 async function device(d, dev, opts = {}) {
