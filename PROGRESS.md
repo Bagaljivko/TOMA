@@ -31,4 +31,4 @@ Functionality
 
 ## Where I stopped
 
-Step 2a done (Mastilo tokens, Geist, radii, toast/sheet/pins, privacy page). Waiting on intro pick (board "Uvod"). Next: 2b component polish (bigger headings, nav active, chips, mono codes, accent CTA), then 2c text size.
+Step 2b done (headings, nav active + accent dot, inverted chips, mono codes, red header CTA). Waiting on intro pick (board "Uvod"). Next: 2c text size (Settings 4 steps + system + Ctrl/⌘ +/−).
