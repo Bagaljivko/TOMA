@@ -3,7 +3,7 @@
 // Desktop: groups | passengers | passenger editor. Tablet: groups | passengers (+ sheet). Phone: list → group → sheet.
 import { all, get, create, update, currentUser, local } from '../store.js';
 import { t, tn } from '../i18n.js';
-import { esc, icon, fullName, layout, sheet, bindMenu, toast, resizer, isTyping, fmtAgo, seg, onSeg, confirmSheet } from '../ui.js';
+import { esc, icon, fullName, layout, sheet, bindMenu, toast, resizer, isTyping, fmtAgo, seg, onSeg, confirmSheet, meBtn } from '../ui.js';
 import { groupColor, groupPax, groupStatus, vehicleColor, hhmm, dateRange, planSummary } from '../model.js';
 import { validate } from '../schema.js';
 
@@ -23,6 +23,7 @@ const view = {
           <button type="button" class="btn only-phone" data-act="editGroup" hidden>${icon('edit')}<span>${esc(t('group.edit'))}</span></button>
           <button type="button" class="btn" data-act="newPax" title="${esc(t('groups.newPax'))}">${icon('plus')}<span>${esc(t('groups.newPax'))}</span></button>
           <button type="button" class="btn primary" data-act="newGroup" title="${esc(t('groups.new'))} (N)">${icon('plus')}<span>${esc(t('groups.new'))}</span></button>
+          ${meBtn()}
         </div>
       </header>
       <div class="panes">

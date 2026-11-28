@@ -1,5 +1,5 @@
 // Shared UI building blocks: icons, bottom sheets / dialogs, context menus, toasts, resizable panes, formatting.
-import { local } from './store.js';
+import { local, currentUser } from './store.js';
 import { t, getLang } from './i18n.js';
 
 export const $ = (s, root = document) => root.querySelector(s);
@@ -293,4 +293,12 @@ export function initEdgeFades() {
   new MutationObserver(later).observe(document.getElementById('views') || document.body, { childList: true, subtree: true });
   addEventListener('resize', later);
   later();
+}
+
+// ---------------- phone: Settings from your photo (top right of every main screen) ----------------
+/** The sync dot follows body[data-sync] (main.js), so headers never need re-rendering for it. */
+export function meBtn() {
+  const me = currentUser(), g = local.get('google', null);
+  const pic = g?.picture || me.photo;
+  return `<a class="me-btn only-phone" href="#/podesavanja" aria-label="${esc(t('nav.settings'))}">${pic ? `<img src="${esc(pic)}" alt="" width="34" height="34" referrerpolicy="no-referrer">` : `<span class="avatar">${esc(me.name.split(' ').map((x) => x[0]).join('').slice(0, 2))}</span>`}<i class="me-dot"></i></a>`;
 }

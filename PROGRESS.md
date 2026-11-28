@@ -49,6 +49,7 @@ Functionality
 - `npm run verify` added (release protocol as one command).
 - Settings footer: privacy · version · map credit on one line (align-items center). Browser test failed before, passes after.
 - D2/D4/D6: Uvoz — the dashed zone is the file picker (no accent buttons in the cards); sheet confirm buttons in ink (one accent per screen); zero 'bez sobe/bez prevoza' stats hidden; radius scale 6·10·14·22·pill; chips never wrap; Pregled readiness row (Prevoz · Smeštaj · Vodiči) + departure status dots. Browser test failed before, passes after.
+- D3 navigation (mockup approved): phone tabs Pregled·Grupe·Rute·Sobe·Podaci, Settings from the photo at the top right (with the sync dot); sidebar Podaci with Uvoz/Profili, gear next to the name (alert dot), shortcut numbers only on hover; no back arrow on Podaci; Settings has a way back; key 5 = Podaci. Browser test failed before, passes after.
 
 ## Review backlog (user: "do all as QA and designer said", test everything before pushing)
 

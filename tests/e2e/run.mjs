@@ -602,7 +602,7 @@ await t('dashboard: start screen, attention items fix themselves, tiles reach ev
   await page.goto(srv.base);
   await hash(page, /#\/pregled/);
   await page.locator('.dash-hero img').waitFor();
-  expect(await page.locator('.nav-it[data-nav=podaci]').count() === 0 && await page.locator('.nav-it[data-nav=pregled]').count() === 1, 'tab bar: Pregled instead of Podaci');
+  expect(await page.locator('.nav-it[data-nav=podaci]').count() === 1 && await page.locator('.nav-it[data-nav=pregled]').count() === 1, 'tab bar: Pregled first, Podaci last');
   expect(await page.locator('.dash-att li').count() >= 4, 'what needs attention');
   const pills = await page.locator('.dh-top .hpill').evaluateAll((l) => l.map((x) => x.getBoundingClientRect().height));
   expect(pills.length === 2 && pills.every((h) => h === pills[0] && h <= 36), 'photo pills: two, same height, never wrap');
@@ -618,7 +618,7 @@ await t('dashboard: start screen, attention items fix themselves, tiles reach ev
   await page.locator('.nav-it[data-nav=pregled]').tap();
   await page.locator('.dash-acts .dt[data-go="#/podaci"]').tap();
   await hash(page, /#\/podaci$/);
-  await page.locator('.v-podaci .back').tap(); // Podaci has its way back to the dashboard
+  await page.locator('.nav-it[data-nav=pregled]').tap(); // Podaci is a tab now: back to the dashboard by its tab
   await hash(page, /#\/pregled/);
   await page.locator('.dash-deps li').first().waitFor();
   expect(await page.locator('.dash-deps li').count() === 5, 'five departures');
@@ -761,6 +761,32 @@ await t('design D2/D4/D6: one accent action per screen, Uvoz one drop zone per l
   expect(hex(bg).toLowerCase() !== accent.toLowerCase(), 'sheet confirm uses ink, not the accent: ' + bg);
 });
 
+await t('navigation D3: phone tabs end with Podaci, Settings from the photo; desktop Podaci with Uvoz/Profili, gear by the name; no back arrow on top-level screens', { ...PHONE }, async (page, ctx) => {
+  await page.goto(srv.base + '#/pregled');
+  await page.locator('.nav-it[data-nav]').first().waitFor();
+  const tabs = await page.locator('.nav-it[data-nav]').evaluateAll((l) => l.filter((x) => x.getClientRects().length && getComputedStyle(x).display !== 'none').map((x) => x.dataset.nav));
+  expect(tabs.join() === 'pregled,grupe,rute,sobe,podaci', 'phone tabs: ' + tabs.join());
+  await page.locator('.me-btn').first().tap();
+  await hash(page, /#\/podesavanja$/);
+  await page.locator('.v-podesavanja .vh .back').tap(); // Settings has its way back
+  await hash(page, /#\/pregled/);
+  await page.locator('.nav-it[data-nav=podaci]').tap();
+  await hash(page, /#\/podaci$/);
+  expect(await page.locator('.v-podaci .vh .back').count() === 0, 'Podaci is top-level: no back arrow');
+  const d = await ctx.browser().newContext({ viewport: { width: 1440, height: 900 }, serviceWorkers: 'block' });
+  const p2 = await d.newPage();
+  await p2.goto(srv.base + '#/podaci');
+  await p2.locator('.nav-sub a').nth(1).waitFor();
+  expect((await p2.locator('.nav-sub').innerText()).includes('Uvoz') && (await p2.locator('.nav-sub').innerText()).includes('Profili'), 'Podaci with Uvoz / Profili in the sidebar');
+  await p2.mouse.move(900, 500); await p2.waitForTimeout(250);
+  expect(await p2.locator('.nav-it kbd').first().evaluate((k) => getComputedStyle(k).opacity) === '0', 'shortcut numbers hidden until hover');
+  await p2.locator('.nav-set').click();
+  await hash(p2, /#\/podesavanja$/);
+  await p2.keyboard.press('5');
+  await hash(p2, /#\/podaci$/);
+  await d.close();
+});
+
 // ---------------- Drive sync (step 11): several browser contexts = several devices, one fake Google Drive ----------------
 const devErrors = [];
 async function device(d, dev, opts = {}) {
@@ -869,7 +895,7 @@ await t('sync: status in plain words — off, sample, error with retry, wrong ac
   d.fail = (dev, m) => m !== 'OPTIONS' && 503;
   await syncNow(A.page);
   await A.page.locator('[data-sync-card][data-status=error]').filter({ hasText: 'Drive je vratio grešku' }).waitFor();
-  expect(await A.page.locator('.nav-it.alert[data-nav=podesavanja]').count() === 1, 'dot on Podešavanja');
+  expect(await A.page.locator('.nav-set.alert').count() === 1, 'dot on the Settings gear');
   d.fail = null;
   await waitSync(A.page, 12000); // retries by itself (2 s, 8 s …)
   await A.page.evaluate(() => localStorage.setItem('toma-sync-account', JSON.stringify({ id: 'other', email: 'drugi@example.com' })));

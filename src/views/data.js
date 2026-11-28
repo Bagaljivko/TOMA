@@ -3,7 +3,7 @@
 // XLSX and photos show sample extracted rows (parsing / OCR comes later). Import only records the history entry.
 import { all, get, create, update, currentUser } from '../store.js';
 import { t, tn } from '../i18n.js';
-import { esc, icon, layout, sheet, toast, fmtAgo, fmtDate, seg, onSeg, isTyping, coarse } from '../ui.js';
+import { esc, icon, layout, sheet, toast, fmtAgo, fmtDate, seg, onSeg, isTyping, coarse, meBtn } from '../ui.js';
 import { sampleExtraction } from '../demo.js';
 import { profilesHtml, listHtml, openProfile, TABS } from './profiles.js';
 import { planImport, applyImport } from '../importer.js';
@@ -59,7 +59,7 @@ export default view;
 // ---------------- Uvoz | Profili ----------------
 const modeSeg = (cur) => `<div class="seg" role="tablist" data-mode-seg><a role="tab" class="${cur === 'home' ? 'on' : ''}" aria-selected="${cur === 'home'}" href="#/podaci">${icon('upload')}<span>${esc(t('data.mode.import'))}</span></a><a role="tab" class="${cur === 'profiles' ? 'on' : ''}" aria-selected="${cur === 'profiles'}" href="#/podaci/profili/${ptab}">${icon('users')}<span>${esc(t('data.mode.profiles'))}</span></a></div>`;
 function profilesPage() {
-  return `<header class="vh"><a class="icon-btn back" href="#/pregled" aria-label="${esc(t('nav.home'))}">${icon('chevL')}</a><div class="vh-t"><h1>${esc(t('nav.data'))}</h1><p class="sub">${esc(t('pf.sub'))}</p></div><div class="vh-a">${modeSeg('profiles')}</div></header>
+  return `<header class="vh"><div class="vh-t"><h1>${esc(t('nav.data'))}</h1><p class="sub">${esc(t('pf.sub'))}</p></div><div class="vh-a">${modeSeg('profiles')}${meBtn()}</div></header>
     <div class="pane-scroll page">${profilesHtml(ptab, pq)}</div>`;
 }
 
@@ -72,7 +72,7 @@ function homeHtml() {
   };
   const imports = all('import').sort((a, b) => b.at - a.at);
   return `
-    <header class="vh"><a class="icon-btn back" href="#/pregled" aria-label="${esc(t('nav.home'))}">${icon('chevL')}</a><div class="vh-t"><h1>${esc(t('nav.data'))}</h1><p class="sub">${esc(t('data.sub'))}</p></div><div class="vh-a">${modeSeg('home')}</div></header>
+    <header class="vh"><div class="vh-t"><h1>${esc(t('nav.data'))}</h1><p class="sub">${esc(t('data.sub'))}</p></div><div class="vh-a">${modeSeg('home')}${meBtn()}</div></header>
     <div class="pane-scroll page">
       <div class="upload-grid">${KINDS.map((k) => `
         <section class="ucard" data-zone="${k}">

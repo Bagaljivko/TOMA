@@ -59,7 +59,7 @@ const view = {
     if (this.sub === 'gemini') { root.innerHTML = geminiPage(); if (geminiKey() && !ls.get('gemini-models', null)?.list?.length) listModels().then(() => { if (this.sub === 'gemini') view.render(); }, () => {}); return; }
     if (this.sub === 'feedback') { root.innerHTML = feedbackPage(); return; }
     root.innerHTML = `
-      <header class="vh"><div class="vh-t"><h1>${esc(t('nav.settings'))}</h1><p class="sub">${esc(t('set.sub'))}</p></div></header>
+      <header class="vh"><a class="icon-btn back" href="#/pregled" aria-label="${esc(t('nav.home'))}">${icon('chevL')}</a><div class="vh-t"><h1>${esc(t('nav.settings'))}</h1><p class="sub">${esc(t('set.sub'))}</p></div></header>
       <div class="pane-scroll page narrow">
         <section class="set-sec"><h2>${esc(t('set.general'))}</h2>
           <div class="set-row"><span class="set-ic">${icon('globe')}</span><div class="set-t"><b>${esc(t('set.language'))}</b><small>${esc(t('set.languageHint'))}</small></div>${seg('lang', [['sr', 'Srpski'], ['en', 'English']], getLang())}</div>

@@ -3,7 +3,7 @@
 import { all, get, update, updateMany, local } from '../store.js';
 import { t, tn } from '../i18n.js';
 import { assignRooms, placeUnassigned, evaluate } from '../rooming.js';
-import { esc, icon, fmtNum, fullName, layout, sheet, menu, toast, resizer, isTyping, haptic, coarse, seg, onSeg, modKey, sheetOpen } from '../ui.js';
+import { esc, icon, fmtNum, fullName, layout, sheet, menu, toast, resizer, isTyping, haptic, coarse, seg, onSeg, modKey, sheetOpen, meBtn } from '../ui.js';
 import { occupancy, roomChecks, worst, groupColor } from '../model.js';
 
 let root, app, hotelId = local.get('rm-hotel', 'htl_vrh'), side = 'issues', groupFilter = '', onlyIssues = false, selPax = null, hlRooms = new Set();
@@ -22,6 +22,7 @@ const view = {
           <button type="button" class="btn icon-only-phone" data-act="undo" title="${esc(t('rooms.undo'))} (${modKey()}+Z)" disabled>${icon('undo')}<span>${esc(t('common.undo'))}</span></button>
           <button type="button" class="btn primary icon-only-phone" data-act="auto" title="${esc(t('rooms.auto'))} (A)">${icon('spark')}<span>${esc(t('rooms.auto'))}</span></button>
           <button type="button" class="btn only-narrow icon-only-phone" data-act="rules" title="${esc(t('rooms.rules'))}">${icon('rules')}<span>${esc(t('rooms.rules'))}</span></button>
+          ${meBtn()}
         </div>
       </header>
       <div class="strip" data-slot="strip"></div>

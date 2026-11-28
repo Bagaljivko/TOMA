@@ -2,7 +2,7 @@
 // Desktop: vehicles + stops | map | groups + unserved (resizable). Tablet: list | map. Phone: map + draggable sheet.
 import { all, get, update, local } from '../store.js';
 import { t, tn } from '../i18n.js';
-import { esc, icon, fmtNum, fmtClock, fmtDur, fmtDate, fullName, layout, sheet, menu, bindMenu, toast, resizer, isTyping, haptic, sheetOpen } from '../ui.js';
+import { esc, icon, fmtNum, fmtClock, fmtDur, fmtDate, fullName, layout, sheet, menu, bindMenu, toast, resizer, isTyping, haptic, sheetOpen, meBtn } from '../ui.js';
 import { planSummary, vehicleColor, groupColor } from '../model.js';
 import { loadLeaflet, addBaseMap } from '../map.js';
 import { driverOf } from '../schema.js';
@@ -21,6 +21,7 @@ const view = {
         <div class="vh-a">
           <button type="button" class="btn icon-only-phone" data-act="fit" title="${esc(t('routes.fit'))} (F)">${icon('fit')}<span>${esc(t('routes.fit'))}</span></button>
           <button type="button" class="btn primary" data-act="optimize" title="${esc(t('routes.optimize'))} (O)">${icon('spark')}<span>${esc(t('routes.optimize'))}</span></button>
+          ${meBtn()}
         </div>
       </header>
       <div class="kpis" data-slot="kpis"></div>
