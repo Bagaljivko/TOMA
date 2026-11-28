@@ -2,7 +2,6 @@
   "about": "TOMA product roadmap and decisions — the source of truth for what comes next. Every session and every agent reads this first. Never delete, reorder or rewrite items without the user's explicit OK; new ideas are appended as status 'proposed'. Human-readable detail lives in docs/PLAN.md; progress log in PROGRESS.md.",
   "updated": "2026-11-28",
   "version_at_update": "0.6.0",
-
   "rules": {
     "backlog": [
       "Preserve every existing backlog item, its order and priority. Do not delete, move, merge, rewrite or mark done unless it is actually shipped.",
@@ -26,87 +25,392 @@
       "Guarded regions (sync format/merge, intro, About, translation parity) change only with the user's OK."
     ]
   },
-
   "decisions": [
-    { "date": "2026-11-28", "what": "Approved reorder: documents & exports (5.2, 5.3, 6.2) and 6.1 minors/emergency fields come right after 3b; then N1 Trip Health; then N2 data handling & consent (before any agency pilot and before N5). Everything else keeps its original order; N3–N10 follow.", "by": "user" },
-    { "date": "2026-11-28", "what": "Housekeeping approved: tick 'Drive sync' (shipped v0.4.0) in PROGRESS.md order list; APP_STAGE marker updated.", "by": "user" },
-    { "date": "2026-11-28", "what": "No weekly scheduled reviews. Instead, when the user asks 'all agents run a check' (svi agenti — provera), run the agent team in .claude/agents/ (see 'agent_check').", "by": "user" },
-    { "date": "2026-11-28", "what": "Driver sheet: full names for the driver; one calendar reminder 1 hour before; head count as a check list.", "by": "user" },
-    { "date": "2026-11-28", "what": "Navigation: Android geo: (phone decides), iPhone asks once and remembers (Settings), desktop Google Maps; no true push to phone (needs a server).", "by": "user" },
-    { "date": "2026-11-28", "what": "Question 4 (tourist tax bands, eTurista fields, AETR hours, school night driving): user unsure → values become settings with sources marked 'proveri'; an agency confirms before Phase 6 rules are relied on.", "by": "user" },
-    { "date": "2026-11-28", "what": "Outside lookups approved: OpenStreetMap (typed text only), Gemini grounded search with the user's key (sourced values only, never coordinates). Google API key may live in src/config.js (restricted browser key).", "by": "user" }
+    {
+      "date": "2026-11-28",
+      "what": "Approved reorder: documents & exports (5.2, 5.3, 6.2) and 6.1 minors/emergency fields come right after 3b; then N1 Trip Health; then N2 data handling & consent (before any agency pilot and before N5). Everything else keeps its original order; N3–N10 follow.",
+      "by": "user"
+    },
+    {
+      "date": "2026-11-28",
+      "what": "Housekeeping approved: tick 'Drive sync' (shipped v0.4.0) in PROGRESS.md order list; APP_STAGE marker updated.",
+      "by": "user"
+    },
+    {
+      "date": "2026-11-28",
+      "what": "No weekly scheduled reviews. Instead, when the user asks 'all agents run a check' (svi agenti — provera), run the agent team in .claude/agents/ (see 'agent_check').",
+      "by": "user"
+    },
+    {
+      "date": "2026-11-28",
+      "what": "Driver sheet: full names for the driver; one calendar reminder 1 hour before; head count as a check list.",
+      "by": "user"
+    },
+    {
+      "date": "2026-11-28",
+      "what": "Navigation: Android geo: (phone decides), iPhone asks once and remembers (Settings), desktop Google Maps; no true push to phone (needs a server).",
+      "by": "user"
+    },
+    {
+      "date": "2026-11-28",
+      "what": "Question 4 (tourist tax bands, eTurista fields, AETR hours, school night driving): user unsure → values become settings with sources marked 'proveri'; an agency confirms before Phase 6 rules are relied on.",
+      "by": "user"
+    },
+    {
+      "date": "2026-11-28",
+      "what": "Outside lookups approved: OpenStreetMap (typed text only), Gemini grounded search with the user's key (sourced values only, never coordinates). Google API key may live in src/config.js (restricted browser key).",
+      "by": "user"
+    },
+    {
+      "date": "2026-11-28",
+      "what": "3b parents' page: guide's phone shown; 'Dođite N minuta ranije' with minutes editable per trip; packing list per trip starting from a template. Mockup approved; all agents asked for input before building.",
+      "by": "user"
+    }
   ],
-
   "now": "3b — traveler page (mockup first)",
-
   "roadmap": [
-    { "id": "3b",  "src": "docs/PLAN.md Phase 3",  "title": "Traveler page: one link/QR per group for parents (dates, pickup + time, hotel, what to bring, agency phone; no personal data)", "status": "next", "effort": "S–M" },
-    { "id": "5.2", "src": "docs/PLAN.md Phase 5",  "title": "Print: vehicle stop list, hotel rooming list (clean paper layout)", "status": "planned", "moved": "approved 2026-11-28 (after 3b)", "effort": "S–M" },
-    { "id": "5.3", "src": "docs/PLAN.md Phase 5",  "title": "CSV/Excel export of passenger and rooming lists", "status": "planned", "moved": "approved 2026-11-28 (after 3b)", "effort": "S" },
-    { "id": "6.1", "src": "docs/PLAN.md Phase 6",  "title": "Minors and emergencies: date of birth, ID number, parent's phone, health/diet", "status": "planned", "moved": "approved 2026-11-28 (with documents)", "effort": "S–M" },
-    { "id": "6.2", "src": "docs/PLAN.md Phase 6",  "title": "Documents: bus manifest (border/police), rooming list in hotel format with tourist-tax bands + eTurista fields, kitchen list", "status": "planned", "moved": "approved 2026-11-28 (with documents)", "depends": ["6.1", "question 4 values"], "effort": "M" },
-    { "id": "N1",  "src": "new (roadmap 2026-11-28, A)", "title": "Trip Health: one readiness screen gathering existing checks (no transport + why, rooms over capacity, child without adult, overloaded vehicles, missing locations/phones, missing documents after 6.1), counts first + score, direct links, auto re-check", "status": "planned", "moved": "approved 2026-11-28 (after documents)", "effort": "M–L" },
-    { "id": "N2",  "src": "new (roadmap 2026-11-28)", "title": "Data handling & consent: what is stored where, consent text for photo import and sharing, delete a traveler everywhere, data notice for parents", "status": "planned", "moved": "approved 2026-11-28 (before any agency pilot, before N5)", "effort": "S–M" },
-
-    { "id": "P2",  "src": "docs/PLAN.md Phase 2",  "title": "Google API key (user's step, ~10 min) — needed for 3c", "status": "waiting-user" },
-    { "id": "3c",  "src": "docs/PLAN.md Phase 3",  "title": "Guide share through Drive: encrypted file, key only in the link, same link after updates, revoke, expiry", "status": "planned", "depends": ["P2"], "effort": "M–L" },
-    { "id": "3d",  "src": "docs/PLAN.md Phase 3",  "title": "Planner copy: Drive or .toma file, imported as a separate plan", "status": "planned", "effort": "M" },
-    { "id": "4.2", "src": "docs/PLAN.md Phase 4",  "title": "Hotel from OpenStreetMap + review sheet with sources", "status": "planned", "effort": "M" },
-    { "id": "4.3", "src": "docs/PLAN.md Phase 4",  "title": "Gemini web gap-fill with source links", "status": "planned", "effort": "M" },
-    { "id": "4.4", "src": "docs/PLAN.md Phase 4",  "title": "Free photo from Wikimedia Commons with credits", "status": "planned", "effort": "S" },
-    { "id": "5.4", "src": "docs/PLAN.md Phase 5",  "title": "Kitchen counts per hotel (vegetarian / allergies)", "status": "planned", "effort": "S" },
-    { "id": "6.3", "src": "docs/PLAN.md Phase 6",  "title": "Room allotments (10× DBL, 6× TRPL before names exist)", "status": "planned", "effort": "M" },
-    { "id": "6.4", "src": "docs/PLAN.md Phase 6",  "title": "Return trip and multi-day plans", "status": "planned", "effort": "L" },
-    { "id": "6.5", "src": "docs/PLAN.md Phase 6",  "title": "Driver-hours check (AETR, school-trip rules) in Šta traži pažnju", "status": "planned", "depends": ["question 4 values"], "effort": "S–M" },
-    { "id": "6.6", "src": "docs/PLAN.md Phase 6",  "title": "Optimizer locks (vehicle, driver, stop order, earliest pickup)", "status": "planned", "effort": "M" },
-    { "id": "6.7", "src": "docs/PLAN.md Phase 6",  "title": "Payments: price, paid, balance, due date; unpaid on Pregled", "status": "planned", "effort": "M" },
-    { "id": "6.8", "src": "docs/PLAN.md Phase 6",  "title": "Change tracking — who to tell after sharing", "status": "planned", "effort": "M" },
-    { "id": "P7",  "src": "docs/PLAN.md Phase 7",  "title": "Smoother on 120 Hz screens (after step 12)", "status": "planned" },
-    { "id": "TOUR", "src": "PROGRESS.md queue",    "title": "Comprehensive guided tour of the whole app, at the end", "status": "planned" },
-    { "id": "T1",  "src": "docs/TESTING.md still missing", "title": "Google sign-in/project simulator", "status": "planned" },
-    { "id": "T2",  "src": "docs/TESTING.md still missing", "title": "Browser tests split per area", "status": "planned" },
-    { "id": "T3",  "src": "docs/TESTING.md still missing", "title": "Real-account smoke checks (Drive, Gemini)", "status": "planned" },
-
-    { "id": "N3",  "src": "new (D, light)", "title": "Komunikacija: message templates (confirmation, reminder, change, return, emergency), audiences, sent log — manual sending from own phone", "status": "proposed-approved-order", "depends": ["5.5", "6.8"], "effort": "M" },
-    { "id": "N4",  "src": "new (B, light)", "title": "Status buttons for drivers/guides (Krenuli / Stigli / Kasnimo) as structured messages + manual arrival marker in TOMA", "status": "proposed-approved-order", "depends": ["3a", "3c"], "effort": "M" },
-    { "id": "N5",  "src": "new (C)",        "title": "Prikupi podatke: prefilled Google Form owned by the agency → responses imported with review (no own portal/server)", "status": "proposed-approved-order", "depends": ["6.1", "N2"], "effort": "L" },
-    { "id": "N6",  "src": "new (F)",        "title": "Import upgrades: per-field flags, duplicates across imports, missing-data list, clear consent text", "status": "proposed-approved-order", "effort": "S–M" },
-    { "id": "N7",  "src": "new (H)",        "title": "Save as template (planner copy without travelers)", "status": "proposed-approved-order", "depends": ["3d"], "effort": "M" },
-    { "id": "N8",  "src": "new (J, light)", "title": "Branding: agency logo, name, colour on driver and traveler pages", "status": "proposed-approved-order", "depends": ["3b"], "effort": "S–M" },
-    { "id": "N9",  "src": "new (K)",        "title": "Several trips + archive (data-model step, migration tested with old-build update tests)", "status": "proposed-approved-order", "effort": "L–XL" },
-    { "id": "N10", "src": "new (I)",        "title": "Agency analytics (after N9 and 6.7)", "status": "proposed-approved-order", "depends": ["N9", "6.7"], "effort": "M–L" }
+    {
+      "id": "3b",
+      "src": "docs/PLAN.md Phase 3",
+      "title": "Traveler page: one link/QR per group for parents (dates, pickup + time, hotel, what to bring, agency phone; no personal data)",
+      "status": "next — mockup approved, agent input pending",
+      "effort": "S–M"
+    },
+    {
+      "id": "5.2",
+      "src": "docs/PLAN.md Phase 5",
+      "title": "Print: vehicle stop list, hotel rooming list (clean paper layout)",
+      "status": "planned",
+      "moved": "approved 2026-11-28 (after 3b)",
+      "effort": "S–M"
+    },
+    {
+      "id": "5.3",
+      "src": "docs/PLAN.md Phase 5",
+      "title": "CSV/Excel export of passenger and rooming lists",
+      "status": "planned",
+      "moved": "approved 2026-11-28 (after 3b)",
+      "effort": "S"
+    },
+    {
+      "id": "6.1",
+      "src": "docs/PLAN.md Phase 6",
+      "title": "Minors and emergencies: date of birth, ID number, parent's phone, health/diet",
+      "status": "planned",
+      "moved": "approved 2026-11-28 (with documents)",
+      "effort": "S–M"
+    },
+    {
+      "id": "6.2",
+      "src": "docs/PLAN.md Phase 6",
+      "title": "Documents: bus manifest (border/police), rooming list in hotel format with tourist-tax bands + eTurista fields, kitchen list",
+      "status": "planned",
+      "moved": "approved 2026-11-28 (with documents)",
+      "depends": [
+        "6.1",
+        "question 4 values"
+      ],
+      "effort": "M"
+    },
+    {
+      "id": "N1",
+      "src": "new (roadmap 2026-11-28, A)",
+      "title": "Trip Health: one readiness screen gathering existing checks (no transport + why, rooms over capacity, child without adult, overloaded vehicles, missing locations/phones, missing documents after 6.1), counts first + score, direct links, auto re-check",
+      "status": "planned",
+      "moved": "approved 2026-11-28 (after documents)",
+      "effort": "M–L"
+    },
+    {
+      "id": "N2",
+      "src": "new (roadmap 2026-11-28)",
+      "title": "Data handling & consent: what is stored where, consent text for photo import and sharing, delete a traveler everywhere, data notice for parents",
+      "status": "planned",
+      "moved": "approved 2026-11-28 (before any agency pilot, before N5)",
+      "effort": "S–M"
+    },
+    {
+      "id": "P2",
+      "src": "docs/PLAN.md Phase 2",
+      "title": "Google API key (user's step, ~10 min) — needed for 3c",
+      "status": "waiting-user"
+    },
+    {
+      "id": "3c",
+      "src": "docs/PLAN.md Phase 3",
+      "title": "Guide share through Drive: encrypted file, key only in the link, same link after updates, revoke, expiry",
+      "status": "planned",
+      "depends": [
+        "P2"
+      ],
+      "effort": "M–L"
+    },
+    {
+      "id": "3d",
+      "src": "docs/PLAN.md Phase 3",
+      "title": "Planner copy: Drive or .toma file, imported as a separate plan",
+      "status": "planned",
+      "effort": "M"
+    },
+    {
+      "id": "4.2",
+      "src": "docs/PLAN.md Phase 4",
+      "title": "Hotel from OpenStreetMap + review sheet with sources",
+      "status": "planned",
+      "effort": "M"
+    },
+    {
+      "id": "4.3",
+      "src": "docs/PLAN.md Phase 4",
+      "title": "Gemini web gap-fill with source links",
+      "status": "planned",
+      "effort": "M"
+    },
+    {
+      "id": "4.4",
+      "src": "docs/PLAN.md Phase 4",
+      "title": "Free photo from Wikimedia Commons with credits",
+      "status": "planned",
+      "effort": "S"
+    },
+    {
+      "id": "5.4",
+      "src": "docs/PLAN.md Phase 5",
+      "title": "Kitchen counts per hotel (vegetarian / allergies)",
+      "status": "planned",
+      "effort": "S"
+    },
+    {
+      "id": "6.3",
+      "src": "docs/PLAN.md Phase 6",
+      "title": "Room allotments (10× DBL, 6× TRPL before names exist)",
+      "status": "planned",
+      "effort": "M"
+    },
+    {
+      "id": "6.4",
+      "src": "docs/PLAN.md Phase 6",
+      "title": "Return trip and multi-day plans",
+      "status": "planned",
+      "effort": "L"
+    },
+    {
+      "id": "6.5",
+      "src": "docs/PLAN.md Phase 6",
+      "title": "Driver-hours check (AETR, school-trip rules) in Šta traži pažnju",
+      "status": "planned",
+      "depends": [
+        "question 4 values"
+      ],
+      "effort": "S–M"
+    },
+    {
+      "id": "6.6",
+      "src": "docs/PLAN.md Phase 6",
+      "title": "Optimizer locks (vehicle, driver, stop order, earliest pickup)",
+      "status": "planned",
+      "effort": "M"
+    },
+    {
+      "id": "6.7",
+      "src": "docs/PLAN.md Phase 6",
+      "title": "Payments: price, paid, balance, due date; unpaid on Pregled",
+      "status": "planned",
+      "effort": "M"
+    },
+    {
+      "id": "6.8",
+      "src": "docs/PLAN.md Phase 6",
+      "title": "Change tracking — who to tell after sharing",
+      "status": "planned",
+      "effort": "M"
+    },
+    {
+      "id": "P7",
+      "src": "docs/PLAN.md Phase 7",
+      "title": "Smoother on 120 Hz screens (after step 12)",
+      "status": "planned"
+    },
+    {
+      "id": "TOUR",
+      "src": "PROGRESS.md queue",
+      "title": "Comprehensive guided tour of the whole app, at the end",
+      "status": "planned"
+    },
+    {
+      "id": "T1",
+      "src": "docs/TESTING.md still missing",
+      "title": "Google sign-in/project simulator",
+      "status": "planned"
+    },
+    {
+      "id": "T2",
+      "src": "docs/TESTING.md still missing",
+      "title": "Browser tests split per area",
+      "status": "planned"
+    },
+    {
+      "id": "T3",
+      "src": "docs/TESTING.md still missing",
+      "title": "Real-account smoke checks (Drive, Gemini)",
+      "status": "planned"
+    },
+    {
+      "id": "N3",
+      "src": "new (D, light)",
+      "title": "Komunikacija: message templates (confirmation, reminder, change, return, emergency), audiences, sent log — manual sending from own phone",
+      "status": "proposed-approved-order",
+      "depends": [
+        "5.5",
+        "6.8"
+      ],
+      "effort": "M"
+    },
+    {
+      "id": "N4",
+      "src": "new (B, light)",
+      "title": "Status buttons for drivers/guides (Krenuli / Stigli / Kasnimo) as structured messages + manual arrival marker in TOMA",
+      "status": "proposed-approved-order",
+      "depends": [
+        "3a",
+        "3c"
+      ],
+      "effort": "M"
+    },
+    {
+      "id": "N5",
+      "src": "new (C)",
+      "title": "Prikupi podatke: prefilled Google Form owned by the agency → responses imported with review (no own portal/server)",
+      "status": "proposed-approved-order",
+      "depends": [
+        "6.1",
+        "N2"
+      ],
+      "effort": "L"
+    },
+    {
+      "id": "N6",
+      "src": "new (F)",
+      "title": "Import upgrades: per-field flags, duplicates across imports, missing-data list, clear consent text",
+      "status": "proposed-approved-order",
+      "effort": "S–M"
+    },
+    {
+      "id": "N7",
+      "src": "new (H)",
+      "title": "Save as template (planner copy without travelers)",
+      "status": "proposed-approved-order",
+      "depends": [
+        "3d"
+      ],
+      "effort": "M"
+    },
+    {
+      "id": "N8",
+      "src": "new (J, light)",
+      "title": "Branding: agency logo, name, colour on driver and traveler pages",
+      "status": "proposed-approved-order",
+      "depends": [
+        "3b"
+      ],
+      "effort": "S–M"
+    },
+    {
+      "id": "N9",
+      "src": "new (K)",
+      "title": "Several trips + archive (data-model step, migration tested with old-build update tests)",
+      "status": "proposed-approved-order",
+      "effort": "L–XL"
+    },
+    {
+      "id": "N10",
+      "src": "new (I)",
+      "title": "Agency analytics (after N9 and 6.7)",
+      "status": "proposed-approved-order",
+      "depends": [
+        "N9",
+        "6.7"
+      ],
+      "effort": "M–L"
+    }
   ],
-
   "done_recently": [
-    { "v": "0.5.1", "what": "Phase 1 blockers 1.1–1.8; trip details; pickup places + map pin; hotel pins" },
-    { "v": "0.5.2", "what": "4.1 address search + import lookups; 5.1 Navigacija; 5.5 reminder message" },
-    { "v": "0.6.0", "what": "3a + 3a+ driver sheet (link, route, head count, calendar 1 h before, offline, expiry)" }
+    {
+      "v": "0.5.1",
+      "what": "Phase 1 blockers 1.1–1.8; trip details; pickup places + map pin; hotel pins"
+    },
+    {
+      "v": "0.5.2",
+      "what": "4.1 address search + import lookups; 5.1 Navigacija; 5.5 reminder message"
+    },
+    {
+      "v": "0.6.0",
+      "what": "3a + 3a+ driver sheet (link, route, head count, calendar 1 h before, offline, expiry)"
+    }
   ],
-
   "not_building": [
-    { "what": "Automatic WhatsApp/Viber/SMS/email sending", "why": "Paid providers + approvals + a server for scheduling; breaks no-server model. Manual sending with prepared text instead (5.5, N3)." },
-    { "what": "Live tracking dashboard / real-time vehicle overview", "why": "Drivers have no account to write status centrally without an endpoint; use structured messages (N4) instead." },
-    { "what": "Self-hosted passenger portal", "why": "Would receive children's data on infrastructure we must secure; use the agency's own Google Form (N5)." },
-    { "what": "Accounts, roles, multi-tenant SaaS", "why": "Needs a backend; only if paying agencies ask and the user approves." },
-    { "what": "Separate 'TOMA Agency' app", "why": "Same app with several trips (N9) instead." },
-    { "what": "Analytics before trip history exists", "why": "No data to analyse until N9 + 6.7." },
-    { "what": "Push notifications from TOMA", "why": "Needs a push server; calendar reminders cover the driver case." }
+    {
+      "what": "Automatic WhatsApp/Viber/SMS/email sending",
+      "why": "Paid providers + approvals + a server for scheduling; breaks no-server model. Manual sending with prepared text instead (5.5, N3)."
+    },
+    {
+      "what": "Live tracking dashboard / real-time vehicle overview",
+      "why": "Drivers have no account to write status centrally without an endpoint; use structured messages (N4) instead."
+    },
+    {
+      "what": "Self-hosted passenger portal",
+      "why": "Would receive children's data on infrastructure we must secure; use the agency's own Google Form (N5)."
+    },
+    {
+      "what": "Accounts, roles, multi-tenant SaaS",
+      "why": "Needs a backend; only if paying agencies ask and the user approves."
+    },
+    {
+      "what": "Separate 'TOMA Agency' app",
+      "why": "Same app with several trips (N9) instead."
+    },
+    {
+      "what": "Analytics before trip history exists",
+      "why": "No data to analyse until N9 + 6.7."
+    },
+    {
+      "what": "Push notifications from TOMA",
+      "why": "Needs a push server; calendar reminders cover the driver case."
+    }
   ],
-
   "open_questions": [
-    { "q": "Question 4 rule values (tourist tax bands, eTurista fields, AETR, school night driving)", "status": "waiting for an agency to confirm; settings with sources meanwhile" },
-    { "q": "Collaboration across different Google accounts (several planners)", "status": "solve when a real agency needs it" }
+    {
+      "q": "Question 4 rule values (tourist tax bands, eTurista fields, AETR, school night driving)",
+      "status": "waiting for an agency to confirm; settings with sources meanwhile"
+    },
+    {
+      "q": "Collaboration across different Google accounts (several planners)",
+      "status": "solve when a real agency needs it"
+    }
   ],
-
   "agent_check": {
     "trigger": "User asks 'all agents run a check' / 'svi agenti — provera' (or similar).",
     "how": "Spawn every agent in .claude/agents/ in parallel (read-only). Each reads CLAUDE.md, this file, PROGRESS.md and the current app (code + screenshots via Playwright), then reports findings ranked by value, each tagged: bug | design | product idea | risk. The main session merges results: confirmed bugs → fix list (fail-first tests); ideas → appended to 'roadmap' as status 'proposed' with source 'agent check <date>'; nothing reordered without the user's OK. Then reply to the user with a short summary and what needs their decision.",
     "agents": [
-      { "name": "toma-product", "role": "Product strategist — next things, commercial value, challenges complexity" },
-      { "name": "toma-designer", "role": "Product designer — design language D1–D9, consistency, phone/tablet/desktop, light/dark" },
-      { "name": "toma-qa", "role": "QA — real-use flows, edge cases, regressions, test gaps" },
-      { "name": "toma-agency-expert", "role": "Travel-agency operator — what agencies actually need on real trips (Serbia)" },
-      { "name": "toma-tech-privacy", "role": "Architect + privacy — no-server principle, sync, data of children, security, maintenance cost" }
+      {
+        "name": "toma-product",
+        "role": "Product strategist — next things, commercial value, challenges complexity"
+      },
+      {
+        "name": "toma-designer",
+        "role": "Product designer — design language D1–D9, consistency, phone/tablet/desktop, light/dark"
+      },
+      {
+        "name": "toma-qa",
+        "role": "QA — real-use flows, edge cases, regressions, test gaps"
+      },
+      {
+        "name": "toma-agency-expert",
+        "role": "Travel-agency operator — what agencies actually need on real trips (Serbia)"
+      },
+      {
+        "name": "toma-tech-privacy",
+        "role": "Architect + privacy — no-server principle, sync, data of children, security, maintenance cost"
+      }
     ]
   }
 }
