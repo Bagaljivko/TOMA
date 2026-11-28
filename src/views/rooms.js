@@ -2,7 +2,8 @@
 // (mouse: drag; touch: press and hold, then drag), undo, live rule warnings and the editable "Pravila" panel.
 import { all, get, update, updateMany, local } from '../store.js';
 import { t, tn } from '../i18n.js';
-import { esc, icon, fmtNum, fullName, layout, sheet, menu, toast, resizer, isTyping, haptic, coarse, seg, onSeg, modKey } from '../ui.js';
+import { assignRooms, evaluate } from '../rooming.js';
+import { esc, icon, fmtNum, fullName, layout, sheet, menu, toast, resizer, isTyping, haptic, coarse, seg, onSeg, modKey, sheetOpen } from '../ui.js';
 import { occupancy, roomChecks, worst, groupColor } from '../model.js';
 
 let root, app, hotelId = local.get('rm-hotel', 'htl_vrh'), side = 'issues', groupFilter = '', onlyIssues = false, selPax = null, hlRooms = new Set();
@@ -19,6 +20,7 @@ const view = {
         <div class="vh-a">
           <div data-slot="hotels" class="only-phone"></div>
           <button type="button" class="btn icon-only-phone" data-act="undo" title="${esc(t('rooms.undo'))} (${modKey()}+Z)" disabled>${icon('undo')}<span>${esc(t('common.undo'))}</span></button>
+          <button type="button" class="btn primary icon-only-phone" data-act="auto" title="${esc(t('rooms.auto'))} (A)">${icon('spark')}<span>${esc(t('rooms.auto'))}</span></button>
           <button type="button" class="btn only-narrow icon-only-phone" data-act="rules" title="${esc(t('rooms.rules'))}">${icon('rules')}<span>${esc(t('rooms.rules'))}</span></button>
         </div>
       </header>
@@ -79,6 +81,7 @@ const view = {
   keys(e) {
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z' && !isTyping(e)) { undo(); return true; }
     if (isTyping(e) || e.metaKey || e.ctrlKey || e.altKey) return false;
+    if ((e.key === 'a' || e.key === 'A') && !e.ctrlKey && !e.metaKey) { autoSheet(); return true; }
     if (e.key === 'h' || e.key === 'H') { const hs = all('hotel'); setHotel(hs[(hs.findIndex((x) => x.id === hotelId) + 1) % hs.length].id); return true; }
     if (!selPax) return false;
     const p = get(selPax);
@@ -261,6 +264,7 @@ function onClick(e) {
   const b = e.target.closest('[data-act],[data-gf],[data-side],[data-issue],[data-pax],[data-hotel]');
   if (!b) { if (selPax && !e.target.closest('.sheet')) { selPax = null; markRelated(); } return; }
   if (b.dataset.act === 'undo') undo();
+  else if (b.dataset.act === 'auto') autoSheet();
   else if (b.dataset.act === 'rules') rulesSheet();
   else if (b.dataset.act === 'hotelInfo') { const h = get(hotelId); sheet({ title: h.name, body: hotelHtml(h, all('room', (r) => r.hotelId === hotelId), true) }); }
   else if (b.dataset.hotel) setHotel(b.dataset.hotel);
@@ -355,4 +359,33 @@ function dnd(el) {
     const n = document.elementFromPoint(x, y);
     return n?.closest?.('[data-drop]') || null;
   }
+}
+
+// ---------------- automatic room assignment ----------------
+function autoSheet() {
+  if (sheetOpen()) return;
+  const rooms = all('room');
+  const travelers = all('passenger').map((p) => ({ ...p, hotelId: get(p.groupId)?.hotelId }));
+  const maxAge = all('rule').find((r) => r.key === 'kidsWithAdult')?.params?.maxAge ?? 12;
+  const res = assignRooms({ rooms, travelers, options: { maxAge } });
+  const before = evaluate({ rooms, travelers, assign: new Map(travelers.map((p) => [p.id, p.roomId || null])), maxAge });
+  const after = evaluate({ rooms, travelers, assign: res.assign, maxAge });
+  const changes = travelers.filter((p) => (res.assign.get(p.id) || null) !== (p.roomId || null));
+  const maxBeds = Math.max(...rooms.map((r) => r.beds));
+  const bigFam = [...new Set(travelers.filter((p) => p.familyId).map((p) => p.familyId))].filter((f) => travelers.filter((p) => p.familyId === f).length > maxBeds).length;
+  const cell = (k, a, b, bad) => `<div class="${a && bad ? 'bad' : ''}"><small>${esc(t('auto.' + k))}</small><b>${a}</b><span>${esc(t('opt.was', { v: b }))}${a !== b ? ` <em class="${a < b ? 'good' : 'bad'}">${a > b ? '+' : '−'}${Math.abs(a - b)}</em>` : ''}</span></div>`;
+  sheet({
+    title: t('auto.title'), sub: t('auto.sub'), size: 'md',
+    body: `<div class="opt-kpis">${cell('errors', after.errors, before.errors, true)}${cell('noRoom', after.unassigned, before.unassigned, true)}${cell('empty', after.empty, before.empty)}</div>
+      <p class="hint">${esc(tn('auto.moves', changes.length))} · ${esc(t('auto.rules', { age: maxAge }))}</p>
+      ${bigFam ? `<p class="note">${icon('info')} ${esc(tn('auto.bigFam', bigFam, { beds: maxBeds }))}</p>` : ''}
+      ${after.warns || after.infos ? `<p class="hint">${esc(t('auto.left', { w: after.warns, i: after.infos }))}</p>` : ''}`,
+    actions: [{ label: t('common.cancel') }, { label: t('opt.apply'), kind: 'primary', onClick: () => {
+      if (!changes.length) return;
+      undoStack.push(changes.map((p) => [p.id, { roomId: p.roomId || null }]));
+      if (undoStack.length > 50) undoStack.shift();
+      updateMany(changes.map((p) => [p.id, { roomId: res.assign.get(p.id) || null }]));
+      toast(t('auto.applied'), { action: t('common.undo'), onAction: () => undo(), ms: 8000 });
+    } }],
+  });
 }

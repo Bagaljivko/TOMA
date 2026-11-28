@@ -403,6 +403,23 @@ await t('optimize: real solver proposes, applies (nobody left without transport)
   expect(await page.locator('.vcard:not(.idle)').count() === 5, 'undo restores the previous plan');
 });
 
+await t('rooms: automatic assignment proposes, applies (everyone has a room) and undoes with Ctrl+Z', { ...DESK }, async (page) => {
+  await page.goto(srv.base + '#/sobe');
+  await page.locator('.room').first().waitFor();
+  expect(await errCount(page) === 2, 'sample: 2 errors');
+  await page.locator('.vh [data-act=auto]').click();
+  await page.locator('.opt-kpis').waitFor();
+  const k = await page.locator('.opt-kpis b').allInnerTexts();
+  expect(k[0] === '1' && k[1] === '0', 'proposal: 1 unavoidable error, nobody without a room');
+  await page.locator('.sheet .note').waitFor(); // explains the family of five
+  await page.locator('.sheet .btn.primary').click();
+  await page.locator('.toast').filter({ hasText: /primenjen/ }).waitFor();
+  await page.waitForFunction(() => document.querySelector('[data-act=issues][data-sev=error] b')?.textContent === '1', null, { timeout: 5000 });
+  expect(await page.locator('[data-act=unassigned] b').innerText() === '0', 'nobody without a room');
+  await page.keyboard.press('Control+z');
+  await page.waitForFunction(() => document.querySelector('[data-act=issues][data-sev=error] b')?.textContent === '2', null, { timeout: 5000 });
+});
+
 await browser.close(); srv.close();
 const report = results.map(([s, n, ms, err]) => `${s.padEnd(4)} ${n} (${ms} ms)${err ? `\n     ${err}` : ''}`).join('\n');
 console.log(report);
