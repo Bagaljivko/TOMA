@@ -15,7 +15,7 @@ const only = process.argv.find((a) => a.startsWith('--only='))?.slice(7);
 
 function buildCopy() {
   const out = mkdtempSync(join(tmpdir(), 'toma-built-'));
-  for (const f of ['index.html', 'privacy.html', 'manifest.webmanifest', 'sw.js', '.nojekyll', 'src', 'icons', 'vendor', 'fonts', 'screenshots']) cpSync(join(ROOT, f), join(out, f), { recursive: true });
+  for (const f of ['index.html', 'privacy.html', 'manifest.webmanifest', 'sw.js', '.nojekyll', 'src', 'icons', 'img', 'vendor', 'fonts', 'screenshots']) cpSync(join(ROOT, f), join(out, f), { recursive: true });
   execSync(`node scripts/version-urls.mjs ${out}`, { cwd: ROOT, stdio: 'inherit' });
   execSync(`npx --yes esbuild@0.24.2 $(find ${out}/src -name '*.js') --minify --target=es2022 --format=esm --outdir=${out}/src --outbase=${out}/src --allow-overwrite --log-level=warning`, { cwd: ROOT, stdio: 'inherit', shell: '/bin/bash' });
   execSync(`npx --yes esbuild@0.24.2 ${out}/src/styles.css --minify --outdir=${out}/src --allow-overwrite --log-level=warning`, { cwd: ROOT, stdio: 'inherit', shell: '/bin/bash' });
@@ -140,8 +140,10 @@ await t('phone: tabs, bottom sheet, tap → actions', { ...PHONE }, async (page)
   await page.locator('.sheet .menu-list').waitFor();
   await page.locator('.sheet [data-close]').tap();
   await page.locator('.nav-it[data-nav=grupe]').tap();
-  await page.locator('.gcard').first().tap();
+  await page.locator('.tix-row').first().tap();
   await page.locator('.v-grupe.has-detail .prow').first().waitFor();
+  await page.locator('.v-grupe [data-act=back]').tap();
+  await page.locator('.v-grupe.ov .trip-hero').waitFor();
 });
 
 await t('installable + works offline after first visit', { ...DESK, sw: true }, async (page, ctx) => {
@@ -309,6 +311,25 @@ await t('update: new version → bar → Reload always reloads (several releases
   await page.waitForFunction(() => !window.__before, null, { timeout: 6000 }); // reloaded
   await page.locator('.v-rute .vh h1').waitFor();
   srv.swSuffix = '';
+});
+
+await t('groups overview: trip photo, ticket rows with guide + status, filters, open and back', { ...DESK }, async (page) => {
+  await page.goto(srv.base + '#/grupe');
+  await page.locator('.v-grupe.ov .trip-hero img').waitFor();
+  expect(await page.locator('.trip-hero img').evaluate((i) => i.complete && i.naturalWidth > 0), 'trip photo loads');
+  expect(await page.locator('.tix-row').count() === 5, 'five groups');
+  expect((await page.locator('.tix-row[data-g-id=grp_skola] .tix-dep').innerText()).includes('05:30'), 'departure from the route');
+  expect(await page.locator('.tix-row .tix-guide img').count() === 4, 'four guides with photos');
+  expect(await page.locator('.tix-row[data-g-id=grp_ind] .tix-status.st-bad').count() === 1, 'individuals: 2 without transport');
+  await page.locator('[data-ofilter=noguide]').click();
+  expect(await page.locator('.tix-row').count() === 1, 'one group without a guide');
+  await page.locator('[data-ofilter=all]').click();
+  await page.locator('.tix-row[data-g-id=grp_penz]').click();
+  await hash(page, /#\/grupe\/grp_penz/);
+  await page.locator('.v-grupe.has-detail .pax-tbl tbody tr').first().waitFor();
+  await page.locator('.v-grupe [data-act=back]').click();
+  await hash(page, /#\/grupe$/);
+  await page.locator('.v-grupe.ov .tix-row').first().waitFor();
 });
 
 await browser.close(); srv.close();

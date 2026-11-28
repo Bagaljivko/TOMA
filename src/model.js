@@ -132,3 +132,25 @@ export function paxTags(p) {
   return out;
 }
 export const groupPax = (gid) => all('passenger', (p) => p.groupId === gid);
+
+// ---------------- groups overview ----------------
+/** A group's readiness: when it leaves (first boarding), which vehicles, and what is missing (room, transport, guide). */
+export function groupStatus(g, infos = all('route').map(routeInfo)) {
+  const pax = groupPax(g.id), ids = new Set(pax.map((p) => p.id));
+  const vehicles = [...new Set(pax.map((p) => p.vehicleId).filter(Boolean))].map((id) => get(id)).filter(Boolean).sort((a, b) => a.order - b.order);
+  let departure = null;
+  for (const r of infos) for (const s of r.stops) if (s.board.some((p) => ids.has(p.id))) departure = departure == null ? s.arrive : Math.min(departure, s.arrive);
+  const noRoom = pax.filter((p) => !p.roomId).length, noBus = pax.filter((p) => !p.vehicleId).length;
+  const guide = g.guideId ? get(g.guideId) : null;
+  const level = noBus ? 'bad' : noRoom || !guide ? 'warn' : 'ok';
+  return { pax, vehicles, departure, noRoom, noBus, guide, noGuide: !guide, level };
+}
+export const hhmm = (min) => (min == null ? '—' : `${String(Math.floor(min / 60) % 24).padStart(2, '0')}:${String(Math.round(min % 60)).padStart(2, '0')}`);
+const ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII'];
+/** "11.–13. XII 2026" (Serbian style, used in both languages: short and unambiguous). */
+export function dateRange(from, to) {
+  const a = new Date(from + 'T12:00'), b = new Date((to || from) + 'T12:00');
+  if (isNaN(a)) return '';
+  const sameMonth = a.getMonth() === b.getMonth() && a.getFullYear() === b.getFullYear();
+  return sameMonth ? `${a.getDate()}.–${b.getDate()}. ${ROMAN[a.getMonth()]} ${a.getFullYear()}` : `${a.getDate()}. ${ROMAN[a.getMonth()]} – ${b.getDate()}. ${ROMAN[b.getMonth()]} ${b.getFullYear()}`;
+}

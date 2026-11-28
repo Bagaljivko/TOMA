@@ -7,6 +7,7 @@ const files = ['./', 'index.html', 'privacy.html', 'manifest.webmanifest',
   ...walk('vendor').filter((f) => /\.(js|css|png)$/.test(f)),
   ...walk('fonts').filter((f) => f.endsWith('.woff2')),
   ...walk('icons'),
+  ...walk('img').filter((f) => /\.(jpe?g|png|webp)$/.test(f)),
 ].map((f) => f.split('\\').join('/')).sort((a, b) => (a === './' ? -1 : b === './' ? 1 : a.localeCompare(b)));
 const sw = readFileSync('sw.js', 'utf8');
 const m = sw.match(/const CACHE = "toma-v(\d+)";/);

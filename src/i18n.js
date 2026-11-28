@@ -41,6 +41,11 @@ const sr = {
   'rule.groupSameFloor.name': 'Grupa na istom spratu', 'rule.groupSameFloor.desc': 'Sobe jedne grupe su na istom spratu, jedna do druge.',
   'rule.teacherNearPupils.name': 'Nastavnik blizu učenika', 'rule.teacherNearPupils.desc': 'Bar jedan nastavnik na svakom spratu sa učenicima.',
 
+  'groups.all': 'Sve grupe', 'groups.trip': 'Plan putovanja', 'groups.departures': 'POLASCI', 'groups.f.warn': 'Upozorenja', 'groups.f.noGuide': 'Bez vodiča',
+  'groups.hotels': ['{n} hotel', '{n} hotela', '{n} hotela'], 'groups.vehicles': ['{n} vozilo', '{n} vozila', '{n} vozila'],
+  'groups.kpi.groups': ['grupa', 'grupe', 'grupa'], 'groups.kpi.pax': ['putnik', 'putnika', 'putnika'], 'groups.kpi.warn': ['upozorenje', 'upozorenja', 'upozorenja'],
+  'groups.col.code': 'KOD', 'groups.col.group': 'GRUPA', 'groups.col.dep': 'POLAZAK', 'groups.col.pax': 'PUTNIKA', 'groups.col.vehicle': 'VOZILO', 'groups.col.hotel': 'HOTEL', 'groups.col.guide': 'VODIČ', 'groups.col.status': 'STATUS',
+  'groups.st.ok': 'Spremno', 'groups.st.noGuide': 'Bez vodiča', 'groups.st.noRoom': ['{n} bez sobe', '{n} bez sobe', '{n} bez sobe'], 'groups.st.noBus': ['{n} bez prevoza', '{n} bez prevoza', '{n} bez prevoza'],
   'groups.newPax': 'Novi putnik', 'groups.new': 'Nova grupa', 'groups.search': 'Pretraži grupe i putnike', 'groups.sub': '{g} grupa · {p} putnika', 'groups.pick': 'Izaberi grupu sa leve strane.', 'groups.pickPax': 'Izaberi putnika', 'groups.pickPaxHint': 'Ovde menjaš podatke, oznake, porodicu i „želi sa“.',
   'groups.kids': ['{n} dete', '{n} deteta', '{n} dece'], 'groups.families': ['{n} porodica', '{n} porodice', '{n} porodica'],
   'groups.stat.pax': 'putnika', 'groups.stat.kids': 'dece', 'groups.stat.families': 'porodica', 'groups.stat.avgAge': 'prosek god.', 'groups.stat.noRoom': 'bez sobe', 'groups.stat.noBus': 'bez prevoza',
@@ -136,6 +141,11 @@ const en = {
   'rule.groupSameFloor.name': 'Group on one floor', 'rule.groupSameFloor.desc': 'A group\'s rooms are on the same floor, next to each other.',
   'rule.teacherNearPupils.name': 'Teacher near pupils', 'rule.teacherNearPupils.desc': 'At least one teacher on every floor with pupils.',
 
+  'groups.all': 'All groups', 'groups.trip': 'Trip plan', 'groups.departures': 'DEPARTURES', 'groups.f.warn': 'Warnings', 'groups.f.noGuide': 'No guide',
+  'groups.hotels': ['{n} hotel', '{n} hotels'], 'groups.vehicles': ['{n} vehicle', '{n} vehicles'],
+  'groups.kpi.groups': ['group', 'groups'], 'groups.kpi.pax': ['traveler', 'travelers'], 'groups.kpi.warn': ['warning', 'warnings'],
+  'groups.col.code': 'CODE', 'groups.col.group': 'GROUP', 'groups.col.dep': 'DEPARTS', 'groups.col.pax': 'TRAVELERS', 'groups.col.vehicle': 'VEHICLE', 'groups.col.hotel': 'HOTEL', 'groups.col.guide': 'GUIDE', 'groups.col.status': 'STATUS',
+  'groups.st.ok': 'Ready', 'groups.st.noGuide': 'No guide', 'groups.st.noRoom': ['{n} without a room', '{n} without a room'], 'groups.st.noBus': ['{n} without transport', '{n} without transport'],
   'groups.newPax': 'New passenger', 'groups.new': 'New group', 'groups.search': 'Search groups and passengers', 'groups.sub': '{g} groups · {p} passengers', 'groups.pick': 'Pick a group on the left.', 'groups.pickPax': 'Pick a passenger', 'groups.pickPaxHint': 'Edit details, tags, family and "wants to be with" here.',
   'groups.kids': ['{n} child', '{n} children'], 'groups.families': ['{n} family', '{n} families'],
   'groups.stat.pax': 'passengers', 'groups.stat.kids': 'children', 'groups.stat.families': 'families', 'groups.stat.avgAge': 'avg. age', 'groups.stat.noRoom': 'no room', 'groups.stat.noBus': 'no transport',

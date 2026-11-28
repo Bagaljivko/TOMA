@@ -4,11 +4,11 @@
 import { all, get, create, update, currentUser, local } from '../store.js';
 import { t, tn } from '../i18n.js';
 import { esc, icon, fullName, layout, sheet, bindMenu, toast, resizer, isTyping, fmtAgo, seg, onSeg, confirmSheet } from '../ui.js';
-import { groupColor, groupPax } from '../model.js';
+import { groupColor, groupPax, groupStatus, vehicleColor, hhmm, dateRange, planSummary } from '../model.js';
 
 const KINDS = ['school', 'seniors', 'families', 'company', 'individual'];
 const PRESET_TAGS = ['vođa grupe', 'vegetarijanac', 'alergija', 'otežano kretanje', 'dečje sedište', 'prizemlje'];
-let root, app, gid = null, pid = null, q = '', pq = '', filter = 'all';
+let root, app, gid = null, pid = null, q = '', pq = '', filter = 'all', ofilter = 'all';
 
 const view = {
   id: 'grupe',
@@ -16,7 +16,7 @@ const view = {
     root = el; app = ctx;
     el.innerHTML = `
       <header class="vh">
-        <button type="button" class="icon-btn back only-phone" data-act="back" aria-label="${esc(t('common.back'))}" hidden>${icon('chevL')}</button>
+        <button type="button" class="icon-btn back" data-act="back" aria-label="${esc(t('groups.all'))}" title="${esc(t('groups.all'))}" hidden>${icon('chevL')}</button>
         <div class="vh-t"><h1 data-slot="title">${esc(t('nav.groups'))}</h1><p class="sub" data-slot="sub"></p></div>
         <div class="vh-a">
           <button type="button" class="btn only-phone" data-act="editGroup" hidden>${icon('edit')}<span>${esc(t('group.edit'))}</span></button>
@@ -48,7 +48,7 @@ const view = {
     bindMenu(el, '[data-p]', (n) => paxMenu(get(n.dataset.p)), (n) => fullName(get(n.dataset.p) || {}));
   },
   show(params, query) {
-    gid = params[0] || (layout() === 'phone' ? null : gid || all('group')[0]?.id || null);
+    gid = params[0] && get(params[0]) ? params[0] : null; // no group → the trip overview (all layouts)
     pid = query.get('p') || (gid && pid && get(pid)?.groupId === gid ? pid : null);
     this.render();
     if (pid && layout() !== 'desktop') { const id = pid; requestAnimationFrame(() => editSheet(get(id))); }
@@ -59,7 +59,8 @@ const view = {
     const ph = layout() === 'phone';
     const g = gid && get(gid);
     root.classList.toggle('has-detail', !!g);
-    root.querySelector('[data-act=back]').hidden = !(ph && g);
+    root.classList.toggle('ov', !g);
+    root.querySelector('[data-act=back]').hidden = !g;
     root.querySelector('[data-act=newPax]').hidden = !g;
     root.querySelector('.vh [data-act=editGroup]').hidden = !(ph && g);
     root.querySelector('[data-act=newGroup]').hidden = !!(ph && g);
@@ -67,7 +68,7 @@ const view = {
     const pax = all('passenger');
     root.querySelector('[data-slot=sub]').textContent = ph && g ? `${tn('pax.count', groupPax(g.id).length)} · ${get(g.hotelId)?.name || ''}` : t('groups.sub', { g: all('group').length, p: pax.length });
     drawGroups();
-    root.querySelector('[data-slot=detail]').innerHTML = g ? detailHtml(g) : `<div class="empty-state">${icon('users')}<p>${esc(t('groups.pick'))}</p></div>`;
+    root.querySelector('[data-slot=detail]').innerHTML = g ? detailHtml(g) : overviewHtml();
     drawPax();
     drawEditor();
   },
@@ -80,6 +81,51 @@ const view = {
   },
 };
 export default view;
+
+// ---------------- trip overview (no group open) ----------------
+function overviewHtml() {
+  const plan = all('plan')[0] || {}, groups = all('group'), sum = planSummary();
+  const st = new Map(groups.map((g) => [g.id, groupStatus(g, sum.routes)]));
+  const range = dateRange(plan.date, plan.returnDate);
+  const warnN = [...st.values()].filter((s) => s.level !== 'ok').length, noGuideN = [...st.values()].filter((s) => s.noGuide).length;
+  const hotels = new Set(groups.map((g) => g.hotelId)).size;
+  const starts = sum.routes.filter((r) => r.riders.length).map((r) => ({ at: r.start, c: vehicleColor(r.vehicle), v: r.vehicle })).sort((a, b) => a.at - b.at);
+  const lo = starts[0]?.at ?? 0, hi = starts.at(-1)?.at ?? lo, span = Math.max(30, hi - lo);
+  const F = [['all', t('filter.all'), groups.length], ['warn', t('groups.f.warn'), warnN], ['noguide', t('groups.f.noGuide'), noGuideN]];
+  const list = groups.filter((g) => ofilter === 'all' || (ofilter === 'warn' && st.get(g.id).level !== 'ok') || (ofilter === 'noguide' && st.get(g.id).noGuide));
+  const statusLabel = (s) => (s.level === 'bad' ? tn('groups.st.noBus', s.noBus) : s.noRoom ? tn('groups.st.noRoom', s.noRoom) : s.noGuide ? t('groups.st.noGuide') : t('groups.st.ok'));
+  return `<div class="gov">
+    <section class="trip-hero" aria-label="${esc(plan.name || '')}">
+      ${plan.photo ? `<img src="${esc(plan.photo)}" alt="" decoding="async">` : ''}<span class="th-shade"></span>
+      <span class="glass th-pill"><i></i>${esc(t('groups.trip'))} · ${esc(range)}</span>
+      <div class="th-title"><h2>${esc(plan.name || '')}</h2><p>${esc(range)} · ${esc(tn('groups.hotels', hotels))} · ${esc(tn('groups.vehicles', sum.used))} · ${esc(tn('pax.count', sum.pax.length))}</p></div>
+      <div class="glass th-stats">
+        <div class="th-kpis"><span><b>${groups.length}</b><small>${esc(tn('groups.kpi.groups', groups.length))}</small></span><span><b>${sum.pax.length}</b><small>${esc(tn('groups.kpi.pax', sum.pax.length))}</small></span><span class="${warnN ? 'warn' : ''}"><b>${warnN}</b><small>${esc(tn('groups.kpi.warn', warnN))}</small></span></div>
+        <div class="th-deps" aria-hidden="true">${starts.map((s) => `<i style="left:${((s.at - lo) / span) * 100}%;--c:${s.c}" title="${esc(s.v?.name || '')} ${hhmm(s.at)}"></i>`).join('')}</div>
+        <span class="th-cap">${esc(t('groups.departures'))} ${hhmm(lo)} — ${hhmm(hi)}</span>
+      </div>
+    </section>
+    <div class="ov-head"><h2>${esc(t('nav.groupsShort'))}</h2><span class="ov-n">${groups.length}</span>
+      <div class="chips scroll-x">${F.map(([k, l, n]) => `<button type="button" class="chip ${ofilter === k ? 'on' : ''}" data-ofilter="${k}">${esc(l)} <i>${n}</i></button>`).join('')}</div></div>
+    <div class="tix" role="list">
+      <div class="tix-h" aria-hidden="true"><span>${esc(t('groups.col.code'))}</span><span>${esc(t('groups.col.group'))}</span><span>${esc(t('groups.col.dep'))}</span><span>${esc(t('groups.col.pax'))}</span><span>${esc(t('groups.col.vehicle'))}</span><span>${esc(t('groups.col.hotel'))}</span><span>${esc(t('groups.col.guide'))}</span><span>${esc(t('groups.col.status'))}</span></div>
+      ${list.map((g) => {
+        const s = st.get(g.id), hotel = get(g.hotelId);
+        const cities = [...new Set(s.pax.map((p) => get(p.pickupId)?.city).filter(Boolean))];
+        return `<a class="tix-row lvl-${s.level}" role="listitem" href="#/grupe/${g.id}" data-g-id="${g.id}" style="--c:${groupColor(g)}">
+          <span class="tix-code"><b>${esc(g.code || '')}</b><small>${esc(t('group.kind.' + g.kind))}</small></span>
+          <span class="tix-name">${g.photo ? `<img src="${esc(g.photo)}" alt="" loading="lazy" decoding="async">` : `<i class="tix-ph"></i>`}<span><b>${esc(g.name)}</b><small>${esc(cities.join(', '))} → ${esc(hotel?.name || '—')}</small></span></span>
+          <span class="tix-dep"><small>${esc(t('groups.col.dep'))}</small>${hhmm(s.departure)}</span>
+          <span class="tix-pax"><small>${esc(t('groups.col.pax'))}</small>${s.pax.length}</span>
+          <span class="tix-veh">${s.vehicles.map((v) => `<i class="vmini" style="--c:${vehicleColor(v)}" title="${esc(v.name)}">V${v.order + 1}</i>`).join('') || '<span class="muted">—</span>'}</span>
+          <span class="tix-hotel">${esc(hotel?.name || '—')}</span>
+          <span class="tix-guide">${s.guide ? `${s.guide.photo ? `<img src="${esc(s.guide.photo)}" alt="" loading="lazy">` : `<i class="avatar sm">${esc(s.guide.name.split(' ').map((x) => x[0]).join(''))}</i>`}<span>${esc(s.guide.name)}</span>` : `<i class="tix-noguide">+</i><span class="warn-t">${esc(t('groups.st.noGuide'))}</span>`}</span>
+          <span class="tix-status st-${s.level}"><i></i>${esc(statusLabel(s))}</span>
+        </a>`;
+      }).join('') || `<p class="hint">${esc(t('common.noResults'))}</p>`}
+    </div>
+  </div>`;
+}
 
 // ---------------- html ----------------
 function drawGroups() {
@@ -267,13 +313,14 @@ function paxMenu(p) {
   ];
 }
 function onClick(e) {
-  const b = e.target.closest('[data-act],[data-g-id],[data-filter],[data-p]');
+  const b = e.target.closest('[data-act],[data-g-id],[data-filter],[data-ofilter],[data-p]');
   if (!b || b.closest('form')) return;
   if (b.dataset.act === 'newGroup') groupSheet();
   else if (b.dataset.act === 'newPax') { const g = get(gid); if (g) editSheet({ groupId: g.id, gender: 'f', pickupId: groupPax(g.id)[0]?.pickupId }); }
   else if (b.dataset.act === 'editGroup') groupSheet(get(gid));
   else if (b.dataset.act === 'back') app.go('#/grupe');
-  else if (b.dataset.gId) { if (b.dataset.gId !== gid) { filter = 'all'; pq = ''; pid = null; } app.go(`#/grupe/${b.dataset.gId}`); }
+  else if (b.dataset.ofilter) { ofilter = b.dataset.ofilter; root.querySelector('[data-slot=detail]').innerHTML = overviewHtml(); }
+  else if (b.dataset.gId) { e.preventDefault(); if (b.dataset.gId !== gid) { filter = 'all'; pq = ''; pid = null; } app.go(`#/grupe/${b.dataset.gId}`); }
   else if (b.dataset.filter) { filter = b.dataset.filter; root.querySelectorAll('[data-filter]').forEach((x) => x.classList.toggle('on', x === b)); drawPax(); }
   else if (b.dataset.p) openPax(b.dataset.p);
 }

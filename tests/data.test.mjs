@@ -35,3 +35,20 @@ test('wantsWith is symmetric', () => {
 test('sample extraction rows match columns', () => {
   for (const k of ['fleet', 'passengers', 'rooming']) { const s = sampleExtraction(k); for (const r of s.rows) assert.equal(r.length, s.columns.length, k); }
 });
+
+test('photos, codes and guides for the overview', async () => {
+  const { existsSync } = await import('node:fs');
+  const at = (f) => new URL('../' + f, import.meta.url);
+  const plan = by('plan')[0];
+  assert.ok(plan.photo && existsSync(at(plan.photo)), 'trip photo file');
+  for (const h of by('hotel')) assert.ok(h.photo && existsSync(at(h.photo)), `${h.id} photo`);
+  const codes = new Set();
+  for (const g of by('group')) {
+    assert.ok(g.photo && existsSync(at(g.photo)), `${g.id} photo`);
+    assert.match(g.code, /^[A-ZŠĐČĆŽ]{2}-\d{2}$/); codes.add(g.code);
+    if (g.guideId) assert.equal(recs.find((r) => r.id === g.guideId)?.role, 'guide');
+  }
+  assert.equal(codes.size, by('group').length, 'codes are unique');
+  assert.equal(by('group').filter((g) => !g.guideId).length, 1, 'one group without a guide (shows the warning)');
+  for (const s of by('staff')) if (s.photo) assert.ok(existsSync(at(s.photo)), `${s.id} photo`);
+});

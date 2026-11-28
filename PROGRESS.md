@@ -27,8 +27,9 @@ Functionality
 - Stage 1 screens, PWA, deploy, Google sign-in (confirmed on a real phone), privacy page.
 - Design direction Itinerer + palette Mastilo chosen; app icon "Grupa + red" (ca66aa0).
 - Loading screen (ea3f08e); shortened, no skip hint. About page in Settings (MARLI-style): icon replays intro, letter meanings, version, what the app does, What's new sheet. v0.2.0.
+- Fix: update bar could get stuck (c4b9845). Import history as cards on phone.
 - Bold intro ideas board (5 live prototypes) on the design canvas — waiting for the user's pick; when picked, replace the intro in index.html + src/intro.js.
 
 ## Where I stopped
 
-Step 2 done (2a tokens, 2b components, 2c text size). Waiting on intro pick (board "Uvod"). Next: step 3 — Grupe and Sobe cards with realistic sample data and photos (start with sample data + photo assets).
+Step 3a done (Grupe overview: trip photo hero, ticket rows with guide photo + status, filters; sample photos, guides, group codes). Waiting on intro pick (board "Uvod"). Next: 3b Sobe — hotel selector as photo cards with hotel profile (stars, blurb, check-in, contact).
