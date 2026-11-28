@@ -253,9 +253,6 @@ await t('intro: departures board in the app language, tap skips, never blocks; c
   await page.locator('#boot.play .boot-cell').nth(3).waitFor();
   expect((await page.locator('#boot .boot-strip').evaluateAll((s) => s.map((x) => x.lastElementChild.textContent).join(''))) === 'TOMA', 'flaps land on TOMA');
   expect((await page.locator('#boot .boot-rows').textContent()).includes('TURISTIČKI') && (await page.locator('#boot .boot-rows').textContent()).includes('ARANŽMANA'), 'Serbian meaning of the letters');
-  expect(await page.locator('#boot .boot-rows').evaluate((g) => getComputedStyle(g).gridTemplateColumns.split(' ').length) === 2, 'the four words sit in a 2×2 grid');
-  const [tBox, oBox] = await Promise.all([0, 1].map((i) => page.locator('#boot .boot-rows > div').nth(i).boundingBox()));
-  expect(Math.abs(tBox.y - oBox.y) < 2 && oBox.x > tBox.x, 'T and O share the first line (read left to right)');
   expect(await page.locator('meta[name=theme-color]').count() === 1 && await page.locator('meta[name=theme-color]').getAttribute('content') === '#0A0A0B', 'system bars dark while the intro plays');
   await page.locator('.v-rute .vh h1').waitFor({ state: 'attached' }); // the app is already there underneath
   await page.locator('#boot').click();
@@ -305,7 +302,7 @@ await t('about: name meaning, version, replay intro, what is new, both languages
   const about = page.locator('.about');
   await about.scrollIntoViewIfNeeded();
   expect(await page.locator('.v-podesavanja [data-act=update]').count() === 1 && await page.locator('.v-podesavanja [data-privacy]').count() === 1, 'updates and privacy live on About');
-  expect((await about.locator('.about-acr').innerText()).includes('Turistički Optimizator Maršruta i Aranžmana'), 'Serbian meaning');
+  expect((await about.locator('.about-acr .acr-line').allInnerTexts()).join('|') === 'Turistički Optimizator|Maršruta i Aranžmana', 'Serbian meaning in two lines of two words');
   expect(await about.locator('.about-acr b').count() === 4, 'the four letters of TOMA are marked');
   expect(/^v\d+\.\d+\.\d+$/.test(await about.locator('.about-hero .about-ver').innerText()), 'version shown');
   expect(await about.locator('.about-feat').count() === 4, 'what the app does');
@@ -321,7 +318,7 @@ await t('about: name meaning, version, replay intro, what is new, both languages
   expect(await page.locator('.v-podesavanja [data-act=update]').count() === 0, 'not on the Settings page');
   await page.locator('[data-seg=lang] [data-v=en]').click();
   await page.goto(srv.base + '#/podesavanja/o-aplikaciji');
-  expect((await page.locator('.about-acr').innerText()).includes('Tour Optimization and Management Assistant'), 'English meaning');
+  expect((await page.locator('.about-acr .acr-line').allInnerTexts()).join('|') === 'Tour Optimization and|Management Assistant', 'English meaning in two lines');
 });
 
 await t('text size: setting with four steps, Ctrl +/− and 0, remembered, layout intact', { ...DESK }, async (page) => {

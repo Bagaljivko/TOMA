@@ -33,20 +33,16 @@
     .boot-cell::after { content: ''; position: absolute; left: 0; right: 0; top: calc(50% - 1px); height: 2px; background: #0A0A0B; }
     .boot-strip div { height: calc(var(--u) * 1.45); line-height: calc(var(--u) * 1.45); text-align: center; font-weight: 600; font-size: calc(var(--u) * .93); }
     .boot-strip { transform: translateY(calc(var(--u) * -7.25)); }
-    /* the four words in a 2×2 grid (T O / M A, read left to right), then one departures status line */
-    .boot-rows { margin-top: calc(var(--u) * .5); width: calc(var(--u) * 4.42); display: grid; grid-template-columns: auto auto; justify-content: space-between; row-gap: calc(var(--u) * .16); font-size: calc(var(--u) * .21); font-weight: 500; }
-    .boot-rows > div { display: flex; gap: calc(var(--u) * .14); white-space: nowrap; }
-    .boot-rows b { color: #FF6A4D; width: 1ch; }
-    .boot-stat { margin-top: calc(var(--u) * .34); width: calc(var(--u) * 4.42); display: flex; justify-content: space-between; font-size: calc(var(--u) * .19); letter-spacing: .08em; color: #85857F; border-top: 1px solid #222226; padding-top: calc(var(--u) * .2); }
-    .boot-stat i { font-style: normal; color: #3DD68C; }
+    .boot-rows { margin-top: calc(var(--u) * .5); width: calc(var(--u) * 4.4); display: flex; flex-direction: column; gap: calc(var(--u) * .14); font-size: calc(var(--u) * .21); font-weight: 500; }
+    .boot-rows > div { display: flex; gap: calc(var(--u) * .2); white-space: nowrap; }
+    .boot-rows b { color: #FF6A4D; width: 1ch; } .boot-rows span { flex: 1; } .boot-rows i { font-style: normal; color: #85857F; } .boot-rows i.go { color: #3DD68C; }
     .boot.play .boot-strip { animation: bootflip .62s steps(5, end) both; animation-delay: calc(.05s + var(--d) * .11s); }
     .boot.play .boot-lbl { animation: bootin .35s ease-out both; }
     .boot.play .boot-rows > div { animation: boottype .34s steps(14, end) both; animation-delay: calc(.72s + var(--d) * .09s); }
-    .boot.play .boot-stat { animation: bootin .3s ease-out both; animation-delay: 1.2s; }
     @keyframes bootflip { from { transform: translateY(0); } to { transform: translateY(calc(var(--u) * -7.25)); } }
     @keyframes bootin { from { opacity: 0; } to { opacity: 1; } }
     @keyframes boottype { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
-    .boot:not(.play) .boot-rows, .boot:not(.play) .boot-stat { visibility: hidden; }
+    .boot:not(.play) .boot-rows { visibility: hidden; }
     @media (prefers-reduced-motion: reduce) { .boot.play * { animation-duration: .01ms !important; animation-delay: 0s !important; } }
     .boot-fail { position: fixed; inset: 0; z-index: 2000; background: inherit; display: flex; align-items: center; justify-content: center; padding: 24px; font: 15px/1.5 system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; color: #161616; background: #F7F7F5; }
     .boot-fail > div { max-width: 360px; text-align: center; }
@@ -110,8 +106,7 @@
     (function () {
       var boot = window.__tomaBoot || (window.__tomaBoot = {});
       var get = function (k, d) { try { var v = localStorage.getItem('toma-' + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } };
-      var R = { sr: [['T', 'TURISTIČKI'], ['O', 'OPTIMIZATOR'], ['M', 'MARŠRUTA I'], ['A', 'ARANŽMANA']], en: [['T', 'TOUR'], ['O', 'OPTIMIZATION AND'], ['M', 'MANAGEMENT'], ['A', 'ASSISTANT']] };
-      var STAT = { sr: ['07:30 · PERON 1', 'UKRCAVANJE'], en: ['07:30 · GATE 1', 'BOARDING'] };
+      var R = { sr: [['T', 'TURISTIČKI', '07:30'], ['O', 'OPTIMIZATOR', '08:15'], ['M', 'MARŠRUTA I', '09:40'], ['A', 'ARANŽMANA', 'UKRCAVANJE']], en: [['T', 'TOUR', '07:30'], ['O', 'OPTIMIZATION AND', '08:15'], ['M', 'MANAGEMENT', '09:40'], ['A', 'ASSISTANT', 'BOARDING']] };
       var FLIP = ['ZB7KQ', 'B4EX8', 'L9GW3', 'R1NV6'];
       // System bar colour (status bar, Android navigation bar): dark while the intro plays, otherwise the app's theme.
       function bar() {
@@ -121,10 +116,9 @@
       }
       window.__tomaBar = bar;
       function markup(lang) {
-        var L = lang === 'en' ? 'en' : 'sr', rows = R[L];
+        var rows = R[lang === 'en' ? 'en' : 'sr'];
         return '<div class="boot-lbl">POLASCI · DEPARTURES</div><div class="boot-flaps">' + 'TOMA'.split('').map(function (ch, i) { return '<div class="boot-cell"><div class="boot-strip" style="--d:' + i + '">' + (FLIP[i] + ch).split('').map(function (c) { return '<div>' + c + '</div>'; }).join('') + '</div></div>'; }).join('') + '</div>' +
-          '<div class="boot-rows">' + rows.map(function (r, i) { return '<div style="--d:' + i + '"><b>' + r[0] + '</b><span>' + r[1] + '</span></div>'; }).join('') + '</div>' +
-          '<div class="boot-stat"><span>' + STAT[L][0] + '</span><i>' + STAT[L][1] + '</i></div>';
+          '<div class="boot-rows">' + rows.map(function (r, i) { return '<div style="--d:' + i + '"><b>' + r[0] + '</b><span>' + r[1] + '</span><i' + (i === 3 ? ' class="go"' : '') + '>' + r[2] + '</i></div>'; }).join('') + '</div>';
       }
       function play(el, ready, ms) {
         var start = Date.now(), gone = false, on = true;

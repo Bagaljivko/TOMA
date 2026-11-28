@@ -614,7 +614,7 @@ a.set-row { color: var(--text); text-decoration: none; }
 .about-ico:active { transform: scale(.94); }
 .about-name { display: block; font: 750 calc(34px * var(--ts))/1 'Geist', var(--font); letter-spacing: .1em; }
 .about-acr { margin: 8px 0 0; color: var(--text-2); font-size: calc(14.5px * var(--ts)); line-height: 1.45; }
-.about-acr b { color: var(--accent); font-weight: 650; }
+.about-acr b { color: var(--accent); font-weight: 650; } .about-acr .acr-line { display: block; white-space: nowrap; }
 .about-meta { margin-top: 12px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .about-ver { font: 500 calc(12px * var(--ts))/1 'Geist Mono', ui-monospace, monospace; padding: 5px 8px; border-radius: 6px; background: var(--surface-2); color: var(--text-2); }
 .about-hero .about-ver { background: var(--surface-2); color: var(--text); border: 1px solid var(--line); }

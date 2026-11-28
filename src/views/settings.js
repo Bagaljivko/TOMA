@@ -169,7 +169,7 @@ function aboutPage() {
             <button type="button" class="about-ico" data-act="intro" aria-label="${esc(t('about.replay'))}"><img src="icons/icon.svg" alt="" width="84" height="84"></button>
             <div class="about-id">
               <b class="about-name">TOMA</b>
-              <p class="about-acr">${acronymHTML((w) => w)}</p>
+              <p class="about-acr">${acronymHTML((w) => w, 2)}</p>
               <div class="about-meta"><span class="about-ver">v${esc(APP_VERSION)}</span><span class="about-stage">${esc(t('about.stage'))}</span></div>
             </div>
             <p class="about-lead">${esc(t('about.lead'))}</p>

@@ -43,6 +43,7 @@ Functionality
   store v2 'mine' + outbox/touch/purge/reload → wiring (src/syncwire.js), Web Lock / claim+lease fallback,
   BroadcastChannel, polling/backoff → UI (pill, Settings card, device list, prompts) → 6 browser tests incl. the
   4-device simulation (desktop, phone, slow tablet with 4× CPU throttle, iPhone without Web Locks).
+- User clarified: the 2×2 request was the About text, not the intro. Intro back to the original four rows; About shows 'Turistički Optimizator' / 'Maršruta i Aranžmana' (EN: 'Tour Optimization and' / 'Management Assistant').
 
 ## Review backlog (user: "do all as QA and designer said", test everything before pushing)
 
