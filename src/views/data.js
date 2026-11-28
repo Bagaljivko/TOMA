@@ -12,6 +12,7 @@ import { readXlsx } from '../xlsx.js';
 import { geminiKey, extract, fileToBase64 } from '../gemini.js';
 import { gemErr } from './settings.js';
 import { docsCardHtml, docsClick } from './docsui.js';
+import { copyCardHtml, copyClick, copyChange } from './copyui.js';
 
 const KINDS = ['passengers', 'fleet', 'rooming'];
 const FIELDS = {
@@ -78,6 +79,7 @@ function homeHtml() {
     <header class="vh"><div class="vh-t"><h1>${esc(t('nav.data'))}</h1><p class="sub">${esc(t('data.sub'))}</p></div><div class="vh-a">${modeSeg('home')}${meBtn()}</div></header>
     <div class="pane-scroll page">
       ${docsCardHtml()}
+      ${copyCardHtml()}
       <div class="upload-grid">${KINDS.map((k) => `
         <section class="ucard" data-zone="${k}">
           <div class="uc-h"><span class="uc-ic">${icon(KIND_IC[k])}</span><div><h2>${esc(t(`data.kind.${k}`))}</h2><p class="muted">${esc(t(`data.desc.${k}`))}</p></div></div>
@@ -232,6 +234,7 @@ function onInput(e) {
   }
 }
 function onChange(e) {
+  if (copyChange(e, () => view.render())) return;
   if (e.target.matches('[data-cell]') && review) { drawTable(); return; } // after editing a cell: recount what will be imported / skipped
   const f = e.target.closest('[data-file]');
   if (f && f.files?.[0]) { readFile(f.dataset.file, f.files[0]); f.value = ''; return; }
@@ -248,6 +251,7 @@ function onClick(e) {
     return;
   }
   if (docsClick(e, () => { const c = root.querySelector('[data-docs]'); if (c) c.outerHTML = docsCardHtml(); })) return;
+  if (copyClick(e, () => view.render())) return;
   const pz = e.target.closest('[data-paste]'); if (pz) { pasteSheet(pz.dataset.paste); return; }
   const b = e.target.closest('[data-act],[data-sample],[data-template]'); if (!b) return;
   if (b.dataset.act === 'back') app.go('#/podaci');

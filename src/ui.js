@@ -148,7 +148,7 @@ export function sheet({ title = '', sub = '', body = '', actions = [], size = 'm
   } };
   const foot = panel.querySelector('.sheet-f');
   actions.forEach((a) => {
-    const b = h(`<button type="button" class="btn ${a.kind || ''}">${a.icon ? icon(a.icon) : ''}<span>${esc(a.label)}</span></button>`);
+    const b = h(`<button type="button" class="btn ${a.kind || ''}" ${a.disabled ? 'disabled' : ''}>${a.icon ? icon(a.icon) : ''}<span>${esc(a.label)}</span></button>`);
     b.addEventListener('click', async () => { const keep = a.onClick ? await a.onClick(api) : undefined; if (keep !== false) api.close(a.value ?? a.label); });
     foot.append(b);
   });

@@ -144,6 +144,8 @@ export function all(type, filter) {
 }
 
 export function create(type, fields = {}) { return insertMany([{ ...fields, type }])[0]; }
+/** Many new records as one write and one change event (opening a planner copy). Each keeps its id; the store stamps the rest. */
+export function createMany(list) { return list.length ? insertMany(list.map((r) => { const { rev, createdAt, createdBy, updatedAt, updatedBy, deleted, ...f } = r; return f; })) : []; }
 function insertMany(list, { by = currentUser().id } = {}) {
   const recs = list.map((f) => stamp({ ...f, id: f.id || newId(f.type) }, by, true));
   recs.forEach((r) => cache.set(r.id, r));

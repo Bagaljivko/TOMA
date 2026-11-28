@@ -1171,6 +1171,11 @@ body.viewer { background: var(--bg); color: var(--text); margin: 0; }
 .rem-apps.two { grid-template-columns: repeat(2, minmax(0, 1fr)); margin-bottom: 8px; }
 .trv-sheet .note { margin: 0 0 10px; padding: 9px 12px; border-radius: var(--radius-sm); background: var(--surface-2); }
 .trv-sheet .note.warn, .note.warn { background: var(--warn-soft); color: var(--warn); }
+.note.bad { background: var(--bad-soft); color: var(--bad); } .note.bad .ic, .note.warn .ic { color: currentColor; }
+.cp-card { padding-top: 6px; } .cp-card .dx-row:first-child { border-top: 0; }
+.cp-list { list-style: none; padding: 0; margin: 4px 0 12px; display: flex; flex-direction: column; gap: 6px; } .cp-list li { display: flex; gap: 8px; align-items: center; } .cp-list .ic { width: 16px; height: 16px; color: var(--good); } .cp-list li.no { color: var(--muted); } .cp-list li.no .ic { color: var(--muted); }
+.cp-btns { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; }
+.cp-trip { margin: 0 0 10px; } .cp-kpis { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 4px; } .cp-kpis span { background: var(--surface-2); border-radius: 12px; padding: 10px 12px; display: flex; flex-direction: column; } .cp-kpis small { color: var(--muted); } .cp-kpis b { font-size: calc(22px * var(--ts)); }
 .gd-acts .tag.warn { align-self: center; }
 .form-sec { margin: 14px 0 2px; font: 600 calc(12px * var(--ts)) var(--mono); letter-spacing: .05em; text-transform: uppercase; color: var(--muted); }
 .pf-check { display: flex; align-items: center; gap: 10px; grid-column: 1 / -1; min-height: 44px; }

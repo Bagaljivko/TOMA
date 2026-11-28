@@ -82,7 +82,7 @@
       "by": "user"
     }
   ],
-  "now": "3d planner copy (.toma file) in progress. Then 4.2–4.4, 5.4. Waiting for the user: Google API key (P2 → 3c), real-account check (T3).",
+  "now": "Next: 4.2–4.4 hotel 'from the internet' review sheet (src/hotellookup.js: OSM fields, Gemini grounded gap-fill with sources, Commons photo). Then 5.4 kitchen counts. Waiting for the user: Google API key (P2 → 3c), real-account check (T3).",
   "roadmap": [
     {
       "id": "F1",
@@ -174,7 +174,7 @@
       "id": "3d",
       "src": "docs/PLAN.md Phase 3",
       "title": "Planner copy: Drive or .toma file, imported as a separate plan",
-      "status": "in progress",
+      "status": "done (v0.9.2)",
       "effort": "M",
       "groundwork": "format ready (night run): src/plancopy.js — .toma file build/pack/read with checks, Gemini key never included, id remap for N9; screens wait for the mockup OK + the replace-vs-N9 answer"
     },
