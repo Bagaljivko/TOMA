@@ -17,7 +17,7 @@ matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', applyThe
 export function showShortcuts() {
   const k = (s) => s.split('+').map((x) => `<kbd>${esc(x)}</kbd>`).join('<span>+</span>');
   const groups = [
-    [t('kbd.general'), [['1 … 5', t('kbd.screens')], [`${modKey()}+K`, t('kbd.palette')], ['?', t('kbd.help')], ['Esc', t('kbd.esc')]]],
+    [t('kbd.general'), [['1 … 5', t('kbd.screens')], [`${modKey()}+K`, t('kbd.palette')], ['?', t('kbd.help')], ['Esc', t('kbd.esc')], [`${modKey()}+ +  −  0`, t('set.ts')]]],
     [t('nav.routes'), [['[  ]', t('kbd.vehicle')], ['F', t('kbd.fit')], ['O', t('kbd.optimize')]]],
     [t('nav.rooms'), [['H', t('kbd.hotel')], ['M', t('kbd.move')], ['Del', t('kbd.unassign')], [`${modKey()}+Z`, t('kbd.undo')], [t('kbd.rightClick'), t('kbd.menu')]]],
     [t('nav.groups'), [['N', t('kbd.newGroup')], ['/', t('kbd.search')], ['↑ ↓  Enter', t('kbd.rows')]]],

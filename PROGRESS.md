@@ -7,7 +7,7 @@ If work stops, the last line under "Where I stopped" says exactly what to pick u
 
 Cosmetic
 1. [x] Loading screen — animated icon, "TOMA" + what each letter means (SR/EN), tap to skip, setting to turn off
-2. [ ] New look — Mastilo palette light/dark, Geist fonts, softer radii, text size (4 steps + Ctrl/⌘ +/−)
+2. [x] New look — Mastilo palette light/dark, Geist fonts, softer radii, text size (4 steps + Ctrl/⌘ +/−)
 3. [ ] Grupe and Sobe — photo cards, hotel selector, realistic sample data with pictures
 4. [ ] Map — Latin street names
 5. [ ] New install screenshots (with the map)
@@ -31,4 +31,4 @@ Functionality
 
 ## Where I stopped
 
-Step 2b done (headings, nav active + accent dot, inverted chips, mono codes, red header CTA). Waiting on intro pick (board "Uvod"). Next: 2c text size (Settings 4 steps + system + Ctrl/⌘ +/−).
+Step 2 done (2a tokens, 2b components, 2c text size). Waiting on intro pick (board "Uvod"). Next: step 3 — Grupe and Sobe cards with realistic sample data and photos (start with sample data + photo assets).

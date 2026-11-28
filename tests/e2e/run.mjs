@@ -268,6 +268,31 @@ await t('about: name meaning, version, replay intro, what is new, both languages
   expect((await page.locator('.about-acr').innerText()).includes('Tour Optimization and Management Assistant'), 'English meaning');
 });
 
+await t('text size: setting with four steps, Ctrl +/− and 0, remembered, layout intact', { ...DESK }, async (page) => {
+  await page.goto(srv.base + '#/podesavanja');
+  const h1 = () => page.locator('.v-podesavanja .vh h1').evaluate((el) => parseFloat(getComputedStyle(el).fontSize));
+  const base = await h1();
+  expect(await page.locator('[data-seg=ts] button').count() === 5, 'system + 4 steps');
+  await page.locator('[data-seg=ts] [data-v="1.3"]').click();
+  expect(Math.abs((await h1()) - base * 1.3) < 0.6, 'largest = 130 %');
+  await page.reload();
+  await page.locator('.v-podesavanja .vh h1').waitFor();
+  expect(Math.abs((await h1()) - base * 1.3) < 0.6, 'remembered after reload');
+  await page.keyboard.press('Control+-');
+  expect(Math.abs((await h1()) - base * 1.15) < 0.6, 'Ctrl − one step down');
+  await page.locator('.toast').filter({ hasText: 'Velika' }).waitFor();
+  await page.keyboard.press('Control+0');
+  expect(Math.abs((await h1()) - base) < 0.6, 'Ctrl 0 back to the device size');
+  expect(await page.locator('[data-seg=ts] [data-v=system]').getAttribute('aria-checked') === 'true', 'setting shows System');
+  // largest text on a phone-sized window: nothing spills sideways
+  await page.locator('[data-seg=ts] [data-v="1.3"]').click();
+  await page.setViewportSize({ width: 390, height: 844 });
+  for (const r of ['rute', 'grupe', 'sobe', 'podaci', 'podesavanja']) {
+    await page.goto(srv.base + '#/' + r); await page.locator(`.v-${r} .vh h1`).waitFor();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), `no sideways scroll on ${r}`);
+  }
+});
+
 await browser.close(); srv.close();
 const report = results.map(([s, n, ms, err]) => `${s.padEnd(4)} ${n} (${ms} ms)${err ? `\n     ${err}` : ''}`).join('\n');
 console.log(report);

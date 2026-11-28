@@ -10,6 +10,7 @@ import { seedData } from '../demo.js';
 import { applyTheme, showShortcuts } from '../shell.js';
 import { checkForUpdate } from '../update.js';
 import { playIntro, acronymHTML } from '../intro.js';
+import { STEPS, STEP_KEYS, textSize, setTextSize } from '../textsize.js';
 import { WHATS_NEW } from '../whatsnew.js';
 
 let root, hooked = false;
@@ -21,6 +22,7 @@ const view = {
     onSeg(el, 'lang', (v) => setLang(v));
     onSeg(el, 'theme', (v) => { local.set('theme', v); applyTheme(); });
     onSeg(el, 'intro', (v) => local.set('intro', v === 'on'));
+    onSeg(el, 'ts', (v) => { setTextSize(v === 'system' ? 'system' : Number(v)); view.render(); });
     el.addEventListener('change', (e) => { if (e.target.matches('[data-myname]')) { const n = e.target.value.trim(); if (n) { setCurrentUser({ ...currentUser(), name: n }); toast(t('common.saved')); } } });
     if (!hooked) { hooked = true; onAuth(() => view.render()); onInstallChange(() => view.render()); }
   },
@@ -35,6 +37,7 @@ const view = {
         <section class="set-sec"><h2>${esc(t('set.general'))}</h2>
           <div class="set-row"><span class="set-ic">${icon('globe')}</span><div class="set-t"><b>${esc(t('set.language'))}</b><small>${esc(t('set.languageHint'))}</small></div>${seg('lang', [['sr', 'Srpski'], ['en', 'English']], getLang())}</div>
           <div class="set-row"><span class="set-ic">${icon('sun')}</span><div class="set-t"><b>${esc(t('set.theme'))}</b><small>${esc(t('set.themeHint'))}</small></div>${seg('theme', [['system', t('set.theme.system'), 'monitor'], ['light', t('set.theme.light'), 'sun'], ['dark', t('set.theme.dark'), 'moon']], local.get('theme', 'system'))}</div>
+          <div class="set-row"><span class="set-ic">${icon('text')}</span><div class="set-t"><b>${esc(t('set.ts'))}</b><small>${esc(t('set.tsHint'))}</small></div>${tsSeg()}</div>
           <div class="set-row"><span class="set-ic">${icon('play')}</span><div class="set-t"><b>${esc(t('set.intro'))}</b><small>${esc(t('set.introHint'))}</small></div>${seg('intro', [['on', t('set.on')], ['off', t('set.off')]], local.get('intro', true) === false ? 'off' : 'on')}</div>
         </section>
 
@@ -86,6 +89,12 @@ const view = {
   },
 };
 export default view;
+
+function tsSeg() {
+  const cur = String(textSize());
+  const opts = [['system', t('set.ts.system'), '']].concat(STEPS.map((v, i) => [String(v), 'A', t(STEP_KEYS[i]), 12 + i * 2.5]));
+  return `<div class="seg ts-seg" role="radiogroup" data-seg="ts" aria-label="${esc(t('set.ts'))}">${opts.map(([v, label, name, px]) => `<button type="button" role="radio" aria-checked="${v === cur}" class="${v === cur ? 'on' : ''}" data-v="${v}"${name ? ` aria-label="${esc(name)}" title="${esc(name)}"` : ''}>${px ? `<span style="font-size:${px}px">${label}</span>` : `<span>${esc(label)}</span>`}</button>`).join('')}</div>`;
+}
 
 async function onClick(e) {
   const b = e.target.closest('[data-act]'); if (!b) return;

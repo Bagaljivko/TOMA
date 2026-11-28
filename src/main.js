@@ -6,6 +6,7 @@ import { esc, icon, layout, closeTopSheet, sheetOpen, closeMenu, isTyping, modKe
 import { applyTheme, showShortcuts, openPalette, installBanner } from './shell.js';
 import { initAuth, onAuth, authState } from './auth.js';
 import { syncStatus } from './sync.js';
+import { applyTextSize, stepTextSize, setTextSize, STEP_KEYS } from './textsize.js';
 import dataView from './views/data.js';
 import groupsView from './views/groups.js';
 import routesView from './views/routes.js';
@@ -105,6 +106,14 @@ addEventListener('resize', applyLayout);
 // ---------------- keyboard ----------------
 addEventListener('keydown', (e) => {
   if (e.key === 'Escape') { closeMenu(); if (closeTopSheet()) { e.preventDefault(); return; } }
+  // text size: Ctrl/⌘ + / − / 0 (instead of page zoom, which would also shrink the layout)
+  if ((e.ctrlKey || e.metaKey) && !e.altKey && ['+', '=', '-', '_', '0'].includes(e.key)) {
+    e.preventDefault();
+    if (e.key === '0') { setTextSize('system'); toast(t('set.ts.toast', { v: t('set.ts.system') })); }
+    else { const i = stepTextSize(e.key === '-' || e.key === '_' ? -1 : 1); toast(t('set.ts.toast', { v: t(STEP_KEYS[i]) })); }
+    NAV.find(([id]) => id === 'podesavanja')?.[3].render();
+    return;
+  }
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); if (!sheetOpen()) openPalette(go); return; }
   if (sheetOpen()) return;
   const v = NAV.find(([id]) => id === active)?.[3];
@@ -155,6 +164,7 @@ async function persistStorage() { try { if (navigator.storage?.persist && !(awai
 // ---------------- boot ----------------
 async function boot() {
   applyTheme();
+  applyTextSize();
   initLang();
   document.documentElement.lang = t('html.lang');
   applyLayout();
