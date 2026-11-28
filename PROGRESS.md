@@ -62,6 +62,23 @@ D7 Rute: Optimizuj preview as right panel over map with proposed routes drawn; p
 D8 Group detail: 2 columns + traveler inspector; family grouping; sticky search fix.
 D9 Sobe/Podaci/Profili/Settings notes; edge-fade chip rows; custom pickers instead of native selects; palette sections; intro exit motion; content width rule.
 
+## Testing upgrade (user, 2026-11-28) — after the backlog, before any new feature
+1. `npm run verify`: suites in order, one at a time, source-tree hash before/after, fail on change; push only if green.
+2. After every push: check the Pages deploy run; report version · change · deploy OK in one line.
+3. Every fix: its own test that fails on the old code first (show fail-before / pass-after).
+4. Sync tests (unit + browser): 429 / 403 rateLimitExceeded + Retry-After (backoff respected, outbox kept, plain status);
+   stale device (weeks behind, ~2 weeks of failed uploads, then back: nothing lost, older never overwrites newer, photos/links
+   survive); long outages then recovery; wiped iPhone, late device, simultaneous opens in the browser simulation;
+   damaged / half-written files, missing folder, device files deleted in Drive.
+5. Simulation as deep as MARLI: ≥5 seeds per run, longer runs; simultaneous opens, several tabs, late device, offline device,
+   wrong account, wiped iPhone; checks: no duplicate files, no lost data, all identical, own file only; version-upgrade
+   scenario (old sync format → new, every update order across 4 devices).
+6. Screen checks: every screen × phone/tablet/desktop × light/dark × sr/en; no horizontal spill, no cut-off buttons/text,
+   no console errors; render time per screen; memory-leak check (open/close screens and sheets many times).
+7. Fake Gemini: timeout, cut-off answer, daily limit, model removed, wrong key — import never hangs, says what happened.
+8. Guard tests: sync format + merge rules, intro, About layout, translation parity.
+Then: side-by-side of TOMA vs MARLI tests (counts, time, coverage) and what is still missing.
+
 ## Where I stopped
 
 Steps 1–10 done and pushed (+ Gemini upgrade, Settings pages, feedback). Queue, in the user's order:

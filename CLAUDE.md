@@ -14,3 +14,16 @@
 - Every feature ships with its own tests (unit in `tests/*.test.mjs`, browser in `tests/e2e/run.mjs`). Before every push run
   all three: `npm test`, `npm run e2e`, `node tests/e2e/run.mjs --built` — push only when all pass. Log each step in PROGRESS.md.
 - **Serbian Latin only, never Cyrillic** — UI text, sample data, map labels (`name:sr-Latn` → `name:latin`, never plain `name`), docs.
+
+## Release protocol (user rules, from 2026-11-28)
+- Run the three suites one at a time, in order: `npm test` → `node tests/e2e/run.mjs` → `node tests/e2e/run.mjs --built`
+  (after `npm run release`). Soon: `npm run verify` does this and fails if the source tree hash changes during the run.
+- Never edit or commit while a run is going; never let two runs overlap. If a file changes during a run, start over.
+- Nothing is pushed unless all three pass.
+- After every push: confirm the GitHub Pages deploy (Actions run) succeeded, then tell the user in one line:
+  version, what changed, deploy OK.
+- Every fix gets its own test, and that test must fail on the old code first — show the user fail-before / pass-after.
+- Approved parts are locked by guard tests (sync file format + merge rules, intro, About layout, translation parity):
+  change them only with the user's OK.
+- After the current backlog (QA leftovers, design D1–D9, guided tour): bring testing up to MARLI's level as its own step
+  before any new feature (see PROGRESS.md "Testing upgrade").
