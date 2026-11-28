@@ -4,7 +4,7 @@ import { all, get, update, local } from '../store.js';
 import { t, tn } from '../i18n.js';
 import { esc, icon, fmtNum, fmtClock, fmtDur, fmtDate, fullName, layout, sheet, menu, bindMenu, toast, resizer, isTyping, haptic } from '../ui.js';
 import { planSummary, vehicleColor, groupColor } from '../model.js';
-import { loadLeaflet } from '../map.js';
+import { loadLeaflet, addBaseMap } from '../map.js';
 
 let hooked = false, root, app, map = null, layers = null, sel = local.get('rt-sel', null), tab = 'vehicles', snap = 'peek', sum = null, focusStop = null;
 
@@ -238,20 +238,22 @@ async function initMap() {
   const L = await loadLeaflet();
   map = L.map(root.querySelector('#routeMap'), { zoomControl: false, attributionControl: true, preferCanvas: false });
   L.control.zoom({ position: 'topright' }).addTo(map);
-  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 18, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' }).addTo(map);
   layers = L.layerGroup().addTo(map);
   map.on('click', () => { if (focusStop) { focusStop = null; rerender(); } });
   drawMap();
   fit(false);
+  if (location.hostname === '127.0.0.1') window.__tomaMap = map; // tests only
+  addBaseMap(map); // Serbian-Latin vector base map, loads after the routes are visible
 }
 function drawMap() {
   if (!map || !sum) return;
   const L = window.L;
   layers.clearLayers();
   const mk = (lat, lng, html, cls, z = 0) => L.marker([lat, lng], { icon: L.divIcon({ className: '', html, iconSize: null }), zIndexOffset: z, keyboard: false });
+  const casing = document.documentElement.classList.contains('is-dark') ? '#111113' : '#fff';
   for (const r of sum.routes) {
     const on = !sel || sel === r.vehicle.id, c = vehicleColor(r.vehicle);
-    L.polyline(r.path, { color: '#fff', weight: on ? 8 : 5, opacity: on ? 0.9 : 0.35, interactive: false }).addTo(layers);
+    L.polyline(r.path, { color: casing, weight: on ? 8 : 5, opacity: on ? 0.9 : 0.35, interactive: false }).addTo(layers);
     L.polyline(r.path, { color: c, weight: on ? 5 : 3, opacity: on ? 0.95 : 0.3 }).addTo(layers).on('click', (e) => { L.DomEvent.stop(e); select(r.vehicle.id); });
     if (!on) continue;
     r.stops.forEach((s) => {

@@ -13,3 +13,4 @@
 - Google client ID / helper URL only in `src/config.js`. Never commit secrets.
 - Every feature ships with its own tests (unit in `tests/*.test.mjs`, browser in `tests/e2e/run.mjs`). Before every push run
   all three: `npm test`, `npm run e2e`, `node tests/e2e/run.mjs --built` — push only when all pass. Log each step in PROGRESS.md.
+- **Serbian Latin only, never Cyrillic** — UI text, sample data, map labels (`name:sr-Latn` → `name:latin`, never plain `name`), docs.

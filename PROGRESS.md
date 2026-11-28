@@ -9,7 +9,7 @@ Cosmetic
 1. [x] Loading screen — animated icon, "TOMA" + what each letter means (SR/EN), tap to skip, setting to turn off
 2. [x] New look — Mastilo palette light/dark, Geist fonts, softer radii, text size (4 steps + Ctrl/⌘ +/−)
 3. [x] Grupe and Sobe — photo cards, hotel selector, realistic sample data with pictures
-4. [ ] Map — Latin street names
+4. [x] Map — Latin street names
 5. [ ] New install screenshots (with the map)
 
 Functionality
@@ -32,4 +32,4 @@ Functionality
 
 ## Where I stopped
 
-Step 3 done (3a Grupe overview, 3b Sobe hotel photo picker + profile). Waiting on intro pick (board "Uvod"). Next: step 4 — Latin street names on the map (tile provider with Latin labels).
+Step 4 done (vector base map from OpenFreeMap via MapLibre 5.24.1 + Leaflet binding, own Mastilo style light/dark, labels name:sr-Latn → name:latin — never Cyrillic). Waiting on intro pick (board "Uvod"). Next: step 5 — new install screenshots showing the map (scripts/screenshots.mjs; needs real tiles, so run in this environment with tiles.openfreemap.org allowed).

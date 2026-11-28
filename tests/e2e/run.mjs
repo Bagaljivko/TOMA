@@ -29,7 +29,7 @@ async function t(name, opts, fn) {
   if (only && !name.includes(only)) return;
   const ctx = await browser.newContext({ ...opts, serviceWorkers: opts.sw ? 'allow' : 'block' });
   delete opts.sw;
-  await ctx.route('https://tile.openstreetmap.org/**', (r) => r.fulfill({ status: 204 }));
+  await ctx.route('https://tiles.openfreemap.org/**', (r) => r.fulfill({ status: 204 })); // base map: no network in tests
   const page = await ctx.newPage();
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
@@ -59,6 +59,7 @@ await t('all screens render (desktop)', { ...DESK }, async (page) => {
   expect((await page.locator('.v-rute > .kpis .kpi.bad b').innerText()) === '2', 'two unserved');
   await page.locator('.leaflet-container').waitFor();
   expect(await page.locator('.pin').count() > 5, 'stop markers on map');
+  await page.locator('.leaflet-container.has-basemap canvas.maplibregl-canvas').waitFor({ timeout: 10000 }); // Serbian-Latin vector base map
 });
 
 await t('rooms: drag & drop, live warnings, undo, context menu', { ...DESK }, async (page) => {

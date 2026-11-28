@@ -226,8 +226,9 @@ button.kpi:hover { border-color: var(--line-strong); }
 /* ---------- routes ---------- */
 .map-pane { background: var(--surface-3); }
 .map { position: absolute; inset: 0; z-index: 1; }
-.leaflet-container { font-family: var(--font); background: var(--surface-3); touch-action: none; }
-.is-dark .leaflet-tile-pane { filter: invert(1) hue-rotate(180deg) brightness(.92) contrast(.86) saturate(.5); }
+.leaflet-container { font-family: var(--font); background: #F2F1EE; touch-action: none; }
+.is-dark .leaflet-container { background: #111113; }
+.leaflet-gl-layer { transition: opacity .3s; }
 .leaflet-bar a { background: var(--surface) !important; color: var(--text) !important; border-color: var(--line) !important; width: 34px !important; height: 34px !important; line-height: 34px !important; }
 .leaflet-control-attribution { background: color-mix(in srgb, var(--surface) 80%, transparent) !important; color: var(--muted) !important; font-size: calc(10.5px * var(--ts)); }
 .leaflet-control-attribution a { color: var(--muted) !important; }
