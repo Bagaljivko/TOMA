@@ -571,7 +571,7 @@ a.set-row { color: var(--text); text-decoration: none; }
   .leaflet-control-zoom { display: none; }
   .kpis.compact .kpi { padding: 6px 8px; } .kpis.compact .kpi b { font-size: calc(14px * var(--ts)); white-space: nowrap; } .kpis.compact .kpi:nth-child(3) { display: none; }
   .vh-a .seg button .ic { display: none; } .vh-a .seg button { padding: 0 10px; }
-  .stop { grid-template-columns: 30px 1fr auto 34px; } .stop .sload { display: none; }
+  .stop { grid-template-columns: 30px 1fr auto 32px 34px; } .stop .nav-btn { position: static; opacity: 1; } .stop .sload { display: none; }
   /* rooms */
   .strip { padding: 8px 14px; }
   .board-tools { padding: 8px 14px; flex-wrap: wrap; } .board-tools .chips { flex-basis: 100%; }
@@ -1056,3 +1056,37 @@ select { -webkit-appearance: none; appearance: none; background-image: url("data
 .pf-ht .tag.warn { align-self: flex-start; margin-top: 4px; }
 @media (max-width: 759.98px) { .pf-pin .pin-map { height: 240px; } .pf-place .pf-tags { display: none; } }
 .pf-form .pf-pin, .pf-form [data-fld=address] { grid-column: 1 / -1; } /* map and address get the full width; no half-empty rows */
+
+/* ---------- Plan 5.1 Navigacija · 4.1 address search ---------- */
+.nav-btn { width: 32px; height: 32px; padding: 0; display: grid; place-items: center; color: var(--text-2); }
+.nav-btn .ic { width: 16px; height: 16px; }
+.nav-apps { display: grid; gap: 8px; }
+.nav-remember { display: flex; align-items: center; gap: 10px; margin-top: 14px; }
+.pin-search { display: flex; gap: 8px; align-items: center; margin-bottom: 8px; }
+.pin-search .search { flex: 1; margin: 0; min-width: 0; }
+.geo-res { border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); box-shadow: var(--shadow-2); overflow: hidden; margin-bottom: 8px; }
+.geo-res button { display: flex; gap: 10px; align-items: flex-start; width: 100%; padding: 9px 12px; text-align: left; background: none; border: 0; color: var(--text); cursor: pointer; }
+.geo-res button:hover, .geo-res button:focus-visible { background: var(--surface-2); }
+.geo-res button .ic { flex: none; margin-top: 2px; color: var(--muted); }
+.geo-res b { font-weight: 600; display: block; } .geo-res small { color: var(--muted); }
+.geo-res .geo-note { display: block; padding: 7px 12px; color: var(--muted); font-size: calc(12px * var(--ts)); }
+.pin-row { display: flex; align-items: center; gap: 8px; margin-top: 6px; flex-wrap: wrap; }
+.geo-prog { display: grid; gap: 8px; margin-top: 14px; }
+.geo-prog .bar { display: block; height: 6px; border-radius: 99px; background: var(--surface-3); overflow: hidden; }
+.geo-prog .bar i { display: block; height: 100%; background: var(--text); transition: width .3s; }
+.geo-prog ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.geo-prog li { display: flex; align-items: center; gap: 10px; padding: 6px 0; }
+.geo-prog li .tag { margin-left: auto; } .geo-prog li.wait { color: var(--muted); }
+
+/* stop rows: on desktop the map button appears on hover/focus (stop names keep their width); on phones it is always there */
+.stop .nav-btn { position: absolute; right: 6px; top: 50%; translate: 0 -50%; opacity: 0; background: var(--surface); border: 1px solid var(--line); transition: opacity .12s; }
+.stop:hover .nav-btn, .stop:focus-within .nav-btn, .stop .nav-btn:focus-visible { opacity: 1; }
+@media (pointer: coarse) { .stop .nav-btn { position: static; translate: none; opacity: 1; border: 0; background: none; } }
+.rem-body { display: grid; gap: 10px; }
+.rem-body .seg { justify-self: start; }
+.rem-text { width: 100%; min-height: 220px; resize: vertical; font: inherit; line-height: 1.5; padding: 12px 13px; border-radius: var(--radius); border: 1px solid var(--line-strong); background: var(--surface-2); color: var(--text); }
+.rem-text:focus { outline: none; border-color: var(--brand); box-shadow: 0 0 0 3px var(--brand-soft); }
+.rem-apps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.gd-acts { display: flex; gap: 8px; flex-wrap: wrap; margin: 4px 0 2px; }
+.set-row select[data-navapp] { margin-left: auto; min-height: 38px; padding: 6px 30px 6px 10px; border: 1px solid var(--line-strong); border-radius: 10px; background-color: var(--surface); color: var(--text); font: 500 calc(13.5px * var(--ts)) var(--font); max-width: 52%; }
+@media (max-width: 759.98px) { .set-row:has([data-navapp]) { flex-wrap: wrap; } .set-row select[data-navapp] { max-width: none; width: 100%; margin-left: 0; } }

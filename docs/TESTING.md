@@ -19,14 +19,15 @@ checked. Every fix gets its own test that failed on the old code first.
 | Updating from older versions | browser | real older builds from git history (v0.3 before sync, v0.4.0 first sync) used with real data, then updated at the same address through the update bar: data, links, settings, Gemini key survive; database upgrades; sync carries on with the same file, no duplicates, no prompts |
 | Sync in the browser | browser | two devices, offline merge, two tabs (Web Lock + fallback), every status, rate-limit pause surviving reopen, mass delete, 5-seed simulation (3 devices opening at once, second tab, late device, wiped iPhone) |
 | Own data (not the sample) | browser | the real plan on every screen, new groups join it, every traveler without transport says why, delete group with undo, no placeholder actions, trip details, pickup places with map pin, imports creating unpinned places |
+| Outside services | browser + unit | OpenStreetMap search always faked (a real call is impossible in tests); only the typed place text is sent, never travelers' names; 1 request per second; offline in words |
 | Features | browser | every screen's flows: groups, guide picker, routes + Optimizuj panel, rooms, import/review, profiles, settings, feedback, intro, tour, update flow, offline, install |
 
 ## TOMA next to MARLI (Gitara), 2026-11-28
 
 | | TOMA | MARLI |
 |---|---|---|
-| Unit test files / tests | 18 / 95 | 46 / 237 |
-| Browser tests | 57 tests (several loop over many screens, sizes, seeds) | 60 spec files / 507 checks |
+| Unit test files / tests | 20 / 109 | 46 / 237 |
+| Browser tests | 61 tests (several loop over many screens, sizes, seeds) | 60 spec files / 507 checks |
 | Full run | ~13 min for all three runs (unit 1 s, browser ~6 min, built ~6 min) | ~10 min browser (README) |
 | Run protocol | `npm run verify`: one at a time, tree hash, lock | one at a time, never in parallel (README) |
 | Screen sizes | phone ×2, tablet ×2, desktop × light/dark × sr/en | phone ×2, tablet ×2, desktop |

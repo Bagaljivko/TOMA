@@ -5,6 +5,8 @@ import { all, get, create, update, remove } from '../store.js';
 import { t, tn } from '../i18n.js';
 import { esc, icon, sheet, toast, fullName, confirmSheet } from '../ui.js';
 import { loadLeaflet, addBaseMap } from '../map.js';
+import { searchPlaces } from '../geo.js';
+import { navBtn, navigate } from './navui.js';
 import { SCHEMA, validate, driverOf, ROLES, LANGS, VEHICLE_FEATURES, HOTEL_AMENITIES } from '../schema.js';
 import { vehicleColor, groupColor } from '../model.js';
 
@@ -90,8 +92,11 @@ const NEW = {
 
 const pinTag = (lat, lng) => (Number.isFinite(lat) ? `${lat.toFixed(5)}, ${lng.toFixed(5)} · ${t('pf.pinSet')}` : t('pf.noLoc'));
 function fieldHtml(type, rec, [key, kind = 'text', opts = [], prefix = '']) {
-  if (kind === 'pin') return `<div class="fld pf-pin" data-fld="lat"><span>${esc(t('pf.f.loc'))}</span><div class="pin-map" data-pin-map data-lat="${rec.lat ?? ''}" data-lng="${rec.lng ?? ''}"></div>
-    <small class="hint">${esc(t('pf.pinHint'))}</small><span class="tag ${hasLoc(rec) ? '' : 'warn'}" data-pin-tag>${esc(pinTag(rec.lat, rec.lng))}</span><em class="fld-err" hidden></em></div>`;
+  if (kind === 'pin') return `<div class="fld pf-pin" data-fld="lat"><span>${esc(t('pf.f.loc'))}</span>
+    <div class="pin-search"><label class="search">${icon('search')}<input type="search" data-geo-q enterkeyhint="search" placeholder="${esc(t('geo.ph'))}" aria-label="${esc(t('geo.ph'))}" autocomplete="off"></label><button type="button" class="btn small" data-geo-go>${esc(t('geo.find'))}</button></div>
+    <div class="geo-res" data-geo-res hidden></div>
+    <div class="pin-map" data-pin-map data-lat="${rec.lat ?? ''}" data-lng="${rec.lng ?? ''}"></div>
+    <small class="hint">${esc(t('pf.pinHint'))}</small><div class="pin-row"><span class="tag ${hasLoc(rec) ? '' : 'warn'}" data-pin-tag>${esc(pinTag(rec.lat, rec.lng))}</span>${navBtn('data-pin-nav')}</div><em class="fld-err" hidden></em></div>`;
   const v = rec[key], label = t('pf.f.' + key), req = SCHEMA[type][key]?.required ? ' *' : '';
   let input;
   if (kind === 'select') input = `<select name="${key}">${opts.map((o) => `<option value="${o}" ${o === v ? 'selected' : ''}>${esc(t(prefix + o))}</option>`).join('')}</select>`;
@@ -115,12 +120,12 @@ export function openProfile(id, go, onSaved) {
     actions: [...(type === 'place' && rec ? [{ label: t('common.delete'), kind: 'ghost', onClick: () => { delPlace(); return false; } }] : []), { label: t('common.cancel') }, { label: t('common.save'), kind: 'primary', onClick: () => save() }],
   });
   const pinEl = s.body.querySelector('[data-pin-map]');
-  if (pinEl) mountPin(pinEl, s.body.querySelector('[data-pin-tag]'));
   async function delPlace() {
     if (!(await confirmSheet({ title: t('pf.delPlace'), text: tn('pf.delPlaceText', riders.length, { name: rec.name }), ok: t('common.delete'), danger: true }))) return;
     remove(rec.id); s.close(); toast(t('pf.placeDeleted'));
   }
   const form = s.body.querySelector('form');
+  if (pinEl) wireSearch(s.body, mountPin(pinEl, s.body.querySelector('[data-pin-tag]')), form);
   form.addEventListener('change', (e) => { if (e.target.type === 'checkbox') e.target.closest('.chip').classList.toggle('on', e.target.checked); });
   form.addEventListener('submit', (e) => { e.preventDefault(); if (save() !== false) s.close(); });
   function read() {
@@ -153,8 +158,8 @@ export function openProfile(id, go, onSaved) {
 /** Map with one draggable pin: tap the map or drag the pin. Writes data-lat/lng on the element (read() picks them up). */
 async function mountPin(el, tag) {
   let L;
-  try { L = await loadLeaflet(); } catch { el.innerHTML = `<p class="hint">${esc(t('pf.mapOffline'))}</p>`; return; }
-  if (!el.isConnected) return;
+  try { L = await loadLeaflet(); } catch { el.innerHTML = `<p class="hint">${esc(t('pf.mapOffline'))}</p>`; return null; }
+  if (!el.isConnected) return null;
   const la = parseFloat(el.dataset.lat), ln = parseFloat(el.dataset.lng), has = Number.isFinite(la);
   const map = L.map(el, { zoomControl: true, attributionControl: true }).setView(has ? [la, ln] : [44.0, 20.9], has ? 15 : 7); // no pin yet: Serbia
   addBaseMap(map);
@@ -169,4 +174,39 @@ async function mountPin(el, tag) {
   if (has) set({ lat: la, lng: ln });
   map.on('click', (e) => set(e.latlng));
   setTimeout(() => map.invalidateSize(), 250); // the sheet animates open
+  return { set: (ll) => { set(ll); map.setView(ll, 17); } };
+}
+
+/** Address search above the map (plan 4.1): Enter or "Traži" → up to 5 OpenStreetMap results → the chosen one sets the pin. */
+function wireSearch(body, pinP, form) {
+  const q = body.querySelector('[data-geo-q]'), res = body.querySelector('[data-geo-res]'), btn = body.querySelector('[data-geo-go]');
+  if (!q) return;
+  q.value = [form.elements.name?.value, form.elements.city?.value].filter((x) => x && x.trim()).join(', ');
+  let found = [];
+  const note = (txt) => { res.hidden = false; res.innerHTML = `<span class="geo-note">${esc(txt)}</span>`; };
+  async function run() {
+    const text = q.value.trim();
+    if (!text) { q.focus(); return; }
+    if (navigator.onLine === false) { note(t('geo.offline')); return; }
+    btn.disabled = true; note(t('geo.searching'));
+    try {
+      found = await searchPlaces(text);
+      res.innerHTML = found.length
+        ? found.map((r, i) => `<button type="button" data-geo-i="${i}">${icon('pin')}<span><b>${esc(r.name)}</b><small>${esc([r.street, r.area, r.city].filter(Boolean).join(', '))}</small></span></button>`).join('') + `<span class="geo-note">${esc(t('geo.credit'))}</span>`
+        : `<span class="geo-note">${esc(t('geo.none'))}</span>`;
+      res.hidden = false;
+    } catch (e) { note(t('geo.err.' + (e.code || 'network'))); }
+    btn.disabled = false;
+  }
+  btn.addEventListener('click', run);
+  q.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); run(); } }); // never submits the profile form
+  res.addEventListener('click', async (e) => {
+    const b = e.target.closest('[data-geo-i]'); if (!b) return;
+    const r = found[+b.dataset.geoI], pin = await pinP;
+    pin?.set({ lat: r.lat, lng: r.lng });
+    const fill = (k, v) => { const el = form.elements[k]; if (el && !el.value.trim() && v) el.value = v; };
+    fill('name', r.name); fill('city', r.city); fill('address', r.street);
+    res.hidden = true;
+  });
+  body.querySelector('[data-pin-nav]')?.addEventListener('click', () => { const m = body.querySelector('[data-pin-map]'); navigate({ lat: parseFloat(m.dataset.lat), lng: parseFloat(m.dataset.lng), name: form.elements.name?.value || '' }); });
 }

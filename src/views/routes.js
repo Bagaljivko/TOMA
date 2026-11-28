@@ -7,6 +7,7 @@ import { planSummary, vehicleColor, groupColor, unservedReason } from '../model.
 import { loadLeaflet, addBaseMap } from '../map.js';
 import { driverOf } from '../schema.js';
 import { propose, apply, pathKm } from '../optimize.js';
+import { navItems, navigate, navBtn } from './navui.js';
 
 /** A hotel or place without its map pin yet (plan 1.3/1.4) is listed but never drawn — Leaflet refuses an empty location. */
 const hasLoc = (p) => !!p && Number.isFinite(p.lat) && Number.isFinite(p.lng);
@@ -129,6 +130,7 @@ function stopsHtml() {
         <span class="spin-n">${s.kind === 'rest' ? icon('coffee') : s.kind === 'drop' ? icon('hotel') : s.n}</span>
         <span class="smain"><b>${esc(s.place.name)}</b><small>${esc(s.place.city || s.place.address || '')}${s.leg ? ` · ${fmtNum(s.leg)} km` : ''}</small></span>
         <span class="seta"><b>${fmtClock(s.arrive)}</b><small>${s.kind === 'rest' ? esc(t('routes.restMin', { n: 25 })) : s.kind === 'drop' ? esc(t('routes.arrival')) : esc(t('routes.departs', { time: fmtClock(s.depart) }))}</small></span>
+        ${navBtn(`data-nav-stop="${r.route.id}:${s.n}"`)}
         <span class="sflow">${s.board.length ? `<em class="up">+${s.board.length}</em>` : ''}${s.drop.length ? `<em class="down">−${s.drop.length}</em>` : ''}${!s.board.length && !s.drop.length ? '<em class="none">·</em>' : ''}</span>
         <span class="sload" title="${esc(t('routes.loadAfter'))}"><b>${s.load}/${v.seats}</b>${loadBar(s.load, v.seats)}</span>
       </li>`).join('')}</ol></div>`;
@@ -151,6 +153,8 @@ function stopOf(node) { const [rid, n] = node.dataset.stop.split(':'); const r =
 function select(id) { sel = id || null; local.set('rt-sel', sel); if (sel && layout() === 'phone' && tab === 'vehicles') tab = 'stops'; focusStop = null; rerender(); fit(); }
 function rerender() { view.render(); }
 function onClick(e) {
+  const nb = e.target.closest('[data-nav-stop]');
+  if (nb) { e.stopPropagation(); const st = stopOf(nb.closest('[data-stop]') || { dataset: { stop: nb.dataset.navStop } }); if (st) navigate(st.place); return; }
   const b = e.target.closest('[data-act],[data-sel],[data-veh],[data-stop],[data-tab],[data-pax],[data-group]');
   if (!b) return;
   if (b.dataset.act === 'fit') fit();
@@ -185,6 +189,7 @@ function stopMenu(node) {
   return [
     { label: t('routes.m.showOnMap'), icon: 'pin', onClick: () => focusOn(s) },
     { label: t('routes.m.paxAtStop'), icon: 'users', onClick: () => stopSheet(s), disabled: !s.board.length && !s.drop.length },
+    ...navItems(s.place),
     '-',
     { label: t('routes.m.up'), icon: 'arrowUp', hint: 'Alt ↑', disabled: i === 0 || s.kind === 'drop', onClick: () => move(-1) },
     { label: t('routes.m.down'), icon: 'arrowDown', hint: 'Alt ↓', disabled: i >= stops.length - 2 || s.kind === 'drop', onClick: () => move(1) },

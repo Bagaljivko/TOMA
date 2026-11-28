@@ -7,6 +7,8 @@ import { esc, icon, fullName, layout, sheet, bindMenu, toast, resizer, isTyping,
 import { groupColor, groupPax, groupStatus, vehicleColor, hhmm, dateRange, planSummary } from '../model.js';
 import { validate } from '../schema.js';
 import { openProfile } from './profiles.js';
+import { reminderFor, shareLinks } from '../reminder.js';
+import { go } from '../nav.js';
 
 const KINDS = ['school', 'seniors', 'families', 'company', 'individual'];
 const PRESET_TAGS = ['vođa grupe', 'vegetarijanac', 'alergija', 'otežano kretanje', 'dečje sedište', 'prizemlje'];
@@ -185,6 +187,7 @@ function detailHtml(g) {
       <span class="trip-arrow">${icon('chevR')}</span>
       <div class="trip-col"><small>${esc(t('groups.destination'))}</small><span class="trip-pt">${icon('hotel')}<span><b>${esc(get(g.hotelId)?.name || '—')}</b><em>${esc(t('groups.nights', { n: g.nights || 2 }))}</em></span></span></div>
     </div>
+    <div class="gd-acts"><button type="button" class="btn small" data-act="remind">${icon('chat')}<span>${esc(t('rem.title'))}</span></button></div>
     <div class="ptools"><label class="search">${icon('search')}<input type="search" data-pq value="${esc(pq)}" placeholder="${esc(t('groups.searchPax'))}" aria-label="${esc(t('groups.searchPax'))}"></label>
       <div class="chips scroll-x">${F.map(([k, l, n]) => `<button type="button" class="chip ${filter === k ? 'on' : ''}" data-filter="${k}">${esc(l)} <i>${n}</i></button>`).join('')}</div></div>
     <div data-slot="pax"></div>
@@ -361,11 +364,30 @@ function groupMenu(g) {
     { label: t('groups.m.open'), icon: 'users', onClick: () => app.go(`#/grupe/${g.id}`) },
     { label: t('common.edit'), icon: 'edit', onClick: () => groupSheet(g) },
     { label: get(g.guideId) ? t('guide.change') : t('guide.assign'), icon: 'user', onClick: () => guideSheet(g) },
+    { label: t('rem.title'), icon: 'chat', onClick: () => reminderSheet(g) },
     { label: t('groups.m.addPax'), icon: 'plus', onClick: () => { gid = g.id; editSheet({ groupId: g.id, gender: 'f', pickupId: groupPax(g.id)[0]?.pickupId }); } },
     '-',
     { label: t('groups.m.delete'), icon: 'trash', danger: true, onClick: async () => { if (await confirmSheet({ title: t('groups.m.delete'), text: t('groups.deleteText', { name: g.name }), ok: t('common.delete'), danger: true })) deleteGroup(g); } },
   ];
 }
+/** Poruka-podsetnik (plan 5.5): text from the plan, editable, then copied or opened in the planner's own Viber / WhatsApp / SMS. */
+function reminderSheet(g) {
+  if (!g) return;
+  let type = 'dayBefore';
+  const s = sheet({
+    title: t('rem.title'), sub: `${g.name} · ${tn('pax.count', groupPax(g.id).length)}`, size: 'md', className: 'rem-sheet',
+    body: `<div class="rem-body">${seg('remtype', [['dayBefore', t('rem.t.dayBefore')], ['change', t('rem.t.change')]], type)}
+      <textarea class="rem-text" data-rem rows="12" aria-label="${esc(t('rem.title'))}">${esc(reminderFor(g, type))}</textarea>
+      <p class="hint">${esc(t('rem.hint'))}</p>
+      <div class="rem-apps">${[['viber', 'Viber', 'chat'], ['whatsapp', 'WhatsApp', 'chat'], ['sms', 'SMS', 'phone']].map(([k, l, ic]) => `<button type="button" class="btn" data-share="${k}">${icon(ic)}<span>${l}</span></button>`).join('')}</div></div>`,
+    actions: [{ label: t('common.close'), kind: 'ghost' }, { label: t('rem.copy'), kind: 'primary', onClick: () => { copy(); return false; } }],
+  });
+  const ta = s.body.querySelector('[data-rem]');
+  onSeg(s.body, 'remtype', (v) => { type = v; ta.value = reminderFor(g, type); });
+  async function copy() { try { await navigator.clipboard.writeText(ta.value); toast(t('rem.copied')); } catch { ta.select(); toast(t('rem.selectCopy')); } }
+  s.body.addEventListener('click', (e) => { const b = e.target.closest('[data-share]'); if (b) go(shareLinks(ta.value)[b.dataset.share]); });
+}
+
 /** Deletes the group and its travelers in one step; undo brings all of them back. */
 function deleteGroup(g) {
   const gone = removeMany([g.id, ...groupPax(g.id).map((p) => p.id)]);
@@ -385,6 +407,7 @@ function onClick(e) {
   if (b.dataset.act === 'newGroup') groupSheet();
   else if (b.dataset.act === 'newPax') { const g = get(gid); if (g) editSheet({ groupId: g.id, gender: 'f', pickupId: groupPax(g.id)[0]?.pickupId }); }
   else if (b.dataset.act === 'editGroup') groupSheet(get(gid));
+  else if (b.dataset.act === 'remind') reminderSheet(get(gid));
   else if (b.dataset.act === 'pickGuide') { e.preventDefault(); e.stopPropagation(); guideSheet(get(b.dataset.gid || gid)); }
   else if (b.dataset.act === 'back') app.go('#/grupe');
   else if (b.dataset.ofilter) { ofilter = b.dataset.ofilter; root.querySelector('[data-slot=detail]').innerHTML = overviewHtml(); }

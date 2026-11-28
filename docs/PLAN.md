@@ -102,6 +102,7 @@ You chose all four audiences, both link/QR and Drive ("similar to MARLI, but sup
 
 | # | Step | Effort | Mockup |
 |---|---|---|---|
+| 3a+ | *Added 2026-11-28 (user):* the driver sheet link carries the route — **"Pokreni celu rutu"** (Google Maps with every stop; longer routes split into parts), **Navigacija** on each stop (phone's own maps app), and **"Dodaj podsetnik u kalendar"** (calendar entry with a 30-minute alarm, all stops, times, phones and the route link; works offline, no server). A "driver" reminder message too. True push notifications need a server — not planned. | S | in 3a mockup |
 | 3a | **Driver sheet**: package builder, light read-only viewer (no install, no Google account, works offline after first open), QR + link, print, Google Maps/Waze link per stop, tap list for counting heads, with a ready text message back to the office ("V1 Slavija 07:12 — 18/19, nedostaje: Petrović M.") | M–L | yes |
 | 3b | **Traveler page**: one per group, QR for the printed notice | S–M | yes |
 | 3c | **Guide share through Drive**: a "TOMA – deljeno" folder, file encrypted with a key that lives only in the link (Google stores only scrambled data), same link after updates, revoke = delete, expires return date + 3 days | M–L | small |

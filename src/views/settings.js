@@ -1,4 +1,5 @@
 // Podešavanja — language, appearance, Google Drive connection, team (placeholder), app (install, updates, data).
+import { navApp, setNavApp, platform } from '../nav.js';
 import { all, local, currentUser, setCurrentUser, demoMode, setDemo, deviceId } from '../store.js';
 import { t, tn, getLang, setLang } from '../i18n.js';
 import { esc, icon, seg, onSeg, sheet, toast, confirmSheet, layout, modKey, coarse } from '../ui.js';
@@ -48,6 +49,7 @@ const view = {
       if (geminiKey() && !ls.get('gemini-models', null)?.list?.length) listModels().then(() => view.render(), () => {});
     });
     onSeg(el, 'ts', (v) => { setTextSize(v === 'system' ? 'system' : Number(v)); view.render(); });
+    el.addEventListener('change', (e) => { if (e.target.matches('[data-navapp]')) { setNavApp(e.target.value); toast(t('common.saved')); } });
     el.addEventListener('change', (e) => { if (e.target.matches('[data-myname]')) { const n = e.target.value.trim(); if (n) { setCurrentUser({ ...currentUser(), name: n }); toast(t('common.saved')); } } });
     if (!hooked) { hooked = true; onAuth(() => view.render()); onInstallChange(() => view.render()); onSync(() => { const c = root?.querySelector('[data-sync-card]'); if (c) c.outerHTML = syncCard(); }); }
   },
@@ -65,6 +67,7 @@ const view = {
         <section class="set-sec"><h2>${esc(t('set.general'))}</h2>
           <div class="set-row"><span class="set-ic">${icon('globe')}</span><div class="set-t"><b>${esc(t('set.language'))}</b><small>${esc(t('set.languageHint'))}</small></div>${seg('lang', [['sr', 'Srpski'], ['en', 'English']], getLang())}</div>
           <div class="set-row"><span class="set-ic">${icon('sun')}</span><div class="set-t"><b>${esc(t('set.theme'))}</b><small>${esc(t('set.themeHint'))}</small></div>${seg('theme', [['system', t('set.theme.system'), 'monitor'], ['light', t('set.theme.light'), 'sun'], ['dark', t('set.theme.dark'), 'moon']], local.get('theme', 'system'))}</div>
+          <div class="set-row"><span class="set-ic">${icon('map')}</span><div class="set-t"><b>${esc(t('nav.setting'))}</b><small>${esc(t('nav.settingHint'))}</small></div><select data-navapp aria-label="${esc(t('nav.setting'))}">${[['', t('nav.default.' + platform())], ['google', 'Google Maps'], ['waze', 'Waze'], ...(platform() === 'ios' ? [['apple', t('nav.app.apple')]] : [])].map(([v, l]) => `<option value="${v}" ${navApp() === v ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select></div>
           <div class="set-row"><span class="set-ic">${icon('text')}</span><div class="set-t"><b>${esc(t('set.ts'))}</b><small>${esc(coarse() ? t('set.tsHintTouch') : t('set.tsHint'))}</small></div>${tsSeg()}</div>
           <div class="set-row demo-row"><span class="set-ic">${icon('star')}</span><div class="set-t"><b>${esc(t('demo.title'))}</b><small>${esc(t('demo.hint'))}</small></div>${seg('demo', [['on', t('set.on')], ['off', t('set.off')]], demoMode() ? 'on' : 'off')}</div>
         </section>

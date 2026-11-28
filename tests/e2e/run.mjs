@@ -33,6 +33,7 @@ async function t(name, opts, fn) {
   if (only && !name.includes(only)) return;
   const ctx = await browser.newContext({ ...opts, serviceWorkers: opts.sw ? 'allow' : 'block' });
   await ctx.route('https://script.google.com/**', (r) => { realSheetHits++; r.abort(); }); // tests never write to the real feedback Sheet
+  await ctx.route('https://nominatim.openstreetmap.org/**', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: '[]' })); // address search: never the real service in tests
   delete opts.sw;
   await ctx.route('https://tiles.openfreemap.org/**', (r) => r.fulfill({ status: 204 })); // base map: no network in tests
   const page = await ctx.newPage();
@@ -207,6 +208,100 @@ await t('import: unknown pickup places are created without a location and the re
   await page.locator('.sheet').getByRole('button', { name: 'Postavi lokacije' }).click();
   await hash(page, /profili\/mesta/);
   await page.locator('.pf-place', { hasText: 'Zvezdra' }).locator('[data-noloc]').waitFor();
+});
+
+const OSM = (lat, lon, name, city, road) => ({ lat: String(lat), lon: String(lon), name, namedetails: { name }, address: { road, city }, type: 'square' });
+const navSpy = (page) => page.addInitScript(() => { window.__tomaNavSpy = (u) => { (window.__navLog ||= []).push(u); }; });
+const navLog = (page) => page.evaluate(() => window.__navLog || []);
+
+await t('address search (plan 4.1): results in Serbian Latin, pick one → pin, empty fields filled; Enter never closes the form; offline says so', { ...DESK }, async (page, ctx) => {
+  await ownData(page);
+  const asked = [];
+  await page.route('https://nominatim.openstreetmap.org/**', (r) => { asked.push(r.request().url()); r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify([OSM(44.8025, 20.4667, 'Трг Славија', 'Београд', 'Трг Славија'), OSM(44.81, 20.46, 'Hotel Slavija', 'Beograd', 'Svetog Save')]) }); });
+  await page.goto(srv.base + '#/podaci/profili/mesta'); await page.locator('[data-prof-new=place]').click();
+  const sh = page.locator('.sheet.pf-sheet');
+  await sh.locator('[data-geo-q]').fill('Slavija, Beograd'); await sh.locator('[data-geo-q]').press('Enter');
+  await sh.locator('[data-geo-i]').first().waitFor();
+  expect(await sh.isVisible(), 'Enter searched, the form stayed open');
+  const txt = await sh.locator('[data-geo-res]').innerText();
+  expect(txt.includes('Trg Slavija') && txt.includes('Beograd') && !/[\u0400-\u04FF]/.test(txt), 'results in Serbian Latin: ' + txt);
+  expect(txt.includes('OpenStreetMap'), 'source credited');
+  expect(asked.length === 1 && /q=Slavija%2C%20Beograd/.test(asked[0]), 'only the typed text was sent');
+  await sh.locator('[data-geo-i="0"]').click();
+  await sh.locator('[data-pin-tag]:not(.warn)').waitFor();
+  expect(await sh.locator('[name=name]').inputValue() === 'Trg Slavija' && await sh.locator('[name=city]').inputValue() === 'Beograd', 'empty name and town filled from the result');
+  await sh.getByRole('button', { name: 'Sačuvaj' }).click();
+  await page.waitForFunction(() => window.__toma.store.all('place').some((x) => x.name === 'Trg Slavija' && Math.abs(x.lat - 44.8025) < 1e-6 && Math.abs(x.lng - 20.4667) < 1e-6));
+  // offline: no request, plain words
+  await page.locator('[data-prof-new=place]').click(); await ctx.setOffline(true);
+  await sh.locator('[data-geo-q]').fill('Spens, Novi Sad'); await sh.locator('[data-geo-go]').click();
+  expect((await sh.locator('[data-geo-res]').innerText()).includes('Nema mreže'), 'offline explained');
+  expect(asked.length === 1, 'nothing sent while offline');
+  await ctx.setOffline(false);
+});
+
+await t('import lookups (plan 4.1): new pickup places looked up one by one, found ones pinned, "Zvezdra" stays unpinned; travelers\' names never sent', { ...DESK }, async (page) => {
+  await ownData(page);
+  const asked = [];
+  await page.route('https://nominatim.openstreetmap.org/**', (r) => { const q = decodeURIComponent(new URL(r.request().url()).searchParams.get('q') || ''); asked.push(q); r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(/zvezdra/i.test(q) ? [] : [OSM(44.8 + asked.length / 100, 20.4, q.split(',')[0], 'Beograd', '')]) }); });
+  await page.goto(srv.base + '#/podaci'); await page.locator('[data-sample=passengers]').click();
+  await hash(page, /pregled\/passengers/); await page.locator('[data-act=import]').click();
+  await page.locator('[data-geo-prog] li').first().waitFor();
+  const total = await page.locator('[data-geo-prog] li').count();
+  await page.waitForFunction(() => !document.querySelector('[data-geo-prog] li[data-st=wait]'), null, { timeout: 30000 });
+  const st = await page.evaluate(() => [...document.querySelectorAll('[data-geo-prog] li')].map((li) => [li.textContent, li.dataset.st]));
+  expect(st.some(([n, v]) => /Zvezdra/.test(n) && v === 'none'), 'Zvezdra not found');
+  expect(st.filter(([, v]) => v === 'found').length === total - 1, 'the others found: ' + JSON.stringify(st));
+  const pins = await page.evaluate(() => window.__toma.store.all('place').map((x) => [x.name, Number.isFinite(x.lat)]));
+  expect(pins.filter(([, ok]) => ok).length === total - 1 && pins.some(([n, ok]) => n === 'Zvezdra' && !ok), 'found places pinned, Zvezdra not: ' + JSON.stringify(pins));
+  const names = await page.evaluate(() => window.__toma.store.all('passenger').flatMap((p) => [p.firstName, p.lastName]));
+  expect(!asked.some((q) => names.some((n) => n && n.length > 3 && q.includes(n))), 'no traveler name in any search: ' + asked.join(' | '));
+});
+
+await t('Navigacija (plan 5.1): desktop menu opens Google Maps / Waze at the pin; Android lets the phone choose; iPhone asks once and remembers', { ...DESK }, async (page, ctx) => {
+  await navSpy(page);
+  await page.goto(srv.base + '#/rute'); await page.locator('.stoplist .stop').first().waitFor();
+  const stop = page.locator('.stoplist .stop').first(); await stop.scrollIntoViewIfNeeded();
+  const where = await page.evaluate(() => { const S = window.__toma.store, r = S.all('route')[0]; const p = S.get(r.stops[0].ref); return `${p.lat},${p.lng}`; });
+  await stop.click({ button: 'right' });
+  await page.locator('.ctx-row', { hasText: 'Otvori u Waze' }).waitFor();
+  await page.locator('.ctx-row', { hasText: 'Otvori u Google Maps' }).click();
+  await stop.locator('[data-nav-stop]').click();
+  let log = await navLog(page);
+  expect(log.length === 2 && log.every((u) => u === `https://www.google.com/maps/dir/?api=1&destination=${where}`), 'Google Maps at the pin: ' + log.join(' | '));
+  // Android and iPhone: the place sheet's map button
+  for (const [dev, expectFn] of [['Pixel 7', (l) => l.length === 1 && l[0].startsWith('geo:')], ['iPhone 13', null]]) {
+    const c = await ctx.browser().newContext({ ...devices[dev] }); await c.route('https://tiles.openfreemap.org/**', (r) => r.fulfill({ status: 204 }));
+    const p = await c.newPage(); await navSpy(p);
+    await p.goto(srv.base + '#/podaci/profili/mesta'); await p.locator('.pf-place').first().click();
+    await p.locator('[data-pin-nav]').click();
+    if (expectFn) expect(expectFn(await navLog(p)), dev + ' hands it to the phone (geo:): ' + (await navLog(p)).join(' | '));
+    else {
+      await p.locator('.nav-choose [data-app=waze]').click();
+      await p.waitForFunction(() => (window.__navLog || []).length === 1);
+      await p.locator('[data-pin-nav]').click();
+      await p.waitForFunction(() => (window.__navLog || []).length === 2);
+      const l = await navLog(p);
+      expect(l.every((u) => u.startsWith('https://waze.com/ul?ll=')), 'Waze both times: ' + l.join(' | '));
+      expect(await p.locator('.nav-choose').count() === 0, 'asked only once');
+      await p.goto(srv.base + '#/podesavanja'); expect(await p.locator('[data-navapp]').inputValue() === 'waze', 'choice shown in Settings');
+    }
+    await c.close();
+  }
+});
+
+await t('reminder message (plan 5.5): written from the plan (stops, times, vehicle), editable, opens WhatsApp with the text, copies', { ...DESK }, async (page, ctx) => {
+  await navSpy(page); await ctx.grantPermissions(['clipboard-read', 'clipboard-write']);
+  await page.goto(srv.base + '#/grupe/grp_skola'); await page.locator('[data-act=remind]').click();
+  const ta = page.locator('[data-rem]'); await ta.waitFor();
+  const m = await ta.inputValue();
+  expect(/^Poštovani roditelji,/.test(m) && /— \d\d:\d\d/.test(m) && /Vozilo: V\d/.test(m) && !/undefined|null|NaN/.test(m), 'message from the plan: ' + m);
+  await page.locator('.rem-sheet [data-seg=remtype] [data-v=change]').click();
+  await page.waitForFunction(() => document.querySelector('[data-rem]').value.includes('promenjena'));
+  await ta.fill('Polazak 05:30 — Slavija'); await page.locator('.rem-sheet [data-share=whatsapp]').click();
+  expect((await navLog(page))[0] === 'https://wa.me/?text=Polazak%2005%3A30%20%E2%80%94%20Slavija', 'WhatsApp opens with the edited text');
+  await page.locator('.sheet').getByRole('button', { name: 'Kopiraj tekst' }).click();
+  await page.waitForFunction(async () => (await navigator.clipboard.readText()) === 'Polazak 05:30 — Slavija');
 });
 
 await t('all screens render (desktop)', { ...DESK }, async (page) => {

@@ -7,6 +7,7 @@ import { esc, icon, layout, sheet, toast, fmtAgo, fmtDate, seg, onSeg, isTyping,
 import { sampleExtraction } from '../demo.js';
 import { profilesHtml, listHtml, openProfile, TABS } from './profiles.js';
 import { planImport, applyImport } from '../importer.js';
+import { searchPlaces } from '../geo.js';
 import { readXlsx } from '../xlsx.js';
 import { geminiKey, extract, fileToBase64 } from '../gemini.js';
 import { gemErr } from './settings.js';
@@ -266,7 +267,9 @@ function doImport() {
   if (!n) { toast(t('data.nothing')); return; }
   const rows = review.rows.filter((_, i) => !review.off.has(i));
   const planned = planImport(review.kind, review.columns, rows, importCtx());
+  const before = new Set(all('place').map((x) => x.id));
   const res = applyImport(planned, { create, update, get });
+  const fresh = all('place', (x) => !before.has(x.id) && !Number.isFinite(x.lat));
   const skipped = planned.skipped.filter((x) => !x.partial).length;
   const newPlaces = planned.creates.filter((c) => c.type === 'place').length; // unknown pickups: created without a location → pin them
   create('import', { kind: review.kind, file: review.file, rows: review.rows.length, accepted: n - skipped, at: Date.now(), order: all('import').length });
@@ -275,15 +278,41 @@ function doImport() {
   review = null;
   app.go('#/podaci');
   const reasons = planned.skipped.flatMap((x) => x.reasons.map((r) => `${t('data.row')} ${x.row + 1}: ${reasonText(r)}`)).slice(0, 6);
-  sheet({
+  const done = sheet({
     title: t('imp.title'), sub: t(`data.kind.${kind}`), size: 'sm',
     body: `<div class="opt-kpis"><div><small>${esc(t('imp.created'))}</small><b>${res.created}</b></div><div><small>${esc(t('imp.updated'))}</small><b>${res.updated}</b></div><div class="${skipped ? 'bad' : ''}"><small>${esc(t('imp.skipped'))}</small><b>${skipped}</b></div></div>
       ${reasons.length ? `<ul class="imp-why">${reasons.map((r) => `<li>${esc(r)}</li>`).join('')}</ul>` : ''}
-      ${newPlaces ? `<p class="hint warn" data-new-places>${esc(tn('imp.newPlaces', newPlaces))}</p>` : `<p class="hint">${esc(t(kind === 'rooming' ? 'imp.nextRooms' : 'imp.nextRoutes'))}</p>`}`,
+      ${newPlaces ? `<p class="hint warn" data-new-places>${esc(tn('imp.newPlaces', newPlaces))}</p><div class="geo-prog" data-geo-prog hidden></div>` : `<p class="hint">${esc(t(kind === 'rooming' ? 'imp.nextRooms' : 'imp.nextRoutes'))}</p>`}`,
     actions: [{ label: t('common.close') }, newPlaces ? { label: t('imp.pinPlaces'), kind: 'primary', onClick: () => app.go('#/podaci/profili/mesta') } : kind === 'rooming'
       ? { label: t('rooms.auto'), kind: 'primary', onClick: () => app.go('#/sobe?a=1') }
       : { label: t('routes.optimize'), kind: 'primary', onClick: () => app.go('#/rute?o=1') }],
   });
+  if (fresh.length) lookupPlaces(fresh, done.body.querySelector('[data-geo-prog]'));
+}
+
+/** Plan 4.1: look up the new pickup places one per second (OpenStreetMap's rule) and pin the ones found. Only the place text is sent. */
+async function lookupPlaces(places, box) {
+  if (!box || navigator.onLine === false) { if (box) { box.hidden = false; box.innerHTML = `<p class="hint">${esc(t('geo.offline'))}</p>`; } return; }
+  const st = new Map(places.map((p) => [p.id, 'wait']));
+  const draw = () => {
+    if (!box.isConnected) return;
+    const n = [...st.values()].filter((v) => v !== 'wait').length;
+    box.hidden = false;
+    box.innerHTML = `<b>${esc(t('geo.progress', { n, of: places.length }))}</b><span class="bar"><i style="width:${Math.round((n / places.length) * 100)}%"></i></span>
+      <ul>${places.map((p) => { const v = st.get(p.id); return `<li class="${v}" data-geo-row="${p.id}" data-st="${v}">${icon(v === 'found' ? 'check' : v === 'wait' ? 'clock' : 'warn')}<span>${esc(p.name)}</span>${v === 'wait' ? `<span class="tag">${esc(t('geo.wait'))}</span>` : `<span class="tag ${v === 'found' ? '' : 'warn'}">${esc(t('geo.st.' + v))}</span>`}</li>`; }).join('')}</ul>
+      ${n === places.length ? `<p class="hint">${esc(t('geo.checkHint'))}</p>` : ''}`;
+  };
+  draw();
+  for (const p of places) {
+    try {
+      const [r] = await searchPlaces(p.name);
+      if (r) { const cur = get(p.id); if (cur && !Number.isFinite(cur.lat)) update(p.id, { lat: r.lat, lng: r.lng, ...(cur.city ? {} : { city: r.city }), ...(cur.address ? {} : { address: r.street }) }); st.set(p.id, 'found'); } else st.set(p.id, 'none');
+    } catch (e) {
+      if (e.code === 'rate' || e.code === 'offline') { for (const q of places) if (st.get(q.id) === 'wait') st.set(q.id, 'later'); draw(); return; }
+      st.set(p.id, 'none');
+    }
+    draw();
+  }
 }
 function downloadTemplate(kind) {
   const head = FIELDS[kind].map((f) => t(`field.${f}`));
