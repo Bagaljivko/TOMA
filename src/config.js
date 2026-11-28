@@ -29,3 +29,9 @@ export const NS = 'toma';
 
 /** Public address (used for share links / QR later). */
 export const APP_URL = 'https://bagaljivko.github.io/TOMA/';
+
+/**
+ * Feedback & diagnostics: the author's own Google Sheet, through a small Apps Script web app (source and setup:
+ * tools/feedback-apps-script.gs, tools/FEEDBACK-SETUP.md). Empty = not set up yet: messages wait on the device.
+ */
+export const FEEDBACK_URL = '';

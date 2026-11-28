@@ -1,6 +1,6 @@
 // Podešavanja — language, appearance, Google Drive connection, team (placeholder), app (install, updates, data).
 import { all, local, currentUser, setCurrentUser, resetAll } from '../store.js';
-import { t, getLang, setLang } from '../i18n.js';
+import { t, tn, getLang, setLang } from '../i18n.js';
 import { esc, icon, seg, onSeg, sheet, toast, confirmSheet, layout, modKey } from '../ui.js';
 import { authState, onAuth, connect, disconnect } from '../auth.js';
 import { syncStatus } from '../sync.js';
@@ -9,6 +9,9 @@ import { APP_VERSION } from '../version.js';
 import { seedData } from '../demo.js';
 import { applyTheme, showShortcuts } from '../shell.js';
 import { checkForUpdate } from '../update.js';
+import { pending, enqueue, userEmail, shareApp, qrSvg, feedbackReady } from '../feedback.js';
+import { buildReport } from '../diag.js';
+import { APP_URL } from '../config.js';
 import { geminiKey, geminiModel, setGemini, testKey, listModels, lastModel, usageToday, quotaResetAt, geminiSyncKey, setGeminiSync, AUTO } from '../gemini.js';
 import { local as ls } from '../store.js';
 const modelList = () => ls.get('gemini-models', null)?.list || [];
@@ -39,12 +42,14 @@ const view = {
     el.addEventListener('change', (e) => { if (e.target.matches('[data-myname]')) { const n = e.target.value.trim(); if (n) { setCurrentUser({ ...currentUser(), name: n }); toast(t('common.saved')); } } });
     if (!hooked) { hooked = true; onAuth(() => view.render()); onInstallChange(() => view.render()); }
   },
-  show(params) { this.sub = params?.[0] === 'o-aplikaciji' ? 'about' : 'main'; this.render(); root.querySelector('.pane-scroll')?.scrollTo(0, 0); },
+  show(params) { this.sub = { 'o-aplikaciji': 'about', gemini: 'gemini', 'povratne-informacije': 'feedback' }[params?.[0]] || 'main'; this.render(); root.querySelector('.pane-scroll')?.scrollTo(0, 0); },
   layoutChanged() { this.render(); },
   render() {
     if (!root) return;
     const a = authState(), s = syncStatus(), me = currentUser();
     if (this.sub === 'about') { root.innerHTML = aboutPage(); return; }
+    if (this.sub === 'gemini') { root.innerHTML = geminiPage(); if (geminiKey() && !modelList().length) listModels().then(() => { if (this.sub === 'gemini') view.render(); }, () => {}); return; }
+    if (this.sub === 'feedback') { root.innerHTML = feedbackPage(); return; }
     root.innerHTML = `
       <header class="vh"><div class="vh-t"><h1>${esc(t('nav.settings'))}</h1><p class="sub">${esc(t('set.sub'))}</p></div></header>
       <div class="pane-scroll page narrow">
@@ -68,7 +73,32 @@ const view = {
           <p class="note">${icon('info')} ${esc(t('set.drive.note'))}</p>
         </section>
 
-        <section class="set-sec"><h2>${esc(t('set.gem'))}</h2>
+
+        <section class="set-sec"><h2>${esc(t('set.team'))}</h2>
+          <div class="set-row"><span class="avatar lg me">${esc(me.name.split(' ').map((x) => x[0]).join('').slice(0, 2))}</span><div class="set-t"><b>${esc(me.name)} <span class="tag soft">${esc(t('set.you'))}</span></b><small>${esc(t('role.' + me.role))} · ${esc(t('set.agency', { a: all('plan')[0]?.agency || '' }))}</small></div></div>
+          <label class="fld"><span>${esc(t('set.myName'))}</span><input data-myname value="${esc(me.name)}" autocomplete="name"></label>
+          <div class="set-row ph"><span class="set-ic">${icon('users')}</span><div class="set-t"><b>${esc(t('set.invite'))}</b><small>${esc(t('set.inviteHint'))}</small></div><span class="tag">${esc(t('common.soon'))}</span></div>
+        </section>
+
+        <section class="set-sec"><h2>${esc(t('set.more'))}</h2>
+          <a class="set-row btnrow" href="#/podesavanja/gemini" data-sub="gemini"><span class="set-ic">${icon('spark')}</span><div class="set-t"><b>${esc(t('set.gem'))}</b><small>${esc(geminiKey() ? (lastModel() ? t('set.gemWorks', { m: lastModel() }) : t('set.gemOn')) : t('set.gemOff'))}</small></div>${icon('chevR', 'dim')}</a>
+          <a class="set-row btnrow" href="#/podesavanja/povratne-informacije" data-sub="feedback"><span class="set-ic">${icon('chat')}</span><div class="set-t"><b>${esc(t('fb.title'))}</b><small>${esc(t('fb.rowHint'))}</small></div>${pending() ? `<span class="tag warn">${esc(tn('fb.waiting', pending()))}</span>` : ''}${icon('chevR', 'dim')}</a>
+          <a class="set-row btnrow about-link" href="#/podesavanja/o-aplikaciji"><img src="icons/icon.svg" alt="" width="38" height="38"><div class="set-t"><b>${esc(t('about.title'))}</b><small>TOMA · v${esc(APP_VERSION)} · ${esc(t('about.linkHint'))}</small></div>${icon('chevR', 'dim')}</a>
+        </section>
+        <footer class="set-foot"><a href="privacy.html?lang=${getLang()}" data-privacy-foot>${esc(t('set.privacy'))}</a><span>·</span><span>TOMA v${esc(APP_VERSION)}</span><span>·</span><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap</a></footer>
+      </div>`;
+  },
+};
+export default view;
+
+// ---------------- Settings → Gemini ----------------
+function subHead(title, sub) {
+  return `<header class="vh"><a class="icon-btn back" href="#/podesavanja" aria-label="${esc(t('nav.settings'))}">${icon('chevL')}</a><div class="vh-t"><h1>${esc(title)}</h1><p class="sub">${esc(sub)}</p></div></header>`;
+}
+function geminiPage() {
+  return `${subHead(t('set.gem'), t('set.gemSub'))}
+      <div class="pane-scroll page narrow">
+        <section class="set-sec">
           <div class="drive-card ${geminiKey() ? 'on' : ''}"><span class="set-ic big">${icon('spark')}</span><div class="set-t"><b>${esc(geminiKey() ? t('set.gemOn') : t('set.gemOff'))}</b><small>${esc(geminiKey() && lastModel() ? t('set.gemWorks', { m: lastModel() }) : t('set.gemHint'))}</small></div></div>
           <form class="gem-form" data-gem-form autocomplete="off">
             <label class="fld"><span>${esc(t('set.gemKey'))}</span><input name="key" type="password" spellcheck="false" placeholder="AIza…" value="${geminiKey() ? '••••••••' + esc(geminiKey().slice(-4)) : ''}"></label>
@@ -79,18 +109,23 @@ const view = {
           ${geminiKey() ? `<p class="gem-usage">${icon('clock')}<span>${esc(t('set.gemUsage', { n: usageToday(), time: new Date(quotaResetAt()).toLocaleTimeString(getLang() === 'en' ? 'en-GB' : 'sr-Latn', { hour: '2-digit', minute: '2-digit' }) }))}</span></p>` : ''}
           <p class="note">${icon('info')} ${esc(t('set.gemFree'))}</p>
         </section>
-
-        <section class="set-sec"><h2>${esc(t('set.team'))}</h2>
-          <div class="set-row"><span class="avatar lg me">${esc(me.name.split(' ').map((x) => x[0]).join('').slice(0, 2))}</span><div class="set-t"><b>${esc(me.name)} <span class="tag soft">${esc(t('set.you'))}</span></b><small>${esc(t('role.' + me.role))} · ${esc(t('set.agency', { a: all('plan')[0]?.agency || '' }))}</small></div></div>
-          <label class="fld"><span>${esc(t('set.myName'))}</span><input data-myname value="${esc(me.name)}" autocomplete="name"></label>
-          <div class="set-row ph"><span class="set-ic">${icon('users')}</span><div class="set-t"><b>${esc(t('set.invite'))}</b><small>${esc(t('set.inviteHint'))}</small></div><span class="tag">${esc(t('common.soon'))}</span></div>
-        </section>
-
-        <a class="set-row btnrow about-link" href="#/podesavanja/o-aplikaciji"><img src="icons/icon.svg" alt="" width="38" height="38"><div class="set-t"><b>${esc(t('about.title'))}</b><small>TOMA · v${esc(APP_VERSION)} · ${esc(t('about.linkHint'))}</small></div>${icon('chevR', 'dim')}</a>
       </div>`;
-  },
-};
-export default view;
+}
+
+// ---------------- Settings → Povratne informacije ----------------
+function feedbackPage() {
+  const n = pending();
+  return `${subHead(t('fb.title'), t('fb.sub'))}
+      <div class="pane-scroll page narrow">
+        <section class="set-sec">
+          <button type="button" class="fb-card" data-act="fbSend"><span class="fb-ic">${icon('chat')}</span><div><b>${esc(t('fb.send'))}</b><small>${esc(t('fb.sendHint'))}</small></div>${icon('chevR', 'dim')}</button>
+          <button type="button" class="fb-card" data-act="fbDiag"><span class="fb-ic">${icon('rules')}</span><div><b>${esc(t('fb.diag'))}</b><small>${esc(t('fb.diagHint'))}</small></div>${icon('chevR', 'dim')}</button>
+          <button type="button" class="fb-card" data-act="fbShare"><span class="fb-ic">${icon('upload')}</span><div><b>${esc(t('fb.share'))}</b><small>${esc(t('fb.shareHint'))}</small></div>${icon('chevR', 'dim')}</button>
+          ${n ? `<p class="note">${icon('info')} ${esc(tn('fb.queued', n))}</p>` : ''}
+          <p class="hint fb-privacy">${icon('shield')} ${esc(t('fb.privacy'))} <a href="privacy.html?lang=${getLang()}">${esc(t('set.privacy'))}</a></p>
+        </section>
+      </div>`;
+}
 
 // ---------------- Settings → O aplikaciji (everything that is not a setting) ----------------
 function aboutPage() {
@@ -161,7 +196,10 @@ async function onClick(e) {
     b.disabled = true;
     try { const l = await listModels(geminiKey(), { force: true }); toast(t('set.gemListed', { n: l.length })); view.render(); }
     catch (e) { toast(gemErr(e), { kind: 'bad' }); b.disabled = false; }
-  } else if (act === 'gemRemove') { setGemini('', geminiModel()); toast(t('set.gemRemoved')); view.render(); }
+  } else if (act === 'fbSend') feedbackSheet();
+  else if (act === 'fbDiag') diagSheet();
+  else if (act === 'fbShare') shareSheet();
+  else if (act === 'gemRemove') { setGemini('', geminiModel()); toast(t('set.gemRemoved')); view.render(); }
   else if (act === 'keys') showShortcuts();
   else if (act === 'intro') playIntro();
   else if (act === 'whatsnew') sheet({ title: t('wn.title'), size: 'sm', body: `<div class="wn">${WHATS_NEW.map((r) => `<section><h3><span class="about-ver">v${esc(r.v)}</span></h3><ul>${r.items.map((k) => `<li>${esc(t(k))}</li>`).join('')}</ul></section>`).join('')}</div>`, actions: [{ label: t('common.close'), kind: 'primary' }] });
@@ -177,4 +215,50 @@ export async function installFlow() {
     ? [['upload', t('install.ios1')], ['plus', t('install.ios2')], ['check', t('install.ios3')]]
     : [['more', t('install.and1')], ['download', t('install.and2')], ['check', t('install.and3')]];
   sheet({ title: t('set.install'), size: 'sm', body: `<div class="in-head"><img src="icons/icon-192.png" alt="" width="56" height="56"><div><b>TOMA</b><small>${esc(t('install.why'))}</small></div></div><ol class="steps">${steps.map(([ic, s]) => `<li><span class="set-ic">${icon(ic)}</span><span>${esc(s)}</span></li>`).join('')}</ol>`, actions: [{ label: t('common.ok'), kind: 'primary' }] });
+}
+
+
+// ---------------- feedback sheets ----------------
+const KINDS = [['bug', 'warn'], ['idea', 'spark'], ['like', 'star'], ['dislike', 'x']];
+function sentToast(r) { toast(feedbackReady() && navigator.onLine !== false ? t('fb.sent') : t('fb.queuedNow')); view.render(); }
+function feedbackSheet() {
+  let kind = 'idea';
+  const s = sheet({
+    title: t('fb.send'), size: 'md',
+    body: `<form class="fb-form" novalidate>
+      <div class="chips wrap" role="radiogroup">${KINDS.map(([k, ic]) => `<button type="button" class="chip ${k === kind ? 'on' : ''}" role="radio" aria-checked="${k === kind}" data-kind="${k}">${icon(ic)}${esc(t('fb.k.' + k))}</button>`).join('')}</div>
+      <label class="fld"><span>${esc(t('fb.text'))}</span><textarea name="text" rows="5" placeholder="${esc(t('fb.textPh'))}"></textarea></label>
+      <label class="fld"><span>${esc(t('fb.email'))}</span><input name="email" type="email" value="${esc(userEmail())}" placeholder="ime@primer.rs" autocomplete="email"></label>
+      <label class="chk"><input type="checkbox" name="tech" checked><span>${esc(t('fb.attach'))}</span></label>
+    </form>`,
+    actions: [{ label: t('common.cancel') }, { label: t('fb.sendBtn'), kind: 'primary', onClick: async (api) => {
+      const f = api.body.querySelector('form'), text = f.elements.text.value.trim();
+      if (!text) { f.elements.text.focus(); return false; }
+      const email = f.elements.email.value.trim(); local.set('fb-email', email);
+      const report = f.elements.tech.checked ? (await buildReport()).slice(0, 20000) : '';
+      enqueue({ app: 'toma', kind: 'feedback', type: kind, text, email, report }).then(sentToast);
+    } }],
+  });
+  s.body.addEventListener('click', (e) => { const c = e.target.closest('[data-kind]'); if (!c) return; kind = c.dataset.kind; s.body.querySelectorAll('[data-kind]').forEach((x) => { const on = x === c; x.classList.toggle('on', on); x.setAttribute('aria-checked', on); }); });
+  requestAnimationFrame(() => s.body.querySelector('textarea')?.focus());
+}
+async function diagSheet() {
+  const report = await buildReport();
+  sheet({
+    title: t('fb.diag'), sub: t('fb.diagSub'), size: 'lg',
+    body: `<label class="fld"><span>${esc(t('fb.note'))}</span><input name="note" placeholder="${esc(t('fb.notePh'))}"></label>
+      <label class="fld"><span>${esc(t('fb.email'))}</span><input name="email" type="email" value="${esc(userEmail())}" autocomplete="email"></label>
+      <pre class="diag-report" tabindex="0">${esc(report)}</pre>`,
+    actions: [{ label: t('fb.copy'), onClick: async () => { try { await navigator.clipboard.writeText(report); toast(t('fb.copied')); } catch {} return false; } },
+      { label: t('fb.sendBtn'), kind: 'primary', onClick: (api) => { const email = api.body.querySelector('[name=email]').value.trim(); local.set('fb-email', email); enqueue({ app: 'toma', kind: 'diag', note: api.body.querySelector('[name=note]').value.trim(), email, report: report.slice(0, 45000) }).then(sentToast); } }],
+  });
+}
+async function shareSheet() {
+  const s = sheet({
+    title: t('fb.share'), size: 'sm',
+    body: `<div class="share-box"><div class="share-qr" data-qr aria-label="QR"></div><p class="share-url">${esc(APP_URL)}</p><p class="hint">${esc(t('fb.shareScan'))}</p></div>`,
+    actions: [{ label: t('fb.copyLink'), onClick: async () => { try { await navigator.clipboard.writeText(APP_URL); toast(t('fb.copied')); } catch {} return false; } },
+      ...(navigator.share ? [{ label: t('fb.shareBtn'), kind: 'primary', onClick: async () => { await shareApp(); } }] : [{ label: t('common.close'), kind: 'primary' }])],
+  });
+  try { s.body.querySelector('[data-qr]').innerHTML = await qrSvg(APP_URL); } catch {}
 }

@@ -516,6 +516,44 @@ await t('sample upgrade: a device with the old sample gets photos and guides, ed
   expect(await page.locator('.tix-row[data-g-id=grp_penz] .tix-name img').count() === 1, 'edited group still got its photo');
 });
 
+await t('settings: own pages for Gemini, feedback and About; privacy in the footer', { ...PHONE }, async (page) => {
+  await page.goto(srv.base + '#/podesavanja');
+  expect(await page.locator('.v-podesavanja [data-gem-form]').count() === 0, 'Gemini form not on the main page');
+  await page.locator('.set-foot [data-privacy-foot]').waitFor();
+  await page.locator('a[data-sub=gemini]').tap(); await hash(page, /podesavanja\/gemini/);
+  await page.locator('[data-gem-form]').waitFor();
+  await page.locator('.v-podesavanja .back').tap(); await hash(page, /podesavanja$/);
+  await page.locator('a[data-sub=feedback]').tap(); await hash(page, /povratne-informacije/);
+  await page.locator('[data-act=fbShare]').tap();
+  await page.locator('.sheet .share-qr svg').waitFor(); // QR code of the app link
+  await page.locator('.sheet [data-close]').tap();
+});
+
+await t('feedback: queued offline-safe, sent to the sheet with e-mail and technical report — never the Gemini key', { ...DESK }, async (page, ctx) => {
+  const posts = [];
+  await ctx.route('https://fb.test/exec', (r) => { posts.push(r.request().postData()); r.fulfill({ status: 200, body: '{}' }); });
+  await page.addInitScript(() => { localStorage.setItem('toma-gemini-key', '"AIzaSECRETkey0000000000000000000000000"'); localStorage.setItem('toma-fb-email', '"ana@putokaz.rs"'); });
+  await page.goto(srv.base + '#/podesavanja/povratne-informacije');
+  await page.locator('[data-act=fbSend]').click();
+  await page.locator('.sheet [data-kind=bug]').click();
+  await page.locator('.sheet textarea[name=text]').fill('Dugme Rasporedi ne reaguje na tabletu');
+  expect(await page.locator('.sheet [name=email]').inputValue() === 'ana@putokaz.rs', 'e-mail prefilled');
+  await page.locator('.sheet .btn.primary').click();
+  await page.locator('.toast').filter({ hasText: 'poslaće se' }).waitFor(); // no address yet → waits on the device
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('toma-fb-queue')).length) === 1, 'queued');
+  await page.evaluate(() => localStorage.setItem('toma-fb-url-test', '"https://fb.test/exec"'));
+  await page.locator('[data-act=fbDiag]').click();
+  await page.locator('.sheet .diag-report').waitFor();
+  const preview = await page.locator('.sheet .diag-report').innerText();
+  expect(preview.includes('TOMA ') && preview.includes('Gemini:') && !preview.includes('SECRET'), 'report shown before sending, no key');
+  await page.locator('.sheet .btn.primary').click();
+  await page.waitForFunction(() => !JSON.parse(localStorage.getItem('toma-fb-queue') || '[]').length, null, { timeout: 5000 });
+  expect(posts.length === 2, 'both messages sent, oldest first');
+  const [fb, dg] = posts.map((x) => JSON.parse(x));
+  expect(fb.app === 'toma' && fb.type === 'bug' && fb.text.includes('Rasporedi') && fb.email === 'ana@putokaz.rs' && fb.report.includes('Gemini:'), 'feedback with report');
+  expect(dg.kind === 'diag' && !posts.join('').includes('SECRET'), 'diagnostics without the key');
+});
+
 await browser.close(); srv.close();
 const report = results.map(([s, n, ms, err]) => `${s.padEnd(4)} ${n} (${ms} ms)${err ? `\n     ${err}` : ''}`).join('\n');
 console.log(report);

@@ -6,6 +6,7 @@ import { esc, icon, layout, closeTopSheet, sheetOpen, closeMenu, isTyping, modKe
 import { applyTheme, showShortcuts, openPalette, installBanner } from './shell.js';
 import { initAuth, onAuth, authState } from './auth.js';
 import { syncStatus } from './sync.js';
+import { initFeedback } from './feedback.js';
 import { applyTextSize, stepTextSize, setTextSize, STEP_KEYS } from './textsize.js';
 import dataView from './views/data.js';
 import groupsView from './views/groups.js';
@@ -183,7 +184,7 @@ async function boot() {
   updateOnline();
   registerSW();
   const idle = window.requestIdleCallback || ((f) => setTimeout(f, 800));
-  idle(() => { initAuth(); persistStorage(); });
+  idle(() => { initAuth(); persistStorage(); initFeedback(); });
   setTimeout(() => installBanner(installFlow), 4000);
   storeEvents.addEventListener('error', () => toast(t('store.error'), { kind: 'bad' }));
 }

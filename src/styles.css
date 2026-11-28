@@ -764,6 +764,20 @@ a.set-row { color: var(--text); text-decoration: none; }
 @media (max-width: 759.98px) { .gem-form { grid-template-columns: 1fr; } .gem-a .link { margin-left: 0; } }
 .imp-why { margin: 10px 0 0; padding-left: 18px; color: var(--text-2); font-size: calc(13px * var(--ts)); } .imp-why li { margin: 3px 0; }
 
+/* ---------- settings: footer, feedback page ---------- */
+.set-foot { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 8px; margin: 18px 0 8px; color: var(--muted); font-size: calc(12.5px * var(--ts)); }
+.set-foot a { color: var(--muted); text-decoration: underline; text-underline-offset: 3px; min-height: 32px; display: inline-flex; align-items: center; }
+.fb-card { display: flex; align-items: center; gap: 14px; width: 100%; padding: 16px; margin-bottom: 10px; border: 1px solid var(--line); border-radius: 18px; background: var(--surface); text-align: left; transition: background .12s, box-shadow .15s; }
+.fb-card:hover { background: var(--surface-2); box-shadow: var(--shadow-1); } .fb-card:active { transform: scale(.995); }
+.fb-card > div { flex: 1; display: flex; flex-direction: column; gap: 2px; } .fb-card b { font-size: calc(15.5px * var(--ts)); font-weight: 600; } .fb-card small { color: var(--muted); font-size: calc(13px * var(--ts)); }
+.fb-ic { width: 46px; height: 46px; border-radius: 14px; display: grid; place-items: center; background: var(--accent-soft); color: var(--accent-strong); flex: none; }
+.fb-privacy { display: flex; align-items: flex-start; gap: 6px; } .fb-privacy .ic { width: 16px; height: 16px; flex: none; margin-top: 2px; }
+.fb-form { display: flex; flex-direction: column; gap: 8px; } .fb-form textarea { width: 100%; resize: vertical; }
+.chk { display: flex; align-items: center; gap: 10px; font-size: calc(13.5px * var(--ts)); color: var(--text-2); } .chk input { width: 18px; height: 18px; accent-color: var(--text); }
+.diag-report { margin: 10px 0 0; max-height: 44vh; overflow: auto; padding: 12px; border-radius: 12px; background: var(--surface-2); border: 1px solid var(--line); font: 400 calc(11.5px * var(--ts))/1.5 var(--mono); white-space: pre-wrap; word-break: break-word; -webkit-user-select: text; user-select: text; }
+.share-box { display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; }
+.share-qr { width: 220px; height: 220px; padding: 10px; border-radius: 18px; background: #fff; box-shadow: 0 0 0 1px var(--line); } .share-qr svg { width: 100%; height: 100%; display: block; }
+.share-url { margin: 4px 0 0; font: 500 calc(13px * var(--ts)) var(--mono); }
 /* import history: cards on phones (the 5-column table wrapped dates over 3 lines) */
 @media (max-width: 759.98px) {
   .tbl.hist thead { display: none; }

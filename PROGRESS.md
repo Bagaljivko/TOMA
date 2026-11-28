@@ -31,8 +31,15 @@ Functionality
 - Intro: departures board (user's pick, idea 1), scales from phone to big desktop screens.
 - Settings simplified; About is its own page (Settings → O aplikaciji); About card light/dark from tokens. v0.3.0.
 - Gemini upgrade (MARLI lessons): Automatski model from the key's model list (cached), last good model first, fallback on gone/overload/quota, minimal thinking, schema/thinking refusals retried, short quota waits only, daily-limit reset time, real key check reporting the model, attempt log, usage today; 'key on all my devices' switch (on) — honoured by Drive sync in step 11.
+- Settings split: main (Opšte, Drive, Tim) + own pages Gemini, Povratne informacije, O aplikaciji; privacy in a footer. Feedback & diagnostics like MARLI (src/feedback.js queue, src/diag.js report without keys, Share TOMA with QR via vendor/qrcode). Sheet script tools/feedback-apps-script.gs + tools/FEEDBACK-SETUP.md — FEEDBACK_URL in src/config.js still empty (user deploys, sends URL).
 - Sample plan upgrades itself on devices with older sample data (src/seedupgrade.js; SEED_VERSION in demo.js) — edits kept.
 
 ## Where I stopped
 
-Steps 1–10 done and pushed. Step 11 (Drive sync) is being rebuilt to the user's detailed spec (engine + unit tests → Drive layer → UI mockup for approval → e2e → 4-device simulation). A first draft is on local branch `wip-sync` (NOT pushed). Do not push sync until all three test runs + the simulation pass, and tell the user first. Next after sync: visual pass against the renders (desktop sidebar trip card + avatar, Rute photo header, group detail, room board, phone layouts).
+Steps 1–10 done and pushed (+ Gemini upgrade, Settings pages, feedback). Queue, in the user's order:
+1. Dashboard as the start screen (Podaci as a button on it) — ideas proposed, waiting for the pick.
+2. Visual pass: one consistent premium design language across every screen, light and fast.
+3. Step 11 Drive sync to the user's full spec (draft on local branch `wip-sync`, NOT pushed; tell the user before pushing).
+4. Steps 12–13 (share plan by QR/link, own-data switch).
+5. Comprehensive guided tour of the whole app, at the end.
+Waiting on the user: FEEDBACK_URL (deploy tools/feedback-apps-script.gs).

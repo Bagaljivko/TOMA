@@ -155,7 +155,7 @@ async function readFile(kind, file) {
 }
 /** Paste text (an e-mail, a message, a table copied from anywhere) → Gemini → review. */
 function pasteSheet(kind) {
-  if (!geminiKey()) { sheet({ title: t('gem.title'), size: 'sm', body: `<p>${esc(t('gem.needKey'))}</p>`, actions: [{ label: t('common.close') }, { label: t('gem.setUp'), kind: 'primary', onClick: () => app.go('#/podesavanja') }] }); return; }
+  if (!geminiKey()) { sheet({ title: t('gem.title'), size: 'sm', body: `<p>${esc(t('gem.needKey'))}</p>`, actions: [{ label: t('common.close') }, { label: t('gem.setUp'), kind: 'primary', onClick: () => app.go('#/podesavanja/gemini') }] }); return; }
   const ctl = new AbortController();
   const s = sheet({
     title: t('gem.pasteTitle'), sub: t(`data.kind.${kind}`), size: 'md',
