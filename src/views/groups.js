@@ -13,6 +13,7 @@ import { qrSvg } from '../feedback.js';
 import { packingTemplate } from './trip.js';
 import { go } from '../nav.js';
 import { ageOn } from '../docs.js';
+import { guideLinkSheet, guideStale } from './guideui.js';
 
 const KINDS = ['school', 'seniors', 'families', 'company', 'individual'];
 const PRESET_TAGS = ['vođa grupe', 'vegetarijanac', 'alergija', 'otežano kretanje', 'dečje sedište', 'prizemlje'];
@@ -192,7 +193,7 @@ function detailHtml(g) {
       <span class="trip-arrow">${icon('chevR')}</span>
       <div class="trip-col"><small>${esc(t('groups.destination'))}</small><span class="trip-pt">${icon('hotel')}<span><b>${esc(get(g.hotelId)?.name || '—')}</b><em>${esc(t('groups.nights', { n: g.nights || 2 }))}</em></span></span></div>
     </div>
-    <div class="gd-acts"><button type="button" class="btn small" data-act="parents">${icon('link')}<span>${esc(t(g.kind === 'school' ? 'trv.title' : 'trv.titleAdult'))}</span></button><button type="button" class="btn small" data-act="remind">${icon('chat')}<span>${esc(t('rem.title'))}</span></button>${linkStale(g) ? `<span class="tag warn" data-stale>${esc(t('trv.stale'))}</span>` : ''}</div>
+    <div class="gd-acts"><button type="button" class="btn small" data-act="parents">${icon('link')}<span>${esc(t(g.kind === 'school' ? 'trv.title' : 'trv.titleAdult'))}</span></button><button type="button" class="btn small" data-act="guideLink">${icon('user')}<span>${esc(t('gl.title'))}</span></button><button type="button" class="btn small" data-act="remind">${icon('chat')}<span>${esc(t('rem.title'))}</span></button>${linkStale(g) ? `<span class="tag warn" data-stale>${esc(t('trv.stale'))}</span>` : ''}${guideStale(g) ? `<span class="tag warn" data-gl-stale>${esc(t('gl.staleTag'))}</span>` : ''}</div>
     <div class="ptools"><label class="search">${icon('search')}<input type="search" data-pq value="${esc(pq)}" placeholder="${esc(t('groups.searchPax'))}" aria-label="${esc(t('groups.searchPax'))}"></label>
       <div class="chips scroll-x">${F.map(([k, l, n]) => `<button type="button" class="chip ${filter === k ? 'on' : ''}" data-filter="${k}">${esc(l)} <i>${n}</i></button>`).join('')}</div></div>
     <div data-slot="pax"></div>
@@ -479,6 +480,7 @@ function onClick(e) {
   else if (b.dataset.act === 'editGroup') groupSheet(get(gid));
   else if (b.dataset.act === 'remind') reminderSheet(get(gid));
   else if (b.dataset.act === 'parents') parentsSheet(get(gid));
+  else if (b.dataset.act === 'guideLink') guideLinkSheet(get(gid));
   else if (b.dataset.act === 'pickGuide') { e.preventDefault(); e.stopPropagation(); guideSheet(get(b.dataset.gid || gid)); }
   else if (b.dataset.act === 'back') app.go('#/grupe');
   else if (b.dataset.ofilter) { ofilter = b.dataset.ofilter; root.querySelector('[data-slot=detail]').innerHTML = overviewHtml(); }

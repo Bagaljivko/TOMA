@@ -75,6 +75,10 @@ export function createDrive({ token, fetchFn = (...a) => fetch(...a), timeout = 
       const r = await json(`${UP}/files?uploadType=multipart&fields=id`, { method: 'POST', body: multipart({ name, parents: [fid], mimeType: 'application/gzip', appProperties: props }, blob) }, sizeOf(blob));
       return r.id;
     },
+    /** Readable by anyone who has the link (used only for the guide's list, which is encrypted before upload). */
+    async share(id) { await req(`${API}/files/${q(id)}/permissions?fields=id`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ role: 'reader', type: 'anyone' }) }); },
+    /** Delete a file for good (revoking a guide's list). A file that is already gone counts as deleted. */
+    async remove(id) { try { await req(`${API}/files/${q(id)}`, { method: 'DELETE' }); } catch (e) { if (e.status !== 404) throw e; } },
     async update(id, blob, props) {
       await req(`${UP}/files/${q(id)}?uploadType=multipart&fields=id`, { method: 'PATCH', body: multipart({ appProperties: props }, blob) }, sizeOf(blob));
     },

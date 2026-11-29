@@ -34,8 +34,21 @@ export async function installDrive(ctx, d, device) {
     if (m === 'OPTIONS') return r.fulfill({ status: 204, headers: { ...cors, 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' } });
     if (d.delay) await new Promise((res) => setTimeout(res, d.delay(device)));
     if (d.fail) { const f = d.fail(device, m, url); if (f) return json(r, { error: { message: 'fake ' + f } }, f); }
-    if (!/^Bearer at-/.test(req.headers().authorization || '')) return json(r, { error: { message: 'no token' } }, 401);
     const path = url.pathname, q = url.searchParams.get('q') || '';
+    const signedIn = /^Bearer at-/.test(req.headers().authorization || '');
+    // A file shared "anyone with the link" can be downloaded with only the browser API key (the guide's phone, plan 3c).
+    const anon = /^\/drive\/v3\/files\/([^/]+)$/.exec(path);
+    if (!signedIn && m === 'GET' && anon && url.searchParams.get('alt') === 'media' && url.searchParams.get('key')) {
+      const f = d.files.get(anon[1]);
+      (d.reads ||= []).push({ id: anon[1], key: url.searchParams.get('key'), referer: req.headers().referer || '', found: !!(f && f.public) });
+      if (!f || f.trashed || !f.public) return json(r, { error: { message: 'File not found' } }, 404);
+      return r.fulfill({ status: 200, headers: { 'access-control-allow-origin': '*', 'content-type': 'application/octet-stream' }, body: f.body });
+    }
+    if (!signedIn) return json(r, { error: { message: 'no token' } }, 401);
+    const pm = /^\/drive\/v3\/files\/([^/]+)\/permissions$/.exec(path);
+    if (pm && m === 'POST') { const f = d.files.get(pm[1]); if (!f) return json(r, { error: { message: 'not found' } }, 404); if (d.noPublic) return json(r, { error: { message: 'sharing outside the organisation is not allowed' } }, 403); const b = JSON.parse(req.postData() || '{}'); if (b.type === 'anyone' && b.role === 'reader') f.public = true; return json(r, { id: 'anyoneWithLink' }); }
+    const dm = /^\/drive\/v3\/files\/([^/]+)$/.exec(path);
+    if (dm && m === 'DELETE') { const had = d.files.delete(dm[1]); d.writes.push({ device, op: 'delete' }); return r.fulfill({ status: had ? 204 : 404, headers: cors, body: had ? '' : JSON.stringify({ error: { message: 'not found' } }) }); }
     if (m === 'GET' && path === '/drive/v3/files') {
       let list = [...d.files.values()].filter((f) => !f.trashed);
       if (/mimeType='application\/vnd.google-apps.folder'/.test(q)) list = list.filter((f) => f.folder && (/appProperties/.test(q) ? f.appProperties?.app === 'toma' : f.name === 'TOMA'));

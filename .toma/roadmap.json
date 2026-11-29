@@ -92,7 +92,7 @@
       "by": "user"
     }
   ],
-  "now": "3c guide share in progress (approved mockup): encrypted file on the planner's Drive, key only in the link, same link after updates, revoke, expiry; guide's page in v.html. Then FA.1 (mockup first) → FA.3 → E2; then Phase 6 (6.3 …). Waiting for the user: sixth agent (E3)?, real-account check (T3).",
+  "now": "Next: FA.1 guide's day view — mockup first (in-app, low-res image in chat); it extends the guide's list shipped in 3c. Then FA.3 → E2; then Phase 6 (6.3 …). Waiting for the user: sixth agent (E3)?, real-account check (T3) — now also: make a real guide list with the real Google account and open it on a phone.",
   "roadmap": [
     {
       "id": "F1",
@@ -174,7 +174,7 @@
       "id": "3c",
       "src": "docs/PLAN.md Phase 3",
       "title": "Guide share through Drive: encrypted file, key only in the link, same link after updates, revoke, expiry",
-      "status": "in progress",
+      "status": "done (v0.11.0)",
       "depends": [
         "P2"
       ],

@@ -19,7 +19,7 @@ const ul = (keys) => `<ul>${keys.map((k) => `<li>${esc(t(k))}</li>`).join('')}</
 
 export function privacyBody() {
   return `<div class="pv" data-privacy>
-    ${card(t('pv.where'), ul(['pv.where.device', 'pv.where.drive', 'pv.where.gemini', 'pv.where.osm', 'pv.where.commons']))}
+    ${card(t('pv.where'), ul(['pv.where.device', 'pv.where.drive', 'pv.where.gemini', 'pv.where.osm', 'pv.where.commons', 'pv.where.guide']))}
     ${card(t('pv.links'), ul(['pv.links.driver', 'pv.links.parents', 'pv.links.guide', 'pv.links.expire']))}
     ${card(t('pv.consentT'), `<p class="muted">${esc(t('pv.consentHint'))}</p><pre class="pv-consent">${esc(consentText())}</pre><button type="button" class="btn" data-act="copyConsent">${icon('file')}<span>${esc(t('pv.copy'))}</span></button>`)}
     ${card(t('pv.erase'), `<p class="muted">${esc(t('pv.eraseHint'))}</p><label class="fld"><span>${esc(t('pv.find'))}</span><input data-erase-q type="search" autocomplete="off" placeholder="${esc(t('pv.findPh'))}" value="${esc(q)}"></label><div class="pv-hits" data-erase-hits>${hits()}</div>`)}

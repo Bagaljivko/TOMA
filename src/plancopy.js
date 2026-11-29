@@ -5,7 +5,7 @@ import { all as sAll } from './store.js';
 
 export const COPY_V = 1;
 export const COPY_TYPES = ['plan', 'group', 'passenger', 'vehicle', 'route', 'place', 'hotel', 'roomType', 'room', 'staff', 'rule'];
-const META = ['rev', 'createdBy', 'updatedBy', 'createdAt', 'updatedAt', 'deleted'];
+const META = ['rev', 'createdBy', 'updatedBy', 'createdAt', 'updatedAt', 'deleted', 'guideLink']; // guideLink: the guide list's Drive file + key stay with the planner who made it
 
 async function pipe(bytes, stream) { return new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(stream)).arrayBuffer()); }
 

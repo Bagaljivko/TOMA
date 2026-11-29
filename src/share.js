@@ -5,6 +5,7 @@
 // 2026-11-28 — how many get off), the guides' and agency's phones. Never: travelers' phones, ages, notes, tags, rooms.
 import { all, get } from './store.js';
 import { routeInfo } from './model.js';
+import { driverOf } from './schema.js';
 
 export const SHARE_V = 1;
 
@@ -30,7 +31,7 @@ export async function decodePkg(s) {
 }
 
 // A link can be forged by anyone: every field is checked and coerced to the type the viewer expects (F1, agent check).
-export const KINDS = ['drv', 'trv'];
+export const KINDS = ['drv', 'trv', 'gd'];
 const str = (v, max = 300) => (typeof v === 'string' ? v.slice(0, max) : typeof v === 'number' && Number.isFinite(v) ? String(v) : '');
 const num = (v) => (typeof v === 'number' && Number.isFinite(v) ? v : Number.isFinite(+v) && v !== '' && v !== null && typeof v !== 'object' ? +v : NaN);
 const int = (v) => { const n = num(v); return Number.isFinite(n) ? Math.round(n) : 0; };
@@ -41,6 +42,7 @@ function clean(p) {
   if (!p || typeof p !== 'object' || Array.isArray(p)) bad();
   if (!KINDS.includes(p.k)) throw Object.assign(new Error('newer'), { code: p.k ? 'newer' : 'bad' });
   if (p.k === 'trv') return cleanTrv(p, bad);
+  if (p.k === 'gd') return cleanGd(p, bad);
   if (!Array.isArray(p.veh) || !Array.isArray(p.s)) bad();
   return {
     v: int(p.v), k: p.k, id: str(p.id, 80), exp: date(p.exp), trip: str(p.trip, 120), date: date(p.date), ag: str(p.ag, 80), ap: str(p.ap, 30),
@@ -49,6 +51,8 @@ function clean(p) {
     s: p.s.slice(0, 60).map((x) => (Array.isArray(x) ? [['p', 'r', 'd'].includes(x[0]) ? x[0] : 'p', str(x[1], 120), str(x[2], 60), str(x[3], 120), num(x[4]), num(x[5]), int(x[6]), strs(x[7], 120), Math.max(0, int(x[8]))] : ['p', '', '', '', NaN, NaN, 0, [], 0])),
   };
 }
+
+export { clean as cleanPkg };
 
 // ---------------- the driver package ----------------
 const r5 = (x) => (Number.isFinite(x) ? Math.round(x * 1e5) / 1e5 : null);
@@ -160,4 +164,98 @@ export function driverIcs({ uid, date, title, location, description, startMin, e
     `SUMMARY:${icsEsc(title)}`, `LOCATION:${icsEsc(location)}`, `DESCRIPTION:${icsEsc(description)}`, ...(url ? [`URL:${url}`] : []),
     ...alarms.flatMap((m) => ['BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:${icsEsc(alarmText)}`, `TRIGGER:-PT${Math.floor(m / 60) ? `${Math.floor(m / 60)}H` : ''}${m % 60 ? `${m % 60}M` : ''}`, 'END:VALARM']),
     'END:VEVENT', 'END:VCALENDAR'].map(fold).join('\r\n') + '\r\n';
+}
+
+
+// ---------------- the guide's list (plan 3c) ----------------
+// Too big and too sensitive for a link: the package is ENCRYPTED on this device and stored as a file on the planner's
+// Drive (readable by anyone with the link — but it is only ciphertext). The key travels only after # in the link, which
+// browsers never send to any server. The same file is updated in place, so the link stays the same; deleting it revokes.
+function cleanGd(p, bad) {
+  if (!Array.isArray(p.s) || !Array.isArray(p.p)) bad();
+  const h = Array.isArray(p.h) ? p.h : null;
+  return {
+    v: int(p.v), k: 'gd', id: str(p.id, 80), at: Math.max(0, int(p.at)), exp: date(p.exp), trip: str(p.trip, 120), date: date(p.date), rd: date(p.rd),
+    ag: str(p.ag, 80), ap: str(p.ap, 30), grp: str(p.grp, 120), gn: str(p.gn, 80),
+    s: p.s.slice(0, 80).map((x) => (Array.isArray(x) ? [['p', 'r', 'd'].includes(x[0]) ? x[0] : 'p', str(x[1], 120), str(x[2], 60), str(x[3], 120), num(x[4]), num(x[5]), int(x[6]), strs(x[7], 120), Math.max(0, int(x[8])), str(x[9], 10)] : ['p', '', '', '', NaN, NaN, 0, [], 0, ''])),
+    h: h ? [str(h[0], 80), str(h[1], 120), str(h[2], 60), num(h[3]), num(h[4]), time(h[5]), str(h[6], 30)] : null,
+    p: p.p.slice(0, 400).map((x) => (Array.isArray(x) ? [str(x[0], 120), Math.max(0, int(x[1])), str(x[2], 10), str(x[3], 120), str(x[4], 300), str(x[5], 80), str(x[6], 30), ['a', 'd'].includes(x[7]) ? x[7] : ''] : ['', 0, '', '', '', '', '', ''])),
+    d: Array.isArray(p.d) ? p.d.slice(0, 6).map((x) => (Array.isArray(x) ? [str(x[0], 80), str(x[1], 30), str(x[2], 10)] : ['', '', ''])) : [],
+  };
+}
+
+/**
+ * Whitelisted list for the guide of one group: the group's stops (who boards where), its travelers with room, pickup,
+ * health note and parent/guardian (name + phone, for emergencies), hotel, drivers, agency. Never: other groups' travelers,
+ * travelers' own phones, document numbers, dates of birth, ordinary notes.
+ * Stop: [kind, name, city, address, lat, lng, minutes, [this group's names boarding], this group's count getting off, vehicle]
+ * Traveler: [name, age, room, pickup, health, guardian, guardian's phone, flag 'a' allergy | 'd' diet | '']
+ */
+export function guidePackage(groupId, { today = new Date().toISOString().slice(0, 10) } = {}) {
+  const plan = all('plan')[0] || {}, g = get(groupId);
+  if (!g) return null;
+  const pax = all('passenger', (p) => p.groupId === g.id).sort((a, b) => fullName(a).localeCompare(fullName(b), 'sr')), mine = new Set(pax.map((p) => p.id));
+  const K = { pickup: 'p', rest: 'r', drop: 'd' }, stops = [], drivers = new Map();
+  for (const r of all('route')) {
+    const info = routeInfo(r);
+    if (!info.riders.some((p) => mine.has(p.id))) continue;
+    const label = `V${(info.vehicle?.order ?? 0) + 1}`, drv = driverOf(info.vehicle);
+    if (drv) drivers.set(info.vehicle.id, [drv.name || '', drv.phone || '', label]);
+    for (const st of info.stops) {
+      const board = st.board.filter((p) => mine.has(p.id)), drop = st.drop.filter((p) => mine.has(p.id)).length;
+      if (st.kind === 'pickup' && !board.length) continue; // other groups' stops are not the guide's business
+      stops.push([K[st.kind] || 'p', st.place.name || '', st.place.city || '', st.place.address || '', r5(st.place.lat), r5(st.place.lng), Math.round(st.arrive), board.map(fullName), drop, label]);
+    }
+  }
+  stops.sort((a, b) => a[6] - b[6]);
+  const h = get(g.hotelId), guide = get(g.guideId);
+  const special = (p) => (p.tags || []).filter((x) => /^(alergij|veg)/i.test(x)).join(', ');
+  const flag = (p) => (/alergi/i.test(`${p.health || ''} ${special(p)}`) ? 'a' : /vegetarijan|vegan/i.test(`${p.health || ''} ${special(p)}`) ? 'd' : '');
+  return {
+    v: SHARE_V, k: 'gd', id: `${g.id}.${plan.id || ''}`, at: Date.now(), exp: addDays(plan.returnDate || plan.date || today, 3),
+    trip: plan.name || '', date: plan.date || '', rd: plan.returnDate || '', ag: plan.agency || '', ap: plan.agencyPhone || '', grp: g.name || '', gn: guide?.name || '',
+    s: stops,
+    h: h ? [h.name || '', h.address || '', h.city || '', r5(h.lat), r5(h.lng), h.checkIn || '', h.phone || ''] : null,
+    p: pax.map((p) => [fullName(p), Number.isFinite(p.age) ? p.age : 0, String(get(p.roomId)?.number ?? ''), get(p.pickupId)?.name || '', p.health || special(p), p.guardianName || '', p.guardianPhone || '', flag(p)]),
+    d: [...drivers.values()],
+  };
+}
+
+export const newKey = () => b64u(crypto.getRandomValues(new Uint8Array(32)));
+const aesKey = (key, use) => crypto.subtle.importKey('raw', unb64u(key), 'AES-GCM', false, [use]);
+const SEAL_V = 1;
+/** package + key → bytes for the Drive file: [format 1][12-byte nonce][AES-256-GCM of the compressed package] */
+export async function sealPkg(pkg, key) {
+  const z = await pipe(new TextEncoder().encode(JSON.stringify(pkg)), new CompressionStream('deflate-raw'));
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, await aesKey(key, 'encrypt'), z));
+  const out = new Uint8Array(1 + 12 + ct.length); out[0] = SEAL_V; out.set(iv, 1); out.set(ct, 13);
+  return out;
+}
+/** bytes + key → checked package. Throws { code: 'bad' | 'newer' } (wrong key, changed file, not a TOMA list). */
+export async function openPkg(bytes, key) {
+  const b = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);
+  if (b.length < 30) throw Object.assign(new Error('bad file'), { code: 'bad' });
+  if (b[0] > SEAL_V) throw Object.assign(new Error('newer'), { code: 'newer' });
+  let raw;
+  try {
+    const z = new Uint8Array(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b.slice(1, 13) }, await aesKey(key, 'decrypt'), b.slice(13)));
+    raw = JSON.parse(new TextDecoder().decode(await pipe(z, new DecompressionStream('deflate-raw'))));
+  } catch { throw Object.assign(new Error('bad file'), { code: 'bad' }); }
+  return clean(raw);
+}
+/** The part of the link after v.html: #g=<version>.<Drive file id>.<key> */
+export const guideHash = (fileId, key) => `#g=${SHARE_V}.${fileId}.${key}`;
+export function parseGuideHash(hash) {
+  const m = /[#&]g=(\d+)\.([\w-]+)\.([\w-]{43})(?:&|$)/.exec(String(hash || ''));
+  return m ? { v: +m[1], id: m[2], key: m[3] } : null;
+}
+/** Download a shared guide list without signing in (the browser key only works from TOMA's address — sent as the page address, never the part after #). Throws { code: 'gone' | 'network' }. */
+export async function fetchShared(fileId, apiKey, fetchFn = (...a) => fetch(...a)) {
+  let r;
+  try { r = await fetchFn(`https://www.googleapis.com/drive/v3/files/${encodeURIComponent(fileId)}?alt=media&key=${encodeURIComponent(apiKey)}`, { referrerPolicy: 'no-referrer-when-downgrade', cache: 'no-store' }); }
+  catch { throw Object.assign(new Error('network'), { code: 'network' }); }
+  if (r.status === 404 || r.status === 410) throw Object.assign(new Error('gone'), { code: 'gone' }); // the planner revoked the link (file deleted)
+  if (!r.ok) throw Object.assign(new Error('http ' + r.status), { code: 'network' });
+  return new Uint8Array(await r.arrayBuffer());
 }

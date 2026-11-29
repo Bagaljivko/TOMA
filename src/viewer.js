@@ -5,7 +5,8 @@ import { local } from './store.js';
 import { t, tn } from './i18n.js';
 import { esc, icon, sheet, toast, menu } from './ui.js';
 import { hhmm } from './model.js';
-import { decodePkg, routeLinks, driverIcs } from './share.js';
+import { decodePkg, encodePkg, routeLinks, driverIcs, parseGuideHash, fetchShared, openPkg } from './share.js';
+import { GOOGLE_API_KEY } from './config.js';
 import { go } from './nav.js';
 import { navigate } from './views/navui.js';
 
@@ -36,6 +37,8 @@ function wipe(key) { local.del('view-pkg-' + key); local.del('view-count-' + key
 
 async function load() {
   await sweep();
+  const gh = parseGuideHash(location.hash);
+  if (gh) return loadGuide(gh);
   const m = /[#&]d=([\w.-]+)/.exec(location.hash);
   let pkg = null;
   if (m) {
@@ -44,16 +47,40 @@ async function load() {
     local.set('view-pkg-' + keyOf(pkg), { p: m[1], at: Date.now() }); local.set('view-last', keyOf(pkg));
   } else {
     const keys = [local.get('view-last', ''), ...local.keys('view-pkg-').map((k) => k.slice('view-pkg-'.length))].filter(Boolean);
-    for (const key of keys) { const rec = local.get('view-pkg-' + key, null); if (!rec) continue; try { pkg = await decodePkg(typeof rec === 'string' ? rec : rec.p); break; } catch {} }
+    for (const key of keys) { const rec = local.get('view-pkg-' + key, null); if (!rec) continue; if (rec.g) return loadGuide({ id: rec.g[0], key: rec.g[1] }); try { pkg = await decodePkg(typeof rec === 'string' ? rec : rec.p); break; } catch {} }
     if (!pkg) return fail(t('vw.none'));
   }
   render(pkg);
 }
+/**
+ * The guide's list (plan 3c): an encrypted file on the planner's Drive; the key is the last part of the link. The copy kept
+ * on this phone is shown at once (works without signal), then refreshed. A deleted file = the planner revoked the link:
+ * the copy is wiped.
+ */
+async function loadGuide({ id, key }) {
+  const slots = () => local.keys('view-pkg-').map((k) => k.slice('view-pkg-'.length)).filter((k) => local.get('view-pkg-' + k, null)?.g?.[0] === id);
+  const mine = slots().find((k) => local.get('view-pkg-' + k, null).g[1] === key);
+  let shown = null;
+  if (mine) { try { shown = await decodePkg(local.get('view-pkg-' + mine).p); render(shown); } catch {} }
+  if (!shown) el.innerHTML = `<div class="vw-empty">${icon('refresh')}<p>${esc(t('gl.v.loading'))}</p></div>`;
+  let pkg;
+  try { pkg = await openPkg(await fetchShared(id, GOOGLE_API_KEY), key); }
+  catch (e) {
+    if (e.code === 'gone') { slots().forEach(wipe); return fail(t('gl.v.revoked')); }
+    if (!shown) fail(t(e.code === 'newer' ? 'vw.newer' : e.code === 'bad' ? 'gl.v.bad' : 'gl.v.offline'));
+    return; // no signal / Drive busy: the copy on the phone stays
+  }
+  if (pkg.k !== 'gd') return fail(t('gl.v.bad'));
+  if (expired(pkg)) { wipe(keyOf(pkg)); return fail(t('vw.expired')); }
+  local.set('view-pkg-' + keyOf(pkg), { p: await encodePkg(pkg), at: Date.now(), g: [id, key] }); local.set('view-last', keyOf(pkg));
+  if (!shown || JSON.stringify(shown) !== JSON.stringify(pkg)) render(pkg);
+}
 function fail(msg) { el.innerHTML = `<div class="vw-empty">${icon('warn')}<p>${esc(msg)}</p></div>`; }
 
 function render(pkg) {
-  document.title = t(pkg.k === 'trv' ? (pkg.gk === 'school' ? 'vw.titleParents' : 'vw.titleTravelers') : 'vw.titleDriver');
+  document.title = t(pkg.k === 'gd' ? 'gl.v.title' : pkg.k === 'trv' ? (pkg.gk === 'school' ? 'vw.titleParents' : 'vw.titleTravelers') : 'vw.titleDriver');
   if (pkg.k === 'trv') return renderTrv(pkg);
+  if (pkg.k === 'gd') return renderGd(pkg);
   const stops = pkg.s.map(([k, name, city, address, lat, lng, min, board, drop], i) => ({ i, kind: KIND[k] || 'pickup', name, city, address, lat, lng, min, board: board || [], drop: drop || 0 }));
   const key = keyOf(pkg), counts = local.get('view-count-' + key, {});
   const seated = (s) => (counts[s.i] || []).filter((n) => s.board.includes(n)).length;
@@ -77,37 +104,13 @@ function render(pkg) {
   el.onclick = (e) => {
     const b = e.target.closest('[data-act],[data-nav],[data-count]'); if (!b) return;
     if (b.dataset.nav) { const s = stops[+b.dataset.nav]; navigate({ lat: s.lat, lng: s.lng, name: s.name }); }
-    else if (b.dataset.count) countSheet(stops[+b.dataset.count]);
+    else if (b.dataset.count) countSheet(stops[+b.dataset.count], { key, counts, who: pkg.veh[0], ap: pkg.ap, redraw: () => render(pkg) });
     else if (b.dataset.act === 'route') {
       const links = routeLinks(stops);
       if (links.length === 1) go(links[0], true);
       else menu(links.map((u, i) => ({ label: t('vw.part', { n: i + 1, of: links.length }), icon: 'map', onClick: () => go(u, true) })), { title: t('vw.route') });
     } else if (b.dataset.act === 'cal') calendar();
   };
-
-  function countSheet(s) {
-    const on = new Set((counts[s.i] || []).filter((n) => s.board.includes(n)));
-    const save = () => { counts[s.i] = [...on]; local.set('view-count-' + key, counts); };
-    const head = () => `<div class="vw-cnt-h"><b>${on.size}</b><span>/ ${s.board.length} ${esc(t('vw.inVehicle'))}</span>${on.size < s.board.length ? `<span class="tag warn">${esc(t('vw.missingN', { n: s.board.length - on.size }))}</span>` : `<span class="tag">${esc(t('vw.all'))}</span>`}</div>`;
-    const rows = () => s.board.map((n, i) => `<button type="button" class="vw-pax ${on.has(n) ? 'on' : ''}" data-p="${i}" role="checkbox" aria-checked="${on.has(n)}"><span class="vw-box">${on.has(n) ? icon('check') : ''}</span><span class="vw-pn">${esc(n)}</span>${on.has(n) ? '' : `<span class="tag warn">${esc(t('vw.notIn'))}</span>`}</button>`).join('');
-    const sh = sheet({ title: `${s.name} · ${hhmm(s.min)}`, sub: t('vw.tapRow'), size: 'lg', className: 'vw-count',
-      body: `<div data-head>${head()}</div><div class="vw-list" data-list>${rows()}</div>`,
-      actions: [{ label: t('common.close'), kind: 'ghost' }, { label: t('vw.report'), kind: 'primary', onClick: () => { report(); return false; } }] });
-    sh.body.addEventListener('click', (e) => {
-      const r = e.target.closest('[data-p]'); if (!r) return;
-      const n = s.board[+r.dataset.p]; if (on.has(n)) on.delete(n); else on.add(n);
-      save(); sh.body.querySelector('[data-head]').innerHTML = head(); sh.body.querySelector('[data-list]').innerHTML = rows(); render(pkg);
-    });
-    function report() {
-      const missing = s.board.filter((n) => !on.has(n));
-      const text = t('vw.reportText', { veh: pkg.veh[0], stop: s.name, time: hhmm(s.min), n: on.size, of: s.board.length }) + (missing.length ? ' ' + t('vw.reportMissing', { names: missing.join(', ') }) : '');
-      const q = encodeURIComponent(text), ph = digits(pkg.ap);
-      menu([{ label: 'Viber', icon: 'chat', onClick: () => go(`viber://forward?text=${q}`) },
-        { label: 'WhatsApp', icon: 'chat', onClick: () => go(`https://wa.me/${ph.replace(/^\+/, '')}?text=${q}`) },
-        { label: 'SMS', icon: 'phone', onClick: () => go(`sms:${ph}?&body=${q}`) },
-        { label: t('rem.copy'), icon: 'link', onClick: async () => { try { await navigator.clipboard.writeText(text); toast(t('rem.copied')); } catch { toast(text); } } }], { title: t('vw.report') });
-    }
-  }
 
   function calendar() {
     const first = stops.find((s) => s.kind === 'pickup') || stops[0], last = stops.at(-1);
@@ -121,6 +124,89 @@ function render(pkg) {
     document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 4000);
     toast(t('vw.calDone'));
   }
+}
+
+/** Head count at one stop: a tick list kept on the phone, with 'Javi kancelariji'. Used by the driver's and the guide's page. */
+function countSheet(s, { key, counts, who, ap, redraw }) {
+  const on = new Set((counts[s.i] || []).filter((n) => s.board.includes(n)));
+  const save = () => { counts[s.i] = [...on]; local.set('view-count-' + key, counts); };
+  const head = () => `<div class="vw-cnt-h"><b>${on.size}</b><span>/ ${s.board.length} ${esc(t('vw.inVehicle'))}</span>${on.size < s.board.length ? `<span class="tag warn">${esc(t('vw.missingN', { n: s.board.length - on.size }))}</span>` : `<span class="tag">${esc(t('vw.all'))}</span>`}</div>`;
+  const rows = () => s.board.map((n, i) => `<button type="button" class="vw-pax ${on.has(n) ? 'on' : ''}" data-p="${i}" role="checkbox" aria-checked="${on.has(n)}"><span class="vw-box">${on.has(n) ? icon('check') : ''}</span><span class="vw-pn">${esc(n)}</span>${on.has(n) ? '' : `<span class="tag warn">${esc(t('vw.notIn'))}</span>`}</button>`).join('');
+  const sh = sheet({ title: `${s.name} · ${hhmm(s.min)}`, sub: t('vw.tapRow'), size: 'lg', className: 'vw-count',
+    body: `<div data-head>${head()}</div><div class="vw-list" data-list>${rows()}</div>`,
+    actions: [{ label: t('common.close'), kind: 'ghost' }, { label: t('vw.report'), kind: 'primary', onClick: () => { report(); return false; } }] });
+  sh.body.addEventListener('click', (e) => {
+    const r = e.target.closest('[data-p]'); if (!r) return;
+    const n = s.board[+r.dataset.p]; if (on.has(n)) on.delete(n); else on.add(n);
+    save(); sh.body.querySelector('[data-head]').innerHTML = head(); sh.body.querySelector('[data-list]').innerHTML = rows(); redraw();
+  });
+  function report() {
+    const missing = s.board.filter((n) => !on.has(n));
+    const text = t('vw.reportText', { veh: who, stop: s.name, time: hhmm(s.min), n: on.size, of: s.board.length }) + (missing.length ? ' ' + t('vw.reportMissing', { names: missing.join(', ') }) : '');
+    const q = encodeURIComponent(text), ph = digits(ap);
+    menu([{ label: 'Viber', icon: 'chat', onClick: () => go(`viber://forward?text=${q}`) },
+      { label: 'WhatsApp', icon: 'chat', onClick: () => go(`https://wa.me/${ph.replace(/^\+/, '')}?text=${q}`) },
+      { label: 'SMS', icon: 'phone', onClick: () => go(`sms:${ph}?&body=${q}`) },
+      { label: t('rem.copy'), icon: 'link', onClick: async () => { try { await navigator.clipboard.writeText(text); toast(t('rem.copied')); } catch { toast(text); } } }], { title: t('vw.report') });
+  }
+}
+
+// ---------------- the guide's page (plan 3c) ----------------
+function renderGd(pkg) {
+  const key = keyOf(pkg), counts = local.get('view-count-' + key, {});
+  const stops = pkg.s.map(([k, name, city, address, lat, lng, min, board, drop, veh], i) => ({ i, kind: KIND[k] || 'pickup', name, city, address, lat, lng, min, board: board || [], drop: drop || 0, veh }));
+  const pax = pkg.p.map(([name, age, room, pickup, health, gName, gPhone, flag], i) => ({ i, name, age, room, pickup, health, gName, gPhone, flag }));
+  const h = pkg.h ? { name: pkg.h[0], address: pkg.h[1], city: pkg.h[2], lat: pkg.h[3], lng: pkg.h[4], checkIn: pkg.h[5], phone: pkg.h[6] } : null;
+  const multi = new Set(stops.map((s) => s.veh).filter(Boolean)).size > 1;
+  const seated = (s) => (counts[s.i] || []).filter((n) => s.board.includes(n)).length;
+  const lbl = (txt) => `<h2 class="vw-lbl">${esc(txt)}</h2>`;
+  const flagTag = (p) => (p.flag === 'a' ? `<span class="tag warn">${esc(t('gl.v.allergy'))}</span>` : p.flag === 'd' ? `<span class="tag">${esc(t('gl.v.diet'))}</span>` : '');
+  const row = (p) => `<button type="button" class="vw-pax gd-row" data-pax="${p.i}"><span class="vw-pn">${esc(p.name)} ${flagTag(p)}</span>${p.room ? `<small class="muted">${esc(t('gl.v.room', { n: p.room }))}</small>` : ''}${icon('chevR')}</button>`;
+  const top = [...pax.filter((p) => p.flag), ...pax.filter((p) => !p.flag)].slice(0, 5), more = pax.length - top.length;
+  let nPick = 0;
+  el.innerHTML = `
+    <header class="vw-top"><img src="icons/icon.svg" alt="" width="26" height="26"><span>${esc([pkg.ag || 'TOMA', t('gl.v.for')].join(' · '))}</span><span class="tag">${esc(t('vw.offline'))}</span></header>
+    <div class="vw-h"><p>${esc([pkg.grp, tn('pax.count', pax.length)].filter(Boolean).join(' · '))}</p><h1>${esc(pkg.trip || 'TOMA')}</h1>${pkg.gn ? `<p class="vw-drv">${icon('user')} ${esc(t('gl.v.guide', { name: pkg.gn }))}</p>` : ''}</div>
+    ${lbl([t('trv.depart'), fmtDay(pkg.date)].filter(Boolean).join(' · '))}
+    ${stops.length ? `<ol class="vw-stops">${stops.map((s) => {
+      const n = s.kind === 'pickup' ? String(++nPick) : '';
+      const sub = s.kind === 'rest' ? t('vw.rest') : s.kind === 'drop' ? t('vw.arrive') : [s.city, s.address].filter(Boolean).join(' · ');
+      const cnt = s.kind === 'pickup' && s.board.length ? `<button type="button" class="vw-cnt ${seated(s) === s.board.length ? 'done' : ''}" data-count="${s.i}">${seated(s)}/${s.board.length}</button>` : s.kind === 'drop' && s.drop ? `<b class="vw-off">−${esc(String(+s.drop || 0))}</b>` : '<span></span>';
+      return `<li class="vw-stop ${s.kind}"><span class="vw-n">${n || icon(s.kind === 'rest' ? 'coffee' : 'hotel')}</span>
+        <span class="vw-m"><b>${esc(s.name)}</b><small>${esc([multi && s.veh, sub].filter(Boolean).join(' · '))}</small></span><b class="vw-t">${hhmm(s.min)}</b>${cnt}
+        ${hasPin(s) ? `<button type="button" class="btn small vw-nav" data-nav="${s.i}" aria-label="${esc(t('nav.go'))}" title="${esc(t('nav.go'))}">${icon('map')}</button>` : '<span class="vw-nav-none"></span>'}</li>`;
+    }).join('')}</ol>` : `<p class="hint">${esc(t('gl.v.noRoute'))}</p>`}
+    ${lbl(t('gl.v.pax'))}
+    <div class="vw-card gd-list">${top.map(row).join('')}<button type="button" class="vw-pax gd-more" data-act="allPax"><span class="vw-pn">${esc(more > 0 ? t('gl.v.more', { n: more }) : t('gl.v.search'))}</span>${icon('search')}</button></div>
+    ${h ? `${lbl(t('trv.hotel'))}<div class="vw-card vw-hotel"><span class="vw-m"><b>${esc(h.name)}</b><small>${esc([[h.address, h.city].filter(Boolean).join(', '), h.checkIn && t('trv.checkIn', { t: h.checkIn })].filter(Boolean).join(' · '))}</small></span>${hasPin(h) ? `<button type="button" class="btn small vw-nav" data-nav="h" aria-label="${esc(t('nav.go'))}">${icon('map')}</button>` : ''}</div>` : ''}
+    <div class="vw-calls">${(pkg.d || []).filter(([, ph]) => ph).map(([nm, ph]) => `<a class="btn" href="tel:${esc(digits(ph))}">${icon('phone')}<span>${esc(t('gl.v.driver', { name: nm.split(' ')[0] }))}</span></a>`).join('')}${h?.phone ? `<a class="btn" href="tel:${esc(digits(h.phone))}">${icon('phone')}<span>${esc(t('trv.hotel'))}</span></a>` : ''}${pkg.ap ? `<a class="btn" href="tel:${esc(digits(pkg.ap))}">${icon('phone')}<span>${esc(t('vw.agency'))}</span></a>` : ''}</div>
+    <p class="hint vw-priv">${icon('lock')} ${esc(t('gl.v.private'))}</p>
+    <p class="hint vw-foot">${esc([pkg.at && t('trv.updated', { d: new Intl.DateTimeFormat('sr-Latn-RS', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }).format(new Date(pkg.at)) }), pkg.exp && t('vw.until', { d: fmtDay(pkg.exp) })].filter(Boolean).join(' · '))}</p>`;
+
+  function paxSheet(p) {
+    const mates = p.room ? pax.filter((x) => x.room === p.room && x.i !== p.i).map((x) => x.name) : [];
+    sheet({ title: p.name, sub: [p.age ? t('gl.v.age', { n: p.age }) : '', p.room && t('gl.v.room', { n: p.room }), p.pickup && t('gl.v.boards', { place: p.pickup })].filter(Boolean).join(' · '), size: 'sm', className: 'gd-pax',
+      body: `${p.health ? `<p class="note warn">${icon('warn')} ${esc(p.health)}</p>` : ''}
+        ${p.gName || p.gPhone ? `<div class="vw-card gd-card"><small class="muted">${esc(t('pax.guardian'))}</small><div class="gd-call"><b>${esc(p.gName || '—')}</b>${digits(p.gPhone) ? `<a class="btn small" href="tel:${esc(digits(p.gPhone))}">${icon('phone')}<span>${esc(t('gl.v.call'))}</span></a>` : ''}</div></div>` : ''}
+        ${mates.length ? `<div class="vw-card gd-card"><small class="muted">${esc(t('gl.v.mates'))}</small><div><b>${esc(mates.join(', '))}</b></div></div>` : ''}
+        <p class="hint">${icon('lock')} ${esc(t(digits(p.gPhone) ? 'gl.v.only' : 'gl.v.onlyYou'))}</p>`,
+      actions: [{ label: t('common.close'), kind: 'ghost' }] });
+  }
+  function allSheet() {
+    const fold = (x) => String(x).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'dj');
+    const s = sheet({ title: t('gl.v.pax'), sub: tn('pax.count', pax.length), size: 'lg', className: 'gd-all',
+      body: `<label class="search gd-search">${icon('search')}<input type="search" data-q placeholder="${esc(t('gl.v.find'))}" aria-label="${esc(t('gl.v.find'))}" autocomplete="off"></label><div class="vw-list" data-list>${pax.map(row).join('')}</div>`,
+      actions: [{ label: t('common.close'), kind: 'ghost' }] });
+    s.body.addEventListener('input', (e) => { if (!e.target.matches('[data-q]')) return; const q = fold(e.target.value.trim()); s.body.querySelector('[data-list]').innerHTML = pax.filter((p) => !q || fold(p.name).includes(q) || p.room === q).map(row).join('') || `<p class="hint">${esc(t('gl.v.none'))}</p>`; });
+    s.body.addEventListener('click', (e) => { const r = e.target.closest('[data-pax]'); if (r) paxSheet(pax[+r.dataset.pax]); });
+  }
+  el.onclick = (e) => {
+    const b = e.target.closest('[data-act],[data-nav],[data-count],[data-pax]'); if (!b) return;
+    if (b.dataset.nav) { const p = b.dataset.nav === 'h' ? h : stops[+b.dataset.nav]; navigate({ lat: p.lat, lng: p.lng, name: p.name }); }
+    else if (b.dataset.count) { const s = stops[+b.dataset.count]; countSheet(s, { key, counts, who: [s.veh, pkg.grp].filter(Boolean).join(' · '), ap: pkg.ap, redraw: () => render(pkg) }); }
+    else if (b.dataset.pax) paxSheet(pax[+b.dataset.pax]);
+    else if (b.dataset.act === 'allPax') allSheet();
+  };
 }
 
 // ---------------- parents' / travelers' page (plan 3b) ----------------

@@ -481,6 +481,11 @@ body.dragging-pax, body.dragging-pax * { cursor: grabbing !important; }
 /* Kuhinja (5.4) */
 .kt-h { font-size: calc(14px * var(--ts)); margin: 14px 0 6px; } .kt-allergy, .kt-groups { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; overflow-wrap: anywhere; }
 .kt-groups li { display: flex; flex-direction: column; } .kt-groups li span { color: var(--muted); font-size: calc(13px * var(--ts)); } .kt-sheet .hint { display: flex; gap: 6px; margin-top: 12px; } .kt-sheet .hint .ic { width: 14px; height: 14px; flex: none; margin-top: 2px; }
+/* List za vodiča (3c) */
+.gl-row { display: flex; align-items: center; gap: 12px; margin: 6px 0 10px; } .gl-row .dx-t { flex: 1; min-width: 0; } .gl-revoke, .gl-revoke .ic { color: var(--bad); } .gl-sheet .note .ic { flex: none; }
+.gd-list { padding: 2px 14px; } .gd-list .vw-pax:last-child { border-bottom: 0; } .gd-row .vw-pn .tag { margin-left: 6px; vertical-align: 1px; } .gd-row > .ic, .gd-more > .ic { width: 18px; height: 18px; color: var(--muted); flex: none; } .gd-row small { flex: none; }
+.gd-more .vw-pn { color: var(--muted); font-weight: 500; } .gd-search { margin-bottom: 8px; } .gd-card { margin-bottom: 10px; } .gd-call { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.gd-pax .hint, .vw-priv { display: flex; gap: 6px; } .gd-pax .hint .ic, .vw-priv .ic { width: 14px; height: 14px; flex: none; margin-top: 2px; }
 .pv { display: flex; flex-direction: column; gap: 14px; }
 .pv-card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-lg); padding: 16px 18px; box-shadow: var(--shadow-1); min-width: 0; }
 .pv-card h2 { font-size: calc(16px * var(--ts)); margin: 0 0 8px; } .pv-card ul { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 6px; } .pv-card > p { margin: 0 0 10px; }
