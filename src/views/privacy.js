@@ -2,6 +2,7 @@
 // parents to copy, and deleting one traveler everywhere. The delete leaves only an empty marker (id + type), which sync
 // carries to Drive and every team device so an old copy can't bring the traveler back.
 import { all, get, update, removeMany } from '../store.js';
+import { paymentIdsOf } from '../payments.js';
 import { t } from '../i18n.js';
 import { esc, icon, toast, confirmSheet, fmtDate } from '../ui.js';
 
@@ -19,7 +20,7 @@ const ul = (keys) => `<ul>${keys.map((k) => `<li>${esc(t(k))}</li>`).join('')}</
 
 export function privacyBody() {
   return `<div class="pv" data-privacy>
-    ${card(t('pv.where'), ul(['pv.where.device', 'pv.where.drive', 'pv.where.gemini', 'pv.where.osm', 'pv.where.commons', 'pv.where.guide']))}
+    ${card(t('pv.where'), ul(['pv.where.device', 'pv.where.drive', 'pv.where.gemini', 'pv.where.osm', 'pv.where.commons', 'pv.where.guide', 'pv.where.pay']))}
     ${card(t('pv.links'), ul(['pv.links.driver', 'pv.links.parents', 'pv.links.guide', 'pv.links.expire']))}
     ${card(t('pv.consentT'), `<p class="muted">${esc(t('pv.consentHint'))}</p><pre class="pv-consent">${esc(consentText())}</pre><button type="button" class="btn" data-act="copyConsent">${icon('file')}<span>${esc(t('pv.copy'))}</span></button>`)}
     ${card(t('pv.erase'), `<p class="muted">${esc(t('pv.eraseHint'))}</p><label class="fld"><span>${esc(t('pv.find'))}</span><input data-erase-q type="search" autocomplete="off" placeholder="${esc(t('pv.findPh'))}" value="${esc(q)}"></label><div class="pv-hits" data-erase-hits>${hits()}</div>`)}
@@ -52,7 +53,7 @@ export function privacyWire(root, rerender) {
     const ok = await confirmSheet({ title: t('pv.confirmT', { name: full(p) }), text: t('pv.confirm', { until: until ? fmtDate(new Date(new Date(until + 'T12:00').getTime() + 3 * 864e5), { day: 'numeric', month: 'long' }) : '—' }), ok: t('pv.eraseBtn'), danger: true });
     if (!ok) return;
     for (const o of all('passenger', (x) => (x.wantsWith || []).includes(p.id))) update(o.id, { wantsWith: o.wantsWith.filter((id) => id !== p.id) });
-    removeMany([p.id]);
+    removeMany([p.id, ...paymentIdsOf([p.id])]);
     q = '';
     toast(t('pv.erased', { name: full(p) }));
     rerender();

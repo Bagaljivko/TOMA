@@ -82,6 +82,7 @@ const I = {
   play: '<path d="M8 5.5v13l10.5-6.5z"/>',
   lock: '<rect x="5" y="10.5" width="14" height="10" rx="2"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/>',
   unlock: '<rect x="5" y="10.5" width="14" height="10" rx="2"/><path d="M8 10.5V7.4a4 4 0 0 1 7.6-1.7"/>',
+  wallet: '<path d="M4 7.5A2.5 2.5 0 0 1 6.5 5H18v3"/><rect x="3.5" y="7.5" width="17" height="12" rx="2.4"/><path d="M16 13.5h4.5v-3H16a1.5 1.5 0 0 0 0 3z"/>',
   drive: '<path d="M8.6 4h6.8l5.6 9.6-3.4 6H6.4L3 13.6z"/><path d="M8.6 4 15 15M15.4 4 9 15M3 13.6h18"/>',
 };
 export const icon = (name, cls = '') => `<svg class="ic${cls ? ' ' + cls : ''}" viewBox="0 0 24 24" aria-hidden="true">${I[name] || ''}</svg>`;

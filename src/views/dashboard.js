@@ -7,6 +7,7 @@ import { esc, icon, fmtNum, meBtn } from '../ui.js';
 import { planSummary, groupStatus, roomChecks, occupancy, vehicleColor, hhmm, dateRange } from '../model.js';
 import { geminiKey } from '../gemini.js';
 import { tripSheet, tripIncomplete } from './trip.js';
+import { overdueSummary, money } from '../payments.js';
 import { healthInput, healthItems, healthScore } from '../health.js';
 import * as M from '../model.js';
 import { linkStale } from './groups.js';
@@ -38,6 +39,7 @@ const view = {
       !geminiKey() && { ic: 'spark', sev: 'info', text: t('dash.a.gemini'), act: t('gem.setUp'), go: '#/podesavanja/gemini' },
       !sum.pax.length && { ic: 'upload', sev: 'warn', text: t('dash.a.empty'), act: t('dash.a.import'), go: '#/podaci' },
       !sum.pax.length && !demoMode() && { ic: 'star', sev: 'info', text: t('dash.a.demo'), act: t('dash.a.showDemo'), go: '#/podesavanja' },
+      payTip(),
     ].filter(Boolean);
     const deps = sum.routes.filter((r) => r.riders.length).sort((a, b) => a.start - b.start);
     const seated = sum.pax.length - sum.unserved.length, roomed = sum.pax.length - occ.unassigned.length, guided = groups.length - noGuide;
@@ -100,6 +102,12 @@ const view = {
   },
 };
 export default view;
+
+// ---- Uplate (6.7): one calm, neutral row, last, only for what is overdue — it never lowers the readiness score ----
+function payTip() {
+  const o = overdueSummary();
+  return o && { ic: 'wallet', sev: 'calm', text: `${tn('pay.pregled', o.late, { sum: money(o.amount, o.cur), g: o.groups.length === 1 ? o.groups[0].name : tn('pay.groupsN', o.groups.length) })}`, act: t('pay.open'), go: `#/grupe/${o.groups[0].id}?pay=1` };
+}
 
 // ---- Spremnost putovanja (N1) ----
 const names = (list, n = 2) => { const xs = list.map((x) => x.name).filter(Boolean); return xs.length > n ? `${xs.slice(0, n).join(', ')} ${t('rd.more', { n: xs.length - n })}` : xs.join(', '); };
