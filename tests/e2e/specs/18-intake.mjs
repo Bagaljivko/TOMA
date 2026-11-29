@@ -99,7 +99,7 @@ await t('the duplicate choice is what the import really does (QA): "Dodaj kao no
   await drop(page, [row]);
   await page.locator('[data-act=import]').first().click();
   await page.waitForFunction((n) => window.__toma.store.all('passenger').length === n, p.n, { timeout: 4000 }); // default = skip → nothing added
-  await page.keyboard.press('Escape');
+  await page.keyboard.press('Escape'); await page.locator('.sheet-back').waitFor({ state: 'detached' });
   await drop(page, [row]);
   await page.locator('[data-dup$=":add"]').first().click();
   await page.locator('[data-act=import]').first().click();
