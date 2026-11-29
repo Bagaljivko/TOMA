@@ -47,7 +47,7 @@ export const SCHEMA = {
   /** The trip itself (Putovanje): what every screen and every shared sheet shows. arriveBy = latest arrival at the hotel (Optimizuj). */
   plan: {
     name: s({ required: true, max: 120 }), destination: s({ max: 120 }), date: s({ date: true }), returnDate: s({ date: true }),
-    arriveBy: s({ time: true }), agency: s({ max: 80 }), agencyPhone: s({ phone: true }), photo: s(),
+    arriveBy: s({ time: true }), startFrom: s({ time: true }), agency: s({ max: 80 }), agencyPhone: s({ phone: true }), photo: s(),
     // for the parents' page (plan 3b): return time + place, how early to come, licence, packing list, notes
     returnTime: s({ time: true }), returnPlace: s({ max: 120 }), earlyMin: n({ min: 0, max: 120, int: true }), agencyLicense: s({ max: 40 }), packing: s({ max: 1500 }), notesParents: s({ max: 1500 }),
   },
@@ -91,6 +91,7 @@ export function validate(type, rec, lookup = get) {
   };
   for (const [field, f] of Object.entries(def)) check(field, f, rec[field]);
   if (type === 'plan' && DATE.test(rec.date || '') && DATE.test(rec.returnDate || '') && rec.returnDate < rec.date) out.push({ field: 'returnDate', code: 'order' });
+  if (type === 'plan' && TIME.test(rec.startFrom || '') && TIME.test(rec.arriveBy || '') && rec.startFrom >= rec.arriveBy) out.push({ field: 'startFrom', code: 'startOrder' }); // nobody can arrive before they may leave
   return out;
 }
 

@@ -11,6 +11,7 @@ import { navItems, navigate, navBtn } from './navui.js';
 import { driverPackage, encodePkg, viewerUrl } from '../share.js';
 import { go } from '../nav.js';
 import { tripDays, tripInfo, returnInfo, backOrderOk, parseClock } from '../days.js';
+import { lockOf, lockTag, lockBtn, lockSheet } from './locksui.js';
 import { daysHtml, daySub, freeHtml, returnEmptyHtml, returnNotesHtml, returnFootHtml, makeReturn, remakeReturn, setReturnStart, changeVehicleSheet, tripHtml, tripSheet } from './daysui.js';
 
 /** A hotel or place without its map pin yet (plan 1.3/1.4) is listed but never drawn — Leaflet refuses an empty location. */
@@ -66,7 +67,7 @@ const view = {
     if (d != null && /^\d+$/.test(d)) { dayI = +d; sel = null; focusStop = null; history.replaceState(null, '', '#/rute'); if (layout() === 'phone' && snap === 'peek') snap = 'half'; }
     this.render();
     if (d != null) root.querySelector('.psheet').dataset.snap = snap;
-    if (query?.get('o')) { history.replaceState(null, '', '#/rute'); requestAnimationFrame(() => optimize()); } // from an import: straight to the proposal
+    if (query?.get('o')) { history.replaceState(null, '', '#/rute'); if (dayI) { dayI = 0; sel = null; focusStop = null; this.render(); } requestAnimationFrame(() => optimize()); } // from an import: straight to the proposal — on the departure day, whichever day was open last
     await initMap();
     requestAnimationFrame(() => map?.invalidateSize());
   },
@@ -149,17 +150,19 @@ function loadBar(load, seats) {
 }
 function vehiclesHtml() {
   const unused = sum.vehicles.filter((v) => !sum.routes.some((r) => r.vehicle.id === v.id && r.riders.length));
+  const locks = mode === 'out'; // locks belong to the departure day — the one Optimizuj works on
+  const wrap = (v, card) => (locks ? `<div class="vrow">${card}${lockBtn(v)}</div>` : card);
   return `<div class="sec"><div class="sec-h"><h2>${esc(t('routes.vehicles'))}</h2><span class="muted">${esc(t('routes.vehiclesUsed', { n: sum.used, of: sum.vehicles.length }))}</span></div>
     <div class="list">${sum.routes.map((r) => {
       const v = r.vehicle, c = vehicleColor(v);
-      return `<button type="button" class="vcard ${sel === v.id ? 'on' : ''}" data-veh="${v.id}" style="--c:${c}">
+      return wrap(v, `<button type="button" class="vcard ${sel === v.id ? 'on' : ''}" data-veh="${v.id}" style="--c:${c}">
         <span class="vbadge">${esc(shortName(v))}</span>
         <span class="vmain"><b>${esc(v.name)}</b><small>${esc(v.plate)} · ${esc(driverOf(v)?.name || '—')}</small>
-          <span class="vstats"><span>${icon('route')}${fmtNum(r.km)} km</span><span>${icon('clock')}${fmtClock(r.start)}–${fmtClock(r.end)}</span><span>${icon('pin')}${r.stops.length}</span></span></span>
+          <span class="vstats"><span>${icon('route')}${fmtNum(r.km)} km</span><span>${icon('clock')}${fmtClock(r.start)}–${fmtClock(r.end)}</span><span>${icon('pin')}${r.stops.length}</span>${locks ? lockTag(lockOf(v)) : ''}</span></span>
         <span class="vload"><b>${r.maxLoad}<small>/${v.seats}</small></b>${loadBar(r.maxLoad, v.seats)}</span>
-      </button>`;
+      </button>`);
     }).join('')}
-    ${unused.map((v) => `<button type="button" class="vcard idle" data-veh="${v.id}" style="--c:${vehicleColor(v)}"><span class="vbadge">${esc(shortName(v))}</span><span class="vmain"><b>${esc(v.name)}</b><small>${esc(v.plate)} · ${esc(t('routes.reserve'))}</small></span><span class="vload"><b>0<small>/${v.seats}</small></b>${loadBar(0, v.seats)}</span></button>`).join('')}</div></div>`;
+    ${unused.map((v) => wrap(v, `<button type="button" class="vcard idle" data-veh="${v.id}" style="--c:${vehicleColor(v)}"><span class="vbadge">${esc(shortName(v))}</span><span class="vmain"><b>${esc(v.name)}</b><small>${esc(v.plate)} · ${esc(t('routes.reserve'))}</small>${locks && lockOf(v) ? `<span class="vstats">${lockTag(lockOf(v))}</span>` : ''}</span><span class="vload"><b>0<small>/${v.seats}</small></b>${loadBar(0, v.seats)}</span></button>`)).join('')}</div></div>`;
 }
 function stopsHtml() {
   const list = sel ? sum.routes.filter((r) => r.vehicle.id === sel) : sum.routes;
@@ -211,6 +214,8 @@ function onClick(e) {
   if (sb) { e.stopPropagation(); sendSheet(sb.dataset.send, sb.dataset.leg); return; }
   const db = e.target.closest('[data-day]');
   if (db) { setDay(+db.dataset.day); return; }
+  const lb = e.target.closest('[data-lock]');
+  if (lb) { e.stopPropagation(); lockSheet(get(lb.dataset.lock)); return; }
   const nb = e.target.closest('[data-nav-stop]');
   if (nb) { e.stopPropagation(); const st = stopOf(nb.closest('[data-stop]') || { dataset: { stop: nb.dataset.navStop } }); if (st) navigate(st.place); return; }
   const b = e.target.closest('[data-act],[data-sel],[data-veh],[data-stop],[data-tab],[data-pax],[data-group]');
@@ -247,6 +252,7 @@ function vehicleMenu(node) {
   return [
     { label: t('routes.m.showRoute'), icon: 'map', onClick: () => select(v.id) },
     { label: t('routes.m.vehicle'), icon: 'bus', onClick: () => vehicleSheet(v) },
+    mode === 'out' ? { label: t('lk.menu'), icon: 'lock', onClick: () => lockSheet(v) } : null,
     br ? { label: t('day.changeVehicle'), icon: 'bus', onClick: () => changeVehicleSheet(br.route, br.riders.length) } : null,
     mode === 'back' && !br ? null : { label: t('drv.send'), icon: 'link', onClick: () => sendSheet(v.id, br?.route.id) },
     { label: t('routes.m.callDriver'), icon: 'phone', onClick: () => { location.href = `tel:${(driverOf(v)?.phone || '').replace(/\s/g, '')}`; } },
@@ -310,9 +316,9 @@ function optimize() {
   if (sheetOpen() || mode !== 'out') return;
   const pr = propose();
   const { before: b, after: a } = pr;
-  if (!pr.moved && a.unserved === b.unserved && Math.abs(a.km - b.km) < 1) { toast(t('opt.already')); return; } // nothing to improve
+  if (!pr.moved && a.unserved === b.unserved && Math.abs(a.km - b.km) < 1 && !pr.res.timesChanged) { toast(t('opt.already')); return; } // nothing to improve (new times — a changed arrival or earliest start — are a change too)
   const delta = (x, y, unit = '', better = 'down') => { const d = y - x; const good = better === 'down' ? d < 0 : d > 0; return d === 0 ? '' : `<em class="${good ? 'good' : 'bad'}">${d > 0 ? '+' : '−'}${fmtNum(Math.abs(Math.round(d)))}${unit}</em>`; };
-  const rows = pr.res.routes.map((r) => { const v = get(r.vehicleId); return `<li><span class="vbadge" style="--c:${vehicleColor(v)}">V${v.order + 1}</span><span class="opt-v"><b>${esc(v.name)}</b><small>${esc(r.stops.filter((x) => x.kind === 'pickup').map((x) => get(x.ref)?.city || get(x.ref)?.name).filter((x, k, arr) => arr.indexOf(x) === k).join(' → '))} → ${esc(r.stops.filter((x) => x.kind === 'drop').map((x) => get(x.ref)?.name.replace(/^Hotel\s+/, '')).join(', '))}</small></span><span class="opt-n"><b>${r.load}/${r.seats}</b><small>${esc(r.start)} · ${fmtNum(Math.round(pathKm(r.stops)))} km</small></span></li>`; }).join('');
+  const rows = pr.res.routes.map((r) => { const v = get(r.vehicleId); return `<li><span class="vbadge" style="--c:${vehicleColor(v)}">V${v.order + 1}</span><span class="opt-v"><b>${esc(v.name)}</b><small>${esc(r.stops.filter((x) => x.kind === 'pickup').map((x) => get(x.ref)?.city || get(x.ref)?.name).filter((x, k, arr) => arr.indexOf(x) === k).join(' → '))} → ${esc(r.stops.filter((x) => x.kind === 'drop').map((x) => get(x.ref)?.name.replace(/^Hotel\s+/, '')).join(', '))}</small></span><span class="opt-n"><b>${r.load}/${r.seats}</b><small>${esc(r.start)} · ${fmtNum(Math.round(pathKm(r.stops)))} km</small></span></li>`.replace('</small></span><span class="opt-n">', `</small>${lockTag(r.locked)}</span><span class="opt-n">`); }).join('');
   const preview = drawPreview(pr.res.routes); // the proposal on the map, dashed, while the panel is open
   sheet({
     title: t('opt.title'), sub: t('opt.sub', { p: sum.pax.length, v: sum.vehicles.length }), size: 'md', className: 'opt-panel', onClose: () => preview(),
@@ -321,7 +327,11 @@ function optimize() {
         <div><small>${esc(t('opt.vehicles'))}</small><b>${a.vehicles}</b><span>${esc(t('opt.was', { v: b.vehicles }))} ${delta(b.vehicles, a.vehicles)}</span></div>
         <div class="${a.unserved ? 'bad' : ''}"><small>${esc(t('opt.unserved'))}</small><b>${a.unserved}</b><span>${esc(t('opt.was', { v: b.unserved }))} ${delta(b.unserved, a.unserved)}</span></div>
       </div>
-      <p class="hint">${esc(tn('opt.moved', pr.moved))} · ${esc(t('opt.rules'))}</p>
+      <p class="hint">${esc(tn('opt.moved', pr.moved))} · ${esc(t('opt.rules', { from: pr.res.options.earliest, by: pr.res.options.arriveBy }))}</p>
+      ${pr.res.locked ? `<p class="note" data-opt-locked>${icon('lock')}<span>${esc(tn('opt.locked', pr.res.locked))}</span></p>` : ''}
+      ${pr.res.issues.map((x) => `<p class="note al-over" data-opt-issue="${x.kind}">${icon('warn')}<span>${esc(x.kind === 'family' ? tn('opt.i.family', x.n) : t('opt.i.' + x.kind, { v: shortName(get(x.v)), n: x.n, s: x.seats }))}</span></p>`).join('')}
+      ${pr.res.orderLost.length ? `<p class="note al-over dy-plain" data-opt-orderlost>${icon('info')}<span>${esc(t('opt.orderLost', { v: pr.res.orderLost.map((id) => shortName(get(id))).join(', ') }))}</span></p>` : ''}
+      ${pr.res.late ? `<p class="note al-over dy-plain" data-opt-late>${icon('warn')}<span>${esc(tn('opt.late', pr.res.late, { by: pr.res.options.arriveBy, from: pr.res.options.earliest }))}</span></p>` : ''}
       <ul class="opt-list">${rows}</ul>`,
     actions: [{ label: t('common.cancel') }, { label: t('opt.apply'), kind: 'primary', onClick: () => {
       const undo = apply(pr);

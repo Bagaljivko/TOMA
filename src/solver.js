@@ -22,18 +22,41 @@ const toMin = (hhmm) => { const [h, m] = String(hhmm || '0:0').split(':').map(Nu
 export const hhmm = (min) => { const m = Math.round(min); return `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`; }; // round first — never HH:60
 
 /**
+ * Length and duration of a route, as the solver counts them: road factor, town / open-road speed, time at each stop
+ * (boarding takes longer with more people; the last stop adds nothing). at(ref) → [lat, lng]; boardAt(ref) → people boarding.
+ */
+export function routeTime(seq, at, boardAt) {
+  let minutes = 0, total = 0;
+  seq.forEach((s, i) => {
+    if (i) { const pts = [at(seq[i - 1].ref), ...(s.via || []), at(s.ref)]; let leg = 0; for (let k = 1; k < pts.length; k++) leg += km(pts[k - 1], pts[k]) * ROAD; total += leg; minutes += (leg / (leg < 20 ? 32 : 76)) * 60; }
+    const n = s.kind === 'pickup' ? boardAt(s.ref) : 0;
+    if (i < seq.length - 1) minutes += s.kind === 'pickup' ? 6 + n * 0.2 : s.kind === 'rest' ? 25 : 0;
+  });
+  return { minutes, km: total };
+}
+/** When to leave so the last stop is reached by arriveBy — never before `earliest`, on a 5-minute mark. → { start: 'HH:MM', late } */
+export function startTime(minutes, arriveBy = '11:00', earliest = '05:00') {
+  const by = toMin(arriveBy), from = /^([01]\d|2[0-3]):[0-5]\d$/.test(earliest || '') ? toMin(earliest) : 5 * 60;
+  const start = Math.max(from, Math.floor((by - minutes) / 5) * 5);
+  return { start: hhmm(start), late: start + minutes > by + 0.5 };
+}
+
+/**
  * @param {object} p
  * @param {Array} p.vehicles  [{ id, seats, order }]
  * @param {Array} p.travelers [{ id, pickupId, hotelId, familyId }]
  * @param {Map|object} p.places id → { lat, lng, kind } (pickups, hotels and rest stops)
  * @param {Array} [p.legs]    known road shapes: [{ from, to, via }]
- * @param {object} [p.options] { arriveBy: '11:00', restAfterKm: 150 }
+ * @param {object} [p.options] { arriveBy: '11:00', restAfterKm: 150, earliest: '05:00' (no vehicle starts before it),
+ *                               keepOrder: [{ vehicleId, order: [place ids as the planner arranged them] }] — that vehicle gets
+ *                               the route that shares most stops with its old one (if it fits), and its stops keep their order }
  */
 export function solve({ vehicles, travelers, places, legs = [], options = {} }) {
   const P = places instanceof Map ? places : new Map(Object.entries(places));
   const at = (id) => { const p = P.get(id); return p && Number.isFinite(p.lat) && Number.isFinite(p.lng) ? [p.lat, p.lng] : null; }; // no map pin yet → not routable
   const dist = (a, b) => km(at(a), at(b)) * ROAD;
-  const arriveBy = toMin(options.arriveBy || '11:00'), restAfter = options.restAfterKm ?? 150;
+  const restAfter = options.restAfterKm ?? 150;
+  const keep = (options.keepOrder || []).filter((k) => k && Array.isArray(k.order) && k.order.length);
   const fleet = [...vehicles].filter((v) => v.seats > 0).sort((a, b) => b.seats - a.seats || a.order - b.order);
   const maxSeats = fleet[0]?.seats || 0;
 
@@ -126,11 +149,37 @@ export function solve({ vehicles, travelers, places, legs = [], options = {} }) 
   const legMap = new Map(legs.map((l) => [`${l.from}>${l.to}`, l.via || []]));
   const rests = [...P.entries()].filter(([, p]) => p.kind === 'rest').map(([id]) => id);
   const assign = new Map();
-  const out = routes.sort((a, b) => demand(b) - demand(a)).map((r) => {
-    const v = free.splice(free.findIndex((x) => x.seats >= demand(r)), 1)[0];
-    const o = order(r);
+  routes.sort((a, b) => demand(b) - demand(a));
+  // A vehicle whose stop order is kept gets the route that shares most pickups with its old one — only while every other
+  // route can still get a vehicle (same exact check as above, on what is left).
+  const kept = new Map(); // route → { vehicle, order }
+  for (const k of keep) {
+    const v = free.find((x) => x.id === k.vehicleId);
+    if (!v) continue;
+    const old = new Set(k.order);
+    const cand = routes.filter((r) => !kept.has(r) && demand(r) <= v.seats).map((r) => ({ r, n: new Set(r.map((u) => u.pickup).filter((x) => old.has(x))).size })).filter((x) => x.n > 0).sort((a, b) => b.n - a.n)[0];
+    if (!cand) continue;
+    const restR = routes.filter((r) => r !== cand.r && !kept.has(r)).map(demand).sort((a, b) => b - a), restV = free.filter((x) => x !== v).map((x) => x.seats).sort((a, b) => b - a);
+    if (restR.length > restV.length || !restR.every((d, i) => d <= restV[i])) continue; // would leave another route without a vehicle
+    kept.set(cand.r, { vehicle: v, order: k.order, rests: k.rests }); free.splice(free.indexOf(v), 1);
+  }
+  /** The planner's order for the stops it already had; a stop that is new goes where it adds the least distance. */
+  const keepOrder = (o, old) => {
+    const rank = new Map(old.map((ref, i) => [ref, i])), known = (list) => list.filter((x) => rank.has(x)).sort((a, b) => rank.get(a) - rank.get(b));
+    const ps = known(o.pickups), hs = known(o.hotels);
+    for (const h of o.hotels.filter((x) => !rank.has(x))) hs.push(h);
+    for (const p of o.pickups.filter((x) => !rank.has(x))) { let best = 0, len = Infinity; for (let i = 0; i <= ps.length; i++) { const c = pathLen([...ps.slice(0, i), p, ...ps.slice(i), ...hs]); if (c < len - 1e-9) { len = c; best = i; } } ps.splice(best, 0, p); }
+    const seq = [...ps, ...hs];
+    return { seq, len: pathLen(seq), pickups: ps, hotels: hs };
+  };
+  const out = routes.map((r) => {
+    const k = kept.get(r);
+    const v = k ? k.vehicle : free.splice(free.findIndex((x) => x.seats >= demand(r)), 1)[0];
+    const o = k ? keepOrder(order(r), k.order) : order(r);
     let seq = o.seq.map((ref, i) => ({ ref, kind: i < o.pickups.length ? 'pickup' : 'drop' }));
-    if (rests.length && o.len > restAfter) {
+    const myRests = k ? (k.rests || []).filter((x) => P.get(x.ref) && at(x.ref) && seq.some((s) => s.ref === x.after)) : [];
+    for (const x of myRests) seq.splice(seq.findIndex((s) => s.ref === x.after) + 1, 0, { ref: x.ref, kind: 'rest' });
+    if (!myRests.length && rests.length && o.len > restAfter) {
       let bestIns = null;
       for (const rs of rests) for (let i = 1; i < seq.length; i++) { const extra = dist(seq[i - 1].ref, rs) + dist(rs, seq[i].ref) - dist(seq[i - 1].ref, seq[i].ref); if (!bestIns || extra < bestIns.extra) bestIns = { rs, i, extra }; }
       if (bestIns && bestIns.extra < (options.restDetourKm ?? 25)) seq.splice(bestIns.i, 0, { ref: bestIns.rs, kind: 'rest' });
@@ -138,14 +187,9 @@ export function solve({ vehicles, travelers, places, legs = [], options = {} }) 
     seq = seq.map((s, i) => ({ ...s, via: i ? legMap.get(`${seq[i - 1].ref}>${s.ref}`) || [] : [] }));
     for (const u of r) for (const t of u.pax) assign.set(t.id, v.id);
     // duration, same model as the route screen (city 32 km/h under 20 km, highway 76 km/h; stops take time)
-    let minutes = 0, total = 0;
-    seq.forEach((s, i) => {
-      if (i) { const pts = [at(seq[i - 1].ref), ...s.via, at(s.ref)]; let leg = 0; for (let k = 1; k < pts.length; k++) leg += km(pts[k - 1], pts[k]) * ROAD; total += leg; minutes += (leg / (leg < 20 ? 32 : 76)) * 60; }
-      const n = s.kind === 'pickup' ? r.filter((u) => u.pickup === s.ref).reduce((x, u) => x + u.pax.length, 0) : 0;
-      if (i < seq.length - 1) minutes += s.kind === 'pickup' ? 6 + n * 0.2 : s.kind === 'rest' ? 25 : 0;
-    });
-    const start = Math.max(5 * 60, Math.floor((arriveBy - minutes) / 5) * 5);
-    return { vehicleId: v.id, start: hhmm(start), stops: seq, km: total, minutes, load: demand(r), seats: v.seats };
+    const { minutes, km: total } = routeTime(seq, at, (ref) => r.filter((u) => u.pickup === ref).reduce((x, u) => x + u.pax.length, 0));
+    const when = startTime(minutes, options.arriveBy || '11:00', options.earliest);
+    return { vehicleId: v.id, start: when.start, stops: seq, km: total, minutes, load: demand(r), seats: v.seats, late: when.late, ...(k ? { locked: 'order' } : {}) };
   });
   for (const t of travelers) if (!assign.has(t.id)) assign.set(t.id, null);
   return { routes: out, assign, unserved: [...new Set(unservedIds.concat(travelers.filter((t) => !assign.get(t.id)).map((t) => t.id)))], km: out.reduce((s, r) => s + r.km, 0) };

@@ -1,7 +1,7 @@
 {
   "about": "TOMA product roadmap and decisions — the source of truth for what comes next. Every session and every agent reads this first. Never delete, reorder or rewrite items without the user's explicit OK; new ideas are appended as status 'proposed'. Human-readable detail lives in docs/PLAN.md; progress log in PROGRESS.md.",
   "updated": "2026-11-29",
-  "version_at_update": "0.14.0",
+  "version_at_update": "0.15.0",
   "rules": {
     "backlog": [
       "Preserve every existing backlog item, its order and priority. Do not delete, move, merge, rewrite or mark done unless it is actually shipped.",
@@ -112,7 +112,7 @@
       "by": "user"
     }
   ],
-  "now": "6.6 optimizer locks: build in progress (mockup v2; 'Continue' read as the OK). Then 6.7 payments, mockup first. Waiting for the user: real try of the guide list (T3).",
+  "now": "Next: 6.7 payments — mockup first. Waiting for the user: real try of the guide list (T3).",
   "roadmap": [
     {
       "id": "F1",
@@ -294,7 +294,7 @@
       "id": "6.6",
       "src": "docs/PLAN.md Phase 6",
       "title": "Optimizer locks (vehicle, driver, stop order, earliest pickup)",
-      "status": "in progress",
+      "status": "done (v0.15.0): a lock beside each vehicle in Rute — 'Putnici ostaju u ovom vozilu' and 'Redosled stanica ostaje'; Optimizuj plans around locked vehicles, marks them in the proposal and says when an order could not be kept; 'Najraniji polazak' in trip details (was a fixed 05:00), late arrivals named",
       "effort": "M"
     },
     {
@@ -566,6 +566,16 @@
       "effort": "M",
       "depends": [
         "6.4"
+      ]
+    },
+    {
+      "id": "E14",
+      "src": "6.6 build (2026-11-29)",
+      "title": "Lock a group to a vehicle ('ova grupa ide ovim vozilom') and a manual start time per vehicle that Optimizuj respects",
+      "status": "proposed",
+      "effort": "S–M",
+      "depends": [
+        "6.6"
       ]
     }
   ],

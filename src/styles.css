@@ -178,6 +178,7 @@ body.resizing { cursor: col-resize; } body.resizing * { pointer-events: none; }
 .switch { width: 38px; height: 22px; border-radius: 99px; background: var(--line-strong); position: relative; transition: background .15s; flex: none; }
 .switch::after { content: ''; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgba(0,0,0,.3); transition: transform .15s; }
 input:checked + .switch { background: var(--brand); } input:checked + .switch::after { transform: translateX(16px); }
+:root.is-dark input:checked + .switch::after { background: var(--on-brand); } /* dark: a dark knob on the light track, so "on" reads at a glance (was white on near-white) */
 input:disabled + .switch { opacity: .45; }
 input:focus-visible + .switch { outline: 2px solid var(--brand); outline-offset: 2px; }
 
@@ -1326,3 +1327,13 @@ html:has(body.viewer), body.viewer { height: auto; min-height: 100%; overflow: v
   .v-rute.has-days .psheet[data-snap=full] { height: calc(100% - 176px); } /* the list stops under the day strip */
   .dy-trip .sec-h .btn.small { min-height: 44px; margin-left: auto; } .dy-foot .link { min-height: 44px; }
 }
+
+/* ---- Zaključavanje (6.6): lock button beside a vehicle card, the lock sheet, lock tags ---- */
+.vrow { display: flex; align-items: stretch; gap: 6px; } .vrow .vcard { flex: 1; min-width: 0; gap: 10px; padding: 10px; } .vrow .vload { width: 50px; } /* the lock column takes ~50 px: give most of it back so names and numbers keep their lines */
+.btn.lk-btn { width: 44px; min-width: 44px; min-height: 44px; padding: 0; justify-content: center; align-self: center; color: var(--muted); }
+.btn.lk-btn .ic { width: 18px; height: 18px; } .btn.lk-btn.on { background: var(--surface-2); border-color: var(--line-strong); color: var(--text); }
+.tag.lk-tag { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; } .tag.lk-tag .ic { width: 12px; height: 12px; }
+.opt-v .lk-tag { align-self: flex-start; margin-top: 3px; }
+.lk-lead { margin: 2px 2px 12px; }
+.set-row.lk-row { flex-wrap: nowrap; cursor: pointer; } .lk-row .set-t { flex: 1; min-width: 0; display: flex; flex-direction: column; } .lk-row .switch-row { flex: none; min-height: 44px; }
+.lk-sheet .note { margin-top: 12px; }

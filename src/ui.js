@@ -81,6 +81,7 @@ const I = {
   star: '<path d="m12 3.8 2.5 5.1 5.6.8-4 4 1 5.5L12 16.6l-5.1 2.6 1-5.5-4-4 5.6-.8z" fill="currentColor"/>',
   play: '<path d="M8 5.5v13l10.5-6.5z"/>',
   lock: '<rect x="5" y="10.5" width="14" height="10" rx="2"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/>',
+  unlock: '<rect x="5" y="10.5" width="14" height="10" rx="2"/><path d="M8 10.5V7.4a4 4 0 0 1 7.6-1.7"/>',
   drive: '<path d="M8.6 4h6.8l5.6 9.6-3.4 6H6.4L3 13.6z"/><path d="M8.6 4 15 15M15.4 4 9 15M3 13.6h18"/>',
 };
 export const icon = (name, cls = '') => `<svg class="ic${cls ? ' ' + cls : ''}" viewBox="0 0 24 24" aria-hidden="true">${I[name] || ''}</svg>`;

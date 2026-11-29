@@ -6,7 +6,7 @@ import { esc, sheet, toast, fmtClock } from '../ui.js';
 import { returnInfo, shiftTrips } from '../days.js';
 import { validate } from '../schema.js';
 
-const FIELDS = ['name', 'destination', 'date', 'returnDate', 'returnTime', 'returnPlace', 'arriveBy', 'earlyMin', 'agency', 'agencyPhone', 'agencyLicense', 'packing', 'notesParents'];
+const FIELDS = ['name', 'destination', 'date', 'returnDate', 'returnTime', 'returnPlace', 'startFrom', 'arriveBy', 'earlyMin', 'agency', 'agencyPhone', 'agencyLicense', 'packing', 'notesParents'];
 /** Packing list to start from when the trip has none yet (edited per trip). */
 export const packingTemplate = (school) => t(school ? 'trv.pk.school' : 'trv.pk.default');
 /** True when the trip still lacks what the screens and shared sheets need. */
@@ -15,7 +15,7 @@ export const tripIncomplete = (plan) => !plan?.date;
 export function tripSheet() {
   const plan = all('plan')[0];
   if (!plan) return;
-  const f = (k, label, type = 'text', extra = '') => `<label class="fld" data-fld="${k}"><span>${esc(label)}</span><input name="${k}" type="${type}" value="${esc(plan[k] ?? (k === 'arriveBy' ? '11:00' : k === 'earlyMin' ? '15' : ''))}" ${extra} autocomplete="off"><em class="fld-err" hidden></em></label>`;
+  const f = (k, label, type = 'text', extra = '') => `<label class="fld" data-fld="${k}"><span>${esc(label)}</span><input name="${k}" type="${type}" value="${esc(plan[k] ?? (k === 'arriveBy' ? '11:00' : k === 'startFrom' ? '05:00' : k === 'earlyMin' ? '15' : ''))}" ${extra} autocomplete="off"><em class="fld-err" hidden></em></label>`;
   const school = all('group').some((g) => g.kind === 'school');
   const home = returnInfo(); // plan 6.4: a return made in Rute is the one source of the return time and place
   const area = (k, label, val, rows = 4) => `<label class="fld" data-fld="${k}"><span>${esc(label)}</span><textarea name="${k}" rows="${rows}">${esc(val)}</textarea><em class="fld-err" hidden></em></label>`;
@@ -26,8 +26,9 @@ export function tripSheet() {
       ${f('destination', t('trip.destination'), 'text', `placeholder="${esc(t('trip.destinationPh'))}"`)}
       <div class="row2">${f('date', t('trip.date') + ' *', 'date')}${f('returnDate', t('trip.returnDate'), 'date')}</div>
       ${home.made ? `<p class="hint" data-return-from>${esc(t('trip.returnFrom', { t: `${fmtClock(home.end)} · ${home.lastPlace?.city || home.lastPlace?.name || ''}` }))}</p><div hidden>` : ''}<div class="row2">${f('returnTime', t('trip.returnTime'), 'time')}${f('returnPlace', t('trip.returnPlace'), 'text', `placeholder="${esc(t('trip.returnPlacePh'))}"`)}</div>${home.made ? '</div>' : ''}
-      <div class="row2">${f('arriveBy', t('trip.arriveBy'), 'time')}${f('earlyMin', t('trip.earlyMin'), 'number', 'min="0" max="120" inputmode="numeric"')}</div>
+      <div class="row2">${f('startFrom', t('trip.startFrom'), 'time')}${f('arriveBy', t('trip.arriveBy'), 'time')}</div>
       <p class="hint">${esc(t('trip.arriveByHint'))}</p>
+      <div class="row2">${f('earlyMin', t('trip.earlyMin'), 'number', 'min="0" max="120" inputmode="numeric"')}<span></span></div>
       <div class="row2">${f('agency', t('trip.agency'))}${f('agencyPhone', t('trip.agencyPhone'), 'tel')}</div>
       ${f('agencyLicense', t('trip.agencyLicense'), 'text', `placeholder="${esc(t('trip.agencyLicensePh'))}"`)}
       <p class="hint">${esc(t('trip.agencyHint'))}</p>

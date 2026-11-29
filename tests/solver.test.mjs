@@ -1,7 +1,8 @@
 // Route solver: capacity, families, everyone served when seats allow, fewer km than the hand-made sample plan.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { solve, km } from '../src/solver.js';
+import { solve, km, routeTime, startTime } from '../src/solver.js';
+import { validate } from '../src/schema.js';
 import { seedData } from '../src/demo.js';
 
 const recs = seedData();
@@ -60,4 +61,74 @@ test('a pickup place or hotel still waiting for its map pin is left unserved, ne
   assert.deepEqual(r.unserved.sort(), ['h1', 'n1'], 'no-location pickup and no-location hotel are unserved');
   assert.ok(Number.isFinite(r.km) && r.routes.every((x) => Number.isFinite(x.km)), 'distances stay real numbers, got ' + r.km);
   assert.ok(r.routes.every((x) => x.stops.every((s) => s.ref !== 'N' && s.ref !== 'H2')), 'no stop at a place without a location');
+});
+
+// ---- locks (plan 6.6) ----
+test('earliest start: no vehicle leaves before it — a route that then arrives after the wanted time is marked late', () => {
+  const inp = sampleInput();
+  const base = solve(inp), min = (t) => +t.slice(0, 2) * 60 + +t.slice(3);
+  assert.ok(base.routes.every((r) => min(r.start) >= 300), 'default: never before 05:00');
+  assert.ok(base.routes.some((r) => min(r.start) < 420), 'sample: someone starts before 07:00');
+  const late = solve({ ...inp, options: { earliest: '07:00' } });
+  assert.ok(late.routes.every((r) => min(r.start) >= 420), 'nobody before 07:00: ' + late.routes.map((r) => r.start));
+  assert.ok(late.routes.some((r) => r.late) && late.routes.filter((r) => r.late).every((r) => min(r.start) === 420), 'the ones held back are marked late');
+  assert.ok(base.routes.every((r) => !r.late), 'without the limit everyone arrives in time');
+  assert.equal(solve({ ...inp, options: { earliest: 'rano' } }).routes.map((r) => r.start).join(), base.routes.map((r) => r.start).join(), 'a bad value falls back to 05:00');
+});
+
+test('kept stop order: the vehicle gets the route with its old stops, in the planner\'s order; a new stop goes where it costs least; everyone still has a seat', () => {
+  const places = new Map([['A', { lat: 45.25, lng: 19.85 }], ['B', { lat: 45.0, lng: 20.0 }], ['C', { lat: 44.8, lng: 20.45 }], ['D', { lat: 44.5, lng: 20.3 }], ['H', { lat: 43.72, lng: 19.7 }]]);
+  const tr = (n, pickup, tag) => Array.from({ length: n }, (_, i) => ({ id: `${tag}${i}`, pickupId: pickup, hotelId: 'H' }));
+  const vehicles = [{ id: 'bus', seats: 50, order: 0 }, { id: 'van', seats: 8, order: 1 }];
+  const travelers = [...tr(10, 'A', 'a'), ...tr(10, 'B', 'b'), ...tr(10, 'C', 'c')];
+  const free = solve({ vehicles, travelers, places });
+  const pick = (r) => r.stops.filter((s) => s.kind === 'pickup').map((s) => s.ref).join('');
+  assert.equal(pick(free.routes[0]), 'ABC', 'left alone, the solver goes north to south');
+  const kept = solve({ vehicles, travelers, places, options: { keepOrder: [{ vehicleId: 'bus', order: ['C', 'A', 'B', 'H'] }] } });
+  const bus = kept.routes.find((r) => r.vehicleId === 'bus');
+  assert.equal(pick(bus), 'CAB', 'the planner\'s order is kept');
+  assert.equal(bus.locked, 'order'); assert.equal(bus.stops.at(-1).ref, 'H'); assert.equal(kept.unserved.length, 0);
+  // a new pickup place appears: old stops keep their order, the new one is slotted in
+  const more = solve({ vehicles, travelers: [...travelers, ...tr(5, 'D', 'd')], places, options: { keepOrder: [{ vehicleId: 'bus', order: ['C', 'A', 'B', 'H'] }] } });
+  const p2 = pick(more.routes.find((r) => r.vehicleId === 'bus'));
+  assert.equal(p2.replace('D', ''), 'CAB', 'old stops in the same order: ' + p2); assert.ok(p2.includes('D')); assert.equal(more.unserved.length, 0);
+  // the preference never costs anyone a seat: the van cannot take the big route, so it is not forced on it
+  const tight = solve({ vehicles, travelers, places, options: { keepOrder: [{ vehicleId: 'van', order: ['A', 'B', 'C', 'H'] }] } });
+  assert.equal(tight.unserved.length, 0); assert.equal(tight.routes.find((r) => r.load === 30).vehicleId, 'bus');
+  // a vehicle that is not in the fleet, or an empty order, changes nothing
+  assert.equal(pick(solve({ vehicles, travelers, places, options: { keepOrder: [{ vehicleId: 'ghost', order: ['C', 'A'] }, { vehicleId: 'bus', order: [] }] } }).routes[0]), 'ABC');
+});
+
+// ---- found by the QA read of 6.6 (2026-11-29) ----
+test('QA: a kept order also keeps the planner\'s rest stop, after the same stop; without that stop the solver places the break itself', () => {
+  const places = new Map([['A', { lat: 45.25, lng: 19.85 }], ['B', { lat: 44.8, lng: 20.45 }], ['R', { lat: 44.2, lng: 20.25, kind: 'rest' }], ['R2', { lat: 44.0, lng: 20.1, kind: 'rest' }], ['H', { lat: 43.72, lng: 19.7 }]]);
+  const tr = (n, pickup, tag) => Array.from({ length: n }, (_, i) => ({ id: `${tag}${i}`, pickupId: pickup, hotelId: 'H' }));
+  const vehicles = [{ id: 'bus', seats: 50, order: 0 }], travelers = [...tr(10, 'A', 'a'), ...tr(10, 'B', 'b')];
+  const seq = (r) => r.routes[0].stops.map((s) => s.ref).join('');
+  const auto = seq(solve({ vehicles, travelers, places }));
+  assert.match(auto, /^AB(R|R2)H$/, 'left alone the break goes between the last pickup and the hotel: ' + auto);
+  // the planner put the break early, between the two towns
+  const kept = solve({ vehicles, travelers, places, options: { keepOrder: [{ vehicleId: 'bus', order: ['A', 'B', 'H'], rests: [{ ref: 'R2', after: 'A' }] }] } });
+  assert.equal(seq(kept), 'AR2BH', 'the break stays where the planner put it');
+  assert.equal(kept.routes[0].stops.filter((s) => s.kind === 'rest').length, 1, 'and no second one is added');
+  // the stop it followed is gone → the solver decides again
+  const gone = solve({ vehicles, travelers: tr(10, 'B', 'b'), places, options: { keepOrder: [{ vehicleId: 'bus', order: ['A', 'B', 'H'], rests: [{ ref: 'R2', after: 'A' }] }] } });
+  assert.match(seq(gone), /^B(R|R2)?H$/);
+});
+
+test('QA: one formula for a route\'s time — the helper gives what the solver reports; the start is on a 5-minute mark, never before the earliest', () => {
+  const inp = sampleInput(), res = solve(inp), r = res.routes[0];
+  const at = (id) => [inp.places.get(id).lat, inp.places.get(id).lng], board = (ref) => inp.travelers.filter((t) => res.assign.get(t.id) === r.vehicleId && t.pickupId === ref).length;
+  const t = routeTime(r.stops, at, board);
+  assert.ok(Math.abs(t.minutes - r.minutes) < 1e-6 && Math.abs(t.km - r.km) < 1e-6, `${t.minutes} vs ${r.minutes}`);
+  assert.deepEqual(startTime(248, '11:00', '05:00'), { start: '06:50', late: false });
+  assert.deepEqual(startTime(248, '11:00', '07:30'), { start: '07:30', late: true });
+  assert.deepEqual(startTime(400, '11:00'), { start: '05:00', late: true }, 'default earliest is 05:00');
+});
+
+test('QA: the earliest start must be before the arrival time', () => {
+  const plan = { name: 'T', date: '2026-12-11', arriveBy: '11:00' };
+  assert.deepEqual(validate('plan', { ...plan, startFrom: '12:00' }).map((e) => `${e.field}:${e.code}`), ['startFrom:startOrder']);
+  assert.deepEqual(validate('plan', { ...plan, startFrom: '11:00' }).map((e) => e.code), ['startOrder']);
+  assert.deepEqual(validate('plan', { ...plan, startFrom: '05:00' }), []); assert.deepEqual(validate('plan', plan), []);
 });
