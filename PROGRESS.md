@@ -334,3 +334,12 @@ Proposed: E17 dropped-out status, E18 account number in the reminder, E19 paymen
 
 ## QA agent pinned to Opus 5.5 (2026-11-29)
 User: "always opus 5.5" for the QA agent. .claude/agents/toma-qa.md now has `model: claude-opus-5-5`, so the bug check before each release runs on Opus 5.5 even in a session on a cheaper model. The other agents follow the session's model.
+
+## v0.17.0 — Who to tell (6.8) (2026-11-29)
+Standing rule: agents approve each step.
+- TOMA now remembers what the planner sent (a fingerprint + time + who got it): the driver's sheet per vehicle and for the way home, the guide's list, the parents' link. When the plan changes, the recipient appears in 'Koga obavestiti' (a sheet from one calm Pregled row; the row is a hint, not a readiness item).
+- Each row has 'Pošalji ponovo' → the existing send sheet; its message now says 'Izmena plana' and the sheet remembers what it sent, so the row goes. 'Obavešten telefonom' for people told another way. A vehicle that lost its route is listed as cancelled; a replaced driver: the old one is told he is off the trip, the new one has not been sent anything. Guides get 'Ažuriraj' (their list is a live link).
+- No noise: re-saving the same plan, internal notes and health data change nothing (tested). The fingerprint ignores the expiry date (a plan without dates moved it daily); fingerprints stored by earlier versions still compare equal.
+- Sent marks stay out of planner copies (.toma) — a colleague's device did not send them.
+- Agents: toma-designer small follow-ups (applied); toma-agency-expert (wording, manual mark, cancelled — applied; 'what changed' line proposed E23, batch / urgent E24, hotel changes E25); toma-tech-privacy (copy fields, escaped ids); toma-qa seven confirmed issues, all fixed with tests that failed before: the return remade wiped the sent mark, the daily-moving fingerprint, replaced driver, ?tell=1 reopening the list, guide label, unguarded linkStale, cancelled state.
+Tests: tests/changes.test.mjs (9) + tests/e2e/specs/19-tell.mjs (5).

@@ -6,7 +6,7 @@
 import { get, update } from '../store.js';
 import { t } from '../i18n.js';
 import { esc, icon, sheet, toast, confirmSheet, fmtAgo, fmtDate } from '../ui.js';
-import { guidePackage, sealPkg, newKey, guideHash, pkgSig } from '../share.js';
+import { guidePackage, sealPkg, newKey, guideHash, pkgSig, sameSig } from '../share.js';
 import { createDrive } from '../drive.js';
 import { authState, connect, getToken } from '../auth.js';
 import { qrSvg } from '../feedback.js';
@@ -17,7 +17,7 @@ const linkOf = (gl) => new URL('v.html', location.href).href.replace(/[?#].*$/, 
 const fileName = (g) => `vodic-${String(g.name || 'grupa').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'dj').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40) || 'grupa'}.toma-list`;
 
 /** The guide's list no longer matches the plan (something changed after the last upload). */
-export const guideStale = (g) => { try { return !!(g?.guideLink && pkgSig(guidePackage(g.id)) !== g.guideLink.sig); } catch { return false; } };
+export const guideStale = (g) => { try { return !!(g?.guideLink && !sameSig(guidePackage(g.id), g.guideLink.sig)); } catch { return false; } };
 
 export function guideLinkSheet(g) {
   if (!g) return;

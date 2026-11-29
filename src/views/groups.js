@@ -8,7 +8,7 @@ import { groupColor, groupPax, groupStatus, vehicleColor, hhmm, dateRange, planS
 import { validate } from '../schema.js';
 import { openProfile } from './profiles.js';
 import { reminderFor, shareLinks } from '../reminder.js';
-import { travelerPackage, encodePkg, viewerUrl, pkgSig } from '../share.js';
+import { travelerPackage, encodePkg, viewerUrl, pkgSig, sameSig } from '../share.js';
 import { qrSvg } from '../feedback.js';
 import { packingTemplate } from './trip.js';
 import { go } from '../nav.js';
@@ -394,10 +394,12 @@ function groupMenu(g) {
 }
 // ---------------- Stranica za roditelje (plan 3b) ----------------
 const pkgFor = (g) => travelerPackage(g.id, { packingFallback: packingTemplate(g.kind === 'school').split('\n').map((x) => x.replace(/^[-•*]\s*/, '').trim()).filter(Boolean) });
+/** The planner told this group some other way (a phone call): the current version counts as sent (plan 6.8). */
+export const markParentsSent = (g) => update(g.id, { parentsLinkAt: Date.now(), parentsLinkSig: pkgSig(pkgFor(g)) });
 /** The link sent to this group went out of date (times, places, dates, texts changed since). */
-export const linkStale = (g) => !!(g?.parentsLinkSig && pkgSig(pkgFor(g)) !== g.parentsLinkSig);
+export const linkStale = (g) => { try { return !!(g?.parentsLinkSig && !sameSig(pkgFor(g), g.parentsLinkSig)); } catch { return false; } };
 
-async function parentsSheet(g) {
+export async function parentsSheet(g) {
   if (!g) return;
   const pkg = pkgFor(g), url = viewerUrl(await encodePkg(pkg)), adult = g.kind !== 'school';
   const mark = () => update(g.id, { parentsLinkAt: Date.now(), parentsLinkSig: pkgSig(pkg) });
@@ -417,7 +419,7 @@ async function parentsSheet(g) {
   s.body.addEventListener('click', (e) => {
     const b = e.target.closest('[data-share],[data-act=print]'); if (!b) return;
     if (b.dataset.act === 'print') { mark(); printNotice(pkg, url); return; }
-    const msg = encodeURIComponent(t('trv.msg', { grp: g.name, trip: pkg.trip, url }));
+    const msg = encodeURIComponent(t(stale ? 'trv.msgChange' : 'trv.msg', { grp: g.name, trip: pkg.trip, url }));
     mark(); go(b.dataset.share === 'viber' ? `viber://forward?text=${msg}` : `https://wa.me/?text=${msg}`);
   });
 }
