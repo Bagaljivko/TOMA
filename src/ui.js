@@ -236,9 +236,10 @@ export function bindMenu(root, selector, getItems, titleOf) {
 export function longPress(root, selector, fn, ms = 480) {
   let timer = 0, x0 = 0, y0 = 0, fired = false;
   root.addEventListener('pointerdown', (e) => {
+    fired = false; // a new press always starts clean: many phones send no click after a long press, and the NEXT tap must not be swallowed
     if (e.pointerType !== 'touch') return;
     const el = e.target.closest(selector); if (!el) return;
-    fired = false; x0 = e.clientX; y0 = e.clientY;
+    x0 = e.clientX; y0 = e.clientY;
     timer = setTimeout(() => { fired = true; haptic(12); fn(el); }, ms);
   });
   const cancel = (e) => { if (timer && (!e || e.type !== 'pointermove' || Math.hypot(e.clientX - x0, e.clientY - y0) > 8)) { clearTimeout(timer); timer = 0; } };

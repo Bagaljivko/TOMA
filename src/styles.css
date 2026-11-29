@@ -490,10 +490,10 @@ body.dragging-pax, body.dragging-pax * { cursor: grabbing !important; }
 /* Provere (FA.3) on the guide's page */
 .ck-open .vw-pn small, .ck-row .vw-pn small { display: block; font-weight: 400; font-size: calc(14px * var(--ts)); color: var(--text-2); }
 .ck-n { font: 600 calc(15px * var(--ts)) var(--mono); color: var(--text-2); flex: none; }
-.ck-open, .ck-row.vw-pax, .ck-row .vw-pax { min-height: 56px; } .ck-open > .ic { width: 18px; height: 18px; color: var(--muted); flex: none; }
+.vw-pax.ck-open, .vw-pax.ck-row, .ck-row .vw-pax { min-height: 56px; } .ck-open > .ic { width: 18px; height: 18px; color: var(--muted); flex: none; }
 div.ck-row { display: flex; align-items: center; gap: 8px; border-bottom: 1px solid var(--line); } div.ck-row .vw-pax { border-bottom: 0; flex: 1; min-width: 0; }
 .ck-row.on .vw-pn, .ck-row.on .vw-pn small { color: var(--muted); font-weight: 400; } .ck-row.on .vw-box { background: var(--text); border-color: var(--text); color: var(--surface); } .ck-call { width: 44px; height: 44px; }
-.ck-hotel .hint, .ck-return .hint { margin-top: 10px; } .ck-return .gd-search { margin-bottom: 4px; }
+.ck-hotel .hint, .ck-return .hint { margin-top: 10px; } .ck-return .ck-tip { margin: 6px 0 4px; } .ck-return .gd-search { margin-bottom: 4px; }
 /* dark mode on the pages used in the field at night (designer's review) */
 :root.is-dark body.viewer { --muted: #9A9A94; }
 :root.is-dark .toast { background: var(--surface-3); box-shadow: var(--shadow-2), inset 0 0 0 1px rgba(255, 255, 255, .12); }

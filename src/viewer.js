@@ -8,7 +8,7 @@ import { hhmm } from './model.js';
 import { decodePkg, encodePkg, routeLinks, driverIcs, parseGuideHash, fetchShared, openPkg } from './share.js';
 import { GOOGLE_API_KEY } from './config.js';
 import { taxBand } from './docs.js';
-import { bindMenu, closeTopSheet } from './ui.js';
+import { bindMenu, closeTopSheet, coarse } from './ui.js';
 import { go } from './nav.js';
 import { navigate } from './views/navui.js';
 
@@ -212,16 +212,17 @@ function renderGd(pkg) {
       return `<div class="ck-row ${who ? 'on' : ''}"><button type="button" class="vw-pax ck-tick" data-kid="${esc(k.id)}" role="checkbox" aria-checked="${!!who}"><span class="vw-box">${who ? icon('check') : ''}</span><span class="vw-pn">${esc(k.name)}<small>${esc(line)}</small></span></button>${!who && digits(k.gPhone) ? `<a class="btn small vw-nav ck-call" href="tel:${esc(digits(k.gPhone))}" aria-label="${esc(t('ck.callParent', { name: k.name }))}">${icon('phone')}</a>` : ''}</div>`;
     }).join('') || `<p class="hint">${esc(t('gl.v.none'))}</p>`;
     const sh = sheet({ title: t('ck.return'), sub: [fmtDay(pkg.rd), pkg.rt && t('trv.approx', { t: pkg.rt }), pkg.rp].filter(Boolean).join(' · '), size: 'lg', className: 'vw-count ck-return',
-      body: `<div data-head>${head()}</div><label class="search big gd-search">${icon('search')}<input type="search" data-q placeholder="${esc(t('ck.findKid'))}" aria-label="${esc(t('ck.findKid'))}" autocomplete="off"></label><div class="vw-list" data-list>${rows()}</div><p class="hint">${esc(t('ck.retHint'))}</p>`,
+      body: `<div data-head>${head()}</div><label class="search big gd-search">${icon('search')}<input type="search" data-q placeholder="${esc(t('ck.findKid'))}" aria-label="${esc(t('ck.findKid'))}" autocomplete="off"></label><p class="hint ck-tip" data-tip>${esc(t(coarse() ? 'ck.tipTouch' : 'ck.tipMouse'))}</p><div class="vw-list" data-list>${rows()}</div><p class="hint">${esc(t('ck.local'))}</p>`,
       actions: [{ label: t('common.close'), kind: 'ghost' }, { label: t('vw.report'), kind: 'primary', onClick: () => { const wait = kids.filter((k) => !chk.ret[k.id]).map((k) => k.name); sendMenu(t('ck.retMsg', { grp: pkg.grp, n: handed(), of: kids.length }) + (wait.length && wait.length <= 12 ? ' ' + t('ck.waitMsg', { names: wait.join(', ') }) : ''), t('vw.report')); return false; } }] });
     const redraw = () => { sh.body.querySelector('[data-head]').innerHTML = head(); sh.body.querySelector('[data-list]').innerHTML = rows(); drawChecks(); };
     const set = (id, who) => { if (who) chk.ret[id] = who; else delete chk.ret[id]; saveChk(); redraw(); };
+    let closeUndo = null; // one undo toast at a time: a pile of them would cover the rows being tapped
     sh.body.addEventListener('input', (e) => { if (e.target.matches('[data-q]')) { q = fold(e.target.value.trim()); sh.body.querySelector('[data-list]').innerHTML = rows(); } });
     sh.body.addEventListener('click', (e) => {
       const b = e.target.closest('[data-kid]'); if (!b) return;
       const k = kids.find((x) => x.id === b.dataset.kid); if (!k) return;
       if (chk.ret[k.id]) { set(k.id, ''); return; }
-      set(k.id, 'parent'); toast(t('ck.toast', { name: k.name }), { action: t('common.undo'), onAction: () => set(k.id, ''), ms: 6000 });
+      set(k.id, 'parent'); closeUndo?.(); closeUndo = toast(t('ck.toast', { name: k.name }), { action: t('common.undo'), onAction: () => set(k.id, ''), ms: 6000 });
     });
     // an exception (someone else collected the child): hold the row on a phone, right-click with a mouse
     bindMenu(sh.body, '[data-kid]', (b) => { const id = b.dataset.kid; return [{ label: t('ck.w.other'), icon: 'user', onClick: () => set(id, 'other') }, { label: t('ck.w.grand'), icon: 'family', onClick: () => set(id, 'grand') }, { label: t('ck.w.else'), icon: 'users', onClick: () => set(id, 'else') }, chk.ret[id] && '-', chk.ret[id] && { label: t('ck.notYet'), icon: 'undo', onClick: () => set(id, '') }]; }, (b) => b.dataset.kid.replace(/#\d+$/, ''));

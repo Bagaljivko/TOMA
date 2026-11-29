@@ -151,6 +151,7 @@ await t('checklists (FA.3): the guide ticks hotel check-in tasks and hands child
   await open(G.page, link);
   const card = G.page.locator('[data-checks]'); await card.waitFor({ timeout: 8000 });
   expect(await card.locator('[data-check]').count() === 2 && /0\s*\/\s*\d/.test(await card.locator('[data-check=hotel]').innerText()), 'two checks: hotel and return');
+  expect((await card.locator('[data-check]').evaluateAll((l) => l.map((b) => Math.round(b.getBoundingClientRect().height)))).every((h) => h >= 56), 'designer: the two-line rows of the card are 56 px');
   // hotel check-in
   await card.locator('[data-check=hotel]').click();
   const hs = G.page.locator('.ck-hotel'); await hs.waitFor();
@@ -173,6 +174,21 @@ await t('checklists (FA.3): the guide ticks hotel check-in tasks and hands child
   expect(await row(kid.first).locator('.vw-box').evaluate((b) => getComputedStyle(b).backgroundColor === getComputedStyle(b).borderTopColor && getComputedStyle(b).backgroundColor !== 'rgba(0, 0, 0, 0)'), 'a ticked box is filled, like in every other tick list');
   await G.page.locator('.toast button', { hasText: 'Poništi' }).click();
   expect(/čeka: Mira Probna/.test(await row(kid.first).innerText()) && (await rs.locator('.vw-cnt-h b').innerText()).trim() === '0', 'undo');
+  const tip = await rs.evaluate((x) => { const h = x.querySelector('[data-tip]'), l = x.querySelector('[data-list]'); return h ? { above: h.getBoundingClientRect().bottom <= l.getBoundingClientRect().top + 1, text: h.textContent } : null; });
+  expect(tip && tip.above && /zadrži prst/i.test(tip.text), 'designer: how to mark an exception is said above the list, in phone words: ' + JSON.stringify(tip));
+  // two quick ticks: one undo toast, not a pile over the list
+  await rs.locator('[data-kid]').nth(4).click(); await rs.locator('[data-kid]').nth(5).click(); await G.page.waitForTimeout(450);
+  expect(await G.page.locator('.toast').count() === 1, 'designer: only the latest undo toast stays: ' + await G.page.locator('.toast').count());
+  await rs.locator('[data-kid]').nth(4).click(); await rs.locator('[data-kid]').nth(5).click(); // untick both again
+  // a long press (finger held, no click afterwards — as phones do) must not swallow the next tap
+  await rs.locator('[data-kid]').nth(6).evaluate((b) => { const r = b.getBoundingClientRect(), o = { pointerType: 'touch', bubbles: true, clientX: r.left + 20, clientY: r.top + 20 }; b.dispatchEvent(new PointerEvent('pointerdown', o)); window.__up = () => b.dispatchEvent(new PointerEvent('pointerup', o)); });
+  await G.page.locator('.menu-row, .ctx-row', { hasText: 'drugo lice' }).first().waitFor({ timeout: 3000 });
+  await G.page.evaluate(() => window.__up());
+  await G.page.locator('.menu-row, .ctx-row', { hasText: 'drugo lice' }).first().click();
+  await rs.locator('[data-kid]').nth(7).click();
+  expect(await rs.locator('.ck-row').nth(7).evaluate((r) => r.classList.contains('on')), 'the tap right after a long press is not swallowed');
+  await rs.locator('[data-kid]').nth(6).click(); await rs.locator('[data-kid]').nth(7).click(); // back to not handed over
+  await G.page.waitForTimeout(1600); // the app ignores a right-click that comes within 1.5 s of a touch (the touch path handles it)
   await row(kid.second).locator('[data-kid]').click({ button: 'right' });
   await G.page.locator('.ctx-row, .menu-row', { hasText: 'baka' }).first().click();
   expect(/predato: baka \/ deka/.test(await row(kid.second).innerText()), 'an exception: handed to a grandparent');

@@ -256,3 +256,9 @@ User: mockup v2 "looks good", make sure dark mode looks good, wants the design a
 - Dark mode (designer): empty tick boxes use --muted (were 1.4:1, now ~5:1, light too); toast gets an edge on dark; small grey text on the field pages lighter in dark (--muted #9A9A94 on body.viewer); the orange ring of the count pill softened; search border stronger. Esc now closes a sheet on the shared pages.
 - Found while checking the built screens: a ticked box in the return list was not filled like the other lists → fixed (test added).
 Tests: guideshare unit test (new fields) + browser test 'checklists (FA.3)' incl. reload persistence, contrast in dark (tick box ≥ 3:1, text ≥ 4.5:1), wipe on revoke, adult group — failed before, pass now.
+
+## v0.12.1 — Designer's final check of the built checklists (2026-11-29)
+toma-designer looked at the real screens, light and dark: "ship with small follow-ups", no blockers. Applied:
+- Bug: after a long press (the exception menu) many phones send no click, and the helper then swallowed the NEXT tap in the list — a tick on the next child could be lost. longPress() in ui.js now starts every press clean (also fixes the same latent case in Grupe and Rute menus). The browser test failed on exactly this before the fix.
+- 'Provere' card rows are really 56 px (the rule lost to .vw-pax's 48 px); one undo toast at a time (they piled up over the rows); the tip on how to mark an exception sits above the list, in phone or mouse words; 'Oznake ostaju samo na ovom telefonu' stays below.
+Still waiting for the user (they change the approved driver's page; the designer recommends both, more so in dark): time under the stop name; '−42' and the finished count in neutral colour.
