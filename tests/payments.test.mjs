@@ -140,3 +140,53 @@ test('MONEY NEVER LEAVES THE PLANNER\'S TEAM: no driver / guide / parents link a
     assert.doesNotMatch(src(f, 'utf8'), /payments\.js|'payment'|\.price\b|\.rates\b|currency/, `${f} must not read money`);
   }
 });
+
+// ---- fixes from the QA / tech-privacy / legal reads (each fails on the code before them) ----
+test('FIX: installments typed out of date order keep their dates and amounts (the rest is the LATEST-dated one)', async () => {
+  const { orderRates } = await import('../src/payments.js');
+  const typed = [{ date: '2026-01-10', amount: 300 }, { date: '2026-02-10', amount: 200 }, { date: '2026-01-20', amount: 0 }];
+  const out = orderRates(900, typed);
+  assert.deepEqual(out.map((r) => r.date), ['2026-01-10', '2026-01-20', '2026-02-10']);
+  assert.deepEqual(schedule({ price: 900, rates: out }).map((r) => r.amount), out.map((r) => r.amount), 'what is saved is what is read');
+  assert.equal(out.reduce((x, r) => x + r.amount, 0), 900); assert.equal(out.at(-1).amount, 900 - 300 - 0, 'the latest date takes the rest');
+});
+
+test('FIX: suggested installments never fall after the trip (short notice, or the trip already past)', () => {
+  for (const tripDate of ['2026-12-04', '2026-11-29', '2026-10-01', '2026-12-05']) {
+    const r = suggestRates(30000, 3, { from: '2026-11-29', tripDate });
+    assert.ok(r.every((x) => x.date <= (tripDate > '2026-11-29' ? tripDate : '2026-11-29')), `${tripDate}: ${r.map((x) => x.date)}`);
+    assert.equal(r.reduce((a, x) => a + x.amount, 0), 30000);
+  }
+});
+
+test('FIX: a refund can never make "paid" negative (a payment deleted after its refund)', () => {
+  const s = standing({ id: 'p' }, G, [pay('p', 3000, { kind: 'refund' })], '2026-05-01');
+  assert.ok(s.paid >= 0 && s.remaining <= 10000, JSON.stringify(s));
+});
+
+test('FIX: typed amounts — exponent / hex / absurd sizes are refused', () => {
+  for (const bad of ['1e3', '0x10', '1e21', '5000000000', 'Infinity', '12abc', '--5']) assert.equal(parseAmount(bad), null, bad);
+  assert.equal(parseAmount('999.999.999'), 999999999);
+});
+
+test('FIX: euro cents never show float noise (0.57 stays 0.57)', async () => {
+  const { roundTo } = await import('../src/payments.js');
+  assert.equal(roundTo(0.57, 'EUR'), 0.57); assert.equal(roundTo(1234.5678, 'EUR'), 1234.57); assert.equal(roundTo(1234.6, 'RSD'), 1235);
+  assert.equal(String(roundTo(57 * 0.01, 'EUR')), '0.57');
+});
+
+test('FIX: hostile / damaged data from sync or a copy cannot break the screens or the sums', () => {
+  const bad = { id: 'g', price: 100, rates: [{ date: ['2026-01-01'], amount: 5 }, null, 'x', { date: '2026-01-05', amount: '50' }, ...Array.from({ length: 200 }, (_, i) => ({ date: `2026-02-${String(1 + (i % 28)).padStart(2, '0')}`, amount: 1 }))] };
+  assert.doesNotThrow(() => schedule(bad)); assert.ok(schedule(bad).length <= 8, 'capped');
+  const s = standing({ id: 'p' }, G, [pay('p', '3000'), pay('p', NaN), pay('p', 2000)], '2026-05-01');
+  assert.equal(s.paid, 2000, 'only real numbers count');
+  assert.ok(validate('group', { name: 'g', kind: 'school', rates: [{ date: 'nope', amount: 1 }] }).some((e) => e.field === 'rates'));
+  assert.ok(validate('group', { name: 'g', kind: 'school', rates: Array.from({ length: 50 }, () => ({ date: '2026-01-01', amount: 1 })) }).some((e) => e.field === 'rates'));
+  assert.deepEqual(validate('group', { name: 'g', kind: 'school', rates: [{ date: '2026-01-01', amount: 1 }] }).filter((e) => e.field === 'rates'), []);
+});
+
+test('FIX: payments of a traveler who no longer exists are found (to be swept) — also after a deletion on another device', async () => {
+  const { orphanPayments } = await import('../src/payments.js');
+  const recs = [{ id: 'a', type: 'passenger' }, { id: 'gone', type: 'passenger', deleted: true }, pay('a', 1), pay('gone', 2), pay('missing', 3)], db = mk(recs);
+  assert.deepEqual(orphanPayments(db).map((x) => x.paxId).sort(), ['gone', 'missing']);
+});

@@ -15,8 +15,12 @@ import { t, getLang } from './i18n.js';
 
 export const CURRENCIES = ['RSD', 'EUR'];
 export const MAX_RATES = 8;
+export const MAX_AMOUNT = 999999999; // the schema's limit for one amount
+const real = (x) => x && isNum(x.amount) && x.amount >= 0; // a payment from sync / a copy with a string or NaN amount counts for nothing
 const r2 = (n) => Math.round((n + Number.EPSILON) * 100) / 100;
 const isNum = (v) => typeof v === 'number' && Number.isFinite(v);
+/** Round to the currency's smallest unit — whole dinars, euro cents — without float noise (0.57 stays 0.57). */
+export const roundTo = (n, cur = 'RSD') => (cur === 'EUR' ? Math.round((n + Number.EPSILON) * 100) / 100 : Math.round(n));
 export const todayIso = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 
 export const currencyOf = (plan) => (CURRENCIES.includes(plan?.currency) ? plan.currency : 'RSD');
@@ -31,12 +35,12 @@ export const unitOf = (cur) => (cur === 'EUR' ? 0.01 : 1);
 /** Typed text → number ('12.500', '12 500,50', '5000') or null. */
 export function parseAmount(s) {
   let x = String(s ?? '').trim().replace(/\s/g, '');
-  if (!x) return null;
+  if (!x || !/^[\d.,]+$/.test(x)) return null; // digits and separators only — no 1e3, 0x10, Infinity
   if (/^\d{1,3}(\.\d{3})+(,\d+)?$/.test(x)) x = x.replace(/\./g, '').replace(',', '.'); // 12.500 or 1.250.000,50
   else if (/^\d{1,3}(,\d{3})+(\.\d+)?$/.test(x)) x = x.replace(/,/g, ''); // 12,500.50
   else x = x.replace(',', '.');
   const n = Number(x);
-  return Number.isFinite(n) && n >= 0 ? n : null;
+  return Number.isFinite(n) && n >= 0 && n <= MAX_AMOUNT ? n : null;
 }
 
 /**
@@ -46,7 +50,7 @@ export function parseAmount(s) {
 export function schedule(group) {
   const price = group?.price;
   if (!isNum(price) || price < 0) return [];
-  const rates = (Array.isArray(group.rates) ? group.rates : []).filter((r) => r && /^\d{4}-\d{2}-\d{2}$/.test(r.date || '')).sort((a, b) => a.date.localeCompare(b.date));
+  const rates = (Array.isArray(group.rates) ? group.rates : []).filter((r) => r && typeof r.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(r.date)).sort((a, b) => a.date.localeCompare(b.date)).slice(0, MAX_RATES);
   if (!rates.length) return [];
   let left = price;
   return rates.map((r, i) => {
@@ -55,6 +59,19 @@ export function schedule(group) {
     return { i, date: r.date, amount: r2(amount), last };
   });
 }
+
+/**
+ * What 'Cena i rate' saves: rows sorted by date, the LATEST one is the rest (price minus the others), so what is saved is exactly
+ * what schedule() reads back — whatever order the rows were typed in.
+ */
+export function orderRates(price, rows) {
+  const sorted = (rows || []).filter((r) => r && typeof r.date === 'string').map((r) => ({ date: r.date, amount: isNum(r.amount) ? Math.max(0, r.amount) : 0 })).sort((a, b) => a.date.localeCompare(b.date)).slice(0, MAX_RATES);
+  const typed = sorted.slice(0, -1).reduce((x, r) => x + r.amount, 0);
+  return sorted.map((r, i) => (i === sorted.length - 1 ? { date: r.date, amount: Math.max(0, r2(price - typed)) } : r));
+}
+
+/** Payments whose traveler is gone (deleted here or on another device at the same time) — swept so no money data outlives its traveler. */
+export const orphanPayments = (db = { all, get }) => db.all('payment').filter((x) => !db.get(x.paxId));
 
 /** The traveler's price: own price (0 = gratis) or the group's; null when none is set. */
 export function priceOf(p, group) {
@@ -82,9 +99,9 @@ export function plannedFor(p, group, cur = 'RSD') {
  * state: 'noprice' (no price set) · 'free' · 'paid' · 'late' · 'open'
  */
 export function standing(p, group, payments = [], today = todayIso(), cur = 'RSD') {
-  const price = priceOf(p, group), mine = payments.filter((x) => x.paxId === p.id);
+  const price = priceOf(p, group), mine = payments.filter((x) => x.paxId === p.id && real(x));
   const inn = mine.filter((x) => x.kind !== 'refund').reduce((s, x) => s + x.amount, 0), back = mine.filter((x) => x.kind === 'refund').reduce((s, x) => s + x.amount, 0);
-  const paid = r2(inn - back);
+  const paid = Math.max(0, r2(inn - back)); // a refund alone (its payment deleted) never makes 'paid' negative
   const out = { price, paid, in: r2(inn), refunded: r2(back), remaining: 0, over: 0, overdue: 0, next: null, lateSince: null, state: 'noprice' };
   if (!isNum(price)) return out;
   out.remaining = Math.max(0, r2(price - paid)); out.over = Math.max(0, r2(paid - price));
@@ -145,9 +162,11 @@ export const suggestFor = (st) => (st.state === 'late' ? st.overdue : st.next ? 
 export function suggestRates(price, n, { from = todayIso(), tripDate = '', cur = 'RSD' } = {}) {
   n = Math.max(1, Math.min(MAX_RATES, Math.round(n) || 1));
   const day = (iso) => new Date(iso + 'T12:00:00Z').getTime(), iso = (ms) => new Date(ms).toISOString().slice(0, 10);
-  const start = day(from), end = tripDate && day(tripDate) - 7 * 864e5 > start ? day(tripDate) - 7 * 864e5 : start + 30 * 864e5 * (n - 1);
+  const start = day(from), trip = tripDate ? day(tripDate) : null;
+  // every date falls on or before the trip: a week before it when there is time, else on the trip day, else (trip past) today
+  const end = trip == null ? start + 30 * 864e5 * (n - 1) : trip - 7 * 864e5 > start ? trip - 7 * 864e5 : Math.max(start, trip);
   const u = unitOf(cur);
-  let first = n === 1 ? price : Math.round((price * (n === 2 ? 0.4 : 0.3)) / u) * u;
+  let first = n === 1 ? price : roundTo(price * (n === 2 ? 0.4 : 0.3), cur);
   const parts = [first, ...splitEqual(price - first, n - 1, cur)];
   return parts.map((amount, i) => ({ date: iso(n === 1 ? end : start + ((end - start) * i) / (n - 1)), amount }));
 }

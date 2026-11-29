@@ -89,6 +89,8 @@ export function validate(type, rec, lookup = get) {
     } else if (f.kind === 'ref') {
       const r = lookup(v);
       if (!r || r.deleted || r.type !== f.to) out.push({ field, code: 'ref' });
+    } else if (f.kind === 'rates') { // installments [{ date, amount }] (plan 6.7) — at most 8, real dates and amounts
+      if (!Array.isArray(v) || v.length > 8 || v.some((r) => !r || typeof r.date !== 'string' || !DATE.test(r.date) || typeof r.amount !== 'number' || !(r.amount >= 0))) out.push({ field, code: 'type' });
     } else if (f.kind === 'list') {
       if (!Array.isArray(v)) return out.push({ field, code: 'type' });
       v.forEach((x) => { const before = out.length; check(field, { ...f.of, required: true }, x); if (out.length > before + 1) out.length = before + 1; });

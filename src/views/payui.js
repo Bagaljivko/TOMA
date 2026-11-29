@@ -5,7 +5,7 @@
 import { all, get, create, createMany, update, removeMany, restore, events, newId } from '../store.js';
 import { t, tn } from '../i18n.js';
 import { esc, icon, sheet, toast, seg, onSeg, fullName, fmtDate } from '../ui.js';
-import { groupStanding, standing, money, parseAmount, schedule, splitEqual, suggestFor, suggestRates, reminderText, reminderItems, currencyOf, CURRENCIES, MAX_RATES, todayIso, unitOf } from '../payments.js';
+import { groupStanding, standing, money, parseAmount, schedule, splitEqual, suggestFor, suggestRates, orderRates, roundTo, reminderText, reminderItems, currencyOf, CURRENCIES, MAX_RATES, todayIso, unitOf } from '../payments.js';
 import { shareLinks } from '../reminder.js';
 import { go } from '../nav.js';
 
@@ -21,7 +21,7 @@ function rowLine(r, c) {
   if (r.state === 'noprice') return r.paid ? t('pay.paidOnly', { paid: money(r.paid, c) }) : t('pay.noPriceLine');
   if (r.state === 'free') return t('pay.freeLine');
   const a = t('pay.paidOf', { paid: money(r.paid, c), price: money(r.price, c) });
-  if (r.state === 'late') return `${a} · ${t('pay.lateSince', { d: dshort(r.lateSince), sum: money(r.overdue, c) })}`;
+  if (r.state === 'late') return t('pay.lateSince', { d: dshort(r.lateSince), sum: money(r.overdue, c) }); // one line; paid-of-price is in the traveler's own sheet
   if (r.next) return `${a} · ${t('pay.nextRate', { d: dshort(r.next.date) })}`;
   return a;
 }
@@ -49,7 +49,7 @@ export function paySheet(groupId) {
     B.querySelector('[data-pay]').innerHTML = `
       ${st.hasPrice ? `<div class="pay-fig"><small>${esc(t('pay.left'))}</small><b data-left>${esc(money(st.remaining, c))}</b>
         <span class="bar"><i style="width:${st.pct}%"></i></span>
-        <p>${esc(t('pay.paidOf', { paid: money(st.paid, c), price: money(st.total, c) }))}${st.late ? ` · <span class="pay-late">${esc(t('pay.lateN', { n: st.late, sum: money(st.overdue, c) }))}</span>` : ''}</p></div>`
+        <p>${esc(t('pay.paidOf', { paid: money(st.paid, c), price: money(st.total, c) }))}${st.late ? ` · ${esc(t('pay.lateN', { n: st.late, sum: money(st.overdue, c) }))}` : ''}</p></div>`
         : `<p class="note">${icon('info')}<span>${esc(t('pay.empty'))}</span></p>`}
       <button type="button" class="set-row btnrow" data-act="price"><span class="set-ic">${icon('edit')}</span><span class="set-t"><b>${esc(t('pay.price'))}</b><small>${esc(priceLine)}</small></span>${icon('chevR', 'dim')}</button>
       ${st.rows.length ? `<div class="chips scroll-x pay-chips">${F.map(([k, l, n]) => `<button type="button" class="chip ${filter === k ? 'on' : ''}" data-f="${k}">${esc(l)} <i>${n}</i></button>`).join('')}</div>
@@ -71,11 +71,11 @@ export function paySheet(groupId) {
 export function paymentSheet(groupId, { pax: pre = [], refund = false } = {}) {
   const g = get(groupId);
   if (!g) return;
-  const c = cur(), u = unitOf(c), st = groupStanding(g), rows = st.rows, by = new Map(rows.map((r) => [r.p.id, r]));
+  const c = cur(), st = groupStanding(g), rows = st.rows, by = new Map(rows.map((r) => [r.p.id, r]));
   const sel = new Set(pre.filter((id) => by.has(id)));
   const amt = new Map(); // traveler id → typed amount text
-  let totalTxt = '', manual = false, q = '';
-  const suggest = (id) => { const r = by.get(id); return r ? (refund ? 0 : suggestFor(r)) : 0; };
+  let totalTxt = '', mode = 'auto', q = '';
+  const suggest = (id) => { const r = by.get(id); return r ? (refund ? r.over : suggestFor(r)) : 0; }; // a refund starts from what was overpaid
   const s = sheet({
     title: t(refund ? 'pay.refundT' : 'pay.addT'), sub: g.name, size: 'md', className: 'pay-sheet pay-add',
     body: `<div data-sel></div>
@@ -87,10 +87,14 @@ export function paymentSheet(groupId, { pax: pre = [], refund = false } = {}) {
   });
   const B = s.body, totalEl = B.querySelector('[data-total]');
   const sum = () => [...sel].reduce((x, id) => x + (parseAmount(amt.get(id)) || 0), 0);
-  const fill = () => { // suggestions for the chosen travelers, unless the planner typed the total or an amount
-    if (manual) return;
-    sel.forEach((id) => amt.set(id, suggest(id) ? String(suggest(id)) : ''));
-    totalEl.value = sum() ? String(Math.round(sum() / u) * u) : '';
+  const setTotal = () => { const v = sum(); totalEl.value = v ? String(roundTo(v, c)) : ''; };
+  // mode: 'auto' = suggestions per traveler · 'total' = the planner typed the total (split equally) · 'rows' = amounts typed per person.
+  // A changed selection never overwrites what was typed: new travelers get a suggestion, a typed total is re-split.
+  const fill = () => {
+    [...amt.keys()].forEach((id) => { if (!sel.has(id)) amt.delete(id); });
+    if (mode === 'total') redistribute();
+    else sel.forEach((id) => { if (mode === 'auto' || !amt.has(id)) amt.set(id, suggest(id) ? String(suggest(id)) : ''); });
+    if (mode !== 'total') setTotal();
   };
   const redistribute = () => { const v = splitEqual(parseAmount(totalTxt) || 0, sel.size, c); [...sel].forEach((id, i) => amt.set(id, v[i] ? String(v[i]) : '')); };
   function drawSel() {
@@ -109,20 +113,20 @@ export function paymentSheet(groupId, { pax: pre = [], refund = false } = {}) {
   fill(); redraw();
   B.addEventListener('input', (e) => {
     if (e.target.matches('[data-q]')) { q = e.target.value; const pos = e.target.selectionStart; drawSel(); const i = B.querySelector('[data-q]'); i.focus(); i.setSelectionRange(pos, pos); return; }
-    if (e.target.matches('[data-total]')) { totalTxt = e.target.value; manual = true; if (sel.size === 1) amt.set([...sel][0], totalTxt); else { redistribute(); B.querySelectorAll('[data-amt]').forEach((i) => { i.value = amt.get(i.dataset.amt) ?? ''; }); } }
-    if (e.target.matches('[data-amt]')) { amt.set(e.target.dataset.amt, e.target.value); manual = true; const v = sum(); totalEl.value = v ? String(Math.round(v / u) * u) : ''; totalTxt = totalEl.value; }
+    if (e.target.matches('[data-total]')) { totalTxt = e.target.value; mode = 'total'; if (sel.size === 1) amt.set([...sel][0], totalTxt); else { redistribute(); B.querySelectorAll('[data-amt]').forEach((i) => { i.value = amt.get(i.dataset.amt) ?? ''; }); } }
+    if (e.target.matches('[data-amt]')) { amt.set(e.target.dataset.amt, e.target.value); mode = 'rows'; setTotal(); totalTxt = totalEl.value; }
   });
   B.addEventListener('change', (e) => {
     const p = e.target.closest('[data-pick]');
-    if (p) { p.checked ? sel.add(p.dataset.pick) : sel.delete(p.dataset.pick); manual = false; fill(); redraw(); }
+    if (p) { p.checked ? sel.add(p.dataset.pick) : sel.delete(p.dataset.pick); fill(); redraw(); }
   });
   B.addEventListener('click', (e) => {
     const qk = e.target.closest('[data-quick]');
     if (!qk) return;
     if (qk.dataset.quick === 'late') rows.filter((r) => r.state === 'late').forEach((r) => sel.add(r.p.id));
     else if (qk.dataset.quick === 'family') { const fs = new Set([...sel].map((id) => by.get(id)?.p.familyId).filter(Boolean)); rows.filter((r) => fs.has(r.p.familyId)).forEach((r) => sel.add(r.p.id)); }
-    else sel.clear();
-    manual = false; fill(); redraw();
+    else { sel.clear(); mode = 'auto'; }
+    fill(); redraw();
   });
 
   function save() {
@@ -169,6 +173,8 @@ export function travelerSheet(paxId) {
     if (e.target.closest('[data-act=own]')) { ownPriceSheet(paxId); return; }
     const d = e.target.closest('[data-del]');
     if (!d) return;
+    const rec = get(d.dataset.del), mine = all('payment', (x) => x.paxId === paxId), net = (list) => list.reduce((x, y) => x + (y.kind === 'refund' ? -y.amount : y.amount), 0);
+    if (rec && rec.kind !== 'refund' && net(mine.filter((x) => x.id !== rec.id)) < 0) { toast(t('pay.err.delPaid')); return; } // deleting it would leave refunds larger than what was paid
     const gone = removeMany([d.dataset.del]);
     toast(t('pay.deleted'), { action: t('common.undo'), ms: 8000, onAction: () => { restore(gone); } });
   });
@@ -233,6 +239,7 @@ export function priceSheet(groupId) {
     B.querySelector('[data-act=addRate]').hidden = n >= MAX_RATES;
   }
   draw();
+  B.addEventListener('change', (e) => { if (e.target.matches('[data-rd]')) { readRates(); rates.sort((a, b) => (a.date || '9').localeCompare(b.date || '9')); draw(); } }); // the latest date is always "the rest"
   B.addEventListener('input', (e) => { if (e.target.matches('[data-ra],[data-price]')) { readRates(); const last = B.querySelector('[data-ri]:last-child [data-ra]'); if (last) last.value = String(rest()); } });
   if (!hasPay) onSeg(B, 'pcur', (v) => { c = v; });
   B.addEventListener('click', (e) => {
@@ -247,9 +254,8 @@ export function priceSheet(groupId) {
     const p = price();
     if (p == null) { priceEl.classList.add('bad'); toast(t('pay.err.price')); return false; }
     if (rates.some((r) => !/^\d{4}-\d{2}-\d{2}$/.test(r.date || ''))) { toast(t('pay.err.date')); return false; }
-    const typed = rates.slice(0, -1).reduce((x, r) => x + (r.amount || 0), 0);
+    const out = orderRates(p, rates), typed = out.slice(0, -1).reduce((x, r) => x + r.amount, 0);
     if (typed > p + 1e-9) { toast(t('pay.err.rateSum')); return false; }
-    const out = rates.map((r, i) => ({ date: r.date, amount: i === rates.length - 1 ? Math.max(0, Math.round((p - typed) * 100) / 100) : r.amount || 0 }));
     if (plan().id && (plan().currency || 'RSD') !== c) update(plan().id, { currency: c });
     update(groupId, { price: p, rates: out });
     toast(t('pay.priceSaved'));
@@ -260,7 +266,7 @@ export function priceSheet(groupId) {
 export function remindSheet(groupId) {
   const g = get(groupId);
   if (!g) return;
-  let names = g.kind === 'school';
+  let names = false; // the safer text first: no names, no amounts per person (legal pointer)
   const s = sheet({
     title: t('pay.remind'), sub: g.name, size: 'md', className: 'rem-sheet pay-sheet',
     body: `<div class="rem-body">${seg('premnames', [['names', t('pay.rem.withNames')], ['plain', t('pay.rem.noNames')]], names ? 'names' : 'plain')}
@@ -271,7 +277,7 @@ export function remindSheet(groupId) {
     actions: [{ label: t('common.close'), kind: 'ghost' }, { label: t('rem.copy'), kind: 'primary', onClick: () => { copy(); return false; } }],
   });
   const ta = s.body.querySelector('[data-rem]'), hint = s.body.querySelector('[data-hint]');
-  const draw = () => { ta.value = reminderText(g, { names }); const n = reminderItems(g).items.length; hint.textContent = n ? t(names ? 'pay.rem.hNames' : 'pay.rem.hPlain', { n }) : ''; };
+  const draw = () => { ta.value = reminderText(g, { names }); const n = reminderItems(g).items.length; hint.textContent = n ? (names ? tn('pay.rem.hNames', n) : t('pay.rem.hPlain')) : ''; };
   draw();
   onSeg(s.body, 'premnames', (v) => { names = v === 'names'; draw(); });
   async function copy() { try { await navigator.clipboard.writeText(ta.value); toast(t('rem.copied')); } catch { ta.select(); toast(t('rem.selectCopy')); } }

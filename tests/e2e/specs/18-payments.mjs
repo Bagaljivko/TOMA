@@ -92,7 +92,11 @@ await t('payments (6.7): Pregled gets one calm row only when something is overdu
   expect(await ps.locator('.pay-row .tag.late').count() > 0, 'the row opens that group’s payments');
   await ps.locator('.sheet-f .btn:not(.primary)').click();
   const rm = page.locator('.rem-sheet'); await rm.waitFor();
+  const first0 = await rm.locator('[data-rem]').inputValue();
+  expect(/Poštovani roditelji|Poštovani/.test(first0) && !/•/.test(first0), 'the safer text (no names) is the one shown first');
+  await rm.locator('[data-seg=premnames] [data-v=names]').click();
   const names = await rm.locator('[data-rem]').inputValue();
+  expect((await rm.locator('[data-hint]').innerText()).includes('grupni čet'), 'the named text warns: not for a group chat');
   const who = await page.evaluate((id) => { const S = window.__toma.store; const p = S.all('passenger', (x) => x.groupId === id)[0]; return `${p.firstName} ${p.lastName}`; }, g.id);
   expect(names.includes(who) && /din/.test(names), 'with names: every name and amount');
   await rm.locator('[data-seg=premnames] [data-v=plain]').click();
@@ -136,4 +140,48 @@ await t('payments (6.7) layout: phone, tablet and desktop, light and dark — no
     expect(!m.over && m.right && m.cut === 0, `${w}×${h} ${dark ? 'dark' : 'light'}: ${JSON.stringify(m)}`);
     await page.keyboard.press('Escape'); await ps.waitFor({ state: 'detached' });
   }
+});
+
+await t('payments (6.7) fixes from the reads: installments typed out of order, typed amounts survive a changed selection, a refund blocks deleting its payment, orphans are swept, chips keep their height', { ...PHONE }, async (page) => {
+  const g = await open(page);
+  await setRates(page, g.id, 9000, PAST);
+  await page.locator('[data-act=pay]').first().tap();
+  const ps = page.locator('.pay-sheet').first(); await ps.waitFor();
+  // (1) rest row dated earlier than the middle one: dates and amounts stay as typed, the LATEST date is the rest
+  await ps.locator('[data-act=price]').tap();
+  const pr = page.locator('.pay-price'); await pr.waitFor();
+  await pr.locator('[data-preset="3"]').tap();
+  const chipH = await pr.locator('.pay-presets .chip').first().evaluate((c) => c.getBoundingClientRect().height);
+  expect(chipH >= 43.5, 'preset chips keep their 44 px height on 390×844 with three rates: ' + chipH);
+  await pr.locator('.pay-rate').nth(1).locator('[data-rd]').fill('2099-03-01');
+  await pr.locator('.pay-rate').nth(1).locator('[data-rd]').dispatchEvent('change');
+  await pr.locator('.pay-rate').nth(2).locator('[data-rd]').fill('2099-02-01');
+  await pr.locator('.pay-rate').nth(2).locator('[data-rd]').dispatchEvent('change');
+  const dates = await pr.locator('[data-rd]').evaluateAll((l) => l.map((i) => i.value));
+  expect(dates.join() === [...dates].sort().join(), 'rows keep date order: ' + dates);
+  await pr.locator('.sheet-f .btn.primary').tap(); await pr.waitFor({ state: 'detached' });
+  const saved = await page.evaluate((id) => window.__toma.store.get(id).rates, g.id);
+  expect(saved.map((r) => r.date).join() === [...saved.map((r) => r.date)].sort().join() && saved.reduce((a, r) => a + r.amount, 0) === 9000, 'saved in date order, sums to the price: ' + JSON.stringify(saved));
+  // (2) typed amounts survive ticking another traveler
+  await ps.locator('.sheet-f .btn.primary').tap();
+  const ad = page.locator('.pay-add'); await ad.waitFor();
+  await ad.locator(`[data-pick="${g.pax[0]}"]`).check(); await ad.locator(`[data-pick="${g.pax[1]}"]`).check();
+  await ad.locator(`[data-amt="${g.pax[0]}"]`).fill('1111');
+  await ad.locator(`[data-pick="${g.pax[2]}"]`).check();
+  expect(await ad.locator(`[data-amt="${g.pax[0]}"]`).inputValue() === '1111', 'an amount typed for one traveler is not overwritten when another is ticked');
+  expect(await ad.locator('.pay-s').count() === 3, 'the new traveler got a row');
+  await ad.locator('[data-total]').fill('9000');
+  await ad.locator(`[data-pick="${g.pax[3]}"]`).check();
+  const parts = await ad.locator('[data-amt]').evaluateAll((l) => l.map((i) => Number(i.value)));
+  expect(parts.length === 4 && parts.reduce((a, b) => a + b, 0) === 9000, 'a typed total is re-split over the new selection: ' + parts);
+  await page.locator('.sheet-back').last().locator('[data-close]').click();
+  // (3) a refund blocks deleting the payment it comes from; (4) orphans are swept
+  await page.evaluate(({ id, pax }) => { const S = window.__toma.store; S.create('payment', { groupId: id, paxId: pax[0], kind: 'in', amount: 5000, date: '2026-01-01' }); S.create('payment', { groupId: id, paxId: pax[0], kind: 'refund', amount: 3000, date: '2026-01-02' }); }, g);
+  await ps.locator(`[data-pax="${g.pax[0]}"]`).tap();
+  const tv = page.locator('.pay-sheet').nth(1); await tv.waitFor();
+  const before = await tv.locator('.pay-hist li').count();
+  await tv.locator('.pay-hist li:not(:has(.pay-ref)) [data-del]').first().tap();
+  expect(await tv.locator('.pay-hist li').count() === before && /obriši povraćaj/i.test(await page.locator('.toast').last().innerText()), 'deleting a payment whose refund would then exceed what was paid is refused');
+  await page.evaluate(({ id, pax }) => { const S = window.__toma.store; S.create('payment', { groupId: id, paxId: pax[5], kind: 'in', amount: 10, date: '2026-01-01' }); S.remove(pax[5]); }, g);
+  await page.waitForFunction((x) => !window.__toma.store.all('payment').some((p) => p.paxId === x), g.pax[5], { timeout: 5000 });
 });
