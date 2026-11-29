@@ -1337,3 +1337,18 @@ html:has(body.viewer), body.viewer { height: auto; min-height: 100%; overflow: v
 .lk-lead { margin: 2px 2px 12px; }
 .set-row.lk-row { flex-wrap: nowrap; cursor: pointer; } .lk-row .set-t { flex: 1; min-width: 0; display: flex; flex-direction: column; } .lk-row .switch-row { flex: none; min-height: 44px; }
 .lk-sheet .note { margin-top: 12px; }
+
+/* N6 / N5 — import flags, duplicate choices, missing-data list, consent notice, form intake */
+.rv-tbl td.bad input { background: var(--bad-soft); border-color: color-mix(in srgb, var(--bad) 45%, transparent); }
+.fld.bad input { border-color: var(--bad); background: var(--bad-soft); } .fld.bad em { color: var(--bad); }
+.rv-dup { display: grid; gap: 6px; margin-top: 6px; } .rv-dup .chips { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; } .rv-dup .chip { min-height: 36px; }
+.gc-list { margin: 0 0 12px; padding-left: 18px; display: grid; gap: 8px; } .gc-ck { display: flex; gap: 10px; align-items: flex-start; min-height: 44px; } .gc-ck input { margin-top: 3px; }
+.mi-list { list-style: none; margin: 12px 0 0; padding: 0; } .mi-list li { display: flex; justify-content: space-between; gap: 12px; align-items: center; padding: 10px 0; border-top: 1px solid var(--line); }
+.in-step { padding: 12px 0; border-top: 1px solid var(--line); } .in-step:first-child { border-top: 0; padding-top: 0; } .in-step h3 { margin: 0 0 6px; font-size: calc(15px * var(--ts)); }
+.in-a { display: flex; gap: 8px; flex-wrap: wrap; margin: 10px 0; } .in-links { list-style: none; margin: 8px 0 0; padding: 0; } .in-links li { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 8px 0; border-top: 1px solid var(--line); }
+.in-ok { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.gc-ck input { width: 22px; height: 22px; accent-color: var(--ink); } .gc-list b { font-weight: 600; }
+.gc-sheet .btn.primary:disabled { background: var(--surface-2); color: var(--muted); border-color: var(--line); opacity: 1; }
+.mi-list .btn, .in-links .btn { min-width: 44px; min-height: 44px; } .mi-all { margin: 10px 0 0; }
+.in-step h3 { font-weight: 600; font-size: calc(16px * var(--ts)); } .in-step.dim { opacity: .55; } .in-connect { width: 100%; margin-top: 8px; }
+@media (min-width: 760px) { .in-connect { width: auto; } }

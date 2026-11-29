@@ -114,6 +114,11 @@
     {
       "date": "2026-11-29",
       "what": "User: the toma-qa agent always runs on Opus 5.5 (pinned in .claude/agents/toma-qa.md), whatever model the session uses — the building sessions may run on Sonnet."
+    },
+    {
+      "date": "2026-11-29",
+      "what": "STANDING RULE: work WITHOUT waiting for the user's approval. The agents approve instead — toma-designer (anything visual), toma-agency-expert (how agencies collect traveler data), toma-tech-privacy (personal data and consent; children's data), toma-integrations-legal (outside terms, consent text), toma-qa (before every release). Apply what they recommend; where they disagree take the safer option and note why here. Each mockup is still posted in chat (inside the real app, light + dark, one combined low-res JPEG) but nothing waits for a reply. EXCEPTION: guarded parts (sync format and merge rules, intro, About layout, translation parity) still need the user's OK — skip that part and list it for the user. Parallel sessions: one does N6 then N5; others the main order and branding (N8) — each touches only its own items in this file and PROGRESS.md.",
+      "by": "user"
     }
   ],
   "now": "6.7 payments: mockup v2 sent (light + dark, designer's and agency expert's changes applied; scope grew: installments, one payment for several travelers, refunds) — waiting for the user's OK; nothing is built before it. Then 6.8. Also waiting for the user: real try of the guide list (T3).",

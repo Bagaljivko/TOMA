@@ -285,6 +285,8 @@ await t('gemini: key set up once in Settings, pasted text read into the review, 
   expect((await page.locator('[data-gem-form] [name=key]').inputValue()).startsWith('••'), 'key masked');
   await page.goto(srv.base + '#/podaci');
   await page.locator('[data-paste=passengers]').click();
+  await page.locator('.gc-sheet [data-gc-ck]').check(); // N6: the notice comes first (children's data goes to Google)
+  await page.locator('.gc-sheet .btn.primary').click(); await page.locator('.gc-sheet').waitFor({ state: 'detached' });
   await page.locator('[data-gem-text]').fill('Radmila Kostić, 67 god, ulazi na Slaviji, penzioneri, otežano kretanje');
   await page.locator('.sheet .btn.primary').click();
   await hash(page, /pregled\/passengers/);

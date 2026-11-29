@@ -23,6 +23,20 @@ const KIND = { autobus: 'bus', bus: 'bus', coach: 'bus', minibus: 'minibus', kom
 const GENDER = (g) => { const x = norm(g); return /^(m|muski|male)$/.test(x) ? 'm' : /^(z|zenski|f|female|zz)$/.test(x) || String(g).trim().toUpperCase() === 'Ž' ? 'f' : ''; };
 const TAGS = [[/vegetarij/, 'vegetarijanac'], [/otezano|kolica|mobilnost/, 'otežano kretanje'], [/sediste/, 'dečje sedište'], [/prizemlj/, 'prizemlje'], [/alergij/, 'alergija'], [/vodja|vodj/, 'vođa grupe']];
 const plateKey = (p) => norm(p).replace(/ /g, '');
+/** dd.mm.yyyy / d.m.yyyy / yyyy-mm-dd → yyyy-mm-dd ('' when it is not a date). Day first, as written in Serbia. */
+export function isoDate(v) {
+  const x = String(v ?? '').trim();
+  let m = /^(\d{1,2})\s*[./-]\s*(\d{1,2})\s*[./-]\s*(\d{4})\.?$/.exec(x);
+  if (m) return `${m[3]}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}`;
+  m = /^(\d{4})-(\d{2})-(\d{2})/.exec(x);
+  return m ? `${m[1]}-${m[2]}-${m[3]}` : '';
+}
+/** Whole years on `ref` (yyyy-mm-dd, default today) for a yyyy-mm-dd birth date; null when it is not a usable date. */
+export function ageOn(birth, ref = new Date().toISOString().slice(0, 10)) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(birth || '') || birth > ref) return null;
+  const a = Number(ref.slice(0, 4)) - Number(birth.slice(0, 4));
+  return ref.slice(5) < birth.slice(5) ? a - 1 : a;
+}
 const num = (v) => { const x = String(v ?? '').trim().replace(',', '.'); return x === '' ? null : Number(x); };
 
 /**
@@ -34,7 +48,7 @@ const num = (v) => { const x = String(v ?? '').trim().replace(',', '.'); return 
  */
 export function planImport(kind, columns, rows, ctx) {
   const col = (r, f) => { const j = columns.indexOf(f); return j < 0 ? '' : String(r[j] ?? '').trim(); };
-  const out = { creates: [], updates: [], skipped: [], links: [] };
+  const out = { creates: [], updates: [], skipped: [], links: [], flags: [], dupes: [] };
   const known = new Map(); // id → record (existing + planned), for reference checks
   for (const list of Object.values(ctx)) if (Array.isArray(list)) for (const r of list) known.set(r.id, r);
   let seq = 0;
@@ -79,18 +93,42 @@ export function planImport(kind, columns, rows, ctx) {
         if (g) groupId = g.id;
         else { groupId = plan('group', { name: gName, kind: 'individual', planId: ctx.planId, nights: 2, code: `NG-${String(groups.length + 1).padStart(2, '0')}`, order: groups.length }); groups.push({ id: groupId, name: gName }); }
       }
-      const pickupId = pickupOf(col(r, 'pickup'));
+      const rawPickup = col(r, 'pickup');
+      const pickupId = pickupOf(rawPickup);
+      if (pickupId?.startsWith('new:')) out.flags.push({ row: i, field: 'pickup', code: 'new', level: 'warn' });
       const tags = TAGS.filter(([re]) => re.test(norm(note))).map(([, tg]) => tg);
-      const p = { firstName: first, lastName: last, age: num(col(r, 'age')), gender: GENDER(col(r, 'gender')), phone: col(r, 'phone'), groupId, pickupId, vehicleId: null, roomId: null, familyId: null, wantsWith: [], tags, note };
+      const bd = isoDate(col(r, 'birthDate'));
+      const p = { firstName: first, lastName: last, age: num(col(r, 'age')) ?? (bd ? ageOn(bd, ctx.refDate) : null), gender: GENDER(col(r, 'gender')), phone: col(r, 'phone'), groupId, pickupId, vehicleId: null, roomId: null, familyId: null, wantsWith: [], tags, note };
       if (!p.phone) delete p.phone;
+      const extra = { birthDate: isoDate(col(r, 'birthDate')), guardianName: col(r, 'guardianName'), guardianPhone: col(r, 'guardianPhone'), health: col(r, 'health') };
+      for (const [k, v] of Object.entries(extra)) if (v) p[k] = v;
       if (!check('passenger', p, i)) return;
-      const key = `${norm(first)}|${norm(last)}|${p.age}`;
-      if (seen.has(key)) { out.skipped.push({ row: i, reasons: ['duplicate'] }); return; }
+      // same person = same name + the same date of birth (or, without one on either side, the same age)
+      const same = (x) => norm(x.firstName) === norm(first) && norm(x.lastName) === norm(last) && (p.birthDate && x.birthDate ? p.birthDate === x.birthDate : x.age === p.age);
+      const key = `${groupId}|${norm(first)}|${norm(last)}|${p.birthDate || p.age}`;
+      if (seen.has(key)) { out.skipped.push({ row: i, reasons: ['duplicate'] }); out.flags.push({ row: i, field: 'lastName', code: 'duplicate', level: 'bad' }); return; }
       seen.add(key);
-      const cur = (ctx.passengers || []).find((x) => `${norm(x.firstName)}|${norm(x.lastName)}|${x.age}` === key && x.groupId === groupId);
+      const inGroup = (ctx.passengers || []).find((x) => same(x) && x.groupId === groupId);
+      const elsewhere = inGroup ? null : (ctx.passengers || []).find((x) => same(x));
+      let cur = inGroup, mode = 'add';
+      if (inGroup) mode = ctx.dupMode?.get(i) || 'update';
+      else if (elsewhere) mode = ctx.dupMode?.get(i) || 'skip'; // a possible twin / same name in another group is never merged without a decision
+      if (inGroup || elsewhere) {
+        out.dupes.push({ row: i, id: (inGroup || elsewhere).id, same: !!inGroup, groupId: (inGroup || elsewhere).groupId, mode });
+        out.flags.push({ row: i, field: 'lastName', code: 'dupe', level: 'warn' });
+        if (mode === 'update') cur = inGroup || elsewhere;
+        else if (mode === 'skip') { out.skipped.push({ row: i, reasons: ['duplicate'] }); return; }
+        else cur = null;
+      }
       let id;
-      if (cur) { id = cur.id; const patch = { pickupId: p.pickupId || cur.pickupId, note: p.note || cur.note, tags: [...new Set([...(cur.tags || []), ...tags])] }; if (p.phone) patch.phone = p.phone; out.updates.push([cur.id, patch]); }
-      else id = plan('passenger', { ...p, order: (ctx.passengers || []).length + i });
+      if (cur) {
+        id = cur.id;
+        const patch = { pickupId: p.pickupId || cur.pickupId, note: p.note || cur.note, tags: [...new Set([...(cur.tags || []), ...tags])] };
+        if (p.phone) patch.phone = p.phone;
+        for (const k of Object.keys(extra)) if (p[k] && !cur[k]) patch[k] = p[k]; // new details only fill gaps, never overwrite a filled one
+        if (cur.age == null && p.age != null) patch.age = p.age;
+        out.updates.push([cur.id, patch]);
+      } else id = plan('passenger', { ...p, order: (ctx.passengers || []).length + i });
       const m = /zeli sa\s*:?\s*(.+)$/.exec(norm(note));
       if (m) wants.push([id, m[1], groupId]);
     });
@@ -124,6 +162,7 @@ export function planImport(kind, columns, rows, ctx) {
       if (reasons.length) out.skipped.push({ row: i, reasons, partial: true });
     });
   }
+  for (const x of out.skipped) for (const r of x.reasons) { const [field, code] = r.split('/'); if (code && !out.flags.some((f) => f.row === x.row && f.field === field && f.code === code)) out.flags.push({ row: x.row, field, code, level: 'bad' }); }
   return out;
 }
 
