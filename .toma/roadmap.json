@@ -85,9 +85,14 @@
       "date": "2026-11-29",
       "what": "Google API key received and stored in src/config.js (GOOGLE_API_KEY), restricted to https://bagaljivko.github.io/TOMA/* and the Google Drive API. 3c guide share is unblocked.",
       "by": "user"
+    },
+    {
+      "date": "2026-11-29",
+      "what": "'Go all, order by your recommendation': 3c guide share mockup approved; FA.1 → FA.3 → E2 right after 3c; FA.2 inside N4; MI text-only (MI.1 + MI.2) and E1 call note after the remaining Phase 6 items (6.3, 6.4, 6.6, 6.7, 6.8); MI.3 after N9; CR not built. Every new screen still gets a mockup first. E3 (sixth agent) stays an open question.",
+      "by": "user"
     }
   ],
-  "now": "Waiting for the user: 3c guide share mockup (sent 2026-11-29) → then build 3c; go + order for FA / MI / E1–E3 (short summary sent); real-account check (T3). Next that needs no decision: Phase 6 in order (6.3 …), mockup first where visual.",
+  "now": "3c guide share in progress (approved mockup): encrypted file on the planner's Drive, key only in the link, same link after updates, revoke, expiry; guide's page in v.html. Then FA.1 (mockup first) → FA.3 → E2; then Phase 6 (6.3 …). Waiting for the user: sixth agent (E3)?, real-account check (T3).",
   "roadmap": [
     {
       "id": "F1",
@@ -169,11 +174,37 @@
       "id": "3c",
       "src": "docs/PLAN.md Phase 3",
       "title": "Guide share through Drive: encrypted file, key only in the link, same link after updates, revoke, expiry",
-      "status": "waiting-user (mockup sent 2026-11-29)",
+      "status": "in progress",
       "depends": [
         "P2"
       ],
       "effort": "M–L"
+    },
+    {
+      "id": "FA",
+      "src": "user proposal (future pipeline)",
+      "title": "Field Assistant — FUTURE PROPOSALS — NOT IMPLEMENTED — AWAITING EVALUATION",
+      "status": "approved (2026-11-29): FA.1 then FA.3 right after 3c (mockup first); FA.2 is built as part of N4",
+      "parts": [
+        "FA.1 Guide's day view on the phone: today's stops, head count, contacts",
+        "FA.2 Offline quick actions: report a delay or incident to the office",
+        "FA.3 On-the-go checklists: boarding, hotel check-in, return"
+      ],
+      "depends": [
+        "3c",
+        "N9"
+      ],
+      "tech": "Offline-first, same whitelist and privacy rules as the driver and parents' links; no new server unless evaluation shows it is needed.",
+      "evaluation": "docs/EVALUATION-FA-MI-CR.md",
+      "moved": "approved 2026-11-29 (after 3c)"
+    },
+    {
+      "id": "E2",
+      "src": "FA/MI/CR evaluation 2026-11-29 (toma-designer)",
+      "title": "Driver page: count and navigation buttons to 44 px touch targets (34 / 38 px today)",
+      "status": "approved (2026-11-29), after FA.3",
+      "effort": "S",
+      "moved": "approved 2026-11-29 (after FA)"
     },
     {
       "id": "3d",
@@ -261,6 +292,31 @@
       "effort": "M"
     },
     {
+      "id": "MI",
+      "src": "user proposal (future pipeline)",
+      "title": "AI Meeting Intelligence — FUTURE PROPOSALS — NOT IMPLEMENTED — AWAITING EVALUATION",
+      "status": "approved (2026-11-29), text only: MI.1 + MI.2 as notes → summary → tasks, no audio; MI.3 waits for N9",
+      "parts": [
+        "MI.1 Summaries of client and agency meetings",
+        "MI.2 Action items attached to the right trip or group",
+        "MI.3 Search across past meetings"
+      ],
+      "depends": [
+        "N2"
+      ],
+      "tech": "Explicit consent before anything is recorded or sent; data stays where the user chooses; uses the planner's own AI key like the Gemini import.",
+      "evaluation": "docs/EVALUATION-FA-MI-CR.md",
+      "moved": "approved 2026-11-29 (after the remaining Phase 6 items)"
+    },
+    {
+      "id": "E1",
+      "src": "FA/MI/CR evaluation 2026-11-29 (toma-agency-expert)",
+      "title": "Beleška o pozivu: a 10-second note after a call, attached to the trip or group (no recording); pairs with MI.2 tasks",
+      "status": "approved (2026-11-29), with MI",
+      "effort": "S–M",
+      "moved": "approved 2026-11-29 (after the remaining Phase 6 items)"
+    },
+    {
       "id": "P7",
       "src": "docs/PLAN.md Phase 7",
       "title": "Smoother on 120 Hz screens (after step 12)",
@@ -310,7 +366,8 @@
         "3a",
         "3c"
       ],
-      "effort": "M"
+      "effort": "M",
+      "includes": "FA.2 (delay / incident report as a prepared message) — approved 2026-11-29"
     },
     {
       "id": "N5",
@@ -369,41 +426,10 @@
       "effort": "M–L"
     },
     {
-      "id": "FA",
-      "src": "user proposal (future pipeline)",
-      "title": "Field Assistant — FUTURE PROPOSALS — NOT IMPLEMENTED — AWAITING EVALUATION",
-      "status": "proposed",
-      "parts": [
-        "FA.1 Guide's day view on the phone: today's stops, head count, contacts",
-        "FA.2 Offline quick actions: report a delay or incident to the office",
-        "FA.3 On-the-go checklists: boarding, hotel check-in, return"
-      ],
-      "depends": [
-        "3c",
-        "N9"
-      ],
-      "tech": "Offline-first, same whitelist and privacy rules as the driver and parents' links; no new server unless evaluation shows it is needed."
-    },
-    {
-      "id": "MI",
-      "src": "user proposal (future pipeline)",
-      "title": "AI Meeting Intelligence — FUTURE PROPOSALS — NOT IMPLEMENTED — AWAITING EVALUATION",
-      "status": "proposed",
-      "parts": [
-        "MI.1 Summaries of client and agency meetings",
-        "MI.2 Action items attached to the right trip or group",
-        "MI.3 Search across past meetings"
-      ],
-      "depends": [
-        "N2"
-      ],
-      "tech": "Explicit consent before anything is recorded or sent; data stays where the user chooses; uses the planner's own AI key like the Gemini import."
-    },
-    {
       "id": "CR",
       "src": "user proposal (future pipeline)",
       "title": "Call Recording — FUTURE PROPOSALS — NOT IMPLEMENTED — AWAITING EVALUATION",
-      "status": "proposed",
+      "status": "not building (user decision 2026-11-29, on the agents' recommendation); cheap checks (operator e-mails, a lawyer hour) only if the user asks",
       "parts": [
         "CR.1 First investigate preserving representatives' existing Serbian mobile numbers through operator/PBX integrations, before considering a TOMA-connected VoIP solution",
         "CR.2 Recording consent and a legal check for Serbia",
@@ -414,21 +440,8 @@
         "N2",
         "legal review"
       ],
-      "tech": "Needs a server or third-party telephony service — beyond today's static PWA; evaluate cost, data location and consent before any build."
-    },
-    {
-      "id": "E1",
-      "src": "FA/MI/CR evaluation 2026-11-29 (toma-agency-expert)",
-      "title": "Beleška o pozivu: a 10-second note after a call, attached to the trip or group (no recording); pairs with MI.2 tasks",
-      "status": "proposed",
-      "effort": "S–M"
-    },
-    {
-      "id": "E2",
-      "src": "FA/MI/CR evaluation 2026-11-29 (toma-designer)",
-      "title": "Driver page: count and navigation buttons to 44 px touch targets (34 / 38 px today)",
-      "status": "proposed",
-      "effort": "S"
+      "tech": "Needs a server or third-party telephony service — beyond today's static PWA; evaluate cost, data location and consent before any build.",
+      "evaluation": "docs/EVALUATION-FA-MI-CR.md"
     },
     {
       "id": "E3",
@@ -562,17 +575,14 @@
     },
     {
       "q": "FA / MI / CR evaluation (docs/EVALUATION-FA-MI-CR.md): FA.2 as part of N4? FA.1 also depends on 6.4? MI as text-only (notes → summary → tasks)? CR: stop at the cheap checks (operator e-mails, a lawyer hour) or drop? Save the sixth agent (E3)?",
-      "status": "waiting for the user",
+      "status": "answered 2026-11-29 (see decisions); still open: save the sixth agent (E3)?",
       "blocks": [
-        "FA",
-        "MI",
-        "CR",
         "E3"
       ]
     },
     {
       "q": "Mockup 3c (sent 2026-11-29): 'List za vodiča' from the group — encrypted file on the planner's Drive, key only in the link, same link after updates, 'Ažuriraj', 'Opozovi link' (deletes the file), expiry; guide's page: stops with head count, travelers with room, emergency details per traveler (health note, parent as a call button — the number is not shown). Approve?",
-      "status": "waiting for the user",
+      "status": "approved 2026-11-29 ('Go all')",
       "blocks": [
         "3c",
         "FA.1"
