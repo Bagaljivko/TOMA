@@ -112,7 +112,7 @@
       "by": "user"
     }
   ],
-  "now": "Next: 6.7 payments — mockup first. Waiting for the user: real try of the guide list (T3).",
+  "now": "6.7 payments: mockup v2 sent (light + dark, designer's and agency expert's changes applied; scope grew: installments, one payment for several travelers, refunds) — waiting for the user's OK; nothing is built before it. Then 6.8. Also waiting for the user: real try of the guide list (T3).",
   "roadmap": [
     {
       "id": "F1",
@@ -301,7 +301,7 @@
       "id": "6.7",
       "src": "docs/PLAN.md Phase 6",
       "title": "Payments: price, paid, balance, due date; unpaid on Pregled",
-      "status": "planned",
+      "status": "waiting-user (mockup v2 sent 2026-11-29)",
       "effort": "M"
     },
     {
@@ -577,6 +577,26 @@
       "depends": [
         "6.6"
       ]
+    },
+    {
+      "id": "E15",
+      "src": "6.7 mockup review 2026-11-29 (toma-agency-expert)",
+      "title": "Payments, later: how it was paid (gotovina / račun) and who took it; a payer for several travelers as a record; price in EUR collected in RSD at a stated rate; poziv na broj",
+      "status": "proposed",
+      "effort": "S–M",
+      "depends": [
+        "6.7"
+      ]
+    },
+    {
+      "id": "E16",
+      "src": "6.7 mockup review 2026-11-29 (toma-agency-expert; assumptions, not legal advice — to confirm with an accountant)",
+      "title": "Payments and the law: fiscal receipt for payments from individuals incl. advances, contract + travel confirmation, terms from the school's contract — TOMA's sheet and export are labelled 'evidencija, nije račun'; a check by toma-integrations-legal before anything more is built on payments",
+      "status": "proposed",
+      "effort": "S",
+      "depends": [
+        "6.7"
+      ]
     }
   ],
   "done_recently": [
@@ -745,6 +765,13 @@
       "status": "taken as approved 2026-11-29: after the mockup the user asked 'Do you need anything else from me?' and then wrote 'Continue' — told in chat that this is read as the OK; stop if the user says otherwise",
       "blocks": [
         "6.6"
+      ]
+    },
+    {
+      "q": "Mockup 6.7 payments v2 (sent 2026-11-29, redrawn after toma-designer 'change first' and toma-agency-expert): (1) group › 'Uplate' (a button among the group's actions): one figure 'Preostalo' with a bar, 'Cena i rate', filters Svi / Kasni / Preostalo / Plaćeno, a row per traveler; (2) 'Upiši uplatu' for one or several travelers at once (the teacher's envelope, a parent with two children, a company); (3) a traveler's payments, 'Povraćaj' as its own entry, own price / gratis behind one row; (4) 'Cena i rate': price per person, one currency per trip (din / EUR), installments with dates (the first = akontacija); (5) Pregled: one calm row only for what is overdue — it does not lower the readiness score; (6) 'Podsetnik za uplatu': a prepared text the planner sends by hand — for a school group one text for the teacher with names and amounts, plus a version without names for the parents' group. Payment data stays with the planner's team: never in driver / guide / parent links; labelled 'evidencija, nije račun'. Bigger than first planned (installments, several travelers at once, refunds — the agency expert calls them musts). Approve this scope? Not in it: how it was paid, payer records, EUR→RSD rate, invoices / fiscal receipts (E15, E16).",
+      "status": "waiting for the user",
+      "blocks": [
+        "6.7"
       ]
     }
   ],
