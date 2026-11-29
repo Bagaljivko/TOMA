@@ -90,9 +90,14 @@
       "date": "2026-11-29",
       "what": "'Go all, order by your recommendation': 3c guide share mockup approved; FA.1 → FA.3 → E2 right after 3c; FA.2 inside N4; MI text-only (MI.1 + MI.2) and E1 call note after the remaining Phase 6 items (6.3, 6.4, 6.6, 6.7, 6.8); MI.3 after N9; CR not built. Every new screen still gets a mockup first. E3 (sixth agent) stays an open question.",
       "by": "user"
+    },
+    {
+      "date": "2026-11-29",
+      "what": "'Mockups are ok' — the 3c guide share mockup is confirmed (it was built on the 'Go all' answer).",
+      "by": "user"
     }
   ],
-  "now": "Next: FA.1 guide's day view — mockup first (in-app, low-res image in chat); it extends the guide's list shipped in 3c. Then FA.3 → E2; then Phase 6 (6.3 …). Waiting for the user: sixth agent (E3)?, real-account check (T3) — now also: make a real guide list with the real Google account and open it on a phone.",
+  "now": "E2 touch targets on the driver / guide page in progress. FA.1: mostly shipped with 3c (departure day); a real 'today' across days waits for 6.4. FA.3 checklists: mockup next. Waiting for the user: real try of the guide list (T3), sixth agent (E3)?",
   "roadmap": [
     {
       "id": "F1",
@@ -202,7 +207,7 @@
       "id": "E2",
       "src": "FA/MI/CR evaluation 2026-11-29 (toma-designer)",
       "title": "Driver page: count and navigation buttons to 44 px touch targets (34 / 38 px today)",
-      "status": "approved (2026-11-29), after FA.3",
+      "status": "in progress",
       "effort": "S",
       "moved": "approved 2026-11-29 (after FA)"
     },
