@@ -112,7 +112,7 @@
       "by": "user"
     }
   ],
-  "now": "Next: 6.4 return trip + multi-day plans (also unlocks the guide's real 'today', FA.1) — mockup first. Waiting for the user: real try of the guide list (T3).",
+  "now": "6.4 return trip + multi-day plans: mockup v2 sent (light + dark, designer's and agency expert's changes applied) — waiting for the user's OK; nothing is built before it. Then 6.6. Also waiting for the user: real try of the guide list (T3).",
   "roadmap": [
     {
       "id": "F1",
@@ -276,7 +276,7 @@
       "id": "6.4",
       "src": "docs/PLAN.md Phase 6",
       "title": "Return trip and multi-day plans",
-      "status": "planned",
+      "status": "waiting-user (mockup v2 sent 2026-11-29)",
       "effort": "L"
     },
     {
@@ -493,6 +493,48 @@
       "title": "Dark mode: the chosen segment of every segmented control gets the same visible ring as in Kontingent (today only there)",
       "status": "proposed",
       "effort": "S"
+    },
+    {
+      "id": "E7",
+      "src": "6.4 mockup review 2026-11-29 (toma-agency-expert)",
+      "title": "Day trip: a fixed 'Stići do' time (train, museum slot) that sets the departure from the hotel",
+      "status": "proposed",
+      "effort": "S",
+      "depends": [
+        "6.4"
+      ]
+    },
+    {
+      "id": "E8",
+      "src": "6.4 mockup review 2026-11-29 (toma-agency-expert)",
+      "title": "Fakultativni izlet: per-traveler sign-up with a price (with 6.7 payments)",
+      "status": "proposed",
+      "effort": "M",
+      "depends": [
+        "6.4",
+        "6.7"
+      ]
+    },
+    {
+      "id": "E9",
+      "src": "6.4 mockup review 2026-11-29 (toma-agency-expert)",
+      "title": "Driver's daily rest between days (extends the 6.5 driver-hours check; limits to confirm)",
+      "status": "proposed",
+      "effort": "S–M",
+      "depends": [
+        "6.4",
+        "6.5"
+      ]
+    },
+    {
+      "id": "E10",
+      "src": "6.4 mockup 2026-11-29 (designer + agency expert: not in the first version)",
+      "title": "Transfer day: a one-way drive, e.g. moving to a second hotel; groups in two hotels starting a day trip from different places",
+      "status": "proposed",
+      "effort": "M",
+      "depends": [
+        "6.4"
+      ]
     }
   ],
   "done_recently": [
@@ -647,6 +689,13 @@
       "status": "approved 2026-11-29 ('Ok Continue') — one set of numbers with a status, as drawn and recommended",
       "blocks": [
         "6.3"
+      ]
+    },
+    {
+      "q": "Mockup 6.4 return trip + multi-day plans v2 (sent 2026-11-29, redrawn after toma-designer 'change first' and toma-agency-expert): (1) days come from the trip dates — a day strip in Rute (the app's segmented control: Pet 11. Polazak · Sub 12. Izlet · Ned 13. Povratak); the day scopes map, KPIs and lists; (2) a day with no driving offers 'Dodaj izlet'; (3) sheet 'Izlet': name, departure from the hotel, one or more places each with its stay, computed return to the hotel, who goes (groups), vehicles, a note (local guide, tickets); (4) the return day: 'Polazak iz hotela' + 'Napravi povratak' = same vehicles, stops reversed, then editable like the outbound (order, stops, vehicle); the return time and place for parents and the guide come from this day (one source); (5) Pregled: 'Program po danima' under Spremnost putovanja, one row per day. Not in the first version: transfer / second hotel, 'Stići do', fakultativni with price, rest between days (E7–E10). Approve? Wording to choose: day kind 'Polazak' (as elsewhere in the app) or 'Odlazak' (the agency expert's suggestion, to avoid mixing with 'Polazak iz hotela').",
+      "status": "waiting for the user",
+      "blocks": [
+        "6.4"
       ]
     }
   ],
