@@ -165,6 +165,8 @@ function renderTrv(pkg) {
 }
 
 addEventListener('hashchange', load);
+// A photo that cannot load (a deleted sample photo, a web photo while offline) is hidden — never a broken-image mark.
+document.addEventListener('error', (e) => { if (e.target?.tagName === 'IMG') e.target.style.display = 'none'; }, true);
 load();
 // the same service worker as the app keeps this page and the sheet on the phone, so the next open works without signal
 if ('serviceWorker' in navigator && /^https?:/.test(location.protocol)) addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));

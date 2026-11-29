@@ -50,7 +50,8 @@ await t('update from a real older build (v0.3, before sync): real data, settings
   for (const [h, sel] of realScreens) { await p.evaluate((h) => { location.hash = h; }, h); await p.locator(sel).first().waitFor({ timeout: 6000 }).catch(() => { throw new Error('after update, screen broken: ' + h); }); }
   expect((await p.locator('.v-podesavanja').count()) === 1 && (await p.evaluate((g) => document.querySelector('.pf-list')?.textContent.includes('Jović'), ids.g)), 'the planner\'s travelers are listed after the update');
   await p.goto(old.base + '#/podesavanja/o-aplikaciji');
-  expect(/v0\.[5-9]|v[1-9]/.test(await p.locator('.about-hero .about-ver').innerText()), 'the new version is running');
+  const nowV = require(join(ROOT, 'package.json')).version; // the version being tested (the old pattern stopped at 0.9)
+  expect((await p.locator('.about-hero .about-ver').innerText()).includes('v' + nowV), 'the new version is running: v' + nowV);
   expect(errs.length === 0, 'no errors after the update: ' + errs.join(' | '));
   await c.close(); old.close();
 });

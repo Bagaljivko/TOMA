@@ -21,3 +21,21 @@ test('old sample → new sample: unedited replaced, edits kept, deletions respec
   assert.ok(!replace.some((r) => r.id === veh.id) && !patch.some(([id]) => id === veh.id) && !insert.some((r) => r.id === veh.id), 'deleted stays deleted');
   assert.ok(insert.some((r) => r.id === hotel.id) && insert.some((r) => r.type === 'staff'), 'new sample records added');
 });
+
+test('an edited sample record whose photo file the app no longer ships gets the new photo; its other edits stay (the trip photo went missing after Optimizuj)', () => {
+  const fresh = seedData();
+  const plan = fresh.find((r) => r.type === 'plan'), hotels = fresh.filter((r) => r.type === 'hotel'), grp = fresh.find((r) => r.type === 'group' && r.photo);
+  const old = new Map([
+    [plan.id, { ...plan, photo: 'img/places/zlatibor-road.jpg', optimizedAt: 123, updatedBy: 'u-planer' }], // old sample photo (file deleted), edited by Optimizuj
+    [hotels[0].id, { ...hotels[0], photo: 'data:image/jpeg;base64,AAAA', name: 'Moj hotel', updatedBy: 'u-planer' }], // the planner's own photo
+    [hotels[1].id, { ...hotels[1], photo: 'img/places/borova-kosa.jpg', updatedBy: 'seed' }], // never edited
+    [grp.id, { ...grp, name: 'Moja grupa', updatedBy: 'u-planer' }], // edited, photo still shipped
+  ]);
+  const { replace, patch } = upgradeSeed(old, fresh);
+  const p = patch.find(([id]) => id === plan.id);
+  assert.equal(p?.[1].photo, plan.photo, 'edited trip: missing photo replaced by the new one');
+  assert.ok(!('optimizedAt' in p[1]) && !('name' in p[1]), 'nothing else touched');
+  assert.ok(!patch.some(([id, add]) => id === hotels[0].id && 'photo' in add), 'the planner\'s own photo is kept');
+  assert.equal(replace.find((r) => r.id === hotels[1].id).photo, hotels[1].photo, 'unedited record replaced as before');
+  assert.ok(!patch.some(([id, add]) => id === grp.id && 'photo' in add), 'a photo that still exists is kept');
+});

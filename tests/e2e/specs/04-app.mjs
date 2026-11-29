@@ -720,3 +720,22 @@ await t('Trip Health groundwork (N1): the sample plan\'s problems are gathered â
   expect((h.unserved ? un?.[1] === h.unserved : !un), 'travelers without transport counted: ' + JSON.stringify(h));
   expect(h.score >= 0 && h.score <= 100, 'score 0â€“100: ' + h.score);
 });
+
+await t('missing photo (user report): a device whose edited sample trip still points at a deleted photo gets the new one; any photo that cannot load is hidden, never a broken-image mark', { ...DESK }, async (page) => {
+  await page.goto(srv.base + '#/pregled');
+  await page.locator('.dash-hero img').waitFor();
+  await page.evaluate(() => new Promise((res, rej) => { // like the reported device: sample version 3, trip edited by Optimizuj, photo path from the old sample
+    const r = indexedDB.open('toma'); r.onerror = rej;
+    r.onsuccess = () => { const db = r.result, tx = db.transaction(['records', 'meta'], 'readwrite'), os = tx.objectStore('records');
+      os.getAll().onsuccess = (e) => { for (const rec of e.target.result) if (rec.type === 'plan') { rec.photo = 'img/places/zlatibor-road.jpg'; rec.optimizedAt = 777; rec.updatedBy = 'u-planer'; os.put(rec); } };
+      tx.objectStore('meta').put(3, 'seedVersion'); tx.oncomplete = () => res(); tx.onerror = rej; };
+  }));
+  await page.reload();
+  await page.waitForFunction(() => { const i = document.querySelector('.dash-hero img'); return i && i.complete && i.naturalWidth > 0; }, null, { timeout: 8000 }).catch(() => { throw new Error('the trip photo loads again after the update'); });
+  const plan = await page.evaluate(() => window.__toma.store.all('plan')[0]);
+  expect(plan.photo === 'img/places/zlatibor-tornik.jpg' && plan.optimizedAt === 777, 'new photo, the edit kept: ' + JSON.stringify([plan.photo, plan.optimizedAt]));
+  // safety net: a photo that cannot load is hidden
+  await page.evaluate(() => { const S = window.__toma.store; S.update(S.all('plan')[0].id, { photo: 'img/places/nema-ga.jpg' }); });
+  await page.waitForFunction(() => { const i = document.querySelector('.dash-hero img'); return i && getComputedStyle(i).display === 'none'; }, null, { timeout: 5000 }).catch(() => { throw new Error('a photo that cannot load is hidden'); });
+  expect(await page.locator('.dash-hero h1').isVisible(), 'the screen still works without the photo');
+});

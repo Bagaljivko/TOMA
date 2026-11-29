@@ -40,3 +40,11 @@ test('Commons photo: first free-licensed image with author and licence; non-free
   assert.equal(await commonsPhoto('x', { fetchFn: fake({ 1: page('File:X.jpg', 'All rights reserved') }) }), null, 'non-free refused');
   assert.equal(await commonsPhoto('x', { fetchFn: async () => { throw new Error('offline'); } }), null);
 });
+
+test('web source name: Gemini grounding links are Google redirect addresses — the source shown is the site named in the chunk title, never the redirect host', () => {
+  const resp = { candidates: [{ content: { parts: [{ text: '{"checkIn":"14:00"}' }] }, groundingMetadata: { groundingChunks: [{ web: { uri: 'https://vertexaisearch.cloud.google.com/grounding-api-redirect/AbC123', title: 'palisad.rs' } }] } }] };
+  const [f] = groundedFields(resp);
+  assert.equal(f.src, 'palisad.rs'); assert.match(f.url, /^https:\/\/vertexaisearch/);
+  const plain = groundedFields({ candidates: [{ content: { parts: [{ text: '{"checkIn":"14:00"}' }] }, groundingMetadata: { groundingChunks: [{ web: { uri: 'https://www.hotel-x.rs/kontakt', title: 'Kontakt — Hotel X' } }] } }] });
+  assert.equal(plain[0].src, 'hotel-x.rs', 'a title that is not a site name falls back to the link host');
+});

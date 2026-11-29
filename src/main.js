@@ -212,6 +212,8 @@ async function boot() {
   document.documentElement.style.setProperty('--demo-label', JSON.stringify(t('demo.badge')));
   renderNav();
   initEdgeFades();
+  // A photo that cannot load (a deleted sample photo, a web photo while offline) is hidden — never a broken-image mark.
+  document.addEventListener('error', (e) => { if (e.target?.tagName === 'IMG') e.target.style.display = 'none'; }, true);
   initPickers();
   if (!location.hash) history.replaceState(null, '', `#/${DEFAULT}`);
   route();

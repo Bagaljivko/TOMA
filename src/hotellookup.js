@@ -29,6 +29,13 @@ export function osmFields(r) {
 }
 
 /** The prompt for Gemini with Google Search: only what is still missing, JSON out, nothing invented. */
+/** Ask Gemini (with Google Search) for the fields still missing. `generate` is gemini.js's generate(). → fields (may be empty) */
+export async function groundedLookup(name, city, missing, { generate }) {
+  if (!missing.length) return [];
+  const { data } = await generate({ contents: [{ role: 'user', parts: [{ text: groundedPrompt(name, city, missing) }] }], tools: [{ google_search: {} }], generationConfig: { temperature: 0, maxOutputTokens: 1024 } });
+  return groundedFields(data).filter((f) => missing.includes(f.key));
+}
+
 export const groundedPrompt = (name, city, missing) => `Find official information about the accommodation "${name}"${city ? ` in ${city}` : ''}, Serbia/region. Return ONLY JSON with these keys if you find them on a reliable page (the hotel's own site preferred): ${missing.join(', ')}. Use "HH:MM" for checkIn/checkOut. If not found, omit the key. Never guess. Never give coordinates.`;
 
 /**
@@ -37,11 +44,14 @@ export const groundedPrompt = (name, city, missing) => `Find official informatio
  */
 export function groundedFields(resp) {
   const cand = resp?.candidates?.[0], text = (cand?.content?.parts || []).map((p) => p.text || '').join('');
-  const urls = (cand?.groundingMetadata?.groundingChunks || []).map((c) => c?.web?.uri).filter((u) => site(u));
+  const chunks = (cand?.groundingMetadata?.groundingChunks || []).map((c) => c?.web).filter((w) => site(w?.uri));
+  const urls = chunks.map((w) => w.uri);
   if (!urls.length) return [];
   let o = {}; try { o = JSON.parse((text.match(/\{[\s\S]*\}/) || ['{}'])[0]); } catch { return []; }
   const ok = { checkIn: (v) => TIME.test(v), checkOut: (v) => TIME.test(v), phone: (v) => PHONE.test(v), email: (v) => EMAIL.test(v), website: (v) => !!site(v), description: (v) => typeof v === 'string' && v.length > 3 && v.length < 300 };
-  const src = host(urls[0]) || 'web';
+  // Gemini's grounding links are Google redirect addresses; the chunk title carries the real site name ("palisad.rs").
+  const title = String(chunks[0].title || '').trim().toLowerCase().replace(/^www\./, '');
+  const src = (/^[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(title) ? title : host(urls[0])) || 'web';
   return Object.entries(ok).filter(([k, test]) => typeof o[k] === 'string' && test(o[k].trim())).map(([k]) => ({ key: k, value: k === 'description' ? toLatin(o[k].trim()) : o[k].trim(), src, url: urls[0] }));
 }
 

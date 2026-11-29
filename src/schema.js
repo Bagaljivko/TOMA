@@ -34,6 +34,7 @@ export const SCHEMA = {
     lat: n({ min: -90, max: 90 }), lng: n({ min: -180, max: 180 }), // no location yet = "lokacija nije postavljena" until the planner places the pin
     checkIn: s({ time: true }), checkOut: s({ time: true }), phone: s({ phone: true }), email: s({ email: true }), contact: s({ max: 80 }),
     photo: s(), blurb: s({ max: 200 }), amenities: list(s({ oneOf: HOTEL_AMENITIES })),
+    photoCredit: s({ max: 200 }), photoPage: s({ max: 300 }), // a photo taken "sa interneta" (Wikimedia Commons): author + licence, and its page
   },
   vehicle: {
     name: s({ required: true, max: 60 }), kind: s({ required: true, oneOf: ['bus', 'midibus', 'minibus', 'van'] }), plate: s({ required: true, plate: true }),

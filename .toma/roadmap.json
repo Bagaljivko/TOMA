@@ -80,9 +80,14 @@
       "date": "2026-11-28",
       "what": "Mockups approved ('Mockup look good'): 5.2/5.3/6.2 documents (Excel as a real .xlsx, the recommended option), 6.1 emergency fields, N1 Spremnost putovanja, N2 Podaci i privatnost, 3d planner copy as drawn (opening a copy replaces the current plan after an automatic backup, until N9), 4.2–4.4 hotel from the internet, 5.4 kitchen.",
       "by": "user"
+    },
+    {
+      "date": "2026-11-29",
+      "what": "Google API key received and stored in src/config.js (GOOGLE_API_KEY), restricted to https://bagaljivko.github.io/TOMA/* and the Google Drive API. 3c guide share is unblocked.",
+      "by": "user"
     }
   ],
-  "now": "4.2–4.4 hotel 'from the internet' review sheet in progress (src/hotellookup.js). Then 5.4 kitchen counts. FA / MI / CR: agents are evaluating (proposals only, nothing built). Waiting for the user: Google API key (P2 → 3c), real-account check (T3).",
+  "now": "Next: 3c guide share — mockup first (in-app, low-res image in chat), then build; then 5.4 kitchen counts (approved mockup). FA / MI / CR: evaluated (docs/EVALUATION-FA-MI-CR.md), waiting for the user's decisions; nothing built. Waiting for the user: decisions on FA/MI/CR + sixth agent, real-account check (T3).",
   "roadmap": [
     {
       "id": "F1",
@@ -158,7 +163,7 @@
       "id": "P2",
       "src": "docs/PLAN.md Phase 2",
       "title": "Google API key (user's step, ~10 min) — needed for 3c",
-      "status": "waiting-user"
+      "status": "done (v0.10.0): key from the user 2026-11-29 in src/config.js; restrictions checked (TOMA site + Drive API only)"
     },
     {
       "id": "3c",
@@ -182,7 +187,7 @@
       "id": "4.2",
       "src": "docs/PLAN.md Phase 4",
       "title": "Hotel from OpenStreetMap + review sheet with sources",
-      "status": "in progress",
+      "status": "done (v0.10.0)",
       "effort": "M",
       "groundwork": "logic ready (night run): src/hotellookup.js — OSM candidates + fields, Gemini grounded gap-fill (sourced values only, never coordinates), merge with conflicts, Commons photo with author + licence"
     },
@@ -190,7 +195,7 @@
       "id": "4.3",
       "src": "docs/PLAN.md Phase 4",
       "title": "Gemini web gap-fill with source links",
-      "status": "in progress",
+      "status": "done (v0.10.0)",
       "effort": "M",
       "groundwork": "logic ready (night run): src/hotellookup.js — OSM candidates + fields, Gemini grounded gap-fill (sourced values only, never coordinates), merge with conflicts, Commons photo with author + licence"
     },
@@ -198,7 +203,7 @@
       "id": "4.4",
       "src": "docs/PLAN.md Phase 4",
       "title": "Free photo from Wikimedia Commons with credits",
-      "status": "in progress",
+      "status": "done (v0.10.0)",
       "effort": "S",
       "groundwork": "logic ready (night run): src/hotellookup.js — OSM candidates + fields, Gemini grounded gap-fill (sourced values only, never coordinates), merge with conflicts, Commons photo with author + licence"
     },
@@ -410,6 +415,27 @@
         "legal review"
       ],
       "tech": "Needs a server or third-party telephony service — beyond today's static PWA; evaluate cost, data location and consent before any build."
+    },
+    {
+      "id": "E1",
+      "src": "FA/MI/CR evaluation 2026-11-29 (toma-agency-expert)",
+      "title": "Beleška o pozivu: a 10-second note after a call, attached to the trip or group (no recording); pairs with MI.2 tasks",
+      "status": "proposed",
+      "effort": "S–M"
+    },
+    {
+      "id": "E2",
+      "src": "FA/MI/CR evaluation 2026-11-29 (toma-designer)",
+      "title": "Driver page: count and navigation buttons to 44 px touch targets (34 / 38 px today)",
+      "status": "proposed",
+      "effort": "S"
+    },
+    {
+      "id": "E3",
+      "src": "FA/MI/CR evaluation 2026-11-29",
+      "title": "Sixth agent toma-integrations-legal: outside services (telephony, AI providers' terms, data location) and legal pointers, for evaluations like FA / MI / CR",
+      "status": "proposed",
+      "effort": "S"
     }
   ],
   "done_recently": [
@@ -533,6 +559,16 @@
     {
       "q": "Collaboration across different Google accounts (several planners)",
       "status": "solve when a real agency needs it"
+    },
+    {
+      "q": "FA / MI / CR evaluation (docs/EVALUATION-FA-MI-CR.md): FA.2 as part of N4? FA.1 also depends on 6.4? MI as text-only (notes → summary → tasks)? CR: stop at the cheap checks (operator e-mails, a lawyer hour) or drop? Save the sixth agent (E3)?",
+      "status": "waiting for the user",
+      "blocks": [
+        "FA",
+        "MI",
+        "CR",
+        "E3"
+      ]
     }
   ],
   "agent_check": {

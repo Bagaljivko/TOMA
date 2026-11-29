@@ -8,6 +8,7 @@ import { loadLeaflet, addBaseMap } from '../map.js';
 import { searchPlaces } from '../geo.js';
 import { navBtn, navigate } from './navui.js';
 import { SCHEMA, validate, driverOf, ROLES, LANGS, VEHICLE_FEATURES, HOTEL_AMENITIES } from '../schema.js';
+import { hotelWeb } from './hotelweb.js';
 import { vehicleColor, groupColor } from '../model.js';
 
 export const TABS = [['putnici', 'passenger', 'users'], ['osoblje', 'staff', 'user'], ['hoteli', 'hotel', 'hotel'], ['vozila', 'vehicle', 'bus'], ['mesta', 'place', 'pin']];
@@ -79,7 +80,7 @@ export const hasLoc = (x) => !!x && Number.isFinite(x.lat) && Number.isFinite(x.
 // ---------------- edit sheet (staff / hotel / vehicle) ----------------
 const FORMS = {
   staff: [['name'], ['role', 'select', ROLES, 'role.'], ['phone', 'tel'], ['parentsPhone', 'check'], ['email', 'email'], ['languages', 'multi', LANGS], ['license'], ['note', 'area']],
-  hotel: [['name'], ['stars', 'number'], ['address'], ['loc', 'pin'], ['checkIn', 'time'], ['checkOut', 'time'], ['phone', 'tel'], ['email', 'email'], ['contact'], ['blurb', 'area'], ['amenities', 'multi', HOTEL_AMENITIES, 'am.']],
+  hotel: [['photo', 'photo'], ['name'], ['stars', 'number'], ['web', 'web'], ['address'], ['loc', 'pin'], ['checkIn', 'time'], ['checkOut', 'time'], ['phone', 'tel'], ['email', 'email'], ['contact'], ['blurb', 'area'], ['amenities', 'multi', HOTEL_AMENITIES, 'am.']],
   place: [['name'], ['city'], ['address'], ['loc', 'pin']],
   vehicle: [['name'], ['kind', 'select', ['bus', 'midibus', 'minibus', 'van'], 'vehicle.kind.'], ['plate'], ['seats', 'number'], ['year', 'number'], ['driverId', 'driver'], ['features', 'multi', VEHICLE_FEATURES, 'vf.'], ['depot']],
 };
@@ -91,7 +92,10 @@ const NEW = {
 };
 
 const pinTag = (lat, lng) => (Number.isFinite(lat) ? `${lat.toFixed(5)}, ${lng.toFixed(5)} · ${t('pf.pinSet')}` : t('pf.noLoc'));
+const photoHtml = (rec) => (rec.photo && rec.photoCredit ? `<img src="${esc(rec.photo)}" alt=""><small>${esc(rec.photoCredit)}${rec.photoPage ? ` · <a href="${esc(rec.photoPage)}" target="_blank" rel="noopener noreferrer">${esc(t('hw.source'))} ↗</a>` : ''}</small>` : '');
 function fieldHtml(type, rec, [key, kind = 'text', opts = [], prefix = '']) {
+  if (kind === 'photo') return `<figure class="pf-photo" data-photo ${rec.photo && rec.photoCredit ? '' : 'hidden'}>${photoHtml(rec)}</figure>`; // only photos taken "sa interneta" (they carry a credit)
+  if (kind === 'web') return `<div class="pf-web"><button type="button" class="btn small" data-web>${icon('globe')}<span>${esc(t('hw.btn'))}</span></button><small class="hint">${esc(t('hw.btnHint'))}</small></div>`;
   if (kind === 'check') return `<label class="fld pf-check switch-row" data-fld="${key}"><input type="checkbox" name="${key}" ${rec[key] ? 'checked' : ''}><span class="switch"></span><span>${esc(t('pf.f.' + key))}<small>${esc(t('pf.f.' + key + 'Hint'))}</small></span></label>`;
   if (kind === 'pin') return `<div class="fld pf-pin" data-fld="lat"><span>${esc(t('pf.f.loc'))}</span>
     <div class="pin-search"><label class="search">${icon('search')}<input type="search" data-geo-q enterkeyhint="search" placeholder="${esc(t('geo.ph'))}" aria-label="${esc(t('geo.ph'))}" autocomplete="off"></label><button type="button" class="btn small" data-geo-go>${esc(t('geo.find'))}</button></div>
@@ -126,12 +130,27 @@ export function openProfile(id, go, onSaved) {
     remove(rec.id); s.close(); toast(t('pf.placeDeleted'));
   }
   const form = s.body.querySelector('form');
-  if (pinEl) wireSearch(s.body, mountPin(pinEl, s.body.querySelector('[data-pin-tag]')), form);
+  const pinP = pinEl ? mountPin(pinEl, s.body.querySelector('[data-pin-tag]')) : null;
+  if (pinEl) wireSearch(s.body, pinP, form);
+  s.body.querySelector('[data-web]')?.addEventListener('click', () => hotelWeb({ name: form.elements.name.value.trim(), address: form.elements.address.value.trim(), current: read(), isNew: !rec, apply: fromWeb }));
+  /** Ticked values from "Sa interneta" go into the form; the hotel is saved only when the planner saves it. */
+  async function fromWeb(take) {
+    const set = (k, v) => { if (v != null && form.elements[k]) form.elements[k].value = v; };
+    set('address', take.address); set('stars', take.stars); set('phone', take.phone); set('email', take.email);
+    set('checkIn', take.checkIn); set('checkOut', take.checkOut); set('blurb', take.description && String(take.description).slice(0, 200));
+    if (take.location) {
+      const pin = await pinP;
+      if (pin) pin.set(take.location);
+      else { pinEl.dataset.lat = take.location.lat.toFixed(6); pinEl.dataset.lng = take.location.lng.toFixed(6); const tag = s.body.querySelector('[data-pin-tag]'); tag.textContent = pinTag(take.location.lat, take.location.lng); tag.classList.remove('warn'); }
+    }
+    if (take.photo) { Object.assign(data, { photo: take.photo.url, photoCredit: take.photo.credit, photoPage: take.photo.page || '' }); const fig = s.body.querySelector('[data-photo]'); fig.innerHTML = photoHtml(data); fig.hidden = false; }
+  }
   form.addEventListener('change', (e) => { if (e.target.type === 'checkbox') e.target.closest('.chip')?.classList.toggle('on', e.target.checked); });
   form.addEventListener('submit', (e) => { e.preventDefault(); if (save() !== false) s.close(); });
   function read() {
     const out = { ...data };
     for (const [key, kind] of FORMS[type]) {
+      if (kind === 'photo' || kind === 'web') continue;
       if (kind === 'pin') { const la = parseFloat(pinEl.dataset.lat), ln = parseFloat(pinEl.dataset.lng); out.lat = Number.isFinite(la) ? la : null; out.lng = Number.isFinite(ln) ? ln : null; continue; }
       if (kind === 'check') { out[key] = !!form.elements[key].checked; continue; }
       if (kind === 'multi') out[key] = [...form.querySelectorAll(`[name="${key}"]:checked`)].map((x) => x.value);
