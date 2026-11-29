@@ -82,7 +82,7 @@
       "by": "user"
     }
   ],
-  "now": "Next: 4.2–4.4 hotel 'from the internet' review sheet (src/hotellookup.js: OSM fields, Gemini grounded gap-fill with sources, Commons photo). Then 5.4 kitchen counts. Waiting for the user: Google API key (P2 → 3c), real-account check (T3).",
+  "now": "4.2–4.4 hotel 'from the internet' review sheet in progress (src/hotellookup.js). Then 5.4 kitchen counts. FA / MI / CR: agents are evaluating (proposals only, nothing built). Waiting for the user: Google API key (P2 → 3c), real-account check (T3).",
   "roadmap": [
     {
       "id": "F1",
@@ -182,7 +182,7 @@
       "id": "4.2",
       "src": "docs/PLAN.md Phase 4",
       "title": "Hotel from OpenStreetMap + review sheet with sources",
-      "status": "approved (mockup OK 2026-11-28)",
+      "status": "in progress",
       "effort": "M",
       "groundwork": "logic ready (night run): src/hotellookup.js — OSM candidates + fields, Gemini grounded gap-fill (sourced values only, never coordinates), merge with conflicts, Commons photo with author + licence"
     },
@@ -190,7 +190,7 @@
       "id": "4.3",
       "src": "docs/PLAN.md Phase 4",
       "title": "Gemini web gap-fill with source links",
-      "status": "approved (mockup OK 2026-11-28)",
+      "status": "in progress",
       "effort": "M",
       "groundwork": "logic ready (night run): src/hotellookup.js — OSM candidates + fields, Gemini grounded gap-fill (sourced values only, never coordinates), merge with conflicts, Commons photo with author + licence"
     },
@@ -198,7 +198,7 @@
       "id": "4.4",
       "src": "docs/PLAN.md Phase 4",
       "title": "Free photo from Wikimedia Commons with credits",
-      "status": "approved (mockup OK 2026-11-28)",
+      "status": "in progress",
       "effort": "S",
       "groundwork": "logic ready (night run): src/hotellookup.js — OSM candidates + fields, Gemini grounded gap-fill (sourced values only, never coordinates), merge with conflicts, Commons photo with author + licence"
     },
