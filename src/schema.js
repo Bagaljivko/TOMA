@@ -49,7 +49,7 @@ export const SCHEMA = {
     name: s({ required: true, max: 120 }), destination: s({ max: 120 }), date: s({ date: true }), returnDate: s({ date: true }),
     arriveBy: s({ time: true }), startFrom: s({ time: true }), agency: s({ max: 80 }), agencyPhone: s({ phone: true }), photo: s(),
     // for the parents' page (plan 3b): return time + place, how early to come, licence, packing list, notes
-    returnTime: s({ time: true }), returnPlace: s({ max: 120 }), earlyMin: n({ min: 0, max: 120, int: true }), agencyLicense: s({ max: 40 }), packing: s({ max: 1500 }), notesParents: s({ max: 1500 }),
+    returnTime: s({ time: true }), returnPlace: s({ max: 120 }), earlyMin: n({ min: 0, max: 120, int: true }), agencyLicense: s({ max: 40 }), agencyLogo: s({ max: 2800 }), agencyColor: s({ oneOf: ['toma', 'crimson', 'plum', 'indigo', 'blue', 'teal', 'green', 'slate'] }), brandDriver: s({ oneOf: ['1'] }), packing: s({ max: 1500 }), notesParents: s({ max: 1500 }),
   },
   group: {
     name: s({ required: true, max: 120 }), kind: s({ required: true, oneOf: ['school', 'seniors', 'families', 'company', 'individual'] }),

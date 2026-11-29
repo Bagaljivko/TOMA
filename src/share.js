@@ -8,6 +8,7 @@ import { routeInfo } from './model.js';
 import { driverOf } from './schema.js';
 import { roomNo } from './allotment.js';
 import { returnFor } from './days.js';
+import { swatch, validLogo } from './brand.js';
 
 export const SHARE_V = 1;
 
@@ -51,6 +52,7 @@ function clean(p) {
     veh: [str(p.veh[0], 10), str(p.veh[1], 60), str(p.veh[2], 20)], drv: str(p.drv, 80),
     g: Array.isArray(p.g) ? p.g.slice(0, 10).map((x) => (Array.isArray(x) ? [str(x[0], 80), str(x[1], 30)] : ['', ''])) : [],
     s: p.s.slice(0, 60).map((x) => (Array.isArray(x) ? [['p', 'r', 'd'].includes(x[0]) ? x[0] : 'p', str(x[1], 120), str(x[2], 60), str(x[3], 120), num(x[4]), num(x[5]), int(x[6]), strs(x[7], 120), Math.max(0, int(x[8]))] : ['p', '', '', '', NaN, NaN, 0, [], 0])),
+    ...cleanBrand(p),
   };
 }
 
@@ -59,6 +61,9 @@ export { clean as cleanPkg };
 // ---------------- the driver package ----------------
 const r5 = (x) => (Number.isFinite(x) ? Math.round(x * 1e5) / 1e5 : null);
 const addDays = (d, n) => { const t = new Date(d + 'T12:00'); t.setDate(t.getDate() + n); return t.toISOString().slice(0, 10); };
+// branding (N8): colour = a swatch id; the logo only where it fits (the guide's encrypted list). Nothing is added when not set, so unbranded links stay as they were.
+const brandOf = (plan, { logo = false, colour = true } = {}) => ({ ...(colour && swatch(plan.agencyColor) ? { ac: plan.agencyColor } : {}), ...(logo && validLogo(plan.agencyLogo) ? { lg: plan.agencyLogo } : {}) });
+const cleanBrand = (p, logo = false) => ({ ...(swatch(p.ac) ? { ac: p.ac } : {}), ...(logo && validLogo(p.lg) ? { lg: p.lg } : {}) });
 const fullName = (p) => `${p.firstName} ${p.lastName}`.trim();
 
 /**
@@ -77,6 +82,7 @@ export function driverPackage(vehicleId, { today = new Date().toISOString().slic
     trip: plan.name || '', date: (leg ? plan.returnDate : '') || plan.date || '', ag: plan.agency || '', ap: plan.agencyPhone || '',
     veh: [`V${(v.order ?? 0) + 1}`, v.name || '', v.plate || ''], drv: drv?.name || v.driver || '', g: guides,
     s: info.stops.map((s) => [K[s.kind] || 'p', s.place.name || '', s.place.city || '', s.place.address || '', r5(s.place.lat), r5(s.place.lng), Math.round(s.arrive), s.board.map(fullName), s.drop.length]),
+    ...brandOf(plan, { colour: plan.brandDriver === '1' }), // a bus company that drives for several agencies sees a neutral sheet unless the planner switches branding on
   };
 }
 
@@ -91,6 +97,7 @@ function cleanTrv(p, bad) {
     h: h ? [str(h[0], 80), str(h[1], 120), str(h[2], 60), num(h[3]), num(h[4]), time(h[5])] : null,
     pk: strs(p.pk, 120).slice(0, 25), nt: str(p.nt, 1500), gd: gd ? [str(gd[0], 40), str(gd[1], 30)] : null,
     ph: typeof p.ph === 'string' && /^img\/[\w./-]+\.(jpe?g|png|webp)$/.test(p.ph) ? p.ph : '',
+    ...cleanBrand(p),
   };
 }
 
@@ -121,6 +128,7 @@ export function travelerPackage(groupId, { today = new Date().toISOString().slic
     pk: (pk.length ? pk : packingFallback).slice(0, 25), nt: plan.notesParents || '',
     gd: guide ? [String(guide.name || '').split(' ')[0], guide.parentsPhone ? guide.phone || '' : ''] : null,
     ph: /^img\//.test(g.photo || '') ? g.photo : '',
+    ...brandOf(plan), // colour only: the link is also a QR code and must stay short
   };
 }
 
@@ -184,6 +192,7 @@ function cleanGd(p, bad) {
     h: h ? [str(h[0], 80), str(h[1], 120), str(h[2], 60), num(h[3]), num(h[4]), time(h[5]), str(h[6], 30)] : null,
     p: p.p.slice(0, 400).map((x) => (Array.isArray(x) ? [str(x[0], 120), Math.max(0, int(x[1])), str(x[2], 10), str(x[3], 120), str(x[4], 300), str(x[5], 80), str(x[6], 30), ['a', 'd'].includes(x[7]) ? x[7] : ''] : ['', 0, '', '', '', '', '', ''])),
     d: Array.isArray(p.d) ? p.d.slice(0, 6).map((x) => (Array.isArray(x) ? [str(x[0], 80), str(x[1], 30), str(x[2], 10)] : ['', '', ''])) : [],
+    ...cleanBrand(p, true),
   };
 }
 
@@ -221,6 +230,7 @@ export function guidePackage(groupId, { today = new Date().toISOString().slice(0
     h: h ? [h.name || '', h.address || '', h.city || '', r5(h.lat), r5(h.lng), h.checkIn || '', h.phone || ''] : null,
     p: pax.map((p) => [fullName(p), Number.isFinite(p.age) ? p.age : 0, roomNo(get(p.roomId)), get(p.pickupId)?.name || '', p.health || special(p), p.guardianName || '', p.guardianPhone || '', flag(p)]),
     d: [...drivers.values()],
+    ...brandOf(plan, { logo: true }),
   };
 }
 

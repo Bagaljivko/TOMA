@@ -1337,3 +1337,24 @@ html:has(body.viewer), body.viewer { height: auto; min-height: 100%; overflow: v
 .lk-lead { margin: 2px 2px 12px; }
 .set-row.lk-row { flex-wrap: nowrap; cursor: pointer; } .lk-row .set-t { flex: 1; min-width: 0; display: flex; flex-direction: column; } .lk-row .switch-row { flex: none; min-height: 44px; }
 .lk-sheet .note { margin-top: 12px; }
+
+/* Branding (N8): the agency's tile + name in the top strip, its colour on the page's main button. The colour only comes in through --b-fill / --b-on (a fixed, contrast-checked set). */
+.vw-top.brand { text-transform: none; letter-spacing: 0; font-family: var(--font); gap: 10px; }
+.vw-logo { flex: none; width: 36px; height: 36px; border-radius: var(--radius-xs); background: #fff; border: 1px solid var(--line-strong); display: grid; place-items: center; overflow: hidden; }
+.vw-logo img { max-width: 100%; max-height: 100%; width: auto; height: auto; object-fit: contain; border-radius: 0; }
+.vw-logo.mono { background: var(--b-fill, var(--brand)); color: var(--b-on, var(--on-brand)); border-color: transparent; font: 700 calc(14px * var(--ts)) var(--font); }
+.vw-who { display: flex; flex-direction: column; min-width: 0; line-height: 1.25; }
+.vw-who b { color: var(--text); font-size: calc(14px * var(--ts)); font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vw-who small { color: var(--muted); font: 500 calc(11.5px * var(--ts)) var(--mono); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vw.branded .btn.primary { background-color: var(--b-fill); border-color: var(--b-fill); color: var(--b-on); background-image: none; }
+.vw.branded .btn.primary:hover { filter: brightness(.94); }
+.br-strip { display: flex; align-items: center; gap: 10px; padding: 10px 12px; background: var(--surface-2); border: 1px solid var(--line); border-radius: var(--radius); min-width: 0; }
+.br-btn { margin-left: auto; flex: none; padding: 8px 14px; border-radius: var(--radius-sm); font-weight: 600; font-size: calc(13px * var(--ts)); }
+.br-logo { display: flex; gap: 8px; flex-wrap: wrap; margin: 10px 0; }
+.br-sw { display: flex; align-items: center; gap: 2px; flex-wrap: wrap; margin-bottom: 10px; }
+.br-dot { position: relative; width: 44px; height: 44px; background: transparent; border: 0; cursor: pointer; }
+.br-dot::before { content: ''; position: absolute; inset: 6px; border-radius: 50%; background: var(--sw-l); box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .12); }
+:root.is-dark .br-dot::before { background: var(--sw-d); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .14); }
+.br-dot[aria-checked="true"]::after { content: ''; position: absolute; inset: 1px; border-radius: 50%; border: 2px solid var(--text); }
+.br-btn { background: var(--sw-l); color: #fff; } .br-tile { background: var(--sw-l); color: #fff; }
+:root.is-dark .br-btn, :root.is-dark .br-tile { background: var(--sw-d); color: #0A0A0B; }
