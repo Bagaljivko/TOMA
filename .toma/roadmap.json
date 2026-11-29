@@ -95,6 +95,11 @@
       "date": "2026-11-29",
       "what": "'Mockups are ok' — the 3c guide share mockup is confirmed (it was built on the 'Go all' answer).",
       "by": "user"
+    },
+    {
+      "date": "2026-11-29",
+      "what": "'Save the 6th agent': toma-integrations-legal added to .claude/agents/ and to the all-agents check.",
+      "by": "user"
     }
   ],
   "now": "Waiting for the user: FA.3 checklists mockup (sent 2026-11-29); real try of the guide list (T3); sixth agent (E3)? After FA.3: Phase 6 in order (6.3 room allotments, 6.4 return trip + multi-day, …), mockup first for each.",
@@ -452,7 +457,7 @@
       "id": "E3",
       "src": "FA/MI/CR evaluation 2026-11-29",
       "title": "Sixth agent toma-integrations-legal: outside services (telephony, AI providers' terms, data location) and legal pointers, for evaluations like FA / MI / CR",
-      "status": "proposed",
+      "status": "done (2026-11-29): .claude/agents/toma-integrations-legal.md",
       "effort": "S"
     }
   ],
@@ -580,10 +585,8 @@
     },
     {
       "q": "FA / MI / CR evaluation (docs/EVALUATION-FA-MI-CR.md): FA.2 as part of N4? FA.1 also depends on 6.4? MI as text-only (notes → summary → tasks)? CR: stop at the cheap checks (operator e-mails, a lawyer hour) or drop? Save the sixth agent (E3)?",
-      "status": "answered 2026-11-29 (see decisions); still open: save the sixth agent (E3)?",
-      "blocks": [
-        "E3"
-      ]
+      "status": "answered 2026-11-29 (see decisions); sixth agent saved",
+      "blocks": []
     },
     {
       "q": "Mockup 3c (sent 2026-11-29): 'List za vodiča' from the group — encrypted file on the planner's Drive, key only in the link, same link after updates, 'Ažuriraj', 'Opozovi link' (deletes the file), expiry; guide's page: stops with head count, travelers with room, emergency details per traveler (health note, parent as a call button — the number is not shown). Approve?",
@@ -624,6 +627,10 @@
       {
         "name": "toma-tech-privacy",
         "role": "Architect + privacy — no-server principle, sync, data of children, security, maintenance cost"
+      },
+      {
+        "name": "toma-integrations-legal",
+        "role": "Outside services and legal pointers — third-party providers, their terms, cost and data location; Serbian rules as pointers (never legal advice); the cheapest test before building"
       }
     ]
   }

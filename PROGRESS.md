@@ -239,3 +239,6 @@ Tests: tests/guideshare.test.mjs (4: seal/open, link, forged package, planner co
 ## v0.11.1 — Touch targets on the driver's / guide's page (E2) (2026-11-29)
 Count pill 34 → 44 px high, map buttons 38 → 44 px (the designer's finding from the FA / MI / CR evaluation). Found while checking: the count ('0/40') sat against the left edge of its pill → centred. Test 'touch targets (E2)' failed before on both points, passes now.
 FA.1: most of it shipped with 3c (departure day). A real 'today' across days needs 6.4. FA.3 checklists mockup sent to the user (drawn on the real guide page), waiting for the OK.
+
+## Sixth agent saved (2026-11-29)
+User: "Save the 6th agent". .claude/agents/toma-integrations-legal.md — outside services (telephony, AI providers, messaging), their terms, cost and data location, and Serbian legal pointers (never legal advice); part of the all-agents check (CLAUDE.md, roadmap agent_check).
