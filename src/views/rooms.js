@@ -4,6 +4,7 @@ import { all, get, update, updateMany, local } from '../store.js';
 import { t, tn } from '../i18n.js';
 import { assignRooms, placeUnassigned, evaluate } from '../rooming.js';
 import { esc, icon, fmtNum, fullName, layout, sheet, menu, toast, resizer, isTyping, haptic, coarse, seg, onSeg, modKey, sheetOpen, meBtn } from '../ui.js';
+import { kitchenSheet } from './kitchenui.js';
 import { occupancy, roomChecks, worst, groupColor } from '../model.js';
 
 let root, app, hotelId = local.get('rm-hotel', 'htl_vrh'), side = 'issues', groupFilter = '', onlyIssues = false, selPax = null, hlRooms = new Set();
@@ -73,7 +74,8 @@ const view = {
       <button type="button" class="pill ${occ.unassigned.length ? 'warn' : ''}" data-act="unassigned">${icon('user')}<b>${occ.unassigned.length}</b><span>${esc(t('rooms.noRoom'))}</span></button>
       <button type="button" class="pill ${n.error ? 'bad' : ''}" data-act="issues" data-sev="error">${icon('error')}<b>${n.error}</b><span>${esc(t('sev.errors'))}</span></button>
       <button type="button" class="pill ${n.warn ? 'warn' : ''}" data-act="issues" data-sev="warn">${icon('warn')}<b>${n.warn}</b><span>${esc(t('sev.warns'))}</span></button>
-      <button type="button" class="pill" data-act="issues" data-sev="info">${icon('info')}<b>${n.info}</b><span>${esc(t('sev.infos'))}</span></button>`;
+      <button type="button" class="pill" data-act="issues" data-sev="info">${icon('info')}<b>${n.info}</b><span>${esc(t('sev.infos'))}</span></button>
+      <button type="button" class="pill" data-act="kitchen">${icon('coffee')}<span>${esc(t('kt.title'))}</span></button>`;
     const groups = all('group').filter((g) => all('passenger', (p) => p.groupId === g.id && get(p.roomId)?.hotelId === hotelId).length);
     root.querySelector('[data-slot=tools]').innerHTML = `<div class="chips scroll-x"><button type="button" class="chip ${!groupFilter ? 'on' : ''}" data-gf="">${esc(t('rooms.allGroups'))}</button>${groups.map((g) => `<button type="button" class="chip ${groupFilter === g.id ? 'on' : ''}" data-gf="${g.id}" style="--c:${groupColor(g)}"><i class="sw"></i>${esc(shortGroup(g))}</button>`).join('')}</div>
       <label class="switch-row"><input type="checkbox" data-only ${onlyIssues ? 'checked' : ''}><span class="switch"></span><span>${esc(t('rooms.onlyIssues'))}</span></label>`;
@@ -270,6 +272,7 @@ function onClick(e) {
   if (b.dataset.act === 'undo') undo();
   else if (b.dataset.act === 'auto') autoSheet();
   else if (b.dataset.act === 'rules') rulesSheet();
+  else if (b.dataset.act === 'kitchen') kitchenSheet(hotelId);
   else if (b.dataset.act === 'hotelInfo') { const h = get(hotelId); sheet({ title: h.name, body: hotelHtml(h, all('room', (r) => r.hotelId === hotelId), true) }); }
   else if (b.dataset.hotel) setHotel(b.dataset.hotel);
   else if (b.dataset.act === 'unassigned') { if (layout() === 'phone') unassignedSheet(); else root.querySelector('[data-drop=none]')?.scrollIntoView({ behavior: 'smooth' }); }

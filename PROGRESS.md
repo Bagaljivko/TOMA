@@ -221,3 +221,8 @@ User: "for FA MI CR let agents do the evaluation". All five agents + a temporary
 - Google API key (P2) from the user → src/config.js as GOOGLE_API_KEY (approved earlier). Restrictions checked against Google: accepted for the Drive API from TOMA's address, refused without it, refused for another API. 3c is unblocked (mockup first).
 - Flaky test fixed: 'F1 driver page' failed in 2 of 9 full built runs. Cause in the test: it opened three links in one tab by changing only the part after #, and sometimes read the count before the page redrew. Now each link opens as a fresh page (4 clean runs).
 - Test fix: 'update from a real older build (v0.3)' accepted only versions 0.5–0.9; it now checks for the current version.
+
+## v0.10.1 — Kitchen counts (5.4) (2026-11-29)
+Approved mockup. Sobe: 'Kuhinja' pill → sheet for the chosen hotel: guests, vegetarians, allergies by name with what it is, per group (only non-zero diet counts), and 'Pošalji hotelu' → E-pošta (to the hotel's address when it has one) / Viber / WhatsApp / Kopiraj tekst. The message carries only counts and the names of guests with an allergy — no phones, no parents, no ordinary notes (browser test checks). docs.js kitchen() now finds allergies and diets in tags like 'alergija: gluten' and in the health note (6.1) — before it only matched the exact tag 'alergija', so the sample's allergies counted as 0 (unit test failed before); the printed kitchen list and its Excel use the same counts. src/views/kitchenui.js.
+Tests: docs unit test + tests/e2e/specs/13-kitchen.mjs (2) — failed on v0.10.0, pass now.
+3c guide share: mockup sent to the user (in-app, low-res), waiting for the OK.

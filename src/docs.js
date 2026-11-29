@@ -59,15 +59,22 @@ export function rooming(hotelId, { db = store, bands = TAX_BANDS } = {}) {
   return { title: t('doc.rooming'), hotel: h, columns: [t('doc.c.room'), t('doc.c.type'), t('doc.c.guest'), t('doc.c.dob'), t('doc.c.tax')], rows, count, guests, nights, guestNights: guests * nights };
 }
 
-/** Kitchen list per hotel: guests, vegetarians, allergies (from the travelers' tags and health notes). */
+/**
+ * Kitchen list per hotel: guests, vegetarians, allergies. Found in the travelers' tags ('vegetarijanac', 'alergija: gluten')
+ * and in the health note (6.1). Ordinary notes never go to the kitchen.
+ */
+const VEG_TAG = /^veg(etarijan|an)/i, ALG_TAG = /^alergij/i;
 export function kitchen(hotelId, db = store) {
   const groups = db.all('group', (g) => g.hotelId === hotelId);
   const ids = new Set(groups.map((g) => g.id));
   const pax = db.all('passenger', (p) => ids.has(p.groupId));
-  const has = (p, tag) => (p.tags || []).includes(tag);
-  const rows = groups.map((g) => { const ps = pax.filter((p) => p.groupId === g.id); return [g.name, ps.length, ps.filter((p) => has(p, 'vegetarijanac')).length, ps.filter((p) => has(p, 'alergija')).length]; });
-  const allergic = pax.filter((p) => has(p, 'alergija')).map((p) => [full(p), p.health || p.note || '']);
-  return { columns: [t('doc.c.group'), t('doc.c.guests'), t('doc.c.veg'), t('doc.c.allergy')], rows, total: pax.length, allergic };
+  const algTag = (p) => (p.tags || []).find((x) => ALG_TAG.test(x));
+  const isVeg = (p) => (p.tags || []).some((x) => VEG_TAG.test(x)) || /vegetarijan|vegan/i.test(p.health || '');
+  const isAlg = (p) => !!algTag(p) || /alergi/i.test(p.health || '');
+  const what = (p) => (/alergi/i.test(p.health || '') ? p.health.trim() : String(algTag(p) || '').split(':').slice(1).join(':').trim());
+  const rows = groups.map((g) => { const ps = pax.filter((p) => p.groupId === g.id); return [g.name, ps.length, ps.filter(isVeg).length, ps.filter(isAlg).length]; });
+  const allergic = pax.filter(isAlg).map((p) => [full(p), what(p)]);
+  return { columns: [t('doc.c.group'), t('doc.c.guests'), t('doc.c.veg'), t('doc.c.allergy')], rows, total: pax.length, veg: pax.filter(isVeg).length, allergy: allergic.length, allergic };
 }
 
 /** Every traveler (for Excel). */

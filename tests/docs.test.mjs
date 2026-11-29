@@ -47,3 +47,20 @@ test('kitchen list and all-travelers export cover everyone, no one invented', ()
   assert.equal(a.rows.length, recs.filter((r) => r.type === 'passenger').length);
   assert.equal(a.columns.length, a.rows[0].length);
 });
+
+test('kitchen (5.4): allergies and diets are found in tags like "alergija: gluten" and in the health note; each with what it is', () => {
+  const g = { id: 'g1', type: 'group', name: 'Grupa A', hotelId: 'h1' };
+  const pax = [
+    { id: 'a', type: 'passenger', groupId: 'g1', firstName: 'Ana', lastName: 'Anić', tags: ['alergija: gluten'] },
+    { id: 'b', type: 'passenger', groupId: 'g1', firstName: 'Bora', lastName: 'Borić', tags: [], health: 'alergija na orašaste plodove · nosi EpiPen' },
+    { id: 'c', type: 'passenger', groupId: 'g1', firstName: 'Ceca', lastName: 'Cecić', tags: ['vegetarijanac'] },
+    { id: 'd', type: 'passenger', groupId: 'g1', firstName: 'Dule', lastName: 'Dulić', tags: [], health: 'vegan' },
+    { id: 'e', type: 'passenger', groupId: 'g1', firstName: 'Eva', lastName: 'Ević', tags: ['vođa grupe'], note: 'kasni' },
+  ];
+  const mini = { all: (ty, f = () => true) => (ty === 'group' ? [g] : ty === 'passenger' ? pax : []).filter(f), get: () => null };
+  const k = kitchen('h1', mini);
+  assert.equal(k.total, 5); assert.equal(k.veg, 2); assert.equal(k.allergy, 2);
+  assert.deepEqual(k.rows, [['Grupa A', 5, 2, 2]]);
+  assert.deepEqual(k.allergic, [['Ana Anić', 'gluten'], ['Bora Borić', 'alergija na orašaste plodove · nosi EpiPen']]);
+  assert.ok(!JSON.stringify(k).includes('kasni'), 'ordinary notes never go to the kitchen');
+});

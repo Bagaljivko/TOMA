@@ -87,7 +87,7 @@
       "by": "user"
     }
   ],
-  "now": "5.4 kitchen counts in Sobe › hotel in progress (approved mockup). 3c guide share: mockup sent, waiting for the user's OK. FA / MI / CR + E1–E3: evaluated, short summary sent, waiting for the user's go and order; nothing built. Also waiting: real-account check (T3).",
+  "now": "Waiting for the user: 3c guide share mockup (sent 2026-11-29) → then build 3c; go + order for FA / MI / E1–E3 (short summary sent); real-account check (T3). Next that needs no decision: Phase 6 in order (6.3 …), mockup first where visual.",
   "roadmap": [
     {
       "id": "F1",
@@ -211,7 +211,7 @@
       "id": "5.4",
       "src": "docs/PLAN.md Phase 5",
       "title": "Kitchen counts per hotel (vegetarian / allergies)",
-      "status": "in progress",
+      "status": "done (v0.10.1)",
       "effort": "S"
     },
     {

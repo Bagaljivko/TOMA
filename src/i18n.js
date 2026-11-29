@@ -60,6 +60,7 @@ const sr = {
   'rule.teacherNearPupils.name': 'Nastavnik blizu učenika', 'rule.teacherNearPupils.desc': 'Bar jedan nastavnik na svakom spratu sa učenicima.',
 
   'data.mode.import': 'Uvoz', 'data.mode.profiles': 'Profili', 'pf.sub': 'Putnici, osoblje, hoteli i vozila agencije', 'pf.search': 'Pretraži profile',
+  'wn.0101.kitchen': 'Sobe › Kuhinja: broj gostiju, vegetarijanci i alergije po imenu, po grupama — i „Pošalji hotelu“ (e-pošta, Viber, WhatsApp)',
   'wn.010.hotel': 'Hotel „Sa interneta“: adresa, lokacija, zvezdice i telefon sa OpenStreetMap-a, vreme prijave i opis sa sajta hotela, besplatna fotografija sa autorom i licencom',
   'wn.010.src': 'Svaki podatak ima izvor i ti štikliraš šta preuzimaš; lokacija nikad ne dolazi od veštačke inteligencije',
   'wn.010.photo': 'Ispravka: fotografija putovanja u primeru se ponovo prikazuje (nestajala je posle Optimizuj); fotografija koja ne može da se učita više ne ostavlja prazan znak',
@@ -161,6 +162,8 @@ const sr = {
   'hw.webFailed': 'Pretraga interneta nije uspela ({why}) — prikazano je ono sa OpenStreetMap-a.', 'hw.noOsm': 'Hotel nije pronađen na OpenStreetMap-u — lokaciju postavi iglom na mapi.',
   'hw.credit': 'Šalje se samo naziv hotela i mesto. Lokacija je uvek sa OpenStreetMap-a ili tvoje igle — nikad od veštačke inteligencije.',
   'pv.where.commons': 'Wikimedia Commons dobija samo naziv hotela, kad tražiš fotografiju',
+  'kt.title': 'Kuhinja', 'kt.guests': 'Gostiju', 'kt.veg': 'Vegetarijanci', 'kt.allergies': 'Alergije', 'kt.byGroup': 'Po grupama', 'kt.vegN': '{n} veg.', 'kt.algN': '{n} alerg.', 'kt.none': 'Nema prijavljenih alergija.', 'kt.noGroups': 'Nijedna grupa nije u ovom hotelu.',
+  'kt.send': 'Pošalji hotelu', 'kt.mail': 'E-pošta', 'kt.copy': 'Kopiraj tekst', 'kt.msgTitle': '{hotel} — lista za kuhinju', 'kt.privacy': 'Hotelu idu samo brojevi i imena gostiju sa alergijom — bez telefona i drugih podataka.',
   'val.future': 'Datum ne može biti u budućnosti',
   'pax.emerg': 'Za hitne slučajeve', 'pax.birthDate': 'Datum rođenja', 'pax.docNo': 'Broj dokumenta', 'pax.docNoPh': 'npr. đ. knj. 004512', 'pax.guardian': 'Roditelj / staratelj', 'pax.guardianPhone': 'Telefon roditelja', 'pax.health': 'Zdravlje i ishrana', 'pax.healthPh': 'npr. alergija na orahe · EpiPen',
   'pax.emergHint': 'Vidi samo vodič te grupe (u svom listu) i ti. Nikad vozač ni roditelji drugih.',
@@ -337,6 +340,7 @@ const en = {
   'rule.teacherNearPupils.name': 'Teacher near pupils', 'rule.teacherNearPupils.desc': 'At least one teacher on every floor with pupils.',
 
   'data.mode.import': 'Import', 'data.mode.profiles': 'Profiles', 'pf.sub': "The agency's travelers, staff, hotels and vehicles", 'pf.search': 'Search profiles',
+  'wn.0101.kitchen': 'Rooms › Kitchen: guests, vegetarians and allergies by name, per group — and "Send to the hotel" (e-mail, Viber, WhatsApp)',
   'wn.010.hotel': 'Hotel "From the internet": address, location, stars and phone from OpenStreetMap, check-in times and a description from the hotel\'s site, a free photo with author and licence',
   'wn.010.src': 'Every value shows its source and you tick what to take; the location never comes from AI',
   'wn.010.photo': 'Fix: the sample trip\'s photo shows again (it went missing after Optimize); a photo that cannot load no longer leaves a broken mark',
@@ -438,6 +442,8 @@ const en = {
   'hw.webFailed': 'The web search failed ({why}) — showing what OpenStreetMap has.', 'hw.noOsm': 'The hotel was not found on OpenStreetMap — set the location with the pin on the map.',
   'hw.credit': 'Only the hotel\'s name and town are sent. The location always comes from OpenStreetMap or your pin — never from AI.',
   'pv.where.commons': 'Wikimedia Commons gets only the hotel\'s name, when you look for a photo',
+  'kt.title': 'Kitchen', 'kt.guests': 'Guests', 'kt.veg': 'Vegetarians', 'kt.allergies': 'Allergies', 'kt.byGroup': 'By group', 'kt.vegN': '{n} veg.', 'kt.algN': '{n} allerg.', 'kt.none': 'No allergies reported.', 'kt.noGroups': 'No group stays at this hotel.',
+  'kt.send': 'Send to the hotel', 'kt.mail': 'E-mail', 'kt.copy': 'Copy text', 'kt.msgTitle': '{hotel} — kitchen list', 'kt.privacy': 'The hotel gets only the counts and the names of guests with an allergy — no phones or other details.',
   'val.future': 'The date cannot be in the future',
   'pax.emerg': 'For emergencies', 'pax.birthDate': 'Date of birth', 'pax.docNo': 'Document number', 'pax.docNoPh': 'e.g. passport 004512', 'pax.guardian': 'Parent / guardian', 'pax.guardianPhone': 'Parent\'s phone', 'pax.health': 'Health and diet', 'pax.healthPh': 'e.g. nut allergy · EpiPen',
   'pax.emergHint': 'Only that group\'s guide (in their own sheet) and you can see this. Never the driver or other parents.',
