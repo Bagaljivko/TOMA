@@ -335,7 +335,16 @@ Proposed: E17 dropped-out status, E18 account number in the reminder, E19 paymen
 ## QA agent pinned to Opus 5.5 (2026-11-29)
 User: "always opus 5.5" for the QA agent. .claude/agents/toma-qa.md now has `model: claude-opus-5-5`, so the bug check before each release runs on Opus 5.5 even in a session on a cheaper model. The other agents follow the session's model.
 
-## v0.17.0 — Import upgrades (N6) + Google Form intake (N5) (2026-11-29, parallel session)
+## v0.17.0 — Who to tell (6.8) (2026-11-29)
+Standing rule: agents approve each step.
+- TOMA now remembers what the planner sent (a fingerprint + time + who got it): the driver's sheet per vehicle and for the way home, the guide's list, the parents' link. When the plan changes, the recipient appears in 'Koga obavestiti' (a sheet from one calm Pregled row; the row is a hint, not a readiness item).
+- Each row has 'Pošalji ponovo' → the existing send sheet; its message now says 'Izmena plana' and the sheet remembers what it sent, so the row goes. 'Obavešten telefonom' for people told another way. A vehicle that lost its route is listed as cancelled; a replaced driver: the old one is told he is off the trip, the new one has not been sent anything. Guides get 'Ažuriraj' (their list is a live link).
+- No noise: re-saving the same plan, internal notes and health data change nothing (tested). The fingerprint ignores the expiry date (a plan without dates moved it daily); fingerprints stored by earlier versions still compare equal.
+- Sent marks stay out of planner copies (.toma) — a colleague's device did not send them.
+- Agents: toma-designer small follow-ups (applied); toma-agency-expert (wording, manual mark, cancelled — applied; 'what changed' line proposed E23, batch / urgent E24, hotel changes E25); toma-tech-privacy (copy fields, escaped ids); toma-qa seven confirmed issues, all fixed with tests that failed before: the return remade wiped the sent mark, the daily-moving fingerprint, replaced driver, ?tell=1 reopening the list, guide label, unguarded linkStale, cancelled state.
+Tests: tests/changes.test.mjs (9) + tests/e2e/specs/19-tell.mjs (5).
+
+## v0.18.0 — Import upgrades (N6) + Google Form intake (N5) (2026-11-29, parallel session)
 Standing rule from the user (recorded in the roadmap): work without waiting for approval; the agents approve (designer, agency expert, tech & privacy, integrations & legal, QA). Mockup (phone, light + dark, one JPEG) sent in chat.
 - Review: every wrong cell is marked with its own reason (red) — bad phone, impossible / future date, missing required; soft marks (orange): new pickup place, date read day-first. Our own form question titles map to columns exactly; loose guesses are tighter ('Mesto polaska' is no longer 'Pol').
 - Duplicates: same name + date of birth (or age ±1 when only one side has a date of birth) in ANOTHER group is never merged silently — default Preskoči, choose Dopuni postojećeg / Dodaj kao novog (same group keeps updating, filling gaps only). Fixed on the way: the same name in two groups of one file was refused as a duplicate; school-style group names ('5-1') never matched and made a group per row; a group made for refused rows is no longer kept; a chosen duplicate action was shown but not applied on import (QA, fail-before shown).
@@ -346,4 +355,4 @@ Standing rule from the user (recorded in the roadmap): work without waiting for 
 - Decisions where agents differed: duplicate in another group = skip by default (agency-expert) over add (safer for a child's record; privacy: never merge silently); form config kept on this device, not a synced record (privacy suggested a record type — device-only is the smaller risk, revisit with N9).
 - Guarded parts untouched (sync format, intro, About, translation parity). New texts live in src/i18n-intake.sr.js / .en.js (merged into the dictionaries; parity test passes).
 Tests: tests/importflags.test.mjs (5) + tests/intake.test.mjs (11) + tests/e2e/specs/18-intake.mjs (6); the two existing Gemini import tests now pass through the notice.
-Proposed: E23 (second answer old → new, missing-answer list, billing check, withdraw consent switch, delete-answers reminder).
+Proposed: E26 (second answer old → new, missing-answer list, billing check, withdraw consent switch, delete-answers reminder).

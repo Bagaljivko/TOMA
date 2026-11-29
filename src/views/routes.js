@@ -8,7 +8,7 @@ import { loadLeaflet, addBaseMap } from '../map.js';
 import { driverOf } from '../schema.js';
 import { propose, apply, pathKm } from '../optimize.js';
 import { navItems, navigate, navBtn } from './navui.js';
-import { driverPackage, encodePkg, viewerUrl } from '../share.js';
+import { driverPackage, encodePkg, viewerUrl, pkgSig } from '../share.js';
 import { go } from '../nav.js';
 import { tripDays, tripInfo, returnInfo, backOrderOk, parseClock } from '../days.js';
 import { lockOf, lockTag, lockBtn, lockSheet } from './locksui.js';
@@ -435,14 +435,16 @@ function phoneSheet(el) {
 export default view;
 
 /** Pošalji vozaču (plan 3a): the driver's sheet as a link — only what the driver needs; Viber / WhatsApp / SMS / copy. */
-async function sendSheet(vehicleId, legId) {
+export async function sendSheet(vehicleId, legId) {
   const leg = legId ? get(legId) : null; // the way home has its own sheet
   const pkg = driverPackage(vehicleId, { leg }), v = get(vehicleId), drv = driverOf(v);
   if (!pkg) { toast(t('drv.noRoute')); return; }
   const url = viewerUrl(await encodePkg(pkg));
   const first = (drv?.name || '').split(' ')[0];
   const plan = all('plan')[0] || {};
-  const msg = t('drv.msg', { name: first ? ' ' + first : '', trip: plan.name || '', date: pkg.date ? fmtDate(pkg.date, { weekday: 'short', day: 'numeric', month: 'long' }) : '', v: pkg.veh.filter(Boolean).join(' · '), url });
+  const rec = leg || v, changed = !!rec?.sentSig && rec.sentSig !== pkgSig(pkg); // 6.8: remember what was sent; a re-send says "changed"
+  const mark = () => { if (rec) update(rec.id, { sentSig: pkgSig(pkg), sentAt: Date.now(), sentTo: v.driverId || null }); }; // sentTo: who holds it — a driver replaced later is noticed
+  const msg = t(changed ? 'drv.msgChange' : 'drv.msg', { name: first ? ' ' + first : '', trip: plan.name || '', date: pkg.date ? fmtDate(pkg.date, { weekday: 'short', day: 'numeric', month: 'long' }) : '', v: pkg.veh.filter(Boolean).join(' · '), url });
   const ph = String(drv?.phone || '').replace(/[^\d+]/g, ''), q = encodeURIComponent(msg);
   const s = sheet({
     title: t('drv.send'), sub: pkg.veh.filter(Boolean).join(' · '), size: 'sm', className: 'send-sheet',
@@ -453,9 +455,10 @@ async function sendSheet(vehicleId, legId) {
       <p class="hint">${esc(t('drv.until', { d: fmtDate(pkg.exp, { day: 'numeric', month: 'long' }) }))}</p>`,
     actions: [{ label: t('common.close'), kind: 'ghost' }, { label: t('drv.copy'), kind: 'primary', onClick: () => { copy(); return false; } }],
   });
-  async function copy() { try { await navigator.clipboard.writeText(url); toast(t('drv.copied')); } catch { toast(url); } }
+  async function copy() { mark(); try { await navigator.clipboard.writeText(url); toast(t('drv.copied')); } catch { toast(url); } }
   s.body.addEventListener('click', (e) => {
     const b = e.target.closest('[data-share]'); if (!b) return;
+    mark();
     const L = { viber: `viber://forward?text=${q}`, whatsapp: `https://wa.me/${ph.replace(/^\+/, '')}?text=${q}`, sms: `sms:${ph}?&body=${q}` };
     go(L[b.dataset.share]);
   });

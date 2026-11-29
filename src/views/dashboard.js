@@ -8,6 +8,7 @@ import { planSummary, groupStatus, roomChecks, occupancy, vehicleColor, hhmm, da
 import { geminiKey } from '../gemini.js';
 import { tripSheet, tripIncomplete } from './trip.js';
 import { overdueSummary, money } from '../payments.js';
+import { tellTip, tellSheet } from './tellui.js';
 import { healthInput, healthItems, healthScore } from '../health.js';
 import * as M from '../model.js';
 import { linkStale } from './groups.js';
@@ -24,7 +25,7 @@ const view = {
       if (b) { e.preventDefault(); app.go(b.dataset.go); }
     });
   },
-  show() { this.render(); },
+  show(params, query) { this.render(); if (query?.get('tell') === '1') requestAnimationFrame(() => tellSheet()); }, // Pregled → Koga obavestiti
   layoutChanged() {},
   render() {
     if (!root) return;
@@ -39,6 +40,7 @@ const view = {
       !geminiKey() && { ic: 'spark', sev: 'info', text: t('dash.a.gemini'), act: t('gem.setUp'), go: '#/podesavanja/gemini' },
       !sum.pax.length && { ic: 'upload', sev: 'warn', text: t('dash.a.empty'), act: t('dash.a.import'), go: '#/podaci' },
       !sum.pax.length && !demoMode() && { ic: 'star', sev: 'info', text: t('dash.a.demo'), act: t('dash.a.showDemo'), go: '#/podesavanja' },
+      tellTip(),
       payTip(),
     ].filter(Boolean);
     const deps = sum.routes.filter((r) => r.riders.length).sort((a, b) => a.start - b.start);
