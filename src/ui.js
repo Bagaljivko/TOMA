@@ -251,7 +251,7 @@ export function longPress(root, selector, fn, ms = 480) {
 /** gutter between panes; pane = the side panel whose width changes; dir = +1 if pane is left of the gutter, -1 if right. */
 export function resizer(gutter, pane, { key, min = 220, max = 640, dir = 1, fallback = 320 }) {
   const apply = (w) => { pane.style.flexBasis = `${w}px`; pane.style.width = `${w}px`; };
-  apply(local.get(`pane-${key}`, fallback));
+  apply(Math.max(min, Math.min(max, Number(local.get(`pane-${key}`, fallback)) || fallback))); // a width saved under older limits is brought inside today's
   gutter.setAttribute('role', 'separator'); gutter.setAttribute('aria-orientation', 'vertical'); gutter.tabIndex = 0;
   gutter.title = t('common.resize');
   let x0 = 0, w0 = 0;

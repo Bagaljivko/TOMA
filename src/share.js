@@ -6,6 +6,7 @@
 import { all, get } from './store.js';
 import { routeInfo } from './model.js';
 import { driverOf } from './schema.js';
+import { roomNo } from './allotment.js';
 
 export const SHARE_V = 1;
 
@@ -216,7 +217,7 @@ export function guidePackage(groupId, { today = new Date().toISOString().slice(0
     trip: plan.name || '', date: plan.date || '', rd: plan.returnDate || '', ag: plan.agency || '', ap: plan.agencyPhone || '', grp: g.name || '', gn: guide?.name || '', gk: g.kind || '', rt: plan.returnTime || '', rp: plan.returnPlace || '',
     s: stops,
     h: h ? [h.name || '', h.address || '', h.city || '', r5(h.lat), r5(h.lng), h.checkIn || '', h.phone || ''] : null,
-    p: pax.map((p) => [fullName(p), Number.isFinite(p.age) ? p.age : 0, String(get(p.roomId)?.number ?? ''), get(p.pickupId)?.name || '', p.health || special(p), p.guardianName || '', p.guardianPhone || '', flag(p)]),
+    p: pax.map((p) => [fullName(p), Number.isFinite(p.age) ? p.age : 0, roomNo(get(p.roomId)), get(p.pickupId)?.name || '', p.health || special(p), p.guardianName || '', p.guardianPhone || '', flag(p)]),
     d: [...drivers.values()],
   };
 }

@@ -5,6 +5,8 @@ import { t, tn } from '../i18n.js';
 import { assignRooms, placeUnassigned, evaluate } from '../rooming.js';
 import { esc, icon, fmtNum, fullName, layout, sheet, menu, toast, resizer, isTyping, haptic, coarse, seg, onSeg, modKey, sheetOpen, meBtn } from '../ui.js';
 import { kitchenSheet } from './kitchenui.js';
+import { allotHtml, allotSheet, numbersSheet } from './allotui.js';
+import { roomNo, hasNumber } from '../allotment.js';
 import { occupancy, roomChecks, worst, groupColor } from '../model.js';
 
 let root, app, hotelId = local.get('rm-hotel', 'htl_vrh'), side = 'issues', groupFilter = '', onlyIssues = false, selPax = null, hlRooms = new Set();
@@ -34,7 +36,7 @@ const view = {
         <div class="gutter" data-g="right"></div>
         <aside class="pane side" data-pane="right"><div class="tabs" role="tablist" data-slot="sidetabs"></div><div class="pane-scroll" data-slot="right"></div></aside>
       </div>`;
-    resizer(el.querySelector('[data-g=left]'), el.querySelector('[data-pane=left]'), { key: 'rooms-left', min: 260, max: 480, fallback: 320 });
+    resizer(el.querySelector('[data-g=left]'), el.querySelector('[data-pane=left]'), { key: 'rooms-left', min: 310, max: 480, fallback: 320 } /* 310: the four-column type table (kontingent) must fit */);
     resizer(el.querySelector('[data-g=right]'), el.querySelector('[data-pane=right]'), { key: 'rooms-right', min: 260, max: 520, dir: -1, fallback: 320 });
     el.addEventListener('click', onClick);
     el.addEventListener('dblclick', (e) => { const c = e.target.closest('[data-pax]'); if (c) paxActions(get(c.dataset.pax)); });
@@ -44,7 +46,7 @@ const view = {
       e.preventDefault();
       if (coarse()) return; // touch: handled by press-and-hold
       if (c) { selectPax(c.dataset.pax); menu(paxItems(get(c.dataset.pax)), { x: e.clientX, y: e.clientY, title: fullName(get(c.dataset.pax)) }); }
-      else menu(roomItems(get(r.dataset.room)), { x: e.clientX, y: e.clientY, title: t('rooms.roomN', { n: get(r.dataset.room).number }) });
+      else menu(roomItems(get(r.dataset.room)), { x: e.clientX, y: e.clientY, title: roomTitle(get(r.dataset.room)) });
     });
     el.addEventListener('change', onChange);
     onSeg(el, 'hotel', (v) => setHotel(v));
@@ -101,6 +103,8 @@ const view = {
 };
 export default view;
 
+/** 'Soba 204' — or just 'Dvokrevetna 3' while the hotel has not sent a number. */
+const roomTitle = (r) => (hasNumber(r) ? t('rooms.roomN', { n: roomNo(r) }) : roomNo(r));
 const shortGroup = (g) => ({ school: t('group.kind.school'), seniors: t('group.kind.seniors'), families: t('group.kind.families'), company: 'Nordtek', individual: t('group.kind.individual') }[g.kind] || g.name);
 
 // ---------------- html ----------------
@@ -112,7 +116,9 @@ function chip(p) {
 }
 function boardHtml(rooms) {
   const floors = new Map();
-  rooms.forEach((r) => { if (!floors.has(r.floor)) floors.set(r.floor, []); floors.get(r.floor).push(r); });
+  // rooms still waiting for a number (allotment) and numbered rooms without a floor get their own sections, after the floors
+  const key = (r) => (!hasNumber(r) ? 'wait' : r.floor == null ? 'none' : r.floor);
+  [...rooms].sort((a, b) => (typeof key(a) === 'string') - (typeof key(b) === 'string') || (key(a) === 'none') - (key(b) === 'none')).forEach((r) => { const k = key(r); if (!floors.has(k)) floors.set(k, []); floors.get(k).push(r); });
   let html = '';
   for (const [floor, list] of floors) {
     const cards = list.map((r) => {
@@ -123,10 +129,10 @@ function boardHtml(rooms) {
       const dim = groupFilter && !people.some((p) => p.groupId === groupFilter);
       const dots = Array.from({ length: Math.max(r.beds, people.length) }, (_, i) => `<i class="${i < people.length ? (i >= r.beds ? 'x' : 'f') : ''}"></i>`).join('');
       return `<div class="room ${w} ${dim ? 'dim' : ''} ${hlRooms.has(r.id) ? 'hl' : ''} ${!people.length ? 'empty' : ''}" data-room="${r.id}" data-drop="${r.id}">
-        <div class="room-h"><b>${esc(r.number)}</b><span class="rt">${esc(t('roomKind.' + type?.kind))}</span><span class="beds" title="${esc(t('rooms.bedsOf', { n: people.length, beds: r.beds }))}">${dots}</span>${w ? `<span class="rw ${w}" title="${esc(iss.map(issueText).join('\n'))}">${icon(w === 'error' ? 'error' : w === 'warn' ? 'warn' : 'info')}</span>` : ''}</div>
+        <div class="room-h"><b>${esc(roomNo(r))}</b>${hasNumber(r) ? `<span class="rt">${esc(t('roomKind.' + type?.kind))}</span>` : ''}<span class="beds" title="${esc(t('rooms.bedsOf', { n: people.length, beds: r.beds }))}">${dots}</span>${w ? `<span class="rw ${w}" title="${esc(iss.map(issueText).join('\n'))}">${icon(w === 'error' ? 'error' : w === 'warn' ? 'warn' : 'info')}</span>` : ''}</div>
         <div class="room-b">${people.map(chip).join('') || `<span class="free">${esc(t('rooms.free'))}</span>`}</div></div>`;
     }).join('');
-    if (cards.trim()) html += `<section class="floor"><h3>${esc(t('rooms.floor', { n: floor }))}</h3><div class="rooms">${cards}</div></section>`;
+    if (cards.trim()) html += `<section class="floor" data-floor="${floor}"><h3>${esc(floor === 'wait' ? t('rooms.waiting') : floor === 'none' ? t('rooms.noFloor') : t('rooms.floor', { n: floor }))}</h3><div class="rooms">${cards}</div></section>`;
   }
   return html || `<div class="empty-state">${icon('check')}<p>${esc(t('rooms.noIssues'))}</p></div>`;
 }
@@ -144,9 +150,8 @@ function hotelLoad(id) {
   const rooms = all('room', (r) => r.hotelId === id);
   return { taken: rooms.reduce((s, r) => s + (occ.byRoom.get(r.id)?.length || 0), 0), cap: rooms.reduce((s, r) => s + r.beds, 0) };
 }
-function hotelHtml(h, rooms, withPhoto = false) {
+function hotelHtml(h, rooms, withPhoto = false, inSheet = false) {
   if (!h) return '';
-  const types = all('roomType', (x) => x.hotelId === h.id);
   const { taken, cap } = hotelLoad(h.id), pct = cap ? Math.round((taken / cap) * 100) : 0;
   return `<div class="sec hotel-card">
     ${withPhoto && h.photo ? `<div class="hp-photo"><img src="${esc(h.photo)}" alt="" decoding="async"><span class="hpc-shade"></span></div>` : ''}
@@ -154,9 +159,7 @@ function hotelHtml(h, rooms, withPhoto = false) {
     ${h.blurb ? `<p class="hp-blurb">${esc(h.blurb)}</p>` : ''}
     <div class="hp-load ${taken > cap ? 'over' : ''}"><div><span>${esc(t('hotel.bedsTaken'))}</span><b>${taken}<small>/${cap}</small></b></div><i style="--p:${Math.min(100, pct)}%"></i></div>
     <dl class="facts tight"><dt>${icon('pin')}</dt><dd>${esc(h.address)}</dd><dt>${icon('clock')}</dt><dd>${esc(t('hotel.checkInOut', { in: h.checkIn, out: h.checkOut }))}</dd><dt>${icon('phone')}</dt><dd><a href="tel:${esc(h.phone.replace(/\s/g, ''))}">${esc(h.phone)}</a> · ${esc(h.contact)}</dd></dl>
-    <table class="tbl compact types"><thead><tr><th>${esc(t('hotel.type'))}</th><th class="num">${esc(t('hotel.rooms'))}</th><th class="num">${esc(t('hotel.beds'))}</th><th class="num">${esc(t('hotel.taken'))}</th></tr></thead><tbody>
-    ${types.map((ty) => { const rs = rooms.filter((r) => r.typeId === ty.id); const tk = rs.reduce((s, r) => s + (occ.byRoom.get(r.id)?.length || 0), 0); const c = rs.length * ty.beds; return `<tr><td>${esc(t('roomKind.' + ty.kind))}<small>${fmtNum(ty.pricePerBed)} € · ${esc(ty.board)}</small></td><td class="num">${rs.length}</td><td class="num">${c}</td><td class="num ${tk > c ? 'bad' : ''}">${tk}</td></tr>`; }).join('')}
-    </tbody></table></div>`;
+    ${allotHtml(h.id, { button: !inSheet })}</div>`;
 }
 function unassignedHtml() {
   return `<div class="sec drop-zone" data-drop="none"><div class="sec-h"><h2>${esc(t('rooms.noRoom'))}</h2><span class="muted">${occ.unassigned.length}</span></div>
@@ -187,7 +190,7 @@ function move(people, roomId, { silent = false } = {}) {
   updateMany(changes.map((p) => [p.id, { roomId: roomId || null }]));
   if (roomId && get(roomId).hotelId !== hotelId) setHotel(get(roomId).hotelId);
   const label = changes.length > 1 ? tn('pax.count', changes.length) : fullName(changes[0]);
-  if (!silent) toast(roomId ? t('rooms.moved', { who: label, room: get(roomId).number }) : t('rooms.unassigned', { who: label }), { action: t('common.undo'), onAction: undo });
+  if (!silent) toast(roomId ? t('rooms.moved', { who: label, room: roomNo(get(roomId)) }) : t('rooms.unassigned', { who: label }), { action: t('common.undo'), onAction: undo });
 }
 function undo() {
   const last = undoStack.pop();
@@ -224,7 +227,7 @@ function paxActions(p) {
   selectPax(p.id);
   const g = get(p.groupId), r = get(p.roomId);
   const tags = [p.age < 18 ? t('tag.child') : '', p.familyId ? t('tag.family') : '', ...(p.tags || [])].filter(Boolean);
-  const s = sheet({ title: fullName(p), sub: `${g?.name || ''}`, size: 'sm', body: `<dl class="facts"><dt>${esc(t('pax.age'))}</dt><dd>${p.age} · ${esc(t('pax.gender.' + p.gender))}</dd><dt>${esc(t('pax.room'))}</dt><dd>${r ? esc(`${get(r.hotelId)?.name} · ${r.number}`) : `<span class="bad">${esc(t('rooms.noRoom'))}</span>`}</dd>${tags.length ? `<dt>${esc(t('pax.tags'))}</dt><dd>${tags.map((x) => `<span class="tag">${esc(x)}</span>`).join(' ')}</dd>` : ''}${p.wantsWith?.length ? `<dt>${esc(t('pax.wantsWith'))}</dt><dd>${p.wantsWith.map((id) => esc(fullName(get(id) || {}))).join(', ')}</dd>` : ''}</dl>
+  const s = sheet({ title: fullName(p), sub: `${g?.name || ''}`, size: 'sm', body: `<dl class="facts"><dt>${esc(t('pax.age'))}</dt><dd>${p.age} · ${esc(t('pax.gender.' + p.gender))}</dd><dt>${esc(t('pax.room'))}</dt><dd>${r ? esc(`${get(r.hotelId)?.name} · ${roomNo(r)}`) : `<span class="bad">${esc(t('rooms.noRoom'))}</span>`}</dd>${tags.length ? `<dt>${esc(t('pax.tags'))}</dt><dd>${tags.map((x) => `<span class="tag">${esc(x)}</span>`).join(' ')}</dd>` : ''}${p.wantsWith?.length ? `<dt>${esc(t('pax.wantsWith'))}</dt><dd>${p.wantsWith.map((id) => esc(fullName(get(id) || {}))).join(', ')}</dd>` : ''}</dl>
     <div class="menu-list">${paxItems(p).filter(Boolean).map((it, i) => (it === '-' ? '<hr>' : `<button type="button" class="menu-row" data-i="${i}">${icon(it.icon)}<span>${esc(it.label)}</span></button>`)).join('')}</div>` });
   const items = paxItems(p).filter(Boolean);
   s.body.addEventListener('click', (e) => { const b = e.target.closest('[data-i]'); if (b) { s.close(); items[+b.dataset.i].onClick(); } });
@@ -237,12 +240,19 @@ function moveSheet(people) {
   const draw = () => {
     const rooms = all('room', (r) => r.hotelId === h);
     s.body.innerHTML = `${seg('mh', hotels.map((x) => [x.id, x.name.replace(/^Hotel\s+/, '')]), h)}
-      <div class="pick-rooms">${rooms.map((r) => { const ps = occ.byRoom.get(r.id) || []; const free = r.beds - ps.length; const same = ps.some((p) => p.groupId === gid); return `<button type="button" class="pick-room ${free >= people.length ? 'ok' : 'full'} ${same ? 'same' : ''} ${people.some((p) => p.roomId === r.id) ? 'cur' : ''}" data-to="${r.id}"><b>${esc(r.number)}</b><small>${esc(t('roomKind.' + get(r.typeId)?.kind))}</small><em>${free > 0 ? esc(t('rooms.freeN', { n: free })) : esc(t('rooms.full'))}</em></button>`; }).join('')}</div>
+      <div class="pick-rooms">${rooms.map((r) => { const ps = occ.byRoom.get(r.id) || []; const free = r.beds - ps.length; const same = ps.some((p) => p.groupId === gid); return `<button type="button" class="pick-room ${free >= people.length ? 'ok' : 'full'} ${same ? 'same' : ''} ${people.some((p) => p.roomId === r.id) ? 'cur' : ''}" data-to="${r.id}"><b>${esc(roomNo(r))}</b><small>${esc(hasNumber(r) ? t('roomKind.' + get(r.typeId)?.kind) : tn('al.bedsN', r.beds))}</small><em>${free > 0 ? esc(t('rooms.freeN', { n: free })) : esc(t('rooms.full'))}</em></button>`; }).join('')}</div>
       <button type="button" class="btn wide ghost" data-to="">${icon('x')}<span>${esc(t('rooms.m.unassign'))}</span></button>`;
   };
   draw();
   onSeg(s.body, 'mh', (v) => { h = v; draw(); });
   s.body.addEventListener('click', (e) => { const b = e.target.closest('[data-to]'); if (!b) return; s.close(); move(people, b.dataset.to || null); });
+}
+/** Phone: the hotel card as a sheet — 'Izmeni kontingent' in the footer, room numbers one tap away. */
+function hotelSheet() {
+  const h = get(hotelId);
+  const s = sheet({ title: h.name, className: 'hotel-sheet', body: hotelHtml(h, all('room', (r) => r.hotelId === hotelId), true, true),
+    actions: [{ label: t('common.close'), kind: 'ghost' }, { label: t('al.edit'), kind: 'primary', onClick: () => { setTimeout(() => allotSheet(hotelId), 0); } }] });
+  s.body.addEventListener('click', (e) => { if (e.target.closest('[data-act=allotNumbers]')) { s.close(); numbersSheet(hotelId); } });
 }
 function issuesSheet(sev) {
   const s = sheet({ title: t('rooms.issues'), body: issuesHtml() });
@@ -273,7 +283,9 @@ function onClick(e) {
   else if (b.dataset.act === 'auto') autoSheet();
   else if (b.dataset.act === 'rules') rulesSheet();
   else if (b.dataset.act === 'kitchen') kitchenSheet(hotelId);
-  else if (b.dataset.act === 'hotelInfo') { const h = get(hotelId); sheet({ title: h.name, body: hotelHtml(h, all('room', (r) => r.hotelId === hotelId), true) }); }
+  else if (b.dataset.act === 'hotelInfo') hotelSheet();
+  else if (b.dataset.act === 'allotEdit') allotSheet(hotelId);
+  else if (b.dataset.act === 'allotNumbers') numbersSheet(hotelId);
   else if (b.dataset.hotel) setHotel(b.dataset.hotel);
   else if (b.dataset.act === 'unassigned') { if (layout() === 'phone') unassignedSheet(); else root.querySelector('[data-drop=none]')?.scrollIntoView({ behavior: 'smooth' }); }
   else if (b.dataset.act === 'issues') { if (layout() === 'desktop') { side = 'issues'; view.render(); root.querySelector(`[data-slot=right] .issue.${b.dataset.sev}`)?.scrollIntoView({ block: 'nearest' }); } else issuesSheet(b.dataset.sev); }
@@ -370,7 +382,7 @@ function dnd(el) {
 // ---------------- automatic room assignment ----------------
 function autoSheet() {
   if (sheetOpen()) return;
-  const rooms = all('room');
+  const rooms = all('room').map((r) => ({ ...r, number: roomNo(r), floor: r.floor ?? 99 })); // no number yet → its name; floor unknown → never picked as 'ground floor'
   const travelers = all('passenger').map((p) => ({ ...p, hotelId: get(p.groupId)?.hotelId }));
   const maxAge = all('rule').find((r) => r.key === 'kidsWithAdult')?.params?.maxAge ?? 12;
   const before = evaluate({ rooms, travelers, assign: new Map(travelers.map((p) => [p.id, p.roomId || null])), maxAge });

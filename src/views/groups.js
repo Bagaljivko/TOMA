@@ -13,6 +13,7 @@ import { qrSvg } from '../feedback.js';
 import { packingTemplate } from './trip.js';
 import { go } from '../nav.js';
 import { ageOn } from '../docs.js';
+import { roomNo } from '../allotment.js';
 import { guideLinkSheet, guideStale } from './guideui.js';
 
 const KINDS = ['school', 'seniors', 'families', 'company', 'individual'];
@@ -217,12 +218,12 @@ function drawPax() {
     ...(p.tags || []).map((x) => `<span class="tag">${esc(x)}</span>`),
   ].join('');
   if (layout() === 'phone') {
-    slot.innerHTML = `<div class="list">${pax.map((p) => `<button type="button" class="prow ${p.id === pid ? 'on' : ''}" data-p="${p.id}"><span class="avatar ${p.gender}">${esc(p.firstName[0] + p.lastName[0])}</span><span class="pmain"><b>${esc(fullName(p))}</b><small>${p.age} · ${esc(t('pax.g.' + p.gender))} · ${esc(get(p.pickupId)?.city || '')}${p.roomId ? ` · ${esc(get(p.roomId)?.number)}` : ''}</small><span class="tags">${tagHtml(p)}</span></span>${icon('chevR', 'dim')}</button>`).join('') || `<p class="hint">${esc(t('common.noResults'))}</p>`}</div>`;
+    slot.innerHTML = `<div class="list">${pax.map((p) => `<button type="button" class="prow ${p.id === pid ? 'on' : ''}" data-p="${p.id}"><span class="avatar ${p.gender}">${esc(p.firstName[0] + p.lastName[0])}</span><span class="pmain"><b>${esc(fullName(p))}</b><small>${p.age} · ${esc(t('pax.g.' + p.gender))} · ${esc(get(p.pickupId)?.city || '')}${p.roomId ? ` · ${esc(roomNo(get(p.roomId)))}` : ''}</small><span class="tags">${tagHtml(p)}</span></span>${icon('chevR', 'dim')}</button>`).join('') || `<p class="hint">${esc(t('common.noResults'))}</p>`}</div>`;
     return;
   }
-  const row = (p) => `<tr data-p="${p.id}" tabindex="0" class="${p.id === pid ? 'on' : ''}"><td><span class="avatar sm ${p.gender}">${esc(p.firstName[0] + p.lastName[0])}</span><b>${esc(fullName(p))}</b></td><td class="num">${p.age}</td><td class="ell" title="${esc(get(p.pickupId)?.name || '')}">${esc(get(p.pickupId)?.city || '')}</td><td><span class="tags">${tagHtml(p)}</span></td><td>${p.roomId ? esc(get(p.roomId)?.number) : `<span class="tag bad">${esc(t('filter.noRoom'))}</span>`}</td><td>${p.vehicleId ? `V${(get(p.vehicleId)?.order ?? 0) + 1}` : '<span class="tag bad">—</span>'}</td></tr>`;
+  const row = (p) => `<tr data-p="${p.id}" tabindex="0" class="${p.id === pid ? 'on' : ''}"><td><span class="avatar sm ${p.gender}">${esc(p.firstName[0] + p.lastName[0])}</span><b>${esc(fullName(p))}</b></td><td class="num">${p.age}</td><td class="ell" title="${esc(get(p.pickupId)?.name || '')}">${esc(get(p.pickupId)?.city || '')}</td><td><span class="tags">${tagHtml(p)}</span></td><td>${p.roomId ? esc(roomNo(get(p.roomId))) : `<span class="tag bad">${esc(t('filter.noRoom'))}</span>`}</td><td>${p.vehicleId ? `V${(get(p.vehicleId)?.order ?? 0) + 1}` : '<span class="tag bad">—</span>'}</td></tr>`;
   const cols = 6;
-  const famHead = (fam, list) => `<tr class="fam-h"><td colspan="${cols}">${fam ? `${icon('family')}<b>${esc(t('groups.family', { name: famName.get(fam) || '' }))}</b> <span>· ${esc(tn('groups.persons', list.length))}${[...new Set(list.map((p) => get(p.roomId)?.number).filter(Boolean))].length ? ` · ${esc(t('pax.room').toLowerCase())} ${esc([...new Set(list.map((p) => get(p.roomId)?.number).filter(Boolean))].join(', '))}` : ''}</span>` : `<b>${esc(t('groups.noFamily'))}</b> <span>· ${esc(tn('groups.persons', list.length))}</span>`}</td></tr>`;
+  const famHead = (fam, list) => `<tr class="fam-h"><td colspan="${cols}">${fam ? `${icon('family')}<b>${esc(t('groups.family', { name: famName.get(fam) || '' }))}</b> <span>· ${esc(tn('groups.persons', list.length))}${[...new Set(list.map((p) => roomNo(get(p.roomId))).filter(Boolean))].length ? ` · ${esc(t('pax.room').toLowerCase())} ${esc([...new Set(list.map((p) => roomNo(get(p.roomId))).filter(Boolean))].join(', '))}` : ''}</span>` : `<b>${esc(t('groups.noFamily'))}</b> <span>· ${esc(tn('groups.persons', list.length))}</span>`}</td></tr>`;
   slot.innerHTML = `<div class="tbl-wrap"><table class="tbl pax-tbl"><thead><tr><th>${esc(t('pax.name'))}</th><th class="num">${esc(t('pax.ageShort'))}</th><th>${esc(t('pax.pickup'))}</th><th>${esc(t('pax.tags'))}</th><th>${esc(t('pax.room'))}</th><th>${esc(t('pax.vehicleShort'))}</th></tr></thead><tbody>
     ${familyBlocks(pax).map(([fam, list]) => (fam ? famHead(fam, list) : (list.length && pax.some((p) => p.familyId) ? famHead(null, list) : '')) + list.map((p) => row(p)).join('')).join('')}
   </tbody></table></div>${pax.length ? '' : `<p class="hint">${esc(t('common.noResults'))}</p>`}`;
@@ -242,7 +243,7 @@ function inspectorHtml(p) {
   const tile = (k, val, cls = '') => `<div class="pi-t ${cls}"><small>${esc(k)}</small><b>${esc(val)}</b></div>`;
   return `<section class="pinsp">
     <div class="pi-h"><span class="avatar">${esc(p.firstName[0] + p.lastName[0])}</span><div><b>${esc(fullName(p))}</b><small>${esc([p.age != null ? t('tag.childAge', { n: p.age }) : '', get(p.pickupId)?.city, get(p.pickupId)?.name].filter(Boolean).join(' · '))}</small></div></div>
-    <div class="pi-g">${tile(t('pax.room'), r ? r.number : t('filter.noRoom'), r ? '' : 'bad')}${tile(t('pax.vehicleShort'), v ? `V${v.order + 1}${route ? ' · ' + route.start : ''}` : '—', v ? '' : 'bad')}${tile(t('tag.family'), famN ? `${p.lastName} (${famN})` : '—')}${tile(t('pax.phone'), p.phone || '—')}</div>
+    <div class="pi-g">${tile(t('pax.room'), r ? roomNo(r) : t('filter.noRoom'), r ? '' : 'bad')}${tile(t('pax.vehicleShort'), v ? `V${v.order + 1}${route ? ' · ' + route.start : ''}` : '—', v ? '' : 'bad')}${tile(t('tag.family'), famN ? `${p.lastName} (${famN})` : '—')}${tile(t('pax.phone'), p.phone || '—')}</div>
     <div class="pi-a"><a class="btn small" href="#/sobe" data-go-rooms>${icon('bed')}<span>${esc(t('groups.m.inRooms'))}</span></a>${p.phone ? `<a class="btn small ghost" href="tel:${esc(p.phone.replace(/\s/g, ''))}">${icon('phone')}<span>${esc(t('groups.m.call'))}</span></a>` : ''}</div>
   </section>`;
 }

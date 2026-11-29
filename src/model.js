@@ -2,6 +2,7 @@
 // Stage 1 has no optimizer — routes come from the sample plan — but everything shown on screen is computed from the
 // stored records, so edits (moving a passenger to another room or vehicle) are reflected immediately.
 import { all, get } from './store.js';
+import { roomNo as roomName } from './allotment.js';
 
 // One muted category palette for vehicles and groups (bars, dots, map lines). No red: red means "error" in TOMA.
 export const CATEGORY = ['#4C6EDB', '#D9773F', '#8B63C9', '#C45A86', '#5E9B48', '#B48A2C', '#2E93A3', '#6E7F96']; // indigo, terracotta, plum, rose, moss, ochre, teal, slate
@@ -99,21 +100,21 @@ export function roomChecks(occ = occupancy()) {
   const issues = [];
   const rooms = all('room');
   const push = (key, roomIds, paxIds, vars = {}) => issues.push({ key, severity: rules[key].severity, roomIds, paxIds, vars });
-  const roomNo = (id) => get(id)?.number || '?';
+  const roomNo = (id) => roomName(get(id)) || '?';
   for (const room of rooms) {
     const occ0 = occ.byRoom.get(room.id) || [];
     if (!occ0.length) continue;
-    if (rules.capacity && occ0.length > room.beds) push('capacity', [room.id], occ0.map((p) => p.id), { room: room.number, n: occ0.length, beds: room.beds });
+    if (rules.capacity && occ0.length > room.beds) push('capacity', [room.id], occ0.map((p) => p.id), { room: roomName(room), n: occ0.length, beds: room.beds });
     if (rules.kidsWithAdult) {
       const max = rules.kidsWithAdult.params?.maxAge ?? 12;
-      if (occ0.some((p) => p.age <= max) && !occ0.some((p) => p.age >= 18)) push('kidsWithAdult', [room.id], occ0.filter((p) => p.age <= max).map((p) => p.id), { room: room.number, age: max });
+      if (occ0.some((p) => p.age <= max) && !occ0.some((p) => p.age >= 18)) push('kidsWithAdult', [room.id], occ0.filter((p) => p.age <= max).map((p) => p.id), { room: roomName(room), age: max });
     }
     if (rules.genderSeparate) {
       const big = occ0.filter((p) => p.age >= 12);
       const clash = big.some((a) => big.some((b) => a.gender !== b.gender && !(a.familyId && a.familyId === b.familyId)));
-      if (clash) push('genderSeparate', [room.id], big.map((p) => p.id), { room: room.number });
+      if (clash) push('genderSeparate', [room.id], big.map((p) => p.id), { room: roomName(room) });
     }
-    if (rules.groupsSeparate && new Set(occ0.map((p) => p.groupId)).size > 1) push('groupsSeparate', [room.id], occ0.map((p) => p.id), { room: room.number });
+    if (rules.groupsSeparate && new Set(occ0.map((p) => p.groupId)).size > 1) push('groupsSeparate', [room.id], occ0.map((p) => p.id), { room: roomName(room) });
   }
   if (rules.familyTogether) {
     const fam = new Map();

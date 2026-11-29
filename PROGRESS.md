@@ -269,3 +269,15 @@ Test 'driver page layout (E4, designer)' failed before (every name on two lines)
 
 ## 6.3 Room allotments — mockup sent, waiting for the user (2026-11-29)
 Started at 16:00 as the user asked. Mockup drawn inside the real app (phone, light + dark), reviewed by toma-designer (read-only): "change first" — neutral note instead of an orange banner, steppers and room-number rows on one line, extend the hotel's existing type table instead of a second one, 'Brojevi soba' as a full tappable row, 'Status kod hotela' instead of a Traženo / Potvrđeno switch that looked like a filter. Version 2 with all of it sent to the user. Nothing built; 6.4 not started. Question recorded in roadmap open_questions.
+
+## v0.13.0 — Room allotments (6.3) (2026-11-29)
+User: "Ok Continue" on mockup v2 — one set of numbers with a status, as drawn.
+- Sobe › hotel: the type table now reads Potvrđeno (or Traženo) / Raspoređeno / Slobodno with a total row; a neutral note (only the icon coloured) when more rooms are in use than the hotel holds; a 'Brojevi soba' row.
+- 'Kontingent' sheet: − N + per room type (the hotel's own types plus the standard kinds it lacks), totals for rooms / beds / guests, a warning when beds are fewer than guests, a suggestion from who travels (families a room their size, adults in doubles, children in the largest room up to four beds — then checked with the automatic assignment so everyone fits and no room stays empty), 'Status kod hotela', 'Opcija važi do', 'Pošalji upit hotelu' (e-mail, Viber, WhatsApp, copy — room counts only, no names).
+- Saving adds rooms without a number ('Dvokrevetna 3') or removes empty ones (without a number first); a room with guests is never removed. Such rooms sit in their own 'Čekaju broj sobe' section on the board and are called by that name everywhere (board, move sheet, warnings, traveler, rooming list, guide's list).
+- 'Brojevi soba' sheet: paste the hotel's list + 'Upiši redom', or type a number per room; a number used twice is refused; the floor is read from a 3–4 digit number; guests stay put.
+- Data: roomType.allot, room.slot (number '' until known), hotel.allotStatus + optionUntil (schema). An older plan without a typed allotment counts the rooms that exist — nothing changes for it.
+- Layout: the side pane's minimum width went from 260 to 310 px so four columns fit; a width saved under older limits is brought inside (ui.js resizer).
+- toma-designer: mockup v1 "change first" (5 points, all in v2); built screens "ship with small follow-ups" — applied: hints beside status / date wrap (were cut off), status control 44 px (was 40), a waiting room's title in the text font on one line. Checks added; the phone test failed before these fixes.
+Tests: tests/allotment.test.mjs (8) + tests/e2e/specs/15-allotment.mjs (4: phone flow, over-allotment + suggestion + request, tablet and desktop dark layout).
+Proposed (roadmap E5, E6): allotment and option date in Spremnost putovanja; the visible ring on every segmented control in dark.

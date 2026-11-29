@@ -6,6 +6,7 @@
 // 7–15 half, 15+ full. The amount per night is set by each town (a setting, not built in).
 import { all as sAll, get as sGet } from './store.js';
 import { t } from './i18n.js';
+import { roomNo } from './allotment.js';
 
 export const TAX_BANDS = { free: 7, half: 15 };
 const store = { all: sAll, get: sGet };
@@ -45,13 +46,13 @@ export function stopList(vehicleId, info) {
 /** Rooming list for one hotel, room by room, with tourist-tax bands and totals (guests × nights). */
 export function rooming(hotelId, { db = store, bands = TAX_BANDS } = {}) {
   const plan = db.all('plan')[0] || {}, h = db.get(hotelId);
-  const rooms = db.all('room', (r) => r.hotelId === hotelId).sort((a, b) => String(a.number).localeCompare(String(b.number), 'sr', { numeric: true }));
+  const rooms = db.all('room', (r) => r.hotelId === hotelId).sort((a, b) => roomNo(a, db).localeCompare(roomNo(b, db), 'sr', { numeric: true }));
   const rows = [], count = { free: 0, half: 0, full: 0, '': 0 };
   for (const r of rooms) {
     const guests = db.all('passenger', (p) => p.roomId === r.id);
     guests.forEach((p, i) => {
       const band = taxBand(ageOn(p, plan.date), bands); count[band]++;
-      rows.push([i ? '' : String(r.number ?? ''), i ? '' : (db.get(r.typeId)?.kind ? t('roomKind.' + db.get(r.typeId).kind) : ''), full(p), fmtD(p.birthDate), band ? t('doc.tax.' + band) : t('doc.missing')]);
+      rows.push([i ? '' : roomNo(r, db), i ? '' : (db.get(r.typeId)?.kind ? t('roomKind.' + db.get(r.typeId).kind) : ''), full(p), fmtD(p.birthDate), band ? t('doc.tax.' + band) : t('doc.missing')]);
     });
   }
   const nights = Math.max(1, Math.round((new Date((plan.returnDate || plan.date) + 'T12:00') - new Date(plan.date + 'T12:00')) / 864e5) || 1);
@@ -80,5 +81,5 @@ export function kitchen(hotelId, db = store) {
 /** Every traveler (for Excel). */
 export function allTravelers(db = store) {
   return { columns: [t('doc.c.name'), t('doc.c.age'), t('doc.c.group'), t('doc.c.boards'), t('doc.c.vehicle'), t('doc.c.room'), t('doc.c.tags')],
-    rows: db.all('passenger').map((p) => { const v = db.get(p.vehicleId); return [full(p), Number.isFinite(p.age) ? p.age : '', db.get(p.groupId)?.name || '', db.get(p.pickupId)?.name || '', v ? `V${(v.order ?? 0) + 1}` : '', db.get(p.roomId)?.number ?? '', (p.tags || []).join(', ')]; }) };
+    rows: db.all('passenger').map((p) => { const v = db.get(p.vehicleId); return [full(p), Number.isFinite(p.age) ? p.age : '', db.get(p.groupId)?.name || '', db.get(p.pickupId)?.name || '', v ? `V${(v.order ?? 0) + 1}` : '', roomNo(db.get(p.roomId), db), (p.tags || []).join(', ')]; }) };
 }

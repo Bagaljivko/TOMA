@@ -1,7 +1,7 @@
 {
   "about": "TOMA product roadmap and decisions — the source of truth for what comes next. Every session and every agent reads this first. Never delete, reorder or rewrite items without the user's explicit OK; new ideas are appended as status 'proposed'. Human-readable detail lives in docs/PLAN.md; progress log in PROGRESS.md.",
-  "updated": "2026-11-28",
-  "version_at_update": "0.6.0",
+  "updated": "2026-11-29",
+  "version_at_update": "0.13.0",
   "rules": {
     "backlog": [
       "Preserve every existing backlog item, its order and priority. Do not delete, move, merge, rewrite or mark done unless it is actually shipped.",
@@ -112,7 +112,7 @@
       "by": "user"
     }
   ],
-  "now": "6.3 room allotments: mockup v2 approved, build in progress. Then 6.4 return trip + multi-day plans (also unlocks the guide's real 'today', FA.1), mockup first. Waiting for the user: real try of the guide list (T3).",
+  "now": "Next: 6.4 return trip + multi-day plans (also unlocks the guide's real 'today', FA.1) — mockup first. Waiting for the user: real try of the guide list (T3).",
   "roadmap": [
     {
       "id": "F1",
@@ -269,7 +269,7 @@
       "id": "6.3",
       "src": "docs/PLAN.md Phase 6",
       "title": "Room allotments (10× DBL, 6× TRPL before names exist)",
-      "status": "in progress",
+      "status": "done (v0.13.0): Sobe › hotel — rooms held per type (one set of numbers + status Traženo / Potvrđeno, option date), rooms without a number ('Dvokrevetna 3') that take guests, room numbers pasted or typed later, a suggestion from who travels, a request for the hotel (room counts only)",
       "effort": "M"
     },
     {
@@ -476,6 +476,23 @@
       "title": "Driver's / guide's page: the time moves under the stop name (long names fit on a phone); '−N' and the finished count in neutral colour with a check mark (orange stays the only accent)",
       "status": "done (v0.12.2)",
       "effort": "S–M"
+    },
+    {
+      "id": "E5",
+      "src": "6.3 build (2026-11-29)",
+      "title": "Spremnost putovanja: show when more rooms are in use than the hotel holds, and when the option date is close or passed",
+      "status": "proposed",
+      "effort": "S",
+      "depends": [
+        "6.3"
+      ]
+    },
+    {
+      "id": "E6",
+      "src": "6.3 designer review (2026-11-29)",
+      "title": "Dark mode: the chosen segment of every segmented control gets the same visible ring as in Kontingent (today only there)",
+      "status": "proposed",
+      "effort": "S"
     }
   ],
   "done_recently": [

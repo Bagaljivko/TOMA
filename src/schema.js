@@ -35,6 +35,7 @@ export const SCHEMA = {
     checkIn: s({ time: true }), checkOut: s({ time: true }), phone: s({ phone: true }), email: s({ email: true }), contact: s({ max: 80 }),
     photo: s(), blurb: s({ max: 200 }), amenities: list(s({ oneOf: HOTEL_AMENITIES })),
     photoCredit: s({ max: 200 }), photoPage: s({ max: 300 }), // a photo taken "sa interneta" (Wikimedia Commons): author + licence, and its page
+    allotStatus: s({ oneOf: ['asked', 'confirmed'] }), optionUntil: s({ date: true }), // room allotment (plan 6.3): what the hotel has said, and until when it holds the rooms
   },
   vehicle: {
     name: s({ required: true, max: 60 }), kind: s({ required: true, oneOf: ['bus', 'midibus', 'minibus', 'van'] }), plate: s({ required: true, plate: true }),
