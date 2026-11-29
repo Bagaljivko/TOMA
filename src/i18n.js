@@ -61,6 +61,7 @@ const sr = {
   'rule.teacherNearPupils.name': 'Nastavnik blizu učenika', 'rule.teacherNearPupils.desc': 'Bar jedan nastavnik na svakom spratu sa učenicima.',
 
   'data.mode.import': 'Uvoz', 'data.mode.profiles': 'Profili', 'pf.sub': 'Putnici, osoblje, hoteli i vozila agencije', 'pf.search': 'Pretraži profile',
+  'wn.0122.rows': 'List za vozača i vodiča: vreme je ispod naziva stanice, pa naziv staje u jedan red; „−42“ i završeno brojanje su neutralne boje',
   'wn.0121.press': 'Ispravka: posle dugog dodira (meni) sledeći dodir više ne „nestaje“ — važno pri predaji dece',
   'wn.0121.small': 'Provere: samo jedna „Poništi“ poruka odjednom, uputstvo za izuzetak je iznad liste, viši redovi na kartici',
   'wn.012.checks': 'List za vodiča › „Provere“: prijava u hotel kao lista zadataka (rooming lista, ključevi, boravišna taksa, alergije, obroci)',
@@ -369,6 +370,7 @@ const en = {
   'rule.teacherNearPupils.name': 'Teacher near pupils', 'rule.teacherNearPupils.desc': 'At least one teacher on every floor with pupils.',
 
   'data.mode.import': 'Import', 'data.mode.profiles': 'Profiles', 'pf.sub': "The agency's travelers, staff, hotels and vehicles", 'pf.search': 'Search profiles',
+  'wn.0122.rows': 'Driver\'s and guide\'s pages: the time sits under the stop name, so the name fits on one line; "−42" and a finished count are neutral',
   'wn.0121.press': 'Fix: after a long press (menu) the next tap is no longer lost — important when handing children over',
   'wn.0121.small': 'Checks: one "Undo" message at a time, the tip about exceptions sits above the list, taller rows on the card',
   'wn.012.checks': 'Guide\'s list › "Checks": hotel check-in as a task list (rooming list, keys, tourist tax, allergies, meals)',

@@ -353,6 +353,25 @@ await t('touch targets (E2): on a phone the head-count and map buttons of the dr
   expect(Math.abs(c.left - c.right) <= 2 && c.left >= 8, 'the count sits in the middle of its pill: ' + JSON.stringify(c));
 });
 
+await t('driver page layout (E4, designer): the time sits under the stop name so a normal name fits on one line on a phone; "−N" and a finished count are neutral, only the open count is orange', { ...PHONE }, async (page) => {
+  await page.goto(srv.base + 'v.html');
+  const d = await page.evaluate(async () => (await import('./src/share.js')).encodePkg({ v: 1, k: 'drv', id: 'e4.p', exp: '2099-01-01', trip: 'Test', date: '2099-01-01', ag: '', ap: '', veh: ['V1', 'Bus', 'BG 1-AA'], drv: '', g: [],
+    s: [['p', 'OŠ „Vuk Karadžić“', 'Novi Sad', 'Bulevar oslobođenja 12', 45.25, 19.84, 330, ['Ana Anić', 'Bora Borić'], 0], ['p', 'Železnička stanica', 'Novi Sad', 'Bulevar Jaše Tomića 4', 45.26, 19.83, 347, ['Ceca Cecić'], 0], ['d', 'Hotel Borova Kosa', '', '', 43.7, 19.7, 580, [], 3]] }));
+  await page.goto('about:blank'); await page.goto(srv.base + 'v.html#d=' + d);
+  await page.locator('.vw-stop').first().waitFor();
+  const rows = await page.evaluate(() => [...document.querySelectorAll('.vw-stop')].map((r) => { const b = r.querySelector('.vw-m b'), lh = parseFloat(getComputedStyle(b).lineHeight) || parseFloat(getComputedStyle(b).fontSize) * 1.4; return { name: b.textContent, lines: Math.round(b.getBoundingClientRect().height / lh), time: r.querySelector('.vw-m .vw-t')?.textContent || '', timeAlone: !!r.querySelector(':scope > .vw-t') }; }));
+  expect(rows.every((r) => r.lines === 1), 'each stop name on one line: ' + JSON.stringify(rows.map((r) => [r.name, r.lines])));
+  expect(rows[0].time === '05:30' && rows[2].time === '09:40' && rows.every((r) => !r.timeAlone), 'the time is under the name: ' + JSON.stringify(rows.map((r) => r.time)));
+  const grey = (c) => { const m = c.match(/[\d.]+/g).map(Number); return Math.max(m[0], m[1], m[2]) - Math.min(m[0], m[1], m[2]) <= 14; };
+  const tsize = await page.locator('.vw-stop .vw-m .vw-t').first().evaluate((x) => ({ size: parseFloat(getComputedStyle(x).fontSize), same: getComputedStyle(x).color === getComputedStyle(x.closest('.vw-m').querySelector('b')).color }));
+  expect(tsize.size >= 14 && tsize.same, 'the time stays strong (text colour, not grey): ' + JSON.stringify(tsize));
+  expect(grey(await page.locator('.vw-off').evaluate((x) => getComputedStyle(x).color)), '"−3" is neutral, not blue');
+  expect(!grey(await page.locator('.vw-cnt').first().evaluate((x) => getComputedStyle(x).color)), 'an open count is still orange');
+  await page.locator('[data-count]').nth(1).click(); await page.locator('.vw-count .vw-pax').first().click(); await page.keyboard.press('Escape');
+  const done = page.locator('.vw-cnt.done'); await done.waitFor();
+  expect(grey(await done.evaluate((x) => getComputedStyle(x).color)) && await done.locator('svg').count() === 1 && (await done.innerText()).trim() === '1/1', 'a finished count is neutral with a check mark: ' + await done.innerText());
+});
+
 await t('parents\' page (plan 3b): send from the group (QR, Viber, print), only trip data in the link, guide phone only with consent, stale warning, page with calendar (2 reminders), packing ticks, notes, licence', { ...DESK }, async (page, ctx) => {
   await navSpy(page); await ctx.grantPermissions(['clipboard-read', 'clipboard-write']);
   await page.goto(srv.base); await page.waitForFunction(() => window.__toma?.store.all('plan').length);

@@ -95,9 +95,9 @@ function render(pkg) {
     <ol class="vw-stops">${stops.map((s) => {
       const n = s.kind === 'pickup' ? String(stops.filter((x) => x.kind === 'pickup').indexOf(s) + 1) : '';
       const sub = s.kind === 'rest' ? t('vw.rest') : s.kind === 'drop' ? t('vw.arrive') : [s.city, s.address].filter(Boolean).join(' · ');
-      const cnt = s.kind === 'pickup' && s.board.length ? `<button type="button" class="vw-cnt ${seated(s) === s.board.length ? 'done' : ''}" data-count="${s.i}">${seated(s)}/${s.board.length}</button>` : s.kind === 'drop' && s.drop ? `<b class="vw-off">−${esc(String(+s.drop || 0))}</b>` : '<span></span>';
+      const cnt = s.kind === 'pickup' && s.board.length ? `<button type="button" class="vw-cnt ${seated(s) === s.board.length ? 'done' : ''}" data-count="${s.i}">${seated(s) === s.board.length ? icon('check') : ''}${seated(s)}/${s.board.length}</button>` : s.kind === 'drop' && s.drop ? `<b class="vw-off">−${esc(String(+s.drop || 0))}</b>` : '<span></span>';
       return `<li class="vw-stop ${s.kind}"><span class="vw-n">${n || icon(s.kind === 'rest' ? 'coffee' : 'hotel')}</span>
-        <span class="vw-m"><b>${esc(s.name)}</b><small>${esc(sub)}</small></span><b class="vw-t">${hhmm(s.min)}</b>${cnt}
+        <span class="vw-m"><b>${esc(s.name)}</b><small><span class="vw-t">${hhmm(s.min)}</span>${sub ? ` · ${esc(sub)}` : ''}</small></span>${cnt}
         ${hasPin(s) ? `<button type="button" class="btn small vw-nav" data-nav="${s.i}" aria-label="${esc(t('nav.go'))}" title="${esc(t('nav.go'))}">${icon('map')}</button>` : '<span class="vw-nav-none"></span>'}</li>`;
     }).join('')}</ol>
     <div class="vw-calls">${(pkg.g || []).filter(([, ph]) => ph).map(([nm, ph]) => `<a class="btn" href="tel:${esc(digits(ph))}">${icon('phone')}<span>${esc(t('vw.guide', { name: nm.split(' ')[0] }))}</span></a>`).join('')}${pkg.ap ? `<a class="btn" href="tel:${esc(digits(pkg.ap))}">${icon('phone')}<span>${esc(t('vw.agency'))}</span></a>` : ''}</div>
@@ -236,9 +236,9 @@ function renderGd(pkg) {
     ${stops.length ? `<ol class="vw-stops">${stops.map((s) => {
       const n = s.kind === 'pickup' ? String(++nPick) : '';
       const sub = s.kind === 'rest' ? t('vw.rest') : s.kind === 'drop' ? t('vw.arrive') : [s.city, s.address].filter(Boolean).join(' · ');
-      const cnt = s.kind === 'pickup' && s.board.length ? `<button type="button" class="vw-cnt ${seated(s) === s.board.length ? 'done' : ''}" data-count="${s.i}">${seated(s)}/${s.board.length}</button>` : s.kind === 'drop' && s.drop ? `<b class="vw-off">−${esc(String(+s.drop || 0))}</b>` : '<span></span>';
+      const cnt = s.kind === 'pickup' && s.board.length ? `<button type="button" class="vw-cnt ${seated(s) === s.board.length ? 'done' : ''}" data-count="${s.i}">${seated(s) === s.board.length ? icon('check') : ''}${seated(s)}/${s.board.length}</button>` : s.kind === 'drop' && s.drop ? `<b class="vw-off">−${esc(String(+s.drop || 0))}</b>` : '<span></span>';
       return `<li class="vw-stop ${s.kind}"><span class="vw-n">${n || icon(s.kind === 'rest' ? 'coffee' : 'hotel')}</span>
-        <span class="vw-m"><b>${esc(s.name)}</b><small>${esc([multi && s.veh, sub].filter(Boolean).join(' · '))}</small></span><b class="vw-t">${hhmm(s.min)}</b>${cnt}
+        <span class="vw-m"><b>${esc(s.name)}</b><small><span class="vw-t">${hhmm(s.min)}</span>${[multi && s.veh, sub].filter(Boolean).map((x) => ` · ${esc(x)}`).join('')}</small></span>${cnt}
         ${hasPin(s) ? `<button type="button" class="btn small vw-nav" data-nav="${s.i}" aria-label="${esc(t('nav.go'))}" title="${esc(t('nav.go'))}">${icon('map')}</button>` : '<span class="vw-nav-none"></span>'}</li>`;
     }).join('')}</ol>` : `<p class="hint">${esc(t('gl.v.noRoute'))}</p>`}
     ${tasks.length || kids.length ? lbl(t('ck.title')) + checksHtml() : ''}

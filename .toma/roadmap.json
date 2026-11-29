@@ -112,7 +112,7 @@
       "by": "user"
     }
   ],
-  "now": "E4 (driver's / guide's page: time under the stop name, neutral colours) in progress. Then Phase 6 in order (6.3 room allotments, 6.4 return trip + multi-day, …), mockup first for each. Waiting for the user: real try of the guide list (T3).",
+  "now": "Next: Phase 6 in order — 6.3 room allotments, then 6.4 return trip + multi-day plans (also unlocks the guide's real 'today', FA.1) — mockup first for each. Waiting for the user: real try of the guide list (T3).",
   "roadmap": [
     {
       "id": "F1",
@@ -474,7 +474,7 @@
       "id": "E4",
       "src": "toma-designer review 2026-11-29 (guide share + dark mode)",
       "title": "Driver's / guide's page: the time moves under the stop name (long names fit on a phone); '−N' and the finished count in neutral colour with a check mark (orange stays the only accent)",
-      "status": "in progress (user: 'Yes', 2026-11-29)",
+      "status": "done (v0.12.2)",
       "effort": "S–M"
     }
   ],

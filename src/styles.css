@@ -1178,9 +1178,10 @@ body.viewer { background: var(--bg); color: var(--text); margin: 0; }
 .vw-n .ic { width: 15px; height: 15px; }
 .vw-m { flex: 1; min-width: 0; display: flex; flex-direction: column; } .vw-m b { font-weight: 600; } .vw-m small { color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .vw-t { font: 600 calc(15px * var(--ts)) var(--mono); }
+.vw-m small .vw-t { font-size: calc(14px * var(--ts)); color: var(--text); } /* the time lives under the stop name, so the name gets the full width (designer, E4) */
 .vw-cnt { min-width: 56px; min-height: 44px; padding: 0 10px; text-align: center; border-radius: 99px; border: 1px solid var(--warn); background: var(--warn-soft); color: var(--warn); font: 600 calc(13px * var(--ts)) var(--mono); cursor: pointer; }
-.vw-cnt.done { border-color: var(--line); background: var(--surface-2); color: var(--good); }
-.vw-off { min-width: 40px; text-align: right; color: var(--info); font-family: var(--mono); }
+.vw-cnt.done { border-color: var(--line); background: var(--surface-2); color: var(--text-2); display: inline-flex; align-items: center; justify-content: center; gap: 4px; } .vw-cnt.done .ic { width: 14px; height: 14px; } /* done = neutral + check: orange is the only accent (designer, E4) */
+.vw-off { min-width: 40px; text-align: right; color: var(--text-2); font-family: var(--mono); }
 .vw-nav { width: 44px; height: 44px; padding: 0; display: grid; place-items: center; flex: none; }
 .vw-calls { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px; } .vw-calls .btn { min-height: 44px; }
 .vw-foot { text-align: center; margin: 0; }
