@@ -12,6 +12,7 @@ export default {
  "field.guardianName": "Parent / guardian",
  "field.guardianPhone": "Parent phone",
  "field.health": "Health and diet",
+ "imp.f.repeat": "The same child is in the list twice — the later row counts",
  "imp.f.dupe": "May already exist",
  "imp.f.new": "New pickup place — no location",
  "imp.f.duplicate": "Twice in the same list",

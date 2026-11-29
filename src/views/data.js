@@ -14,6 +14,7 @@ import { sampleExtraction } from '../demo.js';
 import { profilesHtml, listHtml, openProfile, TABS } from './profiles.js';
 import { planImport, applyImport } from '../importer.js';
 import { searchPlaces } from '../geo.js';
+import { toLatin } from '../translit.js';
 import { readXlsx } from '../xlsx.js';
 import { geminiKey, extract, fileToBase64 } from '../gemini.js';
 import { gemErr } from './settings.js';
@@ -146,7 +147,7 @@ function fromRows(kind, name, rows, source, ordered = false) {
   exact.forEach((f) => f && used.add(f));
   const SPECIFIC = ['guardianPhone', 'guardianName', 'birthDate', 'health']; // before the loose guesses ('telefon roditelja' is not the traveler's phone)
   const guessOrder = [...SPECIFIC.filter((x) => fields.includes(x)), ...fields.filter((x) => !SPECIFIC.includes(x))];
-  const columns = ordered ? [...fields] : head.map((hd, j) => { if (exact[j]) return exact[j]; const f = guessOrder.find((x) => !used.has(x) && GUESS[x]?.test(hd)); if (f) used.add(f); return f || ''; });
+  const columns = ordered ? [...fields] : head.map((hd, j) => { if (exact[j]) return exact[j]; const f = guessOrder.find((x) => !used.has(x) && GUESS[x]?.test(toLatin(hd))); if (f) used.add(f); return f || ''; });
   const body = (ordered ? rows : rows.slice(1)).map((r) => head.map((_, i) => r[i] ?? ''));
   const issues = {};
   const req = { passengers: ['firstName', 'lastName', 'phone'], fleet: ['plate', 'seats', 'driver'], rooming: ['room', 'guest1'] }[kind];
@@ -291,7 +292,7 @@ function analyse() {
   return { skip, flags, dupes, planned };
 }
 const preview = () => analyse().skip;
-const flagText = (f) => (['dupe', 'new', 'duplicate', 'ambiguous'].includes(f.code) ? t(`imp.f.${f.code}`) : reasonText(f.code));
+const flagText = (f) => (['dupe', 'new', 'duplicate', 'ambiguous', 'repeat'].includes(f.code) ? t(`imp.f.${f.code}`) : reasonText(f.code));
 const flagAt = (list, col) => (list || []).find((f) => f.field === col);
 const dupChips = (i, d) => {
   const modes = d.same ? ['update', 'add'] : ['skip', 'update', 'add'], old = get(d.id);

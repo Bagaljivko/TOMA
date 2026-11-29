@@ -24,6 +24,7 @@ export const SCHEMA = {
     vehicleId: ref('vehicle'), roomId: ref('room'), familyId: s(), wantsWith: list(ref('passenger')), tags: list(s({ max: 40 })), note: s({ max: 500 }),
     // for emergencies and border papers (plan 6.1) — the planner and that group's guide only; never in driver / parent links
     birthDate: s({ date: true, past: true }), docNo: s({ max: 30 }), guardianName: s({ max: 80 }), guardianPhone: s({ phone: true }), health: s({ max: 300 }),
+    cancelled: s({ date: true }), kept: n({ min: 0, max: 100000000 }), // cancelled on this date (plan 6.7); kept = what the agency keeps of what was paid (empty = 0 = full refund) — never in a link
     price: n({ min: 0, max: 100000000 }), // own price for this traveler (plan 6.7; 0 = gratis); empty = the group's price — planner's team only, never in a link
   },
   staff: {

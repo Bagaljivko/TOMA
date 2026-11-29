@@ -9,6 +9,7 @@ import { driverOf } from '../schema.js';
 import { propose, apply, pathKm } from '../optimize.js';
 import { navItems, navigate, navBtn } from './navui.js';
 import { driverPackage, encodePkg, viewerUrl, pkgSig } from '../share.js';
+import { isChange, sentPatch } from '../changes.js';
 import { go } from '../nav.js';
 import { tripDays, tripInfo, returnInfo, backOrderOk, parseClock } from '../days.js';
 import { lockOf, lockTag, lockBtn, lockSheet } from './locksui.js';
@@ -442,8 +443,8 @@ export async function sendSheet(vehicleId, legId) {
   const url = viewerUrl(await encodePkg(pkg));
   const first = (drv?.name || '').split(' ')[0];
   const plan = all('plan')[0] || {};
-  const rec = leg || v, changed = !!rec?.sentSig && rec.sentSig !== pkgSig(pkg); // 6.8: remember what was sent; a re-send says "changed"
-  const mark = () => { if (rec) update(rec.id, { sentSig: pkgSig(pkg), sentAt: Date.now(), sentTo: v.driverId || null }); }; // sentTo: who holds it — a driver replaced later is noticed
+  const rec = leg || v, changed = isChange(rec, v, pkgSig(pkg)); // 6.8: remember what was sent; a re-send says "changed"
+  const mark = () => { if (rec) update(rec.id, sentPatch(rec, v, pkgSig(pkg))); }; // sentTo: who holds it — a driver replaced later is noticed
   const msg = t(changed ? 'drv.msgChange' : 'drv.msg', { name: first ? ' ' + first : '', trip: plan.name || '', date: pkg.date ? fmtDate(pkg.date, { weekday: 'short', day: 'numeric', month: 'long' }) : '', v: pkg.veh.filter(Boolean).join(' · '), url });
   const ph = String(drv?.phone || '').replace(/[^\d+]/g, ''), q = encodeURIComponent(msg);
   const s = sheet({

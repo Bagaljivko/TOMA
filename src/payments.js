@@ -15,7 +15,7 @@ import { t, getLang } from './i18n.js';
 
 export const CURRENCIES = ['RSD', 'EUR'];
 export const MAX_RATES = 8;
-export const MAX_AMOUNT = 999999999; // the schema's limit for one amount
+export const MAX_AMOUNT = 100000000; // the schema's limit for a price (schema.js) — a typed amount never goes above what validation accepts
 const real = (x) => x && isNum(x.amount) && x.amount >= 0; // a payment from sync / a copy with a string or NaN amount counts for nothing
 const r2 = (n) => Math.round((n + Number.EPSILON) * 100) / 100;
 const isNum = (v) => typeof v === 'number' && Number.isFinite(v);
@@ -96,15 +96,17 @@ export function plannedFor(p, group, cur = 'RSD') {
  * Where one traveler stands today. payments = that traveler's records.
  * paid = money in minus refunds; remaining = price − paid (never below 0; an overpayment shows as `over`);
  * overdue = what the installments dated BEFORE today add up to, minus what was paid; next = the first installment not covered yet.
- * state: 'noprice' (no price set) · 'free' · 'paid' · 'late' · 'open'
+ * state: 'noprice' (no price set) · 'free' · 'paid' · 'late' · 'open' · 'cancelled' (otkazao: the price becomes what the agency KEEPS; balance = kept − paid,
+ * so it is never late, never reminded; `over` is what is to be refunded, `remaining` what is still owed of the kept amount)
  */
 export function standing(p, group, payments = [], today = todayIso(), cur = 'RSD') {
-  const price = priceOf(p, group), mine = payments.filter((x) => x.paxId === p.id && real(x));
+  const cancelled = !!p?.cancelled, price = cancelled ? (isNum(p.kept) && p.kept >= 0 ? p.kept : 0) : priceOf(p, group), mine = payments.filter((x) => x.paxId === p.id && real(x));
   const inn = mine.filter((x) => x.kind !== 'refund').reduce((s, x) => s + x.amount, 0), back = mine.filter((x) => x.kind === 'refund').reduce((s, x) => s + x.amount, 0);
   const paid = Math.max(0, r2(inn - back)); // a refund alone (its payment deleted) never makes 'paid' negative
   const out = { price, paid, in: r2(inn), refunded: r2(back), remaining: 0, over: 0, overdue: 0, next: null, lateSince: null, state: 'noprice' };
   if (!isNum(price)) return out;
   out.remaining = Math.max(0, r2(price - paid)); out.over = Math.max(0, r2(paid - price));
+  if (cancelled) { out.state = 'cancelled'; out.cancelledOn = p.cancelled; return out; }
   if (price === 0) { out.state = 'free'; return out; } // gratis
   const plan = plannedFor(p, group, cur);
   let cum = 0, dueCum = 0;

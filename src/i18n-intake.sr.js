@@ -12,6 +12,7 @@ export default {
  "field.guardianName": "Roditelj / staratelj",
  "field.guardianPhone": "Telefon roditelja",
  "field.health": "Zdravlje i ishrana",
+ "imp.f.repeat": "Isto dete je u spisku dvaput — važi kasniji red",
  "imp.f.dupe": "Možda već postoji",
  "imp.f.new": "Novo mesto polaska — bez lokacije",
  "imp.f.duplicate": "Dvaput u istom spisku",

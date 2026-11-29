@@ -13,13 +13,14 @@ const plan = () => all('plan')[0] || {};
 const cur = () => currencyOf(plan());
 const dshort = (d) => (d ? fmtDate(d + 'T12:00', { day: 'numeric', month: 'short' }) : '');
 const stateTag = (r) => (r.state === 'late' ? `<span class="tag late">${esc(t('pay.st.late'))}</span>` : r.state === 'paid' ? `<span class="tag soft">${icon('check')}${esc(t('pay.st.paid'))}</span>` : r.state === 'free' ? `<span class="tag soft">${esc(t('pay.st.free'))}</span>`
-  : r.state === 'noprice' ? `<span class="tag soft">${esc(t('pay.st.noprice'))}</span>` : '');
-const ORDER = { late: 0, open: 1, noprice: 2, paid: 3, free: 4 };
+  : r.state === 'cancelled' ? `<span class="tag soft">${esc(t('pay.st.cancelled'))}</span>` : r.state === 'noprice' ? `<span class="tag soft">${esc(t('pay.st.noprice'))}</span>` : '');
+const ORDER = { late: 0, open: 1, noprice: 2, paid: 3, free: 4, cancelled: 5 };
 
 /** What a row says under the name: paid of price, and what comes next. */
 function rowLine(r, c) {
   if (r.state === 'noprice') return r.paid ? t('pay.paidOnly', { paid: money(r.paid, c) }) : t('pay.noPriceLine');
   if (r.state === 'free') return t('pay.freeLine');
+  if (r.state === 'cancelled') return [t('pay.cancelLine', { kept: money(r.price, c), paid: money(r.paid, c) }), r.over ? t('pay.cancelRefund', { sum: money(r.over, c) }) : r.remaining ? t('pay.cancelOwes', { sum: money(r.remaining, c) }) : ''].filter(Boolean).join(' · ');
   const a = t('pay.paidOf', { paid: money(r.paid, c), price: money(r.price, c) });
   if (r.state === 'late') return t('pay.lateSince', { d: dshort(r.lateSince), sum: money(r.overdue, c) }); // one line; paid-of-price is in the traveler's own sheet
   if (r.next) return `${a} · ${t('pay.nextRate', { d: dshort(r.next.date) })}`;
@@ -41,8 +42,8 @@ export function paySheet(groupId) {
   function draw() {
     const g = get(groupId);
     if (!g) { s.close(); return; }
-    const st = groupStanding(g), c = st.cur, F = [['all', t('filter.all'), st.rows.length], ['late', t('pay.f.late'), st.late], ['open', t('pay.f.open'), st.rows.filter((r) => r.remaining > 0).length], ['paid', t('pay.f.paid'), st.done]];
-    const list = st.rows.filter((r) => filter === 'all' || (filter === 'late' && r.state === 'late') || (filter === 'open' && r.remaining > 0) || (filter === 'paid' && (r.state === 'paid' || r.state === 'free')))
+    const st = groupStanding(g), c = st.cur, F = [['all', t('filter.all'), st.rows.length], ['late', t('pay.f.late'), st.late], ['open', t('pay.f.open'), st.rows.filter((r) => r.remaining > 0).length], ['paid', t('pay.f.paid'), st.done], ...(st.rows.some((r) => r.state === 'cancelled') ? [['cancelled', t('pay.f.cancelled'), st.rows.filter((r) => r.state === 'cancelled').length]] : [])];
+    const list = st.rows.filter((r) => filter === 'all' || (filter === 'late' && r.state === 'late') || (filter === 'open' && r.remaining > 0) || (filter === 'paid' && (r.state === 'paid' || r.state === 'free')) || (filter === 'cancelled' && r.state === 'cancelled'))
       .sort((a, b) => ORDER[a.state] - ORDER[b.state]);
     const sch = schedule(g);
     const priceLine = g.price != null && g.price !== '' ? [t('pay.perPerson', { sum: money(g.price, c) }), sch.length > 1 ? tn('pay.rates', sch.length) : sch.length ? t('pay.oneRate') : ''].filter(Boolean).join(' · ') : t('pay.notSet');
@@ -101,7 +102,7 @@ export function paymentSheet(groupId, { pax: pre = [], refund = false } = {}) {
     const shown = rows.filter((r) => !q || fullName(r.p).toLowerCase().includes(q.toLowerCase()));
     const fam = [...sel].some((id) => by.get(id)?.p.familyId);
     B.querySelector('[data-sel]').innerHTML = refund ? `<p class="pay-who"><b>${esc(fullName(by.get([...sel][0])?.p || {}))}</b><small>${esc(t('pay.paidOf', { paid: money(by.get([...sel][0])?.paid || 0, c), price: money(by.get([...sel][0])?.price || 0, c) }))}</small></p>`
-      : `<div class="pay-who-h"><b>${esc(t('pay.who'))}</b><span class="chips scroll-x">${st.late ? `<button type="button" class="chip" data-quick="late">${esc(t('pay.q.late'))} <i>${st.late}</i></button>` : ''}${fam ? `<button type="button" class="chip" data-quick="family">${esc(t('pay.q.family'))}</button>` : ''}<button type="button" class="chip" data-quick="none">${esc(t('pay.q.none'))}</button></span></div>
+      : `<div class="pay-who-h"><b>${esc(t('pay.who'))}</b><span class="chips scroll-x">${st.late ? `<button type="button" class="chip" data-quick="late">${esc(t('pay.q.late'))} <i>${st.late}</i></button>` : ''}${fam ? `<button type="button" class="chip" data-quick="family">${esc(t('pay.q.family'))}</button>` : ''}<button type="button" class="chip" data-quick="payers">${esc(t('pay.q.payers'))}</button><button type="button" class="chip" data-quick="owing">${esc(t('pay.q.owing'))}</button><button type="button" class="chip" data-quick="none">${esc(t('pay.q.none'))}</button></span></div>
       ${rows.length > 8 ? `<label class="search pay-search">${icon('search')}<input type="search" data-q value="${esc(q)}" placeholder="${esc(t('groups.searchPax'))}" aria-label="${esc(t('groups.searchPax'))}"></label>` : ''}
       <div class="pay-pick" role="group">${shown.map((r) => `<label class="pay-p ${sel.has(r.p.id) ? 'on' : ''}"><input type="checkbox" data-pick="${r.p.id}" ${sel.has(r.p.id) ? 'checked' : ''}><span class="pay-n"><b>${esc(fullName(r.p))}</b><small>${esc(r.state === 'noprice' ? t('pay.noPriceLine') : r.state === 'free' ? t('pay.freeLine') : r.remaining > 0 ? t('pay.remainingOf', { sum: money(r.remaining, c) }) : t('pay.st.paid'))}</small></span></label>`).join('')}</div>`;
   }
@@ -124,6 +125,8 @@ export function paymentSheet(groupId, { pax: pre = [], refund = false } = {}) {
     const qk = e.target.closest('[data-quick]');
     if (!qk) return;
     if (qk.dataset.quick === 'late') rows.filter((r) => r.state === 'late').forEach((r) => sel.add(r.p.id));
+    else if (qk.dataset.quick === 'payers') rows.filter((r) => r.state !== 'cancelled' && r.state !== 'free' && r.state !== 'noprice').forEach((r) => sel.add(r.p.id));
+    else if (qk.dataset.quick === 'owing') rows.filter((r) => r.remaining > 0).forEach((r) => sel.add(r.p.id));
     else if (qk.dataset.quick === 'family') { const fs = new Set([...sel].map((id) => by.get(id)?.p.familyId).filter(Boolean)); rows.filter((r) => fs.has(r.p.familyId)).forEach((r) => sel.add(r.p.id)); }
     else { sel.clear(); mode = 'auto'; }
     fill(); redraw();
@@ -161,8 +164,9 @@ export function travelerSheet(paxId) {
     const own = Number.isFinite(p.price), priceLine = own ? (p.price === 0 ? t('pay.freeLine') : t('pay.ownPrice', { sum: money(p.price, c) })) : r.price != null ? t('pay.groupPrice', { sum: money(r.price, c) }) : t('pay.notSet');
     B.querySelector('[data-pay]').innerHTML = `
       <div class="pay-fig sm"><small>${esc(t('pay.left'))}</small><b>${esc(r.price == null ? '—' : money(r.remaining, c))}</b>${r.price ? `<span class="bar"><i style="width:${Math.max(0, Math.min(100, Math.round((r.paid / r.price) * 100)))}%"></i></span>` : ''}
-        <p>${esc(r.price == null ? t('pay.noPriceLine') : t('pay.paidOf', { paid: money(r.paid, c), price: money(r.price, c) }))}${r.state === 'late' ? ` · <span class="pay-late">${esc(t('pay.lateSince', { d: dshort(r.lateSince), sum: money(r.overdue, c) }))}</span>` : r.next && r.state !== 'paid' ? ` · ${esc(t('pay.next', { d: dshort(r.next.date), sum: money(r.next.amount, c) }))}` : ''}${r.over ? ` · ${esc(t('pay.over', { sum: money(r.over, c) }))}` : ''}</p></div>
+        <p>${esc(r.state === 'cancelled' ? [t('pay.cancelLine', { kept: money(r.price, c), paid: money(r.paid, c) }), r.over ? t('pay.cancelRefund', { sum: money(r.over, c) }) : r.remaining ? t('pay.cancelOwes', { sum: money(r.remaining, c) }) : t('pay.cancelSettled')].join(' · ') : r.price == null ? t('pay.noPriceLine') : t('pay.paidOf', { paid: money(r.paid, c), price: money(r.price, c) }))}${r.state === 'late' ? ` · <span class="pay-late">${esc(t('pay.lateSince', { d: dshort(r.lateSince), sum: money(r.overdue, c) }))}</span>` : r.next && r.state !== 'paid' ? ` · ${esc(t('pay.next', { d: dshort(r.next.date), sum: money(r.next.amount, c) }))}` : ''}${r.over && r.state !== 'cancelled' ? ` · ${esc(t('pay.over', { sum: money(r.over, c) }))}` : ''}</p></div>
       <button type="button" class="set-row btnrow" data-act="own"><span class="set-ic">${icon('edit')}</span><span class="set-t"><b>${esc(t('pay.travelerPrice'))}</b><small>${esc(priceLine)}</small></span>${icon('chevR', 'dim')}</button>
+      <button type="button" class="set-row btnrow" data-act="cancel"><span class="set-ic">${icon('x')}</span><span class="set-t"><b>${esc(t('pay.cancel.row'))}</b><small>${esc(p.cancelled ? t('pay.cancel.rowOn', { kept: money(r.price, c) }) : t('pay.cancel.rowOff'))}</small></span>${icon('chevR', 'dim')}</button>
       <div class="sec-h"><h3>${esc(t('pay.history'))}</h3></div>
       ${pays.length ? `<ul class="pay-hist">${pays.map((x) => `<li><span class="pay-n"><b class="${x.kind === 'refund' ? 'pay-ref' : ''}">${x.kind === 'refund' ? '−' : '+'}${esc(money(x.amount, c))}</b><small>${esc([fmtDate(x.date + 'T12:00', { day: 'numeric', month: 'short', year: 'numeric' }), x.kind === 'refund' ? t('pay.refundTag') : '', x.batch ? t('pay.batchTag') : '', x.note].filter(Boolean).join(' · '))}</small></span><button type="button" class="icon-btn" data-del="${x.id}" aria-label="${esc(t('pay.delete'))}" title="${esc(t('pay.delete'))}">${icon('trash')}</button></li>`).join('')}</ul>` : `<p class="hint">${esc(t('pay.noHist'))}</p>`}
       <p class="hint pay-evid">${esc(t('pay.evid'))}</p>`;
@@ -171,6 +175,7 @@ export function travelerSheet(paxId) {
   events.addEventListener('change', draw);
   B.addEventListener('click', (e) => {
     if (e.target.closest('[data-act=own]')) { ownPriceSheet(paxId); return; }
+    if (e.target.closest('[data-act=cancel]')) { cancelSheet(paxId); return; }
     const d = e.target.closest('[data-del]');
     if (!d) return;
     const rec = get(d.dataset.del), mine = all('payment', (x) => x.paxId === paxId), net = (list) => list.reduce((x, y) => x + (y.kind === 'refund' ? -y.amount : y.amount), 0);
@@ -179,6 +184,30 @@ export function travelerSheet(paxId) {
     toast(t('pay.deleted'), { action: t('common.undo'), ms: 8000, onAction: () => { restore(gone); } });
   });
   return s;
+}
+
+/** 'Otkazao': a traveler who cancels — what the agency keeps of what was paid (empty = 0 = full refund). Reversible. */
+function cancelSheet(paxId) {
+  const p = get(paxId);
+  if (!p) return;
+  const c = cur();
+  let on = !!p.cancelled;
+  const s = sheet({
+    title: t('pay.cancel.title'), sub: fullName(p), size: 'sm', className: 'pay-sheet',
+    body: `${seg('cmode', [['no', t('pay.cancel.seg.travels')], ['yes', t('pay.cancel.seg.cancelled')]], on ? 'yes' : 'no')}
+      <label class="fld" data-kept><span>${esc(t('pay.cancel.keptL'))} (${esc(c === 'EUR' ? '€' : t('pay.dinShort'))})</span><input data-keptv type="text" inputmode="decimal" autocomplete="off" placeholder="${esc(t('pay.cancel.keptPh'))}" value="${Number.isFinite(p.kept) && p.kept > 0 ? esc(String(p.kept)) : ''}"></label>
+      <p class="hint">${esc(t('pay.cancel.hint'))}</p>`,
+    actions: [{ label: t('common.cancel'), kind: 'ghost' }, { label: t('common.save'), kind: 'primary', onClick: save }],
+  });
+  const B = s.body, sync = () => { B.querySelector('[data-kept]').hidden = !on; };
+  sync(); onSeg(B, 'cmode', (v) => { on = v === 'yes'; sync(); });
+  function save() {
+    if (!on) { update(paxId, { cancelled: null, kept: null }); toast(t('pay.saved.restore')); return; }
+    const txt = B.querySelector('[data-keptv]').value.trim(), kept = txt === '' ? 0 : parseAmount(txt);
+    if (kept == null) { B.querySelector('[data-keptv]').classList.add('bad'); toast(t('pay.err.amount')); return false; }
+    update(paxId, { cancelled: p.cancelled || todayIso(), kept });
+    toast(t('pay.saved.cancel'));
+  }
 }
 
 /** Own price or gratis for one traveler — kept behind one row, it is rare. */

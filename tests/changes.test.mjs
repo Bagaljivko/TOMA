@@ -65,3 +65,73 @@ test('FIX: a driver replaced after sending — the OLD person (who holds the sta
   const same = tellItems({ driverSig: () => 'changed', parentsStale: () => false, guideStale: () => false }, mk(recs.map((r) => (r.id === 'v1' ? { ...r, sentTo: 'new' } : r))));
   assert.deepEqual(same.map((i) => i.name), ['Novi Vozač'], 'the same person → one ordinary row');
 });
+
+// ---- fix batch (v0.19.1): a replaced driver ----
+import { toldPatch, sentPatch, isChange } from '../src/changes.js';
+const swapped = (rec) => mk([{ id: 'v1', type: 'vehicle', name: 'V1 Setra', driverId: 's2', ...rec }, { id: 's1', type: 'staff', name: 'Old Driver' }, { id: 's2', type: 'staff', name: 'New Driver' }]);
+const f1 = { driverSig: () => 'aaa', parentsStale: () => false, guideStale: () => false };
+const apply = (rec, patch) => ({ ...rec, ...patch });
+test('FIX replaced driver: "told by phone" on the NEW driver\'s row records the new driver and keeps the old one listed', () => {
+  const rec = { sentSig: 'aaa', sentAt: 10, sentTo: 's1' };
+  const rowsNow = tellItems(f1, swapped(rec));
+  assert.deepEqual(rowsNow.map((r) => [r.name, r.role]), [['Old Driver', 'old'], ['New Driver', 'new']]);
+  const after = apply(rec, toldPatch(rec, { id: 'v1', driverId: 's2' }, 'aaa', 'new', 99));
+  assert.equal(after.sentTo, 's2'); assert.equal(after.sentAt, 99); assert.equal(after.sentSig, 'aaa', 'sig, time and holder are written together');
+  const left = tellItems(f1, swapped(after));
+  assert.deepEqual(left.map((r) => [r.name, r.role]), [['Old Driver', 'old']], 'the old driver is still to be told he is off the trip');
+});
+test('FIX replaced driver: "told" on the OLD holder\'s row clears only the holder; the new driver stays unsent (no old time shown)', () => {
+  const rec = { sentSig: 'aaa', sentAt: 10, sentTo: 's1' };
+  const after = apply(rec, toldPatch(rec, { id: 'v1', driverId: 's2' }, 'aaa', 'old', 99, 's1'));
+  const left = tellItems(f1, swapped(after));
+  assert.deepEqual(left.map((r) => [r.name, r.role, r.at]), [['New Driver', 'new', 0]], 'new driver: nothing sent yet, not "sent X ago"');
+});
+test('FIX replaced driver: sending to the new driver keeps the old holder listed until told; both marks in any order empty the list', () => {
+  const v = { id: 'v1', driverId: 's2' };
+  const rec = { sentSig: 'aaa', sentAt: 10, sentTo: 's1' };
+  const sent = apply(rec, sentPatch(rec, v, 'aaa', 50));
+  assert.deepEqual(tellItems(f1, swapped(sent)).map((r) => r.role), ['old']);
+  assert.deepEqual(tellItems(f1, swapped(apply(sent, toldPatch(sent, v, 'aaa', 'old', 1, 's1')))), []);
+  const holderFirst = apply(rec, toldPatch(rec, v, 'aaa', 'old', 1, 's1'));
+  assert.deepEqual(tellItems(f1, swapped(apply(holderFirst, toldPatch(holderFirst, v, 'aaa', 'new', 70)))), []);
+});
+test('FIX replaced driver: the new driver\'s FIRST message is not "the plan changed" — only a re-send to the same driver is', () => {
+  const v = { id: 'v1', driverId: 's2' };
+  assert.equal(isChange({ sentSig: 'old', sentTo: 's1' }, v, 'new'), false, 'a different person held the old sheet');
+  assert.equal(isChange({ sentSig: 'old', sentTo: 's2' }, v, 'new'), true);
+  assert.equal(isChange({ sentSig: 'same', sentTo: 's2' }, v, 'same'), false);
+  assert.equal(isChange({}, v, 'new'), false, 'never sent');
+  assert.equal(isChange({ sentSig: 'never', sentTo: 's2' }, v, 'new'), false, 'former driver told, new one not sent yet');
+});
+
+// ---- QA scenarios: a driver replaced more than once, a cancelled trip, switching back ----
+{
+  const D = { D1: { id: 'D1', name: 'Ana' }, D2: { id: 'D2', name: 'Boris' }, D3: { id: 'D3', name: 'Ceca' } };
+  const world = () => {
+    const w = { v: { id: 'v1', type: 'vehicle', name: 'Kombi', driverId: 'D1' }, route: true };
+    const db = { all: (t) => (t === 'vehicle' ? [w.v] : []), get: (id) => (id === 'v1' ? w.v : D[id] || null) };
+    const sig = () => (w.route ? 'S-' + w.v.driverId : null), fn = { driverSig: sig, parentsStale: () => false, guideStale: () => false };
+    w.send = () => { const ch = isChange(w.v, w.v, sig()); Object.assign(w.v, sentPatch(w.v, w.v, sig())); return ch; };
+    w.told = (role, holder) => Object.assign(w.v, toldPatch(w.v, w.v, sig(), role, 1, holder));
+    w.list = () => tellItems(fn, db).map((i) => `${i.name}:${i.role}${i.cancelled ? ':cancelled' : ''}${i.at ? ':at' : ''}`);
+    return w;
+  };
+  test('FIX replaced twice: the middle driver still holds a sheet and stays listed; the newest driver is not "sent X ago"', () => {
+    const w = world(); w.send(); w.v.driverId = 'D2'; w.send(); w.v.driverId = 'D3';
+    assert.deepEqual(w.list(), ['Ana:old:cancelled:at', 'Boris:old:cancelled:at', 'Ceca:new']);
+    assert.equal(w.send(), false, 'first message to Ceca is not "changed"');
+    w.told('old', 'D1'); assert.deepEqual(w.list(), ['Boris:old:cancelled:at']);
+    w.told('old', 'D2'); assert.deepEqual(w.list(), []);
+  });
+  test('FIX cancelled trip: the driver holding the CURRENT sheet is told it is cancelled, not only the old one', () => {
+    const w = world(); w.send(); w.v.driverId = 'D2'; w.send(); w.route = false;
+    assert.deepEqual(w.list(), ['Ana:old:cancelled:at', 'Boris:new:cancelled:at']);
+    w.told('old', 'D1'); assert.deepEqual(w.list(), ['Boris:new:cancelled:at']);
+    w.told('new'); assert.deepEqual(w.list(), []);
+    assert.equal(w.v.sentSig, null, 'forgotten');
+  });
+  test('FIX switching back to the first driver: she is not listed as "replaced", the one holding a stale sheet is', () => {
+    const w = world(); w.send(); w.v.driverId = 'D2'; w.send(); w.v.driverId = 'D1';
+    assert.deepEqual(w.list(), ['Boris:old:cancelled:at', 'Ana:new']);
+  });
+}

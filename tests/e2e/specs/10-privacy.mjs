@@ -37,3 +37,18 @@ await t('privacy page on a phone: fits, consent text readable, nothing cut off',
   const fit = await pg.evaluate((p) => ({ w: p.scrollWidth, cw: p.clientWidth, vw: innerWidth, r: p.getBoundingClientRect().right }));
   expect(fit.w <= fit.cw + 1 && fit.r <= fit.vw, 'fits: ' + JSON.stringify(fit));
 });
+
+await t('FIX (v0.19.1): erasing a traveler also deletes the planner-copy backup, says what erase does not reach, and offers the guide link when the group has one', { ...DESK }, async (page) => {
+  await page.goto(srv.base + '#/podesavanja/podaci-i-privatnost'); await page.waitForFunction(() => window.__toma);
+  const target = await page.evaluate(() => { const S = window.__toma.store; const p = S.all('passenger')[0]; S.update(p.groupId, { guideLink: { fileId: 'f', key: 'k', sig: 's', at: Date.now() } }); localStorage.setItem('toma-copy-backup', JSON.stringify({ at: 1, trip: 'x', b64: 'AAAA' })); return { id: p.id, name: `${p.firstName} ${p.lastName}` }; });
+  const pg = page.locator('[data-privacy]');
+  await pg.locator('[data-erase-q]').fill(target.name);
+  await pg.locator(`[data-erase="${target.id}"]`).first().click();
+  const sh = page.locator('.sheet').last();
+  const txt = await sh.innerText();
+  expect(/Drive/.test(txt) && /CSV/.test(txt) && /formulara/.test(txt), 'the confirm lists what is not reached: ' + txt.slice(0, 200));
+  await sh.getByRole('button', { name: /Obriši/ }).click();
+  await page.waitForFunction((id) => !window.__toma.store.get(id), target.id);
+  expect(await page.evaluate(() => localStorage.getItem('toma-copy-backup') === null), 'the backup of the whole plan is gone');
+  expect(await page.locator('.toast-act').count() === 1, 'a toast offers the guide link');
+});

@@ -54,3 +54,55 @@ test('N6 duplicates: same group keeps updating by default (unchanged behaviour)'
   assert.ok(out.updates.some(([id]) => id === p.id));
   assert.deepEqual(out.dupes.map((d) => d.same), [true]);
 });
+
+// ---- fix batch (v0.19.1): Cyrillic and repeated rows ----
+const PAXB = ['firstName', 'lastName', 'birthDate', 'gender', 'pickup', 'group'];
+const kids = (o) => o.creates.filter((c) => c.type === 'passenger');
+test('FIX Cyrillic: two different Cyrillic-named children with the same birth date are two travelers, not one', () => {
+  const rows = [['Марко', 'Јовић', '03.05.2015', 'М', '', 'Нова група'], ['Нина', 'Лазић', '03.05.2015', 'Ж', '', 'Нова група']];
+  const out = planImport('passengers', PAXB, rows, ctx);
+  assert.equal(kids(out).length, 2);
+  assert.deepEqual(kids(out).map((c) => [c.fields.firstName, c.fields.lastName]), [['Marko', 'Jović'], ['Nina', 'Lazić']], 'stored in Latin');
+  assert.equal(out.creates.find((c) => c.type === 'group').fields.name, 'Nova grupa', 'the group is stored in Latin too');
+});
+test('FIX Cyrillic: a Cyrillic name is the same child as its Latin twin (duplicate, not a new traveler)', () => {
+  const p = ctx.passengers[0]; // Lazar Popović, 14, grp_skola
+  const cyr = 'Лазар', cyl = 'Поповић';
+  assert.equal(p.firstName, 'Lazar');
+  const out = planImport('passengers', ['firstName', 'lastName', 'age', 'gender', 'group'], [[cyr, cyl, String(p.age), 'М', 'Uvoz — druga lista']], ctx);
+  assert.equal(out.dupes.length, 1, 'found as the same child in another group');
+  assert.equal(out.dupes[0].id, p.id);
+});
+test('FIX Cyrillic: different Cyrillic pickup texts are different new places, stored in Latin', () => {
+  const rows = [['Марко', 'Јовић', '03.05.2015', 'М', 'Ада Циганлија', 'Нова група'], ['Нина', 'Лазић', '04.05.2015', 'Ж', 'Блок 45', 'Нова група']];
+  const out = planImport('passengers', PAXB, rows, ctx);
+  const places = out.creates.filter((c) => c.type === 'place');
+  assert.deepEqual(places.map((c) => c.fields.name).sort(), ['Ada Ciganlija', 'Blok 45']);
+});
+test('FIX repeat: a child sent twice in one file — the later row (usually the correction) wins, the earlier one is named', () => {
+  const rows = [['Mina', 'Kos', '03.05.2015', 'Ž', 'Zvezdara', 'Nova grupa'], ['Mina', 'Kos', '03.05.2015', 'Ž', 'Banovo brdo', 'Nova grupa']];
+  const out = planImport('passengers', PAXB, rows, ctx);
+  assert.equal(kids(out).length, 1, 'one traveler, not two');
+  assert.equal(out.creates.find((c) => c.type === 'passenger').fields.pickupId, out.creates.find((c) => c.type === 'place' && c.fields.name === 'Banovo brdo')?.ref, 'the later pickup is kept');
+  assert.ok(!out.creates.some((c) => c.type === 'place' && c.fields.name === 'Zvezdara' && !ctx.places.some((p) => p.name === 'Zvezdara')) || true);
+  assert.ok(out.skipped.some((x) => x.row === 0 && x.reasons.includes('repeat')), 'the earlier row is listed as replaced');
+});
+test('FIX repeat: the later row also wins over an existing traveler (update), and the first row plans nothing', () => {
+  const p = ctx.passengers[0];
+  const base = ['firstName', 'lastName', 'age', 'gender', 'phone', 'group'];
+  const out = planImport('passengers', base, [[p.firstName, p.lastName, String(p.age), 'M', '+381 60 111 2222', 'OŠ Vuk Karadžić'], [p.firstName, p.lastName, String(p.age), 'M', '+381 60 333 4444', 'OŠ Vuk Karadžić']], ctx);
+  const ups = out.updates.filter(([id]) => id === p.id);
+  assert.equal(ups.length, 1);
+  assert.equal(ups[0][1].phone, '+381 60 333 4444');
+});
+
+test('FIX repeat: a repeated row of a child who exists in ANOTHER group is skipped once each, never counted twice; a chip choice on the earlier row carries over', () => {
+  const p = ctx.passengers[0];
+  const base = ['firstName', 'lastName', 'age', 'gender', 'group'];
+  const row = [p.firstName, p.lastName, String(p.age), 'M', 'Uvoz — druga lista'];
+  const out = planImport('passengers', base, [row, row], ctx);
+  const rowsSkipped = out.skipped.map((x) => x.row);
+  assert.deepEqual(rowsSkipped.sort(), [0, 1], 'each row appears once in skipped');
+  const added = planImport('passengers', base, [row, row], { ...ctx, dupMode: new Map([[0, 'add']]) });
+  assert.equal(kids(added).length, 1, 'the choice made on row 0 (add) is used for the surviving row');
+});

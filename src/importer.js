@@ -1,10 +1,11 @@
 // Imports drive the plan: reviewed rows → records (create / update), validated by schema.js.
 // planImport() is pure (data in, changes out) so it is unit-tested; applyImport() writes the changes through store.js.
 import { validate } from './schema.js';
+import { toLatin } from './translit.js';
 
 // ---------------- matching helpers (diacritics-insensitive, tolerant of word endings) ----------------
 const DIA = { š: 's', č: 'c', ć: 'c', ž: 'z', đ: 'dj' };
-export const norm = (s) => String(s ?? '').toLowerCase().replace(/[šččćžđ]/g, (c) => DIA[c] || c).normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
+export const norm = (s) => toLatin(String(s ?? '')).toLowerCase().replace(/[šččćžđ]/g, (c) => DIA[c] || c).normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
 const tokens = (s) => norm(s).split(' ').filter((w) => w.length >= 3 && !['doo', 'grupa', 'the'].includes(w));
 const stem = (w) => w.slice(0, Math.max(4, Math.min(6, w.length - 1)));
 /** Best record whose label(s) share the most word stems with `text` (at least half of the text's words). */
@@ -50,7 +51,7 @@ const num = (v) => { const x = String(v ?? '').trim().replace(',', '.'); return 
  * @returns {{ creates: {ref, type, fields}[], updates: [id, patch][], skipped: {row, reasons}[], links: {from, to}[] }}
  */
 export function planImport(kind, columns, rows, ctx) {
-  const col = (r, f) => { const j = columns.indexOf(f); return j < 0 ? '' : String(r[j] ?? '').trim(); };
+  const col = (r, f) => { const j = columns.indexOf(f); return j < 0 ? '' : toLatin(String(r[j] ?? '').trim()); }; // Serbian Latin only: Cyrillic is transliterated before anything is matched or stored
   const out = { creates: [], updates: [], skipped: [], links: [], flags: [], dupes: [] };
   const known = new Map(); // id → record (existing + planned), for reference checks
   for (const list of Object.values(ctx)) if (Array.isArray(list)) for (const r of list) known.set(r.id, r);
@@ -77,7 +78,7 @@ export function planImport(kind, columns, rows, ctx) {
   }
 
   if (kind === 'passengers') {
-    const groups = [...(ctx.groups || [])], seen = new Set(), wants = [], newPlaces = new Map();
+    const groups = [...(ctx.groups || [])], seen = new Map(), wants = [], newPlaces = new Map(); // seen: child key → what that row planned (a repeated row replaces it)
     // unknown pickup text → a new place without a location (never a guessed match); the planner pins it in Profili › Mesta polaska
     const pickupOf = (text) => {
       if (!text) return null;
@@ -111,13 +112,21 @@ export function planImport(kind, columns, rows, ctx) {
       // same person = same name + the same date of birth (or, without one on either side, the same age)
       const same = (x) => norm(x.firstName) === norm(first) && norm(x.lastName) === norm(last) && (p.birthDate && x.birthDate ? p.birthDate === x.birthDate : p.birthDate && p.age != null && x.age != null ? Math.abs(x.age - p.age) <= 1 : x.age === p.age); // an age worked out from a date of birth can differ by a year from the one typed earlier
       const key = `${groupId}|${norm(first)}|${norm(last)}|${p.birthDate || p.age}`;
-      if (seen.has(key)) { out.skipped.push({ row: i, reasons: ['duplicate'] }); out.flags.push({ row: i, field: 'lastName', code: 'duplicate', level: 'bad' }); return; }
-      seen.add(key);
+      const prior = seen.get(key);
+      if (prior) { // the same child twice in one file (a parent who sent the form again — the later answer is usually the correction): the later row wins
+        out.creates = out.creates.filter((c) => c.ref !== prior.ref); out.updates = out.updates.filter((u) => u !== prior.update);
+        out.dupes = out.dupes.filter((d) => d.row !== prior.row); out.flags = out.flags.filter((f) => f.row !== prior.row);
+        for (let k = wants.length - 1; k >= 0; k--) if (wants[k][0] === prior.ref || (prior.update && wants[k][0] === prior.update[0])) wants.splice(k, 1);
+        out.skipped = out.skipped.filter((x) => x.row !== prior.row); out.skipped.push({ row: prior.row, reasons: ['repeat'] }); out.flags.push({ row: prior.row, field: 'lastName', code: 'repeat', level: 'warn' });
+      }
+      const mine = { row: i, ref: null, update: null };
+      seen.set(key, mine);
       const inGroup = (ctx.passengers || []).find((x) => same(x) && x.groupId === groupId);
       const elsewhere = inGroup ? null : (ctx.passengers || []).find((x) => same(x));
       let cur = inGroup, mode = 'add';
-      if (inGroup) mode = ctx.dupMode?.get(i) || 'update';
-      else if (elsewhere) mode = ctx.dupMode?.get(i) || 'skip'; // a possible twin / same name in another group is never merged without a decision
+      const chosen = ctx.dupMode?.get(i) ?? (prior ? ctx.dupMode?.get(prior.row) : undefined); // a choice made on the replaced earlier row carries over
+      if (inGroup) mode = chosen || 'update';
+      else if (elsewhere) mode = chosen || 'skip'; // a possible twin / same name in another group is never merged without a decision
       if (inGroup || elsewhere) {
         out.dupes.push({ row: i, id: (inGroup || elsewhere).id, same: !!inGroup, groupId: (inGroup || elsewhere).groupId, mode });
         out.flags.push({ row: i, field: 'lastName', code: 'dupe', level: 'warn' });
@@ -132,12 +141,13 @@ export function planImport(kind, columns, rows, ctx) {
         if (p.phone) patch.phone = p.phone;
         for (const k of Object.keys(extra)) if (p[k] && !cur[k]) patch[k] = p[k]; // new details only fill gaps, never overwrite a filled one
         if (cur.age == null && p.age != null) patch.age = p.age;
-        out.updates.push([cur.id, patch]);
-      } else id = plan('passenger', { ...p, order: (ctx.passengers || []).length + i });
+        mine.update = [cur.id, patch]; out.updates.push(mine.update);
+      } else { id = plan('passenger', { ...p, order: (ctx.passengers || []).length + i }); mine.ref = id; }
       const m = /zeli sa\s*:?\s*(.+)$/.exec(norm(note));
       if (m) wants.push([id, m[1], groupId]);
     });
     { const used = new Set(out.creates.filter((c) => c.type === 'passenger').map((c) => c.fields.groupId)); out.creates = out.creates.filter((c) => c.type !== 'group' || used.has(c.ref)); } // a group made for rows that were all refused is not kept
+    { const used = new Set([...out.creates.filter((c) => c.type === 'passenger').map((c) => c.fields.pickupId), ...out.updates.map(([, p]) => p.pickupId)]); out.creates = out.creates.filter((c) => c.type !== 'place' || used.has(c.ref)); out.flags = out.flags.filter((f) => !(f.field === 'pickup' && f.code === 'new' && out.skipped.some((x) => x.row === f.row && x.reasons.includes('repeat')))); } // a place made only for a replaced / refused row is not kept
     // "želi sa: Ime Prezime" → link both ways inside the same group
     const all = [...(ctx.passengers || []), ...out.creates.filter((c) => c.type === 'passenger').map((c) => ({ ...c.fields, id: c.ref }))];
     for (const [id, who, gid] of wants) { const q = all.find((x) => x.groupId === gid && x.id !== id && norm(`${x.firstName} ${x.lastName}`) === who.trim()); if (q) out.links.push({ from: id, to: q.id }); }

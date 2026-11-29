@@ -1,10 +1,11 @@
 // Podešavanja › Podaci i privatnost (plan N2): where the data lives, who sees what in the shared links, a consent text for
 // parents to copy, and deleting one traveler everywhere. The delete leaves only an empty marker (id + type), which sync
 // carries to Drive and every team device so an old copy can't bring the traveler back.
-import { all, get, update, removeMany } from '../store.js';
+import { all, get, update, removeMany, local } from '../store.js';
 import { paymentIdsOf } from '../payments.js';
 import { t } from '../i18n.js';
 import { esc, icon, toast, confirmSheet, fmtDate } from '../ui.js';
+import { guideLinkSheet } from './guideui.js';
 
 let q = '';
 const full = (p) => `${p.firstName || ''} ${p.lastName || ''}`.trim();
@@ -50,12 +51,14 @@ export function privacyWire(root, rerender) {
     if (!p) return;
     const plan = all('plan')[0] || {};
     const until = plan.returnDate || plan.date;
-    const ok = await confirmSheet({ title: t('pv.confirmT', { name: full(p) }), text: t('pv.confirm', { until: until ? fmtDate(new Date(new Date(until + 'T12:00').getTime() + 3 * 864e5), { day: 'numeric', month: 'long' }) : '—' }), ok: t('pv.eraseBtn'), danger: true });
+    const ok = await confirmSheet({ title: t('pv.confirmT', { name: full(p) }), text: `${t('pv.confirm', { until: until ? fmtDate(new Date(new Date(until + 'T12:00').getTime() + 3 * 864e5), { day: 'numeric', month: 'long' }) : '—' })} ${t('pv.erase.reach')}`, ok: t('pv.eraseBtn'), danger: true });
     if (!ok) return;
     for (const o of all('passenger', (x) => (x.wantsWith || []).includes(p.id))) update(o.id, { wantsWith: o.wantsWith.filter((id) => id !== p.id) });
+    const grp = get(p.groupId);
     removeMany([p.id, ...paymentIdsOf([p.id])]);
+    local.del('copy-backup'); // the 'before I opened a planner copy' backup holds the whole plan — health data and payments included — so it goes with the traveler
     q = '';
-    toast(t('pv.erased', { name: full(p) }));
+    toast(t('pv.erased', { name: full(p) }), grp?.guideLink ? { action: t('pv.erase.guide'), ms: 12000, onAction: () => guideLinkSheet(get(grp.id)) } : undefined); // the guide's list is a live link: offer to refresh or revoke it
     rerender();
   });
 }

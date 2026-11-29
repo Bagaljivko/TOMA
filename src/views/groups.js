@@ -66,9 +66,10 @@ const view = {
     pid = query.get('p') || (gid && pid && get(pid)?.groupId === gid ? pid : null);
     this.render();
     if (pid && layout() !== 'desktop') { const id = pid; requestAnimationFrame(() => editSheet(get(id))); }
-    if (gid && query.get('parents') === '1') { const id = gid; requestAnimationFrame(() => parentsSheet(get(id))); } // Pregled → "Pošalji ponovo"
-    if (gid && query.get('pay') === '1') { const id = gid; requestAnimationFrame(() => paySheet(id)); } // Pregled → overdue payments
-    if (gid && query.get('guide') === '1') { const id = gid; requestAnimationFrame(() => guideSheet(get(id))); } // Pregled → "Dodeli"/
+    const once = (k) => { const on = query.get(k) === '1'; if (on) { const [path, q = ''] = location.hash.split('?'), sp = new URLSearchParams(q); sp.delete(k); history.replaceState(null, '', `${location.pathname}${location.search}${path}${sp.toString() ? '?' + sp : ''}`); } return on; }; // a one-shot Pregled link: it must not come back on reload or a language switch
+    if (gid && once('parents')) { const id = gid; requestAnimationFrame(() => parentsSheet(get(id))); } // Pregled → "Pošalji ponovo"
+    if (gid && once('pay')) { const id = gid; requestAnimationFrame(() => paySheet(id)); } // Pregled → overdue payments
+    if (gid && once('guide')) { const id = gid; requestAnimationFrame(() => guideSheet(get(id))); } // Pregled → "Dodeli"/
   },
   layoutChanged() { this.render(); },
   render() {

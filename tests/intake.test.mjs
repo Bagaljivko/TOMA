@@ -76,7 +76,8 @@ test('N6 import: same name in different groups of one file is NOT a duplicate (w
   assert.equal(out.creates.filter((c) => c.type === 'passenger').length, 2);
   assert.ok(!out.skipped.length);
   const same = planImport('passengers', PAX, [rows[0], rows[0]], ctx);
-  assert.deepEqual(same.skipped.map((x) => x.reasons[0]), ['duplicate'], 'the same child twice in one group still is');
+  assert.deepEqual(same.skipped.map((x) => x.reasons[0]), ['repeat'], 'the same child twice in one group: the earlier row is replaced by the later one (v0.19.1)');
+  assert.equal(same.creates.filter((c) => c.type === 'passenger').length, 1);
 });
 
 test('N6 import: form columns are read — date of birth, guardian, health; a re-import only fills gaps and never overwrites', () => {

@@ -185,3 +185,44 @@ await t('payments (6.7) fixes from the reads: installments typed out of order, t
   await page.evaluate(({ id, pax }) => { const S = window.__toma.store; S.create('payment', { groupId: id, paxId: pax[5], kind: 'in', amount: 10, date: '2026-01-01' }); S.remove(pax[5]); }, g);
   await page.waitForFunction((x) => !window.__toma.store.all('payment').some((p) => p.paxId === x), g.pax[5], { timeout: 5000 });
 });
+
+await t('FIX (v0.19.1): ?pay=1 opens Uplate once — a reload or a language switch does not open it again; other parts of the address stay', { ...DESK }, async (page) => {
+  await page.goto(srv.base + '#/grupe'); await page.waitForFunction(() => window.__toma?.store.all('group').length);
+  const g = await first(page);
+  await page.goto(srv.base + '#/grupe/' + g.id + '?pay=1&x=1'); await page.locator('.pay-sheet').first().waitFor();
+  const h = await page.evaluate(() => location.hash);
+  expect(!/pay=1/.test(h) && /x=1/.test(h), 'the one-shot flag left the address, the rest stayed: ' + h);
+  await page.reload(); await page.waitForFunction(() => window.__toma?.store.all('group').length); await page.waitForTimeout(500);
+  expect(await page.locator('.pay-sheet').count() === 0, 'a reload does not reopen Uplate');
+});
+
+await t('payments: a traveler who cancels stops being late (kept amount, reversible); "Svi koji plaćaju" / "Svi koji duguju" chips', { ...DESK }, async (page) => {
+  const g = await open(page);
+  await setRates(page, g.id, 9000, PAST);
+  await page.evaluate((pid) => { window.__toma.store.create('payment', { paxId: pid, groupId: window.__toma.store.get(pid).groupId, kind: 'in', amount: 3000, date: '2020-01-05' }); }, g.pax[0]).catch(() => {});
+  await page.locator('[data-act=pay]').first().click();
+  const ps = page.locator('.pay-sheet').first(); await ps.waitFor();
+  const lateBefore = await ps.locator('.pay-row .tag.late').count();
+  expect(lateBefore >= 1, 'with past installments somebody is late');
+  await ps.locator('.pay-row').first().click();
+  const ts = page.locator('.pay-sheet').last(); await ts.locator('[data-act=cancel]').waitFor();
+  await ts.locator('[data-act=cancel]').click();
+  const cs = page.locator('.pay-sheet').last(); await cs.locator('[data-seg=cmode]').waitFor();
+  await cs.locator('[data-seg=cmode] [data-v=yes]').click();
+  await cs.locator('[data-keptv]').fill('1000');
+  await cs.locator('.sheet-f .btn.primary').click();
+  await page.waitForTimeout(300);
+  const st = await page.evaluate((gid) => { const p = window.__toma.store.all('passenger', (x) => x.groupId === gid && x.cancelled)[0]; return [!!p, p?.kept]; }, g.id);
+  expect(st[0] && st[1] === 1000, 'cancelled with 1000 kept: ' + JSON.stringify(st));
+  await page.keyboard.press('Escape'); await page.waitForTimeout(200);
+  expect((await ps.innerText()).includes('Otkazao'), 'the row says Otkazao');
+  expect(await ps.locator('.pay-row .tag.late').count() === lateBefore - 1, 'one fewer late');
+  await ps.locator('[data-act=price]').waitFor();
+  await ps.getByRole('button', { name: /Upiši uplatu/ }).click();
+  const pa = page.locator('.pay-add'); await pa.waitFor();
+  expect(await pa.locator('[data-quick=payers]').count() === 1 && await pa.locator('[data-quick=owing]').count() === 1, 'both chips exist');
+  await pa.locator('[data-quick=payers]').click();
+  const n = await pa.locator('[data-pick]:checked').count();
+  const expectN = await page.evaluate((gid) => window.__toma.store.all('passenger', (p) => p.groupId === gid && !p.cancelled && p.price !== 0).length, g.id);
+  expect(n === expectN, `'Svi koji plaćaju' picks ${n}, expected ${expectN}`);
+});

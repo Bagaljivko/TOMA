@@ -136,7 +136,7 @@ test('payments leave with the traveler: ids of a group\'s or a person\'s records
 
 test('MONEY NEVER LEAVES THE PLANNER\'S TEAM: no driver / guide / parents link and no document export carries a price or a payment', async () => {
   const src = (await import('node:fs')).readFileSync;
-  for (const f of ['src/share.js', 'src/viewer.js', 'src/docs.js', 'src/xlsxw.js', 'src/views/guideui.js', 'src/views/docsui.js', 'src/views/kitchenui.js', 'src/views/copyui.js'].filter((x) => { try { src(x); return true; } catch { return false; } })) {
+  for (const f of ['src/share.js', 'src/viewer.js', 'src/docs.js', 'src/xlsxw.js', 'src/views/guideui.js', 'src/views/docsui.js', 'src/views/kitchenui.js', 'src/views/copyui.js', 'src/diag.js', 'src/feedback.js', 'src/gemini.js', 'src/reminder.js', 'src/views/tellui.js', 'src/changes.js', 'src/importer.js'].filter((x) => { try { src(x); return true; } catch { return false; } })) {
     assert.doesNotMatch(src(f, 'utf8'), /payments\.js|'payment'|\.price\b|\.rates\b|currency/, `${f} must not read money`);
   }
 });
@@ -166,7 +166,7 @@ test('FIX: a refund can never make "paid" negative (a payment deleted after its 
 
 test('FIX: typed amounts — exponent / hex / absurd sizes are refused', () => {
   for (const bad of ['1e3', '0x10', '1e21', '5000000000', 'Infinity', '12abc', '--5']) assert.equal(parseAmount(bad), null, bad);
-  assert.equal(parseAmount('999.999.999'), 999999999);
+  assert.equal(parseAmount('100.000.000'), 100000000); assert.equal(parseAmount('999.999.999'), null); // v0.19.1: the limit is the schema's price limit
 });
 
 test('FIX: euro cents never show float noise (0.57 stays 0.57)', async () => {
@@ -189,4 +189,40 @@ test('FIX: payments of a traveler who no longer exists are found (to be swept) �
   const { orphanPayments } = await import('../src/payments.js');
   const recs = [{ id: 'a', type: 'passenger' }, { id: 'gone', type: 'passenger', deleted: true }, pay('a', 1), pay('gone', 2), pay('missing', 3)], db = mk(recs);
   assert.deepEqual(orphanPayments(db).map((x) => x.paxId).sort(), ['gone', 'missing']);
+});
+
+// ---- fix batch (v0.19.1) ----
+test('FIX: an amount the schema would refuse (a price over 100,000,000) is refused when typed', async () => {
+  const { parseAmount, MAX_AMOUNT } = await import('../src/payments.js');
+  const { validate } = await import('../src/schema.js');
+  assert.equal(parseAmount('100000000'), 100000000);
+  assert.equal(parseAmount('100000001'), null);
+  assert.equal(parseAmount('999999999'), null);
+  assert.deepEqual(validate('group', { name: 'x', kind: 'school', planId: 'p', price: MAX_AMOUNT, nights: 1, code: 'AA', order: 0 }, () => null).filter((e) => e.field === 'price'), [], 'the biggest typeable price passes validation');
+});
+
+// ---- v0.19.x: a traveler who cancels (otkazao) ----
+test('FIX cancelled: full refund of 3000 on a 9000 trip is settled — not "6000 overdue" forever', async () => {
+  const { standing, groupStanding, reminderItems, overdueSummary } = await import('../src/payments.js');
+  const g = { id: 'g', type: 'group', price: 9000, rates: [{ date: '2020-01-01', amount: 3000 }, { date: '2020-02-01', amount: 0 }] };
+  const p = { id: 'p', type: 'passenger', groupId: 'g', firstName: 'A', lastName: 'B', cancelled: '2020-01-20' };
+  const pays = [{ paxId: 'p', kind: 'in', amount: 3000 }, { paxId: 'p', kind: 'refund', amount: 3000 }];
+  const r = standing(p, g, pays, '2026-01-01');
+  assert.equal(r.state, 'cancelled'); assert.equal(r.overdue, 0); assert.equal(r.remaining, 0); assert.equal(r.over, 0);
+  const keep = standing({ ...p, kept: 1000 }, g, [{ paxId: 'p', kind: 'in', amount: 3000 }], '2026-01-01');
+  assert.deepEqual([keep.state, keep.over, keep.remaining], ['cancelled', 2000, 0], 'paid 3000, kept 1000 → refund 2000');
+  const owes = standing({ ...p, kept: 1000 }, g, [], '2026-01-01');
+  assert.deepEqual([owes.remaining, owes.overdue, owes.state], [1000, 0, 'cancelled'], 'kept fee not paid yet → owes 1000, never late');
+  const db = { all: (t, f) => ({ plan: [], group: [g], passenger: [p], payment: pays.map((x, i) => ({ ...x, id: 'x' + i, groupId: 'g', type: 'payment' })) }[t] || []).filter(f || (() => true)), get: () => null };
+  assert.equal(groupStanding(g, '2026-01-01', db).late, 0);
+  assert.equal(overdueSummary('2026-01-01', db), null, 'no Pregled row');
+  assert.equal(reminderItems(g, '2026-01-01', db).items.length, 0, 'not in the reminder');
+  assert.equal(standing({ ...p, cancelled: undefined }, g, pays, '2026-01-01').state === 'cancelled', false, 'reversible');
+});
+test('FIX cancelled: schema accepts the fields and refuses garbage', async () => {
+  const { validate } = await import('../src/schema.js');
+  const base = { firstName: 'A', lastName: 'B', gender: 'm', age: 10, groupId: 'g' };
+  const look = (x) => () => ({ id: 'g', type: 'group' });
+  assert.deepEqual(validate('passenger', { ...base, cancelled: '2026-03-01', kept: 500 }, look()).filter((e) => /cancelled|kept/.test(e.field)), []);
+  assert.ok(validate('passenger', { ...base, cancelled: 'x', kept: -5 }, look()).length >= 2);
 });
