@@ -87,7 +87,7 @@
       "by": "user"
     }
   ],
-  "now": "Next: 3c guide share — mockup first (in-app, low-res image in chat), then build; then 5.4 kitchen counts (approved mockup). FA / MI / CR: evaluated (docs/EVALUATION-FA-MI-CR.md), waiting for the user's decisions; nothing built. Waiting for the user: decisions on FA/MI/CR + sixth agent, real-account check (T3).",
+  "now": "5.4 kitchen counts in Sobe › hotel in progress (approved mockup). 3c guide share: mockup sent, waiting for the user's OK. FA / MI / CR + E1–E3: evaluated, short summary sent, waiting for the user's go and order; nothing built. Also waiting: real-account check (T3).",
   "roadmap": [
     {
       "id": "F1",
@@ -169,7 +169,7 @@
       "id": "3c",
       "src": "docs/PLAN.md Phase 3",
       "title": "Guide share through Drive: encrypted file, key only in the link, same link after updates, revoke, expiry",
-      "status": "planned",
+      "status": "waiting-user (mockup sent 2026-11-29)",
       "depends": [
         "P2"
       ],
@@ -211,7 +211,7 @@
       "id": "5.4",
       "src": "docs/PLAN.md Phase 5",
       "title": "Kitchen counts per hotel (vegetarian / allergies)",
-      "status": "approved (mockup OK 2026-11-28)",
+      "status": "in progress",
       "effort": "S"
     },
     {
@@ -568,6 +568,14 @@
         "MI",
         "CR",
         "E3"
+      ]
+    },
+    {
+      "q": "Mockup 3c (sent 2026-11-29): 'List za vodiča' from the group — encrypted file on the planner's Drive, key only in the link, same link after updates, 'Ažuriraj', 'Opozovi link' (deletes the file), expiry; guide's page: stops with head count, travelers with room, emergency details per traveler (health note, parent as a call button — the number is not shown). Approve?",
+      "status": "waiting for the user",
+      "blocks": [
+        "3c",
+        "FA.1"
       ]
     }
   ],
