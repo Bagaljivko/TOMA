@@ -112,7 +112,7 @@
       "by": "user"
     }
   ],
-  "now": "6.4 return trip + multi-day plans: mockup v2 sent (light + dark, designer's and agency expert's changes applied) — waiting for the user's OK; nothing is built before it. Then 6.6. Also waiting for the user: real try of the guide list (T3).",
+  "now": "6.4 return trip + multi-day plans: mockup v2 approved, build in progress. Then 6.6. Waiting for the user: real try of the guide list (T3).",
   "roadmap": [
     {
       "id": "F1",
@@ -276,7 +276,7 @@
       "id": "6.4",
       "src": "docs/PLAN.md Phase 6",
       "title": "Return trip and multi-day plans",
-      "status": "waiting-user (mockup v2 sent 2026-11-29)",
+      "status": "in progress",
       "effort": "L"
     },
     {
@@ -693,7 +693,7 @@
     },
     {
       "q": "Mockup 6.4 return trip + multi-day plans v2 (sent 2026-11-29, redrawn after toma-designer 'change first' and toma-agency-expert): (1) days come from the trip dates — a day strip in Rute (the app's segmented control: Pet 11. Polazak · Sub 12. Izlet · Ned 13. Povratak); the day scopes map, KPIs and lists; (2) a day with no driving offers 'Dodaj izlet'; (3) sheet 'Izlet': name, departure from the hotel, one or more places each with its stay, computed return to the hotel, who goes (groups), vehicles, a note (local guide, tickets); (4) the return day: 'Polazak iz hotela' + 'Napravi povratak' = same vehicles, stops reversed, then editable like the outbound (order, stops, vehicle); the return time and place for parents and the guide come from this day (one source); (5) Pregled: 'Program po danima' under Spremnost putovanja, one row per day. Not in the first version: transfer / second hotel, 'Stići do', fakultativni with price, rest between days (E7–E10). Approve? Wording to choose: day kind 'Polazak' (as elsewhere in the app) or 'Odlazak' (the agency expert's suggestion, to avoid mixing with 'Polazak iz hotela').",
-      "status": "waiting for the user",
+      "status": "approved 2026-11-29 ('Yes yes go for it') — day kind stays 'Polazak' (the recommendation; the user did not ask for 'Odlazak')",
       "blocks": [
         "6.4"
       ]
