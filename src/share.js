@@ -176,7 +176,7 @@ function cleanGd(p, bad) {
   const h = Array.isArray(p.h) ? p.h : null;
   return {
     v: int(p.v), k: 'gd', id: str(p.id, 80), at: Math.max(0, int(p.at)), exp: date(p.exp), trip: str(p.trip, 120), date: date(p.date), rd: date(p.rd),
-    ag: str(p.ag, 80), ap: str(p.ap, 30), grp: str(p.grp, 120), gn: str(p.gn, 80),
+    ag: str(p.ag, 80), ap: str(p.ap, 30), grp: str(p.grp, 120), gn: str(p.gn, 80), gk: str(p.gk, 20), rt: time(p.rt), rp: str(p.rp, 120),
     s: p.s.slice(0, 80).map((x) => (Array.isArray(x) ? [['p', 'r', 'd'].includes(x[0]) ? x[0] : 'p', str(x[1], 120), str(x[2], 60), str(x[3], 120), num(x[4]), num(x[5]), int(x[6]), strs(x[7], 120), Math.max(0, int(x[8])), str(x[9], 10)] : ['p', '', '', '', NaN, NaN, 0, [], 0, ''])),
     h: h ? [str(h[0], 80), str(h[1], 120), str(h[2], 60), num(h[3]), num(h[4]), time(h[5]), str(h[6], 30)] : null,
     p: p.p.slice(0, 400).map((x) => (Array.isArray(x) ? [str(x[0], 120), Math.max(0, int(x[1])), str(x[2], 10), str(x[3], 120), str(x[4], 300), str(x[5], 80), str(x[6], 30), ['a', 'd'].includes(x[7]) ? x[7] : ''] : ['', 0, '', '', '', '', '', ''])),
@@ -213,7 +213,7 @@ export function guidePackage(groupId, { today = new Date().toISOString().slice(0
   const flag = (p) => (/alergi/i.test(`${p.health || ''} ${special(p)}`) ? 'a' : /vegetarijan|vegan/i.test(`${p.health || ''} ${special(p)}`) ? 'd' : '');
   return {
     v: SHARE_V, k: 'gd', id: `${g.id}.${plan.id || ''}`, at: Date.now(), exp: addDays(plan.returnDate || plan.date || today, 3),
-    trip: plan.name || '', date: plan.date || '', rd: plan.returnDate || '', ag: plan.agency || '', ap: plan.agencyPhone || '', grp: g.name || '', gn: guide?.name || '',
+    trip: plan.name || '', date: plan.date || '', rd: plan.returnDate || '', ag: plan.agency || '', ap: plan.agencyPhone || '', grp: g.name || '', gn: guide?.name || '', gk: g.kind || '', rt: plan.returnTime || '', rp: plan.returnPlace || '',
     s: stops,
     h: h ? [h.name || '', h.address || '', h.city || '', r5(h.lat), r5(h.lng), h.checkIn || '', h.phone || ''] : null,
     p: pax.map((p) => [fullName(p), Number.isFinite(p.age) ? p.age : 0, String(get(p.roomId)?.number ?? ''), get(p.pickupId)?.name || '', p.health || special(p), p.guardianName || '', p.guardianPhone || '', flag(p)]),

@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { sealPkg, openPkg, newKey, guideHash, parseGuideHash, cleanPkg } from '../src/share.js';
 import { buildCopy } from '../src/plancopy.js';
 
-const pkg = { v: 1, k: 'gd', id: 'g1.p1', at: 5, exp: '2099-01-01', trip: 'Zlatibor', date: '2098-12-29', rd: '2098-12-31', ag: 'Agencija', ap: '+381 11 1', grp: 'VIII razred', gn: 'Marko Ilić',
+const pkg = { v: 1, k: 'gd', id: 'g1.p1', at: 5, exp: '2099-01-01', trip: 'Zlatibor', date: '2098-12-29', rd: '2098-12-31', ag: 'Agencija', ap: '+381 11 1', grp: 'VIII razred', gn: 'Marko Ilić', gk: 'school', rt: '21:00', rp: 'ispred škole',
   s: [['p', 'Škola', 'Novi Sad', 'Bulevar 1', 45.25, 19.84, 330, ['Ana Anić', 'Lazar Popović'], 0, 'V1'], ['d', 'Hotel', '', '', 43.7, 19.7, 600, [], 2, 'V1']],
   h: ['Hotel Borova Kosa', 'Kraljeve vode 12', 'Zlatibor', 43.7, 19.7, '13:00', '+381 31 5'],
   p: [['Ana Anić', 14, '204', 'Škola', '', 'Mira Anić', '+381 64 1', ''], ['Lazar Popović', 14, '301', 'Škola', 'alergija na orašaste plodove', 'Jelena Popović', '+381 64 2', 'a']],
@@ -45,4 +45,11 @@ test('a planner copy never carries the guide link (file id + key stay with the p
   const recs = { plan: [{ id: 'p1', type: 'plan', name: 'T' }], group: [{ id: 'g1', type: 'group', name: 'G', guideLink: { id: 'file', k: 'secret-key', at: 1 } }] };
   const copy = buildCopy({ db: { all: (ty) => recs[ty] || [] } });
   assert.ok(!JSON.stringify(copy).includes('secret-key') && !('guideLink' in copy.records.find((r) => r.type === 'group')));
+});
+
+test('checklists (FA.3): the guide package carries the group kind and the return time + place, checked like every other field', () => {
+  const ok = cleanPkg({ ...pkg, gk: 'school', rt: '21:00', rp: 'ispred škole' });
+  assert.equal(ok.gk, 'school'); assert.equal(ok.rt, '21:00'); assert.equal(ok.rp, 'ispred škole');
+  const forged = cleanPkg({ ...pkg, gk: { x: 1 }, rt: '25:99', rp: ['a'] });
+  assert.equal(forged.gk, ''); assert.equal(forged.rt, ''); assert.equal(forged.rp, '');
 });

@@ -7,6 +7,8 @@ import { esc, icon, sheet, toast, menu } from './ui.js';
 import { hhmm } from './model.js';
 import { decodePkg, encodePkg, routeLinks, driverIcs, parseGuideHash, fetchShared, openPkg } from './share.js';
 import { GOOGLE_API_KEY } from './config.js';
+import { taxBand } from './docs.js';
+import { bindMenu, closeTopSheet } from './ui.js';
 import { go } from './nav.js';
 import { navigate } from './views/navui.js';
 
@@ -33,7 +35,7 @@ async function sweep() {
     if (!p || expired(p)) wipe(key);
   }
 }
-function wipe(key) { local.del('view-pkg-' + key); local.del('view-count-' + key); local.del('view-pack-' + key); if (local.get('view-last', '') === key) local.del('view-last'); }
+function wipe(key) { local.del('view-pkg-' + key); local.del('view-count-' + key); local.del('view-pack-' + key); local.del('view-chk-' + key); if (local.get('view-last', '') === key) local.del('view-last'); }
 
 async function load() {
   await sweep();
@@ -164,6 +166,67 @@ function renderGd(pkg) {
   const row = (p) => `<button type="button" class="vw-pax gd-row" data-pax="${p.i}"><span class="vw-pn">${esc(p.name)} ${flagTag(p)}</span>${p.room ? `<small class="muted">${esc(t('gl.v.room', { n: p.room }))}</small>` : ''}${icon('chevR')}</button>`;
   const flagged = pax.filter((p) => p.flag); // everyone with an allergy or a diet is always on the first screen
   const top = [...flagged, ...pax.filter((p) => !p.flag).slice(0, Math.max(0, 5 - flagged.length))], more = pax.length - top.length;
+  // ---- Provere (FA.3): hotel check-in tasks + handing children over on return. Ticks live only on this phone.
+  const chk = { hotel: [], ret: {}, ...local.get('view-chk-' + key, {}) };
+  const saveChk = () => local.set('view-chk-' + key, chk);
+  const seen = new Map();
+  const kids = (pkg.gk === 'school' ? pax.filter((p) => !p.age || p.age < 18) : []).map((p) => { const n = (seen.get(p.name) || 0) + 1; seen.set(p.name, n); return { ...p, id: n > 1 ? `${p.name}#${n}` : p.name }; }); // namesakes stay apart
+  const rooms = new Set(pax.map((p) => p.room).filter(Boolean)).size;
+  const nights = pkg.date && pkg.rd ? Math.max(1, Math.round((new Date(pkg.rd + 'T12:00') - new Date(pkg.date + 'T12:00')) / 864e5)) : 0;
+  const band = { free: 0, half: 0, full: 0 }; pax.forEach((p) => { const b = p.age ? taxBand(p.age) : ''; if (b) band[b]++; });
+  const allergic = pax.filter((p) => p.flag === 'a').map((p) => p.name);
+  const tasks = h ? [
+    { k: 'rooming', title: t('ck.t.rooming') }, { k: 'guests', title: t('ck.t.guests') },
+    { k: 'keys', title: t('ck.t.keys'), sub: rooms ? tn('ck.rooms', rooms) : '' },
+    { k: 'tax', title: t('ck.t.tax'), sub: [band.free && t('ck.tax.free', { n: band.free }), band.half && t('ck.tax.half', { n: band.half }), band.full && t('ck.tax.full', { n: band.full }), nights && tn('dx.nights', nights)].filter(Boolean).join(' · ') },
+    allergic.length && { k: 'allergy', title: t('ck.t.allergy'), sub: allergic.join(', ') },
+    { k: 'meals', title: t('ck.t.meals') },
+  ].filter(Boolean) : [];
+  const doneTasks = () => tasks.filter((x) => chk.hotel.includes(x.k)).length;
+  const handed = () => kids.filter((k) => chk.ret[k.id]).length;
+  const checkRow = (id, title, sub, n, of) => `<button type="button" class="vw-pax gd-row ck-open" data-check="${id}"><span class="vw-pn">${esc(title)}<small>${esc(sub)}</small></span><b class="ck-n">${n}/${of}</b>${icon('chevR')}</button>`;
+  const checksHtml = () => (tasks.length || kids.length ? `<div class="vw-card gd-list" data-checks>${tasks.length ? checkRow('hotel', t('ck.hotel'), [h.name, h.checkIn && t('ck.from', { t: h.checkIn })].filter(Boolean).join(' · '), doneTasks(), tasks.length) : ''}${kids.length ? checkRow('return', t('ck.return'), [fmtDay(pkg.rd), pkg.rp].filter(Boolean).join(' · '), handed(), kids.length) : ''}</div>` : '');
+  const drawChecks = () => { const c = el.querySelector('[data-checks]'); if (c) c.outerHTML = checksHtml(); };
+  const sendMenu = (text, title) => { const q = encodeURIComponent(text), ph = digits(pkg.ap); menu([{ label: 'Viber', icon: 'chat', onClick: () => go(`viber://forward?text=${q}`) }, { label: 'WhatsApp', icon: 'chat', onClick: () => go(`https://wa.me/${ph.replace(/^\+/, '')}?text=${q}`) }, { label: 'SMS', icon: 'phone', onClick: () => go(`sms:${ph}?&body=${q}`) }, { label: t('rem.copy'), icon: 'link', onClick: async () => { try { await navigator.clipboard.writeText(text); toast(t('rem.copied')); } catch { toast(text); } } }], { title }); };
+
+  function hotelSheet() {
+    const head = () => { const n = doneTasks(); return `<div class="vw-cnt-h"><b>${n}</b><span>/ ${tasks.length} ${esc(t('ck.done'))}</span><span class="tag">${esc(n === tasks.length ? t('ck.allDone') : t('ck.left', { n: tasks.length - n }))}</span></div>`; };
+    const rows = () => tasks.map((x) => { const on = chk.hotel.includes(x.k); return `<button type="button" class="vw-pax ck-row ${on ? 'on' : ''}" data-task="${x.k}" role="checkbox" aria-checked="${on}"><span class="vw-box">${on ? icon('check') : ''}</span><span class="vw-pn">${esc(x.title)}${x.sub ? `<small>${esc(x.sub)}</small>` : ''}</span></button>`; }).join('');
+    const sh = sheet({ title: t('ck.hotel'), sub: [h.name, tn('dx.guests', pax.length), rooms && tn('ck.rooms', rooms)].filter(Boolean).join(' · '), size: 'lg', className: 'vw-count ck-hotel',
+      body: `<div data-head>${head()}</div><div class="vw-list" data-list>${rows()}</div><p class="hint">${esc(t('ck.local'))}</p>`,
+      actions: [{ label: t('common.close'), kind: 'ghost' }, { label: t('vw.report'), kind: 'primary', onClick: () => { const open = tasks.filter((x) => !chk.hotel.includes(x.k)).map((x) => x.title); sendMenu(t('ck.hotelMsg', { grp: pkg.grp, hotel: h.name, n: doneTasks(), of: tasks.length }) + (open.length ? ' ' + t('ck.openMsg', { list: open.join(', ') }) : ''), t('vw.report')); return false; } }] });
+    sh.body.addEventListener('click', (e) => {
+      const r = e.target.closest('[data-task]'); if (!r) return;
+      const k = r.dataset.task; chk.hotel = chk.hotel.includes(k) ? chk.hotel.filter((x) => x !== k) : [...chk.hotel, k];
+      saveChk(); sh.body.querySelector('[data-head]').innerHTML = head(); sh.body.querySelector('[data-list]').innerHTML = rows(); drawChecks();
+    });
+  }
+
+  function returnSheet() {
+    const WHO = { parent: (k) => k.gName || t('ck.w.parent'), other: () => t('ck.w.other'), grand: () => t('ck.w.grand'), else: () => t('ck.w.else') };
+    const fold = (x) => String(x).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'dj');
+    let q = '';
+    const head = () => { const n = handed(), left = kids.length - n; return `<div class="vw-cnt-h"><b>${n}</b><span>/ ${kids.length} ${esc(t('ck.handed'))}</span><span class="tag ${n && left ? 'warn' : ''}">${esc(left ? t('ck.waiting', { n: left }) : t('ck.allHanded'))}</span></div>`; };
+    const rows = () => kids.filter((k) => !q || fold(k.name).includes(q)).map((k) => {
+      const who = chk.ret[k.id], line = who ? t('ck.handedTo', { who: (WHO[who] || WHO.parent)(k) }) : k.gName ? t('ck.waitsFor', { who: k.gName }) : t('ck.noParent');
+      return `<div class="ck-row ${who ? 'on' : ''}"><button type="button" class="vw-pax ck-tick" data-kid="${esc(k.id)}" role="checkbox" aria-checked="${!!who}"><span class="vw-box">${who ? icon('check') : ''}</span><span class="vw-pn">${esc(k.name)}<small>${esc(line)}</small></span></button>${!who && digits(k.gPhone) ? `<a class="btn small vw-nav ck-call" href="tel:${esc(digits(k.gPhone))}" aria-label="${esc(t('ck.callParent', { name: k.name }))}">${icon('phone')}</a>` : ''}</div>`;
+    }).join('') || `<p class="hint">${esc(t('gl.v.none'))}</p>`;
+    const sh = sheet({ title: t('ck.return'), sub: [fmtDay(pkg.rd), pkg.rt && t('trv.approx', { t: pkg.rt }), pkg.rp].filter(Boolean).join(' · '), size: 'lg', className: 'vw-count ck-return',
+      body: `<div data-head>${head()}</div><label class="search big gd-search">${icon('search')}<input type="search" data-q placeholder="${esc(t('ck.findKid'))}" aria-label="${esc(t('ck.findKid'))}" autocomplete="off"></label><div class="vw-list" data-list>${rows()}</div><p class="hint">${esc(t('ck.retHint'))}</p>`,
+      actions: [{ label: t('common.close'), kind: 'ghost' }, { label: t('vw.report'), kind: 'primary', onClick: () => { const wait = kids.filter((k) => !chk.ret[k.id]).map((k) => k.name); sendMenu(t('ck.retMsg', { grp: pkg.grp, n: handed(), of: kids.length }) + (wait.length && wait.length <= 12 ? ' ' + t('ck.waitMsg', { names: wait.join(', ') }) : ''), t('vw.report')); return false; } }] });
+    const redraw = () => { sh.body.querySelector('[data-head]').innerHTML = head(); sh.body.querySelector('[data-list]').innerHTML = rows(); drawChecks(); };
+    const set = (id, who) => { if (who) chk.ret[id] = who; else delete chk.ret[id]; saveChk(); redraw(); };
+    sh.body.addEventListener('input', (e) => { if (e.target.matches('[data-q]')) { q = fold(e.target.value.trim()); sh.body.querySelector('[data-list]').innerHTML = rows(); } });
+    sh.body.addEventListener('click', (e) => {
+      const b = e.target.closest('[data-kid]'); if (!b) return;
+      const k = kids.find((x) => x.id === b.dataset.kid); if (!k) return;
+      if (chk.ret[k.id]) { set(k.id, ''); return; }
+      set(k.id, 'parent'); toast(t('ck.toast', { name: k.name }), { action: t('common.undo'), onAction: () => set(k.id, ''), ms: 6000 });
+    });
+    // an exception (someone else collected the child): hold the row on a phone, right-click with a mouse
+    bindMenu(sh.body, '[data-kid]', (b) => { const id = b.dataset.kid; return [{ label: t('ck.w.other'), icon: 'user', onClick: () => set(id, 'other') }, { label: t('ck.w.grand'), icon: 'family', onClick: () => set(id, 'grand') }, { label: t('ck.w.else'), icon: 'users', onClick: () => set(id, 'else') }, chk.ret[id] && '-', chk.ret[id] && { label: t('ck.notYet'), icon: 'undo', onClick: () => set(id, '') }]; }, (b) => b.dataset.kid.replace(/#\d+$/, ''));
+  }
+
   let nPick = 0;
   el.innerHTML = `
     <header class="vw-top"><img src="icons/icon.svg" alt="" width="26" height="26"><span>${esc([pkg.ag || 'TOMA', t('gl.v.for')].join(' · '))}</span><span class="tag">${esc(t('vw.offline'))}</span></header>
@@ -177,6 +240,7 @@ function renderGd(pkg) {
         <span class="vw-m"><b>${esc(s.name)}</b><small>${esc([multi && s.veh, sub].filter(Boolean).join(' · '))}</small></span><b class="vw-t">${hhmm(s.min)}</b>${cnt}
         ${hasPin(s) ? `<button type="button" class="btn small vw-nav" data-nav="${s.i}" aria-label="${esc(t('nav.go'))}" title="${esc(t('nav.go'))}">${icon('map')}</button>` : '<span class="vw-nav-none"></span>'}</li>`;
     }).join('')}</ol>` : `<p class="hint">${esc(t('gl.v.noRoute'))}</p>`}
+    ${tasks.length || kids.length ? lbl(t('ck.title')) + checksHtml() : ''}
     ${lbl(t('gl.v.pax'))}
     <div class="vw-card gd-list">${top.map(row).join('')}<button type="button" class="vw-pax gd-more" data-act="allPax"><span class="vw-pn">${esc(more > 0 ? t('gl.v.more', { n: more }) : t('gl.v.search'))}</span>${icon('search')}</button></div>
     ${h ? `${lbl(t('trv.hotel'))}<div class="vw-card vw-hotel"><span class="vw-m"><b>${esc(h.name)}</b><small>${esc([[h.address, h.city].filter(Boolean).join(', '), h.checkIn && t('trv.checkIn', { t: h.checkIn })].filter(Boolean).join(' · '))}</small></span>${hasPin(h) ? `<button type="button" class="btn small vw-nav" data-nav="h" aria-label="${esc(t('nav.go'))}">${icon('map')}</button>` : ''}</div>` : ''}
@@ -202,8 +266,9 @@ function renderGd(pkg) {
     s.body.addEventListener('click', (e) => { const r = e.target.closest('[data-pax]'); if (r) paxSheet(pax[+r.dataset.pax]); });
   }
   el.onclick = (e) => {
-    const b = e.target.closest('[data-act],[data-nav],[data-count],[data-pax]'); if (!b) return;
-    if (b.dataset.nav) { const p = b.dataset.nav === 'h' ? h : stops[+b.dataset.nav]; navigate({ lat: p.lat, lng: p.lng, name: p.name }); }
+    const b = e.target.closest('[data-act],[data-nav],[data-count],[data-pax],[data-check]'); if (!b) return;
+    if (b.dataset.check) { if (b.dataset.check === 'hotel') hotelSheet(); else returnSheet(); }
+    else if (b.dataset.nav) { const p = b.dataset.nav === 'h' ? h : stops[+b.dataset.nav]; navigate({ lat: p.lat, lng: p.lng, name: p.name }); }
     else if (b.dataset.count) { const s = stops[+b.dataset.count]; countSheet(s, { key, counts, who: [s.veh, pkg.grp].filter(Boolean).join(' · '), ap: pkg.ap, redraw: () => render(pkg) }); }
     else if (b.dataset.pax) paxSheet(pax[+b.dataset.pax]);
     else if (b.dataset.act === 'allPax') allSheet();
@@ -252,6 +317,7 @@ function renderTrv(pkg) {
 }
 
 addEventListener('hashchange', load);
+addEventListener('keydown', (e) => { if (e.key === 'Escape' && closeTopSheet()) e.preventDefault(); }); // on a laptop: Esc closes the open sheet, as in the app
 // A photo that cannot load (a deleted sample photo, a web photo while offline) is hidden — never a broken-image mark.
 document.addEventListener('error', (e) => { if (e.target?.tagName === 'IMG') e.target.style.display = 'none'; }, true);
 load();

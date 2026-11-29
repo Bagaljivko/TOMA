@@ -137,3 +137,73 @@ await t('guide share: without Google the sheet explains and offers to connect; a
   expect(/nije ispravan/.test(await G.page.locator('.vw-empty').innerText()), 'wrong key: a clear message');
   await N.ctx.close(); await G.ctx.close();
 });
+
+await t('checklists (FA.3): the guide ticks hotel check-in tasks and hands children over on return — one tap = the listed parent, an exception by holding, a real call button, undo; kept on the phone, light and dark; no return list for adult groups', { ...DESK }, async () => {
+  const d = createFakeDrive();
+  const P = await planner(d);
+  const kid = await P.page.evaluate(() => { const S = window.__toma.store; const ps = S.all('passenger', (x) => x.groupId === 'grp_skola' && x.age < 18).sort((a, b) => `${a.firstName} ${a.lastName}`.localeCompare(`${b.firstName} ${b.lastName}`, 'sr')); S.update(ps[0].id, { guardianName: 'Mira Probna', guardianPhone: '+381 64 111 2233' }); S.update(S.all('plan')[0].id, { returnTime: '21:00', returnPlace: 'ispred škole' }); return { first: `${ps[0].firstName} ${ps[0].lastName}`, second: `${ps[1].firstName} ${ps[1].lastName}`, n: ps.length }; });
+  await P.page.locator('[data-act=guideLink]').click();
+  const sh = P.page.locator('.gl-sheet'); await sh.waitFor();
+  await sh.locator('[data-act=glMake]').click(); await sh.locator('[data-qr] svg').waitFor({ timeout: 8000 });
+  const link = await P.page.evaluate(() => { const g = window.__toma.store.get('grp_skola').guideLink; return location.origin + location.pathname.replace(/[^/]*$/, '') + 'v.html#g=1.' + g.id + '.' + g.k; });
+  const G = await phone(d);
+  await G.page.addInitScript(() => { window.__tomaNavSpy = (u) => { (window.__navLog ||= []).push(u); }; });
+  await open(G.page, link);
+  const card = G.page.locator('[data-checks]'); await card.waitFor({ timeout: 8000 });
+  expect(await card.locator('[data-check]').count() === 2 && /0\s*\/\s*\d/.test(await card.locator('[data-check=hotel]').innerText()), 'two checks: hotel and return');
+  // hotel check-in
+  await card.locator('[data-check=hotel]').click();
+  const hs = G.page.locator('.ck-hotel'); await hs.waitFor();
+  const tasks = await hs.locator('[data-task]').count();
+  expect(tasks >= 5 && /taksa/i.test(await hs.innerText()) && !/broj dokumenta/i.test(await hs.innerText()), 'hotel tasks, tourist tax among them, no document details: ' + tasks);
+  await hs.locator('[data-task]').nth(0).click(); await hs.locator('[data-task]').nth(1).click();
+  expect((await hs.locator('.vw-cnt-h b').innerText()).trim() === '2', 'two done');
+  await G.page.keyboard.press('Escape');
+  expect(new RegExp(`2\\s*/\\s*${tasks}`).test(await card.locator('[data-check=hotel]').innerText()), 'the card shows 2/' + tasks);
+  // return: handing children over
+  await card.locator('[data-check=return]').click();
+  const rs = G.page.locator('.ck-return'); await rs.waitFor();
+  expect(await rs.locator('[data-kid]').count() === kid.n, `one row per child: ${await rs.locator('[data-kid]').count()}/${kid.n}`);
+  const row = (name) => rs.locator('.ck-row', { hasText: name }).first();
+  expect(/čeka: Mira Probna/.test(await row(kid.first).innerText()) && !(await row(kid.first).innerText()).includes('111 2233'), 'waiting row names the parent, never shows the number');
+  const call = row(kid.first).locator('a[href="tel:+381641112233"]');
+  expect(await call.count() === 1 && (await call.evaluate((a) => a.getBoundingClientRect().height)) >= 44, 'a real call button, full touch size');
+  await row(kid.first).locator('[data-kid]').click();
+  expect(/predato: Mira Probna/.test(await row(kid.first).innerText()) && (await rs.locator('.vw-cnt-h b').innerText()).trim() === '1', 'one tap = handed to the listed parent');
+  expect(await row(kid.first).locator('.vw-box').evaluate((b) => getComputedStyle(b).backgroundColor === getComputedStyle(b).borderTopColor && getComputedStyle(b).backgroundColor !== 'rgba(0, 0, 0, 0)'), 'a ticked box is filled, like in every other tick list');
+  await G.page.locator('.toast button', { hasText: 'Poništi' }).click();
+  expect(/čeka: Mira Probna/.test(await row(kid.first).innerText()) && (await rs.locator('.vw-cnt-h b').innerText()).trim() === '0', 'undo');
+  await row(kid.second).locator('[data-kid]').click({ button: 'right' });
+  await G.page.locator('.ctx-row, .menu-row', { hasText: 'baka' }).first().click();
+  expect(/predato: baka \/ deka/.test(await row(kid.second).innerText()), 'an exception: handed to a grandparent');
+  const order = await rs.locator('.ck-row .vw-pn > b, .ck-row .vw-pn').evaluateAll((l) => l.map((x) => x.textContent.trim().slice(0, 12)));
+  expect(order.length >= kid.n, 'rows stay put (alphabetical), nothing jumps');
+  await rs.getByRole('button', { name: 'Javi kancelariji' }).click();
+  await G.page.locator('.ctx-row, .menu-row', { hasText: 'Viber' }).first().click();
+  const msg = decodeURIComponent((await G.page.evaluate(() => window.__navLog || [])).at(-1) || '');
+  expect(msg.includes(`1/${kid.n}`) && /predato/i.test(msg), 'report text with the count: ' + msg.slice(0, 160));
+  // kept on the phone; dark mode readable
+  await G.page.reload(); await card.waitFor({ timeout: 8000 });
+  expect(new RegExp(`1\\s*/\\s*${kid.n}`).test(await card.locator('[data-check=return]').innerText()) && new RegExp(`2\\s*/\\s*${tasks}`).test(await card.locator('[data-check=hotel]').innerText()), 'ticks survive a reload');
+  await G.page.emulateMedia({ colorScheme: 'dark' }); await G.page.reload(); await card.waitFor({ timeout: 8000 });
+  await card.locator('[data-check=return]').click(); await rs.waitFor();
+  const lum = (c) => { const m = c.match(/[\d.]+/g).map(Number); const f = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(m[0]) + 0.7152 * f(m[1]) + 0.0722 * f(m[2]); };
+  const ratio = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
+  const dk = await rs.evaluate((x) => { const cs = (el) => getComputedStyle(el); const sheet = x.closest('.sheet') || x; const box = x.querySelector('.ck-row:not(.on) .vw-box'), sub = x.querySelector('.ck-row:not(.on) small'), done = x.querySelector('.ck-row.on .vw-pn'); return { bg: cs(sheet).backgroundColor, box: cs(box).borderTopColor, sub: cs(sub).color, done: cs(done).color }; });
+  expect(ratio(dk.box, dk.bg) >= 3, 'dark: an empty tick box is visible at a glance: ' + ratio(dk.box, dk.bg).toFixed(2));
+  expect(ratio(dk.sub, dk.bg) >= 4.5 && ratio(dk.done, dk.bg) >= 4.5, 'dark: parent line and ticked names stay readable: ' + [ratio(dk.sub, dk.bg).toFixed(2), ratio(dk.done, dk.bg).toFixed(2)]);
+  // revoked → ticks wiped with the list
+  await P.page.locator('[data-act=glRevoke]').click(); await P.page.locator('.sheet').last().getByRole('button', { name: 'Opozovi' }).click();
+  await P.page.waitForFunction(() => !window.__toma.store.get('grp_skola').guideLink);
+  await G.page.reload(); await G.page.locator('.vw-empty', { hasText: 'opozvan' }).waitFor({ timeout: 8000 });
+  expect(await G.page.evaluate(() => Object.keys(localStorage).filter((k) => /^toma-view-(pkg|count|chk)-/.test(k)).length) === 0, 'ticks are wiped with the list');
+  // an adult group has no handover list
+  await P.page.keyboard.press('Escape');
+  await P.page.goto(srv.base + '#/grupe/grp_penz'); await P.page.locator('[data-act=guideLink]').click(); await sh.waitFor();
+  await sh.locator('[data-act=glMake]').click(); await sh.locator('[data-qr] svg').waitFor({ timeout: 8000 });
+  const link2 = await P.page.evaluate(() => { const g = window.__toma.store.get('grp_penz').guideLink; return location.origin + location.pathname.replace(/[^/]*$/, '') + 'v.html#g=1.' + g.id + '.' + g.k; });
+  await open(G.page, link2); await card.waitFor({ timeout: 8000 });
+  expect(await card.locator('[data-check=return]').count() === 0 && await card.locator('[data-check=hotel]').count() === 1, 'adults: hotel check only');
+  expect(P.errs.length + G.errs.length === 0, 'no page errors: ' + [...P.errs, ...G.errs].join(' | '));
+  await P.ctx.close(); await G.ctx.close();
+});

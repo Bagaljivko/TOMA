@@ -107,7 +107,7 @@
       "by": "user"
     }
   ],
-  "now": "FA.3 checklists on the guide's page in progress (mockup v2 approved; dark mode reviewed by toma-designer). Waiting for the user: two designer changes to the driver's page (time under the stop name, neutral colours); real try of the guide list (T3). Then Phase 6 (6.3, 6.4, …), mockup first for each.",
+  "now": "Waiting for the user: two designer changes to the approved driver's page (time under the stop name; '−42' and the finished count in neutral colour — the designer says they matter more in dark mode); real try of the guide list (T3). Next: Phase 6 in order (6.3 room allotments, 6.4 return trip + multi-day, …), mockup first for each.",
   "roadmap": [
     {
       "id": "F1",
@@ -199,7 +199,7 @@
       "id": "FA",
       "src": "user proposal (future pipeline)",
       "title": "Field Assistant — FUTURE PROPOSALS — NOT IMPLEMENTED — AWAITING EVALUATION",
-      "status": "approved (2026-11-29). FA.1: shipped with 3c for the departure day (v0.11.0); a real 'today' across several days waits for 6.4's day model. FA.3: in progress (mockup v2 approved 2026-11-29, 'Looks good'). FA.2: built as part of N4.",
+      "status": "FA.1: shipped with 3c for the departure day (v0.11.0); a real 'today' across several days waits for 6.4's day model. FA.3: done (v0.12.0). FA.2: built as part of N4.",
       "parts": [
         "FA.1 Guide's day view on the phone: today's stops, head count, contacts",
         "FA.2 Offline quick actions: report a delay or incident to the office",
