@@ -1,6 +1,8 @@
 // UI text: Serbian (Latin script, default) and English. Data (names, places, hotels) is never translated.
 // Plural keys hold arrays — sr: [one, few, many] (1 putnik / 2 putnika / 5 putnika), en: [one, other].
 import { local } from './store.js';
+import srIntake from './i18n-intake.sr.js'; // N5/N6 texts live in their own files (sr + en, same keys)
+import enIntake from './i18n-intake.en.js';
 
 const sr = {
   'html.lang': 'sr-Latn',
@@ -96,8 +98,8 @@ const sr = {
   'rule.teacherNearPupils.name': 'Nastavnik blizu učenika', 'rule.teacherNearPupils.desc': 'Bar jedan nastavnik na svakom spratu sa učenicima.',
 
   'data.mode.import': 'Uvoz', 'data.mode.profiles': 'Profili', 'pf.sub': 'Putnici, osoblje, hoteli i vozila agencije', 'pf.search': 'Pretraži profile',
-  'wn.018.brand': 'Logo i boja agencije: u Putovanje biraš logo i boju — vide ih vodič (logo + boja) i roditelji (naziv + boja)',
-  'wn.018.driver': 'List za vozača ostaje neutralan; boja se uključuje prekidačem u Putovanje',
+  'wn.019.brand': 'Logo i boja agencije: u Putovanje biraš logo i boju — vide ih vodič (logo + boja) i roditelji (naziv + boja)',
+  'wn.019.driver': 'List za vozača ostaje neutralan; boja se uključuje prekidačem u Putovanje',
   'wn.015.lock': 'Zaključavanje u Rutama: katanac pored vozila — putnici ostaju u njemu, a Optimizuj slaže plan oko njega',
   'wn.015.order': 'Redosled stanica koji si složio može da se zaključa; predlog pokazuje šta je zaključano i kaže kad redosled nije mogao da ostane',
   'wn.015.start': 'Najraniji polazak je podešavanje putovanja (do sada uvek 05:00); predlog kaže koja vozila zbog toga stižu kasnije',
@@ -495,8 +497,8 @@ const en = {
   'rule.teacherNearPupils.name': 'Teacher near pupils', 'rule.teacherNearPupils.desc': 'At least one teacher on every floor with pupils.',
 
   'data.mode.import': 'Import', 'data.mode.profiles': 'Profiles', 'pf.sub': "The agency's travelers, staff, hotels and vehicles", 'pf.search': 'Search profiles',
-  'wn.018.brand': 'Agency logo and colour: pick them in Trip details — the guide sees logo + colour, parents see name + colour',
-  'wn.018.driver': 'The driver\'s sheet stays neutral; colour is switched on in Trip details',
+  'wn.019.brand': 'Agency logo and colour: pick them in Trip details — the guide sees logo + colour, parents see name + colour',
+  'wn.019.driver': 'The driver\'s sheet stays neutral; colour is switched on in Trip details',
   'wn.015.lock': 'Locks in Routes: a lock beside each vehicle — its travelers stay in it and Optimize builds the plan around it',
   'wn.015.order': 'The stop order you arranged can be locked; the proposal shows what is locked and says when the order could not be kept',
   'wn.015.start': 'The earliest start is a trip setting (it was always 05:00); the proposal says which vehicles arrive later because of it',
@@ -800,6 +802,7 @@ const en = {
   'auth.e.offline': 'No internet connection.', 'auth.e.load': 'Google sign-in did not load. Check your connection.', 'auth.e.stuck': 'Google did not respond. Try again.', 'auth.e.denied': 'Access was not granted.', 'auth.e.failed': 'Connecting to Google failed.', 'auth.e.cancelled': 'Sign-in cancelled.', 'auth.e.popup': 'The browser blocked Google\'s window — allow pop-ups.', 'auth.e.expired': 'Google Drive access expired — reconnect.',
 };
 
+Object.assign(sr, srIntake); Object.assign(en, enIntake);
 export const DICTS = { sr, en };
 let lang = 'sr';
 const listeners = new Set();

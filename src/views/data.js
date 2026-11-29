@@ -2,7 +2,13 @@
 // extracted rows are checked and fixed before import. CSV and Excel files are really read (header → column guess);
 // XLSX and photos show sample extracted rows (parsing / OCR comes later). Import only records the history entry.
 import { all, get, create, update, currentUser } from '../store.js';
-import { t, tn } from '../i18n.js';
+import { t, tn, DICTS } from '../i18n.js';
+import { mapHeaders } from '../intake.js';
+import { hasConsent } from '../consent.js';
+import { geminiConsentSheet } from './gemconsent.js';
+import { missingData } from '../missing.js';
+import { missingSheet } from './missingui.js';
+import { intakeCardHtml, intakeClick } from './intakeui.js';
 import { esc, icon, layout, sheet, toast, fmtAgo, fmtDate, seg, onSeg, isTyping, coarse, meBtn } from '../ui.js';
 import { sampleExtraction } from '../demo.js';
 import { profilesHtml, listHtml, openProfile, TABS } from './profiles.js';
@@ -17,7 +23,7 @@ import { copyCardHtml, copyClick, copyChange } from './copyui.js';
 const KINDS = ['passengers', 'fleet', 'rooming'];
 const FIELDS = {
   fleet: ['name', 'kind', 'plate', 'seats', 'driver', 'phone'],
-  passengers: ['firstName', 'lastName', 'age', 'gender', 'phone', 'pickup', 'group', 'note'],
+  passengers: ['firstName', 'lastName', 'age', 'gender', 'phone', 'pickup', 'group', 'note', 'birthDate', 'guardianName', 'guardianPhone', 'health'],
   rooming: ['hotel', 'room', 'roomType', 'guest1', 'guest2', 'guest3', 'guest4'],
 };
 const KIND_IC = { fleet: 'bus', passengers: 'users', rooming: 'bed' };
@@ -80,6 +86,7 @@ function homeHtml() {
     <div class="pane-scroll page">
       ${docsCardHtml()}
       ${copyCardHtml()}
+      ${intakeCardHtml()}
       <div class="upload-grid">${KINDS.map((k) => `
         <section class="ucard" data-zone="${k}">
           <div class="uc-h"><span class="uc-ic">${icon(KIND_IC[k])}</span><div><h2>${esc(t(`data.kind.${k}`))}</h2><p class="muted">${esc(t(`data.desc.${k}`))}</p></div></div>
@@ -122,9 +129,10 @@ function parseCsv(text) {
   return rows;
 }
 const GUESS = {
-  firstName: /^(ime|first|given)/i, lastName: /(prezime|last|surname|family)/i, age: /(god|age|starost)/i, gender: /(pol|gender|sex)/i, phone: /(tel|phone|mob)/i,
+  firstName: /^(ime|first|given)/i, lastName: /(prezime|last|surname|family)/i, age: /(god|age|starost)/i, gender: /^(pol|gender|sex)(\s|$)/i, phone: /(tel|phone|mob)/i,
   pickup: /(polaz|pickup|ukrc|mesto)/i, group: /(grup|group)/i, note: /(napom|note|komentar)/i,
   name: /(vozilo|naziv|vehicle|model|name)/i, kind: /(tip|vrsta|type|kind)/i, plate: /(tablic|reg|plate)/i, seats: /(mest|sedi|seats|kapac)/i, driver: /(vozač|vozac|driver)/i,
+  birthDate: /(datum ro|rodjen|rođen|birth)/i, guardianName: /(roditelj|staratelj|guardian|parent)/i, guardianPhone: /(tel.*(roditelj|staratelj|kontakt)|(parent|guardian|contact).*phone)/i, health: /(zdravl|alergij|ishran|health|diet)/i,
   hotel: /hotel/i, room: /^(soba|room|br)/i, roomType: /(tip sobe|room ?type|tip)/i, guest1: /(gost|guest).*1|^gost$/i, guest2: /(gost|guest).*2/i, guest3: /(gost|guest).*3/i, guest4: /(gost|guest).*4/i,
 };
 function fromCsv(kind, file, text) { return fromRows(kind, file.name, parseCsv(text), 'csv'); }
@@ -134,7 +142,11 @@ function fromRows(kind, name, rows, source, ordered = false) {
   if (ordered && !rows.length) return null;
   const fields = FIELDS[kind], head = ordered ? fields : rows[0];
   const used = new Set();
-  const columns = ordered ? [...fields] : head.map((hd) => { const f = fields.find((x) => !used.has(x) && GUESS[x]?.test(hd)); if (f) used.add(f); return f || ''; });
+  const exact = !ordered && kind === 'passengers' ? mapHeaders(head, DICTS) : []; // headers of our own form questions map exactly (N5)
+  exact.forEach((f) => f && used.add(f));
+  const SPECIFIC = ['guardianPhone', 'guardianName', 'birthDate', 'health']; // before the loose guesses ('telefon roditelja' is not the traveler's phone)
+  const guessOrder = [...SPECIFIC.filter((x) => fields.includes(x)), ...fields.filter((x) => !SPECIFIC.includes(x))];
+  const columns = ordered ? [...fields] : head.map((hd, j) => { if (exact[j]) return exact[j]; const f = guessOrder.find((x) => !used.has(x) && GUESS[x]?.test(hd)); if (f) used.add(f); return f || ''; });
   const body = (ordered ? rows : rows.slice(1)).map((r) => head.map((_, i) => r[i] ?? ''));
   const issues = {};
   const req = { passengers: ['firstName', 'lastName', 'phone'], fleet: ['plate', 'seats', 'driver'], rooming: ['room', 'guest1'] }[kind];
@@ -144,6 +156,7 @@ function fromRows(kind, name, rows, source, ordered = false) {
 async function readFile(kind, file) {
   const isImg = file.type.startsWith('image/'), isPdf = file.type === 'application/pdf' || /\.pdf$/i.test(file.name);
   const ai = (isImg || isPdf) && geminiKey();
+  if (ai && !hasConsent('file') && !(await geminiConsentSheet('file'))) return; // children's data goes to Google only after the notice (N6)
   const busy = ai ? sheet({ title: t('gem.reading'), size: 'sm', body: `<div class="reading"><div class="spin"></div><p><b>${esc(file.name)}</b><br><span class="muted">${esc(t('gem.readingSub'))}</span></p></div>`, actions: [{ label: t('common.cancel'), onClick: () => ctl.abort() }] }) : null;
   const ctl = new AbortController();
   let r = null;
@@ -162,6 +175,7 @@ async function readFile(kind, file) {
 }
 /** Paste text (an e-mail, a message, a table copied from anywhere) → Gemini → review. */
 function pasteSheet(kind) {
+  if (geminiKey() && !hasConsent('paste')) { geminiConsentSheet('paste').then((ok) => ok && pasteSheet(kind)); return; }
   if (!geminiKey()) { sheet({ title: t('gem.title'), size: 'sm', body: `<p>${esc(t('gem.needKey'))}</p>`, actions: [{ label: t('common.close') }, { label: t('gem.setUp'), kind: 'primary', onClick: () => app.go('#/podesavanja/gemini') }] }); return; }
   const ctl = new AbortController();
   const s = sheet({
@@ -202,8 +216,8 @@ function reviewHtml() {
 }
 function drawTable() {
   const slot = root.querySelector('[data-slot=table]'); if (!slot) return;
-  const n = issueCount(), skip = preview(), inc = included() - skip.size;
-  root.querySelector('[data-slot=sum]').innerHTML = `<div class="kpi"><span class="kpi-t"><small>${esc(t('data.rows'))}</small><b>${review.rows.length}</b></span></div><div class="kpi good"><span class="kpi-t"><small>${esc(t('data.willImport'))}</small><b>${inc}</b></span></div><div class="kpi ${n ? 'warn' : 'good'}"><span class="kpi-t"><small>${esc(t('data.toCheck'))}</small><b>${n}</b></span></div>${skip.size ? `<div class="kpi bad"><span class="kpi-t"><small>${esc(t('imp.willSkip'))}</small><b>${skip.size}</b></span></div>` : ''}`;
+  const { skip, flags, dupes } = analyse(), n = issueCount(), inc = included() - skip.size;
+  root.querySelector('[data-slot=sum]').innerHTML = `<div class="kpi"><span class="kpi-t"><small>${esc(t('data.rows'))}</small><b>${review.rows.length}</b></span></div><div class="kpi good"><span class="kpi-t"><small>${esc(t('data.willImport'))}</small><b>${inc}</b></span></div><div class="kpi ${n ? 'warn' : 'good'}"><span class="kpi-t"><small>${esc(t('data.toCheck'))}</small><b>${n}</b></span></div>${dupes.size ? `<div class="kpi warn"><span class="kpi-t"><small>${esc(t('imp.dupes'))}</small><b>${dupes.size}</b></span></div>` : ''}${skip.size ? `<div class="kpi bad"><span class="kpi-t"><small>${esc(t('imp.willSkip'))}</small><b>${skip.size}</b></span></div>` : ''}`;
   root.querySelector('[data-slot=importLabel]').textContent = t('data.importN', { n: Math.max(0, inc) });
   const fields = FIELDS[review.kind];
   const rows = review.rows.map((r, i) => ({ r, i, iss: review.issues[i] || [] })).filter(({ i, iss }) => show === 'all' || (show === 'issues' && iss.length && !review.off.has(i)) || (show === 'off' && review.off.has(i)));
@@ -212,14 +226,15 @@ function drawTable() {
   if (layout() === 'phone') {
     slot.innerHTML = `<div class="rv-cards">${rows.map(({ r, i, iss }) => `<div class="rv-card ${review.off.has(i) ? 'off' : ''} ${iss.length ? 'has-issue' : ''} ${skip.has(i) ? 'will-skip' : ''}">
       <label class="rv-ck"><input type="checkbox" data-row="${i}" ${review.off.has(i) ? '' : 'checked'}><b>${esc(t('data.rowN', { n: i + 1 }))}</b>${skip.has(i) ? `<span class="tag bad">${icon('x')}${esc(t('imp.skipBecause', { r: reasonText(skip.get(i)[0]) }))}</span>` : iss.length ? `<span class="tag warn">${icon('warn')}${iss.length}</span>` : `<span class="tag good">${icon('check')}</span>`}</label>
-      ${review.columns.map((c, j) => (c ? `<label class="fld ${cellIssue(iss, c) ? 'warn' : ''}"><span>${esc(t(`field.${c}`))}</span><input data-cell="${i}:${j}" value="${esc(r[j])}">${cellIssue(iss, c) ? `<em>${esc(t(`issue.${cellIssue(iss, c)[1]}`))}</em>` : ''}</label>` : '')).join('')}
+      ${review.columns.map((c, j) => { if (!c) return ''; const fl = flagAt(flags.get(i), c); return `<label class="fld ${fl ? (fl.level === 'bad' ? 'bad' : 'warn') : cellIssue(iss, c) ? 'warn' : ''}"><span>${esc(t(`field.${c}`))}</span><input data-cell="${i}:${j}" value="${esc(r[j])}">${fl ? `<em>${esc(flagText(fl))}</em>` : cellIssue(iss, c) ? `<em>${esc(t(`issue.${cellIssue(iss, c)[1]}`))}</em>` : ''}</label>`; }).join('')}
+      ${dupes.has(i) ? dupChips(i, dupes.get(i)) : ''}
     </div>`).join('') || `<p class="hint">${esc(t('common.noResults'))}</p>`}</div>`;
     return;
   }
   slot.innerHTML = `<div class="tbl-wrap"><table class="tbl rv-tbl"><thead><tr><th class="ck"><input type="checkbox" data-all ${review.off.size ? '' : 'checked'} aria-label="${esc(t('data.all'))}"></th><th class="num">#</th>${review.columns.map((c, j) => `<th>${colSel(c, j)}</th>`).join('')}<th></th></tr></thead><tbody>
     ${rows.map(({ r, i, iss }) => `<tr class="${review.off.has(i) ? 'off' : ''} ${skip.has(i) ? 'will-skip' : ''}"><td class="ck"><input type="checkbox" data-row="${i}" ${review.off.has(i) ? '' : 'checked'} aria-label="${esc(t('data.rowN', { n: i + 1 }))}"></td><td class="num muted">${i + 1}</td>
-      ${r.map((v, j) => { const ci = cellIssue(iss, review.columns[j]); return `<td class="${ci ? 'warn' : ''}" ${ci ? `title="${esc(t(`issue.${ci[1]}`))}"` : ''}><input data-cell="${i}:${j}" value="${esc(v)}" aria-label="${esc(t(`field.${review.columns[j] || 'skip'}`))}"></td>`; }).join('')}
-      <td class="st">${skip.has(i) ? `<span class="tag bad" title="${esc(skip.get(i).map(reasonText).join('\n'))}">${icon('x')}${esc(t('imp.skipBecause', { r: reasonText(skip.get(i)[0]) }))}</span>` : iss.length ? `<span class="tag warn" title="${esc(iss.map(([, k]) => t(`issue.${k}`)).join('\n'))}">${icon('warn')}${esc(t(`issue.${iss[0][1]}`))}${iss.length > 1 ? ` +${iss.length - 1}` : ''}</span>` : `<span class="tag good">${icon('check')}${esc(t('data.ok'))}</span>`}</td></tr>`).join('')}
+      ${r.map((v, j) => { const ci = cellIssue(iss, review.columns[j]), fl = flagAt(flags.get(i), review.columns[j]); return `<td class="${fl ? (fl.level === 'bad' ? 'bad' : 'warn') : ci ? 'warn' : ''}" data-flag="${fl ? fl.code : ''}" ${fl ? `title="${esc(flagText(fl))}"` : ci ? `title="${esc(t(`issue.${ci[1]}`))}"` : ''}><input data-cell="${i}:${j}" value="${esc(v)}" aria-label="${esc(t(`field.${review.columns[j] || 'skip'}`))}"></td>`; }).join('')}
+      <td class="st">${dupes.has(i) ? dupChips(i, dupes.get(i)) : ''}${skip.has(i) ? `<span class="tag bad" title="${esc(skip.get(i).map(reasonText).join('\n'))}">${icon('x')}${esc(t('imp.skipBecause', { r: reasonText(skip.get(i)[0]) }))}</span>` : iss.length ? `<span class="tag warn" title="${esc(iss.map(([, k]) => t(`issue.${k}`)).join('\n'))}">${icon('warn')}${esc(t(`issue.${iss[0][1]}`))}${iss.length > 1 ? ` +${iss.length - 1}` : ''}</span>` : `<span class="tag good">${icon('check')}${esc(t('data.ok'))}</span>`}</td></tr>`).join('')}
   </tbody></table></div>${rows.length ? '' : `<p class="hint">${esc(t('common.noResults'))}</p>`}`;
 }
 function onInput(e) {
@@ -252,6 +267,10 @@ function onClick(e) {
   }
   if (docsClick(e, () => { const c = root.querySelector('[data-docs]'); if (c) c.outerHTML = docsCardHtml(); })) return;
   if (copyClick(e, () => view.render())) return;
+  if (intakeClick(e, { go: app.go, redraw: () => view.render(), readFile })) return;
+  const dc = e.target.closest('[data-dup]');
+  if (dc && review) { const [i, m] = dc.dataset.dup.split(':'); (review.dup ||= new Map()).set(+i, m); drawTable(); return; }
+  const mb = e.target.closest('[data-missing]'); if (mb) { missingSheet({ go: app.go }); return; }
   const pz = e.target.closest('[data-paste]'); if (pz) { pasteSheet(pz.dataset.paste); return; }
   const b = e.target.closest('[data-act],[data-sample],[data-template]'); if (!b) return;
   if (b.dataset.act === 'back') app.go('#/podaci');
@@ -259,21 +278,32 @@ function onClick(e) {
   else if (b.dataset.sample) { review = fromSample(b.dataset.sample, 'sample'); show = 'all'; app.go(`#/podaci/pregled/${b.dataset.sample}`); }
   else if (b.dataset.template) downloadTemplate(b.dataset.template);
 }
-const importCtx = () => ({ vehicles: all('vehicle'), staff: all('staff'), places: all('place'), groups: all('group'), passengers: all('passenger'), hotels: all('hotel'), rooms: all('room'), roomTypes: all('roomType'), planId: all('plan')[0]?.id, importGroup: t('imp.group', { file: review.file }) });
+const importCtx = (idx = []) => ({ dupMode: new Map(idx.map((o, pos) => [pos, review.dup?.get(o)]).filter(([, m]) => m)),  vehicles: all('vehicle'), staff: all('staff'), places: all('place'), groups: all('group'), passengers: all('passenger'), hotels: all('hotel'), rooms: all('room'), roomTypes: all('roomType'), planId: all('plan')[0]?.id, refDate: all('plan')[0]?.date, importGroup: t('imp.group', { file: review.file }) });
 const reasonText = (r) => t('imp.r.' + (r.includes('/') ? r.split('/')[1] : r));
 /** What the import will do with each checked row — so the review shows it before, not after. → Map(rowIndex → reasons) */
-function preview() {
+function analyse() {
   const idx = review.rows.map((_, i) => i).filter((i) => !review.off.has(i));
-  const planned = planImport(review.kind, review.columns, idx.map((i) => review.rows[i]), importCtx());
-  const skip = new Map();
+  const planned = planImport(review.kind, review.columns, idx.map((i) => review.rows[i]), importCtx(idx));
+  const skip = new Map(), flags = new Map(), dupes = new Map();
   for (const x of planned.skipped) if (!x.partial) skip.set(idx[x.row], x.reasons);
-  return skip;
+  for (const f of planned.flags) { const o = idx[f.row]; flags.set(o, [...(flags.get(o) || []), f]); }
+  for (const d of planned.dupes) dupes.set(idx[d.row], d);
+  return { skip, flags, dupes, planned };
 }
+const preview = () => analyse().skip;
+const flagText = (f) => (['dupe', 'new', 'duplicate', 'ambiguous'].includes(f.code) ? t(`imp.f.${f.code}`) : reasonText(f.code));
+const flagAt = (list, col) => (list || []).find((f) => f.field === col);
+const dupChips = (i, d) => {
+  const modes = d.same ? ['update', 'add'] : ['skip', 'update', 'add'], old = get(d.id);
+  const where = get(d.groupId)?.name || '';
+  return `<div class="rv-dup" data-dup-row="${i}"><small class="muted">${esc(old ? `${old.firstName} ${old.lastName}${where ? ' · ' + where : ''}` : '')} — ${esc(t(d.same ? 'imp.dup.same' : 'imp.dup.other'))}</small><div class="chips">${modes.map((m) => `<button type="button" class="chip ${d.mode === m ? 'on' : ''}" data-dup="${i}:${m}">${esc(t(`imp.dup.${m}`))}</button>`).join('')}</div></div>`;
+};
 function doImport() {
   const n = included();
   if (!n) { toast(t('data.nothing')); return; }
-  const rows = review.rows.filter((_, i) => !review.off.has(i));
-  const planned = planImport(review.kind, review.columns, rows, importCtx());
+  const idx = review.rows.map((_, i) => i).filter((i) => !review.off.has(i));
+  const rows = idx.map((i) => review.rows[i]);
+  const planned = planImport(review.kind, review.columns, rows, importCtx(idx)); // the same choices the preview showed (add / update / skip)
   const before = new Set(all('place').map((x) => x.id));
   const res = applyImport(planned, { create, update, get });
   const fresh = all('place', (x) => !before.has(x.id) && !Number.isFinite(x.lat));
@@ -284,13 +314,15 @@ function doImport() {
   if (review.imageUrl) URL.revokeObjectURL(review.imageUrl);
   review = null;
   app.go('#/podaci');
-  const reasons = planned.skipped.flatMap((x) => x.reasons.map((r) => `${t('data.row')} ${x.row + 1}: ${reasonText(r)}`)).slice(0, 6);
+  const reasons = planned.skipped.flatMap((x) => x.reasons.map((r) => `${t('data.row')} ${idx[x.row] + 1}: ${reasonText(r)}`)).slice(0, 6);
+  const miss = missingData(all('passenger'));
   const done = sheet({
     title: t('imp.title'), sub: t(`data.kind.${kind}`), size: 'sm',
     body: `<div class="opt-kpis"><div><small>${esc(t('imp.created'))}</small><b>${res.created}</b></div><div><small>${esc(t('imp.updated'))}</small><b>${res.updated}</b></div><div class="${skipped ? 'bad' : ''}"><small>${esc(t('imp.skipped'))}</small><b>${skipped}</b></div></div>
+      ${kind === 'passengers' && miss.total ? `<p class="hint warn" data-after-missing>${esc(t('mi.after', { n: miss.total }))}</p>` : ''}
       ${reasons.length ? `<ul class="imp-why">${reasons.map((r) => `<li>${esc(r)}</li>`).join('')}</ul>` : ''}
       ${newPlaces ? `<p class="hint warn" data-new-places>${esc(tn('imp.newPlaces', newPlaces))}</p><div class="geo-prog" data-geo-prog hidden></div>` : `<p class="hint">${esc(t(kind === 'rooming' ? 'imp.nextRooms' : 'imp.nextRoutes'))}</p>`}`,
-    actions: [{ label: t('common.close') }, newPlaces ? { label: t('imp.pinPlaces'), kind: 'primary', onClick: () => app.go('#/podaci/profili/mesta') } : kind === 'rooming'
+    actions: [{ label: t('common.close') }, ...(kind === 'passengers' && miss.total ? [{ label: t('mi.open'), onClick: () => { missingSheet({ go: app.go }); return false; } }] : []), newPlaces ? { label: t('imp.pinPlaces'), kind: 'primary', onClick: () => app.go('#/podaci/profili/mesta') } : kind === 'rooming'
       ? { label: t('rooms.auto'), kind: 'primary', onClick: () => app.go('#/sobe?a=1') }
       : { label: t('routes.optimize'), kind: 'primary', onClick: () => app.go('#/rute?o=1') }],
   });
