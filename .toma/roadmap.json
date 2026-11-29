@@ -100,9 +100,14 @@
       "date": "2026-11-29",
       "what": "'Save the 6th agent': toma-integrations-legal added to .claude/agents/ and to the all-agents check.",
       "by": "user"
+    },
+    {
+      "date": "2026-11-29",
+      "what": "FA.3 checklists mockup v2 approved ('Looks good'). Dark mode must look good too; the user wants the design agent's opinion on it.",
+      "by": "user"
     }
   ],
-  "now": "Waiting for the user: FA.3 checklists mockup v2 (sent 2026-11-29); two designer changes to the driver's page (stop row layout, neutral colours); real try of the guide list (T3). After FA.3: Phase 6 in order (6.3, 6.4, …), mockup first for each.",
+  "now": "FA.3 checklists on the guide's page in progress (mockup v2 approved; dark mode reviewed by toma-designer). Waiting for the user: two designer changes to the driver's page (time under the stop name, neutral colours); real try of the guide list (T3). Then Phase 6 (6.3, 6.4, …), mockup first for each.",
   "roadmap": [
     {
       "id": "F1",
@@ -194,7 +199,7 @@
       "id": "FA",
       "src": "user proposal (future pipeline)",
       "title": "Field Assistant — FUTURE PROPOSALS — NOT IMPLEMENTED — AWAITING EVALUATION",
-      "status": "approved (2026-11-29). FA.1: shipped with 3c for the departure day (stops, head count, contacts — v0.11.0); a real 'today' across several days waits for 6.4's day model. FA.3: mockup sent 2026-11-29, waiting for the user's OK. FA.2: built as part of N4.",
+      "status": "approved (2026-11-29). FA.1: shipped with 3c for the departure day (v0.11.0); a real 'today' across several days waits for 6.4's day model. FA.3: in progress (mockup v2 approved 2026-11-29, 'Looks good'). FA.2: built as part of N4.",
       "parts": [
         "FA.1 Guide's day view on the phone: today's stops, head count, contacts",
         "FA.2 Offline quick actions: report a delay or incident to the office",
@@ -598,7 +603,7 @@
     },
     {
       "q": "Mockup FA.3 v2 (sent 2026-11-29, redrawn after the designer's review): 'Provere' card on the guide's page with Prijava u hotel and Povratak — predaja dece (boarding stays on the stops above); hotel tasks in neutral colours; return: one tap = handed to the listed parent, hold for an exception (drugi roditelj / baka-deka / drugo lice), a real call button for those waiting, undo; 'Oznake ostaju samo na ovom telefonu'; no document details. Hidden for adult groups. Approve?",
-      "status": "waiting for the user",
+      "status": "approved 2026-11-29 ('Looks good' — and: make sure it looks good in dark mode; the designer's opinion wanted)",
       "blocks": [
         "FA.3"
       ]
