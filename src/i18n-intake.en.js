@@ -1,4 +1,8 @@
 export default {
+ "wn.016.flags": "Import: a flag on every wrong field; date of birth, parent and health as columns",
+ "wn.016.dupes": "The same child in another group is not imported without your decision (skip / update / add)",
+ "wn.016.missing": "\"What is still missing\": who lacks a parent, health, date of birth or pickup place",
+ "wn.016.form": "Collect data: your own Google Form, a link per group and answer import; a notice before sending to Google (Gemini)",
  "imp.f.ambiguous": "Read as day.month.year — check",
  "mi.all": "Everyone: {what}",
  "mi.more": "+{n} more",

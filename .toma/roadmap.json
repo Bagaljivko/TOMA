@@ -1,7 +1,7 @@
 {
   "about": "TOMA product roadmap and decisions — the source of truth for what comes next. Every session and every agent reads this first. Never delete, reorder or rewrite items without the user's explicit OK; new ideas are appended as status 'proposed'. Human-readable detail lives in docs/PLAN.md; progress log in PROGRESS.md.",
   "updated": "2026-11-29",
-  "version_at_update": "0.15.0",
+  "version_at_update": "0.16.0",
   "rules": {
     "backlog": [
       "Preserve every existing backlog item, its order and priority. Do not delete, move, merge, rewrite or mark done unless it is actually shipped.",
@@ -402,7 +402,7 @@
       "id": "N5",
       "src": "new (C)",
       "title": "Prikupi podatke: prefilled Google Form owned by the agency → responses imported with review (no own portal/server)",
-      "status": "proposed-approved-order",
+      "status": "done (v0.16.0), parallel session: 'Prikupi podatke' on Podaci — questions + notice to copy (parents / adults), paste the pre-filled link (GRUPA token, optional PUTOVANJE), one link per group with only group + trip names, answers imported from the form's CSV / Excel through the normal review (our question titles map exactly). No server; the form address + entry ids live on this device only. Still to confirm with a lawyer: the notice text (a template), Google as processor, retention.",
       "depends": [
         "6.1",
         "N2"
@@ -413,7 +413,7 @@
       "id": "N6",
       "src": "new (F)",
       "title": "Import upgrades: per-field flags, duplicates across imports, missing-data list, clear consent text",
-      "status": "proposed-approved-order",
+      "status": "done (v0.16.0), parallel session: a flag on every wrong cell (own reason); same child in another group is never merged silently (default skip, choose update / add); date of birth, parent, parent phone, health as import columns (age from the date of birth; dd.mm.gggg read day-first, Excel dates, impossible dates refused); 'Šta još nedostaje' list (guardian > health > birth date > pickup > phone), also after an import; Gemini notice once per device and channel (version + date kept, nothing else). Agents: agency-expert, tech-privacy, integrations-legal, designer, qa applied.",
       "effort": "S–M"
     },
     {
@@ -606,6 +606,13 @@
       "depends": [
         "6.7"
       ]
+    },
+    {
+      "id": "E17",
+      "src": "agent check N5/N6 2026-11-29 (agency-expert, tech-privacy, integrations-legal, qa)",
+      "title": "Intake follow-ups: second form answer for the same child shown as old → new per field; 'Odgovor nije stigao' list per group; check the Gemini key is on a billing-enabled project (paid terms); a 'withdraw Gemini consent' switch in Podaci i privatnost; delete-the-form-answers reminder after the trip; document number only for foreign trips (not through a form); company groups = Excel from HR, no form",
+      "status": "proposed",
+      "effort": "S–M"
     }
   ],
   "done_recently": [
