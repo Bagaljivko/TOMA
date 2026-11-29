@@ -301,3 +301,6 @@ Tests: tests/days.test.mjs (9) + tests/e2e/specs/16-days.mjs (5: phone flow, edi
 - The first full run failed the existing all-screens test: on an upright tablet (768 px) the day strip squeezed the 'Rute' title. The strip now takes its own row below 900 px, the title keeps its room on wider screens, and on a long trip the strip scrolls with the chosen day in view (new test with a ten-day trip).
 Tests now: tests/days.test.mjs (15) + tests/e2e/specs/16-days.mjs (8).
 Proposed: E11 day trips / return on the guide's and parents' pages and a real 'today'; E12 readiness items for days; E13 optimiser for the return, day trip on travel days.
+
+## 6.6 Optimizer locks — mockup sent, waiting for the user (2026-11-29)
+Mockup drawn inside the real app (phone, light + dark). toma-designer: "change first" — a visible 44 px lock button on the vehicle card (not only in the hold / right-click menu), two switches instead of three (nobody sets a start time by hand, so 'Vreme polaska ostaje' is dropped), 'Najraniji polazak' in trip details next to the latest arrival (it replaces a fixed 05:00 in the optimiser), one wording for the tags (zaključano / putnici / redosled), the on-state of a switch must read in dark. Version 2 with all of it sent. Nothing built.

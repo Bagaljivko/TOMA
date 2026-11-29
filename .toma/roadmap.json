@@ -112,7 +112,7 @@
       "by": "user"
     }
   ],
-  "now": "Next: 6.6 — mockup first. Waiting for the user: real try of the guide list (T3).",
+  "now": "6.6 optimizer locks: mockup v2 sent (light + dark, designer's changes applied) — waiting for the user's OK; nothing is built before it. Then 6.7 payments. Also waiting for the user: real try of the guide list (T3).",
   "roadmap": [
     {
       "id": "F1",
@@ -294,7 +294,7 @@
       "id": "6.6",
       "src": "docs/PLAN.md Phase 6",
       "title": "Optimizer locks (vehicle, driver, stop order, earliest pickup)",
-      "status": "planned",
+      "status": "waiting-user (mockup v2 sent 2026-11-29)",
       "effort": "M"
     },
     {
@@ -728,6 +728,13 @@
       "status": "approved 2026-11-29 ('Yes yes go for it') — day kind stays 'Polazak' (the recommendation; the user did not ask for 'Odlazak')",
       "blocks": [
         "6.4"
+      ]
+    },
+    {
+      "q": "Mockup 6.6 optimizer locks v2 (sent 2026-11-29, redrawn after toma-designer 'change first'): (1) Rute › Vozila: a lock button on every vehicle card; a locked vehicle shows a neutral tag (zaključano / putnici / redosled); (2) sheet 'Zaključavanje' per vehicle: two switches — 'Putnici ostaju u ovom vozilu' and 'Redosled stanica ostaje' — plus a note that the driver goes with the vehicle (changed in the vehicle's profile) and 'Otključaj sve'; (3) the Optimizuj proposal is built around locked vehicles and marks them; (4) trip details get 'Najraniji polazak' next to 'Dolazak u hotel najkasnije' (today a fixed 05:00 inside the optimiser). Dropped after the review: a third switch 'Vreme polaska ostaje' (nobody sets a start time by hand today). Also planned with it: the on-state of switches reads clearly in dark (today a white knob on a light track) — a small change to every switch in the app. Approve?",
+      "status": "waiting for the user",
+      "blocks": [
+        "6.6"
       ]
     }
   ],
