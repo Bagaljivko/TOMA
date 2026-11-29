@@ -319,3 +319,6 @@ Proposed: E14 lock a group to a vehicle; a hand-set start time per vehicle.
 
 ## 6.7 Payments — mockup sent, waiting for the user (2026-11-29)
 Mockup drawn inside the real app (phone, light + dark). toma-agency-expert: without installments everyone "owes" until the last rata and the Pregled row would be ignored — musts: group-level rate with dates (akontacija = the first), one payment for several travelers, 'Povraćaj' as its own entry; softer wording (Preostalo / Kasni, 'Podsetnik za uplatu'); for a school one text for the teacher; label 'evidencija, nije račun'; legal pointers as assumptions (E16). toma-designer: "change first" — the Pregled row must not count against readiness (neutral, last, only when overdue), the traveler sheet only for payments (price / gratis behind one row), one figure with a bar instead of three totals that clip, stacked amount / date, no extra stat tile, 44 px chips. Version 2 with all of it sent. Nothing built; the scope grew, so this one waits for an explicit OK.
+
+## QA agent pinned to Opus 5.5 (2026-11-29)
+User: "always opus 5.5" for the QA agent. .claude/agents/toma-qa.md now has `model: claude-opus-5-5`, so the bug check before each release runs on Opus 5.5 even in a session on a cheaper model. The other agents follow the session's model.

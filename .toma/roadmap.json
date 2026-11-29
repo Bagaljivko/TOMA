@@ -115,6 +115,10 @@
       "date": "2026-11-29",
       "what": "Standing rule (user): work WITHOUT waiting for the user's approval. The agents approve instead — toma-designer for every screen and colour contrast (an agency colour must read in light and dark), toma-tech-privacy for anything that changes what a shared link contains (whitelists, size, expiry), toma-agency-expert for what agencies want on those pages, toma-qa before every release. Apply what they recommend; where they disagree take the safer option and note why. Mockups are still posted in chat (inside the real app, light + dark, one combined low-res JPEG) but nothing waits for a reply. Exception: guarded parts (sync format and merge rules, intro, About layout, translation parity) still need the user's OK — skip and list them. Before every push to main: fetch + merge latest main, re-run npm run verify on the merged code, next free version number; if main moves during the run, merge and verify again. In roadmap and PROGRESS.md keep everything from main, change only your own items.",
       "by": "user"
+    },
+    {
+      "date": "2026-11-29",
+      "what": "User: the toma-qa agent always runs on Opus 5.5 (pinned in .claude/agents/toma-qa.md), whatever model the session uses — the building sessions may run on Sonnet."
     }
   ],
   "now": "6.7 payments: mockup v2 sent (light + dark, designer's and agency expert's changes applied; scope grew: installments, one payment for several travelers, refunds) — waiting for the user's OK; nothing is built before it. Then 6.8. Also waiting for the user: real try of the guide list (T3).",
