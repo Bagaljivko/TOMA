@@ -365,3 +365,6 @@ Parallel session; the standing rule applies (agents approve, no waiting). Mockup
 - toma-qa before release, three bugs, all fixed with tests (fail-before shown: Save blocked): (1) an unknown colour / bad logo in the plan (sync, older/newer version) blocked Save silently — cleared on open; (2) a name without letters gave an empty coloured tile — TOMA icon instead; (3) the editor preview kept the light colours after switching to dark — now by CSS.
 Tests: tests/brand.test.mjs (6) + tests/e2e/specs/18-branding.mjs (4).
 Proposed: N8b logo on the parents' page via a sealed Drive file; N8c website / Viber / organizer line.
+
+## docs/OPEN-ITEMS.md (2026-11-29)
+User: keep the lawyer / accountant question lists and the requirements not dealt with yet in the repo. docs/OPEN-ITEMS.md holds: the two question lists in Serbian (ready to forward), tasks only the user can do, every requirement not built yet (approved order, proposed items, review findings not yet in the roadmap, will-not-build), what the reviews did not look at, and a Closed list. Keep it current: when an item ships, move it to Closed with the version.

@@ -1,0 +1,111 @@
+# TOMA — open items
+
+What is **not done yet**, in one place: questions that need a person outside the code, requirements that were proposed or
+deferred, and what the reviews did not look at. The ordered plan and every decision stay in `.toma/roadmap.json`; this file
+is the readable overview and the two question lists to forward. Keep it current: when an item ships, move it to "Closed" with the version.
+
+State on 2026-11-29, app v0.19.0.
+
+---
+
+## 1. For a person (not for a session)
+
+### 1.1 Lawyer — about 1 hour
+Why: TOMA now helps an agency collect children's data (including health) through a Google Form it owns. The review agents
+could only mark the legal points as assumptions. Nothing in the app is blocked by this; it matters before real parents get the text.
+
+Context to send: TOMA prepares a notice the agency copies into its own Google Form (parents / adults version, `src/i18n-intake.sr.js`,
+`fn.minor` / `fn.adult`), the consent text under Podešavanja › Podaci i privatnost (`pv.consent`), and `privacy.html`.
+The agency is the data controller; TOMA itself has no server and keeps data on the planner's devices and the team's Google Drive.
+
+Questions (Serbian, ready to forward):
+1. Da li je tekst obaveštenja koji aplikacija priprema (rukovalac, svrha, rok čuvanja, prava, pritužba Povereniku) dovoljan za prikupljanje podataka o putnicima i maloletnoj deci preko Google obrasca? Šta mu nedostaje?
+2. Šta je pravni osnov za školsko putovanje — ugovor sa školom/roditeljem ili saglasnost? Da li je „popunjavanjem obrasca roditelj daje saglasnost“ dovoljno, ili je potrebno posebno, izričito polje (kvačica) pre pitanja o zdravlju, alergijama i terapiji?
+3. Od koje starosti dete samo daje saglasnost, a kada je potreban roditelj? Da li se to uopšte primenjuje na putovanje koje organizuje agencija?
+4. Google je primalac podataka i podaci mogu biti van Srbije. Šta obaveštenje mora da kaže o prenosu? Da li je dovoljna besplatna Gmail adresa za obrazac, ili agencija treba Google Workspace nalog sa ugovorom o obradi podataka?
+5. Rok čuvanja: koliko dugo sme da se čuvaju odgovori (zdravlje, alergije) posle putovanja i ko je odgovoran za brisanje odgovora iz Google tabele?
+6. Koji podaci su dozvoljeni za granična putovanja (broj pasoša / JMBG za spisak putnika i prijavu u hotelu) i gde se prikupljaju, ako obrazac to izričito ne traži?
+7. Da li agencija mora da vodi evidenciju obrade i da li postoji obaveza imenovanja lica za zaštitu podataka za ovakvu delatnost?
+8. Deljenje „liste za vodiča“ i stranice za roditelje linkom (rok trajanja: povratak + 3 dana): da li je to prihvatljiv način, šta još treba navesti u obaveštenju?
+
+### 1.2 Accountant — about 1 hour
+Why: TOMA records installments, refunds and balances per traveler. The sheet is labelled "evidencija, nije račun", which only says TOMA issues
+nothing — it does not release the agency from its own duties.
+
+Context to send: Podaci / Grupa › Uplate — price per person, installments with due dates (the first one = akontacija), payments for one or several
+travelers, refunds as separate entries, "otkazao" handling is being added; one currency per trip (RSD or EUR); a prepared reminder text.
+
+Questions (Serbian, ready to forward):
+1. Da li se za akontaciju / uplatu rate za paket-aranžman od fizičkog lica izdaje fiskalni račun (avans)? Da li važi i kada je uplata virmanom/uplatnicom?
+2. Šta agencija mora da izda putniku za svaku uplatu — potvrdu o uplati, račun, ugovor o putovanju, potvrdu o putovanju? Šta pokriva garancija putovanja?
+3. Uplata od škole ili roditeljskog saveta za grupu: ko je kupac, šta se izdaje i kome (jedan račun za školu ili po detetu)?
+4. Cena u evrima, naplata u dinarima: po kom kursu i kog dana? Šta se beleži na računu i u evidenciji?
+5. Povraćaj uplate kada dete odustane: šta je knjiženje (storno, zadržan iznos / naknada za otkaz), koji dokument ide detetu/roditelju?
+6. Šta od ovoga mora da stoji u izvozu za knjigovođu (Excel iz aplikacije: grupa, putnik, rata, datum, iznos, napomena) da bi bio koristan?
+7. Da li je „evidencija, nije račun“ prihvatljiva oznaka na pregledu uplata, ili je potreban drugi tekst?
+
+### 1.3 Other tasks only the user can do
+- **T3 — real try of the guide's list with a Google account** (connect Google in Podešavanja, then group → List za vodiča → Napravi link, open on a phone, Opozovi link, reload on the phone). Tests cannot do this.
+- **Guarded parts** (sync file format and merge rules, intro, About layout, translation parity) change only with the user's OK. No session has asked yet; if one skipped something because of this it is listed in section 3.
+- **Decide the status of "N9 several trips + archive"** if a checkpoint is wanted: the sessions run it without stopping (standing rule of 2026-11-29).
+
+---
+
+## 2. Requirements not built yet
+
+### 2.1 Approved order (in `.toma/roadmap.json`)
+| Item | What | Effort |
+|---|---|---|
+| MI + E1 | Meeting notes → summary → tasks, text only (no audio); a 10-second call note on the trip/group | M |
+| P7 | Smoother on 120 Hz screens | — |
+| TOUR | Guided tour of the whole app (last) | — |
+| N3 | Komunikacija: message templates, audiences, sent log (manual sending) | M |
+| N4 | Status buttons for drivers/guides (Krenuli / Stigli / Kasnimo) as structured messages | M |
+| N7 | Save as template (planner copy without travelers) | M |
+| N9 | Several trips + archive (data-model step, migration tested against old builds) | L–XL |
+| N10 | Agency analytics (needs N9 and payments) | M–L |
+| MI.3 | Waits for N9 | — |
+| FA.2 | Built inside N4 | — |
+
+### 2.2 Proposed (appended by reviews, not scheduled)
+Days and routes: E7 "Stići do" time for a day trip · E8 optional excursion with sign-up and price · E9 driver's daily rest between days · E10 transfer
+day / second hotel · E11 day trips and the return on the guide's and parents' pages, "today" first · E12 readiness items for days · E13 optimiser for the return day,
+day trip on travel days, several day trips a day · E14 lock a group to a vehicle, hand-set start time per vehicle.
+Rooms: E5 readiness item for rooms over the allotment and option date · E6 visible ring on every selected segment in dark.
+Payments: E15 how it was paid / who took it / payer record / EUR rate · E16 payments and the law (see 1.2) · E17 "otkazao" status · E18 account number and
+"poziv na broj" on the reminder · E19 currency + exchange rate per payment · E20 "N-th gratis" and a per-group summary for the accountant · E21 note on the `.toma` copy that it carries money, change trip currency after
+payments exist · E22 traveler moved to another group — count payments by traveler.
+Who to tell: E23 say WHAT changed · E24 all parents' groups at once, urgency under 24 h, per-recipient history · E25 hotel and rooming changes for guides, same list for "who owes".
+Intake: E26 old → new per field for a second answer, "Odgovor nije stigao" list, wrong birth date in the roster never corrected by the form.
+Branding: N8b logo on the parents' page (needs a sealed file on Drive) · N8c website / Viber line, licence under the name, "Organizator: škola" line.
+
+### 2.3 From the v0.16–v0.18 reviews, not yet in the roadmap as items (session D adds them)
+- Family suggestion from the same parent phone + surname (siblings are never linked; feeds payments, buses, rooms).
+- A printable "potvrda o uplati" for cash at the office; own price / gratis for several travelers at once.
+- A printable paper intake form for seniors who will not fill a Google Form.
+- Where the document / passport number is collected for trips abroad (manifest, hotel registration); the intake notice forbids collecting it.
+- "Koga obavestiti": driver's phone / call button, urgency by departure time, drivers reached only by phone are not tracked, room changes reach the hotel and parents.
+- US-locale form exports (M/D/YYYY) swap day and month; `/a/<domain>/forms/` links are refused.
+- Lawyer and accountant hours (section 1).
+
+### 2.4 Will not be built (decisions)
+Automatic WhatsApp/Viber/SMS/e-mail sending · live tracking dashboard · self-hosted passenger portal · accounts / roles / multi-tenant SaaS · a separate "TOMA Agency" app ·
+analytics before trip history exists · push notifications from TOMA · call recording (CR).
+
+---
+
+## 3. What the reviews did not look at
+
+Everything below is an unknown, not a finding.
+- Sync merge internals with older builds, the encrypted guide file, `seedupgrade`, xlsx/BOM parsing of form exports, importer cell sanitising.
+- Whether the orphan-payment sweep (`src/main.js`) can delete payments during a partial remote sync.
+- Drive version-history retention (what an erased traveler leaves in old file versions).
+- Tablet payment sheets in detail, the refund sheet, the own-price sheet, the Gemini consent sheet, text size 1.3 on tablet/desktop, the English dark "Prikupi podatke" sheet.
+- Real-device date formats (headless Chromium shows US-style dates under Serbian).
+- English strings and larger text sizes for the screens of 6.3 / 6.4 / 6.6, and the tablet / desktop layouts of 6.3 (room allotments) and the Izlet sheet.
+- Content-Security-Policy for `index.html` (only `v.html` has one); session D tries it and leaves it proposed if the checks block it.
+
+---
+
+## 4. Closed (moved here when shipped)
+- 2026-11-29: 6.3 room allotments v0.13.0 · 6.4 return trip + day trips v0.14.0 · 6.6 optimizer locks v0.15.0 · 6.7 payments v0.16.0 · 6.8 who to tell v0.17.0 · N5 / N6 intake and import v0.18.0 · N8 branding v0.19.0.
