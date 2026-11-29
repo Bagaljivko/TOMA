@@ -55,6 +55,10 @@ export const SCHEMA = {
   },
   /** A payment or a refund for one traveler (plan 6.7). One payment for several travelers = several records with the same batch. Planner's team only. */
   payment: { paxId: ref('passenger', { required: true }), groupId: ref('group', { required: true }), kind: s({ required: true, oneOf: ['in', 'refund'] }), amount: n({ required: true, min: 0.01, max: 1000000000 }), date: s({ date: true }), note: s({ max: 200 }), batch: s({ max: 40 }) },
+  /** A call note or a meeting summary (plan E1 / MI.1) — text only; the pasted raw notes of a meeting are never stored. */
+  note: { kind: s({ required: true, oneOf: ['call', 'meeting'] }), text: s({ required: true, max: 3000 }), who: s({ max: 80 }), groupId: ref('group'), at: n({ min: 0 }) },
+  /** A task from a note, a meeting summary or typed by hand (plan MI.2) — never part of "Spremnost putovanja". */
+  task: { title: s({ required: true, max: 200 }), due: s({ date: true }), groupId: ref('group'), noteId: ref('note'), doneAt: n({ min: 0 }), source: s({ oneOf: ['manual', 'note', 'ai'] }) },
   group: {
     name: s({ required: true, max: 120 }), kind: s({ required: true, oneOf: ['school', 'seniors', 'families', 'company', 'individual'] }),
     code: s({ max: 8 }), price: n({ min: 0, max: 100000000 }), rates: { kind: 'rates' }, // price per person + installments [{ date, amount }] (plan 6.7); the last installment is always the rest

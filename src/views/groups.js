@@ -16,6 +16,7 @@ import { ageOn } from '../docs.js';
 import { roomNo } from '../allotment.js';
 import { guideLinkSheet, guideStale } from './guideui.js';
 import { paySheet } from './payui.js';
+import { notesSheet } from './notesui.js';
 import { paymentIdsOf, groupStanding } from '../payments.js';
 
 const KINDS = ['school', 'seniors', 'families', 'company', 'individual'];
@@ -197,7 +198,7 @@ function detailHtml(g) {
       <span class="trip-arrow">${icon('chevR')}</span>
       <div class="trip-col"><small>${esc(t('groups.destination'))}</small><span class="trip-pt">${icon('hotel')}<span><b>${esc(get(g.hotelId)?.name || '—')}</b><em>${esc(t('groups.nights', { n: g.nights || 2 }))}</em></span></span></div>
     </div>
-    <div class="gd-acts"><button type="button" class="btn small" data-act="parents">${icon('link')}<span>${esc(t(g.kind === 'school' ? 'trv.title' : 'trv.titleAdult'))}</span></button><button type="button" class="btn small" data-act="guideLink">${icon('user')}<span>${esc(t('gl.title'))}</span></button><button type="button" class="btn small" data-act="remind">${icon('chat')}<span>${esc(t('rem.title'))}</span></button><button type="button" class="btn small" data-act="pay">${icon('wallet')}<span>${esc(t('pay.title'))}</span></button>${groupStanding(g).late ? `<span class="tag late" data-pay-late>${esc(t('pay.st.late'))}</span>` : ''}${linkStale(g) ? `<span class="tag warn" data-stale>${esc(t('trv.stale'))}</span>` : ''}${guideStale(g) ? `<span class="tag warn" data-gl-stale>${esc(t('gl.staleTag'))}</span>` : ''}</div>
+    <div class="gd-acts"><button type="button" class="btn small" data-act="parents">${icon('link')}<span>${esc(t(g.kind === 'school' ? 'trv.title' : 'trv.titleAdult'))}</span></button><button type="button" class="btn small" data-act="guideLink">${icon('user')}<span>${esc(t('gl.title'))}</span></button><button type="button" class="btn small" data-act="remind">${icon('chat')}<span>${esc(t('rem.title'))}</span></button><button type="button" class="btn small" data-act="pay">${icon('wallet')}<span>${esc(t('pay.title'))}</span></button><button type="button" class="btn small" data-act="notes">${icon('list')}<span>${esc(t('nt.title'))}</span></button>${groupStanding(g).late ? `<span class="tag late" data-pay-late>${esc(t('pay.st.late'))}</span>` : ''}${linkStale(g) ? `<span class="tag warn" data-stale>${esc(t('trv.stale'))}</span>` : ''}${guideStale(g) ? `<span class="tag warn" data-gl-stale>${esc(t('gl.staleTag'))}</span>` : ''}</div>
     <div class="ptools"><label class="search">${icon('search')}<input type="search" data-pq value="${esc(pq)}" placeholder="${esc(t('groups.searchPax'))}" aria-label="${esc(t('groups.searchPax'))}"></label>
       <div class="chips scroll-x">${F.map(([k, l, n]) => `<button type="button" class="chip ${filter === k ? 'on' : ''}" data-filter="${k}">${esc(l)} <i>${n}</i></button>`).join('')}</div></div>
     <div data-slot="pax"></div>
@@ -467,7 +468,7 @@ function reminderSheet(g) {
 
 /** Deletes the group and its travelers in one step; undo brings all of them back. */
 function deleteGroup(g) {
-  const px = groupPax(g.id).map((p) => p.id), gone = removeMany([g.id, ...px, ...paymentIdsOf(px)]);
+  const px = groupPax(g.id).map((p) => p.id), noted = [...all('note', (x) => x.groupId === g.id), ...all('task', (x) => x.groupId === g.id)].map((x) => x.id), gone = removeMany([g.id, ...px, ...paymentIdsOf(px), ...noted]);
   if (gid === g.id) app.go('#/grupe');
   toast(t('groups.deleted', { name: g.name }), { action: t('common.undo'), ms: 8000, onAction: () => { restore(gone); toast(t('groups.restored')); } });
 }
@@ -486,6 +487,7 @@ function onClick(e) {
   else if (b.dataset.act === 'editGroup') groupSheet(get(gid));
   else if (b.dataset.act === 'remind') reminderSheet(get(gid));
   else if (b.dataset.act === 'pay') paySheet(gid);
+  else if (b.dataset.act === 'notes') notesSheet({ groupId: gid });
   else if (b.dataset.act === 'parents') parentsSheet(get(gid));
   else if (b.dataset.act === 'guideLink') guideLinkSheet(get(gid));
   else if (b.dataset.act === 'pickGuide') { e.preventDefault(); e.stopPropagation(); guideSheet(get(b.dataset.gid || gid)); }

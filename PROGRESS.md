@@ -356,3 +356,14 @@ Standing rule from the user (recorded in the roadmap): work without waiting for 
 - Guarded parts untouched (sync format, intro, About, translation parity). New texts live in src/i18n-intake.sr.js / .en.js (merged into the dictionaries; parity test passes).
 Tests: tests/importflags.test.mjs (5) + tests/intake.test.mjs (11) + tests/e2e/specs/18-intake.mjs (6); the two existing Gemini import tests now pass through the notice.
 Proposed: E26 (second answer old → new, missing-answer list, billing check, withdraw consent switch, delete-answers reminder).
+
+## v0.20.0 — Tasks and notes (MI.1, MI.2, E1) (2026-11-29)
+Standing rule: agents approve each step. Text only — no audio.
+- Pregled card 'Zadaci' (not part of readiness): open tasks, an overdue count, tick off with undo, 'Beleška o pozivu', 'Sažetak sastanka', 'Sve'. The group's page has 'Zadaci i beleške' for that group.
+- 'Beleška o pozivu': who, group, what was agreed, optional follow-up task with quick dates (Sutra / Petak / Sledeće nedelje). No recording.
+- 'Sažetak sastanka': notes typed or pasted → summary + proposed tasks by Gemini with the planner's own key (a fixed free-key warning, the consent tick starts unticked every time) or written by hand; a review step; nothing is saved before confirming; the raw text is never stored. Groups matched by name (distinctive words), never ids from the model; dates checked; capped.
+- Erasing a traveler also removes notes and tasks naming them (whole words with Serbian endings, first and last name together; the confirmation lists what goes). Deleting a group takes its notes and tasks (undo brings them back).
+- Data: record types 'note' and 'task' (sync is generic — no guarded change). In planner copies; in no link or export.
+- Sheets: an action button ignores a second tap (a double tap on Save made two records — in every sheet).
+- Agents: designer (applied), agency expert (applied; E26), tech-privacy (applied), legal (consent wording; E27), toma-qa: four confirmed bugs + three smaller, all fixed with tests that failed before: erase matched other people's notes, double tap duplicated, the add box emptied itself, wrong plural in the toast; Gemini errors all alike, consent could not be taken back, group delete left its tasks.
+Tests: tests/notes.test.mjs (10) + tests/e2e/specs/20-notes.mjs (5).
