@@ -32,11 +32,13 @@ await t('guide share (3c): the planner makes the list — an encrypted file on D
   const inside = await P.page.evaluate(async () => { const S = await import('./src/share.js'); const o = S.guidePackage('grp_skola'); const others = window.__toma.store.all('passenger', (x) => x.groupId !== 'grp_skola').map((x) => x.lastName); return { json: JSON.stringify(o), n: o.p.length, mine: window.__toma.store.all('passenger', (x) => x.groupId === 'grp_skola').length, foreign: o.p.filter((r) => !window.__toma.store.all('passenger', (x) => x.groupId === 'grp_skola').some((x) => `${x.firstName} ${x.lastName}` === r[0])).length }; });
   expect(inside.n === inside.mine && inside.foreign === 0, 'only this group\'s travelers: ' + inside.n + '/' + inside.mine);
   expect(!inside.json.includes('000 1111') && !inside.json.includes('DOK-778899') && inside.json.includes('555 1234'), 'the list holds the parent\'s phone, never the traveler\'s own phone or document number');
+  await P.page.evaluate(() => { const S = window.__toma.store; S.all('passenger', (x) => x.groupId === 'grp_skola' && !x.health && !(x.tags || []).length).slice(0, 6).forEach((p) => S.update(p.id, { health: 'alergija na gluten' })); }); // more allergies than the short list has rows
   await P.page.locator('[data-act=guideLink]').click();
   const sh = P.page.locator('.gl-sheet'); await sh.waitFor();
   await sh.locator('[data-act=glMake]').click();
   await sh.locator('[data-qr] svg').waitFor({ timeout: 8000 });
   const files = d.deviceFiles();
+  expect(await sh.locator('[data-act=glRevoke]').evaluate((b) => !b.classList.contains('btn')), 'designer: "Opozovi link" is a quiet text button, not a second big button');
   expect(files.length === 1 && files[0].public === true, 'one file on Drive, shared by link');
   const raw = files[0].body.toString('latin1');
   expect(!raw.includes('Probna') && !raw.includes('EpiPen') && !raw.includes('555 1234') && !raw.includes('Zlatibor'), 'the file is unreadable without the key');
@@ -52,6 +54,10 @@ await t('guide share (3c): the planner makes the list — an encrypted file on D
   await G.page.locator('.vw-stop').first().waitFor({ timeout: 8000 });
   const read = d.reads.at(-1);
   expect(read.key === GOOGLE_API_KEY && read.found && /\/v\.html$/.test(read.referer) && !read.referer.includes('#'), 'read with the browser key, page address sent without the part after #: ' + JSON.stringify(read));
+  const dz = await G.page.evaluate(() => ({ calls: [...document.querySelectorAll('.vw-calls .btn')].map((b) => Math.round(b.getBoundingClientRect().height)), flagged: document.querySelectorAll('.gd-list .gd-row .tag.warn').length, head: Math.round(document.querySelector('.vw-top').getBoundingClientRect().height) }));
+  expect(dz.calls.length >= 1 && dz.calls.every((h) => h >= 44), 'designer: call buttons are full touch size: ' + dz.calls);
+  expect(dz.flagged >= 7, 'designer: every traveler with an allergy is on the first screen, not hidden behind "još N": ' + dz.flagged);
+  expect(dz.head <= 34, 'designer: the top line stays on one line: ' + dz.head);
   const body = await G.page.locator('#vw').innerText();
   expect(body.includes('Zlatibor') && /vodič/i.test(body) && body.includes('OŠ „Vuk Karadžić“'), 'trip, group, guide');
   expect(await G.page.locator('.vw-stop [data-count]').count() >= 1, 'head count on the pickup stop');
@@ -60,6 +66,9 @@ await t('guide share (3c): the planner makes the list — an encrypted file on D
   await list.locator('[data-q]').fill(health.name.split(' ')[1]);
   await list.locator('.vw-pax', { hasText: health.name }).first().click();
   const det = G.page.locator('.gd-pax'); await det.waitFor();
+  const hz = await det.evaluate((x) => { const n = x.querySelector('.note.warn'), c = x.querySelector('.gd-call a'); return { size: parseFloat(getComputedStyle(n).fontSize), same: getComputedStyle(n).color === getComputedStyle(x.querySelector('.gd-call b')).color, call: Math.round(c.getBoundingClientRect().height) }; });
+  expect(hz.size >= 16 && hz.same, 'designer: the health note is large and in the text colour (readable in bad light): ' + JSON.stringify(hz));
+  expect(hz.call >= 44, 'designer: "Pozovi" is full touch size: ' + hz.call);
   const dt = await det.innerText();
   expect(dt.includes('EpiPen') && dt.includes('Jelena Probna') && dt.includes(health.room), 'health note, parent, room: ' + dt.slice(0, 200));
   expect(!dt.includes('555 1234') && await det.locator('a[href="tel:+381645551234"]').count() === 1, 'the parent is a call button — the number itself is not shown');

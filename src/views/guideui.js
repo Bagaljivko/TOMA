@@ -46,7 +46,7 @@ export function guideLinkSheet(g) {
       <div class="trv-share"><div class="qr-tile" data-qr>${qr}</div>${what}</div>
       <div class="rem-apps two">${[['viber', 'Viber'], ['whatsapp', 'WhatsApp']].map(([k, l]) => `<button type="button" class="btn" data-share="${k}">${icon('chat')}<span>${l}</span></button>`).join('')}</div>
       <div class="gl-row"><span class="dx-ic">${icon('refresh')}</span><div class="dx-t"><b>${esc(t('gl.same'))}</b><small class="muted">${esc(t('gl.when', { ago: fmtAgo(gl.at), exp: gl.exp ? fmtDate(gl.exp + 'T12:00', { day: 'numeric', month: 'short' }) : '—' }))}</small></div><button type="button" class="btn small" data-act="glUpdate" ${busy ? 'disabled' : ''}>${esc(t('gl.update'))}</button></div>
-      <button type="button" class="btn wide gl-revoke" data-act="glRevoke" ${busy ? 'disabled' : ''}>${icon('x')}<span>${esc(t('gl.revoke'))}</span></button>
+      <button type="button" class="link gl-revoke" data-act="glRevoke" ${busy ? 'disabled' : ''}>${icon('x')} ${esc(t('gl.revoke'))}</button>
       <p class="hint">${esc(t('gl.revokeHint'))}</p>`;
   }
   const fail = (e) => toast(t(e?.status === 403 ? 'gl.e.share' : e?.code === 'network' || e?.code === 'timeout' ? 'gl.e.net' : 'gl.e.drive'), { kind: 'bad', ms: 6000 });

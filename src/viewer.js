@@ -162,7 +162,8 @@ function renderGd(pkg) {
   const lbl = (txt) => `<h2 class="vw-lbl">${esc(txt)}</h2>`;
   const flagTag = (p) => (p.flag === 'a' ? `<span class="tag warn">${esc(t('gl.v.allergy'))}</span>` : p.flag === 'd' ? `<span class="tag">${esc(t('gl.v.diet'))}</span>` : '');
   const row = (p) => `<button type="button" class="vw-pax gd-row" data-pax="${p.i}"><span class="vw-pn">${esc(p.name)} ${flagTag(p)}</span>${p.room ? `<small class="muted">${esc(t('gl.v.room', { n: p.room }))}</small>` : ''}${icon('chevR')}</button>`;
-  const top = [...pax.filter((p) => p.flag), ...pax.filter((p) => !p.flag)].slice(0, 5), more = pax.length - top.length;
+  const flagged = pax.filter((p) => p.flag); // everyone with an allergy or a diet is always on the first screen
+  const top = [...flagged, ...pax.filter((p) => !p.flag).slice(0, Math.max(0, 5 - flagged.length))], more = pax.length - top.length;
   let nPick = 0;
   el.innerHTML = `
     <header class="vw-top"><img src="icons/icon.svg" alt="" width="26" height="26"><span>${esc([pkg.ag || 'TOMA', t('gl.v.for')].join(' · '))}</span><span class="tag">${esc(t('vw.offline'))}</span></header>

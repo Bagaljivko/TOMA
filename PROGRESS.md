@@ -242,3 +242,9 @@ FA.1: most of it shipped with 3c (departure day). A real 'today' across days nee
 
 ## Sixth agent saved (2026-11-29)
 User: "Save the 6th agent". .claude/agents/toma-integrations-legal.md — outside services (telephony, AI providers, messaging), their terms, cost and data location, and Serbian legal pointers (never legal advice); part of the all-agents check (CLAUDE.md, roadmap agent_check).
+
+## v0.11.2 — Designer's review of the guide share and the FA.3 mockup (2026-11-29)
+User asked what the design agent thinks of the mockups. toma-designer reviewed both (read-only).
+- Applied to the built guide share (user's standing rule: follow the designer's recommendations): call buttons 44 px (parent 'Pozovi' was 32, the bottom call buttons 38 — also on the driver's and parents' pages); the health note in the traveler sheet is 16 px, bold, in the text colour (was 13 px orange); every traveler with an allergy or diet is on the first screen (the short list used to cut at five rows); 'Opozovi link' is a quiet text button (red stays in the confirm step); the top line stays on one line; tick box and icon radius on the scale (6 px). Checks added to the guide share browser test — it failed before, passes now.
+- NOT applied, waiting for the user (they change the approved driver's page): time under the stop name so long names fit; '−42' and the finished count in neutral colour.
+- FA.3 mockup redrawn (v2) with the designer's changes and sent: no 'Ukrcavanje' row (it duplicated the count buttons), hotel tasks neutral, one tap = handed to the listed parent with hold-for-exception, a real call button, undo toast, new wording, no document details.
