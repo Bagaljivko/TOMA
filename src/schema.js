@@ -24,6 +24,7 @@ export const SCHEMA = {
     vehicleId: ref('vehicle'), roomId: ref('room'), familyId: s(), wantsWith: list(ref('passenger')), tags: list(s({ max: 40 })), note: s({ max: 500 }),
     // for emergencies and border papers (plan 6.1) — the planner and that group's guide only; never in driver / parent links
     birthDate: s({ date: true, past: true }), docNo: s({ max: 30 }), guardianName: s({ max: 80 }), guardianPhone: s({ phone: true }), health: s({ max: 300 }),
+    price: n({ min: 0, max: 100000000 }), // own price for this traveler (plan 6.7; 0 = gratis); empty = the group's price — planner's team only, never in a link
   },
   staff: {
     name: s({ required: true, max: 80 }), role: s({ required: true, oneOf: ROLES }), phone: s({ phone: true }), email: s({ email: true }),
@@ -49,11 +50,15 @@ export const SCHEMA = {
     name: s({ required: true, max: 120 }), destination: s({ max: 120 }), date: s({ date: true }), returnDate: s({ date: true }),
     arriveBy: s({ time: true }), startFrom: s({ time: true }), agency: s({ max: 80 }), agencyPhone: s({ phone: true }), photo: s(),
     // for the parents' page (plan 3b): return time + place, how early to come, licence, packing list, notes
+    currency: s({ oneOf: ['RSD', 'EUR'] }), // one currency per trip (plan 6.7)
     returnTime: s({ time: true }), returnPlace: s({ max: 120 }), earlyMin: n({ min: 0, max: 120, int: true }), agencyLicense: s({ max: 40 }), agencyLogo: s({ max: 2800 }), agencyColor: s({ oneOf: ['toma', 'crimson', 'plum', 'indigo', 'blue', 'teal', 'green', 'slate'] }), brandDriver: s({ oneOf: ['1'] }), packing: s({ max: 1500 }), notesParents: s({ max: 1500 }),
   },
+  /** A payment or a refund for one traveler (plan 6.7). One payment for several travelers = several records with the same batch. Planner's team only. */
+  payment: { paxId: ref('passenger', { required: true }), groupId: ref('group', { required: true }), kind: s({ required: true, oneOf: ['in', 'refund'] }), amount: n({ required: true, min: 0.01, max: 1000000000 }), date: s({ date: true }), note: s({ max: 200 }), batch: s({ max: 40 }) },
   group: {
     name: s({ required: true, max: 120 }), kind: s({ required: true, oneOf: ['school', 'seniors', 'families', 'company', 'individual'] }),
-    code: s({ max: 8 }), hotelId: ref('hotel'), guideId: ref('staff'), contact: s({ max: 80 }), contactPhone: s({ phone: true }), nights: n({ min: 0, max: 60, int: true }), photo: s(),
+    code: s({ max: 8 }), price: n({ min: 0, max: 100000000 }), rates: { kind: 'rates' }, // price per person + installments [{ date, amount }] (plan 6.7); the last installment is always the rest
+    hotelId: ref('hotel'), guideId: ref('staff'), contact: s({ max: 80 }), contactPhone: s({ phone: true }), nights: n({ min: 0, max: 60, int: true }), photo: s(),
   },
 };
 
@@ -84,6 +89,8 @@ export function validate(type, rec, lookup = get) {
     } else if (f.kind === 'ref') {
       const r = lookup(v);
       if (!r || r.deleted || r.type !== f.to) out.push({ field, code: 'ref' });
+    } else if (f.kind === 'rates') { // installments [{ date, amount }] (plan 6.7) — at most 8, real dates and amounts
+      if (!Array.isArray(v) || v.length > 8 || v.some((r) => !r || typeof r.date !== 'string' || !DATE.test(r.date) || typeof r.amount !== 'number' || !(r.amount >= 0))) out.push({ field, code: 'type' });
     } else if (f.kind === 'list') {
       if (!Array.isArray(v)) return out.push({ field, code: 'type' });
       v.forEach((x) => { const before = out.length; check(field, { ...f.of, required: true }, x); if (out.length > before + 1) out.length = before + 1; });
