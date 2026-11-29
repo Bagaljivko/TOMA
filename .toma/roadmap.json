@@ -1,7 +1,7 @@
 {
   "about": "TOMA product roadmap and decisions — the source of truth for what comes next. Every session and every agent reads this first. Never delete, reorder or rewrite items without the user's explicit OK; new ideas are appended as status 'proposed'. Human-readable detail lives in docs/PLAN.md; progress log in PROGRESS.md.",
   "updated": "2026-11-29",
-  "version_at_update": "0.18.0",
+  "version_at_update": "0.20.0",
   "rules": {
     "backlog": [
       "Preserve every existing backlog item, its order and priority. Do not delete, move, merge, rewrite or mark done unless it is actually shipped.",
@@ -454,11 +454,12 @@
       "id": "N8",
       "src": "new (J, light)",
       "title": "Branding: agency logo, name, colour on driver and traveler pages",
-      "status": "proposed-approved-order",
+      "status": "done (v0.19.0): Putovanje › 'Izgled stranica agencije' — logo (made small on the device, ≤64 px, ≤2.8 KB) and one of 8 contrast-checked colours (light + dark variants). Guide's list: logo + colour; parents' page: name + colour (monogram tile; no picture, the link is a QR); driver's sheet: neutral unless 'Boja i na listu za vozača' is on (name only, colour only when on, never a picture). Unbranded links unchanged.",
       "depends": [
         "3b"
       ],
-      "effort": "S–M"
+      "effort": "S–M",
+      "decision_note": "Agents disagreed: designer — brand the driver sheet too; agency expert — keep it neutral (a bus company drives for several agencies); tech-privacy — no picture in links (QR size). Took the safer option: driver neutral behind a switch, picture only in the encrypted guide list. Follow-ups proposed as N8b/N8c."
     },
     {
       "id": "N9",
@@ -714,6 +715,24 @@
       "title": "Gemini free vs paid key: TOMA cannot tell the tier; the consent text warns fixed. A lawyer hour (with CR.2) for the notice text, the data-processing terms and retention of notes; Google's EEA-only paid-tier data terms may not cover Serbia — to confirm",
       "status": "proposed",
       "effort": "S"
+    },
+    {
+      "id": "N8b",
+      "src": "N8 agent check 2026-11-29",
+      "title": "Logo on the parents' page: needs a sealed file on Drive like the guide's list (the link is also a QR and cannot carry a picture); until then name + colour + monogram.",
+      "status": "proposed",
+      "depends": [
+        "N8"
+      ]
+    },
+    {
+      "id": "N8c",
+      "src": "N8 agent check 2026-11-29",
+      "title": "Branding extras the agency expert listed: optional website / Viber line, licence under the name in the strip, 'Organizator: škola' text line on the parents' page, 'hide the name next to the logo' switch (for logos that already contain the name). Needs a real agency's opinion.",
+      "status": "proposed",
+      "depends": [
+        "N8"
+      ]
     }
   ],
   "done_recently": [

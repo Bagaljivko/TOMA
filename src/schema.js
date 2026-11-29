@@ -51,7 +51,7 @@ export const SCHEMA = {
     arriveBy: s({ time: true }), startFrom: s({ time: true }), agency: s({ max: 80 }), agencyPhone: s({ phone: true }), photo: s(),
     // for the parents' page (plan 3b): return time + place, how early to come, licence, packing list, notes
     currency: s({ oneOf: ['RSD', 'EUR'] }), // one currency per trip (plan 6.7)
-    returnTime: s({ time: true }), returnPlace: s({ max: 120 }), earlyMin: n({ min: 0, max: 120, int: true }), agencyLicense: s({ max: 40 }), packing: s({ max: 1500 }), notesParents: s({ max: 1500 }),
+    returnTime: s({ time: true }), returnPlace: s({ max: 120 }), earlyMin: n({ min: 0, max: 120, int: true }), agencyLicense: s({ max: 40 }), agencyLogo: s({ max: 2800 }), agencyColor: s({ oneOf: ['toma', 'crimson', 'plum', 'indigo', 'blue', 'teal', 'green', 'slate'] }), brandDriver: s({ oneOf: ['1'] }), packing: s({ max: 1500 }), notesParents: s({ max: 1500 }),
   },
   /** A payment or a refund for one traveler (plan 6.7). One payment for several travelers = several records with the same batch. Planner's team only. */
   payment: { paxId: ref('passenger', { required: true }), groupId: ref('group', { required: true }), kind: s({ required: true, oneOf: ['in', 'refund'] }), amount: n({ required: true, min: 0.01, max: 1000000000 }), date: s({ date: true }), note: s({ max: 200 }), batch: s({ max: 40 }) },
