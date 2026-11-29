@@ -125,6 +125,10 @@
       "date": "2026-11-29",
       "what": "6.7 agent approvals (standing rule): toma-designer 'small follow-ups' (all applied); toma-agency-expert 'fits real practice' (greeting, refund prefill applied; E17–E20 proposed); toma-tech-privacy 'no leak, no sync change' (hostile-data guards, orphan sweep applied); toma-integrations-legal 'nothing must change now' (applied: no-names text is shown first, group-chat warning on the named text, no sensitive details in the note); toma-qa 6 confirmed bugs (all fixed with fail-first tests). Disagreement: agency expert would default a school group to the named text for the teacher, legal pointer says the no-names text — took the safer option (no names first; one tap to switch).",
       "by": "agents (standing rule)"
+    },
+    {
+      "date": "2026-11-29",
+      "what": "User: the toma-qa agent always runs on Opus 5.5 (pinned in .claude/agents/toma-qa.md), whatever model the session uses — the building sessions may run on Sonnet."
     }
   ],
   "now": "6.8 change tracking next (agents approve steps), then MI.1/MI.2 + E1, P7, TOUR, N3, N4, N7, N9, N10 (N5, N6, N8 belong to parallel sessions — skipped). Waiting for the user: real try of the guide list (T3).",

@@ -331,3 +331,6 @@ User: 6.7 approved with the FULL scope of mockup v2; then the standing rule — 
 - Agents: toma-designer 'small follow-ups' (preset chips shrank to 0 on a phone, one-line rows, neutral summary, radius scale — applied); toma-agency-expert (greeting, refund prefill; E17–E20 proposed); toma-tech-privacy (guards + orphan sweep); toma-integrations-legal (no-names text first, group-chat warning, no sensitive notes); toma-qa found 6 real bugs, all fixed with tests that failed before: (1) installments typed out of date order shifted amounts, (2) suggested installments fell after the trip, (3) deleting a payment left a negative 'paid', (4) '1e3' / '0x10' accepted as amounts, (5) euro float noise (0.5700000000000001), (6) ticking another traveler overwrote typed amounts.
 Tests: tests/payments.test.mjs (22) + tests/e2e/specs/18-payments.mjs (6).
 Proposed: E17 dropped-out status, E18 account number in the reminder, E19 payment currency + rate, E20 N-th gratis + accountant summary, E21 copy note + currency change, E22 traveler moved between groups.
+
+## QA agent pinned to Opus 5.5 (2026-11-29)
+User: "always opus 5.5" for the QA agent. .claude/agents/toma-qa.md now has `model: claude-opus-5-5`, so the bug check before each release runs on Opus 5.5 even in a session on a cheaper model. The other agents follow the session's model.
