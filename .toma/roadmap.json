@@ -110,9 +110,19 @@
       "date": "2026-11-29",
       "what": "'Yes' to the designer's two changes on the approved driver's page (time under the stop name; neutral '−N' and finished count) → E4.",
       "by": "user"
+    },
+    {
+      "date": "2026-11-29",
+      "what": "6.7 payments approved with the FULL scope of mockup v2: installments with due dates (the first = akontacija), one payment for several travelers at once, refunds as their own entry, own price / gratis per traveler, one calm Pregled row only for what is overdue (does not lower the readiness score), a prepared 'Podsetnik za uplatu' (school group: one text for the teacher with names and amounts, plus a version without names). Payment data never goes into driver / guide / parent links; labelled 'evidencija, nije račun'. Order kept: build 6.7 now; STOP and ask before N9 (several trips + archive).",
+      "by": "user"
+    },
+    {
+      "date": "2026-11-29",
+      "what": "STANDING RULE: work WITHOUT waiting for the user's approval. The relevant agents in .claude/agents/ approve each step instead — toma-designer (anything visual), toma-agency-expert (how agencies work), toma-product (scope), toma-tech-privacy (data, sync, what a shared link contains), toma-integrations-legal (outside services, legal pointers), toma-qa (before every release). Apply what they recommend; where they disagree take the safer option and note why here. Each mockup is still posted in chat (inside the real app, light + dark, one combined low-res JPEG) so the user can follow, but nothing waits. Build only roadmap items in the approved order; new ideas are appended as 'proposed'. EXCEPTION: guarded parts (sync format and merge rules, intro, About layout, translation parity) still need the user's OK — skip that part and list it for the user. Supersedes 'stop and ask before N9'. Two other sessions work in parallel: import area (N6, N5) and branding (N8) — skip those items. Before every push to main: fetch + merge the latest main, re-run npm run verify on the merged code, use the next free version number; if main moves during the run, merge and verify again. In roadmap and PROGRESS.md keep everything from main, change only own items.",
+      "by": "user"
     }
   ],
-  "now": "6.7 payments: mockup v2 sent (light + dark, designer's and agency expert's changes applied; scope grew: installments, one payment for several travelers, refunds) — waiting for the user's OK; nothing is built before it. Then 6.8. Also waiting for the user: real try of the guide list (T3).",
+  "now": "6.7 payments (approved, full scope of mockup v2) — building; agents approve steps (standing rule). Then 6.8, MI.1/MI.2 + E1, P7, TOUR, N3, N4, N7, N9, N10 in the approved order (N5, N6, N8 belong to parallel sessions — skipped). Waiting for the user: real try of the guide list (T3).",
   "roadmap": [
     {
       "id": "F1",
@@ -301,7 +311,7 @@
       "id": "6.7",
       "src": "docs/PLAN.md Phase 6",
       "title": "Payments: price, paid, balance, due date; unpaid on Pregled",
-      "status": "waiting-user (mockup v2 sent 2026-11-29)",
+      "status": "approved 2026-11-29 (full scope of mockup v2) — building",
       "effort": "M"
     },
     {
@@ -769,7 +779,7 @@
     },
     {
       "q": "Mockup 6.7 payments v2 (sent 2026-11-29, redrawn after toma-designer 'change first' and toma-agency-expert): (1) group › 'Uplate' (a button among the group's actions): one figure 'Preostalo' with a bar, 'Cena i rate', filters Svi / Kasni / Preostalo / Plaćeno, a row per traveler; (2) 'Upiši uplatu' for one or several travelers at once (the teacher's envelope, a parent with two children, a company); (3) a traveler's payments, 'Povraćaj' as its own entry, own price / gratis behind one row; (4) 'Cena i rate': price per person, one currency per trip (din / EUR), installments with dates (the first = akontacija); (5) Pregled: one calm row only for what is overdue — it does not lower the readiness score; (6) 'Podsetnik za uplatu': a prepared text the planner sends by hand — for a school group one text for the teacher with names and amounts, plus a version without names for the parents' group. Payment data stays with the planner's team: never in driver / guide / parent links; labelled 'evidencija, nije račun'. Bigger than first planned (installments, several travelers at once, refunds — the agency expert calls them musts). Approve this scope? Not in it: how it was paid, payer records, EUR→RSD rate, invoices / fiscal receipts (E15, E16).",
-      "status": "waiting for the user",
+      "status": "approved 2026-11-29 — full scope of mockup v2 (installments, several travelers at once, refunds, own price / gratis, calm Pregled row, Podsetnik za uplatu incl. teacher text and a version without names; never in driver / guide / parent links; 'evidencija, nije račun')",
       "blocks": [
         "6.7"
       ]
