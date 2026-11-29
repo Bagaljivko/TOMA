@@ -235,3 +235,7 @@ User: "Go all, order by your recommendation" (3c mockup approved; FA / MI / E1 /
 - v.html CSP: connect-src adds https://www.googleapis.com. privacy.html + Podaci i privatnost say what the guide's list is.
 - Found while building: Google refuses the key when the browser sends only the site name as referrer (the default) → the request sends the full page address.
 Tests: tests/guideshare.test.mjs (4: seal/open, link, forged package, planner copy) + tests/e2e/specs/14-guide.mjs (3, fake Drive extended with link-sharing, anonymous read and delete) — all failed before, pass now. Not covered by tests: real Google (sharing rules of a real account, the real key) → part of T3.
+
+## v0.11.1 — Touch targets on the driver's / guide's page (E2) (2026-11-29)
+Count pill 34 → 44 px high, map buttons 38 → 44 px (the designer's finding from the FA / MI / CR evaluation). Found while checking: the count ('0/40') sat against the left edge of its pill → centred. Test 'touch targets (E2)' failed before on both points, passes now.
+FA.1: most of it shipped with 3c (departure day). A real 'today' across days needs 6.4. FA.3 checklists mockup sent to the user (drawn on the real guide page), waiting for the OK.

@@ -1165,10 +1165,10 @@ body.viewer { background: var(--bg); color: var(--text); margin: 0; }
 .vw-n .ic { width: 15px; height: 15px; }
 .vw-m { flex: 1; min-width: 0; display: flex; flex-direction: column; } .vw-m b { font-weight: 600; } .vw-m small { color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .vw-t { font: 600 calc(15px * var(--ts)) var(--mono); }
-.vw-cnt { min-width: 52px; min-height: 34px; border-radius: 99px; border: 1px solid var(--warn); background: var(--warn-soft); color: var(--warn); font: 600 calc(13px * var(--ts)) var(--mono); cursor: pointer; }
+.vw-cnt { min-width: 56px; min-height: 44px; padding: 0 10px; text-align: center; border-radius: 99px; border: 1px solid var(--warn); background: var(--warn-soft); color: var(--warn); font: 600 calc(13px * var(--ts)) var(--mono); cursor: pointer; }
 .vw-cnt.done { border-color: var(--line); background: var(--surface-2); color: var(--good); }
 .vw-off { min-width: 40px; text-align: right; color: var(--info); font-family: var(--mono); }
-.vw-nav { width: 38px; height: 38px; padding: 0; display: grid; place-items: center; flex: none; }
+.vw-nav { width: 44px; height: 44px; padding: 0; display: grid; place-items: center; flex: none; }
 .vw-calls { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px; }
 .vw-foot { text-align: center; margin: 0; }
 .vw-empty { display: grid; place-items: center; gap: 10px; min-height: 60vh; text-align: center; color: var(--text-2); }
@@ -1181,7 +1181,7 @@ body.viewer { background: var(--bg); color: var(--text); margin: 0; }
 .vw-pn { flex: 1; font-size: calc(16px * var(--ts)); font-weight: 600; } .vw-pax.on .vw-pn { color: var(--muted); font-weight: 400; }
 .sec.stops .sec-h { flex-wrap: wrap; row-gap: 6px; } .sec.stops .sec-h .btn[data-send] { margin-left: auto; }
 
-.vw-nav-none { width: 38px; flex: none; }
+.vw-nav-none { width: 44px; flex: none; }
 
 /* ---------- Plan 3b: Stranica za roditelje (sheet, page, printed notice) ---------- */
 .trv-share { display: flex; gap: 14px; align-items: flex-start; margin-bottom: 12px; }

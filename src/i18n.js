@@ -60,6 +60,7 @@ const sr = {
   'rule.teacherNearPupils.name': 'Nastavnik blizu učenika', 'rule.teacherNearPupils.desc': 'Bar jedan nastavnik na svakom spratu sa učenicima.',
 
   'data.mode.import': 'Uvoz', 'data.mode.profiles': 'Profili', 'pf.sub': 'Putnici, osoblje, hoteli i vozila agencije', 'pf.search': 'Pretraži profile',
+  'wn.0111.touch': 'List za vozača i vodiča: veća dugmad za brojanje i mapu (lakše jednom rukom), broj je na sredini dugmeta',
   'wn.011.guide': 'Grupa › „List za vodiča“: jedan link za vodiča — stanice, brojanje, putnici sa sobama i podaci za hitne slučajeve',
   'wn.011.safe': 'List je šifrovan na tvom Drive-u, ključ je samo u linku; isti link posle izmena („Ažuriraj“), „Opozovi link“ ga gasi svuda',
   'wn.011.page': 'Vodič otvara list bez prijave, radi i bez interneta; roditelj je dugme za poziv, broj se ne prikazuje',
@@ -353,6 +354,7 @@ const en = {
   'rule.teacherNearPupils.name': 'Teacher near pupils', 'rule.teacherNearPupils.desc': 'At least one teacher on every floor with pupils.',
 
   'data.mode.import': 'Import', 'data.mode.profiles': 'Profiles', 'pf.sub': "The agency's travelers, staff, hotels and vehicles", 'pf.search': 'Search profiles',
+  'wn.0111.touch': 'Driver\'s and guide\'s pages: bigger count and map buttons (easier with one hand), the count sits in the middle of its button',
   'wn.011.guide': 'Group › "Guide\'s list": one link for the guide — stops, head count, travelers with rooms and emergency details',
   'wn.011.safe': 'The list is encrypted on your Drive, the key is only in the link; same link after changes ("Update"), "Revoke" switches it off everywhere',
   'wn.011.page': 'The guide opens it without signing in, and it works offline; the parent is a call button, the number is not shown',

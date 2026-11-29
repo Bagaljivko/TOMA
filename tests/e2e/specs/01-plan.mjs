@@ -338,6 +338,21 @@ await t('F1 driver page: a forged link runs no code, expired sheets are swept, s
   expect(errs.length === 0, 'no page errors: ' + errs.join(' | '));
 });
 
+await t('touch targets (E2): on a phone the head-count and map buttons of the driver\'s page are at least 44 px, and a long stop name still fits', { ...PHONE }, async (page) => {
+  await page.goto(srv.base + 'v.html');
+  const d = await page.evaluate(async () => (await import('./src/share.js')).encodePkg({ v: 1, k: 'drv', id: 'e2.p', exp: '2099-01-01', trip: 'Test', date: '2099-01-01', ag: '', ap: '', veh: ['V1', 'Bus', 'BG 1-AA'], drv: '', g: [],
+    s: [['p', 'Osnovna škola „Vuk Stefanović Karadžić“ — glavni ulaz', 'Novi Sad', 'Bulevar oslobođenja 12', 45.25, 19.84, 330, ['Ana Anić', 'Bora Borić'], 0], ['d', 'Hotel', '', '', 43.7, 19.7, 600, [], 2]] }));
+  await page.goto('about:blank'); await page.goto(srv.base + 'v.html#d=' + d);
+  await page.locator('.vw-stop').first().waitFor();
+  const m = await page.evaluate(() => ({ cnt: [...document.querySelectorAll('.vw-cnt')].map((b) => Math.round(b.getBoundingClientRect().height)), nav: [...document.querySelectorAll('.vw-stop .vw-nav')].map((b) => [Math.round(b.getBoundingClientRect().width), Math.round(b.getBoundingClientRect().height)]),
+    out: [...document.querySelectorAll('.vw-stop, .vw-stop *')].filter((x) => x.getBoundingClientRect().right > innerWidth + 1).length, name: Math.round(document.querySelector('.vw-stop .vw-m b').getBoundingClientRect().width) }));
+  expect(m.cnt.length >= 1 && m.cnt.every((h) => h >= 44), 'count button height: ' + m.cnt);
+  expect(m.nav.length >= 2 && m.nav.every(([w, h]) => w >= 44 && h >= 44), 'map buttons: ' + JSON.stringify(m.nav));
+  expect(m.out === 0 && m.name >= 90, 'the row fits and the stop name keeps room: ' + JSON.stringify(m));
+  const c = await page.locator('.vw-cnt').first().evaluate((b) => { const r = document.createRange(); r.selectNodeContents(b); const t = r.getBoundingClientRect(), o = b.getBoundingClientRect(); return { left: Math.round(t.left - o.left), right: Math.round(o.right - t.right) }; });
+  expect(Math.abs(c.left - c.right) <= 2 && c.left >= 8, 'the count sits in the middle of its pill: ' + JSON.stringify(c));
+});
+
 await t('parents\' page (plan 3b): send from the group (QR, Viber, print), only trip data in the link, guide phone only with consent, stale warning, page with calendar (2 reminders), packing ticks, notes, licence', { ...DESK }, async (page, ctx) => {
   await navSpy(page); await ctx.grantPermissions(['clipboard-read', 'clipboard-write']);
   await page.goto(srv.base); await page.waitForFunction(() => window.__toma?.store.all('plan').length);
