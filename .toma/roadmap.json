@@ -1,7 +1,7 @@
 {
   "about": "TOMA product roadmap and decisions — the source of truth for what comes next. Every session and every agent reads this first. Never delete, reorder or rewrite items without the user's explicit OK; new ideas are appended as status 'proposed'. Human-readable detail lives in docs/PLAN.md; progress log in PROGRESS.md.",
   "updated": "2026-11-29",
-  "version_at_update": "0.16.0",
+  "version_at_update": "0.17.0",
   "rules": {
     "backlog": [
       "Preserve every existing backlog item, its order and priority. Do not delete, move, merge, rewrite or mark done unless it is actually shipped.",
@@ -129,9 +129,14 @@
     {
       "date": "2026-11-29",
       "what": "User: the toma-qa agent always runs on Opus 5.5 (pinned in .claude/agents/toma-qa.md), whatever model the session uses — the building sessions may run on Sonnet."
+    },
+    {
+      "date": "2026-11-29",
+      "what": "6.8 agent approvals (standing rule): toma-designer 'ship with small follow-ups' (heading alignment, two-line subtitle, shorter Pregled text — applied); toma-agency-expert 'matches practice' (wording 'Izmena plana', manual 'Obavešten telefonom', cancelled drivers named — applied; 'what changed' line → E23); toma-tech-privacy 'no leak, no loop' (sent marks kept out of planner copies, ids escaped — applied); toma-qa 7 confirmed issues, all fixed with tests that failed before: remaking the return wiped the sent mark, a fingerprint that moved daily on a plan without dates (expiry left out; old stored fingerprints still compare equal), a replaced driver, ?tell=1 reopening the list, guide rows labelled 'send again' instead of 'Ažuriraj', an unguarded linkStale, missing cancelled state.",
+      "by": "agents (standing rule)"
     }
   ],
-  "now": "6.8 change tracking next (agents approve steps), then MI.1/MI.2 + E1, P7, TOUR, N3, N4, N7, N9, N10 (N5, N6, N8 belong to parallel sessions — skipped). Waiting for the user: real try of the guide list (T3).",
+  "now": "MI.1/MI.2 + E1 next (text only), then P7, TOUR, N3, N4, N7, N9, N10 in the approved order (N5, N6, N8 belong to parallel sessions — skipped). Waiting for the user: real try of the guide list (T3).",
   "roadmap": [
     {
       "id": "F1",
@@ -327,7 +332,7 @@
       "id": "6.8",
       "src": "docs/PLAN.md Phase 6",
       "title": "Change tracking — who to tell after sharing",
-      "status": "planned",
+      "status": "done (v0.17.0): 'Koga obavestiti' — what was sent (driver sheet per vehicle and for the way home, guide list, parents' link) is remembered as a fingerprint; when the plan changes the recipient is listed with 'Pošalji ponovo' (message says 'Izmena plana'), one calm Pregled row, 'Obavešten telefonom', cancelled / replaced drivers named; no noise from internal notes",
       "effort": "M"
     },
     {
@@ -440,7 +445,7 @@
       "id": "N8",
       "src": "new (J, light)",
       "title": "Branding: agency logo, name, colour on driver and traveler pages",
-      "status": "done (v0.17.0): Putovanje › 'Izgled stranica agencije' — logo (made small on the device, ≤64 px, ≤2.8 KB) and one of 8 contrast-checked colours (light + dark variants). Guide's list: logo + colour; parents' page: name + colour (monogram tile; no picture, the link is a QR); driver's sheet: neutral unless 'Boja i na listu za vozača' is on (name only, colour only when on, never a picture). Unbranded links unchanged.",
+      "status": "done (v0.18.0): Putovanje › 'Izgled stranica agencije' — logo (made small on the device, ≤64 px, ≤2.8 KB) and one of 8 contrast-checked colours (light + dark variants). Guide's list: logo + colour; parents' page: name + colour (monogram tile; no picture, the link is a QR); driver's sheet: neutral unless 'Boja i na listu za vozača' is on (name only, colour only when on, never a picture). Unbranded links unchanged.",
       "depends": [
         "3b"
       ],
@@ -657,6 +662,27 @@
       "id": "E22",
       "src": "QA 2026-11-29",
       "title": "Payments: traveler moved to another group — count payments by traveler, not by the group they were recorded in; sheets hold a snapshot of the group while open (stale after sync)",
+      "status": "proposed",
+      "effort": "S"
+    },
+    {
+      "id": "E23",
+      "src": "agency expert 2026-11-29",
+      "title": "Koga obavestiti: say WHAT changed in one line ('Polazak 06:00 → 06:30', 'novi hotel', 'drugi autobus') — needs a small readable snapshot stored when sending; also in the message text",
+      "status": "proposed",
+      "effort": "S"
+    },
+    {
+      "id": "E24",
+      "src": "agency expert 2026-11-29",
+      "title": "Koga obavestiti: send to all parents' groups at once; flag a change under 24 h before departure as urgent; per-recipient history (who was told what, when)",
+      "status": "proposed",
+      "effort": "S"
+    },
+    {
+      "id": "E25",
+      "src": "agency expert 2026-11-29",
+      "title": "Koga obavestiti: hotel and rooming changes for guides; the same list for payments reminders ('who still owes') could share the sheet",
       "status": "proposed",
       "effort": "S"
     },

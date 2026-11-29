@@ -58,7 +58,8 @@ export function makeReturn(start) {
   const legs = reverseRoutes(routes, start, outSig());
   if (!legs.length) return 0;
   // one leg per set of travelers, under a fixed id: two devices that both make the return end up with the same records, not doubles
-  const planId = all('plan')[0]?.id, fresh = legs.map((l, i) => ({ id: `leg_b_${l.paxOf}`, type: 'leg', planId, order: i, ...l })), keep = new Set(fresh.map((l) => l.id));
+  const planId = all('plan')[0]?.id, sent = (id) => { const o = get(id); return o && o.sentSig ? { sentSig: o.sentSig, sentAt: o.sentAt, sentTo: o.sentTo } : {}; }, // making it again keeps what was sent (plan 6.8)
+    fresh = legs.map((l, i) => ({ id: `leg_b_${l.paxOf}`, type: 'leg', planId, order: i, ...l, ...sent(`leg_b_${l.paxOf}`) })), keep = new Set(fresh.map((l) => l.id));
   const old = all('leg', (l) => l.kind === 'back' && !keep.has(l.id)).map((l) => l.id);
   if (old.length) removeMany(old);
   createMany(fresh);

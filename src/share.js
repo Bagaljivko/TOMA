@@ -132,13 +132,13 @@ export function travelerPackage(groupId, { today = new Date().toISOString().slic
   };
 }
 
-/** Fingerprint of what a page shows (everything except when it was made) — tells the planner a sent link went out of date. */
-export function pkgSig(pkg) {
-  const { at, ...rest } = pkg || {};
-  const t = JSON.stringify(rest); let h = 5381;
-  for (let i = 0; i < t.length; i++) h = ((h << 5) + h + t.charCodeAt(i)) | 0;
-  return (h >>> 0).toString(36);
-}
+const hash = (obj) => { const t = JSON.stringify(obj); let h = 5381; for (let i = 0; i < t.length; i++) h = ((h << 5) + h + t.charCodeAt(i)) | 0; return (h >>> 0).toString(36); };
+/** Fingerprint of what a page shows (everything except when it was made and when it expires) — tells the planner a sent link went out of date.
+ *  The expiry is left out: on a plan without dates it moves every day, which is not a change anyone has to be told about. */
+export function pkgSig(pkg) { const { at, exp, ...rest } = pkg || {}; return hash(rest); }
+/** What versions up to 0.16 stored (the expiry was part of it) — a link sent back then must still compare equal to the same page. */
+export function pkgSigLegacy(pkg) { const { at, ...rest } = pkg || {}; return hash(rest); }
+export const sameSig = (pkg, stored) => !!stored && (pkgSig(pkg) === stored || pkgSigLegacy(pkg) === stored);
 
 /** The link the planner sends: same folder as the app, light page, package in the fragment. */
 export const viewerUrl = (payload, base = location.href) => new URL('v.html', base).href.replace(/[?#].*$/, '') + '#d=' + payload;
