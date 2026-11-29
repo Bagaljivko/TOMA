@@ -112,7 +112,7 @@
       "by": "user"
     }
   ],
-  "now": "Next: Phase 6 in order — 6.3 room allotments, then 6.4 return trip + multi-day plans (also unlocks the guide's real 'today', FA.1) — mockup first for each. Waiting for the user: real try of the guide list (T3).",
+  "now": "6.3 room allotments: mockup v2 sent (light + dark, designer's changes applied) — waiting for the user's OK; nothing is built before it. Then 6.4 return trip + multi-day plans (also unlocks the guide's real 'today', FA.1), mockup first. Also waiting for the user: real try of the guide list (T3).",
   "roadmap": [
     {
       "id": "F1",
@@ -269,7 +269,7 @@
       "id": "6.3",
       "src": "docs/PLAN.md Phase 6",
       "title": "Room allotments (10× DBL, 6× TRPL before names exist)",
-      "status": "planned",
+      "status": "waiting-user (mockup v2 sent 2026-11-29)",
       "effort": "M"
     },
     {
@@ -624,6 +624,13 @@
       "q": "Designer's review of the built guide share: two changes would also alter the approved driver's page — (a) stop rows: move the time under the name so long stop names are not squeezed; (b) colours: '−42' (blue) and the finished count (green) in neutral text colour, with a check mark when done, so orange is the only accent. Do them?",
       "status": "approved 2026-11-29 ('Yes') → E4",
       "blocks": []
+    },
+    {
+      "q": "Mockup 6.3 room allotments v2 (sent 2026-11-29, redrawn after the designer's review): (1) the hotel's own table per room type gets Potvrđeno / Raspoređeno / Slobodno + Ukupno, a neutral note when more rooms are used than the hotel confirmed, and a row 'Brojevi soba — N soba još nema broj'; (2) sheet 'Kontingent': − N + per room type, totals (soba / kreveta / gostiju), a suggestion from the rooming rules ('Primeni predlog'), 'Status kod hotela' Traženo / Potvrđeno, 'Opcija važi do', 'Pošalji upit hotelu'; (3) sheet 'Brojevi soba': paste the hotel's list + 'Upiši redom', or type a number per room — guests stay put. Until numbers arrive rooms are called 'Dvokrevetna 1, 2, 3…' and are filled with names as usual. Approve? Also to decide: one set of numbers with a status (as drawn), or separate requested and confirmed numbers?",
+      "status": "waiting for the user",
+      "blocks": [
+        "6.3"
+      ]
     }
   ],
   "agent_check": {
