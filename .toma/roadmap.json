@@ -110,6 +110,10 @@
       "date": "2026-11-29",
       "what": "'Yes' to the designer's two changes on the approved driver's page (time under the stop name; neutral '−N' and finished count) → E4.",
       "by": "user"
+    },
+    {
+      "date": "2026-11-29",
+      "what": "User: the toma-qa agent always runs on Opus 5.5 (pinned in .claude/agents/toma-qa.md), whatever model the session uses — the building sessions may run on Sonnet."
     }
   ],
   "now": "6.7 payments: mockup v2 sent (light + dark, designer's and agency expert's changes applied; scope grew: installments, one payment for several travelers, refunds) — waiting for the user's OK; nothing is built before it. Then 6.8. Also waiting for the user: real try of the guide list (T3).",
