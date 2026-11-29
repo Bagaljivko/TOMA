@@ -105,9 +105,14 @@
       "date": "2026-11-29",
       "what": "FA.3 checklists mockup v2 approved ('Looks good'). Dark mode must look good too; the user wants the design agent's opinion on it.",
       "by": "user"
+    },
+    {
+      "date": "2026-11-29",
+      "what": "'Yes' to the designer's two changes on the approved driver's page (time under the stop name; neutral '−N' and finished count) → E4.",
+      "by": "user"
     }
   ],
-  "now": "Waiting for the user: two designer changes to the approved driver's page (time under the stop name; '−42' and the finished count in neutral colour — the designer says they matter more in dark mode); real try of the guide list (T3). Next: Phase 6 in order (6.3 room allotments, 6.4 return trip + multi-day, …), mockup first for each.",
+  "now": "E4 (driver's / guide's page: time under the stop name, neutral colours) in progress. Then Phase 6 in order (6.3 room allotments, 6.4 return trip + multi-day, …), mockup first for each. Waiting for the user: real try of the guide list (T3).",
   "roadmap": [
     {
       "id": "F1",
@@ -464,6 +469,13 @@
       "title": "Sixth agent toma-integrations-legal: outside services (telephony, AI providers' terms, data location) and legal pointers, for evaluations like FA / MI / CR",
       "status": "done (2026-11-29): .claude/agents/toma-integrations-legal.md",
       "effort": "S"
+    },
+    {
+      "id": "E4",
+      "src": "toma-designer review 2026-11-29 (guide share + dark mode)",
+      "title": "Driver's / guide's page: the time moves under the stop name (long names fit on a phone); '−N' and the finished count in neutral colour with a check mark (orange stays the only accent)",
+      "status": "in progress (user: 'Yes', 2026-11-29)",
+      "effort": "S–M"
     }
   ],
   "done_recently": [
@@ -610,7 +622,7 @@
     },
     {
       "q": "Designer's review of the built guide share: two changes would also alter the approved driver's page — (a) stop rows: move the time under the name so long stop names are not squeezed; (b) colours: '−42' (blue) and the finished count (green) in neutral text colour, with a check mark when done, so orange is the only accent. Do them?",
-      "status": "waiting for the user",
+      "status": "approved 2026-11-29 ('Yes') → E4",
       "blocks": []
     }
   ],
