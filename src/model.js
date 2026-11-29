@@ -19,11 +19,22 @@ export function km([a, b], [c, d]) {
 export const toMin = (hhmm) => { const [h, m] = String(hhmm || '0:0').split(':').map(Number); return h * 60 + (m || 0); };
 const at = (rec) => (rec && Number.isFinite(rec.lat) && Number.isFinite(rec.lng) ? [rec.lat, rec.lng] : null); // no map pin yet → skipped
 
-/** One vehicle's route with arrival times, boarding/drop-off and load after each stop. */
+/** Road distance and driving time between two points, as every screen estimates them (straight line × road factor; town vs. open road). */
+export const roadKm = (a, b) => km(a, b) * 1.08;
+export const driveMin = (leg) => (leg / (leg < 20 ? 32 : 76)) * 60;
+
+/**
+ * One vehicle's route with arrival times, boarding/drop-off and load after each stop.
+ * A return leg (plan 6.4: kind 'back', see src/days.js) runs the other way: everyone boards at their hotel, gets off at
+ * their own pickup place, and whoever is left gets off at the last stop. paxOf = whose travelers it carries (the vehicle
+ * they came with), so the bus that drives home can be a different one.
+ */
 export function routeInfo(route) {
-  const vehicle = get(route.vehicleId);
-  const riders = all('passenger', (p) => p.vehicleId === route.vehicleId);
+  const vehicle = get(route.vehicleId), back = route.kind === 'back';
+  const riders = all('passenger', (p) => p.vehicleId === (route.paxOf || route.vehicleId));
   const hotelOf = (p) => get(p.groupId)?.hotelId;
+  const hotelStops = back ? new Set(route.stops.filter((s) => s.kind === 'pickup').map((s) => s.ref)) : null;
+  let firstPickup = true;
   let clock = toMin(route.start), dist = 0, load = 0, prev = null;
   const onboard = new Set(), path = [], stops = [];
   route.stops.forEach((s, i) => {
@@ -35,17 +46,24 @@ export function routeInfo(route) {
       for (let k = 1; k < pts.length; k++) leg += km(pts[k - 1], pts[k]);
       leg *= 1.08; // road vs. straight-line factor
       path.push(...pts.slice(1));
-      clock += (leg / (leg < 20 ? 32 : 76)) * 60; // city vs. highway
+      clock += driveMin(leg); // city vs. highway
     } else path.push(here);
     dist += leg;
     const arrive = clock;
-    const board = s.kind === 'pickup' ? riders.filter((p) => p.pickupId === s.ref) : [];
     const last = i === route.stops.length - 1;
-    const drop = s.kind === 'drop' ? [...onboard].filter((p) => last || hotelOf(p) === s.ref) : [];
+    let board, drop;
+    if (back) { // home: board at the hotel (whoever has no hotel on this leg boards at its first one), off at the own pickup place
+      board = s.kind === 'pickup' ? riders.filter((p) => !onboard.has(p) && (hotelOf(p) === s.ref || (firstPickup && !hotelStops.has(hotelOf(p))))) : [];
+      if (s.kind === 'pickup') firstPickup = false;
+      drop = s.kind === 'drop' ? [...onboard].filter((p) => last || p.pickupId === s.ref) : [];
+    } else {
+      board = s.kind === 'pickup' ? riders.filter((p) => p.pickupId === s.ref) : [];
+      drop = s.kind === 'drop' ? [...onboard].filter((p) => last || hotelOf(p) === s.ref) : [];
+    }
     board.forEach((p) => onboard.add(p)); drop.forEach((p) => onboard.delete(p));
     load = onboard.size;
-    clock += s.kind === 'pickup' ? 6 + board.length * 0.2 : s.kind === 'rest' ? 25 : 0;
-    stops.push({ ...s, n: stops.length + 1, place, arrive, depart: clock, board, drop, load, leg });
+    clock += s.kind === 'pickup' ? 6 + board.length * 0.2 : s.kind === 'rest' ? 25 : back && !last ? 3 + drop.length * 0.1 : 0;
+    stops.push({ ...s, n: stops.length + 1, idx: i, place, arrive, depart: clock, board, drop, load, leg });
     prev = here;
   });
   const maxLoad = Math.max(0, ...stops.map((s) => s.load));
@@ -163,7 +181,7 @@ export function groupStatus(g, infos = all('route').map(routeInfo)) {
   const level = noBus ? 'bad' : noRoom || !guide ? 'warn' : 'ok';
   return { pax, vehicles, departure, noRoom, noBus, guide, noGuide: !guide, level };
 }
-export const hhmm = (min) => (min == null ? '—' : `${String(Math.floor(min / 60) % 24).padStart(2, '0')}:${String(Math.round(min % 60)).padStart(2, '0')}`);
+export const hhmm = (min) => { if (min == null) return '—'; const m = Math.round(min); return `${String(Math.floor(m / 60) % 24).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`; }; // round first: 899.6 is 15:00, never 14:60
 const ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII'];
 /** "11.–13. XII 2026" (Serbian style, used in both languages: short and unambiguous). */
 export function dateRange(from, to) {

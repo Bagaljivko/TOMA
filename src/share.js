@@ -7,6 +7,7 @@ import { all, get } from './store.js';
 import { routeInfo } from './model.js';
 import { driverOf } from './schema.js';
 import { roomNo } from './allotment.js';
+import { returnFor } from './days.js';
 
 export const SHARE_V = 1;
 
@@ -64,16 +65,16 @@ const fullName = (p) => `${p.firstName} ${p.lastName}`.trim();
  * Whitelisted driver sheet for one vehicle. Stop: [kind 'p'|'r'|'d', name, city, address, lat, lng, minutes, [boarding names], dropping]
  * exp = return date (or departure) + 3 days; the viewer wipes itself after that.
  */
-export function driverPackage(vehicleId, { today = new Date().toISOString().slice(0, 10) } = {}) {
-  const plan = all('plan')[0] || {}, v = get(vehicleId), route = all('route').find((r) => r.vehicleId === vehicleId);
+export function driverPackage(vehicleId, { today = new Date().toISOString().slice(0, 10), leg = null } = {}) {
+  const plan = all('plan')[0] || {}, v = get(vehicleId), route = leg || all('route').find((r) => r.vehicleId === vehicleId); // leg: the way home (plan 6.4) — its own sheet, dated the return day
   if (!v || !route) return null;
   const info = routeInfo(route), drv = get(v.driverId);
   const groups = [...new Set(info.riders.map((p) => p.groupId))].map(get).filter(Boolean);
   const guides = [...new Map(groups.map((g) => get(g.guideId)).filter(Boolean).map((s) => [s.id, [s.name, s.phone || '']])).values()];
   const K = { pickup: 'p', rest: 'r', drop: 'd' };
   return {
-    v: SHARE_V, k: 'drv', id: `${v.id}.${plan.id || ''}`, exp: addDays(plan.returnDate || plan.date || today, 3),
-    trip: plan.name || '', date: plan.date || '', ag: plan.agency || '', ap: plan.agencyPhone || '',
+    v: SHARE_V, k: 'drv', id: `${v.id}.${plan.id || ''}${leg ? '.b' : ''}`, exp: addDays(plan.returnDate || plan.date || today, 3),
+    trip: plan.name || '', date: (leg ? plan.returnDate : '') || plan.date || '', ag: plan.agency || '', ap: plan.agencyPhone || '',
     veh: [`V${(v.order ?? 0) + 1}`, v.name || '', v.plate || ''], drv: drv?.name || v.driver || '', g: guides,
     s: info.stops.map((s) => [K[s.kind] || 'p', s.place.name || '', s.place.city || '', s.place.address || '', r5(s.place.lat), r5(s.place.lng), Math.round(s.arrive), s.board.map(fullName), s.drop.length]),
   };
@@ -110,9 +111,10 @@ export function travelerPackage(groupId, { today = new Date().toISOString().slic
   const s = [...byPlace.values()].sort((a, b) => a.min - b.min).map(({ pl, min }) => [pl.name || '', pl.city || '', pl.address || '', r5(pl.lat), r5(pl.lng), Math.round(min)]);
   const h = get(g.hotelId), guide = get(g.guideId);
   const pk = String(plan.packing || '').split('\n').map((x) => x.replace(/^[-•*]\s*/, '').trim()).filter(Boolean);
+  const home = returnFor(g.id); // once the return is made in Rute it is the one source; before that, the trip details
   return {
     v: SHARE_V, k: 'trv', id: `${g.id}.${plan.id || ''}`, at: Date.now(), exp: addDays(plan.returnDate || plan.date || today, 3),
-    trip: plan.name || '', date: plan.date || '', rd: plan.returnDate || '', rt: plan.returnTime || '', rp: plan.returnPlace || '',
+    trip: plan.name || '', date: plan.date || '', rd: plan.returnDate || '', rt: home.time, rp: home.place,
     ag: plan.agency || '', ap: plan.agencyPhone || '', lic: plan.agencyLicense || '', grp: g.name || '', gk: g.kind || '',
     early: Number.isFinite(plan.earlyMin) ? plan.earlyMin : 15, tbd: pax.some((p) => !p.vehicleId) ? 1 : 0, s,
     h: h ? [h.name || '', h.address || '', h.city || '', r5(h.lat), r5(h.lng), h.checkIn || ''] : null,
@@ -214,7 +216,7 @@ export function guidePackage(groupId, { today = new Date().toISOString().slice(0
   const flag = (p) => (/alergi/i.test(`${p.health || ''} ${special(p)}`) ? 'a' : /vegetarijan|vegan/i.test(`${p.health || ''} ${special(p)}`) ? 'd' : '');
   return {
     v: SHARE_V, k: 'gd', id: `${g.id}.${plan.id || ''}`, at: Date.now(), exp: addDays(plan.returnDate || plan.date || today, 3),
-    trip: plan.name || '', date: plan.date || '', rd: plan.returnDate || '', ag: plan.agency || '', ap: plan.agencyPhone || '', grp: g.name || '', gn: guide?.name || '', gk: g.kind || '', rt: plan.returnTime || '', rp: plan.returnPlace || '',
+    trip: plan.name || '', date: plan.date || '', rd: plan.returnDate || '', ag: plan.agency || '', ap: plan.agencyPhone || '', grp: g.name || '', gn: guide?.name || '', gk: g.kind || '', rt: returnFor(g.id).time, rp: returnFor(g.id).place,
     s: stops,
     h: h ? [h.name || '', h.address || '', h.city || '', r5(h.lat), r5(h.lng), h.checkIn || '', h.phone || ''] : null,
     p: pax.map((p) => [fullName(p), Number.isFinite(p.age) ? p.age : 0, roomNo(get(p.roomId)), get(p.pickupId)?.name || '', p.health || special(p), p.guardianName || '', p.guardianPhone || '', flag(p)]),

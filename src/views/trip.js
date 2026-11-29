@@ -1,8 +1,9 @@
 // Putovanje — the trip's own details (name, destination, dates, latest arrival, agency). One sheet, opened from the
 // Pregled header pencil or the "Dodaj podatke o putovanju" card. Saved through store.js with the same rules as imports/sync.
-import { all, update } from '../store.js';
-import { t } from '../i18n.js';
-import { esc, sheet, toast } from '../ui.js';
+import { all, get, update, updateMany, removeMany, restore } from '../store.js';
+import { t, tn } from '../i18n.js';
+import { esc, sheet, toast, fmtClock } from '../ui.js';
+import { returnInfo, shiftTrips } from '../days.js';
 import { validate } from '../schema.js';
 
 const FIELDS = ['name', 'destination', 'date', 'returnDate', 'returnTime', 'returnPlace', 'arriveBy', 'earlyMin', 'agency', 'agencyPhone', 'agencyLicense', 'packing', 'notesParents'];
@@ -16,6 +17,7 @@ export function tripSheet() {
   if (!plan) return;
   const f = (k, label, type = 'text', extra = '') => `<label class="fld" data-fld="${k}"><span>${esc(label)}</span><input name="${k}" type="${type}" value="${esc(plan[k] ?? (k === 'arriveBy' ? '11:00' : k === 'earlyMin' ? '15' : ''))}" ${extra} autocomplete="off"><em class="fld-err" hidden></em></label>`;
   const school = all('group').some((g) => g.kind === 'school');
+  const home = returnInfo(); // plan 6.4: a return made in Rute is the one source of the return time and place
   const area = (k, label, val, rows = 4) => `<label class="fld" data-fld="${k}"><span>${esc(label)}</span><textarea name="${k}" rows="${rows}">${esc(val)}</textarea><em class="fld-err" hidden></em></label>`;
   const s = sheet({
     title: t('trip.title'), sub: t('trip.sub'), size: 'md', className: 'trip-sheet',
@@ -23,7 +25,7 @@ export function tripSheet() {
       ${f('name', t('trip.name') + ' *', 'text', `placeholder="${esc(t('trip.namePh'))}"`)}
       ${f('destination', t('trip.destination'), 'text', `placeholder="${esc(t('trip.destinationPh'))}"`)}
       <div class="row2">${f('date', t('trip.date') + ' *', 'date')}${f('returnDate', t('trip.returnDate'), 'date')}</div>
-      <div class="row2">${f('returnTime', t('trip.returnTime'), 'time')}${f('returnPlace', t('trip.returnPlace'), 'text', `placeholder="${esc(t('trip.returnPlacePh'))}"`)}</div>
+      ${home.made ? `<p class="hint" data-return-from>${esc(t('trip.returnFrom', { t: `${fmtClock(home.end)} · ${home.lastPlace?.city || home.lastPlace?.name || ''}` }))}</p><div hidden>` : ''}<div class="row2">${f('returnTime', t('trip.returnTime'), 'time')}${f('returnPlace', t('trip.returnPlace'), 'text', `placeholder="${esc(t('trip.returnPlacePh'))}"`)}</div>${home.made ? '</div>' : ''}
       <div class="row2">${f('arriveBy', t('trip.arriveBy'), 'time')}${f('earlyMin', t('trip.earlyMin'), 'number', 'min="0" max="120" inputmode="numeric"')}</div>
       <p class="hint">${esc(t('trip.arriveByHint'))}</p>
       <div class="row2">${f('agency', t('trip.agency'))}${f('agencyPhone', t('trip.agencyPhone'), 'tel')}</div>
@@ -49,8 +51,11 @@ export function tripSheet() {
       form.querySelector('.fld.bad input')?.focus();
       return false;
     }
+    const sh = shiftTrips(all('leg', (l) => l.kind === 'trip'), plan.date, out.date, out.returnDate), gone = sh.dropped.map((id) => ({ ...get(id) }));
     update(plan.id, out);
-    toast(t('common.saved'));
+    if (sh.moved.length) updateMany(sh.moved);
+    if (gone.length) { removeMany(sh.dropped); toast(tn('trip.tripsGone', gone.length), { action: t('common.undo'), onAction: () => restore(gone), ms: 9000 }); }
+    else toast(t('common.saved'));
     return true;
   }
 }

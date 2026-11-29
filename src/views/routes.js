@@ -10,11 +10,17 @@ import { propose, apply, pathKm } from '../optimize.js';
 import { navItems, navigate, navBtn } from './navui.js';
 import { driverPackage, encodePkg, viewerUrl } from '../share.js';
 import { go } from '../nav.js';
+import { tripDays, tripInfo, returnInfo, backOrderOk, parseClock } from '../days.js';
+import { daysHtml, daySub, freeHtml, returnEmptyHtml, returnNotesHtml, returnFootHtml, makeReturn, remakeReturn, setReturnStart, changeVehicleSheet, tripHtml, tripSheet } from './daysui.js';
 
 /** A hotel or place without its map pin yet (plan 1.3/1.4) is listed but never drawn — Leaflet refuses an empty location. */
 const hasLoc = (p) => !!p && Number.isFinite(p.lat) && Number.isFinite(p.lng);
 
 let hooked = false, root, app, map = null, layers = null, sel = local.get('rt-sel', null), tab = 'vehicles', snap = 'peek', sum = null, focusStop = null;
+// the trip day by day (plan 6.4): which day is on screen and what it holds
+let dayI = 0, days = [], day = null, mode = 'out', trip = null, ret = null, fitKey = '';
+const hasRoutes = () => mode === 'out' || (mode === 'back' && ret?.made); // a day shown as vehicles + stops
+const isBack = (r) => r.route.kind === 'back';
 
 const view = {
   id: 'rute',
@@ -24,6 +30,7 @@ const view = {
     el.innerHTML = `
       <header class="vh">
         <div class="vh-t"><h1>${esc(t('nav.routes'))}</h1><p class="sub" data-slot="sub"></p></div>
+        <div class="days" data-slot="days"></div>
         <div class="vh-a">
           <button type="button" class="btn icon-only-phone" data-act="fit" title="${esc(t('routes.fit'))} (F)">${icon('fit')}<span>${esc(t('routes.fit'))}</span></button>
           <button type="button" class="btn primary" data-act="optimize" title="${esc(t('routes.optimize'))} (O)">${icon('spark')}<span>${esc(t('routes.optimize'))}</span></button>
@@ -47,33 +54,60 @@ const view = {
     resizer(el.querySelector('[data-g=right]'), el.querySelector('[data-pane=right]'), { key: 'routes-right', min: 240, max: 480, dir: -1, fallback: 300 });
     if (!hooked) { hooked = true; addEventListener('pane-resize', () => map?.invalidateSize()); }
     el.addEventListener('click', onClick);
+    el.addEventListener('change', (e) => { if (e.target.matches('[data-ret-restart]')) { if (!setReturnStart(e.target.value)) { e.target.classList.add('bad'); toast(t('day.badTime')); } } });
+    el.addEventListener('input', (e) => { if (e.target.matches('[data-ret-start], [data-ret-restart]')) e.target.classList.remove('bad'); });
     bindMenu(el, '[data-veh]', vehicleMenu, (n) => get(n.dataset.veh)?.name);
     bindMenu(el, '[data-stop]', stopMenu, (n) => stopOf(n)?.place?.name);
     bindMenu(el, '[data-pax]', paxMenu, (n) => fullName(get(n.dataset.pax) || {}));
     phoneSheet(el.querySelector('.psheet'));
   },
   async show(params, query) {
+    const d = query?.get('d'); // Pregled › Program po danima opens a day
+    if (d != null && /^\d+$/.test(d)) { dayI = +d; sel = null; focusStop = null; history.replaceState(null, '', '#/rute'); if (layout() === 'phone' && snap === 'peek') snap = 'half'; }
     this.render();
+    if (d != null) root.querySelector('.psheet').dataset.snap = snap;
     if (query?.get('o')) { history.replaceState(null, '', '#/rute'); requestAnimationFrame(() => optimize()); } // from an import: straight to the proposal
     await initMap();
     requestAnimationFrame(() => map?.invalidateSize());
   },
   render() {
     if (!root) return;
-    sum = planSummary();
+    days = tripDays();
+    if (dayI >= days.length) dayI = 0;
+    day = days[dayI] || null; mode = day?.kind || 'out';
+    trip = mode === 'trip' ? tripInfo(day.trip) : null; ret = mode === 'back' ? returnInfo() : null;
+    const out = planSummary();
+    sum = mode === 'out' ? out
+      : mode === 'back' && ret.made ? { ...out, routes: ret.routes, unserved: [], km: ret.routes.reduce((x, r) => x + r.km, 0), driveMin: ret.routes.reduce((x, r) => x + r.minutes, 0), lastArrival: ret.end, firstStart: ret.start, used: ret.routes.filter((r) => r.riders.length).length, seats: ret.routes.reduce((x, r) => x + (r.vehicle?.seats || 0), 0), served: ret.routes.reduce((x, r) => x + r.riders.length, 0) }
+        : { ...out, routes: [], unserved: [] };
     if (sel && !sum.routes.some((r) => r.vehicle?.id === sel)) sel = null;
     const plan = all('plan')[0];
-    root.querySelector('[data-slot=sub]').textContent = plan ? [plan.date && fmtDate(plan.date), plan.name].filter(Boolean).join(' · ') : '';
-    root.querySelector('[data-slot=kpis]').innerHTML = kpis();
-    root.querySelector('[data-slot=kpis2]').innerHTML = kpis(true);
-    root.querySelector('[data-slot=chips]').innerHTML = chips();
+    root.classList.toggle('has-days', days.length > 1); root.dataset.mode = mode;
+    root.querySelector('[data-slot=days]').innerHTML = daysHtml(days, dayI);
+    root.querySelector('[data-slot=sub]').textContent = days.length > 1 ? daySub(day) : plan ? [plan.date && fmtDate(plan.date), plan.name].filter(Boolean).join(' · ') : '';
+    const ob = root.querySelector('[data-act=optimize]'); ob.disabled = mode !== 'out'; ob.title = mode === 'out' ? `${t('routes.optimize')} (O)` : t('day.onlyOut');
+    const showKpis = hasRoutes() || mode === 'trip';
+    root.querySelector('[data-slot=kpis]').hidden = !showKpis; root.querySelector('[data-slot=kpis2]').hidden = !showKpis; root.querySelector('[data-slot=tabs]').hidden = !hasRoutes();
+    root.querySelector('[data-slot=kpis]').innerHTML = showKpis ? kpis() : '';
+    root.querySelector('[data-slot=kpis2]').innerHTML = showKpis ? kpis(true) : '';
+    root.querySelector('[data-slot=chips]').innerHTML = hasRoutes() ? chips() : '';
     root.querySelector('[data-slot=tabs]').innerHTML = [['vehicles', t('routes.tab.vehicles')], ['stops', t('routes.tab.stops')], ['groups', t('routes.tab.groups')]].map(([k, l]) => `<button type="button" role="tab" aria-selected="${tab === k}" data-tab="${k}">${esc(l)}${k === 'groups' && sum.unserved.length ? ` <i class="dot-badge">${sum.unserved.length}</i>` : ''}</button>`).join('');
     const ph = layout() === 'phone';
-    root.querySelector('[data-slot=left]').innerHTML = ph ? '' : vehiclesHtml() + stopsHtml();
-    root.querySelector('[data-slot=right]').innerHTML = ph ? '' : groupsHtml();
-    root.querySelector('[data-slot=phone]').innerHTML = !ph ? '' : tab === 'vehicles' ? vehiclesHtml() : tab === 'stops' ? stopsHtml() : groupsHtml();
+    const other = hasRoutes() ? '' : mode === 'trip' ? tripHtml(trip) : mode === 'back' ? returnEmptyHtml() : freeHtml(day); // a day that is not vehicles + stops
+    const notes = mode === 'back' && ret.made ? returnNotesHtml(ret) : '', foot = mode === 'back' && ret.made ? returnFootHtml(ret) : '';
+    root.querySelector('[data-slot=left]').innerHTML = ph ? '' : other || notes + vehiclesHtml() + stopsHtml() + foot;
+    root.querySelector('[data-slot=right]').innerHTML = ph || !hasRoutes() ? '' : groupsHtml();
+    root.querySelector('[data-slot=phone]').innerHTML = !ph ? '' : other || (tab === 'vehicles' ? notes + vehiclesHtml() + foot : tab === 'stops' ? stopsHtml() + foot : groupsHtml());
+    // a day without groups on the right gives that room to the map; a day whose drawing changed is brought into view
+    const noRight = !ph && !hasRoutes(), was = root.classList.contains('no-right');
+    root.classList.toggle('no-right', noRight);
+    const key = [dayI, mode, trip?.leg.id || '', trip?.path.length || 0, ret?.made ? ret.routes.length : -1].join('|');
     drawMap();
+    if (key !== fitKey || noRight !== was) { const first = fitKey === ''; fitKey = key; if (!first) requestAnimationFrame(() => { map?.invalidateSize(); fit(false); }); }
     if (focusStop) { root.querySelector(`[data-stop="${focusStop}"]`)?.scrollIntoView({ block: 'nearest' }); }
+    // many days: the chosen one is brought into view — last, once the header (title line, buttons) has its final widths
+    const seg = root.querySelector('.dy-seg'), on = seg?.querySelector('.on');
+    if (on && seg.scrollWidth > seg.clientWidth) { const sr = seg.getBoundingClientRect(), or = on.getBoundingClientRect(); seg.scrollLeft = Math.max(0, or.left - sr.left + seg.scrollLeft - (sr.width - or.width) / 2); }
   },
   layoutChanged() { this.render(); requestAnimationFrame(() => map?.invalidateSize()); },
   keys(e) {
@@ -82,7 +116,7 @@ const view = {
     if (e.key === ']') { select(ids[(ids.indexOf(sel) + 1) % ids.length]); return true; }
     if (e.key === '[') { select(ids[(ids.indexOf(sel) - 1 + ids.length) % ids.length] || ids.at(-1)); return true; }
     if (e.key === 'f' || e.key === 'F') { fit(); return true; }
-    if (e.key === 'o' || e.key === 'O') { optimize(); return true; }
+    if (e.key === 'o' || e.key === 'O') { if (mode === 'out') optimize(); return true; }
     if (e.key === 'Escape' && sel) { select(null); return true; }
     return false;
   },
@@ -91,12 +125,17 @@ const view = {
 // ---------------- html ----------------
 function kpis(compact = false) {
   const s = sum;
-  const items = [
+  const items = mode === 'trip' ? [
+    ['route', t('routes.kpi.km'), `${fmtNum(Math.round(trip.km))} km`],
+    ['clock', t('routes.kpi.time'), fmtDur(trip.driveMin), `${fmtClock(trip.start)}–${fmtClock(trip.back)}`],
+    ['bus', t('routes.kpi.vehicles'), `${trip.vehicles.length} / ${s.vehicles.length}`, t('routes.kpi.seats', { n: trip.seats })],
+    ['users', t('routes.kpi.pax'), `${trip.pax} / ${trip.seats}`, '', trip.short ? 'bad' : ''],
+  ] : [
     ['route', t('routes.kpi.km'), `${fmtNum(s.km)} km`],
     ['clock', t('routes.kpi.time'), fmtDur(s.driveMin), t('routes.kpi.lastArrival', { time: fmtClock(s.lastArrival) })],
     ['bus', t('routes.kpi.vehicles'), `${s.used} / ${s.vehicles.length}`, t('routes.kpi.seats', { n: s.seats })],
     ['users', t('routes.kpi.pax'), `${s.served} / ${s.pax.length}`],
-    ['warn', t('routes.kpi.unserved'), String(s.unserved.length), '', s.unserved.length ? 'bad' : 'good', 'unserved'],
+    ...(mode === 'out' ? [['warn', t('routes.kpi.unserved'), String(s.unserved.length), '', s.unserved.length ? 'bad' : 'good', 'unserved']] : []),
   ];
   return items.map(([ic, label, val, hint, tone = '', act = '']) => `<${act ? 'button type="button" data-act="' + act + '"' : 'div'} class="kpi ${tone}">${compact ? '' : `<span class="kpi-ic">${icon(ic)}</span>`}<span class="kpi-t"><small>${esc(label)}</small><b>${esc(val)}</b>${hint && !compact ? `<em>${esc(hint)}</em>` : ''}</span></${act ? 'button' : 'div'}>`).join('');
 }
@@ -126,17 +165,24 @@ function stopsHtml() {
   const list = sel ? sum.routes.filter((r) => r.vehicle.id === sel) : sum.routes;
   if (!list.length) return '';
   return list.map((r) => {
-    const v = r.vehicle, c = vehicleColor(v);
-    return `<div class="sec stops" style="--c:${c}"><div class="sec-h"><h2><i class="sw"></i>${esc(sel ? t('routes.stopsOf', { v: v.name }) : `${shortName(v)} · ${v.name}`)}</h2><span class="muted">${fmtNum(r.km)} km · ${fmtDur(r.minutes)}</span><button type="button" class="btn small" data-send="${v.id}">${icon('link')}<span>${esc(t('drv.send'))}</span></button></div>
-      <ol class="stoplist">${r.stops.map((s) => `<li class="stop ${s.kind} ${focusStop === `${r.route.id}:${s.n}` ? 'focus' : ''}" data-stop="${r.route.id}:${s.n}" tabindex="0">
-        <span class="spin-n">${s.kind === 'rest' ? icon('coffee') : s.kind === 'drop' ? icon('hotel') : s.n}</span>
+    const v = r.vehicle, c = vehicleColor(v), back = isBack(r);
+    const sub = (s, i) => (s.kind === 'rest' ? t('routes.restMin', { n: 25 }) : !back ? (s.kind === 'drop' ? t('routes.arrival') : t('routes.departs', { time: fmtClock(s.depart) }))
+      : s.kind === 'pickup' ? t('routes.departs', { time: fmtClock(s.depart) }) : i === r.stops.length - 1 ? t('routes.arrival') : tn('day.getOff', s.drop.length));
+    return `<div class="sec stops ${back ? 'dy-backlist' : ''}" style="--c:${c}"><div class="sec-h"><h2><i class="sw"></i>${esc(back && sel ? t('day.backOf', { v: v.name }) : sel ? t('routes.stopsOf', { v: v.name }) : `${shortName(v)} · ${v.name}`)}</h2><span class="muted">${fmtNum(r.km)} km · ${fmtDur(r.minutes)}</span><button type="button" class="btn small" data-send="${v.id}" ${back ? `data-leg="${r.route.id}"` : ''}>${icon('link')}<span>${esc(t('drv.send'))}</span></button></div>
+      <ol class="stoplist">${r.stops.map((s, i) => `<li class="stop ${back ? (s.kind === 'pickup' ? 'drop' : s.kind === 'drop' ? 'pickup' : s.kind) : s.kind} ${focusStop === `${r.route.id}:${s.n}` ? 'focus' : ''}" data-stop="${r.route.id}:${s.n}" tabindex="0">
+        <span class="spin-n">${s.kind === 'rest' ? icon('coffee') : pinNo(r, s) || icon('hotel')}</span>
         <span class="smain"><b>${esc(s.place.name)}</b><small>${esc(s.place.city || s.place.address || '')}${s.leg ? ` · ${fmtNum(s.leg)} km` : ''}</small></span>
-        <span class="seta"><b>${fmtClock(s.arrive)}</b><small>${s.kind === 'rest' ? esc(t('routes.restMin', { n: 25 })) : s.kind === 'drop' ? esc(t('routes.arrival')) : esc(t('routes.departs', { time: fmtClock(s.depart) }))}</small></span>
+        <span class="seta"><b>${fmtClock(s.arrive)}</b><small>${esc(sub(s, i))}</small></span>
         ${navBtn(`data-nav-stop="${r.route.id}:${s.n}"`)}
         <span class="sflow">${s.board.length ? `<em class="up">+${s.board.length}</em>` : ''}${s.drop.length ? `<em class="down">−${s.drop.length}</em>` : ''}${!s.board.length && !s.drop.length ? '<em class="none">·</em>' : ''}</span>
         <span class="sload" title="${esc(t('routes.loadAfter'))}"><b>${s.load}/${v.seats}</b>${loadBar(s.load, v.seats)}</span>
       </li>`).join('')}</ol></div>`;
   }).join('');
+}
+/** The number on a stop: its place in line on the way out; on the way home the drop-offs are counted (the hotel has its own sign). 0 = no number. */
+function pinNo(r, s) {
+  if (!isBack(r)) return s.kind === 'drop' ? 0 : s.n;
+  return s.kind === 'drop' ? r.stops.filter((x) => x.kind === 'drop' && x.n <= s.n).length : 0;
 }
 function groupsHtml() {
   const groups = all('group');
@@ -152,17 +198,34 @@ function groupsHtml() {
 
 // ---------------- interactions ----------------
 function stopOf(node) { const [rid, n] = node.dataset.stop.split(':'); const r = sum.routes.find((x) => x.route.id === rid); return r?.stops[+n - 1] && { ...r.stops[+n - 1], info: r }; }
+function setDay(i) {
+  if (i === dayI) return;
+  const slide = layout() === 'phone' && snap === 'peek'; // the list comes up so the day's content shows
+  dayI = i; sel = null; focusStop = null; if (slide) setSnap('half'); rerender(); fit();
+  if (slide) setTimeout(() => fit(false), 320); // once the list has stopped sliding, fit above it
+}
 function select(id) { sel = id || null; local.set('rt-sel', sel); if (sel && layout() === 'phone' && tab === 'vehicles') tab = 'stops'; focusStop = null; rerender(); fit(); }
 function rerender() { view.render(); }
 function onClick(e) {
   const sb = e.target.closest('[data-send]');
-  if (sb) { e.stopPropagation(); sendSheet(sb.dataset.send); return; }
+  if (sb) { e.stopPropagation(); sendSheet(sb.dataset.send, sb.dataset.leg); return; }
+  const db = e.target.closest('[data-day]');
+  if (db) { setDay(+db.dataset.day); return; }
   const nb = e.target.closest('[data-nav-stop]');
   if (nb) { e.stopPropagation(); const st = stopOf(nb.closest('[data-stop]') || { dataset: { stop: nb.dataset.navStop } }); if (st) navigate(st.place); return; }
   const b = e.target.closest('[data-act],[data-sel],[data-veh],[data-stop],[data-tab],[data-pax],[data-group]');
   if (!b) return;
   if (b.dataset.act === 'fit') fit();
-  else if (b.dataset.act === 'optimize') optimize();
+  else if (b.dataset.act === 'optimize') { if (mode === 'out') optimize(); }
+  else if (b.dataset.act === 'addTrip') tripSheet({ date: b.dataset.date });
+  else if (b.dataset.act === 'editTrip') tripSheet({ date: get(b.dataset.leg).date, leg: get(b.dataset.leg) });
+  else if (b.dataset.act === 'makeReturn') {
+    const inp = b.closest('[data-dy]').querySelector('[data-ret-start]'), start = parseClock(inp.value);
+    if (!start) { inp.classList.add('bad'); toast(t('day.badTime')); return; }
+    const n = makeReturn(start);
+    toast(n ? tn('day.made', n) : t('day.noOut'));
+  }
+  else if (b.dataset.act === 'remakeReturn') remakeReturn();
   else if (b.dataset.act === 'unserved') { if (layout() === 'phone') { tab = 'groups'; setSnap('half'); rerender(); } else root.querySelector('[data-pane=right] .sec')?.scrollIntoView({ behavior: 'smooth' }); }
   else if (b.dataset.sel !== undefined) select(b.dataset.sel);
   else if (b.dataset.veh) select(sel === b.dataset.veh ? null : b.dataset.veh);
@@ -180,24 +243,29 @@ function focusOn(s) {
 }
 function vehicleMenu(node) {
   const v = get(node.dataset.veh);
+  const br = mode === 'back' ? sum.routes.find((r) => r.vehicle.id === v.id) : null; // on the return day: this vehicle's way home
   return [
     { label: t('routes.m.showRoute'), icon: 'map', onClick: () => select(v.id) },
     { label: t('routes.m.vehicle'), icon: 'bus', onClick: () => vehicleSheet(v) },
-    { label: t('drv.send'), icon: 'link', onClick: () => sendSheet(v.id) },
+    br ? { label: t('day.changeVehicle'), icon: 'bus', onClick: () => changeVehicleSheet(br.route, br.riders.length) } : null,
+    mode === 'back' && !br ? null : { label: t('drv.send'), icon: 'link', onClick: () => sendSheet(v.id, br?.route.id) },
     { label: t('routes.m.callDriver'), icon: 'phone', onClick: () => { location.href = `tel:${(driverOf(v)?.phone || '').replace(/\s/g, '')}`; } },
   ];
 }
 function stopMenu(node) {
   const s = stopOf(node); if (!s) return [];
-  const stops = s.info.route.stops, i = s.n - 1;
-  const move = (d) => { const arr = [...stops]; [arr[i], arr[i + d]] = [arr[i + d], arr[i]]; update(s.info.route.id, { stops: arr }); toast(t('routes.reordered')); };
+  const stops = s.info.route.stops, i = s.idx ?? s.n - 1; // idx: its place in the stored list (a stop without a location is not on screen, but it is in the list)
+  const swapped = (d) => { const arr = [...stops]; if (!arr[i + d]) return null; [arr[i], arr[i + d]] = [arr[i + d], arr[i]]; return arr; };
+  const move = (d) => { update(s.info.route.id, { stops: swapped(d) }); toast(t('routes.reordered')); };
+  const backNo = (d) => { const arr = swapped(d); return !arr || !backOrderOk(arr); };
   return [
     { label: t('routes.m.showOnMap'), icon: 'pin', onClick: () => focusOn(s) },
     { label: t('routes.m.paxAtStop'), icon: 'users', onClick: () => stopSheet(s), disabled: !s.board.length && !s.drop.length },
     ...navItems(s.place),
     '-',
-    { label: t('routes.m.up'), icon: 'arrowUp', hint: 'Alt ↑', disabled: i === 0 || s.kind === 'drop', onClick: () => move(-1) },
-    { label: t('routes.m.down'), icon: 'arrowDown', hint: 'Alt ↓', disabled: i >= stops.length - 2 || s.kind === 'drop', onClick: () => move(1) },
+    // way out: the hotel stays last; way home: the hotel stays first
+    { label: t('routes.m.up'), icon: 'arrowUp', hint: 'Alt ↑', disabled: isBack(s.info) ? s.kind === 'pickup' || backNo(-1) : i === 0 || s.kind === 'drop', onClick: () => move(-1) },
+    { label: t('routes.m.down'), icon: 'arrowDown', hint: 'Alt ↓', disabled: isBack(s.info) ? s.kind === 'pickup' || backNo(1) : i >= stops.length - 2 || s.kind === 'drop', onClick: () => move(1) },
   ];
 }
 function paxMenu(node) {
@@ -239,7 +307,7 @@ function assignSheet(p) {
 
 // Real optimisation: the solver runs in a few milliseconds, so there is no waiting screen — straight to the proposal.
 function optimize() {
-  if (sheetOpen()) return;
+  if (sheetOpen() || mode !== 'out') return;
   const pr = propose();
   const { before: b, after: a } = pr;
   if (!pr.moved && a.unserved === b.unserved && Math.abs(a.km - b.km) < 1) { toast(t('opt.already')); return; } // nothing to improve
@@ -304,13 +372,18 @@ function drawMap() {
     L.polyline(r.path, { color: c, weight: on ? 5 : 3, opacity: on ? 0.95 : 0.3 }).addTo(layers).on('click', (e) => { L.DomEvent.stop(e); select(r.vehicle.id); });
     if (!on) continue;
     r.stops.forEach((s) => {
-      if (s.kind === 'drop') return;
+      if (s.kind !== 'rest' && !pinNo(r, s)) return; // the hotel has its own pin
       const id = `${r.route.id}:${s.n}`;
-      const html = `<div class="pin ${s.kind} ${focusStop === id ? 'focus' : ''}" style="--c:${c}">${s.kind === 'rest' ? icon('coffee') : s.n}</div>`;
+      const html = `<div class="pin ${s.kind === 'rest' ? 'rest' : 'pickup'} ${focusStop === id ? 'focus' : ''}" style="--c:${c}">${s.kind === 'rest' ? icon('coffee') : pinNo(r, s)}</div>`;
       mk(s.place.lat, s.place.lng, html, '', focusStop === id ? 1000 : 0).addTo(layers)
         .bindTooltip(`<b>${esc(s.place.name)}</b><br>${fmtClock(s.arrive)} · ${s.board.length ? `+${s.board.length} · ` : ''}${esc(t('routes.loadShort', { n: s.load, of: r.vehicle.seats }))}`, { direction: 'top', offset: [0, -14] })
         .on('click', (e) => { L.DomEvent.stop(e); focusOn({ ...s, info: r }); });
     });
+  }
+  if (trip) { // a day trip: one line from the hotel through the places and back
+    const ink = document.documentElement.classList.contains('is-dark') ? '#EDEDEC' : '#161616';
+    if (trip.path.length > 1) { L.polyline(trip.path, { color: casing, weight: 8, opacity: 0.9, interactive: false }).addTo(layers); L.polyline(trip.path, { color: ink, weight: 4, opacity: 0.9, interactive: false }).addTo(layers); }
+    trip.stops.filter((s) => s.located).forEach((s) => mk(s.place.lat, s.place.lng, `<div class="pin pickup" style="--c:${ink};color:${casing}">${s.n}</div>`, '', 600).addTo(layers).bindTooltip(`<b>${esc(s.place.name)}</b><br>${fmtClock(s.arrive)}`, { direction: 'top', offset: [0, -14] }));
   }
   for (const hgl of all('hotel').filter(hasLoc)) mk(hgl.lat, hgl.lng, `<div class="pin hotel">${icon('hotel')}</div>`, '', 500).addTo(layers).bindTooltip(`<b>${esc(hgl.name)}</b>`, { direction: 'top', offset: [0, -16] });
   const byPlace = new Map();
@@ -319,10 +392,15 @@ function drawMap() {
 }
 function fit(anim = true) {
   if (!map || !sum) return;
-  const pts = (sel ? sum.routes.filter((r) => r.vehicle.id === sel) : sum.routes).flatMap((r) => r.path);
+  let pts = trip ? trip.path : (sel ? sum.routes.filter((r) => r.vehicle.id === sel) : sum.routes).flatMap((r) => r.path);
+  if (!pts.length) pts = all('hotel').filter(hasLoc).map((h) => [h.lat, h.lng]); // a day without driving: the hotels
   if (!pts.length) return;
   const ph = layout() === 'phone';
-  map.fitBounds(pts, { paddingTopLeft: [24, ph ? 70 : 24], paddingBottomRight: [24, ph ? 200 : 24], animate: anim, maxZoom: 13 });
+  // phone: keep the drawing above the list — pad by what the sheet really covers (a day opened at half covers more than the peek)
+  const mapR = root.querySelector('#routeMap').getBoundingClientRect(), sheetTop = root.querySelector('.psheet').getBoundingClientRect().top;
+  const top = ph ? (hasRoutes() ? 70 : 24) : 24;
+  const under = ph ? Math.max(24, Math.min(mapR.height - top - 90, mapR.bottom - sheetTop + 20)) : 24;
+  map.fitBounds(pts, { paddingTopLeft: [24, top], paddingBottomRight: [24, under], animate: anim, maxZoom: 13 });
 }
 
 // ---------------- phone sheet (peek / half / full) ----------------
@@ -347,13 +425,14 @@ function phoneSheet(el) {
 export default view;
 
 /** Pošalji vozaču (plan 3a): the driver's sheet as a link — only what the driver needs; Viber / WhatsApp / SMS / copy. */
-async function sendSheet(vehicleId) {
-  const pkg = driverPackage(vehicleId), v = get(vehicleId), drv = driverOf(v);
+async function sendSheet(vehicleId, legId) {
+  const leg = legId ? get(legId) : null; // the way home has its own sheet
+  const pkg = driverPackage(vehicleId, { leg }), v = get(vehicleId), drv = driverOf(v);
   if (!pkg) { toast(t('drv.noRoute')); return; }
   const url = viewerUrl(await encodePkg(pkg));
   const first = (drv?.name || '').split(' ')[0];
   const plan = all('plan')[0] || {};
-  const msg = t('drv.msg', { name: first ? ' ' + first : '', trip: plan.name || '', date: plan.date ? fmtDate(plan.date, { weekday: 'short', day: 'numeric', month: 'long' }) : '', v: pkg.veh.filter(Boolean).join(' · '), url });
+  const msg = t('drv.msg', { name: first ? ' ' + first : '', trip: plan.name || '', date: pkg.date ? fmtDate(pkg.date, { weekday: 'short', day: 'numeric', month: 'long' }) : '', v: pkg.veh.filter(Boolean).join(' · '), url });
   const ph = String(drv?.phone || '').replace(/[^\d+]/g, ''), q = encodeURIComponent(msg);
   const s = sheet({
     title: t('drv.send'), sub: pkg.veh.filter(Boolean).join(' · '), size: 'sm', className: 'send-sheet',

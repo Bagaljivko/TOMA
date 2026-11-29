@@ -1,7 +1,7 @@
 {
   "about": "TOMA product roadmap and decisions — the source of truth for what comes next. Every session and every agent reads this first. Never delete, reorder or rewrite items without the user's explicit OK; new ideas are appended as status 'proposed'. Human-readable detail lives in docs/PLAN.md; progress log in PROGRESS.md.",
   "updated": "2026-11-29",
-  "version_at_update": "0.13.0",
+  "version_at_update": "0.14.0",
   "rules": {
     "backlog": [
       "Preserve every existing backlog item, its order and priority. Do not delete, move, merge, rewrite or mark done unless it is actually shipped.",
@@ -112,7 +112,7 @@
       "by": "user"
     }
   ],
-  "now": "6.4 return trip + multi-day plans: mockup v2 approved, build in progress. Then 6.6. Waiting for the user: real try of the guide list (T3).",
+  "now": "Next: 6.6 — mockup first. Waiting for the user: real try of the guide list (T3).",
   "roadmap": [
     {
       "id": "F1",
@@ -204,7 +204,7 @@
       "id": "FA",
       "src": "user proposal (future pipeline)",
       "title": "Field Assistant — FUTURE PROPOSALS — NOT IMPLEMENTED — AWAITING EVALUATION",
-      "status": "FA.1: shipped with 3c for the departure day (v0.11.0); a real 'today' across several days waits for 6.4's day model. FA.3: done (v0.12.0). FA.2: built as part of N4.",
+      "status": "FA.1: shipped with 3c for the departure day (v0.11.0); the day model exists since 6.4 (v0.14.0) — a real 'today' on the guide's / driver's / parents' pages is proposed as E11. FA.3: done (v0.12.0). FA.2: built as part of N4.",
       "parts": [
         "FA.1 Guide's day view on the phone: today's stops, head count, contacts",
         "FA.2 Offline quick actions: report a delay or incident to the office",
@@ -276,7 +276,7 @@
       "id": "6.4",
       "src": "docs/PLAN.md Phase 6",
       "title": "Return trip and multi-day plans",
-      "status": "in progress",
+      "status": "done (v0.14.0): days from the trip dates in Rute (Polazak · days at the destination · Povratak); day trip (Izlet) from the hotel to one or more places with stays, who goes, vehicles; the return made in one tap from the departure and edited like it (order, vehicle), flagged when the departure changes; the driver's sheet for the way home; one source for the return time (parents, guide); 'Program po danima' on Pregled",
       "effort": "L"
     },
     {
@@ -530,6 +530,38 @@
       "id": "E10",
       "src": "6.4 mockup 2026-11-29 (designer + agency expert: not in the first version)",
       "title": "Transfer day: a one-way drive, e.g. moving to a second hotel; groups in two hotels starting a day trip from different places",
+      "status": "proposed",
+      "effort": "M",
+      "depends": [
+        "6.4"
+      ]
+    },
+    {
+      "id": "E11",
+      "src": "6.4 build (2026-11-29); FA.1",
+      "title": "Day trips and the return on the guide's list and the parents' page; 'today' first on the guide's and driver's pages",
+      "status": "proposed",
+      "effort": "M",
+      "depends": [
+        "6.4",
+        "3c"
+      ]
+    },
+    {
+      "id": "E12",
+      "src": "6.4 build (2026-11-29)",
+      "title": "Spremnost putovanja: return not made / out of date, day trip without enough seats or without a location; driver-hours check on the return and day-trip days",
+      "status": "proposed",
+      "effort": "S–M",
+      "depends": [
+        "6.4",
+        "6.5"
+      ]
+    },
+    {
+      "id": "E13",
+      "src": "6.4 build (2026-11-29)",
+      "title": "Optimizuj for the return day (today the return is the departure reversed, edited by hand); a day trip on the departure or return day; more than one day trip a day",
       "status": "proposed",
       "effort": "M",
       "depends": [

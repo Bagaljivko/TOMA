@@ -86,15 +86,18 @@ function render(pkg) {
   const stops = pkg.s.map(([k, name, city, address, lat, lng, min, board, drop], i) => ({ i, kind: KIND[k] || 'pickup', name, city, address, lat, lng, min, board: board || [], drop: drop || 0 }));
   const key = keyOf(pkg), counts = local.get('view-count-' + key, {});
   const seated = (s) => (counts[s.i] || []).filter((n) => s.board.includes(n)).length;
-  const nPick = stops.filter((s) => s.kind === 'pickup').length;
+  const back = /\.b$/.test(pkg.id); // the way home (plan 6.4): boarding is at the hotel, the numbered stops are the drop-offs
+  const numbered = stops.filter((s) => s.kind === (back ? 'drop' : 'pickup'));
+  const nPick = numbered.length;
   el.innerHTML = `
     <header class="vw-top"><img src="icons/icon.svg" alt="" width="26" height="26"><span>${esc(t('vw.for'))}</span><span class="tag">${esc(t('vw.offline'))}</span></header>
     <div class="vw-h"><h1>${esc(pkg.trip || 'TOMA')}</h1><p>${esc([fmtDay(pkg.date), pkg.veh.filter(Boolean).join(' · ')].filter(Boolean).join(' · '))}</p>${pkg.drv ? `<p class="vw-drv">${icon('user')} ${esc(pkg.drv)}</p>` : ''}</div>
     <button type="button" class="btn primary vw-go" data-act="route">${icon('play')}<span>${esc(t('vw.route'))}</span></button>
     <button type="button" class="btn vw-cal" data-act="cal">${icon('calendar')}<span>${esc(t('vw.cal'))}</span></button>
     <ol class="vw-stops">${stops.map((s) => {
-      const n = s.kind === 'pickup' ? String(stops.filter((x) => x.kind === 'pickup').indexOf(s) + 1) : '';
-      const sub = s.kind === 'rest' ? t('vw.rest') : s.kind === 'drop' ? t('vw.arrive') : [s.city, s.address].filter(Boolean).join(' · ');
+      const n = numbered.includes(s) ? String(numbered.indexOf(s) + 1) : '';
+      const where = [s.city, s.address].filter(Boolean).join(' · ');
+      const sub = s.kind === 'rest' ? t('vw.rest') : s.kind === 'drop' ? (back ? [s === stops.at(-1) ? t('vw.arrive') : '', where].filter(Boolean).join(' · ') : t('vw.arrive')) : where;
       const cnt = s.kind === 'pickup' && s.board.length ? `<button type="button" class="vw-cnt ${seated(s) === s.board.length ? 'done' : ''}" data-count="${s.i}">${seated(s) === s.board.length ? icon('check') : ''}${seated(s)}/${s.board.length}</button>` : s.kind === 'drop' && s.drop ? `<b class="vw-off">−${esc(String(+s.drop || 0))}</b>` : '<span></span>';
       return `<li class="vw-stop ${s.kind}"><span class="vw-n">${n || icon(s.kind === 'rest' ? 'coffee' : 'hotel')}</span>
         <span class="vw-m"><b>${esc(s.name)}</b><small><span class="vw-t">${hhmm(s.min)}</span>${sub ? ` · ${esc(sub)}` : ''}</small></span>${cnt}

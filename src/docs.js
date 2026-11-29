@@ -12,7 +12,7 @@ export const TAX_BANDS = { free: 7, half: 15 };
 const store = { all: sAll, get: sGet };
 const full = (p) => `${p.firstName || ''} ${p.lastName || ''}`.trim();
 const fmtD = (d) => (d && /^\d{4}-\d{2}-\d{2}$/.test(d) ? `${d.slice(8, 10)}. ${d.slice(5, 7)}. ${d.slice(0, 4)}.` : '');
-const hhmm = (m) => (Number.isFinite(m) ? `${String(Math.floor(m / 60) % 24).padStart(2, '0')}:${String(Math.round(m % 60)).padStart(2, '0')}` : '');
+const hhmm = (min) => { if (!Number.isFinite(min)) return ''; const m = Math.round(min); return `${String(Math.floor(m / 60) % 24).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`; };
 
 /** Age on a date (from date of birth when known, else the stored age). */
 export function ageOn(p, date) {

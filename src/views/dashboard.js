@@ -10,6 +10,7 @@ import { tripSheet, tripIncomplete } from './trip.js';
 import { healthInput, healthItems, healthScore } from '../health.js';
 import * as M from '../model.js';
 import { linkStale } from './groups.js';
+import { programHtml } from './daysui.js';
 
 let root, app;
 const view = {
@@ -75,6 +76,7 @@ const view = {
 
         <div class="dash-grid">
           ${readinessHtml(hx, items, score, tips)}
+          ${programHtml()}
 
           <section class="dash-card dash-deps">
             <header><h2>${esc(t('dash.departures'))}</h2><span class="dash-n">${deps.length}</span></header>
