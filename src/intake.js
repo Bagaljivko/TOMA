@@ -31,13 +31,13 @@ export function parsePrefill(raw) {
   if (!/\/viewform\b/.test(u.pathname)) return { ok: false, error: 'view', missing: [] };
   const entries = {};
   for (const [k, v] of u.searchParams) { if (!/^entry\.\d+$/.test(k)) continue; for (const [what, tok] of Object.entries(TOKENS)) if (v.trim().toUpperCase() === tok) entries[what] = k; }
-  const missing = Object.keys(TOKENS).filter((w) => !entries[w]);
+  const missing = ['group'].filter((w) => !entries[w]); // the trip question is optional
   if (missing.length) return { ok: false, error: 'tokens', missing };
   return { ok: true, base: `${u.origin}${u.pathname}`, entries };
 }
 /** One link per group: the form + group name + trip name. Nothing else is ever put in a link. */
 export function buildLink(form, { group, trip }) {
-  const q = new URLSearchParams({ usp: 'pp_url', [form.entries.group]: group || '', [form.entries.trip]: trip || '' });
+  const q = new URLSearchParams({ usp: 'pp_url', [form.entries.group]: group || '', ...(form.entries.trip ? { [form.entries.trip]: trip || '' } : {}) });
   return `${form.base}?${q}`;
 }
 export const getForm = (store = local) => store.get('intake-form', null);

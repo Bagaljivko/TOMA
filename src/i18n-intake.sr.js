@@ -1,4 +1,5 @@
 export default {
+ "imp.f.ambiguous": "Datum čitan kao dan.mesec.godina — proveri",
  "mi.all": "Svi: {what}",
  "mi.more": "+{n} još",
  "gc.hint": "Označi polje da bi slanje bilo moguće.",
@@ -62,7 +63,7 @@ export default {
  "in.copyN": "Kopiraj obaveštenje",
  "in.copied": "Kopirano.",
  "in.s2": "2 · Poveži formular",
- "in.s2d": "U formularu: ⋮ › Dobij unapred popunjen link. U pitanje „Grupa“ upiši GRUPA, a u „Putovanje“ upiši PUTOVANJE, pa nalepi link ovde (dug link, ne forms.gle).",
+ "in.s2d": "U formularu: ⋮ › Dobij unapred popunjen link. U pitanje „Grupa“ upiši GRUPA, a, ako imaš pitanje o putovanju, u njega upiši PUTOVANJE, pa nalepi link ovde (dug link, ne forms.gle).",
  "in.paste": "Nalepi unapred popunjen link",
  "in.connect": "Poveži",
  "in.connected": "Povezan formular",

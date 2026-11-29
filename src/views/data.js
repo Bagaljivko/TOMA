@@ -132,7 +132,7 @@ const GUESS = {
   firstName: /^(ime|first|given)/i, lastName: /(prezime|last|surname|family)/i, age: /(god|age|starost)/i, gender: /^(pol|gender|sex)(\s|$)/i, phone: /(tel|phone|mob)/i,
   pickup: /(polaz|pickup|ukrc|mesto)/i, group: /(grup|group)/i, note: /(napom|note|komentar)/i,
   name: /(vozilo|naziv|vehicle|model|name)/i, kind: /(tip|vrsta|type|kind)/i, plate: /(tablic|reg|plate)/i, seats: /(mest|sedi|seats|kapac)/i, driver: /(vozač|vozac|driver)/i,
-  birthDate: /(datum ro|rodjen|rođen|birth|dob)/i, guardianName: /(roditelj|staratelj|guardian|parent|kontakt)/i, guardianPhone: /(tel.*(roditelj|staratelj|kontakt)|(parent|guardian|contact).*phone)/i, health: /(zdravl|alergij|ishran|health|diet|lek)/i,
+  birthDate: /(datum ro|rodjen|rođen|birth)/i, guardianName: /(roditelj|staratelj|guardian|parent)/i, guardianPhone: /(tel.*(roditelj|staratelj|kontakt)|(parent|guardian|contact).*phone)/i, health: /(zdravl|alergij|ishran|health|diet)/i,
   hotel: /hotel/i, room: /^(soba|room|br)/i, roomType: /(tip sobe|room ?type|tip)/i, guest1: /(gost|guest).*1|^gost$/i, guest2: /(gost|guest).*2/i, guest3: /(gost|guest).*3/i, guest4: /(gost|guest).*4/i,
 };
 function fromCsv(kind, file, text) { return fromRows(kind, file.name, parseCsv(text), 'csv'); }
@@ -291,7 +291,7 @@ function analyse() {
   return { skip, flags, dupes, planned };
 }
 const preview = () => analyse().skip;
-const flagText = (f) => (['dupe', 'new', 'duplicate'].includes(f.code) ? t(`imp.f.${f.code}`) : reasonText(f.code));
+const flagText = (f) => (['dupe', 'new', 'duplicate', 'ambiguous'].includes(f.code) ? t(`imp.f.${f.code}`) : reasonText(f.code));
 const flagAt = (list, col) => (list || []).find((f) => f.field === col);
 const dupChips = (i, d) => {
   const modes = d.same ? ['update', 'add'] : ['skip', 'update', 'add'], old = get(d.id);
@@ -301,8 +301,9 @@ const dupChips = (i, d) => {
 function doImport() {
   const n = included();
   if (!n) { toast(t('data.nothing')); return; }
-  const rows = review.rows.filter((_, i) => !review.off.has(i));
-  const planned = planImport(review.kind, review.columns, rows, importCtx());
+  const idx = review.rows.map((_, i) => i).filter((i) => !review.off.has(i));
+  const rows = idx.map((i) => review.rows[i]);
+  const planned = planImport(review.kind, review.columns, rows, importCtx(idx)); // the same choices the preview showed (add / update / skip)
   const before = new Set(all('place').map((x) => x.id));
   const res = applyImport(planned, { create, update, get });
   const fresh = all('place', (x) => !before.has(x.id) && !Number.isFinite(x.lat));
@@ -313,7 +314,7 @@ function doImport() {
   if (review.imageUrl) URL.revokeObjectURL(review.imageUrl);
   review = null;
   app.go('#/podaci');
-  const reasons = planned.skipped.flatMap((x) => x.reasons.map((r) => `${t('data.row')} ${x.row + 1}: ${reasonText(r)}`)).slice(0, 6);
+  const reasons = planned.skipped.flatMap((x) => x.reasons.map((r) => `${t('data.row')} ${idx[x.row] + 1}: ${reasonText(r)}`)).slice(0, 6);
   const miss = missingData(all('passenger'));
   const done = sheet({
     title: t('imp.title'), sub: t(`data.kind.${kind}`), size: 'sm',

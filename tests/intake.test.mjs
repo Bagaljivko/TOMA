@@ -21,8 +21,10 @@ test('N5 prefill: the two tokens are found; edit links, short links, other hosts
   assert.equal(parsePrefill('https://docs.google.com/forms/d/1AbC/edit').error, 'edit');
   assert.equal(parsePrefill('https://example.com/forms/d/e/x/viewform?entry.1=GRUPA').error, 'host');
   assert.equal(parsePrefill('nije link').error, 'url');
-  const miss = parsePrefill('https://docs.google.com/forms/d/e/x/viewform?entry.5=GRUPA');
-  assert.deepEqual([miss.ok, miss.error, miss.missing], [false, 'tokens', ['trip']]);
+  const miss = parsePrefill('https://docs.google.com/forms/d/e/x/viewform?entry.5=PUTOVANJE');
+  assert.deepEqual([miss.ok, miss.error, miss.missing], [false, 'tokens', ['group']]);
+  const noTrip = parsePrefill('https://docs.google.com/forms/d/e/x/viewform?entry.5=GRUPA');
+  assert.equal(noTrip.ok, true, 'the trip question is optional'); assert.deepEqual([...new URL(buildLink(noTrip, { group: 'G', trip: 'T' })).searchParams.keys()], ['usp', 'entry.5']);
 });
 
 test('N5 links hold only trip and group names — never a traveler\'s data', () => {
@@ -87,8 +89,9 @@ test('N6 import: form columns are read — date of birth, guardian, health; a re
   const again = planImport('passengers', PAX, [row({ bd: '01.02.2011', gn: 'Novi', gp: '', h: 'Nema' })], { ...ctx, passengers: [filled] });
   const [, p2] = again.updates.find(([id]) => id === p.id);
   assert.ok(!('guardianName' in p2) && !('health' in p2), 'filled fields stay');
-  const bad = planImport('passengers', PAX, [row({ bd: '31.02.2999', gn: '', gp: '', h: '' })], ctx);
-  assert.ok(bad.flags.some((f) => f.field === 'birthDate' && f.level === 'bad'), 'a date in the future is flagged on its cell');
+  const bad = planImport('passengers', PAX, [row({ bd: '05.03.2999', gn: '', gp: '', h: '' }), row({ bd: '31.02.2012', gn: '', gp: '', h: '' })], ctx);
+  assert.ok(bad.flags.some((f) => f.row === 0 && f.field === 'birthDate' && f.code === 'future' && f.level === 'bad'), 'a date in the future is flagged on its cell');
+  assert.ok(bad.flags.some((f) => f.row === 1 && f.field === 'birthDate' && f.code === 'date' && f.level === 'bad'), 'a date that does not exist is flagged too');
 });
 
 test('N6 import: a form answer has no age column — age comes from the date of birth, and the same child is found by it', () => {
@@ -97,4 +100,19 @@ test('N6 import: a form answer has no age column — age comes from the date of 
   assert.equal(out.skipped.length, 0, 'was refused: age required');
   assert.equal(out.creates.find((c) => c.type === 'passenger').fields.age, 15);
   assert.equal(ageOn('2012-04-02', '2027-04-01'), 14); assert.equal(ageOn('2999-01-01'), null);
+});
+
+test('N6 review fixes (QA): impossible and ambiguous dates, Excel serials, ±1 year, exact group names, no empty groups', () => {
+  assert.equal(isoDate('31.02.2015'), ''); assert.equal(isoDate('29.02.2016'), '2016-02-29'); assert.equal(isoDate('42370'), '2016-01-01');
+  const row = (g, bd) => ['Pera', 'Peric', '', 'M', '', '', g, '', bd, '', '', ''];
+  const amb = planImport('passengers', PAX, [row('Kajakaši', '3/5/2015')], ctx);
+  assert.ok(amb.flags.some((f) => f.field === 'birthDate' && f.code === 'ambiguous' && f.level === 'warn'));
+  const c2 = { ...ctx, groups: [...ctx.groups, { id: 'g51', type: 'group', name: '5-1', code: 'A' }, { id: 'g52', type: 'group', name: 'Grupa B' }] };
+  const out = planImport('passengers', PAX, [row('5-1', '01.02.2012'), row('5-1', '01.02.2013'), row('Grupa B', '01.02.2013')], c2);
+  assert.equal(out.creates.filter((c) => c.type === 'group').length, 0, 'school-style names match exactly');
+  const none = planImport('passengers', PAX, [['', '', '', '', '', '', 'Nova prazna', '', '', '', '', '']], ctx);
+  assert.equal(none.creates.filter((c) => c.type === 'group').length, 0, 'rows all refused → no empty group');
+  const p = ctx.passengers[0];
+  const near = planImport('passengers', PAX, [[p.firstName, p.lastName, '', 'M', '', '', 'OŠ Vuk Karadžić', '', `${new Date().getFullYear() - p.age - 1}-01-01`, '', '', '']], { ...ctx, refDate: new Date().toISOString().slice(0, 10) });
+  assert.equal(near.creates.filter((c) => c.type === 'passenger').length, 0, 'a year apart is the same child, for review');
 });

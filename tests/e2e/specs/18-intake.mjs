@@ -91,3 +91,17 @@ await t('intake sheet and review on a phone: nothing overflows, targets are 44 p
   const small = await sh.locator('button.btn, label.btn').evaluateAll((els) => els.filter((e) => e.offsetParent && e.getBoundingClientRect().height < 40).map((e) => e.innerText));
   expect(!small.length, 'tall enough: ' + small);
 });
+
+await t('the duplicate choice is what the import really does (QA): "Dodaj kao novog" adds one traveler, the default skips', { ...DESK }, async (page) => {
+  await page.goto(srv.base + '#/podaci'); await page.waitForFunction(() => window.__toma);
+  const p = await page.evaluate(() => { const S = window.__toma.store; const x = S.all('passenger')[0]; const py = Number((S.all('plan')[0].date || new Date().toISOString()).slice(0, 4)); return { f: x.firstName, l: x.lastName, bd: `${py - x.age}-01-01`, n: S.all('passenger').length }; });
+  const row = [p.f, p.l, 'M', p.bd, 'Roditelj Test', '+381 64 000 1111', 'Slavija', 'Nema', 'Kajakaši'];
+  await drop(page, [row]);
+  await page.locator('[data-act=import]').first().click();
+  await page.waitForFunction((n) => window.__toma.store.all('passenger').length === n, p.n, { timeout: 4000 }); // default = skip → nothing added
+  await page.keyboard.press('Escape');
+  await drop(page, [row]);
+  await page.locator('[data-dup$=":add"]').first().click();
+  await page.locator('[data-act=import]').first().click();
+  await page.waitForFunction((n) => window.__toma.store.all('passenger').length === n + 1, p.n, { timeout: 4000 });
+});

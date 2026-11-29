@@ -26,10 +26,13 @@ const plateKey = (p) => norm(p).replace(/ /g, '');
 /** dd.mm.yyyy / d.m.yyyy / yyyy-mm-dd → yyyy-mm-dd ('' when it is not a date). Day first, as written in Serbia. */
 export function isoDate(v) {
   const x = String(v ?? '').trim();
+  const ok = (y, m, d) => { const dt = new Date(Date.UTC(y, m - 1, d)); return dt.getUTCFullYear() === y && dt.getUTCMonth() === m - 1 && dt.getUTCDate() === d ? `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}` : ''; };
   let m = /^(\d{1,2})\s*[./-]\s*(\d{1,2})\s*[./-]\s*(\d{4})\.?$/.exec(x);
-  if (m) return `${m[3]}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}`;
+  if (m) return ok(+m[3], +m[2], +m[1]);
   m = /^(\d{4})-(\d{2})-(\d{2})/.exec(x);
-  return m ? `${m[1]}-${m[2]}-${m[3]}` : '';
+  if (m) return ok(+m[1], +m[2], +m[3]);
+  if (/^\d{5}(\.\d+)?$/.test(x) && +x > 1 && +x < 80000) return new Date(Date.UTC(1899, 11, 30) + Math.floor(+x) * 864e5).toISOString().slice(0, 10); // Excel serial day (xlsx keeps dates as numbers)
+  return '';
 }
 /** Whole years on `ref` (yyyy-mm-dd, default today) for a yyyy-mm-dd birth date; null when it is not a usable date. */
 export function ageOn(birth, ref = new Date().toISOString().slice(0, 10)) {
@@ -89,7 +92,7 @@ export function planImport(kind, columns, rows, ctx) {
       let groupId = null;
       const gName = col(r, 'group') || ctx.importGroup || ''; // no group column → one group named after the file
       if (gName) {
-        const g = bestMatch(gName, groups, (x) => [x.name, x.code || '']);
+        const g = groups.find((x) => norm(x.name) === norm(gName) || (x.code && norm(x.code) === norm(gName))) || bestMatch(gName, groups, (x) => [x.name, x.code || '']); // a name we put in a form link matches exactly ('5-1' has no 3-letter word)
         if (g) groupId = g.id;
         else { groupId = plan('group', { name: gName, kind: 'individual', planId: ctx.planId, nights: 2, code: `NG-${String(groups.length + 1).padStart(2, '0')}`, order: groups.length }); groups.push({ id: groupId, name: gName }); }
       }
@@ -97,14 +100,16 @@ export function planImport(kind, columns, rows, ctx) {
       const pickupId = pickupOf(rawPickup);
       if (pickupId?.startsWith('new:')) out.flags.push({ row: i, field: 'pickup', code: 'new', level: 'warn' });
       const tags = TAGS.filter(([re]) => re.test(norm(note))).map(([, tg]) => tg);
-      const bd = isoDate(col(r, 'birthDate'));
+      const rawBd = col(r, 'birthDate'), bd = isoDate(rawBd);
+      if (/^\d{1,2}\/\d{1,2}\/\d{4}$/.test(rawBd) && Number(rawBd.split('/')[0]) <= 12 && Number(rawBd.split('/')[1]) <= 12) out.flags.push({ row: i, field: 'birthDate', code: 'ambiguous', level: 'warn' }); // 3/5/2015: read day first — said, never silent
       const p = { firstName: first, lastName: last, age: num(col(r, 'age')) ?? (bd ? ageOn(bd, ctx.refDate) : null), gender: GENDER(col(r, 'gender')), phone: col(r, 'phone'), groupId, pickupId, vehicleId: null, roomId: null, familyId: null, wantsWith: [], tags, note };
       if (!p.phone) delete p.phone;
-      const extra = { birthDate: isoDate(col(r, 'birthDate')), guardianName: col(r, 'guardianName'), guardianPhone: col(r, 'guardianPhone'), health: col(r, 'health') };
+      const extra = { birthDate: bd, guardianName: col(r, 'guardianName'), guardianPhone: col(r, 'guardianPhone'), health: col(r, 'health') };
       for (const [k, v] of Object.entries(extra)) if (v) p[k] = v;
+      if (rawBd && !bd) { out.skipped.push({ row: i, reasons: ['birthDate/date'] }); return; } // a date that does not exist (31.02.) is refused, never dropped silently
       if (!check('passenger', p, i)) return;
       // same person = same name + the same date of birth (or, without one on either side, the same age)
-      const same = (x) => norm(x.firstName) === norm(first) && norm(x.lastName) === norm(last) && (p.birthDate && x.birthDate ? p.birthDate === x.birthDate : x.age === p.age);
+      const same = (x) => norm(x.firstName) === norm(first) && norm(x.lastName) === norm(last) && (p.birthDate && x.birthDate ? p.birthDate === x.birthDate : p.birthDate && p.age != null && x.age != null ? Math.abs(x.age - p.age) <= 1 : x.age === p.age); // an age worked out from a date of birth can differ by a year from the one typed earlier
       const key = `${groupId}|${norm(first)}|${norm(last)}|${p.birthDate || p.age}`;
       if (seen.has(key)) { out.skipped.push({ row: i, reasons: ['duplicate'] }); out.flags.push({ row: i, field: 'lastName', code: 'duplicate', level: 'bad' }); return; }
       seen.add(key);
@@ -132,6 +137,7 @@ export function planImport(kind, columns, rows, ctx) {
       const m = /zeli sa\s*:?\s*(.+)$/.exec(norm(note));
       if (m) wants.push([id, m[1], groupId]);
     });
+    { const used = new Set(out.creates.filter((c) => c.type === 'passenger').map((c) => c.fields.groupId)); out.creates = out.creates.filter((c) => c.type !== 'group' || used.has(c.ref)); } // a group made for rows that were all refused is not kept
     // "želi sa: Ime Prezime" → link both ways inside the same group
     const all = [...(ctx.passengers || []), ...out.creates.filter((c) => c.type === 'passenger').map((c) => ({ ...c.fields, id: c.ref }))];
     for (const [id, who, gid] of wants) { const q = all.find((x) => x.groupId === gid && x.id !== id && norm(`${x.firstName} ${x.lastName}`) === who.trim()); if (q) out.links.push({ from: id, to: q.id }); }

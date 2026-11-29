@@ -1,4 +1,5 @@
 export default {
+ "imp.f.ambiguous": "Read as day.month.year — check",
  "mi.all": "Everyone: {what}",
  "mi.more": "+{n} more",
  "gc.hint": "Tick the box to enable sending.",
@@ -61,7 +62,7 @@ export default {
  "in.copyN": "Copy the notice",
  "in.copied": "Copied.",
  "in.s2": "2 · Connect the form",
- "in.s2d": "In the form: ⋮ › Get pre-filled link. Type GRUPA in the \"Grupa\" question and PUTOVANJE in \"Putovanje\", then paste the link here (the long link, not forms.gle).",
+ "in.s2d": "In the form: ⋮ › Get pre-filled link. Type GRUPA in the \"Grupa\" question and, if you added a trip question, PUTOVANJE in it, then paste the link here (the long link, not forms.gle).",
  "in.paste": "Paste the pre-filled link",
  "in.connect": "Connect",
  "in.connected": "Connected form",
