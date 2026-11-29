@@ -8,6 +8,7 @@ import { applyTheme, showShortcuts, openPalette, installBanner } from './shell.j
 import { initAuth, onAuth, authState } from './auth.js';
 import { syncStatus, onSync, syncNow, syncInfo } from './sync.js';
 import * as storeApi from './store.js';
+import { orphanPayments } from './payments.js';
 import { startSync } from './syncwire.js';
 import { offerTour } from './tour.js';
 import { initFeedback } from './feedback.js';
@@ -106,6 +107,14 @@ addEventListener('hashchange', route);
 
 // re-render the active screen after data changes (other screens render when shown)
 let raf = 0;
+// Payments never outlive their traveler: one deleted here or on another device (sync) takes the money records with it (plan 6.7)
+let sweeping = false;
+storeEvents.addEventListener('change', (e) => {
+  if (sweeping || !(e.detail?.remote || e.detail?.types?.includes('passenger'))) return;
+  const orphans = orphanPayments();
+  if (!orphans.length) return;
+  sweeping = true; try { storeApi.removeMany(orphans.map((x) => x.id)); } finally { sweeping = false; }
+});
 storeEvents.addEventListener('change', () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(() => { ROUTES.find(([id]) => id === active)?.[3].render(); }); });
 onLang(() => {
   document.documentElement.lang = t('html.lang');

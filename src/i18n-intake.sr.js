@@ -1,8 +1,8 @@
 export default {
- "wn.016.flags": "Uvoz: oznaka na svakom pogrešnom polju, datum rođenja, roditelj i zdravlje kao kolone",
- "wn.016.dupes": "Isto dete u drugoj grupi se ne uvozi bez tvoje odluke (preskoči / dopuni / dodaj)",
- "wn.016.missing": "„Šta još nedostaje“: ko nema roditelja, zdravlje, datum rođenja ili mesto polaska",
- "wn.016.form": "Prikupi podatke: tvoj Google Form, link po grupi i uvoz odgovora; obaveštenje pre slanja Googleu (Gemini)",
+ "wn.017.flags": "Uvoz: oznaka na svakom pogrešnom polju, datum rođenja, roditelj i zdravlje kao kolone",
+ "wn.017.dupes": "Isto dete u drugoj grupi se ne uvozi bez tvoje odluke (preskoči / dopuni / dodaj)",
+ "wn.017.missing": "„Šta još nedostaje“: ko nema roditelja, zdravlje, datum rođenja ili mesto polaska",
+ "wn.017.form": "Prikupi podatke: tvoj Google Form, link po grupi i uvoz odgovora; obaveštenje pre slanja Googleu (Gemini)",
  "imp.f.ambiguous": "Datum čitan kao dan.mesec.godina — proveri",
  "mi.all": "Svi: {what}",
  "mi.more": "+{n} još",

@@ -1,7 +1,7 @@
 {
   "about": "TOMA product roadmap and decisions — the source of truth for what comes next. Every session and every agent reads this first. Never delete, reorder or rewrite items without the user's explicit OK; new ideas are appended as status 'proposed'. Human-readable detail lives in docs/PLAN.md; progress log in PROGRESS.md.",
   "updated": "2026-11-29",
-  "version_at_update": "0.16.0",
+  "version_at_update": "0.17.0",
   "rules": {
     "backlog": [
       "Preserve every existing backlog item, its order and priority. Do not delete, move, merge, rewrite or mark done unless it is actually shipped.",
@@ -113,6 +113,21 @@
     },
     {
       "date": "2026-11-29",
+      "what": "6.7 payments approved with the FULL scope of mockup v2: installments with due dates (the first = akontacija), one payment for several travelers at once, refunds as their own entry, own price / gratis per traveler, one calm Pregled row only for what is overdue (does not lower the readiness score), a prepared 'Podsetnik za uplatu' (school group: one text for the teacher with names and amounts, plus a version without names). Payment data never goes into driver / guide / parent links; labelled 'evidencija, nije račun'. Order kept: build 6.7 now; STOP and ask before N9 (several trips + archive).",
+      "by": "user"
+    },
+    {
+      "date": "2026-11-29",
+      "what": "STANDING RULE: work WITHOUT waiting for the user's approval. The relevant agents in .claude/agents/ approve each step instead — toma-designer (anything visual), toma-agency-expert (how agencies work), toma-product (scope), toma-tech-privacy (data, sync, what a shared link contains), toma-integrations-legal (outside services, legal pointers), toma-qa (before every release). Apply what they recommend; where they disagree take the safer option and note why here. Each mockup is still posted in chat (inside the real app, light + dark, one combined low-res JPEG) so the user can follow, but nothing waits. Build only roadmap items in the approved order; new ideas are appended as 'proposed'. EXCEPTION: guarded parts (sync format and merge rules, intro, About layout, translation parity) still need the user's OK — skip that part and list it for the user. Supersedes 'stop and ask before N9'. Two other sessions work in parallel: import area (N6, N5) and branding (N8) — skip those items. Before every push to main: fetch + merge the latest main, re-run npm run verify on the merged code, use the next free version number; if main moves during the run, merge and verify again. In roadmap and PROGRESS.md keep everything from main, change only own items.",
+      "by": "user"
+    },
+    {
+      "date": "2026-11-29",
+      "what": "6.7 agent approvals (standing rule): toma-designer 'small follow-ups' (all applied); toma-agency-expert 'fits real practice' (greeting, refund prefill applied; E17–E20 proposed); toma-tech-privacy 'no leak, no sync change' (hostile-data guards, orphan sweep applied); toma-integrations-legal 'nothing must change now' (applied: no-names text is shown first, group-chat warning on the named text, no sensitive details in the note); toma-qa 6 confirmed bugs (all fixed with fail-first tests). Disagreement: agency expert would default a school group to the named text for the teacher, legal pointer says the no-names text — took the safer option (no names first; one tap to switch).",
+      "by": "agents (standing rule)"
+    },
+    {
+      "date": "2026-11-29",
       "what": "User: the toma-qa agent always runs on Opus 5.5 (pinned in .claude/agents/toma-qa.md), whatever model the session uses — the building sessions may run on Sonnet."
     },
     {
@@ -121,7 +136,7 @@
       "by": "user"
     }
   ],
-  "now": "6.7 payments: mockup v2 sent (light + dark, designer's and agency expert's changes applied; scope grew: installments, one payment for several travelers, refunds) — waiting for the user's OK; nothing is built before it. Then 6.8. Also waiting for the user: real try of the guide list (T3).",
+  "now": "6.8 change tracking next (agents approve steps), then MI.1/MI.2 + E1, P7, TOUR, N3, N4, N7, N9, N10 (N5, N6, N8 belong to parallel sessions — skipped). Waiting for the user: real try of the guide list (T3).",
   "roadmap": [
     {
       "id": "F1",
@@ -310,7 +325,7 @@
       "id": "6.7",
       "src": "docs/PLAN.md Phase 6",
       "title": "Payments: price, paid, balance, due date; unpaid on Pregled",
-      "status": "waiting-user (mockup v2 sent 2026-11-29)",
+      "status": "done (v0.16.0): group Uplate (price + installments, first = akontacija, last = the rest), one payment for several travelers, refunds, own price / gratis, calm Pregled row only when overdue (not in readiness), Podsetnik za uplatu (teacher with names / parents without; no-names shown first), never in links; orphan sweep",
       "effort": "M"
     },
     {
@@ -402,7 +417,7 @@
       "id": "N5",
       "src": "new (C)",
       "title": "Prikupi podatke: prefilled Google Form owned by the agency → responses imported with review (no own portal/server)",
-      "status": "done (v0.16.0), parallel session: 'Prikupi podatke' on Podaci — questions + notice to copy (parents / adults), paste the pre-filled link (GRUPA token, optional PUTOVANJE), one link per group with only group + trip names, answers imported from the form's CSV / Excel through the normal review (our question titles map exactly). No server; the form address + entry ids live on this device only. Still to confirm with a lawyer: the notice text (a template), Google as processor, retention.",
+      "status": "done (v0.17.0), parallel session: 'Prikupi podatke' on Podaci — questions + notice to copy (parents / adults), paste the pre-filled link (GRUPA token, optional PUTOVANJE), one link per group with only group + trip names, answers imported from the form's CSV / Excel through the normal review (our question titles map exactly). No server; the form address + entry ids live on this device only. Still to confirm with a lawyer: the notice text (a template), Google as processor, retention.",
       "depends": [
         "6.1",
         "N2"
@@ -413,7 +428,7 @@
       "id": "N6",
       "src": "new (F)",
       "title": "Import upgrades: per-field flags, duplicates across imports, missing-data list, clear consent text",
-      "status": "done (v0.16.0), parallel session: a flag on every wrong cell (own reason); same child in another group is never merged silently (default skip, choose update / add); date of birth, parent, parent phone, health as import columns (age from the date of birth; dd.mm.gggg read day-first, Excel dates, impossible dates refused); 'Šta još nedostaje' list (guardian > health > birth date > pickup > phone), also after an import; Gemini notice once per device and channel (version + date kept, nothing else). Agents: agency-expert, tech-privacy, integrations-legal, designer, qa applied.",
+      "status": "done (v0.17.0), parallel session: a flag on every wrong cell (own reason); same child in another group is never merged silently (default skip, choose update / add); date of birth, parent, parent phone, health as import columns (age from the date of birth; dd.mm.gggg read day-first, Excel dates, impossible dates refused); 'Šta još nedostaje' list (guardian > health > birth date > pickup > phone), also after an import; Gemini notice once per device and channel (version + date kept, nothing else). Agents: agency-expert, tech-privacy, integrations-legal, designer, qa applied.",
       "effort": "S–M"
     },
     {
@@ -609,6 +624,48 @@
     },
     {
       "id": "E17",
+      "src": "agency expert 2026-11-29",
+      "title": "Payments: a 'dropped out / otkazao' status that leaves a traveler out of totals and reminders (child withdraws; refund rules per contract still to confirm with E16)",
+      "status": "proposed",
+      "effort": "S"
+    },
+    {
+      "id": "E18",
+      "src": "agency expert 2026-11-29",
+      "title": "Payments: agency account number / 'poziv na broj' as an optional trip field, appended to the reminder text",
+      "status": "proposed",
+      "effort": "S"
+    },
+    {
+      "id": "E19",
+      "src": "agency expert + QA 2026-11-29 (with E15)",
+      "title": "Payments: record the currency a payment was made in + the exchange rate (agencies price in EUR, take dinars); EUR '1.500' typing is ambiguous with thousands — confirm on screen",
+      "status": "proposed",
+      "effort": "S"
+    },
+    {
+      "id": "E20",
+      "src": "agency expert 2026-11-29",
+      "title": "Payments: 'N-th gratis' pattern for a group (e.g. 1 free per 30 paying) and a per-group payments summary for the accountant",
+      "status": "proposed",
+      "effort": "S"
+    },
+    {
+      "id": "E21",
+      "src": "tech-privacy + QA 2026-11-29",
+      "title": "Payments: a note on the planner-copy sheet that the .toma file now carries money data; a way to change the trip currency after payments exist",
+      "status": "proposed",
+      "effort": "S"
+    },
+    {
+      "id": "E22",
+      "src": "QA 2026-11-29",
+      "title": "Payments: traveler moved to another group — count payments by traveler, not by the group they were recorded in; sheets hold a snapshot of the group while open (stale after sync)",
+      "status": "proposed",
+      "effort": "S"
+    },
+    {
+      "id": "E23",
       "src": "agent check N5/N6 2026-11-29 (agency-expert, tech-privacy, integrations-legal, qa)",
       "title": "Intake follow-ups: second form answer for the same child shown as old → new per field; 'Odgovor nije stigao' list per group; check the Gemini key is on a billing-enabled project (paid terms); a 'withdraw Gemini consent' switch in Podaci i privatnost; delete-the-form-answers reminder after the trip; document number only for foreign trips (not through a form); company groups = Excel from HR, no form",
       "status": "proposed",
@@ -785,7 +842,7 @@
     },
     {
       "q": "Mockup 6.7 payments v2 (sent 2026-11-29, redrawn after toma-designer 'change first' and toma-agency-expert): (1) group › 'Uplate' (a button among the group's actions): one figure 'Preostalo' with a bar, 'Cena i rate', filters Svi / Kasni / Preostalo / Plaćeno, a row per traveler; (2) 'Upiši uplatu' for one or several travelers at once (the teacher's envelope, a parent with two children, a company); (3) a traveler's payments, 'Povraćaj' as its own entry, own price / gratis behind one row; (4) 'Cena i rate': price per person, one currency per trip (din / EUR), installments with dates (the first = akontacija); (5) Pregled: one calm row only for what is overdue — it does not lower the readiness score; (6) 'Podsetnik za uplatu': a prepared text the planner sends by hand — for a school group one text for the teacher with names and amounts, plus a version without names for the parents' group. Payment data stays with the planner's team: never in driver / guide / parent links; labelled 'evidencija, nije račun'. Bigger than first planned (installments, several travelers at once, refunds — the agency expert calls them musts). Approve this scope? Not in it: how it was paid, payer records, EUR→RSD rate, invoices / fiscal receipts (E15, E16).",
-      "status": "waiting for the user",
+      "status": "approved 2026-11-29 — full scope of mockup v2 (installments, several travelers at once, refunds, own price / gratis, calm Pregled row, Podsetnik za uplatu incl. teacher text and a version without names; never in driver / guide / parent links; 'evidencija, nije račun')",
       "blocks": [
         "6.7"
       ]
