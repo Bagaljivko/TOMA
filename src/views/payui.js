@@ -3,12 +3,14 @@
 // prepared 'Podsetnik za uplatu'. The logic is in src/payments.js. The planner's own record — "evidencija, nije račun" —
 // it never goes into a driver / guide / parent link.
 import { all, get, create, createMany, update, removeMany, restore, events, newId } from '../store.js';
-import { t, tn } from '../i18n.js';
+import { t, tn, getLang } from '../i18n.js';
 import { esc, icon, sheet, toast, seg, onSeg, fullName, fmtDate } from '../ui.js';
 import { groupStanding, standing, money, parseAmount, schedule, splitEqual, suggestFor, suggestRates, orderRates, roundTo, reminderText, reminderItems, currencyOf, priceOf, CURRENCIES, MAX_RATES, todayIso, unitOf } from '../payments.js';
 import { shareLinks } from '../reminder.js';
 import { go } from '../nav.js';
 
+/** An amount as the planner reads it: 960.000 (not 960000); parseAmount reads it back. */
+const numTxt = (v) => (v ? new Intl.NumberFormat(getLang() === 'en' ? 'en-GB' : 'sr-Latn-RS', { maximumFractionDigits: 2 }).format(v) : '');
 const plan = () => all('plan')[0] || {};
 const cur = () => currencyOf(plan());
 const dshort = (d) => (d ? fmtDate(d + 'T12:00', { day: 'numeric', month: 'short' }) : '');
@@ -88,16 +90,16 @@ export function paymentSheet(groupId, { pax: pre = [], refund = false } = {}) {
   });
   const B = s.body, totalEl = B.querySelector('[data-total]');
   const sum = () => [...sel].reduce((x, id) => x + (parseAmount(amt.get(id)) || 0), 0);
-  const setTotal = () => { const v = sum(); totalEl.value = v ? String(roundTo(v, c)) : ''; };
+  const setTotal = () => { const v = sum(); totalEl.value = numTxt(roundTo(v, c)); };
   // mode: 'auto' = suggestions per traveler · 'total' = the planner typed the total (split equally) · 'rows' = amounts typed per person.
   // A changed selection never overwrites what was typed: new travelers get a suggestion, a typed total is re-split.
   const fill = () => {
     [...amt.keys()].forEach((id) => { if (!sel.has(id)) amt.delete(id); });
     if (mode === 'total') redistribute();
-    else sel.forEach((id) => { if (mode === 'auto' || !amt.has(id)) amt.set(id, suggest(id) ? String(suggest(id)) : ''); });
+    else sel.forEach((id) => { if (mode === 'auto' || !amt.has(id)) amt.set(id, numTxt(suggest(id))); });
     if (mode !== 'total') setTotal();
   };
-  const redistribute = () => { const v = splitEqual(parseAmount(totalTxt) || 0, sel.size, c); [...sel].forEach((id, i) => amt.set(id, v[i] ? String(v[i]) : '')); };
+  const redistribute = () => { const v = splitEqual(parseAmount(totalTxt) || 0, sel.size, c); [...sel].forEach((id, i) => amt.set(id, numTxt(v[i]))); };
   function drawSel() {
     const shown = rows.filter((r) => !q || fullName(r.p).toLowerCase().includes(q.toLowerCase()));
     const fam = [...sel].some((id) => by.get(id)?.p.familyId);
@@ -222,7 +224,7 @@ function ownPriceSheet(paxId) {
     title: t('pay.travelerPrice'), sub: fullName(p), size: 'sm', className: 'pay-sheet',
     body: `${seg('pmode', [['group', t('pay.m.group')], ['own', t('pay.m.own')], ['free', t('pay.m.free')]], mode)}
       <p class="hint" data-hint></p>
-      <label class="fld" data-own><span>${esc(t('pay.ownL'))} (${esc(c === 'EUR' ? '€' : t('pay.dinShort'))})</span><input data-price type="text" inputmode="decimal" autocomplete="off" value="${Number.isFinite(p.price) && p.price > 0 ? esc(String(p.price)) : ''}"></label>`,
+      <label class="fld" data-own><span>${esc(t('pay.ownL'))} (${esc(c === 'EUR' ? '€' : t('pay.dinShort'))})</span><input data-price type="text" inputmode="decimal" autocomplete="off" value="${Number.isFinite(p.price) && p.price > 0 ? esc(numTxt(p.price)) : ''}"></label>`,
     actions: [{ label: t('common.cancel'), kind: 'ghost' }, { label: t('common.save'), kind: 'primary', onClick: save }],
   });
   const B = s.body, sync = () => { B.querySelector('[data-own]').hidden = mode !== 'own'; B.querySelector('[data-hint]').textContent = t('pay.mh.' + mode, { sum: g.price != null ? money(g.price, c) : '—' }); };
@@ -246,7 +248,7 @@ export function priceSheet(groupId) {
   if (!rates.length) rates = [{ date: plan().date ? suggestRates(g.price || 0, 1, { tripDate: plan().date })[0].date : '', amount: 0 }];
   const s = sheet({
     title: t('pay.price'), sub: g.name, size: 'md', className: 'pay-sheet pay-price',
-    body: `<label class="fld"><span>${esc(t('pay.priceL'))}</span><input data-price type="text" inputmode="decimal" autocomplete="off" value="${g.price != null ? esc(String(g.price)) : ''}" placeholder="0"></label>
+    body: `<label class="fld"><span>${esc(t('pay.priceL'))}</span><input data-price type="text" inputmode="decimal" autocomplete="off" value="${g.price != null ? esc(numTxt(g.price)) : ''}" placeholder="0"></label>
       ${hasPay ? `<p class="hint">${esc(t('pay.curFixed', { cur: c === 'EUR' ? 'EUR' : t('pay.dinShort') }))}</p>` : `<div class="pay-cur"><span>${esc(t('pay.cur'))}</span>${seg('pcur', CURRENCIES.map((x) => [x, x === 'EUR' ? 'EUR' : t('pay.dinShort')]), c)}</div>`}
       <div class="sec-h"><h3>${esc(t('pay.rateT'))}</h3></div>
       <div class="chips scroll-x pay-presets">${[[1, t('pay.preset1')], [2, t('pay.preset2')], [3, t('pay.preset3')], [4, t('pay.preset4')]].map(([n, l]) => `<button type="button" class="chip" data-preset="${n}">${esc(l)}</button>`).join('')}</div>
@@ -264,14 +266,14 @@ export function priceSheet(groupId) {
       const last = i === n - 1, label = n === 1 ? t('pay.rate.once') : i === 0 ? t('pay.rate.first') : last ? t('pay.rate.rest') : t('pay.rate.n', { n: i + 1 });
       return `<div class="pay-rate" data-ri="${i}"><span class="pay-rl">${esc(label)}</span>
         <input type="date" data-rd value="${esc(r.date || '')}" aria-label="${esc(t('pay.rate.date'))}">
-        <input type="text" inputmode="decimal" data-ra value="${last ? String(rest()) : r.amount ? String(r.amount) : ''}" ${last ? 'disabled' : ''} aria-label="${esc(t('pay.rate.amount'))}">
+        <input type="text" inputmode="decimal" data-ra value="${last ? numTxt(rest()) : numTxt(r.amount)}" ${last ? 'disabled' : ''} aria-label="${esc(t('pay.rate.amount'))}">
         <button type="button" class="icon-btn" data-rm="${i}" ${n < 2 ? 'hidden' : ''} aria-label="${esc(t('pay.rate.remove'))}">${icon('x')}</button></div>`;
     }).join('');
     B.querySelector('[data-act=addRate]').hidden = n >= MAX_RATES;
   }
   draw();
   B.addEventListener('change', (e) => { if (e.target.matches('[data-rd]')) { readRates(); rates.sort((a, b) => (a.date || '9').localeCompare(b.date || '9')); draw(); } }); // the latest date is always "the rest"
-  B.addEventListener('input', (e) => { if (e.target.matches('[data-ra],[data-price]')) { readRates(); const last = B.querySelector('[data-ri]:last-child [data-ra]'); if (last) last.value = String(rest()); } });
+  B.addEventListener('input', (e) => { if (e.target.matches('[data-ra],[data-price]')) { readRates(); const last = B.querySelector('[data-ri]:last-child [data-ra]'); if (last) last.value = numTxt(rest()); } });
   if (!hasPay) onSeg(B, 'pcur', (v) => { c = v; });
   B.addEventListener('click', (e) => {
     const pre = e.target.closest('[data-preset]');

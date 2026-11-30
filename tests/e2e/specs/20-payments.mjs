@@ -6,6 +6,7 @@ import { t, expect, srv, DESK, PHONE } from '../lib.mjs';
 const first = (page) => page.evaluate(() => { const S = window.__toma.store; const g = S.all('group')[0]; return { id: g.id, pax: S.all('passenger', (p) => p.groupId === g.id).map((p) => p.id) }; });
 const open = async (page) => { await page.goto(srv.base + '#/grupe'); await page.waitForFunction(() => window.__toma?.store.all('group').length); const g = await first(page); await page.goto(srv.base + '#/grupe/' + g.id); await page.locator('[data-act=pay]').first().waitFor(); return g; };
 const setRates = (page, gid, price, rates) => page.evaluate(({ gid, price, rates }) => { window.__toma.store.update(gid, { price, rates }); }, { gid, price, rates });
+const num = (v) => Number(String(v).replace(/\./g, '').replace(',', '.')); // amounts read 6.000 (thousands separator), v0.21.1
 const PAST = [{ date: '2020-01-10', amount: 3000 }, { date: '2020-02-10', amount: 3000 }, { date: '2099-01-10', amount: 0 }];
 const score = (page) => page.evaluate(async () => { location.hash = '#/pregled'; await new Promise((r) => setTimeout(r, 300)); return document.querySelector('.rd-score b')?.textContent; });
 
@@ -22,7 +23,7 @@ await t('payments (6.7) on a phone: price + installments → a payment for sever
   await pr.locator('[data-preset="3"]').tap();
   expect(await pr.locator('.pay-rate').count() === 3, 'three installments');
   expect((await pr.locator('.pay-rate .pay-rl').allInnerTexts()).join('|') === 'Akontacija|Rata 2|Ostatak', 'the first is the akontacija, the last the rest');
-  const sum = await pr.evaluate((s) => [...s.querySelectorAll('.pay-rate')].map((r) => Number(r.querySelector('[data-ra]').value)).reduce((a, b) => a + b, 0));
+  const sum = await pr.evaluate((s) => [...s.querySelectorAll('.pay-rate')].map((r) => Number(String(r.querySelector('[data-ra]').value).replace(/\./g, '').replace(',', '.'))).reduce((a, b) => a + b, 0));
   expect(sum === 9000, 'the rest makes the sum exact: ' + sum);
   expect(await pr.locator('.pay-rate [data-ra]').last().isDisabled(), 'the rest is not typed');
   const tiny = await pr.evaluate((s) => [...s.querySelectorAll('.chip, .pay-rate input, .pay-rate .icon-btn:not([hidden]), .sheet-f .btn, .seg button, [data-price]')].map((x) => [x.className || x.tagName, Math.round(x.getBoundingClientRect().height)]).filter((r) => r[1] < 43.5));
@@ -41,9 +42,9 @@ await t('payments (6.7) on a phone: price + installments → a payment for sever
   const ad = page.locator('.pay-add'); await ad.waitFor();
   for (const id of g.pax.slice(0, 3)) await ad.locator(`[data-pick="${id}"]`).check();
   expect(await ad.locator('.pay-s').count() === 3, 'per-person split shown for several travelers');
-  expect(Number(await ad.locator('[data-total]').inputValue()) === 18000, 'suggested: each owes the 6.000 that is overdue → ' + await ad.locator('[data-total]').inputValue());
+  expect(num(await ad.locator('[data-total]').inputValue()) === 18000, 'suggested: each owes the 6.000 that is overdue → ' + await ad.locator('[data-total]').inputValue());
   await ad.locator('[data-total]').fill('9000');
-  const parts = await ad.locator('[data-amt]').evaluateAll((l) => l.map((i) => Number(i.value)));
+  const parts = await ad.locator('[data-amt]').evaluateAll((l) => l.map((i) => Number(String(i.value).replace(/\./g, '').replace(',', '.'))));
   expect(parts.join(',') === '3000,3000,3000', 'a typed total is split equally: ' + parts);
   await ad.locator('.sheet-f .btn.primary').tap(); await ad.waitFor({ state: 'detached' });
   const pays = await page.evaluate(() => window.__toma.store.all('payment').map((p) => ({ pax: p.paxId, a: p.amount, k: p.kind, b: p.batch })));
@@ -172,7 +173,7 @@ await t('payments (6.7) fixes from the reads: installments typed out of order, t
   expect(await ad.locator('.pay-s').count() === 3, 'the new traveler got a row');
   await ad.locator('[data-total]').fill('9000');
   await ad.locator(`[data-pick="${g.pax[3]}"]`).check();
-  const parts = await ad.locator('[data-amt]').evaluateAll((l) => l.map((i) => Number(i.value)));
+  const parts = await ad.locator('[data-amt]').evaluateAll((l) => l.map((i) => Number(String(i.value).replace(/\./g, '').replace(',', '.'))));
   expect(parts.length === 4 && parts.reduce((a, b) => a + b, 0) === 9000, 'a typed total is re-split over the new selection: ' + parts);
   await page.locator('.sheet-back').last().locator('[data-close]').click();
   // (3) a refund blocks deleting the payment it comes from; (4) orphans are swept

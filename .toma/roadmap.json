@@ -163,6 +163,11 @@
       "date": "2026-11-30",
       "what": "P7 agent approvals (standing rule): toma-designer 'small follow-ups' (size guesses measured and enlarged — applied); toma-qa two confirmed visual regressions of the first version, both fixed with tests that failed before: a focus ring cut off on the notes / tell rows, and the ticket notches of the trip list clipped on desktop — so content-visibility is now only on the long lists (.prow, .stop, .vcard); the tests were made stricter (rules inside media queries, overrides, pseudo-element offsets, a geometry check of focus rings).",
       "by": "agents (standing rule)"
+    },
+    {
+      "date": "2026-11-30",
+      "what": "Fix session batch 4 (v0.21.2): the designer's report on the built screens of v0.16–v0.18 applied (import duplicate choices, 44 px targets, Cena i rate at text size 1.3, 'Obavešten telefonom' as a ghost button, overdue tag neutral, thousands separators on every amount field, one row per fact on Pregled). Decisions: (a) .btn.small is 44 px on touch app-wide; the base .btn waits for a phone pass (E-item); (b) native date inputs stay — the 'custom pickers' rule covers <select> only and the same native input is used in four other screens; custom picker proposed. QA found the stale-link penalty vanished when its Pregled row was hidden — kept the scored readiness row and let the calm row skip parents' links instead (one row per fact, score unchanged).",
+      "by": "agents (standing rule)"
     }
   ],
   "now": "N3 next (message templates), then N4 (FA.2 inside), N9 (when sessions D and E are done and main is quiet), N10, TOUR last (N5, N6, N8 done by parallel sessions; N7 goes to session E). Waiting for the user: real try of the guide list (T3); a real 120 Hz device check for P7.",
@@ -863,6 +868,27 @@
       "id": "E42",
       "src": "fix session batch 3 review (tech-privacy, QA) 2026-11-30",
       "title": "Reminder / form notice: an optional agency e-mail field (the notice has a slot, nothing fills it) — controller contact today is the phone only",
+      "status": "proposed",
+      "effort": "S"
+    },
+    {
+      "id": "E43",
+      "src": "designer re-check of the v0.16–v0.18 fixes 2026-11-30",
+      "title": "Custom desktop date picker (native <input type=date> follows the browser locale: mm/dd/yyyy on a Serbian app) — payments, option date, birth date, notes",
+      "status": "proposed",
+      "effort": "M"
+    },
+    {
+      "id": "E44",
+      "src": "designer re-check of the v0.16–v0.18 fixes 2026-11-30",
+      "title": "Raise the base .btn (38 px) to 44 px on touch devices (only .btn.small was raised in v0.21.2), after a phone pass on Podaci, Grupe and the viewer pages",
+      "status": "proposed",
+      "effort": "S–M"
+    },
+    {
+      "id": "E45",
+      "src": "designer re-check of the v0.16–v0.18 fixes 2026-11-30",
+      "title": "Edge fade on the 'Za koga' person list in 'Upiši uplatu' on tablet (D9 pattern)",
       "status": "proposed",
       "effort": "S"
     }

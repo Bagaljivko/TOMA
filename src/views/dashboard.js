@@ -42,7 +42,7 @@ const view = {
       !geminiKey() && { ic: 'spark', sev: 'info', text: t('dash.a.gemini'), act: t('gem.setUp'), go: '#/podesavanja/gemini' },
       !sum.pax.length && { ic: 'upload', sev: 'warn', text: t('dash.a.empty'), act: t('dash.a.import'), go: '#/podaci' },
       !sum.pax.length && !demoMode() && { ic: 'star', sev: 'info', text: t('dash.a.demo'), act: t('dash.a.showDemo'), go: '#/podesavanja' },
-      tellTip(),
+      tellTip({ skipParents: true }), // an out-of-date parents' link already has its own (scored) readiness row
       payTip(),
     ].filter(Boolean);
     const deps = sum.routes.filter((r) => r.riders.length).sort((a, b) => a.start - b.start);
@@ -111,7 +111,7 @@ export default view;
 // ---- Uplate (6.7): one calm, neutral row, last, only for what is overdue — it never lowers the readiness score ----
 function payTip() {
   const o = overdueSummary();
-  return o && { ic: 'wallet', sev: 'calm', text: `${tn('pay.pregled', o.late, { sum: money(o.amount, o.cur), g: o.groups.length === 1 ? o.groups[0].name : tn('pay.groupsN', o.groups.length) })}`, act: t('pay.open'), go: `#/grupe/${o.groups[0].id}?pay=1` };
+  return o && { ic: 'wallet', sev: 'calm', text: `${tn('pay.pregled', o.late, { sum: money(o.amount, o.cur), g: o.groups.length === 1 ? (o.groups[0].name.length > 18 ? o.groups[0].name.slice(0, 17) + '…' : o.groups[0].name) : tn('pay.groupsN', o.groups.length) })}`, act: t('pay.open'), go: `#/grupe/${o.groups[0].id}?pay=1` };
 }
 
 // ---- Spremnost putovanja (N1) ----

@@ -13,8 +13,8 @@ const driverSig = (vehicleId, leg) => { try { const p = driverPackage(vehicleId,
 export const whoToTell = () => tellItems({ driverSig, parentsStale: linkStale, guideStale });
 
 /** The calm row on Pregled: what is out of date, counted by kind. */
-export function tellTip() {
-  const items = whoToTell();
+export function tellTip({ skipParents = false } = {}) {
+  const items = whoToTell().filter((i) => !(skipParents && i.kind === 'parents'));
   if (!items.length) return null;
   return { ic: 'chat', sev: 'calm', text: tn('tell.pregled', items.length), act: t('tell.open'), go: '#/pregled?tell=1' };
 }
@@ -34,7 +34,7 @@ export function tellSheet() {
   const draw = () => {
     const items = whoToTell();
     s.body.querySelector('[data-tell]').innerHTML = items.length
-      ? KINDS.map(([k, key]) => { const list = items.filter((i) => i.kind === k); return list.length ? `<div class="sec-h"><h3>${esc(t(key))}</h3></div><div class="tell-list">${list.map((i) => `<div class="tell-row"><span class="tell-n"><b>${esc(i.name)}</b>${i.sub ? `<small>${esc(i.sub)}</small>` : ''}<small>${esc(i.replaced ? t('tell.replaced') : i.cancelled ? t('tell.cancelled') : i.at ? t('tell.sent', { ago: fmtAgo(i.at) }) : i.kind === 'driver' || i.kind === 'back' ? t('tell.notSent') : '')}</small>${k === 'guide' ? '' : `<button type="button" class="link tell-mark" data-mark="${k}" data-id="${esc(i.id)}" data-role="${esc(i.role || 'new')}" ${i.holder ? `data-holder="${esc(i.holder)}"` : ''} ${i.legId ? `data-leg="${esc(i.legId)}"` : ''}>${esc(t(i.cancelled ? 'tell.markCancelled' : 'tell.mark'))}</button>`}</span>${i.cancelled ? '' : `<button type="button" class="btn" data-kind="${k}" data-id="${esc(i.id)}" ${i.legId ? `data-leg="${esc(i.legId)}"` : ''}>${icon('chat')}<span>${esc(t(k === 'guide' ? 'tell.update' : 'tell.again'))}</span></button>`}</div>`).join('')}</div>` : ''; }).join('') + `<p class="hint">${esc(t('tell.hint'))}</p>`
+      ? KINDS.map(([k, key]) => { const list = items.filter((i) => i.kind === k); return list.length ? `<div class="sec-h"><h3>${esc(t(key))}</h3></div><div class="tell-list">${list.map((i) => `<div class="tell-row"><span class="tell-n"><b>${esc(i.name)}</b><small>${esc([i.sub, i.replaced ? t('tell.replaced') : i.cancelled ? t('tell.cancelled') : i.at ? t('tell.sent', { ago: fmtAgo(i.at) }) : i.kind === 'driver' || i.kind === 'back' ? t('tell.notSent') : ''].filter(Boolean).join(' · '))}</small>${k === 'guide' ? '' : `<button type="button" class="btn small ghost tell-mark" data-mark="${k}" data-id="${esc(i.id)}" data-role="${esc(i.role || 'new')}" ${i.holder ? `data-holder="${esc(i.holder)}"` : ''} ${i.legId ? `data-leg="${esc(i.legId)}"` : ''}>${esc(t(i.cancelled ? 'tell.markCancelled' : 'tell.mark'))}</button>`}</span>${i.cancelled ? '' : `<button type="button" class="btn" data-kind="${k}" data-id="${esc(i.id)}" ${i.legId ? `data-leg="${esc(i.legId)}"` : ''}>${icon('chat')}<span>${esc(t(k === 'guide' ? 'tell.update' : 'tell.again'))}</span></button>`}</div>`).join('')}</div>` : ''; }).join('') + `<p class="hint">${esc(t('tell.hint'))}</p>`
       : `<p class="dash-ok">${icon('check')}<span>${esc(t('tell.none'))}</span></p>`;
   };
   draw();

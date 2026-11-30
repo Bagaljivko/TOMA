@@ -54,7 +54,7 @@ function saveSheet() {
       <ul class="cp-list"><li>${icon('check')}${esc(t('cp.has1'))}</li><li>${icon('check')}${esc(t('cp.has2'))}</li><li class="no">${icon('x')}${esc(t('cp.not'))}</li></ul>
       <div class="cp-btns"><button type="button" class="btn" data-act="copySave">${icon('download')}<span>${esc(t('cp.save'))}</span></button>${canShare ? `<button type="button" class="btn" data-act="copyShare">${icon('chat')}<span>${esc(t('cp.share'))}</span></button>` : ''}</div>
       <label class="switch-row"><input type="checkbox" data-nopay><span class="switch"></span><span>${esc(t('cp.noPay'))}</span></label>
-      <p class="hint warn" data-cpwarn>${icon('lock')} ${esc(t('cp.warn'))}</p>`,
+      <p class="hint caution" data-cpwarn>${icon('lock')} ${esc(t('cp.warn'))}</p>`,
     actions: [{ label: t('common.close'), kind: 'ghost' }],
   });
   s.body.addEventListener('change', (e) => { if (e.target.matches('[data-nopay]')) s.body.querySelector('[data-cpwarn]').lastChild.textContent = ' ' + t(e.target.checked ? 'cp.warnLean' : 'cp.warn'); });
