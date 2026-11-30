@@ -10,6 +10,7 @@ import { buildSummaryRequest, parseSummary, sortedTasks, sortedNotes, taskState,
 import { gemErr } from './settings.js';
 import { todayIso } from '../payments.js';
 import { callSummarySheet } from './callui.js';
+import { recBlockHtml, recClick } from './recui.js';
 
 const groupName = (id) => get(id)?.name || '';
 const short = (x, n = 70) => { const l = String(x || '').split('\n')[0].trim(); return l.length > n ? l.slice(0, n - 1) + '…' : l; };
@@ -21,6 +22,7 @@ export function notesCardHtml() {
   const today = todayIso(), list = sortedTasks(today).filter((x) => !x.doneAt), shown = list.slice(0, 4), overdue = list.filter((x) => taskState(x, today) === 'overdue').length;
   return `<section class="dash-card dash-notes" data-notes-card aria-label="${esc(t('nt.title'))}">
     <header><h2>${esc(t('nt.tasks'))}</h2>${list.length ? `<span class="dash-n">${list.length}</span>` : ''}${overdue ? `<span class="nt-overN">${esc(tn('nt.overdueN', overdue))}</span>` : ''}<button type="button" class="link nt-allLink" data-nt-act="all">${esc(t('nt.all'))}</button></header>
+    ${recBlockHtml({})}
     ${shown.length ? `<ul class="nt-mini">${shown.map((x) => `<li class="${taskState(x, today)}"><button type="button" class="nt-check" data-nt-done="${esc(x.id)}" aria-label="${esc(t('nt.markDone'))}"></button><span class="nt-t"><b>${esc(x.title)}</b><small>${[x.groupId ? esc(groupName(x.groupId)) : '', dueTag(x, today)].filter(Boolean).join(' · ')}</small></span></li>`).join('')}</ul>${list.length > shown.length ? `<p class="hint">${esc(t('nt.more', { n: list.length - shown.length }))}</p>` : ''}`
       : `<p class="hint">${esc(t('nt.none'))}</p>`}
     <div class="nt-acts"><button type="button" class="btn" data-nt-act="call">${icon('phone')}<span>${esc(t('nt.call'))}</span></button><button type="button" class="btn" data-nt-act="meeting">${icon('text')}<span>${esc(t('nt.meeting'))}</span></button><button type="button" class="btn" data-nt-act="callsum">${icon('mail')}<span>${esc(t('nt.callSum'))}</span></button></div>
@@ -28,6 +30,7 @@ export function notesCardHtml() {
 }
 /** Clicks on the card (called from Pregled). → true when handled. */
 export function notesCardClick(e) {
+  if (recClick(e)) return true;
   const d = e.target.closest('[data-nt-done]');
   if (d) { toggleDone(d.dataset.ntDone); return true; }
   const a = e.target.closest('[data-nt-act]');
@@ -47,7 +50,7 @@ export function toggleDone(id) {
 export function notesSheet({ groupId = null } = {}) {
   let showDone = false;
   const s = sheet({
-    title: t('nt.title'), sub: groupId ? groupName(groupId) : t('nt.subTrip'), size: 'md', className: 'nt-sheet', body: `<div data-nt><form class="nt-add" data-add><input type="text" maxlength="200" autocomplete="off" placeholder="${esc(t('nt.addPh'))}" aria-label="${esc(t('nt.addPh'))}"><button type="submit" class="btn">${icon('plus')}<span>${esc(t('nt.add'))}</span></button></form><div data-lists></div></div>`,
+    title: t('nt.title'), sub: groupId ? groupName(groupId) : t('nt.subTrip'), size: 'md', className: 'nt-sheet', body: `<div data-nt>${recBlockHtml({ groupId })}<form class="nt-add" data-add><input type="text" maxlength="200" autocomplete="off" placeholder="${esc(t('nt.addPh'))}" aria-label="${esc(t('nt.addPh'))}"><button type="submit" class="btn">${icon('plus')}<span>${esc(t('nt.add'))}</span></button></form><div data-lists></div></div>`,
     actions: [{ label: t('nt.meeting'), onClick: () => { meetingSheet({ groupId }); return false; } }, { label: t('nt.call'), kind: 'primary', onClick: () => { callNoteSheet({ groupId }); return false; } }],
     onClose: () => events.removeEventListener('change', draw),
   });
@@ -71,6 +74,7 @@ export function notesSheet({ groupId = null } = {}) {
     create('task', { title: title.slice(0, 200), groupId: groupId || undefined, source: 'manual' }); inp.value = '';
   });
   B.addEventListener('click', (e) => {
+    if (recClick(e)) return;
     const d = e.target.closest('[data-done]'); if (d) { toggleDone(d.dataset.done); return; }
     const del = e.target.closest('[data-del]'); if (del) { const gone = removeMany([del.dataset.del]); toast(t('nt.deleted'), { action: t('common.undo'), ms: 8000, onAction: () => restore(gone) }); return; }
     if (e.target.closest('[data-act=done]')) { showDone = !showDone; draw(); return; }

@@ -20,6 +20,7 @@ import groupsView from './views/groups.js';
 import routesView from './views/routes.js';
 import roomsView from './views/rooms.js';
 import settingsView, { installFlow } from './views/settings.js';
+import { startTakes } from './views/recui.js';
 
 const NAV = [ // the tab bar / sidebar (keys 1–5)
   ['pregled', 'home', 'nav.home', dashboardView],
@@ -233,6 +234,7 @@ async function boot() {
   registerSW();
   const idle = window.requestIdleCallback || ((f) => setTimeout(f, 800));
   idle(() => { initAuth(); persistStorage(); initFeedback(); startSync({ onApplied: () => { ensurePlan(); renderNav(); } }); });
+  startTakes(); // MI.11: what was recorded and not yet processed is processed now (the safeguard) — never lost
   if (location.hostname === '127.0.0.1') window.__toma = { store: storeApi, syncNow, syncInfo }; // tests only
   let lastSync = '';
   onSync((i) => { if (i.status === 'synced') ensurePlan(); const k = i.status + i.pending; if (k !== lastSync) { lastSync = k; renderNav(); } });

@@ -5,10 +5,10 @@ import { t, expect, srv, DESK, PHONE } from '../lib.mjs';
 
 const boot = async (page) => { await page.goto(srv.base + '#/pregled'); await page.waitForFunction(() => window.__toma?.store.all('group').length); await page.waitForTimeout(300); };
 const recs = (page, type) => page.evaluate((ty) => window.__toma.store.all(ty).map((r) => ({ ...r })), type);
-const RAW = 'TAJNA REČENICA POZIVA. Razgovarao sam sa direktorkom, gospođom Jovanović. Obećao sam da ću do petka poslati ponudu sa cenom po detetu, 320 evra. Treba da potvrdi broj učenika, oko 120.';
+const RAW = 'TAJNA REČENICA POZIVA. Razgovarao sam sa direktorkom, gospođom Jovanović. Obećao sam da ću do petka poslati ponudu sa cenom po detetu, 320 evra. Treba da potvrdi broj učenika, ukupno 120.';
 const MODEL = { summary: '• Razgovor sa direktorkom\n• Ponuda do petka', discussed: [{ text: 'Razgovarali smo sa direktorkom.', quote: 'Razgovarao sam sa direktorkom' }],
   promised: [{ text: 'Šaljemo ponudu do petka.', quote: 'poslati ponudu sa cenom po detetu' }, { text: 'Nastavnici putuju besplatno.', quote: 'nastavnici putuju besplatno' }, { text: 'Cena je 230 evra po detetu.', quote: 'cenom po detetu, 320 evra' }],
-  toConfirm: [{ text: 'Potvrdite broj učenika, oko 120.', quote: 'potvrdi broj učenika, oko 120' }],
+  toConfirm: [{ text: 'Potvrdite broj učenika, ukupno 120.', quote: 'potvrdi broj učenika, ukupno 120' }],
   tasks: [{ title: 'Poslati ponudu', group: 'osnovna škola vuk karadzic', due: '2099-03-01', quote: 'poslati ponudu sa cenom' }, { title: 'Izmišljen zadatak', quote: 'ovo nije rečeno' }] };
 const gem = async (page, sent) => {
   await page.addInitScript(() => localStorage.setItem('toma-gemini-key', '"AIza-test-key-call"'));
@@ -40,7 +40,7 @@ await t('call summary (MI.4): words → summary, tasks, a checked letter; an unv
   await cs.locator('[data-body]').waitFor();
   const body = () => cs.locator('[data-body]').inputValue();
   let b = await body();
-  expect(b.includes('Hvala Vam na izdvojenom vremenu') && b.includes('• Šaljemo ponudu do petka.') && b.includes('• Potvrdite broj učenika, oko 120.'), 'the verified items are in the letter: ' + b);
+  expect(b.includes('Hvala Vam na izdvojenom vremenu') && b.includes('• Šaljemo ponudu do petka.') && b.includes('• Potvrdite broj učenika, ukupno 120.'), 'the verified items are in the letter: ' + b);
   expect(!b.includes('besplatno') && !b.includes('230'), 'the invented promise and the swapped price are NOT in the letter');
   expect(await cs.locator('.cs-item.off').count() === 2 && (await cs.locator('.cs-why').allInnerTexts()).some((x) => /Nema u tvojim rečima/.test(x)) && (await cs.locator('.cs-why').allInnerTexts()).some((x) => /Broj ili vreme/.test(x)), 'both are marked proveri with the reason');
   await cs.locator('[data-signature]').fill('');

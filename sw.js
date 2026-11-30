@@ -52,6 +52,8 @@ const SHELL = [
   "src/gzip.js",
   "src/health.js",
   "src/hotellookup.js",
+  "src/i18n-rc.en.js",
+  "src/i18n-rc.sr.js",
   "src/i18n-intake.en.js",
   "src/i18n-intake.sr.js",
   "src/i18n-tpl.en.js",

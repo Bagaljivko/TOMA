@@ -59,6 +59,31 @@ function wordSupport(text, notes) {
   const have = new Set(fold(notes).split(' ').map((w) => w.slice(0, 5))), ws = fold(text).split(' ').filter((w) => w.length >= 5 && !/\d/.test(w));
   return ws.length ? ws.filter((w) => have.has(w.slice(0, 5))).length / ws.length : 1;
 }
+const CURRENCY = /^(evr|eur|din|rsd|usd)/;
+/** Numbers with the word right after them and where they are — for spotting a number the speaker took back ("320, ne, 330 evra"). */
+function numberSpots(x) {
+  const t = String(x ?? ''), out = [];
+  for (const m of t.matchAll(NUM)) out.push({ n: canon(m[1]), unit: m[2] ? stem(m[2]) : '', pos: t.slice(0, m.index).split(/\s+/).length, from: m.index, to: m.index + m[0].length, time: m[1].includes(':') });
+  return out;
+}
+const TAKEBACK = /\b(ne|čekaj|cekaj|mislim|pardon|odnosno|nego|ispravka)\b/i; // "ne, 330", "čekaj, ..." ("to jest" can also just explain, so it is not one)
+/**
+ * The NEXT or previous number (no other number in between) is different and within 8 words of one of the item's numbers, with a take-back word between them ("320, ne, 330 evra", "15. decembra, ne, 5.")
+ * or the same unit right after both within 4 words: the speaker may have corrected themselves, so the item is for the planner to check.
+ */
+function corrected(text, notes) {
+  const t = String(notes ?? ''), spots = numberSpots(t), mine = numberSpots(text).filter((p) => !p.time);
+  return mine.some((p) => spots.some((a) => a.n === p.n && !a.time && spots.some((b) => Math.abs(spots.indexOf(b) - spots.indexOf(a)) === 1 && !b.time && b.n !== a.n && Math.abs(b.pos - a.pos) <= 8 &&
+    (TAKEBACK.test(t.slice(Math.min(a.to, b.to), Math.max(a.from, b.from))) || (a.unit && a.unit === b.unit && Math.abs(b.pos - a.pos) <= 4)))));
+}
+/** An item's number that the speaker said as "oko / otprilike …" — a rounded figure the letter would otherwise state as exact. */
+const approx = (text, notes) => [...String(text).matchAll(NUM)].some((m) => new RegExp(`(?:^|[^\\p{L}])(?:oko|otprilike|približno|priblizno|cirka)\\s+(?:\\p{L}+\\s+)?${m[1].replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![\\d])`, 'iu').test(notes));
+const HEDGE = /\b(možda|mozda|verovatno|valjda|nisam siguran|nisam sigurna|ne znam)\b/i;
+/** The notes sentence that holds the quote ('' if none). */
+function sentenceOf(quote, notes) {
+  const q = fold(quote);
+  return String(notes).split(/(?<=[.!?\n])/).find((x) => ` ${fold(x)} `.includes(` ${q} `)) || '';
+}
 const DATEWORDS = /\d{1,2}\.\s?\d{1,2}\.|\d{4}-\d\d-\d\d|ponedelj|utork|utorn|sred[uae]|četvrt|cetvrt|petk|subot|nedelj|sutra|prekosutra|do kraja|sledeć|sledec|idući|iduci|za \w+ dana/;
 
 /** The quote is in the notes: same words in the same order, ignoring case, diacritics and punctuation; at least 3 words (the prompt asks for 3–15). */
@@ -81,6 +106,7 @@ export function buildCallRequest(text, { today = '', groups = [], lang = 'sr' } 
 - "toConfirm": šta od klijenta treba potvrditi ili odlučiti i koji je sledeći korak — samo ono što je u tekstu.
 - svaka stavka: "text" (jedna kratka rečenica bez pozdrava, bez „Vi“ obraćanja, bez roda govornika, bez novih brojeva) i "quote" (TAČNE reči iz teksta na kojima stavka počiva, 3–15 reči, prepisane doslovno). Ako ne možeš da navedeš citat, izostavi stavku.
 - "tasks": zadaci za planera — samo ono što je dogovoreno da se uradi: "title" (kratko, glagolom), "group" (tačan naziv jedne od grupa ako je jasno, inače prazno), "due" (YYYY-MM-DD samo ako je rok izričit; danas je ${today || 'nepoznato'}), "quote".
+Pričanje je spontano: planer preskače sa teme na temu, ponavlja se, zapliće, ispravlja se ("ne, čekaj, u utorak a ne u ponedeljak", "ne, 330 evra"), ubacuje uzvike i engleske reči. Zadrži POSLEDNJU ispravku, izostavi uzvike i ponavljanja, grupiši po temi, jedna činjenica po stavci; ono što je dopuna ili ispravka ranijeg stavi u onaj raniji podatak, ne kao novo. Ako je nešto nejasno, "možda", "oko" ili protivreči samo sebi, ostavi to kako je rečeno (citat) — program će ga označiti za proveru. Ono što planer kaže da NIJE obećao ne sme da bude u "promised".
 Ne piši ime primaoca, pozdrav ni potpis. Ne prepisuj lične podatke dece (JMBG, brojevi dokumenata, zdravlje). Grupe u planu: ${groups.length ? groups.join('; ') : '—'}.`;
   const list = { type: 'ARRAY', items: itemSchema };
   return {
@@ -106,7 +132,11 @@ export function parseCall(json, notes, { maxItems = MAX_ITEMS } = {}) {
     if (!quoteFound(quote, notes)) return { check: 'proveri', why: quote ? 'quote' : 'noquote', on: false };
     if (!numbersCovered(text, notes) || !numbersCovered(text, quote)) return { check: 'proveri', why: 'number', on: false };
     if (wordSupport(text, notes) < 0.6) return { check: 'proveri', why: 'words', on: false };
+    if (corrected(text, notes)) return { check: 'proveri', why: 'corrected', on: false };
+    const sen = sentenceOf(quote, notes);
+    if (approx(text, notes)) return { check: 'proveri', why: 'approx', on: false };
     if (negated(quote, notes)) return { check: 'proveri', why: 'negation', on: false };
+    if (HEDGE.test(sen)) return { check: 'proveri', why: 'hedge', on: false };
     return { check: 'ok', on: true };
   };
   const items = [];

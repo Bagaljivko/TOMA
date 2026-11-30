@@ -1,0 +1,145 @@
+// MI.11 — the one-button flow: ONE record button (Pregled and the group's notes). Tap, talk, tap stop → 'Zabeleženo' (the words are kept on this
+// phone) → the planner taps 'Obradi' (or the app does it the next time it is opened) → notes + tasks are saved automatically (undo stays) and a draft
+// letter waits in a 'Spremno' row; the mail app opens only on a TAP; TOMA never sends anything. Logic and rules: src/takes.js, src/followup.js,
+// src/dictation.js. No audio is recorded by TOMA: the browser's own speech recognition returns text (its vendor receives the sound — the
+// permanent line beside the button and the one-time acknowledgment say so). Nothing here is synced or put in any link.
+import { all, create, createMany, removeMany, restore } from '../store.js';
+import { t, tn, getLang } from '../i18n.js';
+import { esc, icon, sheet, toast } from '../ui.js';
+import { geminiKey, generate } from '../gemini.js';
+import { hasConsent, giveConsent } from '../consent.js';
+import { todayIso } from '../payments.js';
+import { local } from '../store.js';
+import { createDictation, speechCtor, audioRecipient, appendSpoken, DICT_LANGS } from '../dictation.js';
+import { addTake, appendToTake, getTake, takes, dismissTake, processTake, undoTake, resumeTakes, markSent, takeMail, wordCount } from '../takes.js';
+import { callSummarySheet } from './callui.js';
+
+const who = () => t('rc.who.' + audioRecipient());
+const dictLang = () => { const l = local.get('dict-lang', 'sr-RS'); return DICT_LANGS.some(([c]) => c === l) ? l : 'sr-RS'; };
+const deps = () => ({ generate, groups: all('group').map((g) => ({ id: g.id, name: g.name })), plan: all('plan')[0] || {}, today: todayIso(), create, createMany, lang: getLang() === 'en' ? 'en' : 'sr', hasKey: () => !!geminiKey() });
+const copyText = async (x) => { try { await navigator.clipboard.writeText(x); return true; } catch { return false; } };
+export function openMail(url) { // only ever called from a tap
+  if (location.hostname === '127.0.0.1') window.__lastMailto = url; // tests only
+  const a = document.createElement('a'); a.href = url; a.rel = 'noopener'; document.body.append(a); a.click(); a.remove();
+}
+
+// ---------------- the block: the button, the permanent line, the rows ----------------
+const rowHtml = (x) => {
+  const act = (k, label, cls = '') => `<button type="button" class="btn small ${cls}" data-take-act="${k}" data-take="${esc(x.id)}">${esc(label)}</button>`;
+  if (x.state === 'processing') return `<div class="rec-row" data-take-row="${esc(x.id)}"><span class="rec-t"><b>${esc(t('rc.row.processing'))}</b></span></div>`;
+  if (x.state === 'failed') return `<div class="rec-row bad" data-take-row="${esc(x.id)}"><span class="rec-t"><b>${esc(t('rc.row.failed'))}</b></span><span class="rec-a">${act('process', t('rc.retry'), 'primary')}${act('delete', t('rc.delete'), 'ghost')}</span></div>`;
+  if (x.state === 'ready') {
+    const bits = [x.nTasks ? t('rc.row.tasks', { n: x.nTasks }) : '', x.letter?.nCheck ? t('rc.row.check', { n: x.letter.nCheck }) : '', x.sent ? t('rc.row.sent') : ''].filter(Boolean);
+    return `<div class="rec-row ready" data-take-row="${esc(x.id)}"><span class="rec-t"><b>${esc(t('rc.row.ready'))}</b>${bits.length ? `<small>${esc(bits.join(' · '))}</small>` : ''}</span>
+      <span class="rec-a">${act('open', t('rc.open'), 'primary')}${act('copy', t('rc.copy'))}${x.sent ? '' : act('sent', t('rc.sent'))}${act('undo', t('rc.undo'), 'ghost')}${act('dismiss', t('rc.dismiss'), 'ghost')}</span></div>`;
+  }
+  return `<div class="rec-row" data-take-row="${esc(x.id)}"><span class="rec-t"><b>${esc(t('rc.row.recorded', { n: wordCount(x.text) }))}</b>${x.err === 'nokey' ? `<small>${esc(t('rc.row.nokey'))} <a href="#/podesavanja/gemini">${esc(t('rc.key'))}</a></small>` : ''}</span><span class="rec-a">${act('more', t('rc.more'))}${act('process', t('rc.process'), 'primary')}${act('delete', t('rc.delete'), 'ghost')}</span></div>`;
+};
+/** The record block for the trip (Pregled) or one group. Redrawn in place when the queue changes. */
+export function recBlockHtml({ groupId = null } = {}) {
+  return `<div class="rec-block" data-rec-block data-rec-group="${esc(groupId || '')}">
+    <button type="button" class="btn primary rec-btn" data-rec>${icon('mic')}<span>${esc(t('rc.btn'))}</span><small class="tag soft">${esc(t('rc.try'))}</small></button>
+    <p class="hint rec-note">${esc(t('rc.note', { who: who() }))}</p>
+    ${takes(groupId).slice().reverse().map(rowHtml).join('')}
+  </div>`;
+}
+const redraw = () => { for (const el of document.querySelectorAll('[data-rec-block]')) { const n = document.createElement('div'); n.innerHTML = recBlockHtml({ groupId: el.dataset.recGroup || null }); el.replaceWith(n.firstElementChild); } };
+const seen = new Set();
+addEventListener('toma-takes', () => {
+  redraw();
+  for (const x of takes()) if (x.state === 'ready' && !seen.has(x.id)) { seen.add(x.id); toast(t('rc.readyToast'), { action: t('rc.open'), ms: 9000, onAction: () => act('open', x.id) }); }
+});
+
+/** Clicks inside a block (called by Pregled and the group's notes). → true when handled. */
+export function recClick(e) {
+  if (e.target.closest('[data-rec]')) { startRecording({ groupId: e.target.closest('[data-rec-block]')?.dataset.recGroup || null }); return true; }
+  const a = e.target.closest('[data-take-act]');
+  if (!a) return false;
+  act(a.dataset.takeAct, a.dataset.take);
+  return true;
+}
+async function act(kind, id) {
+  const x = getTake(id);
+  if (!x) return;
+  if (kind === 'process') { if (!(await ack())) return; processTake(id, deps()); return; }
+  if (kind === 'more') { startRecording({ groupId: x.groupId, takeId: id }); return; }
+  if (kind === 'delete' || kind === 'dismiss') { dismissTake(id); return; }
+  if (kind === 'sent') { markSent(id); return; }
+  if (kind === 'copy') { toast((await copyText(`${x.letter.subject}\n\n${x.letter.body}`)) ? t('rc.copied') : t('rem.selectCopy')); return; }
+  if (kind === 'open') {
+    const m = takeMail(x);
+    if (m.tooLong) { await copyText(`${x.letter.subject}\n\n${x.letter.body}`); toast(t('rc.long'), { ms: 7000 }); } else openMail(m.url);
+    return;
+  }
+  if (kind === 'undo') {
+    const u = undoTake(id, { removeMany });
+    if (u) toast(t('rc.undone'), { ms: 8000, action: t('common.undo'), onAction: () => restore(u.removed) });
+  }
+}
+
+// ---------------- the one-time acknowledgment ----------------
+/** → Promise<boolean>. Once per device (until withdrawn in Settings): who gets the speech, who gets the text, what is kept. */
+export async function ack() {
+  if (hasConsent('voice')) return true;
+  const s = sheet({ title: t('rc.ackTitle'), size: 'sm', className: 'gc-sheet',
+    body: `<ul class="gc-list"><li>${esc(t('rc.ack1', { who: who() }))}</li>${['rc.ack2', 'rc.ack3', 'rc.ack4'].map((k) => `<li>${esc(t(k))}</li>`).join('')}</ul><label class="gc-ck"><input type="checkbox" data-gc-ck><span>${esc(t('rc.ackCk'))}</span></label>`,
+    actions: [{ label: t('common.cancel'), value: 'no' }, { label: t('rc.ackOk'), kind: 'primary', value: 'yes', disabled: true }] });
+  const ok = s.el.querySelector('.sheet-f .primary'), ck = s.body.querySelector('[data-gc-ck]');
+  ck.addEventListener('change', () => { ok.disabled = !ck.checked; });
+  if ((await s.result) === 'yes') { giveConsent('voice'); return true; }
+  return false;
+}
+
+// ---------------- recording ----------------
+export async function startRecording({ groupId = null, takeId = null } = {}) {
+  if (!speechCtor()) { toast(t('rc.noSupport'), { ms: 6000 }); callSummarySheet({ groupId }); return; }
+  if (!(await ack())) return;
+  let buffer = '', interim = '', phase = 'listen', errCode = '', lang = dictLang(), d = null, id = takeId;
+  const s = sheet({ title: t('rc.btn'), size: 'sm', className: 'rec-sheet', body: '<div data-rec-body></div>', actions: [] });
+  s.el.querySelector('.sheet-f')?.remove();
+  const host = s.body.querySelector('[data-rec-body]');
+  const langs = () => `<div class="chips" role="radiogroup" aria-label="${esc(t('rc.lang'))}">${DICT_LANGS.map(([c, l]) => `<button type="button" role="radio" aria-checked="${c === lang}" class="chip ${c === lang ? 'on' : ''}" data-lang="${c}">${esc(l)}</button>`).join('')}</div>`;
+  function draw() {
+    if (phase === 'listen') host.innerHTML = `<p class="rec-state" aria-live="polite"><span class="rec-dot"></span>${esc(t('rc.listening'))}</p><div class="rec-live" data-live aria-live="off">${esc(buffer)} <i>${esc(interim)}</i></div><p class="hint">${esc(t('rc.liveHint'))}</p>${langs()}
+      <button type="button" class="btn primary rec-stop" data-stop>${esc(t('rc.stop'))}</button>`;
+    else if (phase === 'saved') host.innerHTML = `<p class="rec-ok">${icon('check')}<b>${esc(t('rc.saved'))}</b></p><p class="hint">${esc(t('rc.savedHint'))}</p>
+      <div class="nt-foot"><button type="button" class="btn" data-more>${esc(t('rc.more'))}</button><button type="button" class="btn primary" data-go>${esc(t('rc.process'))}</button></div><button type="button" class="link" data-closeit>${esc(t('rc.close'))}</button>`;
+    else host.innerHTML = `<p class="note">${icon('info')}<span>${esc(phase === 'empty' ? t('rc.heard') : t('rc.err.' + errCode))}</span></p>
+      <div class="nt-foot"><button type="button" class="btn" data-type>${esc(t('rc.type'))}</button><button type="button" class="btn primary" data-again>${esc(t('rc.again'))}</button></div>`;
+  }
+  function begin() {
+    phase = 'listen'; interim = ''; errCode = ''; draw();
+    d = createDictation({ lang, onFinal: (x) => { buffer = appendSpoken(buffer, x); interim = ''; live(); }, onInterim: (x) => { interim = x; live(); },
+      onError: (c) => { errCode = c; if (c === 'max') finish(); else if (wordCount(buffer) >= 2) { finish(); toast(t('rc.err.' + (c === 'failed' ? 'failed' : c))); } else { phase = 'error'; draw(); } } });
+    d.start();
+  }
+  const live = () => { const el = host.querySelector('[data-live]'); if (el) { el.innerHTML = `${esc(buffer)} <i>${esc(interim)}</i>`; el.scrollTop = el.scrollHeight; } };
+  function finish() { // stop → the take is written to the device right now
+    d?.stop(); const text = appendSpoken(buffer, interim);
+    if (wordCount(text) < 2) { phase = 'empty'; draw(); return; }
+    if (id && getTake(id)) appendToTake(id, text); else id = addTake({ text, groupId })?.id;
+    buffer = ''; interim = ''; phase = 'saved'; draw();
+  }
+  host.addEventListener('click', async (e) => {
+    if (e.target.closest('[data-stop]')) { finish(); return; }
+    const l = e.target.closest('[data-lang]'); if (l) { buffer = appendSpoken(buffer, interim); d?.stop(); lang = l.dataset.lang; local.set('dict-lang', lang); begin(); return; }
+    if (e.target.closest('[data-more]')) { begin(); return; }
+    if (e.target.closest('[data-again]')) { begin(); return; }
+    if (e.target.closest('[data-type]')) { s.close(); callSummarySheet({ groupId }); return; }
+    if (e.target.closest('[data-closeit]')) { s.close(); return; }
+    if (e.target.closest('[data-go]')) { const tid = id; s.close(); if (tid) processTake(tid, deps()); }
+  });
+  s.result.then(() => { if (phase === 'listen') { try { finish(); } catch { /* sheet already gone */ } } d?.abort(); }); // closing while listening keeps what was said
+  addEventListener('pagehide', () => d?.abort(), { once: true });
+  begin();
+}
+
+// ---------------- when the app opens / comes back ----------------
+/** The safeguard: what was recorded and not processed is processed when the app is opened, and again when it comes back to the front. Never loses a take. */
+const MINUTE_MS = 60000;
+export function startTakes() {
+  const run = (opened) => { if (hasConsent('voice') && geminiKey()) resumeTakes(deps(), { opened }); };
+  setTimeout(() => run(true), 2500);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) run(false); });
+  setInterval(() => run(false), MINUTE_MS);
+}

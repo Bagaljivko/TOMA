@@ -67,4 +67,7 @@ export default {
  'cs.why.words': 'Reči nisu iz tvojih reči',
  'cs.why.negation': 'U tvojim rečima stoji odricanje',
  'wn.024.call': 'Sažetak poziva: posle poziva ukucaj ili zalepi šta je rečeno — dobiješ sažetak, zadatke i nacrt pisma koji sam šalješ. Ništa se ne snima, a svaka stavka pisma mora da stoji u tvojim rečima.',
+ 'cs.why.corrected': 'Broj je ispravljen u govoru — proveri koji važi',
+ 'cs.why.approx': 'Rečeno kao „oko“ — proveri tačan broj',
+ 'cs.why.hedge': 'Rečeno sa „možda“ ili sličnim — proveri',
 };

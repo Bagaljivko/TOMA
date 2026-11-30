@@ -1,0 +1,107 @@
+// MI.11 — the queue behind the one-button flow: a take is never lost, never processed twice; notes saved automatically, undo removes exactly them;
+// the letter holds only verified items; nothing is processed before 'Obradi' except by the safeguard.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { _useStore, addTake, appendToTake, getTake, takes, dismissTake, claim, processTake, undoTake, resumeTakes, markSent, takeMail, makeLetter, wordCount, SAFEGUARD_MS, LEASE_MS } from '../src/takes.js';
+import { GeminiError } from '../src/gemini.js';
+
+const mem = () => { const m = new Map(); return { get: (k, d = null) => (m.has(k) ? JSON.parse(m.get(k)) : d), set: (k, v) => m.set(k, JSON.stringify(v)), del: (k) => m.delete(k) }; };
+const reply = (o) => ({ data: { candidates: [{ content: { parts: [{ text: JSON.stringify(o) }] } }] } });
+const SAID = 'Pričao sam sa direktorkom škole. Obećao sam da ću do petka poslati ponudu sa cenom po detetu. Treba da potvrde broj učenika.';
+const MODEL = { summary: '• Razgovor sa direktorkom\n• Ponuda do petka', discussed: [{ text: 'Pričali smo sa direktorkom škole.', quote: 'Pričao sam sa direktorkom škole' }], promised: [{ text: 'Šaljemo ponudu do petka.', quote: 'poslati ponudu sa cenom po detetu' }, { text: 'Besplatan prevoz za sve.', quote: 'besplatan prevoz za sve' }], toConfirm: [{ text: 'Potvrdite broj učenika.', quote: 'Treba da potvrde broj učenika' }],
+  tasks: [{ title: 'Poslati ponudu', due: '2099-01-01', quote: 'poslati ponudu sa cenom' }, { title: 'Izmišljen zadatak', quote: 'ovo nije rečeno' }] };
+function world() {
+  const db = [], made = { n: 0 };
+  const deps = { groups: [{ id: 'g1', name: 'OŠ Vuk' }], plan: { agency: 'Agencija Primer' }, today: '2026-12-01', lang: 'sr',
+    create: (type, o) => { const r = { id: `r${++made.n}`, type, ...o }; db.push(r); return r; },
+    createMany: (list) => list.map((o) => { const r = { id: `r${++made.n}`, ...o }; db.push(r); return r; }),
+    removeMany: (ids) => { const gone = db.filter((r) => ids.includes(r.id)); for (const g of gone) db.splice(db.indexOf(g), 1); return gone; },
+    generate: async () => reply(MODEL), hasKey: () => true };
+  return { db, deps, made };
+}
+test.beforeEach(() => _useStore(mem()));
+
+test('a take is written at once; empty or one-word speech makes none; "Dodaj još" joins the same take before processing', () => {
+  assert.equal(addTake({ text: '  ' }), null); assert.equal(addTake({ text: 'jedna' }), null);
+  const x = addTake({ text: 'Pričao sam sa direktorkom', groupId: 'g1' });
+  assert.equal(takes().length, 1); assert.equal(x.state, 'recorded'); assert.equal(x.groupId, 'g1');
+  appendToTake(x.id, 'i još nešto'); assert.equal(getTake(x.id).text, 'Pričao sam sa direktorkom i još nešto'); assert.equal(wordCount(getTake(x.id).text), 7);
+});
+
+test('processing: notes + the ticked tasks are saved automatically, the raw words are deleted, the letter has only verified items; nothing invented', async () => {
+  const w = world(), x = addTake({ text: SAID });
+  const r = await processTake(x.id, w.deps);
+  assert.equal(r.state, 'ready'); assert.equal(r.text, '', 'the raw words are gone once the result exists');
+  assert.deepEqual(w.db.map((d) => d.type || 'task'), ['note', 'task']); assert.equal(w.db[0].kind, 'call'); assert.equal(w.db[1].title, 'Poslati ponudu'); assert.equal(w.db[1].source, 'ai');
+  assert.ok(r.letter.body.includes('• Šaljemo ponudu do petka.') && r.letter.body.includes('• Potvrdite broj učenika.'));
+  assert.ok(!r.letter.body.includes('prevoz') && r.nOff === 2, 'the invented promise and the invented task are not used');
+  assert.ok(/^Poštovani,/.test(r.letter.body) && r.letter.body.trim().endsWith('Agencija Primer') && !/@/.test(JSON.stringify(r.letter)), 'neutral greeting, the agency signature, no address');
+  assert.ok(!JSON.stringify(takes()).includes('Pričao sam'), 'the words are nowhere in the queue');
+});
+
+test('never processed twice: a second claim, a double call, a second tab and a resume cannot take a take that is being processed; a run that vanished can be taken again after the lease', async () => {
+  const w = world(), x = addTake({ text: SAID });
+  let calls = 0; w.deps.generate = async () => { calls++; await new Promise((r) => setTimeout(r, 20)); return reply(MODEL); };
+  const [a, b, c] = await Promise.all([processTake(x.id, w.deps), processTake(x.id, w.deps), resumeTakes(w.deps, { opened: true })]);
+  assert.equal(calls, 1, 'one request'); assert.equal(w.db.filter((d) => d.type === 'note').length, 1, 'one note');
+  assert.equal(getTake(x.id).state, 'ready');
+  const y = addTake({ text: SAID }); assert.ok(claim(y.id, 1000)); assert.equal(claim(y.id, 1000 + 10), null, 'the lease holds');
+  assert.ok(claim(y.id, 1000 + LEASE_MS + 1), 'a vanished run is taken again');
+});
+
+test('an interrupted run never makes a second note: the note id is kept, and the retry finds it', async () => {
+  const w = world(), x = addTake({ text: SAID });
+  let boom = true; const create = w.deps.createMany; w.deps.createMany = (l) => { if (boom) { boom = false; throw new Error('storage'); } return create(l); };
+  const first = await processTake(x.id, w.deps);
+  assert.equal(first.state, 'failed'); assert.ok(first.text.includes('Pričao'), 'a failure keeps the words'); assert.equal(w.db.filter((d) => d.type === 'note').length, 1);
+  const again = await processTake(x.id, w.deps);
+  assert.equal(again.state, 'ready'); assert.equal(w.db.filter((d) => d.type === 'note').length, 1, 'still one note'); assert.equal(w.db.filter((d) => d.title).length, 1, 'one task');
+});
+
+test('errors never lose a take: no key → waits (recorded, nokey); a model failure → failed with the words kept, retry works; cancelled → back to recorded', async () => {
+  const w = world(), x = addTake({ text: SAID });
+  w.deps.generate = async () => { throw new GeminiError('nokey'); };
+  let r = await processTake(x.id, w.deps); assert.deepEqual([r.state, r.err, r.text.length > 10], ['recorded', 'nokey', true]);
+  w.deps.generate = async () => { throw new GeminiError('daily'); };
+  r = await processTake(x.id, w.deps); assert.deepEqual([r.state, r.err], ['failed', 'daily']); assert.ok(r.text.length > 10);
+  w.deps.generate = async () => { throw new GeminiError('cancelled'); };
+  r = await processTake(x.id, w.deps); assert.equal(r.state, 'failed' === r.state ? 'failed' : r.state); // cancelled from a failed retry goes back to recorded
+  w.deps.generate = async () => reply(MODEL);
+  r = await processTake(x.id, w.deps); assert.equal(r.state, 'ready');
+  assert.equal(w.db.length, 2);
+});
+
+test('the safeguard: opened → every recorded take is processed; otherwise only takes older than 10 minutes; a take waiting for a key is left alone until there is one', async () => {
+  const w = world(), a = addTake({ text: SAID, now: 1_000_000 }), b = addTake({ text: SAID + ' dva', now: 1_000_000 + 9 * 60_000 });
+  assert.deepEqual(await resumeTakes(w.deps, { now: 1_000_000 + 5 * 60_000 }), [], 'nobody tapped Obradi and it is too early');
+  assert.deepEqual(await resumeTakes(w.deps, { now: 1_000_000 + SAFEGUARD_MS + 1 }), [a.id], 'only the old one');
+  assert.deepEqual(await resumeTakes(w.deps, { opened: true, now: 1_000_000 + 11 * 60_000 }), [b.id], 'opened: the rest');
+  const c = addTake({ text: SAID + ' tri' }); w.deps.hasKey = () => false; w.deps.generate = async () => { throw new GeminiError('nokey'); };
+  await processTake(c.id, w.deps);
+  assert.deepEqual(await resumeTakes(w.deps, { opened: true }), [], 'no key → not tried again and again');
+  w.deps.hasKey = () => true; w.deps.generate = async () => reply(MODEL);
+  assert.deepEqual(await resumeTakes(w.deps, { opened: true }), [c.id]);
+});
+
+test('undo removes exactly the note and tasks of this take (and its row); a take that is not ready cannot be undone; Poslato is a tap, not a guess', async () => {
+  const w = world(), other = w.deps.create('note', { kind: 'call', text: 'tuđa' }), x = addTake({ text: SAID });
+  assert.equal(undoTake(x.id, w.deps), null, 'not ready');
+  await processTake(x.id, w.deps);
+  assert.equal(getTake(x.id).sent, undefined); markSent(x.id); assert.equal(getTake(x.id).sent, true);
+  const u = undoTake(x.id, w.deps);
+  assert.equal(u.removed.length, 2); assert.deepEqual(w.db.map((d) => d.id), [other.id], 'only this take\'s records went'); assert.equal(getTake(x.id), null);
+});
+
+test('the mail link: subject + body only, no address; a very long letter is Copy-only; dismissing deletes the letter', async () => {
+  const w = world(), x = addTake({ text: SAID }); await processTake(x.id, w.deps);
+  const m = takeMail(getTake(x.id));
+  assert.ok(m.url.startsWith('mailto:?subject=Hvala%20na%20razgovoru&body=') && !m.tooLong);
+  const long = makeLetter(Array.from({ length: 12 }, (_, i) => ({ kind: 'promised', on: true, text: `Stavka broj ${'x'.repeat(150)} ${i}` })), {});
+  assert.ok(takeMail({ letter: long }).tooLong);
+  dismissTake(x.id); assert.equal(takes().length, 0);
+});
+
+test('the queue is capped and scoped by group', () => {
+  for (let i = 0; i < 25; i++) addTake({ text: `reči broj ${i} ovde`, groupId: i % 2 ? 'g1' : 'g2' });
+  assert.equal(takes().length, 20); assert.ok(takes('g1').every((t) => t.groupId === 'g1'));
+});

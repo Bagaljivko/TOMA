@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { buildCallRequest, parseCall, quoteFound, numbersCovered, numbersIn, cleanText, composeBody, buildSubject, itemsOn, placeholdersLeft, mailtoUrl, validEmail, MAX_ITEMS, MAILTO_MAX } from '../src/followup.js';
 
 const reply = (o) => ({ candidates: [{ content: { parts: [{ text: typeof o === 'string' ? o : JSON.stringify(o) }] } }] });
-const NOTES = 'Razgovarao sam sa direktorkom škole, gospođom Jovanović. Obećao sam da ću do petka poslati ponudu sa cenom po detetu, 320 evra. Treba da potvrde broj učenika, oko 120. Polazak u 6:30.';
+const NOTES = 'Razgovarao sam sa direktorkom škole, gospođom Jovanović. Obećao sam da ću do petka poslati ponudu sa cenom po detetu, 320 evra. Treba da potvrde broj učenika, ukupno 120. Polazak u 6:30.';
 
 test('the request is text only, carries today, the groups and the language; the planner\'s words are cut at 30 000', () => {
   const b = buildCallRequest('x'.repeat(50000), { today: '2026-12-01', groups: ['OŠ Vuk', 'Zvezda'], lang: 'en' });
@@ -39,7 +39,7 @@ test('invented promise: an item with no quote, a made-up quote or a new number i
       { text: 'Nastavnici putuju besplatno.', quote: 'nastavnici putuju besplatno' },
       { text: 'Cena je 230 evra po detetu.', quote: 'cenom po detetu, 320 evra' },
       { text: 'Šaljemo i program.' }],
-    toConfirm: [{ text: 'Potvrdite broj učenika, oko 120.', quote: 'potvrde broj učenika, oko 120' }] }), NOTES);
+    toConfirm: [{ text: 'Potvrdite broj učenika, ukupno 120.', quote: 'potvrde broj učenika, ukupno 120' }] }), NOTES);
   const by = (txt) => r.items.find((i) => i.text.startsWith(txt));
   assert.ok(by('Razgovarali').on && by('Šaljemo ponudu').on && by('Potvrdite').on);
   assert.deepEqual([by('Nastavnici').on, by('Nastavnici').check, by('Nastavnici').why], [false, 'proveri', 'quote']);
@@ -111,4 +111,42 @@ test('QA: Cyrillic notes work (items are not all "proveri"); HTML in model text 
   assert.equal(r2.tasks[1].due, '2026-12-04'); assert.equal(r2.tasks[1].dueCheck, true, 'a relative day ("do petka") is shown as a guess to check');
   const r3 = parseCall(reply({ summary: 's', tasks: [{ title: 'Nazvati hotel', due: '2026-12-24', quote: 'nazvati hotel danas ovde' }] }), 'Treba nazvati hotel danas ovde.');
   assert.equal(r3.tasks[0].due, '', 'a date with no date words in the notes is dropped');
+});
+
+// ---- rambling monologues (fixtures from toma-agency-expert): self-corrections, hedges, a thing explicitly NOT promised ----
+const F1 = 'Upravo sam pričao sa Marijom iz škole, ovaj, OŠ Vuk Karadžić. Trip za osmake, u ponedeljak, ne čekaj, u utorak polazak. Cena oko 320, ne, 330 evra po detetu, možda 325 ako ih bude preko 60. Poslaću ponudu do petka. Besplatno mesto za nastavnika nisam obećao. Aha, i pošalji PDF programa.';
+const F3 = 'Ana iz Saveta roditelja, deadline za uplatu avansa je 15. decembra, ne, 5. decembra. Avans 20 odsto, to jest oko 4500 dinara. Follow up pošalji u sredu. Roditelji pitaju za osiguranje, to ne znam, proveriću.';
+const answer = (o) => reply(o);
+
+test('rambling F1: a withdrawn price is "proveri" (320 then 330 within a few words), "oko" and hedges too; the plain promise and the explicit NON-promise behave', () => {
+  const r = parseCall(answer({ summary: 'Škola OŠ Vuk Karadžić, osmaci, polazak u utorak.',
+    discussed: [{ text: 'Trip za osmake.', quote: 'Trip za osmake, u ponedeljak' }],
+    promised: [{ text: 'Cena po detetu je 330 evra.', quote: '330 evra po detetu' }, { text: 'Šaljemo ponudu do petka.', quote: 'Poslaću ponudu do petka' }, { text: 'Šaljemo besplatno mesto za nastavnika.', quote: 'Besplatno mesto za nastavnika nisam obećao' }, { text: 'Popust ako ih bude preko 60.', quote: 'možda 325 ako ih bude preko 60' }, { text: 'Pošalji PDF programa.', quote: 'pošalji PDF programa' }] }), F1);
+  const by = (x) => r.items.find((i) => i.text.startsWith(x));
+  assert.deepEqual([by('Cena').on, by('Cena').why], [false, 'corrected'], '330 after "ne," — the older 320 is nearby');
+  assert.deepEqual([by('Šaljemo ponudu').on, by('Pošalji PDF').on], [true, true]);
+  assert.equal(by('Trip').on, false, 'the sentence holds a self-correction ("ne čekaj") → the planner checks it');
+  assert.deepEqual([by('Šaljemo besplatno').on, by('Šaljemo besplatno').why], [false, 'negation'], 'the planner said they did NOT promise it');
+  assert.equal(by('Popust').on, false);
+  const body = composeBody({ promised: itemsOn(r.items, 'promised') });
+  assert.ok(!/330|besplatno|325|Popust/.test(body), 'none of the doubtful ones is in the letter');
+});
+
+test('rambling F3: a corrected date, "oko" + number and a hedge are "proveri"', () => {
+  const r = parseCall(answer({ summary: 'Avans 20 odsto.', promised: [{ text: 'Rok za uplatu avansa je 5. decembra.', quote: 'deadline za uplatu avansa je 15. decembra, ne, 5. decembra' }, { text: 'Avans je oko 4500 dinara.', quote: 'oko 4500 dinara' }, { text: 'Avans je 20 odsto.', quote: 'Avans 20 odsto' }] }), F3);
+  const by = (x) => r.items.find((i) => i.text.startsWith(x));
+  assert.deepEqual([by('Rok').on, by('Rok').why], [false, 'corrected']);
+  assert.deepEqual([by('Avans je oko').on, by('Avans je oko').why], [false, 'approx']);
+  assert.equal(by('Avans je 20').on, true);
+});
+
+test('different units next to each other are not a correction ("120 učenika i 8 nastavnika"); times are not compared with amounts', () => {
+  const N = 'Idu 120 učenika i 8 nastavnika, polazak u 6:30, cena 330 evra po detetu.';
+  const r = parseCall(answer({ summary: 's', toConfirm: [{ text: 'Idu 120 učenika i 8 nastavnika.', quote: 'Idu 120 učenika i 8 nastavnika' }, { text: 'Polazak u 6:30.', quote: 'polazak u 6:30' }, { text: 'Cena je 330 evra.', quote: 'cena 330 evra po detetu' }] }), N);
+  assert.deepEqual(r.items.map((i) => i.on), [true, true, true]);
+});
+
+test('the request tells the model about rambling: keep the LAST correction, drop filler, group topics, one fact per item', () => {
+  const p = JSON.stringify(buildCallRequest('x', { lang: 'sr' }));
+  for (const w of ['poslednj', 'čekaj', 'dopun', 'tem']) assert.ok(new RegExp(w, 'i').test(p), w);
 });
