@@ -228,6 +228,11 @@
       "date": "2026-11-30",
       "what": "USER DECISION (answer (4), relayed by the orchestrator word for word: \"No email should be quoting in writers variant... be able to pick up audio transcription on all the languages but for now email should be wrote only in the serbian variant until further notice\"): no language variants as content. The follow-up e-mail is always Serbian (Latin, ekavica); the English option and the letter language switch are removed from the call summary and from the record flow (the English frame texts stay in the dictionaries, unused, for the day the user decides otherwise); MI.9 is on hold. Speech input stays multilingual (dictation chips sr-RS / hr-HR / en-US) and the model is told not to correct the speaker's variant and not to translate names or places; summary and letter items are written in Serbian. Still NOT answered by the user: one-time acknowledgment vs tick-every-time, mail on a tap (the orchestrator told the user the draft opens with subject and body filled, address only if typed or uniquely matched, sent by hand), MI.10 records, the release itself.",
       "by": "user (relayed by the orchestrator)"
+    },
+    {
+      "date": "2026-11-30",
+      "what": "USER DECISIONS (typed 'Yes yes yes', relayed word for word by the orchestrator, answering in order): (1) release v0.26.0; (2) one-time acknowledgment per device instead of tick-every-time (device-only, stored via `local`, revocable in Podešavanja › Gemini); (3) the mail app opens on a TAP with the draft already written (subject and body filled; address only if typed or uniquely matched; sent by hand). Not covered, not built: MI.10 records (the user then said they want them now — see MI.10; design + mockup first), letter language variants (on hold: Serbian only), saved audio. The user also confirmed the review-first text path stays as the typed route.",
+      "by": "user (relayed by the orchestrator)"
     }
   ],
   "now": "N9 several trips + archive built (v0.25.0), in verify; then N10 analytics, TOUR last, MI.3 after N9. Waiting for the user: real try of the guide list (T3); a real 120 Hz device check for P7; N9g (guarded SYNC_V bump) if a hard stop for older builds is wanted.",
@@ -458,7 +463,7 @@
       "id": "MI.4",
       "src": "user request 2026-11-30 (kind 3 of the voice idea)",
       "title": "Sažetak poziva: after a call the planner dictates (or types / pastes) their own monologue → detailed notes + proposed tasks (existing MI.2) + a DRAFT follow-up e-mail (thanks for the time; what was discussed; the details the planner promised; a request to confirm what was agreed and the next steps) — drafts only, sent by hand (mailto / copy), never automatically",
-      "status": "approved by the user 2026-11-30, build now. Text path first (a), dictation second (b). Not recording: the planner's OWN spoken summary afterwards; the call partner's voice is never captured. CR stays not building.",
+      "status": "shipped in v0.26.0 (text path + dictation + the one-button flow R1 and R1.5); approved by the user 2026-11-30",
       "parts": [
         "(a) typed / pasted notes → detailed summary + draft e-mail (subject + body, editable, copy, mailto), per-recipient greeting, short English option, nothing invented, 'proveri' marks",
         "(b) dictation: speech route chosen from docs/EVALUATION-VOICE.md, live editable transcript, microphone state, stop, no audio stored, typing fallback"
@@ -538,7 +543,7 @@
       "id": "MI.10",
       "src": "input relayed by another session 2026-11-30 (as the user's wish; not confirmed by the user directly)",
       "title": "'Who did I speak with': a LIGHT contact (name, organisation, role, e-mail, phone, optional group / trip; pick from group contacts, staff, hotel contacts, or add in two taps) and a meeting record (date + time, contact, group / trip, how, notes, summary, whether the letter was sent by hand, tasks, an EMPTY reserved audioId) — a contact list tied to groups and trips, NOT a CRM (a CRM stays not building). Third-party personal data: covered by the erase flows, privacy.html and pv.* texts, never in a link, never in a template (N7), the address never goes to the model (only a first name for the greeting). Needs new record types (sync is generic, but a guarded-format check with the user)",
-      "status": "proposed — large scope with privacy consequences; needs the user's OK and a tech-privacy design before building",
+      "status": "WANTED NOW — the user's typed word 2026-11-30 (relayed): 'I want it now'; especially the mechanism for choosing WHO the call was with. Design step next (tech-privacy, product, designer, agency expert), the mockup was drawn by the orchestrator and sent to the user; build only after the user's reaction; release as v0.27.0. Limits stay: CRM guard (<=4 fields, no list / search / history beyond a short pick list of matches), the model returns only the spoken name text and never sees a stored contact, matching on the device, contacts erasable, in the .toma copy only with the personal-data warning, the acknowledgment names third-party data.",
       "effort": "L",
       "depends": [
         "MI.4",
