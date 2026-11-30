@@ -45,7 +45,7 @@ checked. Every fix gets its own test that failed on the old code first.
 1. ~~Google sign-in simulator~~ — closed 2026-11-28: tests/e2e/fakegoogle.mjs (GIS code/token clients, token helper,
    userinfo, switchable scenarios) + 7 real-world sign-in cases.
 2. ~~Browser tests split per area~~ — closed 2026-11-28: `tests/e2e/specs/` (01-plan, 02-core, 03-google, 04-app, 05-quality,
-   06-updates-sync; later 07–20: …, 18-branding, 18-intake, 19-tell, 20-payments — the payments spec was renumbered 20 in v0.19.1 because three specs shared 18), shared harness `tests/e2e/lib.mjs`, runner flags `--list`, `--spec=<area>`, `--only=<name>`.
+   06-updates-sync; later 07–20: …, 18-branding, 18-intake, 19-tell, 20-payments, 22-designer-fixes — the payments spec was renumbered 20 in v0.19.1 because three specs shared 18), shared harness `tests/e2e/lib.mjs`, runner flags `--list`, `--spec=<area>`, `--only=<name>`.
 3. **Real-account smoke checks** (real Google Drive, real Gemini) — manual for both; not automated.
 
 Closed on 2026-11-28: updating from a real older build (two releases), scroll smoothness on a slow phone.
