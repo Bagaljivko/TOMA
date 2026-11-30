@@ -195,7 +195,7 @@
       "by": "agents (standing rule 2026-11-29): toma-qa"
     }
   ],
-  "now": "N9 several trips + archive built (v0.25.0), in verify; then N10 analytics, TOUR last, MI.3 after N9. Waiting for the user: real try of the guide list (T3); a real 120 Hz device check for P7; N9g (guarded SYNC_V bump) if a hard stop for older builds is wanted.",
+  "now": "N10 agency analytics next (N9 done), then TOUR last, MI.3 after N9. Waiting for the user: real try of the guide list (T3); a real 120 Hz device check for P7; N9g (guarded SYNC_V bump) if a hard stop for older builds is wanted.",
   "roadmap": [
     {
       "id": "F1",
@@ -515,7 +515,7 @@
       "id": "N9",
       "src": "new (K)",
       "title": "Several trips + archive (data-model step, migration tested with old-build update tests)",
-      "status": "built (v0.25.0, session G) — verify + release in progress",
+      "status": "done (v0.25.0)",
       "effort": "L–XL"
     },
     {
@@ -1072,6 +1072,10 @@
     {
       "v": "0.7.1 (toma-v69)",
       "what": "T2 browser tests split per area (tests/e2e/specs + lib.mjs, --list/--spec)"
+    },
+    {
+      "v": "0.25.0 (toma-v109)",
+      "what": "N9 several trips + archive: Putovanja page, trips scoped in store.js (no rewrite of existing data), archive read-only except money / notes / tasks / logs, copy / template / backup open as a new trip, device records + refusal of a second trip while an older build shares the Drive folder; sync format untouched. Open for the user: N9g."
     }
   ],
   "not_building": [
