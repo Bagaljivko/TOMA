@@ -17,6 +17,6 @@ export default {
  'tp.openBtn': 'Open template',
  'tp.opened': 'Template opened: {trip}. Enter the departure date.',
  'tp.openedDate': 'Template opened: {trip}',
- 'wn.021.tpl': 'Template: save a trip without travelers, payments or notes and start the next one from it (you enter the departure date when opening)',
+ 'wn.022.tpl': 'Template: save a trip without travelers, payments or notes and start the next one from it (you enter the departure date when opening)',
  'tp.badge': 'template',
 };

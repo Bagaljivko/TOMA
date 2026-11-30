@@ -392,7 +392,16 @@ Proposed (roadmap E27–E39): family suggestion, what changed in 'Koga obavestit
 ## docs/OPEN-ITEMS.md (2026-11-29)
 User: keep the lawyer / accountant question lists and the requirements not dealt with yet in the repo. docs/OPEN-ITEMS.md holds: the two question lists in Serbian (ready to forward), tasks only the user can do, every requirement not built yet (approved order, proposed items, review findings not yet in the roadmap, will-not-build), what the reviews did not look at, and a Closed list. Keep it current: when an item ships, move it to Closed with the version.
 
-## v0.21.0 — Save as template (N7) (2026-11-30, parallel session)
+## v0.21.0 — Smoother rendering (P7) (2026-11-30)
+Standing rule: agents approve each step. No new screen; nothing heavier for old phones.
+- The long lists (traveler rows, stops, vehicles) are drawn only where visible (content-visibility with measured size guesses); the browser skips what is off screen. Not applied to the ticket rows (their notches stick out), nor to the short lists inside sheets (their buttons touch the row's edge).
+- The pane resizer line thickens with a transform instead of changing its width; scroll listeners (edge fades, tour) are passive.
+- Static checks (tests/smooth.test.mjs): no 'transition: all'; layout properties animate only in an allowlist (the phone sheet snap, the tour, a progress bar); no 60 Hz constants or timer-driven animation; passive scroll listeners; the long-list rule at top level and never overridden; no decoration outside a skipped row's box.
+- Browser (21-smooth.mjs): a 42-traveler list skips off-screen rows and scrolls at ≥ 55 fps on a 6× slower phone (failed before: all rows were drawn); a geometry check that no focus ring is cut by a skipped row.
+- A real 120 Hz screen cannot be emulated in a headless browser (it paints at 60 Hz): that check stays with the user (docs/OPEN-ITEMS.md).
+- Agents: designer (size guesses); toma-qa: two real visual regressions of the first version — focus ring cut on the notes / tell rows, ticket notches clipped on desktop — both fixed, and the tests made stricter after QA showed they could pass while the thing was broken.
+Tests: tests/smooth.test.mjs (7) + tests/e2e/specs/21-smooth.mjs (2).
+## v0.22.0 — Save as template (N7) (2026-11-30, parallel session)
 Standing rule: agents approve, nothing waits. Mockup (real app, phone, light + dark, one JPEG) sent in chat.
 - Podaci › 'Kopija plana' sheet › 'Šablon za sledeće putovanje': the same .toma file with the structure and NO travelers — plan (name, destination, agency, times, return place/time, packing, notes for parents, branding; dates cleared), group shells, vehicles with drivers, guides, places, hotels with room types and rooms, rules, the routes' stop skeleton. Switches: 'Zadrži nazive grupa' (default on), 'Obriši telefone i e-poštu vozača i vodiča' (default on).
 - Never in a template: travelers, payments, call notes / tasks, return legs and day trips, group contact / price / installments / photo, hotel contact, room prices, hotel allotment status, optimizer locks, sent marks, guide links, Gemini key. Pickup places only individual / family groups use (often a home) are left out together with the stops and road shape that used them; those groups are renamed.

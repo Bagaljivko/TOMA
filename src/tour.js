@@ -100,7 +100,7 @@ export function startTour(go) {
     if (a === 'next') next(); else if (a === 'back') show(state.i - 1); else endTour();
   });
   state = { root, go, i: 0, el: null, onKey };
-  addEventListener('keydown', onKey, true); addEventListener('resize', place); addEventListener('scroll', place, true);
+  addEventListener('keydown', onKey, true); addEventListener('resize', place); addEventListener('scroll', place, { capture: true, passive: true });
   show(0);
 }
 

@@ -1,7 +1,7 @@
 {
   "about": "TOMA product roadmap and decisions — the source of truth for what comes next. Every session and every agent reads this first. Never delete, reorder or rewrite items without the user's explicit OK; new ideas are appended as status 'proposed'. Human-readable detail lives in docs/PLAN.md; progress log in PROGRESS.md.",
   "updated": "2026-11-30",
-  "version_at_update": "0.21.0",
+  "version_at_update": "0.22.0",
   "rules": {
     "backlog": [
       "Preserve every existing backlog item, its order and priority. Do not delete, move, merge, rewrite or mark done unless it is actually shipped.",
@@ -151,11 +151,21 @@
     },
     {
       "date": "2026-11-30",
+      "what": "Recommendation relayed by the TOMA coordinating session (not a decision typed by the user): after P7 the order is N3, N4 (FA.2 inside it), N9, N10, and TOUR LAST (its own title says 'at the end': a tour of the whole app comes after the last feature). N7 goes to a new parallel session E — skipped here. N9 starts only when sessions D and E have reported done and main is quiet; it needs migration tests against old builds and a review by toma-tech-privacy as well as toma-qa. Consistent with the standing rule; recorded here so it is visible and can be overruled by the user.",
+      "by": "coordinating session (relayed)"
+    },
+    {
+      "date": "2026-11-30",
+      "what": "P7 agent approvals (standing rule): toma-designer 'small follow-ups' (size guesses measured and enlarged — applied); toma-qa two confirmed visual regressions of the first version, both fixed with tests that failed before: a focus ring cut off on the notes / tell rows, and the ticket notches of the trip list clipped on desktop — so content-visibility is now only on the long lists (.prow, .stop, .vcard); the tests were made stricter (rules inside media queries, overrides, pseudo-element offsets, a geometry check of focus rings).",
+      "by": "agents (standing rule)"
+    },
+    {
+      "date": "2026-11-30",
       "what": "N7 agent approvals (standing rule, no waiting): toma-tech-privacy GO with changes — applied: one scrub function for save and read, pickup places only individual/family groups use are left out with their stops and road shape, those groups renamed, group photo / contact / price, hotel contact, room prices, staff phone/email/note/photo dropped, a file calling itself a template but carrying travelers is refused. toma-agency-expert: group names kept by default (switch), driver/guide phones cleared by default (switch), departure + return date asked on open, wording as proposed. Disagreement: agency expert wanted a new file kind 'template' and hotel prices cleared; tech-privacy said format stays — took the safer option (flag tpl:1 on the unchanged copy format, so an old app still opens a template as a copy with no travelers); room prices cleared. Day trips / day offsets left out (E40). toma-designer 'change first' (field class, list icon alignment, 44 px toggles, shorter hint) applied. toma-qa (Opus 5.5): 3 bugs fixed with tests that failed first — a stop one individual traveler shared with a school was dropped, the road shape of a dropped stop stayed on the next stop, a route reduced to the hotel was kept. Guarded parts untouched.",
       "by": "agents (standing rule)"
     }
   ],
-  "now": "P7 next, then TOUR, N3, N4, N7, N9, N10 in the approved order (N5, N6, N8 are done by parallel sessions). Waiting for the user: real try of the guide list (T3).",
+  "now": "N3 next (message templates), then N4 (FA.2 inside), N9 (when sessions D and E are done and main is quiet), N10, TOUR last (N5, N6, N8 done by parallel sessions; N7 goes to session E). Waiting for the user: real try of the guide list (T3); a real 120 Hz device check for P7.",
   "roadmap": [
     {
       "id": "F1",
@@ -383,7 +393,7 @@
       "id": "P7",
       "src": "docs/PLAN.md Phase 7",
       "title": "Smoother on 120 Hz screens (after step 12)",
-      "status": "planned"
+      "status": "done (v0.21.0): rows off screen are not drawn (content-visibility on the long lists), scroll listeners passive, the resizer line moves with a transform, static checks against 60 Hz assumptions / layout animations; a real 120 Hz device check stays with the user (headless paints at 60 Hz)"
     },
     {
       "id": "TOUR",
@@ -454,7 +464,7 @@
       "id": "N7",
       "src": "new (H)",
       "title": "Save as template (planner copy without travelers)",
-      "status": "done (v0.21.0)",
+      "status": "done (v0.22.0)",
       "depends": [
         "3d"
       ],

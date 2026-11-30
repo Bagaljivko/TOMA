@@ -46,6 +46,7 @@ Questions (Serbian, ready to forward):
 
 ### 1.3 Other tasks only the user can do
 - **T3 — real try of the guide's list with a Google account** (connect Google in Podešavanja, then group → List za vodiča → Napravi link, open on a phone, Opozovi link, reload on the phone). Tests cannot do this.
+- **P7 — real 120 Hz check:** open TOMA on a phone or tablet with a 120 Hz screen and scroll a long list (a 42-traveler group, Rute with several vehicles); it should feel as smooth as the rest of the phone. A headless test browser paints at 60 Hz, so this cannot be proved by a test; the code side (rows off screen are not drawn, scroll listeners never block, animations move only what is cheap) is tested.
 - **Guarded parts** (sync file format and merge rules, intro, About layout, translation parity) change only with the user's OK. No session has asked yet; if one skipped something because of this it is listed in section 3.
 - **Decide the status of "N9 several trips + archive"** if a checkpoint is wanted: the sessions run it without stopping (standing rule of 2026-11-29).
 
@@ -56,8 +57,6 @@ Questions (Serbian, ready to forward):
 ### 2.1 Approved order (in `.toma/roadmap.json`)
 | Item | What | Effort |
 |---|---|---|
-| MI + E1 | Meeting notes → summary → tasks, text only (no audio); a 10-second call note on the trip/group | M |
-| P7 | Smoother on 120 Hz screens | — |
 | TOUR | Guided tour of the whole app (last) | — |
 | N3 | Komunikacija: message templates, audiences, sent log (manual sending) | M |
 | N4 | Status buttons for drivers/guides (Krenuli / Stigli / Kasnimo) as structured messages | M |
@@ -109,4 +108,5 @@ Everything below is an unknown, not a finding.
 
 ## 4. Closed (moved here when shipped)
 - 2026-11-29: 6.3 room allotments v0.13.0 · 6.4 return trip + day trips v0.14.0 · 6.6 optimizer locks v0.15.0 · 6.7 payments v0.16.0 · 6.8 who to tell v0.17.0 · N5 / N6 intake and import v0.18.0 · N8 branding v0.19.0.
-- 2026-11-30: N7 save as template v0.21.0 (open: E40 day trips in templates, E41 template library with N9, E42 Optimizuj on a template, E43 free-text warning)
+- 2026-11-30: MI.1 + MI.2 + E1 tasks and notes v0.20.0 · P7 smoother rendering v0.21.0
+- 2026-11-30: N7 save as template v0.22.0 (open: E40 day trips in templates, E41 template library with N9, E42 Optimizuj on a template, E43 free-text warning)
