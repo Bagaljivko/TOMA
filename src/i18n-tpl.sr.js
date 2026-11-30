@@ -17,5 +17,6 @@ export default {
  'tp.openBtn': 'Otvori šablon',
  'tp.opened': 'Šablon otvoren: {trip}. Unesi datum polaska.',
  'tp.openedDate': 'Šablon otvoren: {trip}',
+ 'wn.021.tpl': 'Šablon: sačuvaj putovanje bez putnika, uplata i beleški i iz njega kreni sledeće (datum polaska se unosi pri otvaranju)',
  'tp.badge': 'šablon',
 };
