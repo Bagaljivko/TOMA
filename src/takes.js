@@ -10,6 +10,7 @@
 //    or dismisses it; TOMA opens the mail app only on a tap and never sends anything.
 // Device-only (`local`): never synced, in no planner copy, no link, no template. Pure logic over injected dependencies — unit-tested.
 import { local, currentTripId, audioDel, audioKeys } from './store.js';
+import { eraseRecs, queued } from './recs.js';
 import { MAX_AUDIO_BYTES } from './audio.js';
 let trip = () => currentTripId() || null; // the trip open now (N9): a take belongs to the trip it was recorded in
 export const _useTrip = (f) => { trip = f || (() => currentTripId() || null); };
@@ -43,6 +44,7 @@ export const getTake = (id) => read().find((x) => x.id === id) || null;
 export const wordCount = (x) => String(x || '').trim().split(/\s+/).filter(Boolean).length;
 
 /** A new take from what was said — written to the device at once. Empty speech makes no take. */
+let eraseRec = eraseRecs; export const _useEraseRecs = (f) => { eraseRec = f || eraseRecs; };
 let delClip = audioDel; export const _useAudioDel = (f) => { delClip = f || audioDel; };
 const clipsOf = (x) => x?.audioIds || (x?.audioId ? [x.audioId] : []); // a take may hold several recordings, in order
 export function addTake({ text, groupId = null, parentId = null, audioId = null, now = Date.now() }) {
@@ -58,7 +60,7 @@ export function appendToTake(id, text) {
   if (!x || x.state !== 'recorded' || !t) return null;
   return patch(id, { text: `${x.text} ${t}`.trim().slice(0, 30000), at: Date.now() });
 }
-export const dismissTake = (id) => { const a = clipsOf(getTake(id)); write(read().filter((x) => x.id !== id)); a.forEach((k) => delClip(k)); }; // the recording of a removed take goes with it
+export const dismissTake = (id) => { const a = clipsOf(getTake(id)); write(read().filter((x) => x.id !== id)); a.forEach((k) => delClip(k)); eraseRec({ take: id }); }; // the recording of a removed take goes with it
 /** The recording of a take (VB): attached to a take that is still waiting; an older clip of the same take is deleted. */
 export function attachAudio(id, key) { const x = getTake(id); if (!x) return null; const l = clipsOf(x); return patch(id, { audioIds: l.includes(key) ? l : [...l, key], audioId: undefined }); }
 /** The words of a take that is still waiting, replaced by the longer text said so far — written as they are said, so a reload or a closed tab keeps them. */
@@ -86,7 +88,7 @@ export function takesMentioning(p) {
   const asNotes = read().filter(mine).map((x) => ({ id: x.id, text: `${x.text || ''} ${x.summary || ''} ${x.letter?.body || ''} ${x.card ? [x.card.brief, ...(x.card.obstacles || []), x.card.budget, ...(x.card.dates || [])].join(' ') : ''}`, who: '' }));
   return mentionsOf(p, { all: (type) => (type === 'note' ? asNotes : []) });
 }
-export const eraseTakesOf = (p) => { const ids = new Set(takesMentioning(p)); if (ids.size) { const clips = read().filter((x) => ids.has(x.id)).flatMap(clipsOf); write(read().filter((x) => !ids.has(x.id))); clips.forEach((k) => delClip(k)); } return ids.size; };
+export const eraseTakesOf = (p) => { const ids = new Set(takesMentioning(p)); if (ids.size) { const clips = read().filter((x) => ids.has(x.id)).flatMap(clipsOf); write(read().filter((x) => !ids.has(x.id))); clips.forEach((k) => delClip(k)); ids.forEach((tk) => eraseRec({ take: tk })); } return ids.size; };
 /** 'Označi kao poslato' — a tap (TOMA cannot see the mail app). Remembers how many items had gone out, so a later dopuna holds only what the client has not received. */
 export function markSent(id, sent = true) {
   const x = getTake(id);
@@ -188,7 +190,8 @@ async function runTake(id, deps) {
     const letter = makeLetter(r.items, { signature: sigOf(plan, deps.userName), lang, topic: groups.find((g) => g.id === gid)?.name || '' }); // the subject names the school / group when it is known
     if (getTake(id)?.state === 'ready') return getTake(id);
     const done = patch(id, { state: 'ready', audioIds: undefined, audioId: undefined, text: '', lease: undefined, err: undefined, errMsg: undefined, errAt: undefined, errModel: undefined, letter, summary: r.summary.slice(0, 3000), doneAt: Date.now(), nTasks: taskIds.length, who: who?.name || '', spoken: r.spoken?.name ? r.spoken : undefined, card: { brief: r.brief, obstacles: r.obstacles, budget: r.budget, dates: r.dates }, taskTitles: madeTitles ?? cur?.taskTitles ?? r.tasks.filter((t) => t.on && t.title.trim()).map((t) => t.title.trim()), items: r.items.filter((i) => i.on).map((i) => ({ kind: i.kind, text: i.text, on: true })), nOff: r.items.filter((i) => !i.on).length + r.tasks.filter((t) => !t.on).length });
-    clipsOf(x).forEach((k) => deps.audio?.del?.(k)); // the notes exist: the clips are no longer needed on this device
+    const clips = clipsOf(x); // the notes exist: the clips go to the planner's own Drive (VA) when that is on and connected, else they are no longer needed on this device
+    if (!clips.length || !deps.audio?.keep?.(clips, { tripId: x.tripId, takeId: x.id })) clips.forEach((k) => deps.audio?.del?.(k));
     return done;
   } catch (e) {
     if (getTake(id)?.state !== 'processing') return getTake(id); // a late run must never overwrite a take that finished or was dismissed
@@ -277,8 +280,8 @@ export function eraseTakeContacts() { const l = read(); if (l.some((x) => x.spok
 export const holdTake = (id) => (getTake(id)?.state === 'recorded' ? patch(id, { held: true }) : getTake(id));
 const TRANSIENT = ['timeout', 'overload', 'server', 'minute', 'network'], BACKOFF_MIN = [1, 3, 10]; // slow / busy / offline Gemini: the app retries by itself, then leaves it to the planner
 /** At app start: a clip no take points to (older than an hour — the gap between storing the clip and making the take) is deleted; a take unprocessed for a week gives its clip up (its words stay). */
-export async function sweepClips(keys = audioKeys, now = Date.now()) {
-  const list = (await keys()) || [], used = new Set(read().flatMap(clipsOf));
+export async function sweepClips(keys = audioKeys, now = Date.now(), queue = queued) {
+  const list = (await keys()) || [], used = new Set([...read().flatMap(clipsOf), ...queue().map((x) => x.id)]); // a clip waiting for its upload to Drive (VA) is still in use
   for (const k of list) { const m = /^clip_([0-9a-z]+?)[0-9a-z]{5}$/.exec(k), ts = m ? parseInt(m[1], 36) : 0; if (!used.has(k) && ts && now - ts > 3600e3) delClip(k); }
   const stale = read().filter((x) => (x.state === 'recorded' || x.state === 'failed') && clipsOf(x).length && now - (x.at || now) > 7 * 864e5);
   if (stale.length) { stale.flatMap(clipsOf).forEach((k) => delClip(k)); write(read().map((x) => (stale.some((s) => s.id === x.id) ? { ...x, audioIds: undefined, audioId: undefined } : x))); }

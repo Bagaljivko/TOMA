@@ -51,7 +51,7 @@ await t('Gemini notice (N6): shown before the first photo goes to Google, needs 
   await page.locator('[data-file=passengers]').first().setInputFiles({ name: 'spisak.png', mimeType: 'image/png', buffer: Buffer.from('89504e470d0a1a0a', 'hex') });
   await sh.waitFor(); await sh.locator('[data-gc-ck]').check(); await sh.getByRole('button', { name: 'Slažem se' }).click();
   const c = await page.evaluate(() => JSON.parse(localStorage.getItem('toma-gemini-consent')));
-  expect(c && c.v === 3 && Object.keys(c).sort().join() === 'at,v', 'only version + date kept: ' + JSON.stringify(c));
+  expect(c && c.v === 4 && Object.keys(c).sort().join() === 'at,v', 'only version + date kept: ' + JSON.stringify(c));
 });
 
 await t('intake sheet (N5): questions + notice are copied, a pre-filled link is connected, a link per group holds only group and trip names', { ...DESK }, async (page) => {
