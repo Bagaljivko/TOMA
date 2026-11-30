@@ -49,7 +49,7 @@ await t('N9h: a starter plan that is used becomes a real one — the first edit 
   await B.page.reload(); await B.page.waitForFunction(() => window.__toma);
   await waitSync(B.page);
   const f = d.read('solo03');
-  expect(f && f.records.some((r) => r.type === 'group' && r.name === 'Prva grupa') && f.records.some((r) => r.type === 'plan' && r.id === 'pln_main'), 'the plan travels with its first group: ' + JSON.stringify((f?.records || []).map((r) => r.type)));
+  expect(f && f.records.some((r) => r.type === 'group' && r.name === 'Prva grupa') && f.records.some((r) => r.type === 'plan' && r.id === 'pln_main'), 'the plan travels with its first group: ' + JSON.stringify((f?.records || []).map((r) => [r.type, r.rev?.slice(0, 20)])) + ' ' + JSON.stringify(await B.page.evaluate(() => ({ info: window.__toma.syncInfo(), plans: window.__toma.store.allTrips('plan').map((p) => [p.id, p.rev, p.adopted]) }))));
   const C = await device(d, 'third04'); await waitSync(C.page); await syncNow(C.page);
   expect(await S(C.page, (s) => s.all('group').map((g) => g.name).join()) === 'Prva grupa', 'a second device sees the group in the plan');
   await B.ctx.close(); await C.ctx.close();
