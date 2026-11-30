@@ -273,6 +273,11 @@
       "date": "2026-11-30",
       "what": "USER ANSWERS on the Settings mockup (relayed word for word): \"a yes / b not sure I understand and what are the differences / c) napredno, make it also the step in onboarding demo tour so people know what it is and how to get rid of it / d yes\". (a) BUILD the 4-group Settings layout as drawn (real .set-group wrapper outside the About guard, About unchanged) after session F's Gemini-consent release is on main. (b) Not understood by the user, explained by the orchestrator; default = product's version: ask ONCE on the first 'navigate' tap ('Otvori u: Google Maps / Waze / Apple Maps', remembered), changeable later under Napredno, row removed from the first screen — unless the user objects. (c) 'Probni podaci' (demo) goes under Napredno AND the first-run guided tour gets a step that shows what the demo data is (a sample trip to look around) and how to turn it off (Podešavanja › Napredno › Probni podaci); stop and tell the orchestrator if a guarded region is touched. (d) 'Profil agencije' (S2) and quick 'who am I' switch (S3) appended as proposed (done).",
       "by": "user"
+    },
+    {
+      "date": "2026-11-30",
+      "what": "USER CONFIRMED (b) in their own words (relayed by the orchestrator): \"Option 2 I agree\" — the navigation app is asked ONCE on the first 'navigate' tap (Google Maps / Waze / Apple Maps), remembered, changeable under Napredno; the row leaves the first Settings screen.",
+      "by": "user"
     }
   ],
   "now": "TOUR built (v0.27.0), in verify. Next: N9g (guarded SYNC_V bump — blocked until the user types the OK in this session; tests prepared and stashed), MI.3 after N9. Waiting for the user: real try of the guide list (T3); a real 120 Hz device check for P7.",
@@ -1307,7 +1312,7 @@
       "id": "S5",
       "src": "Session J Settings review 2026-11-30 (toma-agency-expert, toma-product, toma-designer)",
       "title": "Navigation app asked once on the first navigate tap instead of a Settings row; Demo offered on the empty Pregled",
-      "status": "navigation part approved by default 2026-11-30 (b: ask once on the first navigate tap, change under Napredno); Demo part = (c) above",
+      "status": "navigation part user-confirmed 2026-11-30 (\"Option 2 I agree\"); Demo part = decision (c)",
       "effort": "S",
       "why": "Product: does not belong in Settings."
     }
