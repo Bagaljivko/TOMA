@@ -273,6 +273,11 @@
       "date": "2026-11-30",
       "what": "N9g (guarded sync-merge part), on the USER'S OWN typed OK in the session: \"I approve N9g: bump SYNC_V from 1 to 2 in src/sync.js (guarded sync-merge part).\" SYNC_V is now 2; node scripts/approve-guard.mjs sync-merge --user-approved was run after the guard test tripped. The file body is unchanged ({ app, v, dev, at, label, records }), only the version marker moved 1→2, so merge rules and the sync-file region are untouched. Effect (tested against a REAL pre-change build in specs/27-syncv.mjs, failing before): a build that knows one trip (version 1) skips the new device's version-2 files and says 'update the app' (its own existing rule since v0.4.0), so it never sees a second trip; its own edits (version-1 file) still reach the new devices; new devices still read version-1 files and rewrite their own file as version 2. The refusal of a second trip while an older device shares the folder (and the per-device 'device' announcement that fed it) was removed — no longer needed. The 'update' text now tells the user to update every device. What is left of the risk: a build older than v0.4.0 (no sync) cannot matter. Review (tech-privacy, toma-qa on Opus) found nothing wrong with the guarded diff (only the SYNC_V line and comments outside the guards changed; merge rules and the file body are byte-identical) and confirmed the old build's rule against its source. They also confirmed what the bump CANNOT do, recorded as proposed N9j: a build that does not update still pushes its own (version-1) edits from a stale view and can overwrite newer records, a brand-new old-build device can still push an empty 'Moj plan' over the real plan, and a purged tombstone can be resurrected after 60 days by such a device. The update text no longer claims nothing gets mixed up; it tells the user to update every device and not to edit on a device that is not updated.",
       "by": "user (typed OK in the session), done by session G"
+    },
+    {
+      "date": "2026-11-30",
+      "what": "Two further safeguards added to the roadmap as PLANNED, placed after the current backlog and tagged 'before the first agency beta' — the user said, relayed by the orchestrator: \"if you think it is necessary... but remember we do not have real live users yet\". N9k 'Update before sync' (check for and apply a newer version, reloading, before any Drive sync) and N9l 'Restore points' (a snapshot of the plan in the user's Drive before big syncs and daily, 'Vrati raniju verziju', ~30 days retention, erase must reach the snapshots). No code now.",
+      "by": "user (relayed by the orchestrator), recorded by session G"
     }
   ],
   "now": "N9g built (v0.30.0): SYNC_V 2, on its own branch claude/n9g-syncv, waiting for N9h to ship first and for the flaky-aware runner. Then MI.3 after N9 is left to whoever continues.",
@@ -1286,6 +1291,22 @@
       "status": "proposed",
       "effort": "S–M",
       "why": "The old build cannot be changed; the sync merge rules and the pull path are guarded, so anything beyond the store.applyRemote filter in (1) needs the user's OK. All four need an old build that does not update — the PWA updates itself on start, so this should be rare and short-lived."
+    },
+    {
+      "id": "N9k",
+      "src": "user, relayed by the orchestrator 2026-11-30 (after the N9g reviews)",
+      "title": "Update before sync (before the first agency beta): on open, TOMA checks for a newer version (service-worker update) and applies it, reloading BEFORE any Drive sync, so an outdated device can never write to the shared folder — this closes most of N9j (stale edits from a build that never updates, a fresh old device pushing an empty plan)",
+      "status": "planned",
+      "effort": "S–M",
+      "why": "The version bump (N9g) makes an old build stop reading new files but it still pushes its own stale edits; updating first removes the window. Not urgent: there are no real live users yet."
+    },
+    {
+      "id": "N9l",
+      "src": "user, relayed by the orchestrator 2026-11-30 (after the N9g reviews)",
+      "title": "Restore points (before the first agency beta): before any sync that changes many records, and at least once a day, save a snapshot of the plan to the user's own Drive; one Settings row 'Vrati raniju verziju' (yesterday / before the last big change); snapshots older than about 30 days are deleted automatically; erasing a traveler must reach the snapshots (privacy check, consent and retention texts)",
+      "status": "planned",
+      "effort": "L",
+      "why": "A safety net for every way a bad sync or a mistaken bulk change could cost data (including N9j). The user's own Drive only, drive.file scope; erase / retention must be honest about the copies."
     }
   ],
   "done_recently": [
