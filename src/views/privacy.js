@@ -4,6 +4,7 @@
 import { all, get, update, removeMany, local } from '../store.js';
 import { paymentIdsOf } from '../payments.js';
 import { mentionsOf } from '../notes.js';
+import { eraseTakesOf } from '../takes.js';
 import { t, tn } from '../i18n.js';
 import { esc, icon, toast, confirmSheet, fmtDate } from '../ui.js';
 import { guideLinkSheet } from './guideui.js';
@@ -59,6 +60,7 @@ export function privacyWire(root, rerender) {
     for (const o of all('passenger', (x) => (x.wantsWith || []).includes(p.id))) update(o.id, { wantsWith: o.wantsWith.filter((id) => id !== p.id) });
     const grp = get(p.groupId);
     removeMany([p.id, ...paymentIdsOf([p.id]), ...said]);
+    eraseTakesOf(p); // takes waiting on this phone (raw words, summary, letter) that name the traveler go too (MI.11)
     for (const k of local.keys('view-')) local.del(k); // pages this planner opened from a link on this device keep the whole list (names, health notes) — gone too; they come back when the link is opened again
     local.del('copy-backup'); // the 'before I opened a planner copy' backup holds the whole plan — health data and payments included — so it goes with the traveler
     q = '';
