@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { encodePkg, decodePkg, routeLinks, driverIcs, SHARE_V } from '../src/share.js';
 
-const pkg = { v: SHARE_V, k: 'drv', id: 'veh_1.pln_main', exp: '2026-12-16', trip: 'Zlatibor — zimski vikend', date: '2026-12-11', ag: 'Agencija Sunce', ap: '+381 11 123 4567',
+const pkg = { v: SHARE_V, k: 'drv', id: 'veh_1.pln_main', at: 1764500000000, exp: '2026-12-16', trip: 'Zlatibor — zimski vikend', date: '2026-12-11', ag: 'Agencija Sunce', ap: '+381 11 123 4567',
   veh: ['V1', 'Setra S 516 HD', 'BG 2147-PT'], drv: 'Dragan Milić', g: [['Marko Ilić', '+381 60 301 7920']],
   s: [['p', 'OŠ „Vuk Karadžić“', 'Novi Sad', 'Bulevar 1', 45.25, 19.83, 330, Array.from({ length: 40 }, (_, i) => `Putnik${i} Prezimenović${i}`), 0],
     ['p', 'Železnička stanica', 'Novi Sad', '', 45.265, 19.83, 347, ['Ana Ilić', 'Đorđe Šćekić'], 0], ['r', 'Odmorište Ljig', 'Ljig', '', 44.22, 20.24, 469, [], 0], ['d', 'Hotel Borova Kosa', 'Zlatibor', '', 43.72, 19.7, 580, [], 42]] };
@@ -87,4 +87,10 @@ test('3b: the change fingerprint ignores when the link was made, but notices any
 test('3b: parents\' calendar entry has two reminders — the evening before at 20:00 and 1 hour before', () => {
   const ics = driverIcs({ uid: 'u', date: '2026-12-11', title: 't', location: 'l', description: 'd', startMin: 330, endMin: 360, alarmText: 'a', alarms: [60, 330 + 240], now: new Date('2026-12-01T10:00:00Z') });
   assert.deepEqual(ics.match(/TRIGGER:[^\r]+/g), ['TRIGGER:-PT1H', 'TRIGGER:-PT9H30M']);
+});
+
+test('QA: the driver package carries its own time, so an older driver link can be told from the newer one', async () => {
+  const back = await decodePkg(await encodePkg({ ...pkg, at: 1764500000123 }));
+  assert.equal(back.at, 1764500000123);
+  assert.equal((await decodePkg(await encodePkg({ ...pkg, at: undefined }))).at, 0, 'a link from before this change has no time: 0');
 });

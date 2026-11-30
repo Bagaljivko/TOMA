@@ -8,7 +8,7 @@ const base = (o = {}) => ({ v: 1, k: 'trv', id: 'grp_1.pln_main', at: 2000, exp:
 const open = async (page, pkg) => {
   await page.goto(srv.base + '#/pregled'); await page.waitForFunction(() => window.__toma);
   const payload = await page.evaluate(async (p) => (await import('./src/share.js')).encodePkg(p), pkg);
-  await page.goto(srv.base + 'v.html#d=' + payload); await page.waitForFunction(() => document.querySelector('#vw .vw-dates, #vw .vw-empty'));
+  await page.goto(srv.base + 'v.html#d=' + payload); await page.waitForFunction(() => document.querySelector('#vw .vw-dates, #vw .vw-stop, #vw .vw-empty'));
   await page.evaluate(() => { window.__navLog = []; window.__tomaNavSpy = (u) => { window.__navLog.push(u); }; });
   return payload;
 };
@@ -27,6 +27,7 @@ await t('travelers\' page: the packing list has no medicines, says where to tell
 
 await t('travelers\' page: several places → asked once where the person boards (remembered); the departure card and the calendar use that place and start at the meeting time; "U kalendaru" shows after, "pomeren" when a newer page changes the time', { ...PHONE }, async (page) => {
   await open(page, base());
+  expect(await page.locator('[data-act=cal]').count() === 0 && !/05:30|05:47/.test(await page.locator('.vw-dates').innerText()), 'before the person says where they board there is no calendar button and no departure time (stop 1 would be wrong for most)');
   expect(await page.locator('[data-where]').count() === 1 && /Gde ulazite\?/.test(await page.locator('[data-where]').innerText()), 'asked where to board');
   await page.locator('[data-mine="1"]').click();
   expect(await page.locator('[data-where]').count() === 0 && /05:47/.test(await page.locator('.vw-dates').innerText()), 'the departure card shows the chosen place: ' + (await page.locator('.vw-dates').innerText()).replace(/\n/g, ' | '));
@@ -108,4 +109,29 @@ await t('calendar in an in-app browser: nothing is opened; the page explains and
   await page.locator('[data-act=cal]').click(); const sh = page.locator('.sheet');
   await sh.waitFor();
   expect(/Otvorite u pregledaču/.test(await sh.innerText()) && /Chrome/.test(await sh.innerText()) && await sh.getByRole('button', { name: 'Kopiraj link' }).count() === 1 && await page.evaluate(() => window.__navLog.length) === 0, 'in-app: the help sheet, no navigation: ' + (await sh.innerText()).replace(/\n/g, ' | '));
+});
+
+await t('travelers\' page: the boarding place is remembered by the PLACE — a newer list with other stops keeps the right one or asks again; an older link has no calendar button', { ...PHONE }, async (page) => {
+  const A = ['OŠ „Vuk Karadžić“', 'Novi Sad', 'Bulevar 102', 45.25, 19.83, 330], B = ['Železnička stanica', 'Novi Sad', '', 45.26, 19.84, 347], X = ['Spens', 'Novi Sad', '', 45.25, 19.85, 320];
+  await open(page, base({ s: [A, B] })); await page.locator('[data-mine="1"]').click();
+  await open(page, base({ at: 3000, s: [X, A, B] }));
+  expect(await page.locator('[data-where]').count() === 0 && /05:47/.test(await page.locator('.vw-dates').innerText()), 'a stop inserted before it did not move the person to another place: ' + (await page.locator('.vw-dates').innerText()).replace(/\n/g, ' | '));
+  await open(page, base({ at: 4000, s: [X, A] }));
+  expect(await page.locator('[data-where]').count() === 1, 'the place is gone from the list → asked again');
+  await open(page, base({ at: 1000, s: [A, B] })); // an OLDER link
+  expect(await page.locator('.vw-stale').count() === 1 && await page.locator('[data-act=cal]').count() === 0, 'an old page offers no calendar button (it would add the old time)');
+});
+await t('driver sheet: an older link never replaces the newer sheet either, and offers no calendar button while it is the old one', { ...PHONE }, async (page) => {
+  const drv = (at, min) => ({ v: 1, k: 'drv', id: 'veh_1.pln_main', at, exp: '2099-12-31', trip: 'Zlatibor', date: '2099-12-11', ag: 'Agencija', ap: '+381215551234', veh: ['V1', '', ''], drv: '', g: [], s: [['p', 'OŠ Vuk', 'Novi Sad', '', 45.25, 19.83, min, ['Petar Petrović'], 0]] });
+  await open(page, drv(5000, 360)); expect(/06:00/.test(await page.locator('#vw').innerText()) && await page.locator('[data-act=cal]').count() === 1, 'the newer sheet, with its calendar button');
+  await open(page, drv(1000, 300));
+  expect(await page.locator('.vw-stale').count() === 1 && /06:00/.test(await page.locator('.vw-stale').innerText()) && await page.locator('[data-act=cal]').count() === 0, 'old link: notice naming the departure that counts, no calendar button');
+  await page.goto(srv.base + 'v.html'); await page.locator('.vw-stop').first().waitFor();
+  expect(/06:00/.test(await page.locator('.vw-stop').first().innerText()), 'the newer sheet is what opens');
+});
+await t('calendar: a choice that only downloads a file (.ics) is never remembered — the next tap asks again', { ...PHONE, userAgent: UA.android }, async (page) => {
+  await open(page, base({ s: [base().s[0]] }));
+  await page.locator('[data-act=cal]').click(); await page.locator('.menu-row', { hasText: 'Drugi kalendar' }).click();
+  expect(await page.evaluate(() => localStorage.getItem('toma-cal-app')) === null, 'not remembered');
+  await page.locator('[data-act=calAgain]').click(); expect(await page.locator('.menu-row').count() === 2, 'asks again');
 });

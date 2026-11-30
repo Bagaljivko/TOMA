@@ -31,7 +31,7 @@ export async function addToCalendar(ev, { os = platform(), again = false, inApp 
     else if (id === 'outlook') go(L.outlook, true);
     else if (id === 'apple') go('data:text/calendar;charset=utf-8,' + encodeURIComponent(L.ics)); // iPhone: opens "Add to Calendar", no file saved
     else { const u = URL.createObjectURL(new Blob([L.ics], { type: 'text/calendar;charset=utf-8' })); go(u); setTimeout(() => URL.revokeObjectURL(u), 60000); }
-    local.set('cal-app', id);
+    if (id !== 'ics' && id !== 'file') local.set('cal-app', id); // a choice that only downloads a file is never remembered: the next tap asks again
     return id;
   };
   if (again) local.del('cal-app');

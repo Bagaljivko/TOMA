@@ -49,7 +49,7 @@ function clean(p) {
   if (p.k === 'gd') return cleanGd(p, bad);
   if (!Array.isArray(p.veh) || !Array.isArray(p.s)) bad();
   return {
-    v: int(p.v), k: p.k, id: str(p.id, 80), exp: date(p.exp), trip: str(p.trip, 120), date: date(p.date), ag: str(p.ag, 80), ap: str(p.ap, 30),
+    v: int(p.v), k: p.k, id: str(p.id, 80), at: Math.max(0, int(p.at)), exp: date(p.exp), trip: str(p.trip, 120), date: date(p.date), ag: str(p.ag, 80), ap: str(p.ap, 30),
     veh: [str(p.veh[0], 10), str(p.veh[1], 60), str(p.veh[2], 20)], drv: str(p.drv, 80),
     g: Array.isArray(p.g) ? p.g.slice(0, 10).map((x) => (Array.isArray(x) ? [str(x[0], 80), str(x[1], 30)] : ['', ''])) : [],
     s: p.s.slice(0, 60).map((x) => (Array.isArray(x) ? [['p', 'r', 'd'].includes(x[0]) ? x[0] : 'p', str(x[1], 120), str(x[2], 60), str(x[3], 120), num(x[4]), num(x[5]), int(x[6]), strs(x[7], 120), Math.max(0, int(x[8]))] : ['p', '', '', '', NaN, NaN, 0, [], 0])),
@@ -79,7 +79,7 @@ export function driverPackage(vehicleId, { today = new Date().toISOString().slic
   const guides = [...new Map(groups.map((g) => get(g.guideId)).filter(Boolean).map((s) => [s.id, [s.name, s.phone || '']])).values()];
   const K = { pickup: 'p', rest: 'r', drop: 'd' };
   return {
-    v: SHARE_V, k: 'drv', id: `${v.id}.${plan.id || ''}${leg ? '.b' : ''}`, exp: addDays(plan.returnDate || plan.date || today, 3),
+    v: SHARE_V, k: 'drv', id: `${v.id}.${plan.id || ''}${leg ? '.b' : ''}`, at: Date.now(), exp: addDays(plan.returnDate || plan.date || today, 3),
     trip: plan.name || '', date: (leg ? plan.returnDate : '') || plan.date || '', ag: plan.agency || '', ap: plan.agencyPhone || '',
     veh: [`V${(v.order ?? 0) + 1}`, v.name || '', v.plate || ''], drv: drv?.name || v.driver || '', g: guides,
     s: info.stops.map((s) => [K[s.kind] || 'p', s.place.name || '', s.place.city || '', s.place.address || '', r5(s.place.lat), r5(s.place.lng), Math.round(s.arrive), s.board.map(fullName), s.drop.length]),

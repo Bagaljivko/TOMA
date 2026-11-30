@@ -44,7 +44,7 @@ const firstMin = (p) => (p.k === 'trv' ? p.s?.[0]?.[5] : p.s?.[0]?.[6]);
 function banner() {
   if (!staleNow) return;
   const b = document.createElement('div'); b.className = 'vw-stale'; b.setAttribute('role', 'status');
-  b.innerHTML = `<span>${icon('warn')} ${esc(t('trv.stale', { t: hhmm(firstMin(staleNow)) }))}</span><button type="button" class="btn small">${esc(t('trv.staleOpen'))}</button>`;
+  b.innerHTML = `<span>${icon('warn')} ${esc(t('trv.staleVer', { t: hhmm(firstMin(staleNow)) }))}</span><button type="button" class="btn small">${esc(t('trv.staleOpen'))}</button>`;
   b.querySelector('button').onclick = () => { const n = staleNow; staleNow = null; history.replaceState(null, '', location.pathname + location.search); render(n); };
   el.prepend(b);
 }
@@ -122,7 +122,7 @@ function paintPkg(pkg) {
     ${strip(pkg, t('vw.for'), t('vw.for'))}
     <div class="vw-h"><h1>${esc(pkg.trip || 'TOMA')}</h1><p>${esc([fmtDay(pkg.date), pkg.veh.filter(Boolean).join(' · ')].filter(Boolean).join(' · '))}</p>${pkg.drv ? `<p class="vw-drv">${icon('user')} ${esc(pkg.drv)}</p>` : ''}</div>
     <button type="button" class="btn primary vw-go" data-act="route">${icon('play')}<span>${esc(t('vw.route'))}</span></button>
-    <button type="button" class="btn vw-cal" data-act="cal">${icon('calendar')}<span>${esc(t('vw.cal'))}</span></button>
+    ${staleNow ? '' : `<button type="button" class="btn vw-cal" data-act="cal">${icon('calendar')}<span>${esc(t('vw.cal'))}</span></button>`}
     ${statusRowHtml()}
     <ol class="vw-stops">${stops.map((s) => {
       const n = numbered.includes(s) ? String(numbered.indexOf(s) + 1) : '';
@@ -306,8 +306,9 @@ function renderTrv(pkg) {
   const key = keyOf(pkg), adult = pkg.gk !== 'school';
   const ticks = new Set(local.get('view-pack-' + key, []).map((x) => (typeof x === 'number' ? pkg.pk[x] : x)).filter(Boolean)); // ticks are kept by the item's text, so a changed list keeps the right ones
   const stops = pkg.s.map(([name, city, address, lat, lng, min], i) => ({ i, name, city, address, lat, lng, min }));
-  const mineKey = 'view-stop-' + key, picked = local.get(mineKey, null), asked = stops.length > 1 && !(Number.isInteger(picked) && stops[picked]); // several places: ask once where the person boards
-  const mine = stops[Number.isInteger(picked) && stops[picked] ? picked : 0];
+  const mineKey = 'view-stop-' + key, saved = local.get(mineKey, null), at = saved && typeof saved === 'object' ? stops.find((s) => s.name === saved.n && s.city === saved.c) : null; // the boarding place is remembered by the PLACE, not its position: a newer list with other stops asks again
+  const asked = stops.length > 1 && !at; // several places: ask once where the person boards
+  const mine = at || stops[0];
   const h = pkg.h ? { name: pkg.h[0], address: pkg.h[1], city: pkg.h[2], lat: pkg.h[3], lng: pkg.h[4], checkIn: pkg.h[5] } : null;
   const when = (d, tm) => [fmtDay(d), tm].filter(Boolean).join(' · ');
   const first = mine, early = Number(pkg.early) || 0, startMin = first ? first.min - early : 0, sig = `${pkg.date}|${startMin}`;
@@ -324,12 +325,12 @@ function renderTrv(pkg) {
     ${strip(pkg, t(adult ? 'vw.forTravelers' : 'vw.forParents'), [pkg.ag || 'TOMA', t(adult ? 'vw.forTravelers' : 'vw.forParents')].join(' · '), false)}
     ${pkg.ph ? `<div class="vw-hero"><img src="${esc(pkg.ph)}" alt=""><span class="th-shade"></span><div><small>${esc(pkg.grp)}</small><h1>${esc(pkg.trip || 'TOMA')}</h1></div></div>` : `<div class="vw-h"><p>${esc(pkg.grp)}</p><h1>${esc(pkg.trip || 'TOMA')}</h1></div>`}
     ${asked ? `<div class="vw-card vw-where" data-where><b>${esc(t('trv.where'))}</b><small>${esc(t('trv.whereHint'))}</small><div class="vw-chips">${stops.map((s) => `<button type="button" class="btn small" data-mine="${s.i}">${esc(hhmm(s.min))} · ${esc(s.name)}</button>`).join('')}</div></div>` : ''}
-    <div class="vw-card vw-dates"><div><small>${esc(t('trv.depart'))}</small><b>${esc(when(pkg.date, first ? hhmm(first.min) : ''))}</b>${stops.length > 1 && !asked ? `<button type="button" class="linkbtn" data-mine="-1">${esc(first.name)} · ${esc(t('trv.change'))}</button>` : ''}</div><div><small>${esc(t('trv.return'))}</small><b>${esc(when(pkg.rd, pkg.rt && t('trv.approx', { t: pkg.rt })) || '—')}</b>${pkg.rp ? `<span>${esc(pkg.rp)}</span>` : ''}</div></div>
+    <div class="vw-card vw-dates"><div><small>${esc(t('trv.depart'))}</small><b>${esc(when(pkg.date, first && !asked ? hhmm(first.min) : ''))}</b>${stops.length > 1 && !asked ? `<button type="button" class="linkbtn" data-mine="-1">${esc(first.name)} · ${esc(t('trv.change'))}</button>` : ''}</div><div><small>${esc(t('trv.return'))}</small><b>${esc(when(pkg.rd, pkg.rt && t('trv.approx', { t: pkg.rt })) || '—')}</b>${pkg.rp ? `<span>${esc(pkg.rp)}</span>` : ''}</div></div>
     ${lbl('trv.pickup')}
     <ol class="vw-stops">${stops.length ? stops.map((s) => `<li class="vw-stop pt"><b class="vw-t">${hhmm(s.min)}</b><span class="vw-m"><b>${esc(s.name)}</b><small>${esc([s.address, s.city].filter(Boolean).join(', '))}</small></span>${hasPin(s) ? `<button type="button" class="btn small vw-nav" data-nav="${s.i}" aria-label="${esc(t('nav.go'))}" title="${esc(t('nav.go'))}">${icon('map')}</button>` : ''}</li>`).join('') : `<li class="vw-stop"><span class="vw-m"><small>${esc(t('trv.tbd'))}</small></span></li>`}</ol>
     ${pkg.tbd && stops.length ? `<p class="hint">${esc(t('trv.tbdMore'))}</p>` : ''}
     ${pkg.early ? `<p class="vw-early">${icon('clock')}<span>${esc(t('trv.early', { n: pkg.early }))}</span></p>` : ''}
-    ${pkg.date && first ? calHtml() : ''}
+    ${pkg.date && first && !asked && !staleNow ? calHtml() : ''}
     ${h ? `${lbl('trv.hotel')}<div class="vw-card vw-hotel"><span class="vw-m"><b>${esc(h.name)}</b><small>${esc([[h.address, h.city].filter(Boolean).join(', '), h.checkIn && t('trv.checkIn', { t: h.checkIn })].filter(Boolean).join(' · '))}</small></span>${hasPin(h) ? `<button type="button" class="btn small vw-nav" data-nav="h" aria-label="${esc(t('nav.go'))}">${icon('map')}</button>` : ''}</div>` : ''}
     ${pkg.pk.length ? `${lbl('trv.packing')}<div class="vw-card vw-pack" data-pack>${packRows()}</div>` : ''}
     <p class="hint vw-med">${icon('info')} ${esc(t('trv.medNote'))}</p>
@@ -340,7 +341,7 @@ function renderTrv(pkg) {
   const saveCal = (id, extra = {}) => { if (id) { local.set('view-cal-' + key, { sig, when: dayName(pkg.date, startMin), ...extra }); render(pkg); } };
   el.onclick = (e) => {
     const b = e.target.closest('[data-act],[data-nav],[data-pk],[data-mine]'); if (!b) return;
-    if (b.dataset.mine != null) { if (+b.dataset.mine < 0) local.del(mineKey); else local.set(mineKey, +b.dataset.mine); local.del('view-cal-' + key); render(pkg); }
+    if (b.dataset.mine != null) { if (+b.dataset.mine < 0) local.del(mineKey); else local.set(mineKey, { n: stops[+b.dataset.mine].name, c: stops[+b.dataset.mine].city }); local.del('view-cal-' + key); render(pkg); }
     else if (b.dataset.nav) { const p = b.dataset.nav === 'h' ? h : stops[+b.dataset.nav]; navigate({ lat: p.lat, lng: p.lng, name: p.name }); }
     else if (b.dataset.pk) { const x = pkg.pk[+b.dataset.pk]; if (ticks.has(x)) ticks.delete(x); else ticks.add(x); local.set('view-pack-' + key, [...ticks]); el.querySelector('[data-pack]').innerHTML = packRows(); }
     else if (b.dataset.act === 'cal') addToCalendar(travelerEvent(pkg, first, t)).then(saveCal);
