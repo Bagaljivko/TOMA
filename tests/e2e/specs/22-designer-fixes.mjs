@@ -1,6 +1,6 @@
 // The designer's review of the built screens of v0.16–v0.18 (payments, Koga obavestiti, import / Prikupi podatke): each measured fix.
 /* eslint-disable no-unused-vars */
-import { t, expect, srv, DESK, PHONE, hash } from '../lib.mjs';
+import { t, expect, srv, DESK, PHONE, hash, settle } from '../lib.mjs';
 
 const HEAD = ['Ime deteta', 'Prezime deteta', 'Pol deteta (M / Ž)', 'Datum rođenja deteta (dd.mm.gggg)', 'Ime i prezime roditelja ili staratelja', 'Telefon roditelja ili staratelja', 'Mesto polaska', 'Zdravlje i ishrana (alergije, lekovi): Nema / Ima – opišite', 'Grupa'];
 const csvOf = (rows) => Buffer.from('﻿' + [HEAD, ...rows].map((r) => r.join(';')).join('\r\n'));
@@ -13,6 +13,7 @@ await t('designer: import review — the duplicate choices span the whole card a
   await page.locator('[data-file=passengers]').first().setInputFiles({ name: 'odgovori.csv', mimeType: 'text/csv', buffer: csvOf([[p.f, p.l, 'M', '01.02.' + (2026 - p.a), 'Roditelj Test', '+381 64 000 1111', 'Slavija', 'Nema', 'Kajakaši']]) });
   await hash(page, /pregled\/passengers/);
   const dup = page.locator('.rv-dup').first(); await dup.waitFor();
+  await settle(page);
   const m = await page.evaluate(() => { const d = document.querySelector('.rv-dup'), c = d.closest('.rv-card').getBoundingClientRect(), r = d.getBoundingClientRect(), ch = [...d.querySelectorAll('.chip')]; return { left: r.left - c.left, right: c.right - r.right, h: Math.min(...ch.map((x) => x.getBoundingClientRect().height)), cut: [...ch].some((x) => x.getBoundingClientRect().right > c.right + 1) }; });
   expect(m.left < 20 && m.right < 20, `the choices span the card, not its right half: ${JSON.stringify(m)}`);
   expect(m.h >= 43.5, `chips are 44 px: ${m.h}`);
