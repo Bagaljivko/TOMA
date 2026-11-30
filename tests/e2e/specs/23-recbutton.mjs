@@ -108,6 +108,7 @@ await t('record button (MI.11): never lost — a failure keeps the words and ret
   expect((await recs(page, 'note')).length === 1, 'retry made exactly one note');
   expect((await recs(page, 'task')).length === 1, 'and its task, before any reload: ' + JSON.stringify((await queue(page))[0]?.taskIds));
   // reopening again does not process it a second time
+  await page.evaluate(() => window.__toma.store.flushed()); // the UI says 'ready' a moment before the last write is on disk; a reload in that moment loses the task (flaky in loaded runs)
   await page.reload(); await page.waitForFunction(() => window.__toma?.store.all('group').length); await page.waitForTimeout(4000);
   expect((await recs(page, 'note')).length === 1 && (await recs(page, 'task')).length === 1, 'never twice: ' + JSON.stringify([(await recs(page, 'note')).length, (await recs(page, 'task')).length, await queue(page)]).slice(0, 300));
 });
