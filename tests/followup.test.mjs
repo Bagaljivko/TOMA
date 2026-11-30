@@ -181,3 +181,19 @@ test('QA-R2-6: a task made from a thing to confirm is prefixed in the planner\'s
   assert.equal(tasksFromItems([{ kind: 'toConfirm', text: 'Broj učenika.', on: true }], 3, 'sr')[0].title, 'Potvrditi: Broj učenika');
   assert.equal(tasksFromItems([{ kind: 'toConfirm', text: 'The number of pupils.', on: true }], 3, 'en')[0].title, 'Confirm: The number of pupils');
 });
+
+// MI.15 — the short call card: Ukratko / Prepreke / Budžet / Datumi (kept only when the planner's own words support them)
+test('MI.15: the card fields are in the request, and parseCall keeps a budget / date only when its numbers are in the planner\'s words, drops health lines, and caps lengths', () => {
+  const req = buildReq2('Razgovarali smo o ekskurziji.', { today: '2026-12-01', groups: [], lang: 'sr' });
+  const props = req.generationConfig.responseSchema.properties;
+  for (const k of ['brief', 'obstacles', 'budget', 'dates']) assert.ok(props[k], k);
+  const notes = 'Razgovarali smo o ekskurziji u maju. Direktorka kaže da je budžet 330 evra po detetu. Problem je što nemaju dovoljno nastavnika. Treba da odluče do 15. decembra. Jedna devojčica ima celijakiju.';
+  const ok = { candidates: [{ content: { parts: [{ text: JSON.stringify({ summary: '• Ekskurzija u maju', brief: 'Ekskurzija u maju za školu.', obstacles: ['Nemaju dovoljno nastavnika.', 'Jedna devojčica ima celijakiju.'], budget: '330 evra po detetu', dates: ['do 15. decembra', 'do 20. decembra'], discussed: [], promised: [], toConfirm: [], tasks: [] }) }] } }] };
+  const r = parse2(ok, notes);
+  assert.equal(r.brief, 'Ekskurzija u maju za školu.');
+  assert.deepEqual(r.obstacles, ['Nemaju dovoljno nastavnika.'], 'a health line never reaches the card');
+  assert.equal(r.budget, '330 evra po detetu');
+  assert.deepEqual(r.dates, ['do 15. decembra'], 'a date whose numbers are not in the planner\'s words is dropped');
+  const wrong = JSON.parse(JSON.stringify(ok)); wrong.candidates[0].content.parts[0].text = JSON.stringify({ summary: 'x', budget: '500 evra po detetu', discussed: [], promised: [], toConfirm: [], tasks: [] });
+  assert.equal(parse2(wrong, notes).budget, '', 'an invented amount becomes "nije pomenut"');
+});

@@ -466,3 +466,12 @@ test('MI.10 privacy: erasing all contacts also clears the spoken name, firm and 
   const t2 = getTake(x.id); assert.equal(t2.spoken, undefined); assert.equal(t2.contactId, undefined); assert.equal(t2.noContact, undefined);
   assert.ok(t2.letter && t2.summary, 'the mejl and the summary stay');
 });
+
+test('MI.15: the call card data is kept on the take (brief, obstacles, budget, dates) and a missing budget stays empty', async () => {
+  const w = world(), x = addTake({ text: 'Razgovarao sam sa direktorkom. Budžet je 330 evra po detetu. Problem je što nemaju dovoljno nastavnika. Treba da odluče do petka.', groupId: 'g1' });
+  w.deps.generate = async () => reply({ ...MODEL, brief: 'Razgovor o ekskurziji.', obstacles: ['Nemaju dovoljno nastavnika.'], budget: '330 evra po detetu', dates: ['do petka'] });
+  const r = await processTake(x.id, w.deps);
+  assert.deepEqual(r.card, { brief: 'Razgovor o ekskurziji.', obstacles: ['Nemaju dovoljno nastavnika.'], budget: '330 evra po detetu', dates: ['do petka'] });
+  const y = addTake({ text: SAID + ' još jedan poziv', groupId: 'g1' }), w2 = world(); w2.deps.generate = async () => reply({ ...MODEL, budget: '' });
+  assert.equal((await processTake(y.id, w2.deps)).card.budget, '');
+});

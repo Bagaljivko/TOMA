@@ -5,7 +5,7 @@
 // permanent line beside the button and the one-time acknowledgment say so). Nothing here is synced or put in any link.
 import { all, get, create, createMany, update, removeMany, restore } from '../store.js';
 import { t, tn, getLang } from '../i18n.js';
-import { esc, icon, sheet, toast, confirmSheet } from '../ui.js';
+import { esc, icon, sheet, toast, confirmSheet, fmtAgo } from '../ui.js';
 import { hasHealth } from '../followup.js';
 import { holdTake } from '../takes.js';
 import { geminiKey, generate as gemGenerate, VOICE_TIMING } from '../gemini.js';
@@ -42,17 +42,12 @@ const rowHtml = (x) => {
     const fr = failReason(x), why = t(fr.key, { time: fr.time ? new Date(fr.time).toLocaleTimeString(getLang() === 'en' ? 'en-GB' : 'sr-Latn', { hour: '2-digit', minute: '2-digit' }) : '', model: fr.model || '' }), short = x.err === 'short';
     return `<div class="rec-row bad" data-take-row="${esc(x.id)}"><span class="rec-t"><b>${esc(t('rc.row.failed'))}</b><small data-why>${esc(why)}${x.errMsg ? ` (${esc(x.errMsg)})` : ''}</small></span><span class="rec-a">${short ? act('more', t('rc.again'), 'primary') : act('process', t('rc.retry'), 'primary')}${act('delete', t('rc.delete'), 'ghost')}</span></div>`; // the REAL reason, never a bare "did not work"
   }
-  if (x.state === 'ready') {
-    const bits = [x.who && !x.spoken ? t('rc.row.who', { n: x.who }) : '', x.nTasks ? tn('rc.row.tasks', x.nTasks) : '', x.letter?.nCheck ? tn('rc.row.check', x.letter.nCheck) : '', x.contra ? t('rc.row.contra') : '', x.added ? t('rc.row.added') : '', x.sent ? t('rc.row.sent') : ''].filter(Boolean);
-    const w = whoState(x), pending = w.kind === 'several' || w.kind === 'none'; // the letter waits for 'who' only as a question — never blocks: Kopiraj stays
-    let head = x.letterKind === 'dopuna' ? t('rc.row.dopuna') : x.letterKind === 'replace' ? t('rc.row.replace') : t('rc.row.ready');
-    if (w.kind === 'matched' || w.kind === 'chosen') head = t('rc.row.forWho', { n: w.contact.name });
-    else if (w.kind === 'several') head = t('rc.row.which', { n: w.name });
-    else if (w.kind === 'none') head = t('rc.row.whoTo');
-    const main = pending ? (w.kind === 'several' ? act('who', t('rc.pick'), 'primary') : `${act('newContact', t('rc.addContact'), 'primary')}${act('noContact', t('rc.noContact'))}`) : act('open', t('rc.open'), 'primary');
-    return `<div class="rec-row ready" data-take-row="${esc(x.id)}"><span class="rec-t"><b>${esc(head)}</b>${bits.length ? `<small>${esc(bits.join(' · '))}</small>` : ''}</span>
-      <span class="rec-a rec-main">${main}${act('copy', t('rc.copy'))}</span>
-      <span class="rec-a rec-quiet">${w.kind === 'matched' || w.kind === 'chosen' ? link('who', t('rc.notHim')) : w.kind === 'bare' && x.noContact ? link('who', t('rc.pick')) : ''}${x.sent ? '' : link('sent', t('rc.sent'))}${link('moreAfter', t('rc.more'))}${link('undo', t('rc.undo'))}${link('dismiss', t('rc.dismiss'))}</span></div>`;
+  if (x.state === 'ready') { // one calm row: who · when · the gist, and ONE action; everything else is in the card (tap the title)
+    const w = whoState(x), who = w.kind === 'matched' || w.kind === 'chosen' ? w.contact.name : x.spoken?.name || x.who || t('rc.row.call');
+    const gist = x.card?.brief || String(x.summary || '').split('\n').map((l) => l.replace(/^[•\-\s]+/, '').trim()).find(Boolean) || '';
+    const when = x.doneAt ? fmtAgo(x.doneAt) : '', sub = [when, gist].filter(Boolean).join(' · ');
+    const main = w.kind === 'several' ? act('who', t('rc.pick'), 'primary') : w.kind === 'none' ? act('newContact', t('rc.mail'), 'primary') : act('open', t('rc.mail'), 'primary');
+    return `<div class="rec-row ready" data-take-row="${esc(x.id)}"><button type="button" class="rec-t rec-card-open" data-take-act="card" data-take="${esc(x.id)}"><b>${esc(who)}</b>${sub ? `<small>${esc(sub)}</small>` : ''}</button><span class="rec-a rec-main">${main}</span></div>`;
   }
   return `<div class="rec-row" data-take-row="${esc(x.id)}"><span class="rec-t"><b>${esc(t('rc.row.recorded', { n: wordCount(x.text) }))}</b>${x.err === 'nokey' ? `<small>${esc(t('rc.row.nokey'))} <a href="#/podesavanja/gemini">${esc(t('rc.key'))}</a></small>` : ''}</span><span class="rec-a">${act('more', t('rc.more'))}${act('process', t('rc.process'), 'primary')}${act('delete', t('rc.delete'), 'ghost')}</span></div>`;
 };
@@ -95,9 +90,26 @@ export function recClick(e) {
   act(a.dataset.takeAct, a.dataset.take);
   return true;
 }
+/** The short call card: Ukratko / Ključne tačke / Prepreke / Sledeći koraci / Budžet / Datumi — each only when present (Budžet always) — one primary action, the rest under "Više". */
+function openCard(id) {
+  const x = getTake(id); if (!x || x.state !== 'ready') return;
+  const w = whoState(x), who = w.kind === 'matched' || w.kind === 'chosen' ? w.contact.name : x.spoken?.name || x.who || t('rc.row.call');
+  const lines = String(x.summary || '').split('\n').map((l) => l.replace(/^[•\-\s]+/, '').trim()).filter(Boolean);
+  const c = x.card || {}, brief = c.brief || lines[0] || '', points = c.brief ? lines : lines.slice(1);
+  const ul = (a) => `<ul class="rc-list">${a.map((i) => `<li>${esc(i)}</li>`).join('')}</ul>`;
+  const sec = (k, html) => (html ? `<section class="rc-sec"><h4>${esc(t(k))}</h4>${html}</section>` : '');
+  const body = `${sec('rc.card.brief', brief ? `<p>${esc(brief)}</p>` : '')}${sec('rc.card.points', points.length ? ul(points) : '')}${sec('rc.card.obst', (c.obstacles || []).length ? ul(c.obstacles) : '')}${sec('rc.card.next', (x.taskTitles || []).length ? ul(x.taskTitles) : '')}${sec('rc.card.budget', `<p>${esc(c.budget ? t('rc.card.budgetYes', { b: c.budget }) : t('rc.card.budgetNo'))}</p>`)}${sec('rc.card.dates', (c.dates || []).length ? ul(c.dates) : '')}`;
+  const m = (k, label) => `<button type="button" class="link" data-card-act="${k}">${esc(label)}</button>`;
+  const more = `<details class="rc-more"><summary>${esc(t('rc.card.moreMenu'))}</summary><div class="rc-more-l">${m('copy', t('rc.copy'))}${m('moreAfter', t('rc.more'))}${w.kind === 'matched' || w.kind === 'chosen' ? m('who', t('rc.notHim')) : m('who', t('rc.pick'))}${w.kind === 'none' || w.kind === 'several' ? m('noContact', t('rc.noContact')) : ''}${x.sent ? '' : m('sent', t('rc.sent'))}${m('undo', t('rc.undo'))}${m('dismiss', t('rc.dismiss'))}</div></details>`;
+  const main = w.kind === 'several' ? 'who' : w.kind === 'none' ? 'newContact' : 'open';
+  const s = sheet({ title: who, sub: x.doneAt ? fmtAgo(x.doneAt) : '', size: 'md', className: 'rec-card', body: body + more,
+    actions: [{ label: t('common.close'), kind: 'ghost' }, { label: main === 'open' ? t('rc.open') : t('rc.pick'), kind: 'primary', onClick: () => { setTimeout(() => act(main, id), 0); } }] });
+  s.body.addEventListener('click', (e) => { const b = e.target.closest('[data-card-act]'); if (!b) return; s.close(); setTimeout(() => act(b.dataset.cardAct, id), 0); });
+}
 async function act(kind, id) {
   const x = getTake(id);
   if (!x) return;
+  if (kind === 'card') { openCard(id); return; }
   if (kind === 'process') { processAsked(id); return; }
   if (kind === 'more') { reopenTake(id); startRecording({ groupId: x.groupId, takeId: id }); return; }
   if (kind === 'moreAfter') { startRecording({ groupId: x.groupId, parentId: id }); return; } // after processing: a new take that is merged into the same notes
@@ -151,8 +163,6 @@ export async function startRecording({ groupId = null, takeId = null, parentId =
   function draw() {
     if (phase === 'listen') host.innerHTML = `<p class="rec-state"><span class="rec-dot"></span><span class="rec-word" aria-live="polite">${esc(t('rc.listening'))}</span><span class="rec-time" data-time aria-live="off">${clock()}</span></p><div class="rec-live" data-live aria-live="off">${esc(buffer)} <i>${esc(interim)}</i></div><p class="hint">${esc(t('rc.liveHint'))}</p>
       <button type="button" class="btn primary rec-stop" data-stop>${esc(t('rc.stop'))}</button>`;
-    else if (phase === 'saved') host.innerHTML = `<p class="rec-ok">${icon('check')}<b>${esc(t('rc.saved'))}</b></p><p class="hint">${esc(t('rc.savedHint'))}</p>
-      <div class="nt-foot"><button type="button" class="btn" data-more>${esc(t('rc.more'))}</button><button type="button" class="btn primary" data-go>${esc(t('rc.process'))}</button></div><button type="button" class="link" data-closeit>${esc(t('rc.close'))}</button>`;
     else host.innerHTML = `<p class="note">${icon('info')}<span>${esc(phase === 'empty' ? t('rc.heard') : t('rc.err.' + errCode))}</span></p>
       <div class="nt-foot"><button type="button" class="btn" data-type>${esc(t('rc.type'))}</button><button type="button" class="btn primary" data-again>${esc(t('rc.again'))}</button></div>`;
   }
@@ -168,22 +178,20 @@ export async function startRecording({ groupId = null, takeId = null, parentId =
     t0 = Date.now(); clearInterval(tick); tick = setInterval(() => { const el = host.querySelector('[data-time]'); if (el) el.textContent = clock(); }, 1000);
     phase = 'listen'; interim = ''; errCode = ''; buffer = ''; base = id ? (getTake(id)?.text || '') : base; draw();
     d = createDictation({ lang: LANG, onFinal: (x) => { buffer = appendSpoken(buffer, x); interim = ''; commit(buffer); live(); }, onInterim: (x) => { if (x) { interim = x; live(); } }, // an empty interim only means "the engine stopped": the grey words are kept
-      onError: (c) => { errCode = c; if (wordCount(appendSpoken(buffer, interim)) >= 2) { finish(); toast(t('rc.err.' + (c === 'max' ? 'max' : 'failed'))); } else { clearInterval(tick); wl.release(); phase = 'error'; draw(); } } });
+      onError: (c) => { errCode = c; if (wordCount(appendSpoken(buffer, interim)) >= 2) { finish(true); toast(t('rc.err.' + (c === 'max' ? 'max' : 'failed'))); } else { clearInterval(tick); wl.release(); phase = 'error'; draw(); } } });
     d.start(); wl.acquire(); // the screen stays on while listening (the phone's timeout would stop the recognition)
   }
   const live = () => { const el = host.querySelector('[data-live]'); if (el) { el.innerHTML = `${esc(buffer)} <i>${esc(interim)}</i>`; el.scrollTop = el.scrollHeight; } };
-  function finish() { // stop → everything said, grey words included, is on the device (read BEFORE the engine is stopped)
+  function finish(auto = false) { // 'Gotovo' (auto) → straight on to the notes; closing the sheet only saves the words. Stop → everything said, grey words included, is on the device (read BEFORE the engine is stopped)
     const spoken = appendSpoken(buffer, interim); clearInterval(tick); d?.stop(); wl.release();
     if (wordCount(spoken) < 2) { phase = 'empty'; draw(); return; }
-    commit(spoken); buffer = ''; interim = ''; phase = 'saved'; draw();
+    commit(spoken); buffer = ''; interim = ''; phase = 'done';
+    if (auto) { const tid = id; s.close(); if (tid) processAsked(tid); } // no 'Obradi', no word count: the notes are made right away
   }
   host.addEventListener('click', async (e) => {
-    if (e.target.closest('[data-stop]')) { finish(); return; }
-    if (e.target.closest('[data-more]')) { begin(); return; }
+    if (e.target.closest('[data-stop]')) { finish(true); return; }
     if (e.target.closest('[data-again]')) { begin(); return; }
     if (e.target.closest('[data-type]')) { s.close(); callSummarySheet({ groupId }); return; }
-    if (e.target.closest('[data-closeit]')) { s.close(); return; }
-    if (e.target.closest('[data-go]')) { const tid = id; s.close(); if (tid) processAsked(tid); }
   });
   s.result.then(() => { if (phase === 'listen') { try { finish(); } catch { /* sheet already gone */ } } clearInterval(tick); d?.abort(); wl.release(); document.removeEventListener('visibilitychange', away); removeEventListener('pagehide', hide); }); // closing while listening keeps what was said
   const hide = () => { if (phase === 'listen') { try { commit(appendSpoken(buffer, interim)); } catch { /* leaving */ } } d?.abort(); wl.release(); };
