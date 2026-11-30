@@ -24,6 +24,8 @@ import roomsView from './views/rooms.js';
 import settingsView, { installFlow } from './views/settings.js';
 import { startTakes } from './views/recui.js';
 import tripsView from './views/tripsui.js';
+import analyticsView from './views/analyticsui.js';
+import { refreshSummaries, restoreTrip } from './analytics.js';
 
 const NAV = [ // the tab bar / sidebar (keys 1–5)
   ['pregled', 'home', 'nav.home', dashboardView],
@@ -33,7 +35,7 @@ const NAV = [ // the tab bar / sidebar (keys 1–5)
   ['podaci', 'data', 'nav.data', dataView],
 ];
 // Settings: from the photo (phone) or the gear next to your name (sidebar) — not a tab
-const ROUTES = [...NAV, ['podesavanja', 'settings', 'nav.settings', settingsView], ['putovanja', 'route', 'tr.title', tripsView]];
+const ROUTES = [...NAV, ['podesavanja', 'settings', 'nav.settings', settingsView], ['putovanja', 'route', 'tr.title', tripsView], ['analitika', 'data', 'an.title', analyticsView]];
 const DEFAULT = 'pregled';
 const ALERT = ['error', 'reconnect', 'account', 'update']; // sync states that put a dot on Podešavanja
 const viewsEl = document.getElementById('views');
@@ -229,11 +231,14 @@ function tripBar() {
   let bar = document.getElementById('tripBar');
   const p = currentTrip();
   if (!p?.archived) { bar?.remove(); viewsEl.style.removeProperty('--bar-h'); return; }
-  if (!bar) { bar = document.createElement('div'); bar.id = 'tripBar'; bar.className = 'trip-bar'; viewsEl.prepend(bar); bar.addEventListener('click', (e) => { if (e.target.closest('[data-restore]')) { setArchived(currentTrip().id, false); toast(t('tr.restored')); } }); }
+  if (!bar) { bar = document.createElement('div'); bar.id = 'tripBar'; bar.className = 'trip-bar'; viewsEl.prepend(bar); bar.addEventListener('click', (e) => { if (e.target.closest('[data-restore]')) { if (restoreTrip(currentTrip().id)) toast(t('tr.restored')); } }); }
   bar.innerHTML = `<span>${esc(t('tr.archivedBar'))}</span><button type="button" class="btn small" data-restore>${esc(t('tr.restoreBar'))}</button>`;
   viewsEl.style.setProperty('--bar-h', bar.offsetHeight + 'px'); // the screens start under the bar
 }
 addEventListener('resize', () => { const bar = document.getElementById('tripBar'); if (bar) viewsEl.style.setProperty('--bar-h', bar.offsetHeight + 'px'); });
+// an archived trip keeps its figures (plan.summary) up to date while payments are still being written in it — local changes only (a remote one must never start a rewrite between devices)
+let sumTimer = 0;
+storeEvents.addEventListener('change', (e) => { if (!e.detail?.remote && e.detail?.types?.some((ty) => ty === 'payment' || ty === 'passenger' || ty === 'group' || ty === 'vehicle')) { clearTimeout(sumTimer); sumTimer = setTimeout(refreshSummaries, 700); } });
 storeEvents.addEventListener('change', (e) => { tripBar(); if (e.detail?.trip || e.detail?.types?.includes('plan') || e.detail?.types?.includes('*')) renderNav(); });
 
 // ---------------- boot ----------------

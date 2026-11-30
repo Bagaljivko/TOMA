@@ -11,6 +11,8 @@ import srRc from './i18n-rc.sr.js'; // MI.11 texts (record button)
 import enRc from './i18n-rc.en.js';
 import srTrips from './i18n-trips.sr.js'; // N9 texts
 import enTrips from './i18n-trips.en.js';
+import srAn from './i18n-an.sr.js'; // N10 texts
+import enAn from './i18n-an.en.js';
 
 const sr = {
   'html.lang': 'sr-Latn',
@@ -876,6 +878,7 @@ const en = {
 
 Object.assign(sr, srIntake); Object.assign(en, enIntake); Object.assign(sr, srTpl); Object.assign(en, enTpl); Object.assign(sr, srFu); Object.assign(en, enFu); Object.assign(sr, srRc); Object.assign(en, enRc);
 Object.assign(sr, srTrips); Object.assign(en, enTrips);
+Object.assign(sr, srAn); Object.assign(en, enAn);
 export const DICTS = { sr, en };
 let lang = 'sr';
 const listeners = new Set();

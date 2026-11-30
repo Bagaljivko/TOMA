@@ -1,7 +1,7 @@
 {
   "about": "TOMA product roadmap and decisions — the source of truth for what comes next. Every session and every agent reads this first. Never delete, reorder or rewrite items without the user's explicit OK; new ideas are appended as status 'proposed'. Human-readable detail lives in docs/PLAN.md; progress log in PROGRESS.md.",
   "updated": "2026-11-29",
-  "version_at_update": "0.26.0",
+  "version_at_update": "0.27.0",
   "rules": {
     "backlog": [
       "Preserve every existing backlog item, its order and priority. Do not delete, move, merge, rewrite or mark done unless it is actually shipped.",
@@ -196,6 +196,11 @@
     },
     {
       "date": "2026-11-30",
+      "what": "N10 agency analytics (session G), agents approved (standing rule): ONE page 'Pregled poslovanja' (#/analitika, a link on Putovanja): per currency a block (RSD and EUR never added) with money first — Ugovoreno, Naplaćeno, Preostalo za naplatu, Kasne uplate — then trips, travelers, cancellations (and what was kept), empty seats (vehicle seats − travelers, only where vehicles exist); a line per trip; filters season (year of departure; no date = its own bucket) and status; 'stanje na dan' + this device only + last sync; Excel for the accountant (one sheet per currency, one row per trip, NO traveler names, received / refunded / to-refund apart); read-only. Numbers come from payments.js groupStanding per trip (same rules as the Uplate screen: cancelled count what is kept, gratis are travelers not payers, no-price travelers counted apart). Archive writes plan.summary (counts + money, no names, no lateness; an ordinary plan field — sync untouched; never in templates, copies without payments or trips made from a copy); an archived trip reads its summary when its rows are gone (travelers erased later), live rows otherwise; an archived trip never shows late payers; refreshed on LOCAL payment / traveler changes in an archived trip only (a remote change never starts a rewrite). Restore keeps the summary and archiving again with nothing left to count keeps the earlier one, so 'restore → erase travelers → archive' keeps the figures. Erasing a traveler in an archived trip is refused with an explanation (it used to claim success). NOT in v1: margin / costs (N10c), repeat clients (N10b), charts (N10d), person-level analytics, forecasts.",
+      "by": "agents (standing rule 2026-11-29): toma-product, toma-agency-expert, toma-designer, toma-tech-privacy, toma-qa"
+    },
+    {
+      "date": "2026-11-30",
       "what": "Voice (user request): MI.4 'Sažetak poziva' approved, build now (text path first, then dictation). V1 'Voice notes for the guide' approved for the roadmap, evaluate first, build after MI.4. CR (call recording) stays NOT building: MI.4 is the planner dictating their own summary afterwards, the other party's voice is never captured. Seventh agent toma-voice-language added (read-only; cannot hear audio). Standing rule: agents approve, no waiting; where agents disagree take the safer option.",
       "by": "user (2026-11-30), session MI.4"
     },
@@ -235,7 +240,7 @@
       "by": "user (relayed by the orchestrator)"
     }
   ],
-  "now": "N9 several trips + archive built (v0.25.0), in verify; then N10 analytics, TOUR last, MI.3 after N9. Waiting for the user: real try of the guide list (T3); a real 120 Hz device check for P7; N9g (guarded SYNC_V bump) if a hard stop for older builds is wanted.",
+  "now": "N10 built (v0.26.0), in verify; then TOUR last, MI.3 (search past meetings) after N9. Waiting for the user: real try of the guide list (T3); a real 120 Hz device check for P7; N9g (guarded SYNC_V bump) if a hard stop for older builds is wanted.",
   "roadmap": [
     {
       "id": "F1",
@@ -678,14 +683,14 @@
       "id": "N9",
       "src": "new (K)",
       "title": "Several trips + archive (data-model step, migration tested with old-build update tests)",
-      "status": "built (v0.25.0, session G) — verify + release in progress",
+      "status": "done (v0.25.0)",
       "effort": "L–XL"
     },
     {
       "id": "N10",
       "src": "new (I)",
       "title": "Agency analytics (after N9 and 6.7)",
-      "status": "proposed-approved-order",
+      "status": "built (v0.26.0, session G) — verify + release in progress",
       "depends": [
         "N9",
         "6.7"
@@ -1206,6 +1211,30 @@
       "status": "proposed",
       "effort": "S–M",
       "why": "Only when the home plan id is pln_main; today ensurePlan waits for the first sync only when already connected."
+    },
+    {
+      "id": "N10b",
+      "src": "N10 reviews 2026-11-30 (toma-product, toma-agency-expert, designer, tech-privacy, QA)",
+      "title": "Analytics: repeat clients (schools / companies on 2+ trips) and recurring destinations / hotels — needs an organizer / client field on the trip (an organization, not a person) and normalised destination names",
+      "status": "proposed",
+      "effort": "M",
+      "why": "Not guessed from the trip title (agency expert, product); a new field is a decision for the user."
+    },
+    {
+      "id": "N10c",
+      "src": "N10 reviews 2026-11-30 (toma-product, toma-agency-expert, designer, tech-privacy, QA)",
+      "title": "A cost field per trip (so a margin can be shown) — a decision for the user; analytics says \"Bez troškova — marža se ne prikazuje\" until then",
+      "status": "proposed",
+      "effort": "L",
+      "why": "No costs exist in TOMA (agency expert, product)."
+    },
+    {
+      "id": "N10d",
+      "src": "N10 reviews 2026-11-30 (toma-product, toma-agency-expert, designer, tech-privacy, QA)",
+      "title": "Analytics: month bars / a chart per season; season filter by date range (a trip over New Year stays in the year it departs for now)",
+      "status": "proposed",
+      "effort": "M",
+      "why": "Out of v1 on purpose (product)."
     }
   ],
   "done_recently": [
@@ -1236,6 +1265,10 @@
     {
       "v": "0.7.1 (toma-v69)",
       "what": "T2 browser tests split per area (tests/e2e/specs + lib.mjs, --list/--spec)"
+    },
+    {
+      "v": "0.25.0 (toma-v109)",
+      "what": "N9 several trips + archive: Putovanja page, trips scoped in store.js (no rewrite of existing data), archive read-only except money / notes / tasks / logs, copy / template / backup open as a new trip, device records + refusal of a second trip while an older build shares the Drive folder; sync format untouched. Open for the user: N9g."
     }
   ],
   "not_building": [

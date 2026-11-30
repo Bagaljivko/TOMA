@@ -52,6 +52,7 @@ export function privacyWire(root, rerender) {
     const p = get(b.dataset.erase);
     if (!p) return;
     const plan = all('plan')[0] || {};
+    if (plan.archived) { toast(t('tr.eraseArchived'), { kind: 'bad' }); return; } // the archive is read-only: say so instead of claiming an erase that did not happen
     const until = plan.returnDate || plan.date;
     const said = mentionsOf(p); // notes / tasks that name this traveler in free text go with them (plan MI)
     const ok = await confirmSheet({ title: t('pv.confirmT', { name: full(p) }), text: t('pv.confirm', { until: until ? fmtDate(new Date(new Date(until + 'T12:00').getTime() + 3 * 864e5), { day: 'numeric', month: 'long' }) : '—' }) + ' ' + t('pv.erase.reach') + (said.length ? ' ' + tn('pv.confirmNotes', said.length) + ' ' + said.slice(0, 4).map((id) => '„' + String(get(id)?.text || get(id)?.title || '').slice(0, 50) + '“').join(' · ') : ''), ok: t('pv.eraseBtn'), danger: true });

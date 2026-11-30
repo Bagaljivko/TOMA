@@ -10,7 +10,7 @@ const META = ['rev', 'createdBy', 'updatedBy', 'createdAt', 'updatedAt', 'delete
 async function pipe(bytes, stream) { return new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(stream)).arrayBuffer()); }
 
 /** The copy as data (whitelisted types only, store metadata dropped — the receiving device stamps its own). */
-const MONEY = { plan: ['currency'], group: ['price', 'rates'], passenger: ['price', 'kept'] }; // payment data per record type (plan 6.7); free-text notes are not scrubbed
+const MONEY = { plan: ['currency', 'summary'], group: ['price', 'rates'], passenger: ['price', 'kept'] }; // payment data per record type (plan 6.7); plan.summary = the analytics figures kept at archive time (N10) is money too; free-text notes are not scrubbed
 export function buildCopy({ from = '', db = { all: sAll }, now = Date.now(), noPay = false } = {}) {
   const records = COPY_TYPES.filter((type) => !(noPay && type === 'payment')).flatMap((type) => db.all(type)).map((r) => Object.fromEntries(Object.entries(r).filter(([k]) => !META.includes(k) && !(noPay && MONEY[r.type]?.includes(k)))));
   const plan = records.find((r) => r.type === 'plan');
@@ -21,7 +21,7 @@ export function buildCopy({ from = '', db = { all: sAll }, now = Date.now(), noP
 // ONE scrub function serves both building and reading, so the two lists cannot drift (tech & privacy review).
 export const TEMPLATE_DROP_TYPES = ['passenger', 'payment', 'note', 'task', 'leg']; // leg = the way home (remade in one tap from the outbound routes) + dated day trips
 const TEMPLATE_DROP_FIELDS = {
-  plan: ['date', 'returnDate', 'optimizedAt'],
+  plan: ['date', 'returnDate', 'optimizedAt', 'summary', 'archived', 'archivedAt'], // a template starts a fresh, active trip with no figures
   group: ['contact', 'contactPhone', 'price', 'rates', 'photo'], // photo: could show children
   vehicle: ['lockPax', 'lockOrder'], // locks are about this trip's travelers
   hotel: ['allotStatus', 'optionUntil', 'contact'], // contact is a person's name

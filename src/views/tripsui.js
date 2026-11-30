@@ -1,5 +1,6 @@
 // Putovanja (N9) — every trip of the agency: open one, start one, archive finished ones. The open trip is device-only.
-import { all, allTrips, trips, tripOf, currentTripId, setTrip, setArchived, deleteTrip, currentUser, local } from '../store.js';
+import { all, allTrips, trips, tripOf, currentTripId, setTrip, deleteTrip, currentUser } from '../store.js';
+import { archiveTrip, restoreTrip } from '../analytics.js';
 import { t, tn } from '../i18n.js';
 import { esc, icon, sheet, toast, menu, fmtDate } from '../ui.js';
 import { buildTemplate, readCopy } from '../plancopy.js';
@@ -51,12 +52,12 @@ const view = {
       const a = b.dataset.act;
       if (a === 'new') newSheet();
       else if (a === 'open') openTrip(id);
-      else if (a === 'archive') { setArchived(id, true); toast(t('tr.archived')); }
-      else if (a === 'restore') { setArchived(id, false); toast(t('tr.restored')); }
+      else if (a === 'archive') { if (archiveTrip(id)) toast(t('tr.archived')); }
+      else if (a === 'restore') { if (restoreTrip(id)) toast(t('tr.restored')); }
       else if (a === 'more') {
         const p = trips().find((x) => x.id === id), r = b.getBoundingClientRect();
         menu([p.id !== currentTripId() && { label: t('tr.open'), icon: 'route', onClick: () => openTrip(id) },
-          p.archived ? { label: t('tr.restore'), icon: 'undo', onClick: () => { setArchived(id, false); toast(t('tr.restored')); } } : { label: t('tr.archiveAct'), icon: 'download', onClick: () => { setArchived(id, true); toast(t('tr.archived')); } },
+          p.archived ? { label: t('tr.restore'), icon: 'undo', onClick: () => { if (restoreTrip(id)) toast(t('tr.restored')); } } : { label: t('tr.archiveAct'), icon: 'download', onClick: () => { if (archiveTrip(id)) toast(t('tr.archived')); } },
           '-', { label: t('tr.delete'), icon: 'trash', danger: true, onClick: () => deleteSheet(p) }], { x: r.right, y: r.bottom, title: p.name });
       }
     });
@@ -68,7 +69,7 @@ const view = {
     const list = trips(), c = counts(), cur = currentTripId();
     const act = list.filter((p) => !p.archived), arc = list.filter((p) => p.archived);
     root.innerHTML = `<div class="pane-scroll trips">
-      <header class="dash-top"><div><b>${esc(t('tr.title'))}</b><small>${esc(t('tr.sub'))}</small></div><button type="button" class="btn primary" data-act="new">${icon('plus')}<span>${esc(t('tr.new'))}</span></button></header>
+      <header class="dash-top"><div><b>${esc(t('tr.title'))}</b><small>${esc(t('tr.sub'))}</small></div><div class="trip-head-act"><a class="btn" href="#/analitika" data-go="#/analitika">${esc(t('an.link'))}</a><button type="button" class="btn primary" data-act="new">${icon('plus')}<span>${esc(t('tr.new'))}</span></button></div></header>
       <h3 class="sec-h">${esc(t('tr.active'))}</h3>
       ${act.length ? act.map((p) => card(p, c, cur)).join('') : `<p class="muted">${esc(t('tr.none'))}</p>`}
       ${arc.length ? `<h3 class="sec-h">${esc(t('tr.archive'))}</h3><p class="hint">${esc(t('tr.archiveHint'))}</p>${arc.map((p) => card(p, c, cur)).join('')}` : ''}
