@@ -268,6 +268,11 @@
       "date": "2026-11-30",
       "what": "Premium 'pill' touch-up approved by the user ('1'): pill buttons / chips / segments / tags, tokenised radii (pill 999 · field 14 · row 18 · card 24 · sheet 30), layered card shadows, darker dark surfaces, muted text 4.9:1, floating translucent phone tab bar, 36 px pill sheet grabber. Styles only; the About page is PINNED to its current look (the user did not answer whether the guarded About may change look; About guard untouched).",
       "by": "user"
+    },
+    {
+      "date": "2026-11-30",
+      "what": "USER ANSWERS on the Settings mockup (relayed word for word): \"a yes / b not sure I understand and what are the differences / c) napredno, make it also the step in onboarding demo tour so people know what it is and how to get rid of it / d yes\". (a) BUILD the 4-group Settings layout as drawn (real .set-group wrapper outside the About guard, About unchanged) after session F's Gemini-consent release is on main. (b) Not understood by the user, explained by the orchestrator; default = product's version: ask ONCE on the first 'navigate' tap ('Otvori u: Google Maps / Waze / Apple Maps', remembered), changeable later under Napredno, row removed from the first screen — unless the user objects. (c) 'Probni podaci' (demo) goes under Napredno AND the first-run guided tour gets a step that shows what the demo data is (a sample trip to look around) and how to turn it off (Podešavanja › Napredno › Probni podaci); stop and tell the orchestrator if a guarded region is touched. (d) 'Profil agencije' (S2) and quick 'who am I' switch (S3) appended as proposed (done).",
+      "by": "user"
     }
   ],
   "now": "TOUR built (v0.27.0), in verify. Next: N9g (guarded SYNC_V bump — blocked until the user types the OK in this session; tests prepared and stashed), MI.3 after N9. Waiting for the user: real try of the guide list (T3); a real 120 Hz device check for P7.",
@@ -1270,7 +1275,7 @@
       "id": "S1",
       "src": "Session J Settings review 2026-11-30 (toma-agency-expert, toma-product, toma-designer)",
       "title": "Calmer Podešavanja: grouped lists (.set-group), first screen = Drive status + Moje ime + Izgled i jezik + Pametni asistent + Podaci i privatnost + Napredno + Javi nam + O aplikaciji; language / theme / text size / navigation app behind 'Izgled i jezik'; Demo, voice, notifications, intro, shortcuts behind 'Napredno'; 'Pozovi tim / Uskoro' row hidden",
-      "status": "proposed — mockup sent, waiting for the user's OK; build only after session F's Gemini release is on main",
+      "status": "approved 2026-11-30 (a yes) — build after F's Gemini-consent release is on main; Demo under Napredno + a demo step in the first-run tour (c)",
       "effort": "M",
       "why": "User: settings too busy; calm rule. About stays pinned."
     },
@@ -1302,7 +1307,7 @@
       "id": "S5",
       "src": "Session J Settings review 2026-11-30 (toma-agency-expert, toma-product, toma-designer)",
       "title": "Navigation app asked once on the first navigate tap instead of a Settings row; Demo offered on the empty Pregled",
-      "status": "proposed",
+      "status": "navigation part approved by default 2026-11-30 (b: ask once on the first navigate tap, change under Napredno); Demo part = (c) above",
       "effort": "S",
       "why": "Product: does not belong in Settings."
     }
