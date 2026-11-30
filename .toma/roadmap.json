@@ -353,6 +353,11 @@
       "date": "2026-11-30",
       "what": "Wording (user): \"The mail in Serbian is just wrong replace it with English version e-mail even on serbian option\" → one word everywhere, in Serbian too: \"e-mail\" (E-mail at the start of a label or sentence, endings attached with a hyphen where needed); never mejl / imejl / pismo / e-pošta. Designer approved at 390 px. Locked by a test in tests/i18n.test.mjs. Ships with VB.",
       "by": "user (relayed by the orchestrator)"
+    },
+    {
+      "date": "2026-11-30",
+      "what": "Calendar rule (user, relayed): \"if they click to add to calendar it downloads a file… it should open their calendar app Google calendar or whatever apple is using. And that should be the rule across the app.\" Option A chosen: on Android the button opens the Google Calendar link/app and the phone's default reminder applies there (our two reminders — the evening before and 1 hour before — cannot travel in that link); both reminders stay in the .ics / Apple path. Updates decision 5 for the Google path. Also: medicines out of the packing checklist (\"it asks them to bring meds in the check list… I don't like that\"), replaced by one line to tell the agency; no link / #fragment / names / phones in any calendar output.",
+      "by": "user (relayed by the orchestrator)"
     }
   ],
   "now": "N9g built (v0.30.0): SYNC_V 2, on its own branch claude/n9g-syncv, waiting for N9h to ship first and for the flaky-aware runner. Then MI.3 after N9 is left to whoever continues.",
@@ -1522,6 +1527,14 @@
       "depends": [
         "MI.4"
       ]
+    },
+    {
+      "id": "VW",
+      "src": "user idea via orchestrator, 2026-11-30",
+      "title": "Weather card on the passenger page: MET Norway Locationforecast 2.0 (CC BY 4.0, no Open-Meteo — non-commercial), only within 9 days of departure, loaded on a tap, destination rounded to 2 decimals, cached until Expires, at most 2 advice lines (umbrella / waterproof shoes / dress warm / cap-water-sun cream), credit linked, privacy line; pure src/weather.js reusable by the guide page",
+      "status": "planned — after the passenger-page fix release",
+      "effort": "M",
+      "depends": []
     }
   ],
   "done_recently": [
