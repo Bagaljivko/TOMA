@@ -2,10 +2,10 @@
 // src/plancopy.js (whitelisted records, never the Gemini key). Until N9 (several trips on one device) opening a copy
 // REPLACES the current plan — after an automatic backup kept on this device, which 'Vrati moj plan' brings back.
 // While Drive sync is on, opening is blocked: the replacement would reach the whole team's devices.
-import { all, local, removeMany, createMany, currentUser } from '../store.js';
+import { all, local, removeMany, createMany, update, currentUser } from '../store.js';
 import { t } from '../i18n.js';
 import { esc, icon, sheet, toast, confirmSheet, fmtDate } from '../ui.js';
-import { buildCopy, packCopy, readCopy, remapIds, COPY_TYPES } from '../plancopy.js';
+import { buildCopy, buildTemplate, packCopy, readCopy, remapIds, COPY_TYPES } from '../plancopy.js';
 import { syncStatus } from '../sync.js';
 import { fileName } from './docsui.js';
 
@@ -39,10 +39,10 @@ export function copyChange(e, rerender) {
   return true;
 }
 
-async function fileBytes(noPay = false) {
-  const bytes = await packCopy(buildCopy({ from: currentUser().name, noPay }));
+async function fileBytes(tpl, noPay = false) {
   const plan = all('plan')[0] || {};
-  return { bytes, name: `${fileName(plan.name || 'TOMA')}.toma` };
+  const bytes = await packCopy(tpl ? buildTemplate({ from: currentUser().name, ...tpl }) : buildCopy({ from: currentUser().name, noPay }));
+  return { bytes, name: `${fileName(`${plan.name || 'TOMA'}${tpl ? ' - ' + t('tp.badge') : ''}`)}.toma` };
 }
 
 function saveSheet() {
@@ -54,14 +54,20 @@ function saveSheet() {
       <ul class="cp-list"><li>${icon('check')}${esc(t('cp.has1'))}</li><li>${icon('check')}${esc(t('cp.has2'))}</li><li class="no">${icon('x')}${esc(t('cp.not'))}</li></ul>
       <div class="cp-btns"><button type="button" class="btn" data-act="copySave">${icon('download')}<span>${esc(t('cp.save'))}</span></button>${canShare ? `<button type="button" class="btn" data-act="copyShare">${icon('chat')}<span>${esc(t('cp.share'))}</span></button>` : ''}</div>
       <label class="switch-row"><input type="checkbox" data-nopay><span class="switch"></span><span>${esc(t('cp.noPay'))}</span></label>
-      <p class="hint caution" data-cpwarn>${icon('lock')} ${esc(t('cp.warn'))}</p>`,
+      <p class="hint caution" data-cpwarn>${icon('lock')} ${esc(t('cp.warn'))}</p>
+      <div class="tp-box" data-tpl><b>${esc(t('tp.title'))}</b><p class="muted">${esc(t('tp.hint'))}</p>
+        <ul class="cp-list"><li>${icon('check')}${esc(t('tp.has'))}</li><li class="no">${icon('x')}${esc(t('tp.not'))}</li></ul>
+        <label class="switch-row"><input type="checkbox" data-tp="names" checked><span class="switch"></span><span>${esc(t('tp.names'))}</span></label>
+        <label class="switch-row"><input type="checkbox" data-tp="phones" checked><span class="switch"></span><span>${esc(t('tp.phones'))}</span></label>
+        <div class="cp-btns"><button type="button" class="btn" data-act="tplSave">${icon('download')}<span>${esc(t('tp.save'))}</span></button></div></div>`,
     actions: [{ label: t('common.close'), kind: 'ghost' }],
   });
   s.body.addEventListener('change', (e) => { if (e.target.matches('[data-nopay]')) s.body.querySelector('[data-cpwarn]').lastChild.textContent = ' ' + t(e.target.checked ? 'cp.warnLean' : 'cp.warn'); });
   s.body.addEventListener('click', async (e) => {
-    const b = e.target.closest('[data-act=copySave],[data-act=copyShare]');
+    const b = e.target.closest('[data-act=copySave],[data-act=copyShare],[data-act=tplSave]');
     if (!b) return;
-    const { bytes, name } = await fileBytes(!!s.body.querySelector('[data-nopay]')?.checked);
+    const isTpl = b.dataset.act === 'tplSave';
+    const { bytes, name } = await fileBytes(isTpl ? { keepGroupNames: !!s.body.querySelector('[data-tp=names]')?.checked, clearStaffPhones: !!s.body.querySelector('[data-tp=phones]')?.checked } : null, !isTpl && !!s.body.querySelector('[data-nopay]')?.checked);
     if (b.dataset.act === 'copyShare') {
       try { await navigator.share({ files: [new File([bytes], name, { type: 'application/octet-stream' })], title: name }); return; } catch (err) { if (err?.name === 'AbortError') return; }
     }
@@ -69,7 +75,7 @@ function saveSheet() {
     a.href = URL.createObjectURL(new Blob([bytes], { type: 'application/octet-stream' }));
     a.download = name; a.click(); // not added to the page, so the app's link router never sees it
     setTimeout(() => URL.revokeObjectURL(a.href), 4000);
-    toast(t('cp.saved'));
+    toast(t(isTpl ? 'tp.saved' : 'cp.saved'));
   });
 }
 
@@ -91,17 +97,20 @@ async function openFile(file, rerender) {
   const synced = syncStatus() !== 'off';
   const c = copy.counts;
   const s = sheet({
-    title: t('cp.openTitle'), sub: [file.name, copy.from && t('cp.from', { name: copy.from })].filter(Boolean).join(' · '), size: 'sm', className: 'cp-open',
+    title: t(copy.template ? 'tp.openTitle' : 'cp.openTitle'), sub: [file.name, copy.from && t('cp.from', { name: copy.from })].filter(Boolean).join(' · '), size: 'sm', className: 'cp-open',
     body: `${copy.trip ? `<p class="cp-trip"><b>${esc(copy.trip)}</b></p>` : ''}
-      <div class="cp-kpis"><span><small>${esc(t('cp.k.groups'))}</small><b>${c.group}</b></span><span><small>${esc(t('cp.k.pax'))}</small><b>${c.passenger}</b></span><span><small>${esc(t('cp.k.veh'))}</small><b>${c.vehicle}</b></span></div>
+      <div class="cp-kpis"><span><small>${esc(t('cp.k.groups'))}</small><b>${c.group}</b></span><span><small>${esc(t(copy.template ? 'tp.k.hotels' : 'cp.k.pax'))}</small><b>${copy.template ? c.hotel : c.passenger}</b></span><span><small>${esc(t('cp.k.veh'))}</small><b>${c.vehicle}</b></span></div>
       ${copy.noPay ? `<p class="note warn">${icon('warn')} ${esc(t('cp.leanOpen'))}</p>` : ''}
-      ${synced ? `<p class="note bad">${icon('warn')} ${esc(t('cp.syncBlock'))}</p>` : `<p class="note warn">${icon('info')} ${esc(t('cp.replace'))}</p>
+      ${synced ? `<p class="note bad">${icon('warn')} ${esc(t('cp.syncBlock'))}</p>` : `<p class="note warn">${icon('info')} ${esc(t(copy.template ? 'tp.replace' : 'cp.replace'))}</p>${copy.template ? `<p class="hint">${esc(t('tp.note'))}</p><label class="fld"><span>${esc(t('tp.date'))}</span><input type="date" data-tpdate></label><label class="fld"><span>${esc(t('tp.date2'))}</span><input type="date" data-tpdate2></label>` : ''}
       <label class="switch-row"><input type="checkbox" data-keep checked><span class="switch"></span><span>${esc(t('cp.keep'))}</span></label>`}`,
-    actions: [{ label: t('common.cancel'), kind: 'ghost' }, { label: t('cp.openBtn'), kind: 'primary', disabled: synced, onClick: async () => {
+    actions: [{ label: t('common.cancel'), kind: 'ghost' }, { label: t(copy.template ? 'tp.openBtn' : 'cp.openBtn'), kind: 'primary', disabled: synced, onClick: async () => {
       if (syncStatus() !== 'off') return false;
       if (s.body.querySelector('[data-keep]')?.checked) await keepBackup();
       replaceWith(copy.records);
-      toast(t('cp.opened', { trip: copy.trip }));
+      const date = s.body.querySelector('[data-tpdate]')?.value || '';
+      const back = s.body.querySelector('[data-tpdate2]')?.value || '', ok = (d) => /^\d{4}-\d{2}-\d{2}$/.test(d);
+      if (copy.template && ok(date)) update(all('plan')[0].id, { date, ...(ok(back) && back >= date ? { returnDate: back } : {}) });
+      toast(copy.template ? t(date ? 'tp.openedDate' : 'tp.opened', { trip: copy.trip }) : t('cp.opened', { trip: copy.trip }));
       rerender();
     } }],
   });

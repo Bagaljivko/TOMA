@@ -413,7 +413,7 @@ Standing rule: agents approve each step. No new screen; nothing heavier for old 
 - Agents: designer (size guesses); toma-qa: two real visual regressions of the first version — focus ring cut on the notes / tell rows, ticket notches clipped on desktop — both fixed, and the tests made stricter after QA showed they could pass while the thing was broken.
 Tests: tests/smooth.test.mjs (7) + tests/e2e/specs/21-smooth.mjs (2).
 
-## v0.21.2 — Fix batch 4: the designer's report on v0.16–v0.18 (2026-11-30, fix session)
+## v0.22.1 — Fix batch 4: the designer's report on v0.16–v0.18 (2026-11-30, fix session)
 Tests first (tests/e2e/specs/22-designer-fixes.mjs, 6 browser tests; all failed on the old code with the measured values shown), then the fixes; toma-designer re-checked on screenshots (tablet / phone / desktop, light and dark, text size 1.3, English dark) and toma-qa read the diff (3 confirmed issues, fixed).
 - Import review: the duplicate choices span the whole card (they were cut off in the right half); chips 44 px.
 - Cena i rate at text size 1.3: the date has its own row. Amount fields (payment total, per-person amounts, price, installments) read 960.000; typed text is still read back exactly (400k random values round-tripped by QA).
@@ -422,3 +422,13 @@ Tests first (tests/e2e/specs/22-designer-fixes.mjs, 6 browser tests; all failed 
 - Podaci: no stray line over the first row; Prikupi podatke: the not-yet-available step keeps its heading; warnings: `.hint.warn` red in the intake sheet only, advisories are a calm `.hint.caution`; copy buttons and '+N još' 44 px; `.btn.small` 44 px on touch.
 - Overdue tag is neutral bold ink (amber means 'people not accounted for').
 Decisions (roadmap): native date inputs stay (custom picker proposed, E-item); base `.btn` 44 px on touch proposed after a phone pass.
+## v0.22.0 — Save as template (N7) (2026-11-30, parallel session)
+Standing rule: agents approve, nothing waits. Mockup (real app, phone, light + dark, one JPEG) sent in chat.
+- Podaci › 'Kopija plana' sheet › 'Šablon za sledeće putovanje': the same .toma file with the structure and NO travelers — plan (name, destination, agency, times, return place/time, packing, notes for parents, branding; dates cleared), group shells, vehicles with drivers, guides, places, hotels with room types and rooms, rules, the routes' stop skeleton. Switches: 'Zadrži nazive grupa' (default on), 'Obriši telefone i e-poštu vozača i vodiča' (default on).
+- Never in a template: travelers, payments, call notes / tasks, return legs and day trips, group contact / price / installments / photo, hotel contact, room prices, hotel allotment status, optimizer locks, sent marks, guide links, Gemini key. Pickup places only individual / family groups use (often a home) are left out together with the stops and road shape that used them; those groups are renamed.
+- One scrub function (src/plancopy.js `scrubTemplate`) serves saving AND reading. A file marked `tpl: 1` that carries a dropped record type is refused ('bad'); stale fields are scrubbed silently. The copy format is unchanged (COPY_V 1; an older app opens a template as a copy with 0 travelers).
+- Opening a template: preview says 'šablon', asks for departure + return date (optional), keeps the user's plan as a backup first (until N9 it still replaces the plan; blocked while Drive sync is on). Sync format and merge rules untouched; texts in src/i18n-tpl.sr.js / .en.js.
+- Agents: tech-privacy, agency-expert, designer ('change first' — applied), QA on Opus 5.5: 3 bugs fixed, each with a test that failed first (shared public stop dropped, road shape of a dropped stop, hotel-only route kept). Details in the roadmap decisions.
+Tests: tests/template.test.mjs (6) + tests/e2e/specs/21-template.mjs (4).
+**What N9 (several trips) must keep in mind:** build on `buildTemplate` / `scrubTemplate` / `readCopy` (src/plancopy.js) and `copyui.js` — a template is a file today, so a template library would store the packed bytes per device (`local`), never as synced records; opening a template or copy should create a NEW trip (remapIds already gives fresh ids) instead of `replaceWith`; `homePlaceIds` needs travelers, so scrub on save, not later; every new record type or field must be added to the template drop lists (TEMPLATE_DROP_TYPES / TEMPLATE_DROP_FIELDS) or the sensitive-data unit test will show it; plan.date shifting for day trips is E43.
+Proposed: E43 day trips + day numbers in templates, E44 template library, E45 Optimizuj on a template, E46 free-text warning.

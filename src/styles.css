@@ -1450,3 +1450,5 @@ html:has(body.viewer), body.viewer { height: auto; min-height: 100%; overflow: v
 .prow, .stop, .vcard { content-visibility: auto; contain-intrinsic-size: auto 80px; } /* measured: a traveler row is 78–87 px on a phone; 'auto' remembers the real size once drawn */
 .stop { contain-intrinsic-size: auto 62px; } .vcard { contain-intrinsic-size: auto 76px; }
 /* Not on .tix-row (its ticket notches stick out of the row) nor on the short lists inside sheets (.nt-row, .tell-row, .pay-row: their buttons touch the row's edge, so a focus ring would be cut) */
+.tp-box { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); } .tp-box > b { display: block; margin-bottom: 2px; } .tp-box .cp-btns { margin-top: 10px; }
+.cp-list li { align-items: flex-start; } .cp-list li .ic { flex: none; margin-top: 3px; } .tp-box .switch-row, .cp-open .switch-row { min-height: 44px; } .tp-box > b { font-size: calc(15px * var(--ts)); }

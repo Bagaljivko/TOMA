@@ -3,6 +3,8 @@
 import { local } from './store.js';
 import srIntake from './i18n-intake.sr.js'; // N5/N6 texts live in their own files (sr + en, same keys)
 import enIntake from './i18n-intake.en.js';
+import srTpl from './i18n-tpl.sr.js'; // N7 texts
+import enTpl from './i18n-tpl.en.js';
 
 const sr = {
   'html.lang': 'sr-Latn',
@@ -834,7 +836,7 @@ const en = {
   'auth.e.offline': 'No internet connection.', 'auth.e.load': 'Google sign-in did not load. Check your connection.', 'auth.e.stuck': 'Google did not respond. Try again.', 'auth.e.denied': 'Access was not granted.', 'auth.e.failed': 'Connecting to Google failed.', 'auth.e.cancelled': 'Sign-in cancelled.', 'auth.e.popup': 'The browser blocked Google\'s window — allow pop-ups.', 'auth.e.expired': 'Google Drive access expired — reconnect.',
 };
 
-Object.assign(sr, srIntake); Object.assign(en, enIntake);
+Object.assign(sr, srIntake); Object.assign(en, enIntake); Object.assign(sr, srTpl); Object.assign(en, enTpl);
 export const DICTS = { sr, en };
 let lang = 'sr';
 const listeners = new Set();
