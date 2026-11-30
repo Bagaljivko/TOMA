@@ -1094,7 +1094,7 @@ select { -webkit-appearance: none; appearance: none; background-image: url("data
 .tour-card.busy { opacity: .6; }
 .tour-top { display: flex; align-items: center; justify-content: space-between; margin: -4px -6px 2px 0; } .tour-n { font: 600 calc(11.5px * var(--ts)) var(--mono); color: var(--muted); letter-spacing: .06em; }
 .tour-card h3 { margin: 0 0 4px; font-size: calc(17px * var(--ts)); font-weight: 650; } .tour-card p { margin: 0; color: var(--text-2); font-size: calc(14px * var(--ts)); line-height: 1.45; }
-.tour-dots { display: flex; gap: 5px; margin: 12px 0 10px; } .tour-dots i { width: 6px; height: 6px; border-radius: 50%; background: var(--line-strong); } .tour-dots i.on { background: var(--accent); width: 16px; border-radius: 999px; }
+.tour-dots { display: flex; gap: 5px; margin: 12px 0 10px; } .tour-dots i { width: 6px; height: 6px; border-radius: 50%; background: var(--muted); opacity: .4; } .tour-dots i.on { opacity: 1; background: var(--accent); width: 16px; border-radius: 999px; }
 .tour-f { display: flex; align-items: center; gap: 8px; } .tour-f span { flex: 1; }
 .tour-offer { position: fixed; z-index: 930; left: 50%; transform: translateX(-50%); bottom: calc(var(--sab) + 18px); width: min(520px, calc(100vw - 24px)); display: flex; align-items: center; gap: 10px; padding: 10px 10px 10px 14px; background: var(--surface); border: 1px solid var(--line); border-radius: 16px; box-shadow: var(--shadow-2); }
 .tour-offer .to-ic { color: var(--accent); display: grid; } .tour-offer .to-t { flex: 1; min-width: 0; display: flex; flex-direction: column; } .tour-offer b { font-size: calc(14px * var(--ts)); } .tour-offer small { color: var(--muted); font-size: calc(12px * var(--ts)); }
@@ -1527,3 +1527,6 @@ html:has(body.viewer), body.viewer { height: auto; min-height: 100%; overflow: v
 .an-trip { align-items: flex-start; flex-wrap: nowrap; } .an-trip .set-t { flex: 1 1 0; min-width: 0; } .an-trip .set-t b { overflow-wrap: anywhere; } .an-trip .set-t small { display: block; }
 .an-nums { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin: 6px 0 2px; } .an-nums span { min-width: 0; } .an-nums small { color: var(--muted); } .an-nums b { display: block; font-weight: 600; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; font-size: calc(14px * var(--ts)); }
 .an-late { color: var(--text-2); } @media (pointer: coarse) { .an .seg button, .an-trip .btn { min-height: 44px; } }
+
+@media (pointer: coarse) { .tour-top .icon-btn { width: 44px; height: 44px; } }
+.tour-more { width: 100%; margin-bottom: 8px; }

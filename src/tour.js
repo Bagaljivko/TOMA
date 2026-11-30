@@ -3,22 +3,38 @@
 // Started from Settings → O aplikaciji, the palette, or a one-time offer on the first launch. Esc / Preskoči end it.
 import { t } from './i18n.js';
 import { esc, icon, layout, closeTopSheet, sheetOpen } from './ui.js';
-import { local } from './store.js';
+import { local, all, demoMode } from './store.js';
+import { whoToTell } from './views/tellui.js';
 
-// sel: first visible match wins (phone and desktop layouts differ)
-const STEPS = [
-  { hash: '#/pregled', sel: ['.dash-hero'], key: 'trip' },
-  { hash: '#/pregled', sel: ['.dash-ready'], key: 'ready' },
-  { hash: '#/pregled', sel: ['.dash-att'], key: 'attention' },
-  { hash: '#/grupe', sel: ['.v-grupe .ov-head', '.v-grupe .tix'], key: 'groups' },
-  { hash: '#/grupe', sel: ['.v-grupe .tix-row .tix-guide', '.v-grupe .gpc .tix-guide'], key: 'guide' },
-  { hash: '#/rute', sel: ['.v-rute .vh [data-act=optimize]'], key: 'optimize' },
-  { hash: '#/rute', sel: ['.v-rute .map-pane', '#routeMap'], key: 'map' },
-  { hash: '#/sobe', sel: ['.v-sobe .vh [data-act=auto]'], key: 'rooms' },
-  { hash: '#/podaci', sel: ['.v-podaci .ucard'], key: 'import' },
-  { hash: '#/podesavanja', sel: ['.v-podesavanja .drive-card'], key: 'drive' },
-  { hash: '#/podesavanja', sel: ['.v-podesavanja [data-seg=demo]'], key: 'demo', up: '.set-row' },
-];
+// Two tours: 'first' (7 steps — prepare a trip: people, money, transport, rooms, where the data lives; offered once on the first launch)
+// and 'more' (8 steps — telling people, documents, several trips, analytics; started from About / the palette, never offered by itself).
+// sel: first visible match wins (phone and desktop layouts differ). hash may be a function (a step on a group's own page).
+const firstGroup = () => { const g = all('group')[0]; return g ? `#/grupe/${g.id}` : '#/grupe'; };
+const TOURS = {
+  first: [
+    { hash: '#/pregled', sel: ['.dash-hero'], key: 'trip' },
+    { hash: '#/pregled', sel: ['.dash-att', '.dash-ready'], key: 'attention' },
+    { hash: '#/podaci', sel: ['.v-podaci .ucard'], key: 'import' },
+    { hash: firstGroup, sel: ['.v-grupe .gd-acts [data-act=pay]'], key: 'pay', needs: 'group' },
+    { hash: '#/rute', sel: ['.v-rute .vh [data-act=optimize]'], key: 'optimize' },
+    { hash: '#/sobe', sel: ['.v-sobe .vh [data-act=auto]'], key: 'rooms' },
+    { hash: '#/podesavanja', sel: ['.v-podesavanja .drive-card'], key: 'drive' },
+  ],
+  more: [
+    { hash: firstGroup, sel: ['.v-grupe .gd-acts [data-act=guideLink]'], key: 'links', needs: 'group' },
+    { hash: firstGroup, sel: ['.v-grupe .gd-acts [data-act=remind]'], key: 'msgs', needs: 'group' },
+    { hash: '#/pregled', sel: ['.dash-att [data-go*="tell=1"]'], key: 'tell', needs: 'tell' }, // only when something is out of date (the row it points at exists only then)
+    { hash: '#/rute', sel: ['.v-rute .map-pane', '#routeMap'], key: 'map' },
+    { hash: '#/podaci', sel: ['.v-podaci [data-docs]'], key: 'docs' },
+    { hash: '#/putovanja', sel: ['.v-putovanja .trip-card'], key: 'trips' },
+    { hash: '#/analitika', sel: ['.v-analitika .an-cur', '.v-analitika .dash-top'], key: 'an' },
+    { hash: '#/podesavanja', sel: ['.v-podesavanja [data-seg=demo]'], key: 'demo', up: '.set-row', needs: 'demo' },
+  ],
+};
+/** A step that needs something this plan does not have is left out (a group's page without a group, the sample switch once the sample is off, 'Koga obavestiti' when nothing is out of date), so the counter never skips a number. */
+const stepsFor = (id) => TOURS[id].filter((s) => (s.needs === 'group' ? all('group').length > 0 : s.needs === 'demo' ? demoMode() : s.needs === 'tell' ? whoToTell().some((i) => i.kind !== 'parents') : true));
+const stepsOf = () => state.steps;
+const hashOf = (step) => (typeof step.hash === 'function' ? step.hash() : step.hash);
 
 let state = null;
 const visible = (el) => el && el.getClientRects().length && getComputedStyle(el).visibility !== 'hidden';
@@ -31,14 +47,17 @@ function place() {
   const vw = innerWidth, vh = innerHeight, pad = 8;
   if (el && visible(el)) {
     const r = el.getBoundingClientRect();
-    const top = Math.max(4, r.top - pad), left = Math.max(4, r.left - pad), h = Math.min(r.height + pad * 2, vh - top - 4), w = Math.min(r.width + pad * 2, vw - left - 4);
+    const top = Math.max(4, r.top - pad), left = Math.max(4, r.left - pad), tall = r.height + pad * 2 > vh * 0.5, w = Math.min(r.width + pad * 2, vw - left - 4);
+    const h = tall ? Math.round(vh * 0.4) : Math.min(r.height + pad * 2, vh - top - 4); // a tall element (a map, a long block): only its top is lit, the card sits below
     Object.assign(hole.style, { display: 'block', top: top + 'px', left: left + 'px', width: w + 'px', height: h + 'px' });
-    const cw = Math.min(360, vw - 24), ch = card.offsetHeight || 180;
+    const cw = Math.min(360, vw - 24), ch = card.offsetHeight || 180, phone = layout() === 'phone';
     let cx, cy;
-    if (layout() === 'phone') { cx = 12; cy = r.top + r.height / 2 > vh / 2 ? Math.max(12, top - ch - 12) : Math.min(vh - ch - 12, top + h + 12); if (cy < 12 || cy + ch > vh - 12) cy = vh - ch - 12 - 70; }
+    if (phone) { cx = 12; cy = tall ? vh - ch - 12 - 70 : r.top + r.height / 2 > vh / 2 ? Math.max(12, top - ch - 12) : Math.min(vh - ch - 12, top + h + 12); if (cy < 12 || cy + ch > vh - 12) cy = vh - ch - 12 - 70; }
     else {
       cx = r.right + 16 + cw < vw ? r.right + 16 : r.left - 16 - cw > 0 ? r.left - 16 - cw : Math.min(vw - cw - 12, Math.max(12, r.left));
       cy = Math.min(vh - ch - 12, Math.max(12, r.right + 16 + cw < vw || r.left - 16 - cw > 0 ? r.top : r.bottom + 12 + ch < vh ? r.bottom + 12 : r.top - ch - 12));
+      const hits = (x, y) => x < left + w && x + cw > left && y < top + h && y + ch > top;
+      if (hits(cx, cy)) { cx = vw - cw - 16; cy = vh - ch - 12; if (hits(cx, cy)) { cy = 12; if (hits(cx, cy)) cx = 12; } } // never on top of what is lit: bottom-right, then top-right, then top-left
     }
     Object.assign(card.style, { left: Math.round(cx) + 'px', top: Math.round(Math.max(12, cy)) + 'px', width: cw + 'px' });
   } else {
@@ -50,56 +69,57 @@ function place() {
 
 async function show(i) {
   if (!state) return;
-  state.i = i;
-  const step = STEPS[i];
+  state.i = i; state.busy = true; // Dalje / Nazad / arrows do nothing until this step is drawn (a second tap used to skip a step)
+  const step = stepsOf()[i], want = hashOf(step);
   while (sheetOpen()) closeTopSheet();
-  if (location.hash.split('?')[0] !== step.hash) state.go(step.hash);
+  if (location.hash.split('?')[0] !== want) state.go(want);
   const card = state.root.querySelector('.tour-card');
   card.classList.add('busy');
   const el = await wait(step);
   if (!state || state.i !== i) return;
   el?.scrollIntoView({ block: 'center', behavior: 'instant' });
   state.el = el;
-  card.innerHTML = `<div class="tour-top"><span class="tour-n">${i + 1}/${STEPS.length}</span><button type="button" class="icon-btn" data-tour="close" aria-label="${esc(t('tour.skip'))}">${icon('x')}</button></div>
+  card.innerHTML = `<div class="tour-top"><span class="tour-n">${i + 1}/${stepsOf().length}</span><button type="button" class="icon-btn" data-tour="close" aria-label="${esc(t('tour.skip'))}">${icon('x')}</button></div>
     <h3>${esc(t(`tour.${step.key}.t`))}</h3><p>${esc(t(`tour.${step.key}.d`))}</p>
-    <div class="tour-dots" aria-hidden="true">${STEPS.map((_, k) => `<i class="${k === i ? 'on' : ''}"></i>`).join('')}</div>
-    <div class="tour-f"><button type="button" class="btn ghost" data-tour="skip">${esc(t('tour.skip'))}</button><span></span>${i ? `<button type="button" class="btn" data-tour="back">${esc(t('tour.back'))}</button>` : ''}<button type="button" class="btn primary" data-tour="next">${esc(i === STEPS.length - 1 ? t('tour.done') : t('tour.next'))}</button></div>`;
-  card.classList.remove('busy');
+    <div class="tour-dots" aria-hidden="true">${stepsOf().map((_, k) => `<i class="${k === i ? 'on' : ''}"></i>`).join('')}</div>
+    ${i === stepsOf().length - 1 && state.id === 'first' ? `<button type="button" class="btn tour-more" data-tour="more">${esc(t('tour.moreGo'))}</button>` : ''}<div class="tour-f"><button type="button" class="btn ghost" data-tour="skip">${esc(t('tour.skip'))}</button><span></span>${i ? `<button type="button" class="btn" data-tour="back">${esc(t('tour.back'))}</button>` : ''}<button type="button" class="btn primary" data-tour="next">${esc(i === stepsOf().length - 1 ? t('tour.done') : t('tour.next'))}</button></div>`;
+  card.classList.remove('busy'); state.busy = false;
   requestAnimationFrame(place);
   card.querySelector('[data-tour=next]').focus({ preventScroll: true });
 }
 
 export function endTour(done = false) {
   if (!state) return;
-  const { root, onKey } = state;
+  const { root, onKey, id } = state;
   state = null;
   removeEventListener('keydown', onKey, true); removeEventListener('resize', place); removeEventListener('scroll', place, true);
   root.classList.add('out'); setTimeout(() => root.remove(), 200);
-  local.set('tour-offered', true);
-  if (done) local.set('tour-done', true);
+  if (id !== 'more') local.set('tour-offered', true); // the second tour never uses up the first launch's offer
+  if (done) local.set(id === 'more' ? 'tour-more-done' : 'tour-done', true);
 }
 
-/** Start the tour. go: the app's navigate(hash). */
-export function startTour(go) {
+/** Start a tour: 'first' (the first launch / About) or 'more'. go: the app's navigate(hash). */
+export function startTour(go, id = 'first') {
   if (state) return;
   document.querySelector('.tour-offer')?.remove();
   const root = document.createElement('div');
-  root.className = 'tour'; root.setAttribute('role', 'dialog'); root.setAttribute('aria-modal', 'true'); root.setAttribute('aria-label', t('tour.title'));
+  root.className = 'tour'; root.setAttribute('role', 'dialog'); root.setAttribute('aria-modal', 'true'); root.setAttribute('aria-label', t(id === 'more' ? 'tour.moreTitle' : 'tour.title'));
   root.innerHTML = '<div class="tour-hole"></div><div class="tour-card"></div>';
   document.body.append(root);
   const onKey = (e) => {
     if (!state) return;
     if (e.key === 'Escape') { e.stopPropagation(); e.preventDefault(); endTour(); }
-    else if (e.key === 'ArrowRight') { e.preventDefault(); next(); }
-    else if (e.key === 'ArrowLeft' && state.i) { e.preventDefault(); show(state.i - 1); }
+    else if (e.key === 'ArrowRight') { e.preventDefault(); if (!state.busy) next(); }
+    else if (e.key === 'ArrowLeft' && state.i) { e.preventDefault(); if (!state.busy) show(state.i - 1); }
   };
-  const next = () => (state.i >= STEPS.length - 1 ? endTour(true) : show(state.i + 1));
+  const next = () => (state.i >= stepsOf().length - 1 ? endTour(true) : show(state.i + 1));
   root.addEventListener('click', (e) => {
     const b = e.target.closest('[data-tour]'); if (!b) return;
     const a = b.dataset.tour;
-    if (a === 'next') next(); else if (a === 'back') show(state.i - 1); else endTour();
+    if (a === 'next') { if (!state.busy) next(); } else if (a === 'back') { if (!state.busy) show(state.i - 1); } else if (a === 'more') { if (!state.busy) { const g = state.go; endTour(true); startTour(g, 'more'); } } else endTour();
   });
-  state = { root, go, i: 0, el: null, onKey };
+  const tid = TOURS[id] ? id : 'first';
+  state = { root, go, id: tid, steps: stepsFor(tid), i: 0, busy: false, el: null, onKey };
   addEventListener('keydown', onKey, true); addEventListener('resize', place); addEventListener('scroll', place, { capture: true, passive: true });
   show(0);
 }

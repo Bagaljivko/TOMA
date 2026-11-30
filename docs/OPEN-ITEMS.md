@@ -66,7 +66,6 @@ Questions (Serbian, ready to forward):
 ### 2.1 Approved order (in `.toma/roadmap.json`)
 | Item | What | Effort |
 |---|---|---|
-| TOUR | Guided tour of the whole app (last) | — |
 | N7 | Save as template (planner copy without travelers) | M |
 | MI.3 | Waits for N9 | — |
 | MI.4 | Sažetak poziva: your words after a call → summary, tasks, a draft follow-up letter (copy / mailto, never sent); text first, then dictation | M |
@@ -90,6 +89,7 @@ Voice: MI.5 short Viber / SMS version · MI.6 Gemini audio with a paid-key tick 
 
 ### 2.3 From the v0.16–v0.18 reviews, not yet in the roadmap as items (session D adds them)
 ### 2.3 From the v0.16–v0.18 reviews — now roadmap items E27–E39 and later (fix session); kept here as the readable list
+_(Renumbering 2026-11-30: duplicate ids E26–E33 — the later ones are now E50–E57; the family suggestion that was a second E27 is E51. See the roadmap decision.)_
 - Family suggestion from the same parent phone + surname (siblings are never linked; feeds payments, buses, rooms).
 - A printable "potvrda o uplati" for cash at the office; own price / gratis for several travelers at once.
 - A printable paper intake form for seniors who will not fill a Google Form.
@@ -126,6 +126,8 @@ Everything below is an unknown, not a finding.
 - 2026-11-30: N9 several trips + archive v0.25.0 (open: N9b catalog, N9c delete travelers' data after N days, N9d links of archived trips, N9e same driver two trips, N9f richer cards, N9g guarded hard stop — for the user, N9h fresh-device pln_main)
 
 - 2026-11-30: N10 agency analytics v0.26.0 (open: N10b repeat clients / destinations need an organizer field, N10c costs for a margin — a decision for the user, N10d charts)
+
+- 2026-11-30: TOUR v0.27.0 (two tours: start here / everything else)
 
 ## 5. Left by the fix session (v0.20.1 – v0.23.1) — for a person
 - Lawyer: the wording of the intake notice, the consent question, pv.consent, the erase text and privacy.html was drafted as pointers; the ZZPL article numbers the drafting agent quoted from memory are unverified (section 1.1 already lists the questions).

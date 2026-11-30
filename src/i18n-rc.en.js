@@ -55,7 +55,7 @@ export default {
  'rc.key': 'Gemini key',
  'rc.set': 'Voice summary: consent',
  'rc.setHint': 'Speech goes to a cloud recogniser, text to Gemini. Switching off asks for consent again at the next recording.',
- 'wn.027.rec': 'The "Record a call summary" button: you talk after a call, and the notes, tasks and a draft letter are made for you. The letter opens only when you tap, and TOMA sends nothing.',
+ 'wn.028.rec': 'The "Record a call summary" button: you talk after a call, and the notes, tasks and a draft letter are made for you. The letter opens only when you tap, and TOMA sends nothing.',
  'rc.added':'Added',
  'rc.row.who': 'With: {n}',
  'rc.row.dopuna': 'Ready: an addition to the letter you sent',

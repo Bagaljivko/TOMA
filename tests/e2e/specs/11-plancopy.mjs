@@ -24,6 +24,7 @@ await t('planner copy (3d): save a .toma file (whole trip, never the Gemini key)
   await page.keyboard.press('Escape');
   // change the plan, then open the copy
   await page.evaluate(() => { const S = window.__toma.store; S.update(S.all('plan')[0].id, { name: 'Moj izmenjeni plan' }); S.removeMany(S.all('group').slice(0, 1).map((g) => g.id)); });
+  await page.waitForTimeout(500); // the screen re-renders after the edit above; pick the file only once it has settled (the input is replaced by that render)
   await page.locator('[data-copy] input[type=file][data-act=copyOpen]').setInputFiles(path);
   const op = page.locator('.cp-open'); await op.waitFor();
   const prev = await op.innerText();

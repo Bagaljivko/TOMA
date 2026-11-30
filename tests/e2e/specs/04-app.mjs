@@ -629,36 +629,79 @@ await t('design D9: palette sections; desktop custom pickers (phones keep the na
   await ph.close();
 });
 
-await t('guided tour: starts from About, walks every part of the app on desktop and phone, highlights the real thing, Esc ends; first-run offer once', { ...DESK }, async (page, ctx) => {
+await t('guided tour: two tours (the first 5 minutes, everything else) start from About, walk the whole app on desktop and phone, highlight the real thing at every step, Esc ends; first-run offer once', { ...DESK }, async (page, ctx) => {
+  const TOURS = [['tour', [7], ['pregled', 'podaci', 'grupe', 'rute', 'sobe', 'podesavanja'], 'tour-done'], ['tour2', [7, 8], ['grupe', 'rute', 'podaci', 'putovanja', 'analitika', 'podesavanja'], 'tour-more-done']]; // 'Koga obavestiti' is skipped when nothing is out of date
   for (const [label, p] of [['desktop', page], ['phone', await (await ctx.browser().newContext({ ...devices['iPhone 13'], serviceWorkers: 'block' })).newPage()]]) {
-    await p.goto(srv.base + '#/podesavanja/o-aplikaciji');
-    await p.locator('[data-act=tour]').click();
-    const card = p.locator('.tour-card');
-    await card.waitFor();
-    const total = Number((await card.locator('.tour-n').innerText()).split('/')[1]);
-    expect(total >= 9, label + ': at least 9 steps');
-    const seen = new Set();
-    for (let i = 1; i <= total; i++) {
-      await p.waitForFunction((i) => document.querySelector('.tour-n')?.textContent.startsWith(i + '/'), i, { timeout: 6000 });
-      await p.waitForTimeout(250);
-      seen.add(await p.evaluate(() => location.hash.split('?')[0].split('/')[1]));
-      const c = await card.boundingBox(), vp = p.viewportSize();
-      expect(c.y >= 0 && c.y + c.height <= vp.height + 1 && c.x >= 0 && c.x + c.width <= vp.width + 1, `${label} step ${i}: card on screen`);
-      const hole = await p.locator('.tour-hole').boundingBox();
-      if (hole) expect(hole.width > 10 && hole.height > 10, `${label} step ${i}: something is highlighted`);
-      await card.locator('[data-tour=next]').click();
+    for (const [act, expectSteps, parts, doneKey] of TOURS) {
+      await p.goto(srv.base + '#/podesavanja/o-aplikaciji');
+      const card = p.locator('.tour-card');
+      if (act === 'tour') { await p.locator('[data-act=tour]').click(); await card.waitFor(); }
+      else { // the second tour: from the palette (About keeps its guarded layout) — and as a button on the last step of the first
+        await p.keyboard.press('Control+k'); await p.locator('[data-pal]').fill('sve ostalo'); await p.keyboard.press('Enter');
+        await card.waitFor();
+      }
+      const total = Number((await card.locator('.tour-n').innerText()).split('/')[1]);
+      expect(expectSteps.includes(total), `${label} ${act}: ${expectSteps} steps, got ${total}`);
+      const seen = new Set();
+      for (let i = 1; i <= total; i++) {
+        await p.waitForFunction((i) => document.querySelector('.tour-n')?.textContent.startsWith(i + '/') && !document.querySelector('.tour-card.busy'), i, { timeout: 8000 });
+        await p.waitForTimeout(250);
+        seen.add(await p.evaluate(() => location.hash.split('?')[0].split('/')[1]));
+        const c = await card.boundingBox(), vp = p.viewportSize();
+        expect(c.y >= 0 && c.y + c.height <= vp.height + 1 && c.x >= 0 && c.x + c.width <= vp.width + 1, `${label} ${act} step ${i}: card on screen`);
+        const hole = await p.locator('.tour-hole').boundingBox();
+        expect(hole && hole.width > 10 && hole.height > 10, `${label} ${act} step ${i}: something real is highlighted`);
+        await card.locator('[data-tour=next]').click();
+      }
+      await p.locator('.tour').waitFor({ state: 'detached' });
+      expect(parts.every((x) => seen.has(x)), `${label} ${act}: visits ${parts.join(',')} — saw ${[...seen].join(',')}`);
+      expect(await p.evaluate((k) => localStorage.getItem('toma-' + k) === 'true', doneKey), `${label} ${act}: remembered as done`);
+      // Esc ends it any time
+      await p.goto(srv.base + '#/podesavanja/o-aplikaciji');
+      await p.locator('[data-act=tour]').click();
+      await card.waitFor();
+      await p.keyboard.press('Escape');
+      await p.locator('.tour').waitFor({ state: 'detached' });
     }
-    await p.locator('.tour').waitFor({ state: 'detached' });
-    expect(['pregled', 'grupe', 'rute', 'sobe', 'podaci', 'podesavanja'].every((x) => seen.has(x)), label + ': visits every part: ' + [...seen].join(','));
-    expect(await p.evaluate(() => localStorage.getItem('toma-tour-done')) === 'true', label + ': remembered as done');
-    // Esc ends it any time
-    await p.goto(srv.base + '#/podesavanja/o-aplikaciji');
-    await p.locator('[data-act=tour]').click();
-    await card.waitFor();
-    await p.keyboard.press('Escape');
-    await p.locator('.tour').waitFor({ state: 'detached' });
     if (label === 'phone') await p.context().close();
   }
+  // QA (tour): a real, empty plan has no group — steps that point at a group's page, and the sample switch once the sample is off, are left out; nothing waits, nothing is empty
+  const empty = await ctx.browser().newContext({ viewport: { width: 1440, height: 900 }, serviceWorkers: 'block' }), ep = await empty.newPage(), errs = [];
+  ep.on('pageerror', (e) => errs.push(e.message));
+  await ep.addInitScript(() => localStorage.setItem('toma-demo', 'false'));
+  await ep.goto(srv.base + '#/podesavanja/o-aplikaciji'); await ep.waitForFunction(() => window.__toma);
+  for (const [act, want] of [['tour', 6], ['tour2', [4, 5]]]) {
+    if (act === 'tour') await ep.locator('[data-act=tour]').click();
+    else { await ep.keyboard.press('Control+k'); await ep.locator('[data-pal]').fill('sve ostalo'); await ep.keyboard.press('Enter'); }
+    await ep.locator('.tour-card .tour-n').waitFor();
+    const total = Number((await ep.locator('.tour-card .tour-n').innerText()).split('/')[1]);
+    expect([].concat(want).includes(total), `empty plan ${act}: ${want} steps, got ${total}`);
+    for (let i = 1; i <= total; i++) {
+      await ep.waitForFunction((i) => document.querySelector('.tour-n')?.textContent.startsWith(i + '/') && !document.querySelector('.tour-card.busy'), i, { timeout: 5000 });
+      const hole = await ep.locator('.tour-hole').boundingBox();
+      expect(hole && hole.width > 10, `empty plan ${act} step ${i}: something is highlighted`);
+      await ep.locator('[data-tour=next]').click();
+    }
+    await ep.locator('.tour').waitFor({ state: 'detached' });
+    await ep.goto(srv.base + '#/podesavanja/o-aplikaciji');
+  }
+  // a second tap on Dalje while a step is still being drawn does not skip it
+  await ep.locator('[data-act=tour]').click(); await ep.locator('.tour-card .tour-n').waitFor();
+  await ep.waitForFunction(() => document.querySelector('.tour-n')?.textContent.startsWith('1/') && !document.querySelector('.tour-card.busy'));
+  await ep.evaluate(() => { const b = document.querySelector('[data-tour=next]'); b.click(); b.click(); });
+  await ep.waitForTimeout(1200);
+  expect((await ep.locator('.tour-n').innerText()).startsWith('2/'), 'two quick taps = one step');
+  expect(errs.length === 0, errs.join('|'));
+  await empty.close();
+  // the last step of the first tour offers the second
+  const lp = await (await ctx.browser().newContext({ viewport: { width: 1440, height: 900 }, serviceWorkers: 'block' })).newPage();
+  await lp.goto(srv.base + '#/podesavanja/o-aplikaciji'); await lp.waitForFunction(() => window.__toma);
+  await lp.locator('[data-act=tour]').click(); await lp.locator('.tour-card .tour-n').waitFor();
+  for (let i = 1; i < 7; i++) { await lp.waitForFunction((i) => document.querySelector('.tour-n')?.textContent.startsWith(i + '/') && !document.querySelector('.tour-card.busy'), i); await lp.locator('[data-tour=next]').click(); }
+  await lp.waitForFunction(() => document.querySelector('.tour-n')?.textContent.startsWith('7/') && !document.querySelector('.tour-card.busy'));
+  await lp.locator('[data-tour=more]').click();
+  await lp.waitForFunction(() => document.querySelector('.tour-card h3') && /Veze|Linkovi/i.test(document.querySelector('.tour-card h3').textContent));
+  await lp.context().close();
   // first launch (not a test browser): a one-time offer
   const fresh = await ctx.browser().newContext({ viewport: { width: 1440, height: 900 }, serviceWorkers: 'block' });
   const fp = await fresh.newPage();

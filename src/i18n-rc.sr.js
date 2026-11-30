@@ -55,7 +55,7 @@ export default {
  'rc.key': 'Gemini ključ',
  'rc.set': 'Glasovni sažetak: saglasnost',
  'rc.setHint': 'Govor ide na prepoznavanje u oblaku, tekst Gemini-ju. Isključivanje traži novu saglasnost pri sledećem snimanju.',
- 'wn.027.rec': 'Dugme „Snimi sažetak poziva“: pričaš posle poziva, a beleške, zadaci i nacrt pisma se naprave sami. Pismo se otvara tek kad tapneš, a TOMA ništa ne šalje.',
+ 'wn.028.rec': 'Dugme „Snimi sažetak poziva“: pričaš posle poziva, a beleške, zadaci i nacrt pisma se naprave sami. Pismo se otvara tek kad tapneš, a TOMA ništa ne šalje.',
  'rc.added':'Dodato',
  'rc.row.who': 'Sa: {n}',
  'rc.row.dopuna': 'Spremno: dopuna uz poslato pismo',
