@@ -74,11 +74,11 @@ const audioDb = () => (audioDbp ||= new Promise((resolve, reject) => {
   req.onupgradeneeded = () => { if (!req.result.objectStoreNames.contains('clips')) req.result.createObjectStore('clips'); };
   req.onsuccess = () => resolve(req.result); req.onerror = () => reject(req.error);
 }));
-const audioTx = async (mode, fn) => { try { const db = await audioDb(); return await new Promise((res, rej) => { const tx = db.transaction('clips', mode), r = fn(tx.objectStore('clips')); tx.oncomplete = () => res(r?.result ?? true); tx.onerror = () => rej(tx.error); tx.onabort = () => rej(tx.error); }); } catch { return null; } };
+const audioTx = async (mode, fn, read = false) => { try { const db = await audioDb(); return await new Promise((res, rej) => { const tx = db.transaction('clips', mode), r = fn(tx.objectStore('clips')); tx.oncomplete = () => res(read ? (r?.result ?? null) : true); tx.onerror = () => rej(tx.error); tx.onabort = () => rej(tx.error); }); } catch { return null; } };
 export const audioPut = (id, blob) => audioTx('readwrite', (s) => s.put(blob, id));
-export const audioGet = (id) => audioTx('readonly', (s) => s.get(id));
+export const audioGet = (id) => audioTx('readonly', (s) => s.get(id), true); // a missing clip is null, never true
 export const audioDel = (id) => audioTx('readwrite', (s) => s.delete(id));
-export const audioKeys = () => audioTx('readonly', (s) => s.getAllKeys());
+export const audioKeys = () => audioTx('readonly', (s) => s.getAllKeys(), true);
 
 // ---------------- IndexedDB ----------------
 let dbp = null;

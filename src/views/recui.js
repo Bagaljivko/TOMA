@@ -1,8 +1,8 @@
-// MI.11 — the one-button flow: ONE record button (Pregled and the group's notes). Tap, talk, tap stop → 'Zabeleženo' (the words are kept on this
-// phone) → the planner taps 'Obradi' (or the app does it the next time it is opened) → notes + tasks are saved automatically (undo stays) and a draft
-// letter waits in a 'Spremno' row; the mail app opens only on a TAP; TOMA never sends anything. Logic and rules: src/takes.js, src/followup.js,
-// src/dictation.js. No audio is recorded by TOMA: the browser's own speech recognition returns text (its vendor receives the sound — the
-// permanent line beside the button and the one-time acknowledgment say so). Nothing here is synced or put in any link.
+// MI.11 / MI.15 / VB — the one-button flow: ONE record button (Pregled and the group's notes). Tap, talk, tap 'Gotovo' → the notes and tasks are made right away
+// (undo stays) and one calm row per call waits with ONE action ('Mejl'); the mail app opens only on a TAP; TOMA never sends anything. Logic and rules: src/takes.js,
+// src/followup.js, src/dictation.js, src/audio.js. While the planner talks, the browser's speech recognition makes the live text AND (setting 'Bolje prepoznavanje govora')
+// the planner's own voice is recorded on this phone; on 'Gotovo' the recording goes to Gemini (one consent, given at key setup), the live text is the automatic fallback,
+// and the clip is deleted once the notes exist. Nothing here is synced or put in any link.
 import { all, get, create, createMany, update, removeMany, restore } from '../store.js';
 import { t, tn, getLang } from '../i18n.js';
 import { esc, icon, sheet, toast, confirmSheet, fmtAgo } from '../ui.js';
@@ -18,7 +18,7 @@ import { createDictation, speechCtor, appendSpoken } from '../dictation.js';
 import { createRecorder, audioSupported, betterSpeechOn, blobToBase64, toWav16k } from '../audio.js';
 import { createWakeLock } from '../wakelock.js';
 import { whoState, candidates, pickSheet, contactSheet } from './whoui.js';
-import { addTake, setTakeText, setContact, restoreTake, getTake, takes, dismissTake, processTake, undoTake, resumeTakes, markSent, takeMail, wordCount, failReason, reopenTake, cancelTake, cardLines, attachAudio, LEASE_MS } from '../takes.js';
+import { addTake, setTakeText, setContact, restoreTake, getTake, takes, dismissTake, processTake, undoTake, resumeTakes, markSent, takeMail, wordCount, failReason, reopenTake, cancelTake, cardLines, attachAudio, sweepClips, LEASE_MS } from '../takes.js';
 import { callSummarySheet } from './callui.js';
 
 const SLOW_S = 25; // after this the row says 'a little longer than usual' (calm: nothing about mejl or sending)
@@ -182,7 +182,7 @@ export async function startRecording({ groupId = null, takeId = null, parentId =
     t0 = Date.now(); clearInterval(tick); tick = setInterval(() => { const el = host.querySelector('[data-time]'); if (el) el.textContent = clock(); }, 1000);
     phase = 'listen'; interim = ''; errCode = ''; buffer = ''; base = id ? (getTake(id)?.text || '') : base; draw();
     d = createDictation({ lang: LANG, onFinal: (x) => { buffer = appendSpoken(buffer, x); interim = ''; commit(buffer); live(); }, onInterim: (x) => { if (x) { interim = x; live(); } }, // an empty interim only means "the engine stopped": the grey words are kept
-      onError: (c) => { errCode = c; if (wordCount(appendSpoken(buffer, interim)) >= 2) { finish(true); toast(t('rc.err.' + (c === 'max' ? 'max' : 'failed'))); } else { clearInterval(tick); wl.release(); phase = 'error'; draw(); } } });
+      onError: (c) => { errCode = c; const heard = wordCount(appendSpoken(buffer, interim)) >= 2; if (heard || (rec && recStarted)) { finish(true); /* the dictation failed but the recording may have it all */ if (heard) toast(t('rc.err.' + (c === 'max' ? 'max' : 'failed'))); } else { clearInterval(tick); wl.release(); phase = 'error'; draw(); } } });
     d.start(); wl.acquire(); if (rec && !recStarted) { recStarted = true; rec.start(); } // the screen stays on while listening (the phone's timeout would stop the recognition)
   }
   const live = () => { const el = host.querySelector('[data-live]'); if (el) { el.innerHTML = `${esc(buffer)} <i>${esc(interim)}</i>`; el.scrollTop = el.scrollHeight; } };
@@ -192,7 +192,7 @@ export async function startRecording({ groupId = null, takeId = null, parentId =
     const clip = rec ? await rec.stop() : null, words = wordCount(spoken) >= 2;
     let key = null;
     if (clip && clip.ms >= 1500 && clip.blob.size > 2000) { const k = `clip_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}`; if (await audioPut(k, clip.blob)) key = k; }
-    if (!words && !key) { phase = 'empty'; draw(); return; }
+    if (!words && !key) { phase = errCode ? 'error' : 'empty'; recStarted = false; draw(); return; } // nothing usable: the error / 'I heard nothing' screen, and 'again' may start the recorder again
     if (words) commit(spoken);
     if (key) { if (id && getTake(id)?.state === 'recorded') attachAudio(id, key); else id = addTake({ text: words ? spoken : '', groupId, parentId, audioId: key })?.id; }
     buffer = ''; interim = ''; phase = 'done';
@@ -217,6 +217,7 @@ const MINUTE_MS = 60000;
 export function startTakes() {
   const run = (opened) => { if (hasConsent() && geminiKey()) resumeTakes(deps(), { opened }); };
   setTimeout(() => run(true), 2500);
+  setTimeout(() => { sweepClips().catch(() => {}); }, 6000); // clips no take points to (and week-old unprocessed ones) are cleaned up
   addEventListener('online', () => run(false)); // back online: due retries go now
   document.addEventListener('visibilitychange', () => { if (!document.hidden) { run(false); redraw(); } }); // a run that finished while the page was hidden shows its end state at once
   setInterval(() => { // elapsed seconds on a processing row; the 'Prekini' link appears by itself

@@ -3,7 +3,7 @@
 // Everything here is defensive: a refused microphone, a browser without MediaRecorder or a failed conversion never breaks dictation — the take simply has no audio.
 import { local } from './store.js';
 
-export const MAX_AUDIO_BYTES = 20 * 1024 * 1024; // inline limit for one request
+export const MAX_AUDIO_BYTES = 14 * 1024 * 1024; // raw clip: base64 adds a third, and one request may carry about 20 MB inline
 const MIMES = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/ogg;codecs=opus'];
 export const betterSpeechOn = (store = local) => store.get('better-speech', true) !== false; // ON by default (the owner tests it); Settings can switch it off
 export const setBetterSpeech = (on, store = local) => store.set('better-speech', !!on);
@@ -11,31 +11,40 @@ export const pickMime = (MR = globalThis.MediaRecorder) => MIMES.find((m) => MR?
 export const audioSupported = (nav = globalThis.navigator, MR = globalThis.MediaRecorder) => !!(nav?.mediaDevices?.getUserMedia && MR);
 
 /** The recorder. start() → true when recording (false: no mic / not allowed / unsupported — dictation goes on without audio); stop() → { blob, mime, ms } | null. */
-export function createRecorder({ nav = globalThis.navigator, MR = globalThis.MediaRecorder, timeslice = 5000, now = () => Date.now() } = {}) {
-  let stream = null, mr = null, chunks = [], t0 = 0, mime = '', done = null;
+export function createRecorder({ nav = globalThis.navigator, MR = globalThis.MediaRecorder, timeslice = 5000, now = () => Date.now(), stopTimeout = 3000 } = {}) {
+  let stream = null, mr = null, chunks = [], t0 = 0, mime = '', done = null, starting = null, aborted = false;
   const release = () => { try { stream?.getTracks().forEach((t) => t.stop()); } catch { /* gone */ } stream = null; };
   return {
-    async start() {
-      if (!audioSupported(nav, MR)) return false;
-      try {
-        stream = await nav.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } });
-        mime = pickMime(MR); mr = new MR(stream, mime ? { mimeType: mime } : undefined); chunks = []; t0 = now();
-        mr.ondataavailable = (e) => { if (e.data && e.data.size) chunks.push(e.data); };
-        mr.start(timeslice); return true;
-      } catch { release(); mr = null; return false; }
+    start() {
+      aborted = false;
+      starting = (async () => {
+        if (!audioSupported(nav, MR)) return false;
+        try {
+          stream = await nav.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } });
+          if (aborted) { release(); return false; } // stopped / aborted while the permission was pending: the microphone must not stay open
+          mime = pickMime(MR); mr = new MR(stream, mime ? { mimeType: mime } : undefined); chunks = []; t0 = now();
+          mr.ondataavailable = (e) => { if (e.data && e.data.size) chunks.push(e.data); };
+          mr.start(timeslice); return true;
+        } catch { release(); mr = null; return false; }
+      })();
+      return starting;
     },
-    stop() {
-      if (!mr) return Promise.resolve(null);
+    async stop() {
+      if (starting) { aborted = !mr; if (!mr) { await starting; } else await starting; }
+      if (!mr) { release(); return null; }
       if (done) return done;
       const rec = mr; mr = null;
       done = new Promise((res) => {
-        const fin = () => { release(); const blob = chunks.length ? new Blob(chunks, { type: rec.mimeType || mime || 'audio/webm' }) : null; res(blob ? { blob, mime: blob.type, ms: now() - t0 } : null); };
+        let fin_ = false;
+        const fin = () => { if (fin_) return; fin_ = true; release(); const blob = chunks.length ? new Blob(chunks, { type: rec.mimeType || mime || 'audio/webm' }) : null; res(blob ? { blob, mime: blob.type, ms: now() - t0 } : null); };
         rec.onstop = fin;
+        if (rec.state === 'inactive') return fin(); // it already stopped by itself (the track ended): no onstop will come
+        setTimeout(fin, stopTimeout); // a stop that never answers must never hang "Gotovo"
         try { rec.stop(); } catch { fin(); }
       });
       return done.then((x) => { done = null; return x; });
     },
-    abort() { const rec = mr; mr = null; try { rec?.stop(); } catch { /* ignore */ } release(); chunks = []; },
+    abort() { aborted = true; const rec = mr; mr = null; try { rec?.stop(); } catch { /* ignore */ } release(); chunks = []; },
   };
 }
 

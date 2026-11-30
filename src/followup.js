@@ -111,6 +111,7 @@ export function glossaryOf({ groups = [], hotels = [], places = [], agency = '' 
   return [...new Set(['Reci Tomi', String(agency || '').trim(), ...names].filter(ok))].slice(0, 40);
 }
 export function buildCallRequest(text, { today = '', groups = [], lang = 'sr', before = null, glossary = [], audio = null } = {}) {
+  const clips = audio ? [].concat(audio) : [];
   const L = 'srpskom latinicom, ekavica (č ć š ž đ), bez ćirilice, bez hrvatskih i bosanskih oblika (ali imena i mesta ostaju kako su rečena)';
   const hear = audio ? 'Pričanje je u ZVUČNOM zapisu (govori planer odmah posle poziva, na srpskom, hrvatskom ili bosanskom). Prvo ga DOSLOVNO prepiši u "transcript" (srpska latinica, ekavica, tačno ono što se čuje, ništa ne dodaj, ne popravljaj i ne izmišljaj); sve ostalo (summary, stavke, citati, zadaci) izvedi ISKLJUČIVO iz tog prepisa, a svaki "quote" mora da bude doslovno iz "transcript".\n' : '';
   const prompt = `${hear}Ovo je pričanje turističkog agenta ("planera") odmah posle poziva sa klijentom. Ne izmišljaj ništa: koristi SAMO ono što je u tekstu. Vrati JSON:
@@ -131,7 +132,7 @@ Tekst je izgovoren i zapisao ga je govorni prepoznavač, pa može da sadrži pog
 Ne piši ime primaoca, pozdrav ni potpis. Ne prepisuj lične podatke dece (JMBG, brojevi dokumenata). Zdravstvene podatke (alergije, bolesti, celijakija, lekovi, invaliditet) NE prepisuj: zameni ih izrazom „posebni zahtevi za ishranu“ ili „zdravstveni zahtevi“ bez detalja, i u „text“ i u „summary“; „quote“ za takvu stavku ostavi prazan. Grupe u planu: ${groups.length ? groups.join('; ') : '—'}.`;
   const list = { type: 'ARRAY', items: itemSchema };
   return {
-    contents: [{ role: 'user', parts: [{ text: prompt }, audio ? { inline_data: { mime_type: audio.mime, data: audio.base64 } } : { text: `Pričanje planera:\n${String(text).slice(0, 30000)}` }] }],
+    contents: [{ role: 'user', parts: [{ text: prompt }, ...(audio ? clips.map((c) => ({ inline_data: { mime_type: c.mime, data: c.base64 } })) : [{ text: `Pričanje planera:\n${String(text).slice(0, 30000)}` }]) ] }],
     generationConfig: { temperature: 0, maxOutputTokens: 4096, responseMimeType: 'application/json',
       responseSchema: { type: 'OBJECT', properties: { ...(audio ? { transcript: { type: 'STRING' } } : {}), summary: { type: 'STRING' }, brief: { type: 'STRING' }, obstacles: { type: 'ARRAY', items: { type: 'STRING' } }, budget: { type: 'STRING' }, dates: { type: 'ARRAY', items: { type: 'STRING' } }, who: { type: 'OBJECT', properties: { name: { type: 'STRING' }, org: { type: 'STRING' } } }, discussed: list, promised: list, toConfirm: list, ...(before ? { contradicts: list } : {}),
         tasks: { type: 'ARRAY', items: { type: 'OBJECT', properties: { title: { type: 'STRING' }, group: { type: 'STRING' }, due: { type: 'STRING' }, quote: { type: 'STRING' } }, required: ['title'] } } }, required: audio ? ['transcript', 'summary'] : ['summary'] } },
@@ -143,7 +144,7 @@ Ne piši ime primaoca, pozdrav ni potpis. Ne prepisuj lične podatke dece (JMBG,
  * `on` (in the letter / saved) is true only when the quote is in `notes` AND every number of the text is in `notes`.
  * Group matching for tasks is left to notes.js (the screen passes the planner's groups); here only text and dates are checked.
  */
-export function parseCall(json, notes, { maxItems = MAX_ITEMS, fromAudio = false } = {}) {
+export function parseCall(json, notes, { maxItems = MAX_ITEMS, fromAudio = false, live = '' } = {}) {
   const raw = json?.candidates?.[0]?.content?.parts?.filter((p) => !p.thought).map((p) => p.text || '').join('') || '';
   if (!raw) throw new GeminiError(json?.promptFeedback?.blockReason ? 'blocked' : 'empty');
   let data;
@@ -163,11 +164,15 @@ export function parseCall(json, notes, { maxItems = MAX_ITEMS, fromAudio = false
     if (HEDGE.test(sen)) return { check: 'proveri', why: 'hedge', on: false };
     return { check: 'ok', on: true };
   };
+  // audio route: the quotes are checked against the transcript Gemini itself returned — a self-consistent check. So a PROMISE (and a task) must also have its numbers in the LIVE dictation text;
+  // with no usable live text nothing is switched on by itself (the planner ticks it). Words are not compared: live Serbian recognition is too weak for that.
+  const liveL = fromAudio ? toLatin(String(live || '')) : '', liveOk = wordCountOf(liveL) >= 5;
+  const liveCheck = (text, j) => (fromAudio && j.on && (!liveOk || !numbersCovered(text, liveL)) ? { check: 'proveri', why: 'live', on: false } : j);
   const items = [];
   for (const kind of KINDS) {
     for (const x of Array.isArray(data?.[kind]) ? data[kind] : []) {
       const text = cleanText(cut(x?.text, 240), notes).replace(/\s+/g, ' '), quote = cut(x?.quote, 300);
-      if (text) items.push({ kind, text, quote, ...judge(text, quote) });
+      if (text) items.push({ kind, text, quote, ...(kind === 'promised' ? liveCheck(text, judge(text, quote)) : judge(text, quote)) });
     }
   }
   const tasks = (Array.isArray(data?.tasks) ? data.tasks : []).map((x) => {
@@ -175,7 +180,7 @@ export function parseCall(json, notes, { maxItems = MAX_ITEMS, fromAudio = false
     // a date needs date words in the planner's own text; a relative day ("do petka") is a guess the screen shows for checking
     const evid = DATEWORDS.test(fold(quote) + ' ' + fold(notes).slice(0, 0) + ' ' + String(notes).toLowerCase()), ok = realDate(due) && evid;
     const literal = ok && (notes.includes(due) || notes.includes(due.split('-').reverse().join('.')));
-    return { title, group: cut(x?.group, 120), quote, due: ok ? due : '', ...(ok && !literal ? { dueCheck: true } : {}), ...judge(title, quote) };
+    return { title, group: cut(x?.group, 120), quote, due: ok ? due : '', ...(ok && !literal ? { dueCheck: true } : {}), ...liveCheck(title, judge(title, quote)) };
   }).filter((x) => x.title).slice(0, 20);
   const contradicts = (Array.isArray(data?.contradicts) ? data.contradicts : []).map((x) => ({ text: cleanText(cut(x?.text, 240), notes).replace(/\s+/g, ' '), quote: cut(x?.quote, 300) })).filter((x) => x.text && quoteFound(x.quote, notes)).slice(0, 6);
   // who was spoken to: only text the planner really said (every word of it is in the notes); never a stored contact

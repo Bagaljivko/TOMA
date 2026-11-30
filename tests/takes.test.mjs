@@ -539,7 +539,7 @@ test('VB: with audio the model hears it (one call, the glossary included), the n
   const x = addTake({ text: SAID, groupId: 'g1', audioId: 'au1' });
   const r = await processTake(x.id, w.deps);
   assert.equal(r.state, 'ready'); assert.deepEqual(w.calls, ['audio/webm']);
-  assert.ok(/Ponuda do petka/.test(r.summary)); assert.equal(r.audioId, undefined, 'the take no longer points at audio'); assert.deepEqual(w.dels, ['au1']);
+  assert.ok(/Ponuda do petka/.test(r.summary)); assert.equal(r.audioIds, undefined, 'the take no longer points at audio'); assert.deepEqual(w.dels, ['au1']);
   assert.equal(w.logs.length, 1); assert.equal(w.logs[0].route, 'audio'); assert.equal(w.logs[0].fellBack, false); assert.equal(w.logs[0].bytes, 1000); assert.ok(typeof w.logs[0].ms === 'number');
 });
 test('VB: if the audio route fails (any reason but no key / cancelled) the live text is used at once and the fallback is logged; the audio is still deleted after the notes exist', async () => {
@@ -552,7 +552,7 @@ test('VB: if the audio route fails (any reason but no key / cancelled) the live 
 });
 test('VB: a refused container is retried once as 16 kHz WAV; a too-big clip, a missing clip and the switched-off setting go straight to the text; no key stays a "nokey" wait', async () => {
   const { GeminiError: G } = await import('../src/gemini.js');
-  let w = audioWorld(); let n = 0; w.respond = (audio) => { if (audio && n++ === 0) throw new G('bad'); return audio ? AUDIO_OK() : reply(MODEL); };
+  let w = audioWorld(); let n = 0; w.respond = (audio) => { if (audio && n++ === 0) throw new G('bad', { msg: 'Unsupported MIME type: audio/webm' }); return audio ? AUDIO_OK() : reply(MODEL); };
   let x = addTake({ text: SAID, groupId: 'g1', audioId: 'a' });
   assert.equal((await processTake(x.id, w.deps)).state, 'ready'); assert.deepEqual(w.calls, ['audio/webm', 'audio/wav']); assert.equal(w.logs[0].route, 'audio'); assert.equal(w.logs[0].mime, 'audio/wav');
   w = audioWorld({ get: async () => ({ size: 21 * 1024 * 1024, type: 'audio/webm' }) }); x = addTake({ text: SAID, groupId: 'g1', audioId: 'b' });
@@ -573,4 +573,40 @@ test('VB: a take with NO live text but audio works; when the audio route fails a
   const y = addTake({ text: '', groupId: 'g1', audioId: 'au10' }); const r = await processTake(y.id, w.deps);
   assert.equal(r.state, 'failed'); assert.equal(r.err, 'overload'); assert.deepEqual(w.dels, [], 'the clip stays for "Pokušaj ponovo"');
   assert.equal(addTake({ text: '', groupId: 'g1' }), null, 'no text and no audio is still nothing');
+});
+
+// QA of VB
+import { attachAudio, sweepClips, eraseTakesOf, _useAudioDel } from '../src/takes.js';
+test('QA-VB-1: a second recording ("Dodaj još" before processing) is ADDED to the take — both clips are sent in order and both are deleted after the notes exist', async () => {
+  const w = audioWorld(); const bodies = []; const gen = w.deps.generate; w.deps.generate = async (req) => { bodies.push(req); return gen(req); };
+  const x = addTake({ text: 'Prvi deo razgovora o ponudi.', groupId: 'g1', audioId: 'a' }); attachAudio(x.id, 'b');
+  assert.deepEqual(getTake(x.id).audioIds, ['a', 'b']);
+  const r = await processTake(x.id, w.deps);
+  assert.equal(r.state, 'ready'); assert.equal(bodies[0].contents[0].parts.filter((p) => p.inline_data).length, 2, 'both clips go, in order'); assert.deepEqual(w.dels, ['a', 'b']);
+});
+test('QA-VB-9: only a refused container (not a payload / other 400) triggers the WAV conversion', async () => {
+  const { GeminiError: G } = await import('../src/gemini.js');
+  const w = audioWorld(); let wavCalls = 0; w.deps.audio.wav = async () => { wavCalls++; return { size: 100, type: 'audio/wav' }; };
+  w.respond = (audio) => { if (audio) throw new G('bad', { msg: 'Request payload size exceeds the limit' }); return reply(MODEL); };
+  const x = addTake({ text: SAID, groupId: 'g1', audioId: 'p' }); assert.equal((await processTake(x.id, w.deps)).state, 'ready');
+  assert.equal(wavCalls, 0, 'no needless decode'); assert.equal(w.logs[0].route, 'text');
+});
+test('QA-VB-6: a "Dopuni" that carries a recording is processed as its own call (the clip is used), not merged from empty text', async () => {
+  const w = audioWorld(); const a = addTake({ text: SAID, groupId: 'g1' }); w.deps.audio.on = () => false; await processTake(a.id, w.deps); w.deps.audio.on = () => true;
+  const child = addTake({ text: '', groupId: 'g1', parentId: a.id, audioId: 'c1' });
+  const r = await processTake(child.id, w.deps);
+  assert.equal(r.state, 'ready'); assert.ok(w.calls.includes('audio/webm'), 'the clip was used'); assert.equal(w.db.filter((d) => d.type === 'note').length, 2, 'its own note');
+});
+test('QA-VB-8: orphaned clips are swept (unreferenced + older than an hour; clips of takes unprocessed for a week); erasing a traveler deletes the clips of the takes it removes', async () => {
+  const dels = []; _useAudioDel(async (k) => { dels.push(k); });
+  const hourAgo = Date.now() - 2 * 3600e3, key = (ts, r = 'abcde') => `clip_${ts.toString(36)}${r}`;
+  const keep = key(Date.now() - 60e3), orphanOld = key(hourAgo, 'zzzzz'), used = key(hourAgo, 'yyyyy');
+  addTake({ text: SAID, groupId: 'g1', audioId: used });
+  await sweepClips(async () => [keep, orphanOld, used]);
+  assert.deepEqual(dels, [orphanOld], 'only the old unreferenced one');
+  dels.length = 0; const oldTake = addTake({ text: SAID + ' star', groupId: 'g1', audioId: key(hourAgo, 'xxxxx'), now: Date.now() - 8 * 864e5 });
+  await sweepClips(async () => []); assert.deepEqual(dels, [key(hourAgo, 'xxxxx')], 'an unprocessed take older than 7 days gives its clip up'); assert.equal(getTake(oldTake.id).audioIds, undefined); assert.ok(getTake(oldTake.id).text, 'its words stay');
+  dels.length = 0; const named = addTake({ text: 'Zvala je majka od Marka Petrovića zbog nečega', groupId: 'g1', audioId: 'cx1' });
+  eraseTakesOf({ firstName: 'Marko', lastName: 'Petrović' }); assert.ok(dels.includes('cx1'), 'the clip goes with the take'); assert.equal(getTake(named.id), null);
+  _useAudioDel(null);
 });

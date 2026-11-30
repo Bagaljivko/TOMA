@@ -229,10 +229,21 @@ test('VB: the audio request carries the audio part and the glossary, asks for a 
   assert.ok(req.generationConfig.responseSchema.properties.transcript && req.generationConfig.responseSchema.required.includes('transcript'));
   const transcript = 'Upravo sam pričao sa direktorkom škole. Obećao sam da ću do petka poslati ponudu sa cenom po detetu.';
   const ok = { candidates: [{ content: { parts: [{ text: JSON.stringify({ transcript, summary: '• Ponuda do petka', discussed: [], promised: [{ text: 'Šaljemo ponudu do petka.', quote: 'poslati ponudu sa cenom po detetu' }, { text: 'Besplatan prevoz.', quote: 'besplatan prevoz za sve' }], toConfirm: [], tasks: [] }) }] } }] };
-  const r = parse2(ok, '', { fromAudio: true });
+  const r = parse2(ok, '', { fromAudio: true, live: 'upravo sam pričao sa direktorkom škole obećao da ću poslati ponudu sa cenom' });
   assert.equal(r.transcript, transcript);
   assert.equal(r.items.find((i) => /ponudu/.test(i.text)).on, true, 'verified against the returned transcript');
   assert.equal(r.items.find((i) => /prevoz/.test(i.text)).on, false, 'an invented promise stays out');
   const none = { candidates: [{ content: { parts: [{ text: JSON.stringify({ summary: 'x', discussed: [], promised: [], toConfirm: [], tasks: [] }) }] } }] };
   assert.throws(() => parse2(none, '', { fromAudio: true }), (e) => e.code === 'empty');
+});
+
+test('QA-VB-3: on the audio route a promise is checked against the LIVE text too (numbers), and with no live text promises are not switched on by themselves', () => {
+  const transcript = 'Obećao sam da ću do petka poslati ponudu od 330 evra po detetu.';
+  const mk = (live) => parse2({ candidates: [{ content: { parts: [{ text: JSON.stringify({ transcript, summary: 'x', discussed: [], promised: [{ text: 'Šaljemo ponudu od 330 evra po detetu.', quote: 'poslati ponudu od 330 evra po detetu' }], toConfirm: [], tasks: [] }) }] } }] }, '', { fromAudio: true, live });
+  const live = 'obećao sam da ću do petka poslati ponudu od 330 evra po detetu u redu';
+  assert.equal(mk(live).items[0].on, true, 'the amount is in the live text too');
+  const bad = mk('obećao sam da ću do petka poslati neku ponudu detetu u redu zbog svega'); assert.equal(bad.items[0].on, false); assert.equal(bad.items[0].why, 'live');
+  assert.equal(mk('').items[0].on, false, 'no live text: the planner ticks the promise'); assert.equal(mk('').items[0].why, 'live');
+  const textRoute = parse2({ candidates: [{ content: { parts: [{ text: JSON.stringify({ summary: 'x', discussed: [], promised: [{ text: 'Poslaćemo ponudu od 330 evra po detetu.', quote: 'poslati ponudu od 330 evra po detetu' }], toConfirm: [], tasks: [] }) }] } }] }, transcript);
+  assert.equal(textRoute.items[0].on, true, 'the text route is unchanged');
 });

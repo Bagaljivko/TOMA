@@ -52,7 +52,7 @@ await t('record button (MI.11), phone: acknowledgment once → talk → stop →
   await block.locator('[data-rec]').tap();
   const ack = page.locator('.gc-sheet'); await ack.waitFor();
   expect(await ack.locator('.sheet-f .primary').isDisabled(), 'Počni needs the tick');
-  expect(/Google/.test(await ack.innerText()) && /snimak tvog glasa/.test(await ack.innerText()) && /briše/.test(await ack.innerText()), 'the one consent names the recipient and the recording of the voice');
+  expect(/Google/.test(await ack.innerText()) && /mikrofon čuje/.test(await ack.innerText()) && /briše/.test(await ack.innerText()), 'the one consent names the recipient and the recording of the voice');
   await ack.locator('[data-gc-ck]').check(); await ack.locator('.sheet-f .primary').tap();
   const rs = page.locator('.rec-sheet'); await rs.waitFor();
   await rs.locator('[data-stop]').waitFor();

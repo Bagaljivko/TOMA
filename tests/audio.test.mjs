@@ -42,5 +42,26 @@ test('WAV fallback: 16 kHz mono 16-bit PCM with a correct header; resampling kee
 test('the setting "Bolje prepoznavanje govora (probno)" is ON by default and can be turned off; the inline cap is 20 MB', () => {
   const m = new Map(), store = { get: (k, d) => (m.has(k) ? m.get(k) : d), set: (k, v) => m.set(k, v) };
   assert.equal(betterSpeechOn(store), true); setBetterSpeech(false, store); assert.equal(betterSpeechOn(store), false); setBetterSpeech(true, store); assert.equal(betterSpeechOn(store), true);
-  assert.equal(MAX_AUDIO_BYTES, 20 * 1024 * 1024);
+  
 });
+
+// QA of VB
+test('QA-VB-2: a recorder that already stopped by itself (the track ended) still settles on Gotovo — never a hang', async () => {
+  class Dead extends FakeMR { start() { this.state = 'recording'; setTimeout(() => this.ondataavailable?.({ data: new Blob(['aaaa']) }), 0); setTimeout(() => { this.state = 'inactive'; }, 1); } stop() { /* inactive: no onstop ever comes */ } }
+  const r = createRecorder({ nav: nav(), MR: Dead, stopTimeout: 50 }); await r.start(); await new Promise((x) => setTimeout(x, 10));
+  const out = await Promise.race([r.stop(), new Promise((x) => setTimeout(() => x('HANG'), 500))]);
+  assert.notEqual(out, 'HANG'); assert.ok(out === null || out.blob.size > 0, 'what was kept is returned');
+  class Silent extends FakeMR { stop() { /* never fires onstop although recording */ } }
+  const s = createRecorder({ nav: nav(), MR: Silent, stopTimeout: 50 }); await s.start();
+  assert.notEqual(await Promise.race([s.stop(), new Promise((x) => setTimeout(() => x('HANG'), 500))]), 'HANG', 'a stop that never answers is cut off by the timeout');
+});
+test('QA-VB-7: stop / abort while the microphone permission is still pending never leaves the microphone open', async () => {
+  let release; const gate = new Promise((r) => { release = r; }); const tracks = [{ stopped: false, stop() { this.stopped = true; } }];
+  const slowNav = { mediaDevices: { getUserMedia: async () => { await gate; return { getTracks: () => tracks }; } } };
+  const r = createRecorder({ nav: slowNav, MR: FakeMR }); const started = r.start();
+  r.abort(); release(); assert.equal(await started, false, 'aborted while pending: not recording'); assert.ok(tracks.every((t) => t.stopped), 'the microphone is released');
+  const tracks2 = [{ stopped: false, stop() { this.stopped = true; } }];
+  const r2 = createRecorder({ nav: { mediaDevices: { getUserMedia: async () => { await gate; return { getTracks: () => tracks2 }; } } }, MR: FakeMR }); const s2 = r2.start(); const stopped = r2.stop();
+  assert.equal(await stopped, null); await s2; assert.ok(tracks2.every((t) => t.stopped));
+});
+test('QA-VB-9: the raw clip cap leaves room for base64 (14 MB raw ≈ 19 MB on the wire)', () => { assert.equal(MAX_AUDIO_BYTES, 14 * 1024 * 1024); });
