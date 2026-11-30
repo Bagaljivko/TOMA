@@ -19,7 +19,11 @@ export const ARCHIVE_KEYS = ['archived', 'archivedAt', 'summary']; // summary: t
 /** Fields that name another record — how an unstamped record finds its trip through its parent. */
 export const REF_KEYS = ['groupId', 'paxId', 'vehicleId', 'hotelId', 'typeId', 'roomId'];
 
-const byOrder = (a, b) => (a.order ?? 0) - (b.order ?? 0) || String(a.id).localeCompare(String(b.id));
+/** The revision of an unused starter plan ("Moj plan" made by a device with nothing yet): older than anything real, so it loses every merge and is never uploaded (N9h). */
+export const STARTER_REV = '0000000000000001:0000:starter';
+export const isStarter = (p) => p?.rev === STARTER_REV;
+// an unused starter plan is never the home trip while a real plan exists
+const byOrder = (a, b) => (isStarter(a) ? 1 : 0) - (isStarter(b) ? 1 : 0) || (a.order ?? 0) - (b.order ?? 0) || String(a.id).localeCompare(String(b.id));
 
 /** The trips of a plan list (live plans only), in the order older builds would pick `[0]`. */
 export function homeOf(plans) {
@@ -66,11 +70,4 @@ export function pickCurrent(plans, remembered) {
 export function allowedInArchive(type, patch) {
   if (type === 'plan') return !!patch && Object.keys(patch).every((k) => ARCHIVE_KEYS.includes(k));
   return UNSCOPED.includes(type) || ARCHIVE_OPEN.includes(type);
-}
-
-/** Device files listed in Drive that have not announced a version with trips (an older build) → their dev ids. */
-export function oldDevices(listed, deviceRecords, me, now = Date.now()) {
-  const known = new Set(deviceRecords.filter((r) => r && !r.deleted).map((r) => r.id)), MONTH = 30 * 864e5;
-  // a file nobody has touched for a month belongs to a lost phone or a reinstall — it cannot be updated, so it must not block for ever
-  return (listed || []).filter((d) => d && d.dev && d.dev !== me && !known.has(`dev_${d.dev}`) && !(d.at && now - d.at > MONTH));
 }

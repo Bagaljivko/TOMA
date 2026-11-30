@@ -101,13 +101,13 @@ export function buildCallRequest(text, { today = '', groups = [], lang = 'sr', b
   const L = 'srpskom latinicom, ekavica (č ć š ž đ), bez ćirilice, bez hrvatskih i bosanskih oblika (ali imena i mesta ostaju kako su rečena)';
   const prompt = `Ovo je pričanje turističkog agenta ("planera") odmah posle poziva sa klijentom. Ne izmišljaj ništa: koristi SAMO ono što je u tekstu. Vrati JSON:
 - "summary": detaljan sažetak poziva, srpskom latinicom, u 5–12 kratkih tačaka (ko, šta je rečeno, brojevi, rokovi, otvorena pitanja).
-- "discussed": o čemu se razgovaralo (kratke stavke za pismo klijentu, ${L}).
+- "discussed": o čemu se razgovaralo (kratke stavke za mejl klijentu, ${L}).
 - "promised": šta je PLANER IZRIČITO obećao da će poslati ili uraditi klijentu (cena, ponuda, program, dokument, rok). Samo ako to piše u tekstu.
 - "toConfirm": šta od klijenta treba potvrditi ili odlučiti i koji je sledeći korak — samo ono što je u tekstu.
 - svaka stavka: "text" (jedna kratka rečenica bez pozdrava, bez „Vi“ obraćanja, bez roda govornika, bez novih brojeva) i "quote" (TAČNE reči iz teksta na kojima stavka počiva, 3–15 reči, prepisane doslovno). Ako ne možeš da navedeš citat, izostavi stavku.
 - "tasks": zadaci za planera — samo ono što je dogovoreno da se uradi: "title" (kratko, glagolom), "group" (tačan naziv jedne od grupa ako je jasno, inače prazno), "due" (YYYY-MM-DD samo ako je rok izričit; danas je ${today || 'nepoznato'}), "quote".
 Pričanje je spontano: planer preskače sa teme na temu, ponavlja se, zapliće, ispravlja se ("ne, čekaj, u utorak a ne u ponedeljak", "ne, 330 evra"), ubacuje uzvike i engleske reči. Zadrži POSLEDNJU ispravku, izostavi uzvike i ponavljanja, grupiši po temi, jedna činjenica po stavci; ono što je dopuna ili ispravka ranijeg stavi u onaj raniji podatak, ne kao novo. Ako je nešto nejasno, "možda", "oko" ili protivreči samo sebi, ostavi to kako je rečeno (citat) — program će ga označiti za proveru. Ono što planer kaže da NIJE obećao ne sme da bude u "promised".
-${before ? `Ovo je DOPUNA razgovora koji je već zabeležen. Ranije beleške: ${String(before.summary || '').slice(0, 1500)}. Zadaci koji već postoje: ${(before.tasks || []).join('; ') || '—'}. Vrati SAMO ono što je novo; u "contradicts" stavi ono što protivreči ranijim beleškama (sa citatom iz ove dopune). Ne ponavljaj ranije zadatke ni stavke.\n` : ''}Govornik može da govori srpski, hrvatski, bosanski ili crnogorski (ili meša sa engleskim): razumi sve, ne ispravljaj njegov jezik ni varijantu i ne prevodi imena ljudi, škola, hotela i mesta (Beograd, Zagreb, Sarajevo ostaju kako su rečeni). Stavke za pismo i sažetak piši uvek na srpskom (latinica, ekavica).
+${before ? `Ovo je DOPUNA razgovora koji je već zabeležen. Ranije beleške: ${String(before.summary || '').slice(0, 1500)}. Zadaci koji već postoje: ${(before.tasks || []).join('; ') || '—'}. Vrati SAMO ono što je novo; u "contradicts" stavi ono što protivreči ranijim beleškama (sa citatom iz ove dopune). Ne ponavljaj ranije zadatke ni stavke.\n` : ''}Govornik može da govori srpski, hrvatski, bosanski ili crnogorski (ili meša sa engleskim): razumi sve, ne ispravljaj njegov jezik ni varijantu i ne prevodi imena ljudi, škola, hotela i mesta (Beograd, Zagreb, Sarajevo ostaju kako su rečeni). Stavke za mejl i sažetak piši uvek na srpskom (latinica, ekavica).
 Ne piši ime primaoca, pozdrav ni potpis. Ne prepisuj lične podatke dece (JMBG, brojevi dokumenata, zdravlje). Grupe u planu: ${groups.length ? groups.join('; ') : '—'}.`;
   const list = { type: 'ARRAY', items: itemSchema };
   return {
@@ -184,7 +184,7 @@ export function composeBody({ greeting = '', discussed = [], promised = [], toCo
   const L = [greeting.trim() || x('fu.greetingDefault'), '', intro || x('fu.thanks')];
   if (discussed.length) L.push('', x('fu.discussed'), ...bullets(discussed));
   if (promised.length) L.push('', x('fu.promised'), ...bullets(promised));
-  if (toConfirm.length) L.push('', x('fu.confirm'), ...bullets(toConfirm));
+  if (toConfirm.length) L.push('', x(toConfirm.length === 1 ? 'fu.confirm1' : 'fu.confirm'), ...bullets(toConfirm)); // one item: a plain heading
   else L.push('', x('fu.confirmGeneric'));
   L.push('', x('fu.close'));
   if (notOffer) L.push(x('fu.notOffer'));

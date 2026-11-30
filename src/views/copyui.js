@@ -3,7 +3,7 @@
 // others — nothing is replaced, so sync no longer blocks it. A backup kept by an earlier version can still be brought back
 // (it opens as a new trip too).
 import { all, local, currentUser } from '../store.js';
-import { openAsNewTrip, blockedByOldDevices } from '../tripnew.js';
+import { openAsNewTrip } from '../tripnew.js';
 import { t } from '../i18n.js';
 import { esc, icon, sheet, toast, confirmSheet, fmtDate } from '../ui.js';
 import { buildCopy, buildTemplate, packCopy, readCopy } from '../plancopy.js';
@@ -91,8 +91,6 @@ async function openFile(file, rerender) {
       ${copy.noPay ? `<p class="note warn">${icon('warn')} ${esc(t('cp.leanOpen'))}</p>` : ''}
       <p class="note">${icon('info')} ${esc(t(copy.template ? 'tp.replace' : 'cp.replace'))}</p>${copy.template ? `<p class="hint">${esc(t('tp.note'))}</p><label class="fld"><span>${esc(t('tp.date'))}</span><input type="date" data-tpdate></label><label class="fld"><span>${esc(t('tp.date2'))}</span><input type="date" data-tpdate2></label>` : ''}`,
     actions: [{ label: t('common.cancel'), kind: 'ghost' }, { label: t(copy.template ? 'tp.openBtn' : 'cp.openBtn'), kind: 'primary', onClick: async () => {
-      const old = blockedByOldDevices();
-      if (old.length) { toast(t('tr.oldText', { list: old.map((d) => d.label).join(', ') }), { kind: 'bad', ms: 9000 }); return false; }
       const date = s.body.querySelector('[data-tpdate]')?.value || '', back = s.body.querySelector('[data-tpdate2]')?.value || '';
       openAsNewTrip(copy.records, copy.template ? { date, back } : {});
       toast(copy.template ? t(date ? 'tp.openedDate' : 'tp.opened', { trip: copy.trip }) : t('cp.opened', { trip: copy.trip }));
@@ -106,8 +104,6 @@ async function restoreBackup(rerender) {
   if (!bk) return;
   const ok = await confirmSheet({ title: t('cp.restoreT'), text: t('cp.restoreText', { trip: bk.trip, when: when(bk.at) }), ok: t('cp.restore') });
   if (!ok) return;
-  const old = blockedByOldDevices();
-  if (old.length) { toast(t('tr.oldText', { list: old.map((d) => d.label).join(', ') }), { kind: 'bad', ms: 9000 }); return; }
   try { const copy = await readCopy(unb64(bk.b64)); openAsNewTrip(copy.records); local.del('copy-backup'); toast(t('cp.restored')); rerender(); }
   catch { toast(t('cp.e.bad'), { kind: 'bad' }); }
 }

@@ -1,7 +1,6 @@
 // TOMA — boot, navigation (hash router), layout classes, global keyboard, service worker + update bar.
 import { live } from './cancel.js';
-import { initStore, events as storeEvents, all, allTrips, create, update, get, getAny, currentUser, currentTrip, setArchived, deviceId, demoMode, local } from './store.js';
-import { APP_VERSION } from './version.js';
+import { initStore, events as storeEvents, all, allTrips, create, createStarter, update, get, getAny, currentUser, currentTrip, setArchived, demoMode, local } from './store.js';
 import { dateRange } from './model.js';
 import { seedData, SEED_VERSION } from './demo.js';
 import { t, tn, onLang, initLang } from './i18n.js';
@@ -213,18 +212,9 @@ async function persistStorage() { try { if (navigator.storage?.persist && !(awai
 function ensurePlan() {
   if (demoMode() || allTrips('plan').length) return;
   if (authState().connected && !local.get('sync-at', 0) && navigator.onLine !== false && !ensurePlan.waited) { ensurePlan.waited = true; setTimeout(ensurePlan, 15000); return; }
-  create('plan', { id: 'pln_main', name: t('plan.mine'), agency: '', date: '', returnDate: '' });
+  createStarter({ id: 'pln_main', name: t('plan.mine'), agency: '', date: '', returnDate: '' }); // never uploaded until used (N9h): an older real plan in Drive must win the first sync
 }
 
-// Each device tells the others which version it runs (an ordinary record, nothing in the sync format): a second trip is only
-// made when no older build — which would show every trip mixed together — still reads the same Drive folder (tripnew.js).
-function announceDevice() {
-  if (demoMode()) return;
-  const id = `dev_${deviceId()}`, rec = get(id);
-  if (rec && rec.appV === APP_VERSION && Date.now() - (rec.at || 0) < 7 * 864e5) return;
-  const f = { appV: APP_VERSION, at: Date.now() };
-  if (rec) update(id, f); else create('device', { id, ...f });
-}
 // An archived trip is read-only except money, notes and logs: say so once, with the way back (the lock itself lives in store.js)
 let roToast = 0;
 storeEvents.addEventListener('readonly', () => { if (Date.now() - roToast > 4000) { roToast = Date.now(); toast(t('tr.readonly'), { kind: 'bad' }); } });
@@ -251,7 +241,6 @@ async function boot() {
   applyLayout();
   await initStore({ seed: seedData, seedVersion: SEED_VERSION });
   ensurePlan();
-  announceDevice();
   document.body.classList.toggle('is-demo', demoMode());
   document.documentElement.style.setProperty('--demo-label', JSON.stringify(t('demo.badge')));
   renderNav();

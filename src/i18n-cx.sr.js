@@ -17,5 +17,5 @@ export default {
  'cx.seat': 'sedište u vozilu V{v}',
  'cx.alone': 'Soba {r}: ostao je 1 putnik.',
  'cx.hint': 'Otkazani putnik ne ulazi u spiskove, sobe, sedišta ni brojeve, a ostaje u grupi dok ga ne obrišete. Uplate i povraćaj ostaju u Uplatama.',
- 'wn.029.cx': 'Otkazao: putnik koji odustane ostaje u grupi (sivo, pod „Otkazali“), a ne ulazi u spiskove, sobe, sedišta ni brojeve. Može se vratiti.',
+ 'wn.031.cx': 'Otkazao: putnik koji odustane ostaje u grupi (sivo, pod „Otkazali“), a ne ulazi u spiskove, sobe, sedišta ni brojeve. Može se vratiti.',
 };

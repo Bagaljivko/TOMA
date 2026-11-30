@@ -48,7 +48,7 @@ test('each device writes only its own file, with the agreed shape and appPropert
   const fa = [...d.files.values()].find((f) => f.name === ownName('aaa'));
   assert.deepEqual(fa.appProperties, { app: 'toma', dev: 'aaa', v: String(SYNC_V), label: 'aaa' }); // label: device name for the list
   const body = d.read('aaa');
-  assert.equal(body.app, 'toma'); assert.equal(body.v, 1); assert.equal(body.dev, 'aaa'); assert.ok(body.at > 0);
+  assert.equal(body.app, 'toma'); assert.equal(body.v, SYNC_V); assert.equal(body.dev, 'aaa'); assert.ok(body.at > 0);
   assert.deepEqual(body.records.map((r) => r.id), ['p1'], 'only what this device changed — not B\'s record it pulled');
 });
 
@@ -105,11 +105,11 @@ test('every remote rev is observed: the local clock never falls behind another d
   assert.ok(A.store.get('p10').rev > future, 'a new local edit is newer than anything seen');
 });
 
-test('a file from a newer app version is not applied → "update the app"; a corrupt file is skipped', async () => {
+test('a file from a newer app version (v3, one this build does not know) is not applied → "update the app"; a corrupt file is skipped', async () => {
   const d = new FakeDrive(), A = device('aaa', d);
   d.folders.push('fld_x'); A.state.set('sync-folder', 'fld_x');
   const rev = `${String(T).padStart(16, '0')}:0000:`;
-  d.put(ownName('nnn'), { app: 'toma', v: 2, dev: 'nnn', records: [{ id: 'new1', rev: rev + 'nnn' }] }, { app: 'toma', dev: 'nnn', v: '2' });
+  d.put(ownName('nnn'), { app: 'toma', v: 3, dev: 'nnn', records: [{ id: 'new1', rev: rev + 'nnn' }] }, { app: 'toma', dev: 'nnn', v: '3' });
   d.put(ownName('ccc'), null, { app: 'toma', dev: 'ccc', v: '1' }, Buffer.from('not gzip at all'));
   d.put(ownName('ok1'), { app: 'toma', v: 1, dev: 'ok1', records: [{ id: 'good', type: 'passenger', rev: rev + 'ok1' }] }, { app: 'toma', dev: 'ok1', v: '1' });
   const r = await A.sync();
@@ -299,4 +299,21 @@ test('after an app update, a device rewrites its own file in the current format 
   await A.sync();
   assert.equal(d.calls.filter((c) => c === 'update').length, before + 1, 'rewritten');
   assert.equal(own.appProperties.v, String(SYNC_V));
+});
+
+test('N9g: the file version is 2 — files of devices that have not updated (v1) are still read, own file is rewritten as v2, and a v1 build can never read a v2 file', async () => {
+  assert.equal(SYNC_V, 2, 'N9 puts several trips in the Drive folder: builds that know one trip must stop at the version marker');
+  const d = new FakeDrive(), A = device('aaa', d);
+  d.folders.push('fld_x'); A.state.set('sync-folder', 'fld_x');
+  const rev = `${String(T).padStart(16, '0')}:0000:`;
+  d.put(ownName('old'), { app: 'toma', v: 1, dev: 'old', at: T, records: [{ id: 'fromold', type: 'passenger', rev: rev + 'old' }] }, { app: 'toma', dev: 'old', v: '1' });
+  d.put(ownName('aaa'), { app: 'toma', v: 1, dev: 'aaa', at: T, records: [] }, { app: 'toma', dev: 'aaa', v: '1' });
+  const r = await A.sync();
+  assert.equal(r.status, 'ok', 'a v1 file is not "newer"');
+  assert.ok(A.store.get('fromold'), 'what a not-yet-updated device wrote still arrives');
+  const own = d.read('aaa');
+  assert.equal(own.v, 2); assert.equal([...d.files.values()].find((f) => f.appProperties.dev === 'aaa').appProperties.v, '2');
+  assert.deepEqual(Object.keys(own).sort(), ['app', 'at', 'dev', 'label', 'records', 'v'], 'the body is the same as before — only the version marker moved');
+  // what a v1 build does with that file (its engine: skip when the file's version is above its own 1) — the rule it has had since v0.4.0
+  assert.ok(Number(own.v) > 1 && Number([...d.files.values()].find((f) => f.appProperties.dev === 'aaa').appProperties.v) > 1);
 });

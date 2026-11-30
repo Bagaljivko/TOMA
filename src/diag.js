@@ -23,7 +23,7 @@ export async function buildReport() {
   const a = authState();
   L.push('', `Google: ${a.connected ? 'povezan' : 'nije povezan'}${a.needsReconnect ? ' · treba ponovo' : ''}${a.longAccess ? ' · trajni pristup' : ''} · sinhronizacija: ${syncStatus()}`);
   const k = geminiKey();
-  L.push('', 'Gemini:', `  ključ: ${!k ? 'nema' : /^AIza[\w-]{35}$/.test(k) ? 'ispravan oblik (AIza…)' : /^[\w.-]{20,300}$/.test(k) ? `drugi oblik (${k.length} znakova)` : 'NEISPRAVAN OBLIK'}${/\s/.test(k) ? ' · IMA RAZMAK' : ''}`);
+  L.push('', 'Gemini:', `  ključ: ${!k ? 'nema' : /^AIza[\w-]{35}$/.test(k) ? 'ispravan oblik (AIza…)' : /^[\w.-]{20,300}$/.test(k) ? `noviji oblik (${k.length} znakova — u redu)` : 'NEISPRAVAN OBLIK'}${/\s/.test(k) ? ' · IMA RAZMAK' : ''}`);
   L.push(`  model: ${geminiModel()} · poslednji koji je radio: ${lastModel() || '—'} · danas zahteva: ${usageToday()} · ključ na svim uređajima: ${geminiSyncKey() ? 'da' : 'ne'}`);
   for (const x of geminiDiag().slice(-12)) L.push(`  ${iso(x.at)}  ${x.model}  ${x.status}  ${x.ms ?? ''} ms${x.msg ? '  ' + x.msg : ''}`);
   const log = local.get('diag', []);

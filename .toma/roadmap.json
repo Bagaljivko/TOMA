@@ -1,7 +1,7 @@
 {
   "about": "TOMA product roadmap and decisions — the source of truth for what comes next. Every session and every agent reads this first. Never delete, reorder or rewrite items without the user's explicit OK; new ideas are appended as status 'proposed'. Human-readable detail lives in docs/PLAN.md; progress log in PROGRESS.md.",
   "updated": "2026-11-29",
-  "version_at_update": "0.29.0",
+  "version_at_update": "0.31.0",
   "rules": {
     "backlog": [
       "Preserve every existing backlog item, its order and priority. Do not delete, move, merge, rewrite or mark done unless it is actually shipped.",
@@ -258,9 +258,39 @@
       "date": "2026-11-30",
       "what": "USER DECISIONS (typed 'Yes yes yes', relayed word for word by the orchestrator, answering in order): (1) release v0.26.0; (2) one-time acknowledgment per device instead of tick-every-time (device-only, stored via `local`, revocable in Podešavanja › Gemini); (3) the mail app opens on a TAP with the draft already written (subject and body filled; address only if typed or uniquely matched; sent by hand). Not covered, not built: MI.10 records (the user then said they want them now — see MI.10; design + mockup first), letter language variants (on hold: Serbian only), saved audio. The user also confirmed the review-first text path stays as the typed route.",
       "by": "user (relayed by the orchestrator)"
+    },
+    {
+      "date": "2026-11-30",
+      "what": "Hotfix v0.28.1 after the user's first real-device test of v0.28.0 (Android, Chrome): (1) 'it didn't work' = a pinned retired Gemini model (404) — a pinned model that is gone now falls back to Automatski and the setting resets; (2) the screen stays awake while recording (wake lock); (3) no language choice when recording — always Serbian; (4) no task section in 'Beleška o pozivu'; (5) the failed row shows the real reason; (6) in Serbian UI 'pismo' becomes 'mejl'.",
+      "by": "user (relayed by the orchestrator, word for word)"
+    },
+    {
+      "date": "2026-11-30",
+      "what": "ONE consent, given once when the Gemini key is set up in Podešavanja › Gemini (one checkbox: who receives the text, where, the free-key training note, link to privacy / Podaci i privatnost; withdrawable there = AI off). Every per-use consent checkbox and repeated long notice is REMOVED from the screens that use Gemini; existing keys are asked once on first AI use. Overrides the earlier per-use consent decision. Next release after v0.28.1 (needs one toma-tech-privacy check of the text first).",
+      "by": "user (relayed by the orchestrator, word for word: 'I really don't like the check boxes on every single one')"
+    },
+    {
+      "date": "2026-11-30",
+      "what": "P7: the user checked the smoothness on a real device and found it fine (\"I think its fine\", relayed by the orchestrator). Nothing else about P7 changed; the real 120 Hz check is no longer on the user's to-do list.",
+      "by": "user (relayed by the orchestrator)"
+    },
+    {
+      "date": "2026-11-30",
+      "what": "N9h (session G), on the user's 'yes the fix can go in as soon as possible' (relayed by the orchestrator): a fresh device's empty starter plan ('Moj plan', id pln_main) is made by store.createStarter with the oldest possible revision (STARTER_REV) and is NOT queued for upload, so a plan already in Drive wins the first sync and nothing empty is pushed; the first record put into it (or any edit of the plan) stamps it as a normal, uploaded plan (adoptStarter in the store). An unused starter never takes the home-trip place from a real plan with another id. The sync engine and its guarded regions are unchanged. Fail-first: specs/26-firstsync.mjs reproduced the wipe (the fresh device showed 'Moj plan', the real plan was gone) before the fix; tests/starter.test.mjs documents it at engine level. Reviewed by toma-tech-privacy and toma-qa (Opus). Review (tech-privacy, QA Opus) found two more ways to the same wipe, both fixed with fail-first browser tests (specs/26-firstsync.mjs): deleting the unused starter wrote a normal tombstone that deleted the real plan on every device (now a local-only tombstone — nothing travels), and putting a group / traveler into the starter gave the plan a new revision that beat the real one (now the plan is queued for upload WITH the oldest revision, so a plan in Drive still wins and the new records join it). Residual, proposed as N9i: an explicit rename / dates / archive of the starter before the first sync is a normal edit.",
+      "by": "session G, on the user's yes relayed by the orchestrator"
+    },
+    {
+      "date": "2026-11-30",
+      "what": "N9g (guarded sync-merge part), on the USER'S OWN typed OK in the session: \"I approve N9g: bump SYNC_V from 1 to 2 in src/sync.js (guarded sync-merge part).\" SYNC_V is now 2; node scripts/approve-guard.mjs sync-merge --user-approved was run after the guard test tripped. The file body is unchanged ({ app, v, dev, at, label, records }), only the version marker moved 1→2, so merge rules and the sync-file region are untouched. Effect (tested against a REAL pre-change build in specs/27-syncv.mjs, failing before): a build that knows one trip (version 1) skips the new device's version-2 files and says 'update the app' (its own existing rule since v0.4.0), so it never sees a second trip; its own edits (version-1 file) still reach the new devices; new devices still read version-1 files and rewrite their own file as version 2. The refusal of a second trip while an older device shares the folder (and the per-device 'device' announcement that fed it) was removed — no longer needed. The 'update' text now tells the user to update every device. What is left of the risk: a build older than v0.4.0 (no sync) cannot matter. Review (tech-privacy, toma-qa on Opus) found nothing wrong with the guarded diff (only the SYNC_V line and comments outside the guards changed; merge rules and the file body are byte-identical) and confirmed the old build's rule against its source. They also confirmed what the bump CANNOT do, recorded as proposed N9j: a build that does not update still pushes its own (version-1) edits from a stale view and can overwrite newer records, a brand-new old-build device can still push an empty 'Moj plan' over the real plan, and a purged tombstone can be resurrected after 60 days by such a device. The update text no longer claims nothing gets mixed up; it tells the user to update every device and not to edit on a device that is not updated.",
+      "by": "user (typed OK in the session), done by session G"
+    },
+    {
+      "date": "2026-11-30",
+      "what": "Two further safeguards added to the roadmap as PLANNED, placed after the current backlog and tagged 'before the first agency beta' — the user said, relayed by the orchestrator: \"if you think it is necessary... but remember we do not have real live users yet\". N9k 'Update before sync' (check for and apply a newer version, reloading, before any Drive sync) and N9l 'Restore points' (a snapshot of the plan in the user's Drive before big syncs and daily, 'Vrati raniju verziju', ~30 days retention, erase must reach the snapshots). No code now.",
+      "by": "user (relayed by the orchestrator), recorded by session G"
     }
   ],
-  "now": "TOUR built (v0.27.0), in verify. Next: N9g (guarded SYNC_V bump — blocked until the user types the OK in this session; tests prepared and stashed), MI.3 after N9. Waiting for the user: real try of the guide list (T3); a real 120 Hz device check for P7.",
+  "now": "N9g built (v0.30.0): SYNC_V 2, on its own branch claude/n9g-syncv, waiting for N9h to ship first and for the flaky-aware runner. Then MI.3 after N9 is left to whoever continues.",
   "roadmap": [
     {
       "id": "F1",
@@ -875,7 +905,7 @@
       "id": "E17",
       "src": "agency expert 2026-11-29",
       "title": "Payments: a 'dropped out / otkazao' status that leaves a traveler out of totals and reminders (child withdraws; refund rules per contract still to confirm with E16)",
-      "status": "done (v0.29.0, session I): traveler status Otkazao — a field on the traveler (cancelled date, cancelNote, kept); left out of counts, lists, rooms, seats, optimizer, links, readiness; section Otkazali (N) in the group; undo",
+      "status": "done (v0.31.0, session I): traveler status Otkazao — a field on the traveler (cancelled date, cancelNote, kept); left out of counts, lists, rooms, seats, optimizer, links, readiness; section Otkazali (N) in the group; undo",
       "effort": "S"
     },
     {
@@ -1054,7 +1084,7 @@
       "id": "E38",
       "src": "review of v0.16–v0.18 (QA, privacy, designer, legal, agency expert) — fix session 2026-11-29",
       "title": "Cancelled travelers (otkazao) drop out of the manifest, rooming list, bus seat count and the guide's list; a cancellation date / short reason; a 'to refund' sum on the group",
-      "status": "done (v0.29.0, session I): traveler status Otkazao — a field on the traveler (cancelled date, cancelNote, kept); left out of counts, lists, rooms, seats, optimizer, links, readiness; section Otkazali (N) in the group; undo",
+      "status": "done (v0.31.0, session I): traveler status Otkazao — a field on the traveler (cancelled date, cancelNote, kept); left out of counts, lists, rooms, seats, optimizer, links, readiness; section Otkazali (N) in the group; undo",
       "effort": "M"
     },
     {
@@ -1220,7 +1250,7 @@
       "id": "N9g",
       "src": "N9 reviews 2026-11-30 (toma-tech-privacy, toma-agency-expert)",
       "title": "HARD STOP for older builds: bump SYNC_V (guarded, sync-merge / sync-file) so an older device skips files that carry several trips instead of showing them mixed — NEEDS THE USER'S TYPED OK, then `node scripts/approve-guard.mjs <name> --user-approved`",
-      "status": "proposed",
+      "status": "done (v0.30.0)",
       "effort": "S",
       "why": "N9 ships WITHOUT touching a guarded part: a second trip is refused while a device that has not announced a version with trips shares the Drive folder (device record), and later trips sort after the home trip so an older build keeps showing the home trip. An older build that is not on Drive sync, or one that updates late, still shows every trip mixed — only a format bump blocks it fully (tech-privacy)."
     },
@@ -1228,7 +1258,7 @@
       "id": "N9h",
       "src": "toma-qa on N9 2026-11-30 (risk that existed before N9)",
       "title": "A fresh real device that makes its own empty 'Moj plan' (pln_main, new rev) before Drive is connected can overwrite the agency's older pln_main on the first sync (name, dates, agency, archive flag wiped everywhere) — give the empty plan an old rev / skip it until the first sync, plus a syncsim test",
-      "status": "proposed",
+      "status": "done (v0.29.0)",
       "effort": "S–M",
       "why": "Only when the home plan id is pln_main; today ensurePlan waits for the first sync only when already connected."
     },
@@ -1255,6 +1285,48 @@
       "status": "proposed",
       "effort": "M",
       "why": "Out of v1 on purpose (product)."
+    },
+    {
+      "id": "MI.13",
+      "src": "user's word 2026-11-30 (relayed by the orchestrator)",
+      "title": "One consent at Gemini key setup replaces every per-use consent checkbox and long notice (call summary, notes, record flow ack, import, hotel lookup); existing keys asked once; withdraw = AI off",
+      "status": "WANTED — next release after v0.28.1",
+      "effort": "M",
+      "depends": [
+        "MI.4"
+      ]
+    },
+    {
+      "id": "N9i",
+      "src": "N9h reviews 2026-11-30 (toma-tech-privacy, toma-qa)",
+      "title": "Starter plan, residual: an explicit RENAME / dates / archive of the starter 'Moj plan' before its first sync is a normal edit and, with a plan of the same id already in Drive, replaces that plan's whole record (name, agency, dates) — warn at first connect ('Drive already has a plan: use it / keep mine') or merge per field; two fresh devices that both use their starter share the fixed id pln_main",
+      "status": "proposed",
+      "effort": "M",
+      "why": "The merge keeps whole records (guarded); N9h covers the untouched, used-by-records and deleted starter. A per-field merge or a prompt would touch the guarded merge rules or the connect flow — a decision for the user."
+    },
+    {
+      "id": "N9j",
+      "src": "N9g reviews 2026-11-30 (toma-tech-privacy, toma-qa)",
+      "title": "Older builds after the version bump — what only the NEW side can still do: (1) a brand-new OLD-build device (a fresh install of a cached old copy) skips every v2 file, makes its own empty 'Moj plan' with a normal revision and uploads it in its v1 file — the new devices read v1 files and the empty plan beats the real pln_main (name, dates, agency); fix idea: when applying records from a v1 file, ignore an empty default-named plan that would replace a plan with content (store.applyRemote, outside the guarded regions); (2) an old device that is told to 'update' but keeps editing pushes stale whole-record edits (last write wins by revision; a deleted group can come back, an agency field can be blanked) and never sees deletions or mass-delete prompts; (3) after 60 days a purged tombstone can be resurrected by an old device's heartbeat; (4) 'device' records of v0.25–0.29 stay in Drive forever, harmless",
+      "status": "proposed",
+      "effort": "S–M",
+      "why": "The old build cannot be changed; the sync merge rules and the pull path are guarded, so anything beyond the store.applyRemote filter in (1) needs the user's OK. All four need an old build that does not update — the PWA updates itself on start, so this should be rare and short-lived."
+    },
+    {
+      "id": "N9k",
+      "src": "user, relayed by the orchestrator 2026-11-30 (after the N9g reviews)",
+      "title": "Update before sync (before the first agency beta): on open, TOMA checks for a newer version (service-worker update) and applies it, reloading BEFORE any Drive sync, so an outdated device can never write to the shared folder — this closes most of N9j (stale edits from a build that never updates, a fresh old device pushing an empty plan)",
+      "status": "planned",
+      "effort": "S–M",
+      "why": "The version bump (N9g) makes an old build stop reading new files but it still pushes its own stale edits; updating first removes the window. Not urgent: there are no real live users yet."
+    },
+    {
+      "id": "N9l",
+      "src": "user, relayed by the orchestrator 2026-11-30 (after the N9g reviews)",
+      "title": "Restore points (before the first agency beta): before any sync that changes many records, and at least once a day, save a snapshot of the plan to the user's own Drive; one Settings row 'Vrati raniju verziju' (yesterday / before the last big change); snapshots older than about 30 days are deleted automatically; erasing a traveler must reach the snapshots (privacy check, consent and retention texts)",
+      "status": "planned",
+      "effort": "L",
+      "why": "A safety net for every way a bad sync or a mistaken bulk change could cost data (including N9j). The user's own Drive only, drive.file scope; erase / retention must be honest about the copies."
     }
   ],
   "done_recently": [

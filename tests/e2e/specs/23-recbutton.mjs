@@ -72,7 +72,7 @@ await t('record button (MI.11), phone: acknowledgment once → talk → stop →
   expect(q[0].state === 'ready' && q[0].text === '' && !/Upravo|Dodatak/.test(JSON.stringify(q)), 'the words are deleted when the result exists');
   expect(!/Besplatan|prevoz/.test(JSON.stringify(q)) && /Šaljemo ponudu do petka/.test(q[0].letter.body) && !/@/.test(q[0].letter.body), 'no invented promise in the letter, no address');
   const row = page.locator('[data-take-row].ready');
-  expect(await row.locator('.rec-main .btn').count() === 2 && await row.locator('.rec-quiet .link').count() === 4 && /1 zadatak/.test(await row.innerText()) && /stavk\w+ za proveru u pismu/.test(await row.innerText()), 'one primary + Kopiraj, the rest quiet; plain counts: ' + (await row.innerText()).replace(/\n/g, ' | '));
+  expect(await row.locator('.rec-main .btn').count() === 2 && await row.locator('.rec-quiet .link').count() === 4 && /1 zadatak/.test(await row.innerText()) && /stavk\w+ za proveru u mejlu/.test(await row.innerText()), 'one primary + Kopiraj, the rest quiet; plain counts: ' + (await row.innerText()).replace(/\n/g, ' | '));
   expect(/za proveru/.test(await row.innerText()), 'the row says how many items are to check');
   expect(await page.evaluate(() => window.__lastMailto) == null, 'the mail app did NOT open by itself');
   await row.locator('[data-take-act=open]').tap();
@@ -108,6 +108,8 @@ await t('record button (MI.11): never lost — a failure keeps the words and ret
   expect((await recs(page, 'note')).length === 1, 'retry made exactly one note');
   expect((await recs(page, 'task')).length === 1, 'and its task, before any reload: ' + JSON.stringify((await queue(page))[0]?.taskIds));
   // reopening again does not process it a second time
+  await page.evaluate(() => window.__toma.store.flushed()); // the UI says 'ready' a moment before the last write is on disk; a reload in that moment loses the task (flaky in loaded runs)
+  await page.waitForTimeout(600); // let the store's own database write settle before the reload (the full run is slower than a single spec)
   await page.reload(); await page.waitForFunction(() => window.__toma?.store.all('group').length); await page.waitForTimeout(4000);
   expect((await recs(page, 'note')).length === 1 && (await recs(page, 'task')).length === 1, 'never twice: ' + JSON.stringify([(await recs(page, 'note')).length, (await recs(page, 'task')).length, await queue(page)]).slice(0, 300));
 });
@@ -182,13 +184,14 @@ await t('record button (MI.11) QA: nothing said is lost — grey words on Stop, 
   rs = await open(); await say(page, [['Ovo je izgovoreno pre osvežavanja stranice.', true]]);
   await page.reload(); await page.waitForFunction(() => window.__toma?.store.all('group').length);
   expect(/pre osvežavanja/.test(JSON.stringify(await queue(page))), 'a reload while listening loses nothing');
-  // the language error is not a dead end
+  // no language choice is ever shown; the language error is not a dead end (typed path), and dictation is always Serbian
   await page.evaluate(() => localStorage.setItem('toma-takes', '[]'));
   rs = await open(); await page.evaluate(() => window.__sr.onerror({ error: 'language-not-supported' }));
   await rs.locator('[data-again]').waitFor();
-  expect(await rs.locator('[data-lang]').count() === 3, 'the language chips are offered when the language is not supported');
-  await rs.locator('[data-lang=hr-HR]').click(); await rs.locator('[data-stop]').waitFor();
-  expect(await page.evaluate(() => window.__sr.lang) === 'hr-HR', 'another language starts at once');
+  expect(await rs.locator('[data-lang]').count() === 0 && await rs.locator('.chips').count() === 0, 'no language chips (hotfix v0.28.1: just assume Serbian, never ask)');
+  expect(await rs.locator('[data-type]').count() === 1, 'the typed path is offered instead');
+  await rs.locator('[data-again]').click(); await rs.locator('[data-stop]').waitFor();
+  expect(await page.evaluate(() => window.__sr.lang) === 'sr-RS', 'dictation always starts as sr-RS');
   await page.keyboard.press('Escape'); await rs.waitFor({ state: 'detached' });
   // undo of undo
   await page.evaluate(() => localStorage.setItem('toma-takes', '[]'));
@@ -255,7 +258,7 @@ await t('record button (MI.11) R1.5: who it was with (matched on the device, a u
   nth = 1;
   await page.locator('[data-take-act=moreAfter]').click(); rs = page.locator('.rec-sheet'); await rs.locator('[data-stop]').waitFor();
   await say(page, [['Još samo: poslaću ponudu sa cenom po detetu do petka. I još da pozovem hotel u ponedeljak.', true]]); await rs.locator('[data-stop]').click(); await rs.locator('[data-go]').click();
-  await page.waitForFunction(() => /dopuna uz poslato pismo/.test(document.querySelector('[data-take-row].ready')?.innerText || ''), null, { timeout: 8000 });
+  await page.waitForFunction(() => /dopuna uz poslati mejl/.test(document.querySelector('[data-take-row].ready')?.innerText || ''), null, { timeout: 8000 });
   await page.locator('[data-take-act=open]').click();
   const url = decodeURIComponent(await page.evaluate(() => window.__lastMailto));
   expect(/subject=Dopuna uz naš razgovor/.test(url) && /Još nešto uz naš razgovor/.test(url) && /Zovemo hotel u ponedeljak/.test(url) && !/Šaljemo ponudu do petka/.test(url), 'the dopuna carries only the new item: ' + url.slice(0, 160));
@@ -265,4 +268,63 @@ await t('record button (MI.11) R1.5: who it was with (matched on the device, a u
   expect(await page.locator('[data-seg=notify] .on').getAttribute('data-v') === 'off', 'notifications are off by default');
   await page.locator('[data-seg=notify] [data-v=on]').click(); await page.waitForTimeout(500);
   expect(await page.evaluate(() => localStorage.getItem('toma-notify')) === 'true', 'switched on (permission asked on that tap)');
+});
+
+await t('record button hotfix v0.28.1: the screen stays awake while listening — requested on start, released on Stop, on closing the sheet and on an error; asked again on return; the screen lock never loses words', { ...PHONE }, async (page) => {
+  await page.addInitScript(() => {
+    window.__wl = { req: 0, rel: 0, live: 0 };
+    Object.defineProperty(navigator, 'wakeLock', { configurable: true, value: { request: async () => { window.__wl.req++; window.__wl.live++; const l = []; return { addEventListener: (_, f) => l.push(f), release: async () => { window.__wl.rel++; window.__wl.live--; l.forEach((f) => f()); } }; } } });
+  });
+  await setup(page, { ack: true });
+  await boot(page);
+  const wl = () => page.evaluate(() => ({ ...window.__wl }));
+  const open = async () => { await page.locator('[data-notes-card] [data-rec]').first().click(); const rs = page.locator('.rec-sheet'); await rs.locator('[data-stop]').waitFor(); return rs; };
+  let rs = await open(); await page.waitForTimeout(100);
+  expect((await wl()).live === 1, 'the wake lock is held while listening: ' + JSON.stringify(await wl()));
+  await say(page, [['Prvo što je rečeno pre nego što se ekran ugasi.', true]]);
+  await rs.locator('[data-stop]').click(); await rs.locator('.rec-ok').waitFor(); await page.waitForTimeout(100);
+  expect((await wl()).live === 0, 'released on Stop');
+  await rs.locator('[data-more]').click(); await rs.locator('[data-stop]').waitFor(); await page.waitForTimeout(100);
+  expect((await wl()).live === 1, 'Dodaj još holds it again');
+  // the browser drops the lock when the page is hidden; coming back asks again while still listening
+  await page.evaluate(async () => { Object.defineProperty(document, 'hidden', { configurable: true, get: () => true }); document.dispatchEvent(new Event('visibilitychange')); });
+  await say(page, [['Ovo je rečeno dok je aplikacija bila u pozadini.', true]]);
+  expect(/u pozadini/.test(JSON.stringify(await queue(page))), 'words said before the app went to the background are on the device');
+  await page.keyboard.press('Escape'); await rs.waitFor({ state: 'detached' }); await page.waitForTimeout(100);
+  expect((await wl()).live === 0, 'released when the sheet is closed');
+  await page.evaluate(() => { Object.defineProperty(document, 'hidden', { configurable: true, get: () => false }); });
+  // an error releases it too
+  rs = await open(); await page.waitForTimeout(100); expect((await wl()).live === 1, 'held again');
+  await page.evaluate(() => window.__sr.onerror({ error: 'network' })); await rs.locator('[data-again]').waitFor(); await page.waitForTimeout(100);
+  expect((await wl()).live === 0, 'released on an error');
+});
+
+await t('record button hotfix v0.28.1: a failed row says WHY (retired model, limit with its reset time, too little heard); a processing row shows seconds and offers "Prekini" after 70 s; an expired run ends by itself — never an endless "Obrađujem…"', { ...PHONE }, async (page) => {
+  await setup(page, { ack: true });
+  await boot(page);
+  const put = (list) => page.evaluate((l) => { localStorage.setItem('toma-takes', JSON.stringify(l)); window.dispatchEvent(new Event('toma-takes')); }, list);
+  const L = { subject: 'S', body: 'B', lang: 'sr', nCheck: 0 };
+  await put([{ id: 'tk_m', state: 'failed', err: 'model', errModel: 'gemini-2.5-flash', text: 'Pričao sam sa direktorkom škole o ponudi za maj.', at: Date.now() },
+    { id: 'tk_d', state: 'failed', err: 'daily', errAt: new Date('2026-12-01T09:00:00').getTime(), text: 'Pričao sam sa direktorkom škole o ponudi za maj.', at: Date.now() },
+    { id: 'tk_s', state: 'failed', err: 'short', text: 'Zvao je Petar', at: Date.now() }]);
+  await page.waitForSelector('[data-take-row=tk_m]');
+  const why = async (id) => (await page.locator(`[data-take-row=${id}] [data-why]`).innerText());
+  expect(/nije dostupan/.test(await why('tk_m')), 'retired model named: ' + await why('tk_m'));
+  expect(/Dnevni besplatni limit/.test(await why('tk_d')) && /\d{1,2}[:.]\d{2}/.test(await why('tk_d')), 'daily limit with the reset time: ' + await why('tk_d'));
+  expect(/Nisam čuo dovoljno/.test(await why('tk_s')) && await page.locator('[data-take-row=tk_s] [data-take-act=more]').count() === 1, 'too little heard: record again, no retry of nothing');
+  // a processing row: seconds, then 'Prekini' after 70 s
+  const now = Date.now(), LEASE = 2 * 60 * 1000;
+  await put([{ id: 'tk_p', state: 'processing', lease: now - 10_000 + LEASE, text: 'Pričao sam sa direktorkom škole o ponudi za maj.', at: now - 10_000 }]);
+  await page.waitForSelector('[data-take-row=tk_p] [data-elapsed]');
+  expect(/\d+ s/.test(await page.locator('[data-take-row=tk_p] [data-elapsed]').innerText()) && await page.locator('[data-take-row=tk_p] [data-take-act=cancel]').count() === 0, 'seconds shown, no way out yet at 10 s');
+  await put([{ id: 'tk_p', state: 'processing', lease: now - 75_000 + LEASE, text: 'Pričao sam sa direktorkom škole o ponudi za maj.', at: now - 75_000 }]);
+  await page.locator('[data-take-row=tk_p] [data-take-act=cancel]').waitFor();
+  await page.locator('[data-take-row=tk_p] [data-take-act=cancel]').click();
+  await page.waitForSelector('[data-take-row=tk_p] [data-why]');
+  expect(/Prekinuto/.test(await why('tk_p')) && (await queue(page)).find((x) => x.id === 'tk_p').text.length > 5, 'Prekini ends it as interrupted and keeps the words');
+  // the timer: a run whose lease is gone ends by itself while the app is open
+  await put([{ id: 'tk_x', state: 'processing', lease: Date.now() - 1000, text: 'Pričao sam sa direktorkom škole o ponudi za maj.', at: Date.now() - LEASE - 5000 }]);
+  await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+  await page.waitForFunction(() => JSON.parse(localStorage.getItem('toma-takes')).find((x) => x.id === 'tk_x')?.state === 'failed', null, { timeout: 5000 });
+  expect((await queue(page)).find((x) => x.id === 'tk_x').err === 'interrupted', 'an expired run is "interrupted", not left processing');
 });

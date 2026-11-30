@@ -5,7 +5,7 @@ import { archiveTrip, restoreTrip } from '../analytics.js';
 import { t, tn } from '../i18n.js';
 import { esc, icon, sheet, toast, menu, fmtDate } from '../ui.js';
 import { buildTemplate, readCopy } from '../plancopy.js';
-import { blockedByOldDevices, openAsNewTrip, blankTrip } from '../tripnew.js';
+import { openAsNewTrip, blankTrip } from '../tripnew.js';
 
 const SUGGEST_DAYS = 14;
 let root, app;
@@ -85,13 +85,7 @@ function openTrip(id) {
   app.go('#/pregled');
 }
 
-function oldSheet(list) {
-  sheet({ title: t('tr.oldT'), size: 'sm', body: `<p class="muted">${esc(t('tr.oldText', { list: list.map((d) => d.label).join(', ') }))}</p>`, actions: [{ label: t('common.close'), kind: 'primary' }] });
-}
-
 function newSheet() {
-  const old = blockedByOldDevices();
-  if (old.length) return oldSheet(old);
   const row = (act, ic, ttl, sub) => `<button type="button" class="set-row btnrow" data-new="${act}"><span class="set-ic">${icon(ic)}</span><span class="set-t"><b>${esc(ttl)}</b><small>${esc(sub)}</small></span></button>`;
   const s = sheet({
     title: t('tr.newTitle'), size: 'md',

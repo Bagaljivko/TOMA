@@ -1,6 +1,6 @@
 // Quality checks: every screen size, speed, memory, smooth scrolling, Gemini trouble.
 /* eslint-disable no-unused-vars */
-import { t, expect, only, srv, browser, devices, chromium, ROOT, require, built, APP_DIR, DESK, PHONE, hash, errCount, realSheetHits, serve, createFakeDrive, installDrive, deviceInit, installGoogle, mkdtempSync, cpSync, writeFileSync, tmpdir, join, dirname, execSync } from '../lib.mjs';
+import { t, expect, only, srv, browser, devices, chromium, ROOT, require, built, APP_DIR, DESK, PHONE, hash, errCount, scrollFps, realSheetHits, serve, createFakeDrive, installDrive, deviceInit, installGoogle, mkdtempSync, cpSync, writeFileSync, tmpdir, join, dirname, execSync } from '../lib.mjs';
 
 // ---------------- screen checks (testing T2): every screen × phone/tablet/desktop × light/dark × sr/en ----------------
 const SCREENS = [['#/pregled', '.dash-hero'], ['#/grupe', '.v-grupe .tix, .v-grupe .gpc'], ['#/grupe/grp_por', '.v-grupe .stats'], ['#/rute', '.v-rute .vcard'], ['#/sobe', '.v-sobe .room'],
@@ -96,14 +96,8 @@ await t('scrolling stays smooth on a 6× slower phone: long screens (Pregled, a 
   const res = {};
   for (const h of ['#/pregled', '#/grupe/grp_skola', '#/podaci/profili/putnici', '#/sobe']) {
     await page.evaluate((h) => { location.hash = h; }, h); await page.waitForTimeout(1500);
-    res[h] = await page.evaluate(async () => {
-      const el = [...document.querySelectorAll('#views section:not([hidden]) .pane-scroll')].find((e) => e.scrollHeight > e.clientHeight + 200);
-      if (!el) return null;
-      el.scrollTop = 0; await new Promise((r) => setTimeout(r, 200));
-      const max = el.scrollHeight - el.clientHeight, dur = 1500; let frames = 0, slow = 0, last = performance.now(); const t0 = last;
-      await new Promise((done) => { const step = (now) => { frames++; if (now - last > 34) slow++; last = now; const k = Math.min(1, (now - t0) / dur); el.scrollTop = max * k; if (k < 1) requestAnimationFrame(step); else done(); }; requestAnimationFrame(step); });
-      return { fps: Math.round(frames / (dur / 1000)), slow };
-    });
+    await page.evaluate(() => { document.querySelector('[data-fps-el]')?.removeAttribute('data-fps-el'); [...document.querySelectorAll('#views section:not([hidden]) .pane-scroll')].find((e) => e.scrollHeight > e.clientHeight + 200)?.setAttribute('data-fps-el', ''); });
+    res[h] = await scrollFps(page);
   }
   await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 });
   const bad = Object.entries(res).filter(([, r]) => !r || r.fps < 55 || r.slow > 2);
