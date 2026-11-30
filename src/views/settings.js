@@ -58,8 +58,7 @@ const view = {
     });
     onSeg(el, 'ts', (v) => { setTextSize(v === 'system' ? 'system' : Number(v)); view.render(); });
     el.addEventListener('change', (e) => { if (e.target.matches('[data-navapp]')) { setNavApp(e.target.value); toast(t('common.saved')); } });
-    el.addEventListener('change', (e) => { if (e.target.matches('[data-myname]')) { const n = e.target.value.trim(); if (n) { setCurrentUser({ ...currentUser(), name: n }); toast(t('common.saved')); } } });
-    if (!hooked) { hooked = true; onAuth(() => view.render()); onInstallChange(() => view.render()); onSync(() => { const c = root?.querySelector('[data-sync-card]'); if (c) c.outerHTML = syncCard(); }); }
+    if (!hooked) { hooked = true; onAuth(() => view.render()); onInstallChange(() => view.render()); onSync(() => { if (!root) return; if (view.sub === 'main') { view.render(); return; } const c = root.querySelector('[data-sync-card]'); if (c) c.outerHTML = syncCard(); }); }
   },
   show(params) { this.sub = { 'o-aplikaciji': 'about', gemini: 'gemini', 'povratne-informacije': 'feedback', 'podaci-i-privatnost': 'privacy', 'izgled-i-jezik': 'look', napredno: 'adv', 'google-drive': 'drive' }[params?.[0]] || 'main'; this.render(); root.querySelector('.pane-scroll')?.scrollTo(0, 0); },
   layoutChanged() { this.render(); },
@@ -90,7 +89,8 @@ function driveRow(a, s) {
   if (!a.connected) {
     return `<div class="set-row drive-row off"><span class="set-ic">${icon('drive')}</span><div class="set-t"><b>${esc(t('set.drive'))}</b><small>${esc(t('set.onlyHere'))}</small></div><button type="button" class="btn primary" data-act="connect" ${a.busy ? 'disabled' : ''}>${esc(a.busy ? t('set.drive.connecting') : t('set.drive.connectShort'))}</button></div>`;
   }
-  const value = a.needsReconnect ? t('set.drive.reconnect') : t('sync.' + s);
+  if (a.needsReconnect) return `<div class="set-row drive-row"><span class="set-ic">${icon('drive')}</span><div class="set-t"><b>${esc(t('set.drive'))}</b><small>${esc(t('set.drive.reconnect'))}</small></div><button type="button" class="btn primary" data-act="connect">${esc(t('set.drive.reconnectBtn'))}</button></div>`; // one tap to reconnect, never a popup by itself
+  const value = t('sync.' + s);
   return setRow({ href: '#/podesavanja/google-drive', ic: icon('drive'), label: t('set.drive'), value, hint: a.email || a.name || '', cls: 'drive-row' });
 }
 function mainPage(a, s, me) {
@@ -155,8 +155,16 @@ function drivePage(a, me) {
 }
 function nameSheet() {
   const me = currentUser();
-  sheet({ title: t('set.myNameShort'), sub: t('set.myName'), size: 'sm', body: `<label class="fld"><span>${esc(t('set.myNameShort'))}</span><input data-myname-in value="${esc(me.name)}" autocomplete="name"></label>`,
-    actions: [{ label: t('common.cancel') }, { label: t('common.save'), kind: 'primary', onClick: (sh) => { const n = sh.body.querySelector('[data-myname-in]').value.trim(); if (!n) return true; setCurrentUser({ ...currentUser(), name: n }); toast(t('common.saved')); view.render(); } }] });
+  const save = (sh) => {
+    const input = sh.body.querySelector('[data-myname-in]'), n = input.value.trim();
+    if (!n) { input.focus(); return false; } // an empty name is not saved; the sheet stays
+    setCurrentUser({ ...currentUser(), name: n }); toast(t('common.saved')); view.render();
+  };
+  const sh = sheet({ title: t('set.myNameShort'), sub: t('set.myName'), size: 'sm', body: `<form data-myname-form><label class="fld"><span>${esc(t('set.myNameShort'))}</span><input data-myname-in value="${esc(me.name)}" autocomplete="name"></label></form>`,
+    actions: [{ label: t('common.cancel') }, { label: t('common.save'), kind: 'primary', onClick: save }] });
+  const form = sh.body.querySelector('[data-myname-form]');
+  form.addEventListener('submit', (e) => { e.preventDefault(); if (save(sh) !== false) sh.close(); });
+  setTimeout(() => sh.body.querySelector('[data-myname-in]')?.focus(), 60);
 }
 
 // ---------------- Settings → Gemini ----------------

@@ -50,3 +50,16 @@ await t('calm settings: the first-run tour shows what the sample plan is and whe
   expect(found && /Napredno/.test(found), 'a step names the sample plan and Podešavanja › Napredno: ' + String(found).slice(0, 160));
   expect(page.url().includes('napredno'), 'the step is on the Napredno page');
 });
+
+await t('calm settings (QA): the name sheet keeps an empty name out (stays open) and Enter saves; Pregled sample hint leads to the sample switch', { ...DESK }, async (page) => {
+  await boot(page);
+  await page.locator('[data-act=myname]').click();
+  const sh = page.locator('.sheet'); await sh.waitFor();
+  expect(await page.evaluate(() => document.activeElement?.matches('[data-myname-in]')), 'the field is focused when the sheet opens');
+  await sh.locator('[data-myname-in]').fill('   '); await sh.locator('.btn.primary').click();
+  expect(await sh.count() === 1, 'an empty name does not close the sheet');
+  await sh.locator('[data-myname-in]').fill('Jelena Test'); await page.keyboard.press('Enter'); await sh.waitFor({ state: 'detached' });
+  expect((await page.locator('[data-act=myname] .set-v').innerText()) === 'Jelena Test', 'Enter saved the name');
+  const { readFileSync } = await import('node:fs');
+  expect(/showDemo'\), go: '#\/podesavanja\/napredno'/.test(readFileSync(new URL('../../../src/views/dashboard.js', import.meta.url), 'utf8')), 'Pregled › Primer opens Napredno, where the switch is');
+});

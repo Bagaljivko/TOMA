@@ -1586,3 +1586,6 @@ html:has(body.viewer), body.viewer { height: auto; min-height: 100%; overflow: v
 .set-sec > .set-group + .hint { margin-top: 8px; padding: 0 16px; }
 @media (max-width: 759.98px) { .set-group > .set-row:has(.seg), .set-group > .set-row:has(select) { flex-wrap: wrap; } .set-group > .set-row .seg, .set-group > .set-row select { margin-left: 0; width: 100%; } .set-group > .set-row .seg button { flex: 1; justify-content: center; } .set-group > .set-row + .set-row::before { left: 16px; } }
 .drive-row.off .btn { flex: none; }
+.set-group .set-t small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; }
+.set-group > .set-row .set-t b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; }
+.set-group > .set-row .set-v { max-width: 50%; }
