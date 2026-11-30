@@ -5,6 +5,7 @@
 // saved before the planner confirms it. Pure functions over plain data — unit-tested; the screens are in views/notesui.js.
 import { all, get } from './store.js';
 import { GeminiError } from './gemini.js';
+import { toLatin } from './translit.js';
 
 export const MAX_TASKS = 20;
 const DATE = /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/;
@@ -105,16 +106,16 @@ export function mentionsOf(p, db = { all, get }) {
  * side by side (either order, Serbian endings ok). Only a unique person counts; a first name or a surname alone never does; two people → null. Nothing is sent anywhere.
  */
 export function findWho(text, people = []) {
-  const ws = fold(text).split(/[^a-z0-9]+/).filter(Boolean), found = new Map();
+  const ws = fold(toLatin(text)).split(/[^a-z0-9]+/).filter(Boolean), found = new Map();
   for (const p of people) {
     const parts = fold(p.name).split(/\s+/).filter(Boolean);
     if (parts.length < 2) continue;
     const first = parts[0], last = parts.at(-1);
-    if (ws.some((w, i) => (caseForm(w, first) && caseForm(ws[i + 1], last)) || (caseForm(w, last) && caseForm(ws[i + 1], first)))) found.set(fold(p.name), p);
+    if (ws.some((w, i) => (caseForm(w, first) && caseForm(ws[i + 1], last)) || (caseForm(w, last) && caseForm(ws[i + 1], first)))) { const k = fold(p.name); found.set(k, [...(found.get(k) || []), p]); }
   }
   if (found.size !== 1) return null;
-  const p = [...found.values()][0];
-  return { name: p.name, ...(p.groupId ? { groupId: p.groupId } : {}) };
+  const entries = [...found.values()][0], groups = [...new Set(entries.map((p) => p.groupId).filter(Boolean))];
+  return { name: entries[0].name, ...(groups.length === 1 ? { groupId: groups[0] } : {}) }; // a person who runs two groups gives no group guess
 }
 
 /** A whole word that is the name or the name in a Serbian case ('Ana' → Ane, Ani, Anu, Ano; 'Marić' → Marića, Mariću, Marićem). Never a longer name that merely starts with it. */

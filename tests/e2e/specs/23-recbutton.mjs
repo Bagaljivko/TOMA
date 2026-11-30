@@ -242,6 +242,11 @@ await t('record button (MI.11) R1.5: who it was with (matched on the device, a u
   expect(/Dodato/.test(n2.text) && /Hotel se zove/.test(n2.text) && /proveri: Cena je 330 evra/.test(n2.text) && n2.text.startsWith(note.text), 'the notes were extended, the earlier summary kept, the contradiction is proveri');
   expect(tasks.map((x) => x.title).sort().join('|') === 'Poslati ponudu|Pozovi hotel', 'no duplicate task: ' + JSON.stringify(tasks.map((x) => x.title)));
   expect((await queue(page)).length === 1, 'one row, the child take is gone');
+  expect(/protivreči ranijem/.test(await page.locator('[data-take-row].ready').innerText()), 'a contradiction is visible on the row');
+  await page.evaluate(() => document.documentElement.style.setProperty('--ts', '1.3')); await page.setViewportSize({ width: 390, height: 844 }); await page.waitForTimeout(200);
+  const big = await page.locator('[data-notes-card]').evaluate((c) => { const w = c.getBoundingClientRect().right; return [...c.querySelectorAll('.rec-row')].filter((r) => r.getBoundingClientRect().right > w + 1).length; });
+  expect(big === 0, 'large text: the rows stay inside the card');
+  await page.setViewportSize({ width: 1440, height: 900 });
   // marked sent → the next addition is a dopuna with only the new items
   await page.locator('[data-take-act=sent]').click();
   expect(/označeno kao poslato/.test(await page.locator('[data-take-row].ready').innerText()), 'Označeno kao poslato');

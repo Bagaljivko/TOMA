@@ -65,4 +65,6 @@ export default {
  'rc.notifyHint': 'Samo dok je aplikacija otvorena u pozadini. Kad je zatvorena, ništa ne stiže (nema push servera). Bez imena u tekstu.',
  'rc.notify.none': 'Ovaj pregledač ne podržava obaveštenja.',
  'rc.notify.denied': 'Obaveštenja nisu dozvoljena u pregledaču.',
+ 'rc.check':'proveri:',
+ 'rc.row.contra': 'protivreči ranijem — proveri',
 };

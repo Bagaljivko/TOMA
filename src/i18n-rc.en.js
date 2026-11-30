@@ -65,4 +65,6 @@ export default {
  'rc.notifyHint': 'Only while the app is open in the background. Nothing arrives when it is closed (no push server). No names in the text.',
  'rc.notify.none': 'This browser does not support notifications.',
  'rc.notify.denied': 'Notifications are not allowed in the browser.',
+ 'rc.check':'check:',
+ 'rc.row.contra': 'contradicts the earlier note — check',
 };

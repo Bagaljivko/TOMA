@@ -1504,3 +1504,6 @@ html:has(body.viewer), body.viewer { height: auto; min-height: 100%; overflow: v
 .st-row .vw-lbl { margin: 18px 0 8px; } .st-b { min-height: 64px; font-size: calc(14px * var(--ts)); } .st-problem .ic { color: var(--warn); }
 .st-sec + .st-sec { margin-top: 6px; } .st-planner .sec-h { margin: 14px 0 6px; } .st-sheet .link[hidden] { display: none; } .st-sheet [data-regen] { align-self: flex-start; min-height: 44px; }
 @media (max-width: 380px) { .st-b { font-size: calc(13px * var(--ts)); } }
+
+.rec-block, .rec-row, .rec-t { min-width: 0; max-width: 100%; } .rec-t b, .rec-t small { overflow-wrap: anywhere; } .rec-a .btn, .rec-quiet .link { max-width: 100%; white-space: normal; text-align: center; }
+.rec-block, .rec-row { grid-template-columns: minmax(0, 1fr); } /* a single column that may shrink — large text no longer pushes the rows out of the card */

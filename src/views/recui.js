@@ -32,7 +32,7 @@ const rowHtml = (x) => {
   if (x.state === 'processing') return `<div class="rec-row" data-take-row="${esc(x.id)}"><span class="rec-t"><b>${esc(t('rc.row.processing'))}</b></span></div>`;
   if (x.state === 'failed') return `<div class="rec-row bad" data-take-row="${esc(x.id)}"><span class="rec-t"><b>${esc(t('rc.row.failed'))}</b></span><span class="rec-a">${act('process', t('rc.retry'), 'primary')}${act('delete', t('rc.delete'), 'ghost')}</span></div>`;
   if (x.state === 'ready') {
-    const bits = [x.who ? t('rc.row.who', { n: x.who }) : '', x.nTasks ? tn('rc.row.tasks', x.nTasks) : '', x.letter?.nCheck ? tn('rc.row.check', x.letter.nCheck) : '', x.added ? t('rc.row.added') : '', x.sent ? t('rc.row.sent') : ''].filter(Boolean);
+    const bits = [x.who ? t('rc.row.who', { n: x.who }) : '', x.nTasks ? tn('rc.row.tasks', x.nTasks) : '', x.letter?.nCheck ? tn('rc.row.check', x.letter.nCheck) : '', x.contra ? t('rc.row.contra') : '', x.added ? t('rc.row.added') : '', x.sent ? t('rc.row.sent') : ''].filter(Boolean);
     const head = x.letterKind === 'dopuna' ? t('rc.row.dopuna') : x.letterKind === 'replace' ? t('rc.row.replace') : t('rc.row.ready');
     return `<div class="rec-row ready" data-take-row="${esc(x.id)}"><span class="rec-t"><b>${esc(head)}</b>${bits.length ? `<small>${esc(bits.join(' · '))}</small>` : ''}</span>
       <span class="rec-a rec-main">${act('open', t('rc.open'), 'primary')}${act('copy', t('rc.copy'))}</span>
@@ -51,7 +51,11 @@ export function recBlockHtml({ groupId = null } = {}) {
 const redraw = () => { for (const el of document.querySelectorAll('[data-rec-block]')) { const n = document.createElement('div'); n.innerHTML = recBlockHtml({ groupId: el.dataset.recGroup || null }); el.replaceWith(n.firstElementChild); } };
 /** A local notification — only if the planner allowed it, only while the page is hidden but alive, never with names. (No push server: nothing arrives when the app is closed.) */
 export const notifyOn = () => local.get('notify', false) === true && typeof Notification !== 'undefined' && Notification.permission === 'granted';
-function notifyReady() { if (document.hidden && notifyOn()) { try { new Notification(t('rc.readyToast'), { tag: 'toma-take' }); } catch { /* not allowed here */ } } }
+function notifyReady() { // the service worker shows it where a page may not (Android Chrome); a plain Notification elsewhere
+  if (!document.hidden || !notifyOn()) return;
+  const text = t('rc.readyToast'), plain = () => { try { new Notification(text, { tag: 'toma-take' }); } catch { /* not allowed here */ } };
+  if (navigator.serviceWorker?.ready) navigator.serviceWorker.ready.then((r) => (r.showNotification ? r.showNotification(text, { tag: 'toma-take' }) : plain())).catch(plain); else plain();
+}
 export async function setNotify(on) {
   if (!on) { local.set('notify', false); return false; }
   if (typeof Notification === 'undefined') { toast(t('rc.notify.none')); return false; }
@@ -59,11 +63,12 @@ export async function setNotify(on) {
   local.set('notify', p === 'granted'); if (p !== 'granted') toast(t('rc.notify.denied'));
   return p === 'granted';
 }
-const seen = new Set(takes().filter((x) => x.state === 'ready').map((x) => x.id)); // a take that was already ready when the app opened is not announced again
+const seenKey = (x) => `${x.id}:${x.added || 0}`; // an addition to a ready take is announced too
+const seen = new Set(takes().filter((x) => x.state === 'ready').map(seenKey)); // a take that was already ready when the app opened is not announced again
 addEventListener('storage', (e) => { if (e.key === 'toma-takes') redraw(); }); // another tab changed the queue
 addEventListener('toma-takes', () => {
   redraw();
-  for (const x of takes()) if (x.state === 'ready' && !seen.has(x.id)) { seen.add(x.id); notifyReady(); toast(t('rc.readyToast'), { action: t('rc.open'), ms: 9000, onAction: () => act('open', x.id) }); }
+  for (const x of takes()) if (x.state === 'ready' && !seen.has(seenKey(x))) { seen.add(seenKey(x)); notifyReady(); toast(t('rc.readyToast'), { action: t('rc.open'), ms: 9000, onAction: () => act('open', x.id) }); }
 });
 
 /** Clicks inside a block (called by Pregled and the group's notes). → true when handled. */

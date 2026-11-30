@@ -213,3 +213,73 @@ test('a child take whose parent is gone or not ready is processed as an ordinary
   const r = await processTake(c.id, w.deps);
   assert.equal(r.state, 'ready'); assert.equal(w.db.filter((d) => d.type === 'note').length, 1);
 });
+
+// ---------------- QA of R1.5 (all failed on the first build) ----------------
+const gated = () => { let rel; const gate = new Promise((r) => { rel = r; }); return { gate, rel }; };
+const ADDM = (extra = {}) => ({ summary: '• Hotel u ponedeljak', promised: [{ text: 'Zovemo hotel u ponedeljak.', quote: 'pozvaću hotel u ponedeljak ujutru' }], tasks: [{ title: 'Pozvati hotel', quote: 'pozvaću hotel u ponedeljak ujutru' }], ...extra });
+const MORE1 = 'Dodatak: pozvaću hotel u ponedeljak ujutru.';
+
+test('QA: undoing or dismissing the parent while an addition runs loses nothing: no stray task, the words become their own take', async () => {
+  const w = world(), a = addTake({ text: SAID }); await processTake(a.id, w.deps);
+  const child = addTake({ text: MORE1, parentId: a.id }), g = gated();
+  w.deps.generate = async () => { await g.gate; return reply(ADDM()); };
+  const run = processTake(child.id, w.deps);
+  await new Promise((r) => setTimeout(r, 5));
+  undoTake(a.id, w.deps); g.rel(); await run;
+  assert.equal(w.db.filter((d) => d.title === 'Pozvati hotel').length, 0, 'no task pointing at a note that is gone');
+  const c = getTake(child.id); assert.ok(c && c.state === 'recorded' && !c.parentId && /pozvaću hotel/.test(c.text), 'the words are kept as an ordinary take');
+});
+
+test('QA: two additions at once do not lose each other; every task is covered by undo', async () => {
+  const w = world(), a = addTake({ text: SAID }); await processTake(a.id, w.deps);
+  const c1 = addTake({ text: MORE1, parentId: a.id }), c2 = addTake({ text: 'I još: pozvaću banku u utorak ujutru.', parentId: a.id });
+  w.deps.generate = async (b) => { await new Promise((r) => setTimeout(r, 10)); return reply(JSON.stringify(b).includes('banku') ? { summary: '• Banka u utorak', promised: [{ text: 'Zovemo banku u utorak.', quote: 'pozvaću banku u utorak ujutru' }], tasks: [{ title: 'Pozvati banku', quote: 'pozvaću banku u utorak ujutru' }] } : ADDM()); };
+  await Promise.all([processTake(c1.id, w.deps), processTake(c2.id, w.deps)]);
+  await resumeTakes(w.deps, { opened: true }); // a waiting addition is taken after the first one
+  const p = getTake(a.id);
+  assert.equal(p.added, 2, 'both merged'); assert.equal(p.taskIds.length, 3, 'all tasks are known to the parent');
+  assert.ok(/Zovemo hotel/.test(p.letter.body) || p.items.some((i) => /hotel/.test(i.text)));
+  assert.ok(p.items.some((i) => /hotel/.test(i.text)) && p.items.some((i) => /banku/.test(i.text)), 'both additions are in the items');
+  undoTake(a.id, w.deps); assert.equal(w.db.filter((d) => d.title).length, 0, 'undo removes every task');
+});
+
+test('QA: marking the letter as sent while an addition runs is respected (a dopuna, not a replacement), and a second addition is again a dopuna with only what was not sent', async () => {
+  const w = world(), a = addTake({ text: SAID }); await processTake(a.id, w.deps);
+  const c1 = addTake({ text: MORE1, parentId: a.id }), g = gated();
+  w.deps.generate = async () => { await g.gate; return reply(ADDM()); };
+  const run = processTake(c1.id, w.deps); await new Promise((r) => setTimeout(r, 5));
+  markSent(a.id); g.rel(); await run;
+  let p = getTake(a.id); assert.equal(p.letterKind, 'dopuna'); assert.ok(!p.letter.body.includes('Šaljemo ponudu do petka'), 'only the new item');
+  markSent(a.id); // the dopuna went out too
+  const c2 = addTake({ text: 'Još: pozvaću banku u utorak ujutru.', parentId: a.id });
+  w.deps.generate = async () => reply({ summary: '• Banka', promised: [{ text: 'Zovemo banku u utorak.', quote: 'pozvaću banku u utorak ujutru' }] });
+  p = await processTake(c2.id, w.deps);
+  assert.equal(p.letterKind, 'dopuna'); assert.ok(p.letter.body.includes('Zovemo banku') && !p.letter.body.includes('Zovemo hotel') && !p.letter.body.includes('Šaljemo ponudu'), 'only what the client has not received');
+  // not sent at all → the next addition after a dopuna that was never sent is a dopuna containing both new bits
+  const c3 = addTake({ text: 'I još: pozvaću školu u sredu ujutru.', parentId: a.id });
+  w.deps.generate = async () => reply({ summary: '• Škola', promised: [{ text: 'Zovemo školu u sredu.', quote: 'pozvaću školu u sredu ujutru' }] });
+  p = await processTake(c3.id, w.deps);
+  assert.equal(p.letterKind, 'dopuna'); assert.ok(/banku/.test(p.letter.body) && /školu/.test(p.letter.body) && !/Šaljemo ponudu/.test(p.letter.body), 'the unsent dopuna grows, the first letter is not repeated');
+});
+
+test('QA: the addition is never cut off by the 3000-character limit — the earlier text makes room; contradictions stay visible', async () => {
+  const w = world(), a = addTake({ text: SAID }); await processTake(a.id, w.deps);
+  const note = w.db.find((d) => d.type === 'note'); note.text = 'x'.repeat(2990);
+  const c = addTake({ text: 'Cena je 330 evra, a ne 320. ' + MORE1, parentId: a.id });
+  w.deps.generate = async () => reply(ADDM({ contradicts: [{ text: 'Cena je 330 evra, ne 320.', quote: 'Cena je 330 evra, a ne 320' }] }));
+  const p = await processTake(c.id, w.deps);
+  assert.ok(note.text.length <= 3000 && /proveri: Cena je 330/.test(note.text) && /Hotel u ponedeljak/.test(note.text), 'the new block survives the cap');
+  assert.ok(p.letter.nCheck >= 1 && p.contra === 1, 'the letter row says something is to be checked');
+});
+
+test('QA: a contact who runs two groups gives no group guess; the note text of an English app says Added / check', async () => {
+  const two = [{ name: 'Marija Petrović', groupId: 'g1' }, { name: 'Marija Petrović', groupId: 'g2' }];
+  assert.deepEqual(findWho('pričao sam sa Marijom Petrović', two), { name: 'Marija Petrović' });
+  assert.deepEqual(findWho('pričao sam sa Marijom Petrović', [{ name: 'Marija Petrović', groupId: 'g1' }, { name: 'Marija Petrović', kind: 'staff' }]), { name: 'Marija Petrović', groupId: 'g1' });
+  assert.equal(findWho('причао сам са Маријом Петровић', two)?.name, 'Marija Petrović', 'Cyrillic speech matches too');
+  const w = world(); w.deps.lang = 'en'; const a = addTake({ text: SAID }); await processTake(a.id, w.deps);
+  const c = addTake({ text: 'Cena je 330 evra, a ne 320. ' + MORE1, parentId: a.id });
+  w.deps.generate = async () => reply(ADDM({ contradicts: [{ text: 'Price is 330.', quote: 'Cena je 330 evra, a ne 320' }] }));
+  await processTake(c.id, w.deps);
+  assert.ok(/— Added /.test(w.db.find((d) => d.type === 'note').text) && /check: Price/.test(w.db.find((d) => d.type === 'note').text));
+});

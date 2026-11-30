@@ -67,7 +67,12 @@ export function takesMentioning(p) {
   return mentionsOf(p, { all: (type) => (type === 'note' ? asNotes : []) });
 }
 export const eraseTakesOf = (p) => { const ids = new Set(takesMentioning(p)); if (ids.size) write(read().filter((x) => !ids.has(x.id))); return ids.size; };
-export const markSent = (id, sent = true) => patch(id, { sent: !!sent });
+/** 'Označi kao poslato' — a tap (TOMA cannot see the mail app). Remembers how many items had gone out, so a later dopuna holds only what the client has not received. */
+export function markSent(id, sent = true) {
+  const x = getTake(id);
+  if (!x) return null;
+  return sent ? patch(id, { sent: true, sentAny: true, sentUpTo: (x.items || []).length }) : patch(id, { sent: false });
+}
 
 /** The one who may process it: recorded / failed (retry) / a processing take with an expired lease. Returns the take or null. Atomic per tab (synchronous storage). */
 export function claim(id, now = Date.now()) {
@@ -124,25 +129,38 @@ export async function processTake(id, deps) {
  * marks a contradiction 'proveri'. The earlier summary is never deleted. Letter: not sent yet → a NEW letter with everything REPLACES the old draft;
  * already marked sent → a short 'dopuna' with only the new items.
  */
-async function processAddition(x, parent, deps) {
+async function processAddition(x, parent0, deps) {
   const { generate, groups = [], today = '', createMany, update, getNote, plan = {}, lang = 'sr' } = deps, id = x.id;
+  const standalone = (extra = {}) => patch(id, { state: 'recorded', lease: undefined, parentId: undefined, queued: undefined, ...extra }); // the words stay as an ordinary take
+  const busy = (p) => p.merging && p.merging !== id && (p.mergeLease || 0) > Date.now();
+  if (busy(parent0)) return patch(id, { state: 'recorded', lease: undefined, queued: true }); // another addition is being merged — this one waits its turn (never lost)
+  patch(parent0.id, { merging: id, mergeLease: Date.now() + LEASE_MS });
+  const release = () => { if (getTake(parent0.id)?.merging === id) patch(parent0.id, { merging: undefined, mergeLease: undefined }); };
   try {
-    const { data } = await generate(buildCallRequest(x.text, { today, groups: groups.map((g) => g.name), lang, before: { summary: parent.summary, tasks: parent.taskTitles || [] } }));
+    const { data } = await generate(buildCallRequest(x.text, { today, groups: groups.map((g) => g.name), lang, before: { summary: parent0.summary, tasks: parent0.taskTitles || [] } }));
     const r = parseCall(data, x.text);
     if (!getTake(id)) return null;
+    const parent = getTake(parent0.id); // read again AFTER the wait: it may have been undone, dismissed or marked sent meanwhile
+    if (!parent || parent.state !== 'ready' || !getNote?.(parent.noteId)) return standalone();
+    const T = DICTS[lang] || DICTS.sr;
     const have = new Set((parent.taskTitles || []).map((t) => fold(t)));
-    const fresh = r.tasks.filter((t) => t.on && t.title.trim() && !have.has(fold(t.title)));
-    const lines = [...r.summary.split('\n').map((l) => l.trim()).filter(Boolean), ...r.contradicts.map((c) => `• proveri: ${c.text}`)];
-    const note = getNote?.(parent.noteId);
-    if (note && lines.length && !(parent.mergedFrom || []).includes(id)) update(parent.noteId, { text: `${note.text}\n\n— ${DICTS.sr['rc.added']} ${today || ''}:\n${lines.join('\n')}`.slice(0, 3000) });
+    const room = Math.max(0, 2 * MAX_TASKS - (parent.taskIds || []).length);
+    const fresh = r.tasks.filter((t) => t.on && t.title.trim() && !have.has(fold(t.title))).slice(0, room);
+    const lines = [...r.summary.split('\n').map((l) => l.trim()).filter(Boolean), ...r.contradicts.map((c) => `• ${T['rc.check']} ${c.text}`)];
+    const note = getNote(parent.noteId);
+    if (lines.length && !(parent.mergedFrom || []).includes(id)) { // the new block always fits: the EARLIER text makes room, not the addition
+      const block = `\n\n— ${T['rc.added']} ${today || ''}:\n${lines.join('\n')}`.slice(0, 1500), base = note.text.length > 3000 - block.length ? `${note.text.slice(0, 3000 - block.length - 1)}…` : note.text;
+      update(parent.noteId, { text: base + block });
+    }
     const made = fresh.length ? createMany(fresh.map((t) => ({ type: 'task', title: t.title.trim().slice(0, 200), due: t.due || undefined, groupId: matchGroup(t.group, groups)?.id || x.groupId || undefined, noteId: parent.noteId, source: 'ai' }))).map((t) => t.id) : [];
-    const items = [...(parent.items || []), ...r.items.filter((i) => i.on).map((i) => ({ kind: i.kind, text: i.text, on: true }))];
-    const kind = parent.sent ? 'dopuna' : 'replace';
+    const fresher = getTake(parent.id) || parent; // and once more right before writing (a tap on 'Označi kao poslato' during the model call counts)
+    const items = [...(fresher.items || []), ...r.items.filter((i) => i.on).map((i) => ({ kind: i.kind, text: i.text, on: true }))].slice(-60);
+    const sentAny = !!(fresher.sentAny || fresher.sent), kind = sentAny ? 'dopuna' : 'replace';
     const sig = L.get(SIG, '') || [plan?.agency].filter(Boolean).join('');
-    const letter = kind === 'dopuna'
-      ? makeLetter(r.items.map((i) => ({ ...i })), { signature: sig, lang, intro: true, subjectKind: 'dopuna' })
-      : makeLetter(items, { signature: sig, lang });
-    const out = patch(parent.id, { summary: String(note?.text || parent.summary || '').slice(0, 3000), taskIds: [...(parent.taskIds || []), ...made], taskTitles: [...(parent.taskTitles || []), ...fresh.map((t) => t.title.trim())], items, letter, letterKind: kind, sent: false, added: (parent.added || 0) + 1, nTasks: (parent.taskIds || []).length + made.length, mergedFrom: [...(parent.mergedFrom || []), id] });
+    const from = fresher.sentUpTo ?? (fresher.items || []).length;
+    const letter = kind === 'dopuna' ? makeLetter(items.slice(from), { signature: sig, lang, intro: true, subjectKind: 'dopuna' }) : makeLetter(items, { signature: sig, lang });
+    letter.nCheck += r.contradicts.length;
+    const out = patch(parent.id, { summary: String(getNote(parent.noteId)?.text || parent.summary || '').slice(0, 3000), taskIds: [...(fresher.taskIds || []), ...made], taskTitles: [...(fresher.taskTitles || []), ...fresh.map((t) => t.title.trim())], items, letter, letterKind: kind, sent: false, sentAny, sentUpTo: sentAny ? from : undefined, added: (fresher.added || 0) + 1, contra: (fresher.contra || 0) + r.contradicts.length, nTasks: (fresher.taskIds || []).length + made.length, mergedFrom: [...(fresher.mergedFrom || []), id], who: fresher.who });
     dismissTake(id);
     return out;
   } catch (e) {
@@ -150,6 +168,11 @@ async function processAddition(x, parent, deps) {
     if (e?.code === 'nokey') return patch(id, { state: 'recorded', lease: undefined, err: 'nokey' });
     if (e?.code === 'cancelled') return patch(id, { state: 'recorded', lease: undefined });
     return patch(id, { state: 'failed', lease: undefined, err: e instanceof GeminiError ? e.code : 'ai' });
+  } finally {
+    release();
+    // an addition that waited behind this one goes next
+    const next = read().find((c) => c.parentId === parent0.id && c.state === 'recorded' && c.queued);
+    if (next && getTake(parent0.id)?.state === 'ready') await processTake(next.id, deps);
   }
 }
 
