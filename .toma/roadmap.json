@@ -268,9 +268,19 @@
       "date": "2026-11-30",
       "what": "ONE consent, given once when the Gemini key is set up in Podešavanja › Gemini (one checkbox: who receives the text, where, the free-key training note, link to privacy / Podaci i privatnost; withdrawable there = AI off). Every per-use consent checkbox and repeated long notice is REMOVED from the screens that use Gemini; existing keys are asked once on first AI use. Overrides the earlier per-use consent decision. Next release after v0.28.1 (needs one toma-tech-privacy check of the text first).",
       "by": "user (relayed by the orchestrator, word for word: 'I really don't like the check boxes on every single one')"
+    },
+    {
+      "date": "2026-11-30",
+      "what": "P7: the user checked the smoothness on a real device and found it fine (\"I think its fine\", relayed by the orchestrator). Nothing else about P7 changed; the real 120 Hz check is no longer on the user's to-do list.",
+      "by": "user (relayed by the orchestrator)"
+    },
+    {
+      "date": "2026-11-30",
+      "what": "N9h (session G), on the user's 'yes the fix can go in as soon as possible' (relayed by the orchestrator): a fresh device's empty starter plan ('Moj plan', id pln_main) is made by store.createStarter with the oldest possible revision (STARTER_REV) and is NOT queued for upload, so a plan already in Drive wins the first sync and nothing empty is pushed; the first record put into it (or any edit of the plan) stamps it as a normal, uploaded plan (adoptStarter in the store). An unused starter never takes the home-trip place from a real plan with another id. The sync engine and its guarded regions are unchanged. Fail-first: specs/26-firstsync.mjs reproduced the wipe (the fresh device showed 'Moj plan', the real plan was gone) before the fix; tests/starter.test.mjs documents it at engine level. Reviewed by toma-tech-privacy and toma-qa (Opus). Review (tech-privacy, QA Opus) found two more ways to the same wipe, both fixed with fail-first browser tests (specs/26-firstsync.mjs): deleting the unused starter wrote a normal tombstone that deleted the real plan on every device (now a local-only tombstone — nothing travels), and putting a group / traveler into the starter gave the plan a new revision that beat the real one (now the plan is queued for upload WITH the oldest revision, so a plan in Drive still wins and the new records join it). Residual, proposed as N9i: an explicit rename / dates / archive of the starter before the first sync is a normal edit.",
+      "by": "session G, on the user's yes relayed by the orchestrator"
     }
   ],
-  "now": "TOUR built (v0.27.0), in verify. Next: N9g (guarded SYNC_V bump — blocked until the user types the OK in this session; tests prepared and stashed), MI.3 after N9. Waiting for the user: real try of the guide list (T3); a real 120 Hz device check for P7.",
+  "now": "N9h built (v0.29.0), in verify, after merging F's v0.28.0 (voice follow-up). Next: N9g (guarded SYNC_V bump — the user typed the OK 2026-11-30; its own release), MI.3 after N9. Waiting for the user: real try of the guide list (T3).",
   "roadmap": [
     {
       "id": "F1",
@@ -1238,7 +1248,7 @@
       "id": "N9h",
       "src": "toma-qa on N9 2026-11-30 (risk that existed before N9)",
       "title": "A fresh real device that makes its own empty 'Moj plan' (pln_main, new rev) before Drive is connected can overwrite the agency's older pln_main on the first sync (name, dates, agency, archive flag wiped everywhere) — give the empty plan an old rev / skip it until the first sync, plus a syncsim test",
-      "status": "proposed",
+      "status": "done (v0.29.0)",
       "effort": "S–M",
       "why": "Only when the home plan id is pln_main; today ensurePlan waits for the first sync only when already connected."
     },
@@ -1275,6 +1285,14 @@
       "depends": [
         "MI.4"
       ]
+    },
+    {
+      "id": "N9i",
+      "src": "N9h reviews 2026-11-30 (toma-tech-privacy, toma-qa)",
+      "title": "Starter plan, residual: an explicit RENAME / dates / archive of the starter 'Moj plan' before its first sync is a normal edit and, with a plan of the same id already in Drive, replaces that plan's whole record (name, agency, dates) — warn at first connect ('Drive already has a plan: use it / keep mine') or merge per field; two fresh devices that both use their starter share the fixed id pln_main",
+      "status": "proposed",
+      "effort": "M",
+      "why": "The merge keeps whole records (guarded); N9h covers the untouched, used-by-records and deleted starter. A per-field merge or a prompt would touch the guarded merge rules or the connect flow — a decision for the user."
     }
   ],
   "done_recently": [

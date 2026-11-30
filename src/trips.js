@@ -19,7 +19,11 @@ export const ARCHIVE_KEYS = ['archived', 'archivedAt', 'summary']; // summary: t
 /** Fields that name another record — how an unstamped record finds its trip through its parent. */
 export const REF_KEYS = ['groupId', 'paxId', 'vehicleId', 'hotelId', 'typeId', 'roomId'];
 
-const byOrder = (a, b) => (a.order ?? 0) - (b.order ?? 0) || String(a.id).localeCompare(String(b.id));
+/** The revision of an unused starter plan ("Moj plan" made by a device with nothing yet): older than anything real, so it loses every merge and is never uploaded (N9h). */
+export const STARTER_REV = '0000000000000001:0000:starter';
+export const isStarter = (p) => p?.rev === STARTER_REV;
+// an unused starter plan is never the home trip while a real plan exists
+const byOrder = (a, b) => (isStarter(a) ? 1 : 0) - (isStarter(b) ? 1 : 0) || (a.order ?? 0) - (b.order ?? 0) || String(a.id).localeCompare(String(b.id));
 
 /** The trips of a plan list (live plans only), in the order older builds would pick `[0]`. */
 export function homeOf(plans) {

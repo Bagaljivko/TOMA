@@ -22,7 +22,7 @@ function step(label, cmd, args) {
   const t0 = Date.now();
   const r = spawnSync(cmd, args, { cwd: ROOT, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
   const out = (r.stdout || '') + (r.stderr || '');
-  const fails = out.split('\n').filter((l) => /^(not ok|FAIL)\b/.test(l));
+  const lines = out.split('\n'), fails = lines.flatMap((l, i) => (/^(not ok|FAIL)\b/.test(l) ? [l, ...(/^\s{5}\S/.test(lines[i + 1] || '') ? [lines[i + 1].slice(0, 500)] : [])] : [])).filter((l, _i, all) => true); // a failure line + its message line (the first line of what went wrong)
   const pass = (out.match(/^# pass (\d+)/m) || [])[1] ?? out.split('\n').filter((l) => /^ok /.test(l)).length;
   const ok = r.status === 0 && !fails.length;
   console.log(`${ok ? 'ok  ' : 'FAIL'} ${label}: ${pass} passed${fails.length ? `, ${fails.length} failed` : ''} (${Math.round((Date.now() - t0) / 1000)} s)`);

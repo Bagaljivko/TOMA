@@ -18,4 +18,5 @@ export default {
  'tour.an.t': 'Business overview', 'tour.an.d': 'Contracted, collected, left to collect and late payments for all trips, separately for dinars and euros. The Excel file for the accountant has no traveler names.',
  'tour.demo.t': 'Sample plan', 'tour.demo.d': 'This is a sample to practice on. Turn it off when you start with your own data. Both tours are always in About.',
  'wn.027.tour': 'Two tours of the app (About): "start here" — seven steps to prepare a trip, and "everything else" — links, messages, documents, several trips and the business overview. Steps that do not apply to your plan (for example a group page when there are no groups) are skipped.',
+ 'wn.029.starter': 'Sync fix: a new device with an empty starter plan can no longer overwrite the agency\'s real plan when it first connects to Google Drive.',
 };

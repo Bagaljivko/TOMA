@@ -1,5 +1,5 @@
 // TOMA — boot, navigation (hash router), layout classes, global keyboard, service worker + update bar.
-import { initStore, events as storeEvents, all, allTrips, create, update, get, getAny, currentUser, currentTrip, setArchived, deviceId, demoMode, local } from './store.js';
+import { initStore, events as storeEvents, all, allTrips, create, createStarter, update, get, getAny, currentUser, currentTrip, setArchived, deviceId, demoMode, local } from './store.js';
 import { APP_VERSION } from './version.js';
 import { dateRange } from './model.js';
 import { seedData, SEED_VERSION } from './demo.js';
@@ -212,7 +212,7 @@ async function persistStorage() { try { if (navigator.storage?.persist && !(awai
 function ensurePlan() {
   if (demoMode() || allTrips('plan').length) return;
   if (authState().connected && !local.get('sync-at', 0) && navigator.onLine !== false && !ensurePlan.waited) { ensurePlan.waited = true; setTimeout(ensurePlan, 15000); return; }
-  create('plan', { id: 'pln_main', name: t('plan.mine'), agency: '', date: '', returnDate: '' });
+  createStarter({ id: 'pln_main', name: t('plan.mine'), agency: '', date: '', returnDate: '' }); // never uploaded until used (N9h): an older real plan in Drive must win the first sync
 }
 
 // Each device tells the others which version it runs (an ordinary record, nothing in the sync format): a second trip is only

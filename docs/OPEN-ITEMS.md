@@ -46,7 +46,6 @@ Questions (Serbian, ready to forward):
 
 ### 1.3 Other tasks only the user can do
 - **T3 — real try of the guide's list with a Google account** (connect Google in Podešavanja, then group → List za vodiča → Napravi link, open on a phone, Opozovi link, reload on the phone). Tests cannot do this.
-- **P7 — real 120 Hz check:** open TOMA on a phone or tablet with a 120 Hz screen and scroll a long list (a 42-traveler group, Rute with several vehicles); it should feel as smooth as the rest of the phone. A headless test browser paints at 60 Hz, so this cannot be proved by a test; the code side (rows off screen are not drawn, scroll listeners never block, animations move only what is cheap) is tested.
 - **Guarded parts** (sync file format and merge rules, intro, About layout, translation parity) change only with the user's OK. No session has asked yet; if one skipped something because of this it is listed in section 3.
 - **Voice (MI.4 / V1) — only you can do:**
   1. Record the real-audio samples of `docs/EVALUATION-VOICE.md` section 6 (30 sentences, quiet and noisy, an Android and an iPhone, two speakers) and send them or the results; they decide whether browser dictation stays and whether V1 is realistic. Nobody here can hear audio.
@@ -128,6 +127,9 @@ Everything below is an unknown, not a finding.
 - 2026-11-30: N10 agency analytics v0.26.0 (open: N10b repeat clients / destinations need an organizer field, N10c costs for a margin — a decision for the user, N10d charts)
 
 - 2026-11-30: TOUR v0.27.0 (two tours: start here / everything else)
+
+- 2026-11-30: P7 real-device 120 Hz check — done by the user: "I think its fine" (relayed by the orchestrator); nothing else about P7 changed
+- 2026-11-30: N9h v0.29.0 — a fresh device's empty starter plan can no longer overwrite the real plan on its first sync
 
 ## 5. Left by the fix session (v0.20.1 – v0.23.1) — for a person
 - Lawyer: the wording of the intake notice, the consent question, pv.consent, the erase text and privacy.html was drafted as pointers; the ZZPL article numbers the drafting agent quoted from memory are unverified (section 1.1 already lists the questions).

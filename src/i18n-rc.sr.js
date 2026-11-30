@@ -57,7 +57,7 @@ export default {
  'rc.key': 'Gemini ključ',
  'rc.set': 'Glasovni sažetak: saglasnost',
  'rc.setHint': 'Govor ide na prepoznavanje u oblaku, tekst Gemini-ju. Isključivanje traži novu saglasnost pri sledećem snimanju.',
- 'wn.0282.fix': 'Kad je Gemini spor ili zauzet, TOMA sama pokušava ponovo (za 1, 3 i 10 minuta), a duge razgovore ne prekida posle pola minuta.',
+ 'wn.0291.retry': 'Kad je Gemini spor ili zauzet, TOMA sama pokušava ponovo (za 1, 3 i 10 minuta), a duge razgovore ne prekida posle pola minuta.',
  'wn.0281.fix': 'Snimanje: ekran ostaje upaljen dok govoriš, nema više izbora jezika (uvek srpski), a kad nešto ne uspe, red kaže pravi razlog. Zastareli Gemini model se sam menja novim.',
  'wn.028.rec': 'Dugme „Snimi sažetak poziva“: pričaš posle poziva, a beleške, zadaci i nacrt mejla se naprave sami. Mejl se otvara tek kad tapneš, a TOMA ništa ne šalje.',
  'rc.added':'Dodato',

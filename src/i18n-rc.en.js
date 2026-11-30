@@ -57,7 +57,7 @@ export default {
  'rc.key': 'Gemini key',
  'rc.set': 'Voice summary: consent',
  'rc.setHint': 'Speech goes to a cloud recogniser, text to Gemini. Switching off asks for consent again at the next recording.',
- 'wn.0282.fix': 'When Gemini is slow or busy, TOMA retries by itself (after 1, 3 and 10 minutes) and no longer cuts a long call off after half a minute.',
+ 'wn.0291.retry': 'When Gemini is slow or busy, TOMA retries by itself (after 1, 3 and 10 minutes) and no longer cuts a long call off after half a minute.',
  'wn.0281.fix': 'Recording: the screen stays on while you talk, no language choice any more (always Serbian), and when something fails the row says the real reason. A retired Gemini model is replaced by a current one by itself.',
  'wn.028.rec': 'The "Record a call summary" button: you talk after a call, and the notes, tasks and a draft letter are made for you. The letter opens only when you tap, and TOMA sends nothing.',
  'rc.added':'Added',
