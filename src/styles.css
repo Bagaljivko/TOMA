@@ -1482,3 +1482,11 @@ html:has(body.viewer), body.viewer { height: auto; min-height: 100%; overflow: v
 .trips .sec-h { margin: 18px 0 8px; font-size: 13px; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); }
 .trips .dash-top { gap: 12px; align-items: flex-start; } .trips .dash-top small { display: block; max-width: 36ch; }
 .sheet .fld + .fld-row, .sheet .fld-row + .sec-h { margin-top: 12px; }
+
+/* ---- Agency analytics (N10) ---- */
+.trip-head-act { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+.an-filters { display: flex; flex-wrap: wrap; gap: 10px 18px; margin: 4px 0 12px; } .an-f { display: flex; flex-direction: column; gap: 4px; min-width: 0; max-width: 100%; } .an-f small { color: var(--muted); } .an-f .seg { max-width: 100%; overflow-x: auto; }
+.an-cur { margin-bottom: 14px; } .an-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+.an-k { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 10px 12px; min-width: 0; } .an-k small { display: block; color: var(--muted); overflow-wrap: anywhere; } .an-k b { display: block; font-size: calc(20px * var(--ts)); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.an-trip .an-nums { color: var(--text-2); } .an-trip { align-items: flex-start; flex-wrap: nowrap; } .an-trip .set-t { flex: 1 1 0; min-width: 0; } .an-trip .set-t small { display: block; }
+@media (pointer: coarse) { .an .seg button { min-height: 44px; } }
