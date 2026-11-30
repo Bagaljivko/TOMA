@@ -14,7 +14,7 @@ let trip = () => currentTripId() || null; // the trip open now (N9): a take belo
 export const _useTrip = (f) => { trip = f || (() => currentTripId() || null); };
 let L = local; // tests swap in a memory store (node has no localStorage)
 export const _useStore = (x) => { L = x || local; };
-import { buildCallRequest, parseCall, tasksFromItems, itemsOn, composeBody, buildSubject, placeholdersLeft, mailtoUrl, fold } from './followup.js';
+import { buildCallRequest, parseCall, tasksFromItems, hasHealth, itemsOn, composeBody, buildSubject, placeholdersLeft, mailtoUrl, fold } from './followup.js';
 import { DICTS } from './i18n.js';
 import { matchGroup, mentionsOf, findWho, MAX_TASKS } from './notes.js';
 import { GeminiError } from './gemini.js';
@@ -77,7 +77,7 @@ export function setContact(id, contact, { update, getNote, none = false } = {}) 
 export function restoreTake(x) { if (x && !getTake(x.id)) write([...read(), x]); return x ? getTake(x.id) : null; }
 /** Takes whose waiting words, summary or letter name this traveler (first + last name side by side) — erased with the traveler. */
 export function takesMentioning(p) {
-  const asNotes = read().filter(mine).map((x) => ({ id: x.id, text: `${x.text || ''} ${x.summary || ''} ${x.letter?.body || ''}`, who: '' }));
+  const asNotes = read().filter(mine).map((x) => ({ id: x.id, text: `${x.text || ''} ${x.summary || ''} ${x.letter?.body || ''} ${x.card ? [x.card.brief, ...(x.card.obstacles || []), x.card.budget, ...(x.card.dates || [])].join(' ') : ''}`, who: '' }));
   return mentionsOf(p, { all: (type) => (type === 'note' ? asNotes : []) });
 }
 export const eraseTakesOf = (p) => { const ids = new Set(takesMentioning(p)); if (ids.size) write(read().filter((x) => !ids.has(x.id))); return ids.size; };
@@ -144,7 +144,7 @@ async function runTake(id, deps) {
     }
     const letter = makeLetter(r.items, { signature: sigOf(plan, deps.userName), lang, topic: groups.find((g) => g.id === gid)?.name || '' }); // the subject names the school / group when it is known
     if (getTake(id)?.state === 'ready') return getTake(id);
-    return patch(id, { state: 'ready', text: '', lease: undefined, err: undefined, errMsg: undefined, errAt: undefined, errModel: undefined, letter, summary: r.summary.slice(0, 3000), doneAt: Date.now(), nTasks: taskIds.length, who: who?.name || '', spoken: r.spoken?.name ? r.spoken : undefined, taskTitles: madeTitles ?? cur?.taskTitles ?? r.tasks.filter((t) => t.on && t.title.trim()).map((t) => t.title.trim()), items: r.items.filter((i) => i.on).map((i) => ({ kind: i.kind, text: i.text, on: true })), nOff: r.items.filter((i) => !i.on).length + r.tasks.filter((t) => !t.on).length });
+    return patch(id, { state: 'ready', text: '', lease: undefined, err: undefined, errMsg: undefined, errAt: undefined, errModel: undefined, letter, summary: r.summary.slice(0, 3000), doneAt: Date.now(), nTasks: taskIds.length, who: who?.name || '', spoken: r.spoken?.name ? r.spoken : undefined, card: { brief: r.brief, obstacles: r.obstacles, budget: r.budget, dates: r.dates }, taskTitles: madeTitles ?? cur?.taskTitles ?? r.tasks.filter((t) => t.on && t.title.trim()).map((t) => t.title.trim()), items: r.items.filter((i) => i.on).map((i) => ({ kind: i.kind, text: i.text, on: true })), nOff: r.items.filter((i) => !i.on).length + r.tasks.filter((t) => !t.on).length });
   } catch (e) {
     if (getTake(id)?.state !== 'processing') return getTake(id); // a late run must never overwrite a take that finished or was dismissed
     if (e?.code === 'nokey') return patch(id, { state: 'recorded', lease: undefined, err: 'nokey' });
@@ -231,6 +231,12 @@ export function eraseTakeContacts() { const l = read(); if (l.some((x) => x.spok
 /** The planner declined the health question: the safeguard and app open leave this take alone until a tap sends it. */
 export const holdTake = (id) => (getTake(id)?.state === 'recorded' ? patch(id, { held: true }) : getTake(id));
 const TRANSIENT = ['timeout', 'overload', 'server', 'minute', 'network'], BACKOFF_MIN = [1, 3, 10]; // slow / busy / offline Gemini: the app retries by itself, then leaves it to the planner
+/** What the card and the row may show: the brief and the key points, never a health line (the summary is unchecked text). */
+export function cardLines(x) {
+  const lines = String(x?.summary || '').split('\n').map((l) => l.replace(/^[•\-\s]+/, '').trim()).filter((l) => l && !hasHealth(l));
+  const c = x?.card || {}, brief = c.brief && !hasHealth(c.brief) ? c.brief : lines[0] || '';
+  return { brief, points: c.brief && !hasHealth(c.brief) ? lines : lines.slice(1) };
+}
 /** 'Prekini': a running take ends at once as 'failed / interrupted' (its words are kept); a late answer is ignored. */
 export const cancelTake = (id) => (getTake(id)?.state === 'processing' ? patch(id, { state: 'failed', lease: undefined, err: 'interrupted' }) : getTake(id));
 /** 'Snimi ponovo' on a failed take: it becomes a waiting take again, so the new words are added to the old ones. */

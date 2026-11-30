@@ -466,3 +466,24 @@ test('MI.10 privacy: erasing all contacts also clears the spoken name, firm and 
   const t2 = getTake(x.id); assert.equal(t2.spoken, undefined); assert.equal(t2.contactId, undefined); assert.equal(t2.noContact, undefined);
   assert.ok(t2.letter && t2.summary, 'the mejl and the summary stay');
 });
+
+test('MI.15: the call card data is kept on the take (brief, obstacles, budget, dates) and a missing budget stays empty', async () => {
+  const w = world(), x = addTake({ text: 'Razgovarao sam sa direktorkom. Budžet je 330 evra po detetu. Problem je što nemaju dovoljno nastavnika. Treba da odluče do petka.', groupId: 'g1' });
+  w.deps.generate = async () => reply({ ...MODEL, brief: 'Razgovor o ekskurziji.', obstacles: ['Nemaju dovoljno nastavnika.'], budget: '330 evra po detetu', dates: ['do petka'] });
+  const r = await processTake(x.id, w.deps);
+  assert.deepEqual(r.card, { brief: 'Razgovor o ekskurziji.', obstacles: ['Nemaju dovoljno nastavnika.'], budget: '330 evra po detetu', dates: ['do petka'] });
+  const y = addTake({ text: SAID + ' još jedan poziv', groupId: 'g1' }), w2 = world(); w2.deps.generate = async () => reply({ ...MODEL, budget: '' });
+  assert.equal((await processTake(y.id, w2.deps)).card.budget, '');
+});
+
+test('QA-M15-2/6: the card shows no health line from the summary, and erasing a traveler also searches the card fields', async () => {
+  const { cardLines } = await import('../src/takes.js');
+  const w = world(), x = addTake({ text: SAID, groupId: 'g1' });
+  w.deps.generate = async () => reply({ ...MODEL, summary: '• Dvoje dece ima celijakiju i treba posebna hrana\n• Ponuda do petka', brief: '' });
+  const r = await processTake(x.id, w.deps);
+  assert.deepEqual(cardLines(r).points, [], 'the health line never reaches the card (the first clean line is the brief)');
+  assert.equal(cardLines(r).brief, 'Ponuda do petka');
+  const y = addTake({ text: SAID + ' još', groupId: 'g1' }), w2 = world(); w2.deps.generate = async () => reply({ ...MODEL, obstacles: ['Marko Petrović kasni sa spiskom.'], brief: 'Razgovor.' });
+  await processTake(y.id, w2.deps);
+  assert.equal(takesMentioning({ firstName: 'Marko', lastName: 'Petrović' }).length >= 1, true, 'a traveler named only in the card fields is found');
+});

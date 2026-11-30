@@ -1561,3 +1561,16 @@ html:has(body.viewer), body.viewer { height: auto; min-height: 100%; overflow: v
 .rc-pick .icon-btn[data-del] { min-width: 44px; min-height: 44px; flex: none; } .rc-pick .btn.wide { min-height: 44px; margin-top: 8px; }
 .rc-contact .fld input { min-height: 44px; padding: 0 10px; border: 1px solid var(--line-strong); border-radius: var(--r-field); background: var(--surface); color: var(--text); font: inherit; width: 100%; min-width: 0; outline: 0; } .rc-contact .fld input.bad { border-color: var(--bad); }
 .rc-pick .sheet-f .btn, .rc-contact .sheet-f .btn { min-height: 44px; }
+
+/* MI.15 — one calm row per call, and the short call card */
+.rec-row.ready .rec-card-open { flex: 1 1 auto; min-width: 0; min-height: 44px; text-align: left; background: none; border: 0; padding: 0; margin: 0; display: grid; gap: 2px; align-content: center; cursor: pointer; color: inherit; font: inherit; }
+.rec-row.ready .rec-card-open b { font-weight: 600; overflow-wrap: anywhere; }
+.rec-row.ready .rec-card-open small { color: var(--text-2); font-size: calc(13px * var(--ts)); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rec-card .rc-sec h4 { margin: 14px 0 4px; font-size: calc(13px * var(--ts)); font-weight: 600; color: var(--text-2); }
+.rec-card .rc-sec p { margin: 0; overflow-wrap: anywhere; }
+.rec-card .rc-list { margin: 0; padding-left: 18px; display: grid; gap: 4px; overflow-wrap: anywhere; }
+.rec-card .rc-more { margin-top: 16px; border-top: 1px solid var(--line); }
+.rec-card .rc-more summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; color: var(--text-2); }
+.rec-card .rc-more-l { display: flex; flex-wrap: wrap; gap: 0 18px; }
+.rec-card .rc-more-l .link { min-height: 44px; }
+.rec-card .sheet-f .btn { min-height: 44px; }

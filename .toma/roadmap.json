@@ -1387,7 +1387,7 @@
       "id": "MI.15",
       "src": "user approved the DIRECTION 2026-11-30 (relayed; the busy 'Razgovori' mockup was rejected)",
       "title": "The simpler voice flow: auto-process right after 'Gotovo' (no 'Obradi', no word counts); one calm row per call (who · when · one-line gist) with one 'Mejl' action; on Pregled the last 3 calls + 'Svi razgovori (N)'; a short call card (Ukratko / Ključne tačke / Prepreke / Sledeći koraci → tasks / Budžet / Datumi, each only if present; Budžet always); 'Dopuni' replaces 'Dodaj još'; the cleaned transcript kept but hidden ('Ceo transkript'); the email text and sent status NOT stored; every call sits under its contact (lifts MI.10's 'no history' guard, by the user's answer); manual entries move to one menu. Follow the app-wide calm rule (never too busy, especially on phones).",
-      "status": "planned — after MI.10",
+      "status": "release 1 BUILT in v0.34.0 (auto-process after 'Gotovo', one calm row per call with one 'Mejl' action, the short call card); release 2 (contacts shared across trips, every call under its contact, 'Svi razgovori', hidden transcript storage — with a toma-tech-privacy check) still to do",
       "effort": "L",
       "depends": [
         "MI.10",

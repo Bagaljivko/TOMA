@@ -104,6 +104,10 @@ export function buildCallRequest(text, { today = '', groups = [], lang = 'sr', b
   const L = 'srpskom latinicom, ekavica (č ć š ž đ), bez ćirilice, bez hrvatskih i bosanskih oblika (ali imena i mesta ostaju kako su rečena)';
   const prompt = `Ovo je pričanje turističkog agenta ("planera") odmah posle poziva sa klijentom. Ne izmišljaj ništa: koristi SAMO ono što je u tekstu. Vrati JSON:
 - "summary": detaljan sažetak poziva, srpskom latinicom, u 5–12 kratkih tačaka (ko, šta je rečeno, brojevi, rokovi, otvorena pitanja).
+- "brief": jedna kratka rečenica o čemu je bio razgovor.
+- "obstacles": prepreke, problemi i prigovori koje je klijent pomenuo (kratke stavke; prazno ako ih nije bilo).
+- "budget": budžet ili cena koju je klijent pomenuo, tačno kako je rečeno (npr. „330 evra po detetu“); prazno ako nije pomenut.
+- "dates": datumi i rokovi koji su pomenuti (kratke stavke, tačno kako su rečeni).
 - "discussed": o čemu se razgovaralo (kratke stavke za mejl klijentu, ${L}).
 - "promised": šta je PLANER IZRIČITO obećao da će poslati ili uraditi klijentu (cena, ponuda, program, dokument, rok). Samo ako to piše u tekstu.
 - "toConfirm": šta od klijenta treba potvrditi ili odlučiti i koji je sledeći korak — samo ono što je u tekstu.
@@ -117,7 +121,7 @@ Ne piši ime primaoca, pozdrav ni potpis. Ne prepisuj lične podatke dece (JMBG,
   return {
     contents: [{ role: 'user', parts: [{ text: prompt }, { text: `Pričanje planera:\n${String(text).slice(0, 30000)}` }] }],
     generationConfig: { temperature: 0, maxOutputTokens: 4096, responseMimeType: 'application/json',
-      responseSchema: { type: 'OBJECT', properties: { summary: { type: 'STRING' }, who: { type: 'OBJECT', properties: { name: { type: 'STRING' }, org: { type: 'STRING' } } }, discussed: list, promised: list, toConfirm: list, ...(before ? { contradicts: list } : {}),
+      responseSchema: { type: 'OBJECT', properties: { summary: { type: 'STRING' }, brief: { type: 'STRING' }, obstacles: { type: 'ARRAY', items: { type: 'STRING' } }, budget: { type: 'STRING' }, dates: { type: 'ARRAY', items: { type: 'STRING' } }, who: { type: 'OBJECT', properties: { name: { type: 'STRING' }, org: { type: 'STRING' } } }, discussed: list, promised: list, toConfirm: list, ...(before ? { contradicts: list } : {}),
         tasks: { type: 'ARRAY', items: { type: 'OBJECT', properties: { title: { type: 'STRING' }, group: { type: 'STRING' }, due: { type: 'STRING' }, quote: { type: 'STRING' } }, required: ['title'] } } }, required: ['summary'] } },
   };
 }
@@ -168,7 +172,16 @@ export function parseCall(json, notes, { maxItems = MAX_ITEMS } = {}) {
   // per kind cap, keeping the verified ones first
   const capped = KINDS.flatMap((k) => items.filter((i) => i.kind === k).sort((a, b) => (b.on ? 1 : 0) - (a.on ? 1 : 0)).slice(0, maxItems));
   if (!summary && !capped.length && !tasks.length && !contradicts.length) throw new GeminiError('empty');
-  return { summary, items: capped, tasks, contradicts, spoken };
+  // the short card (MI.15): shown to the planner only; each line must be supported by the planner's own words, and a health line never gets here
+  const clean1 = (x, n = 160) => cleanText(cut(x, n), notes).replace(/\s+/g, ' ').trim();
+  const supported = (x) => x && !hasHealth(x) && numbersCovered(x, notes);
+  const brief = [clean1(data?.brief, 200)].filter(supported)[0] || '';
+  const obstacles = (Array.isArray(data?.obstacles) ? data.obstacles : []).map((x) => clean1(x)).filter(supported).slice(0, 5);
+  const cur = (x) => String(x).replace(/\b(?:eur|evra|evro|evri|evra)\b|€/gi, 'evra'); // 'EUR' and 'evra' are the same amount
+  const stub = /^(?:nije|nema|nepoznat|nepomenut|skrom|bez\b|-+$)/i;
+  const budget = [clean1(data?.budget, 120)].filter((x) => x && !hasHealth(x) && !stub.test(fold(x)) && numbersCovered(cur(x), cur(notes)) && !corrected(x, notes) && !approx(x, notes))[0] || '';
+  const dates = (Array.isArray(data?.dates) ? data.dates : []).map((x) => clean1(x, 80)).filter(supported).slice(0, 6);
+  return { summary, items: capped, tasks, contradicts, spoken, brief, obstacles, budget, dates };
 }
 
 // ---------------- the letter ----------------
