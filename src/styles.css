@@ -1553,3 +1553,4 @@ html:has(body.viewer), body.viewer { height: auto; min-height: 100%; overflow: v
 @media (max-width: 759.98px) { .vh h1 { font-size: calc(26px * var(--ts)); } .vh-a { gap: 4px; } }
 .nav .nav-it:focus-visible { outline-offset: -4px; border-radius: var(--r-pill); }
 .st-b { border-radius: var(--r-row); }
+@media (min-width: 760px) and (max-width: 1179.98px) { .v-rute .vh-t { flex: 0 0 auto; min-width: 32%; } .v-rute .vh-a { min-width: 0; } } /* the bigger buttons never squeeze the title */

@@ -412,7 +412,7 @@ function fit(anim = true) {
   // phone: keep the drawing above the list — pad by what the sheet really covers (a day opened at half covers more than the peek)
   const mapR = root.querySelector('#routeMap').getBoundingClientRect(), sheetTop = root.querySelector('.psheet').getBoundingClientRect().top;
   const top = ph ? (hasRoutes() ? 70 : 24) : 24;
-  const under = ph ? Math.max(24, Math.min(mapR.height - top - 90, mapR.bottom - sheetTop + 20)) : 24;
+  const under = ph ? Math.max(24, Math.min(mapR.height - top - 80, mapR.bottom - sheetTop + 20)) : 24;
   map.fitBounds(pts, { paddingTopLeft: [24, top], paddingBottomRight: [24, under], animate: anim, maxZoom: 13 });
 }
 
