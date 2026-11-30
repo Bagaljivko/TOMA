@@ -25,6 +25,7 @@
 
 ## Design rules (user, 2026-11-30)
 - **Calm rule — Never too busy: phone screens show only what is needed for the next step, with one primary action, progressive disclosure (details behind a tap), and at most a few visible choices per section. Desktop and large screens may be a little denser, but the user must never feel overwhelmed.** Designer and product agents check every screen against it.
+- **Device rule (user, 2026-11-30) — design for how each device is used:** the phone is touch- and voice-first (people are out and about, moving from school to school; one-thumb reach, big targets, voice for notes). Desktop is mouse- and keyboard-first (people sit at a desk): hover states, keyboard shortcuts, the command palette, right-click / context menus, drag and drop, multi-select, wider multi-pane layouts and typing or pasting as normal input. A feature that is central on the phone may be quieter on desktop and vice versa (e.g. Reci Tomi is a prominent floating button on the phone but a normal sidebar item plus a quiet header button and the R key on desktop). Never just stretch the phone layout.
 - Corner radii only through the tokens in `:root` (`--r-pill`, `--r-field`, `--r-row`, `--r-card`, `--r-sheet`, `--r-xs`); no raw px radius in `styles.css` (a test fails on it).
 
 ## Release protocol (user rules, from 2026-11-28)

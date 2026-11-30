@@ -10,6 +10,7 @@ Focus:
 - **Fewest inputs.** The owner's rule: as little input from the user as possible; the app does the work and asks only when it must. Every question the app asks must earn its place; defaults beat settings.
 - **Where things live.** One place or three? Can the person find "what did I promise Ana?" in two taps? What does "done" look like (a clear end state)?
 - **Never busy** (the calm rule in `CLAUDE.md`): on phones only what the next step needs, one primary action, details behind a tap; denser on desktop. Flag anything that would overwhelm.
+- **Device rule (user, 2026-11-30):** phone = touch and voice first (out and about); desktop = mouse and keyboard first (hover, shortcuts, the palette, context menus, drag and drop, multi-pane, typing and pasting). Review each screen for the device it is on; flag a desktop screen that is just a stretched phone layout, and a phone screen that assumes a mouse or keyboard.
 - **Trust and safety in the flow:** a wrong recipient, a mejl sent twice or never, health details of children surfacing in a list, silent waiting (a phone asleep in the car), undo that destroys more than expected.
 - **Feedback:** after every action the person should know what happened and what happens next, in plain Serbian (Latin, ekavica).
 
