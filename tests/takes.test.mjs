@@ -348,3 +348,34 @@ test('HF9: a throw before the work even starts still ends the take in "failed", 
   await processTake(x.id, w.deps);
   assert.notEqual(getTake(x.id).state, 'processing');
 });
+
+// QA of hotfix v0.28.1
+import { resumeTakes as resume2 } from '../src/takes.js';
+test('QA-H1: at app open every take is claimed with the REAL clock — a later take in a slow loop never starts with an already-expired lease', async () => {
+  const w = world(), a = addTake({ text: SAID }), b = addTake({ text: SAID + ' još jedan poziv' });
+  const realNow = Date.now; let clock = realNow(); Date.now = () => clock;
+  try {
+    let bLease = null;
+    w.deps.generate = async () => { const cur = [a, b].map((x) => getTake(x.id)).find((x) => x?.state === 'processing'); if (cur?.id === b.id) bLease = cur.lease; clock += 200_000; return reply(MODEL); }; // each take takes 200 s
+    await resume2(w.deps, { opened: true });
+    assert.ok(bLease !== null && bLease > clock - 200_000, 'take 2 was claimed at its own start: lease ' + (bLease - (clock - 200_000)) + ' ms after its start');
+  } finally { Date.now = realNow; }
+});
+test('QA-H3: "Prekini" also stops a "Dodaj još" addition — the late answer changes no note and the row stays "interrupted"', async () => {
+  const w = world(), a = addTake({ text: SAID }); await processTake(a.id, w.deps);
+  const child = addTake({ text: 'Još nešto: pozvaću hotel u ponedeljak ujutru da potvrdim sobe.', parentId: a.id });
+  const before = w.db.find((d) => d.type === 'note').text;
+  w.deps.generate = async () => { cancelTake(child.id); return reply({ summary: '• Hotel se zove u ponedeljak', promised: [], tasks: [] }); };
+  await processTake(child.id, w.deps);
+  assert.equal(w.db.find((d) => d.type === 'note').text, before, 'the note is untouched');
+  assert.equal(getTake(child.id)?.state, 'failed'); assert.equal(getTake(child.id)?.err, 'interrupted');
+});
+
+test('mejl: the subject names the group when it is known; one item to confirm gets a plain heading', async () => {
+  const w = world(), x = addTake({ text: SAID, groupId: 'g1' });
+  const r = await processTake(x.id, w.deps);
+  assert.match(r.letter.subject, /^Hvala na razgovoru — OŠ Vuk$/);
+  const { composeBody } = await import('../src/followup.js');
+  const one = composeBody({ toConfirm: ['Imena dece.'] }), two = composeBody({ toConfirm: ['Imena dece.', 'Broj učenika.'] });
+  assert.match(one, /Molim Vas da potvrdite sledeće:\n• Imena dece/); assert.doesNotMatch(one, /kao i naš sledeći korak/); assert.match(two, /sledeće, kao i naš sledeći korak/);
+});

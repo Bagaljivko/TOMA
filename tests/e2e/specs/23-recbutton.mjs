@@ -72,7 +72,7 @@ await t('record button (MI.11), phone: acknowledgment once → talk → stop →
   expect(q[0].state === 'ready' && q[0].text === '' && !/Upravo|Dodatak/.test(JSON.stringify(q)), 'the words are deleted when the result exists');
   expect(!/Besplatan|prevoz/.test(JSON.stringify(q)) && /Šaljemo ponudu do petka/.test(q[0].letter.body) && !/@/.test(q[0].letter.body), 'no invented promise in the letter, no address');
   const row = page.locator('[data-take-row].ready');
-  expect(await row.locator('.rec-main .btn').count() === 2 && await row.locator('.rec-quiet .link').count() === 4 && /1 zadatak/.test(await row.innerText()) && /stavk\w+ za proveru u pismu/.test(await row.innerText()), 'one primary + Kopiraj, the rest quiet; plain counts: ' + (await row.innerText()).replace(/\n/g, ' | '));
+  expect(await row.locator('.rec-main .btn').count() === 2 && await row.locator('.rec-quiet .link').count() === 4 && /1 zadatak/.test(await row.innerText()) && /stavk\w+ za proveru u mejlu/.test(await row.innerText()), 'one primary + Kopiraj, the rest quiet; plain counts: ' + (await row.innerText()).replace(/\n/g, ' | '));
   expect(/za proveru/.test(await row.innerText()), 'the row says how many items are to check');
   expect(await page.evaluate(() => window.__lastMailto) == null, 'the mail app did NOT open by itself');
   await row.locator('[data-take-act=open]').tap();
@@ -256,7 +256,7 @@ await t('record button (MI.11) R1.5: who it was with (matched on the device, a u
   nth = 1;
   await page.locator('[data-take-act=moreAfter]').click(); rs = page.locator('.rec-sheet'); await rs.locator('[data-stop]').waitFor();
   await say(page, [['Još samo: poslaću ponudu sa cenom po detetu do petka. I još da pozovem hotel u ponedeljak.', true]]); await rs.locator('[data-stop]').click(); await rs.locator('[data-go]').click();
-  await page.waitForFunction(() => /dopuna uz poslato pismo/.test(document.querySelector('[data-take-row].ready')?.innerText || ''), null, { timeout: 8000 });
+  await page.waitForFunction(() => /dopuna uz poslati mejl/.test(document.querySelector('[data-take-row].ready')?.innerText || ''), null, { timeout: 8000 });
   await page.locator('[data-take-act=open]').click();
   const url = decodeURIComponent(await page.evaluate(() => window.__lastMailto));
   expect(/subject=Dopuna uz naš razgovor/.test(url) && /Još nešto uz naš razgovor/.test(url) && /Zovemo hotel u ponedeljak/.test(url) && !/Šaljemo ponudu do petka/.test(url), 'the dopuna carries only the new item: ' + url.slice(0, 160));

@@ -258,6 +258,16 @@
       "date": "2026-11-30",
       "what": "USER DECISIONS (typed 'Yes yes yes', relayed word for word by the orchestrator, answering in order): (1) release v0.26.0; (2) one-time acknowledgment per device instead of tick-every-time (device-only, stored via `local`, revocable in Podešavanja › Gemini); (3) the mail app opens on a TAP with the draft already written (subject and body filled; address only if typed or uniquely matched; sent by hand). Not covered, not built: MI.10 records (the user then said they want them now — see MI.10; design + mockup first), letter language variants (on hold: Serbian only), saved audio. The user also confirmed the review-first text path stays as the typed route.",
       "by": "user (relayed by the orchestrator)"
+    },
+    {
+      "date": "2026-11-30",
+      "what": "Hotfix v0.28.1 after the user's first real-device test of v0.28.0 (Android, Chrome): (1) 'it didn't work' = a pinned retired Gemini model (404) — a pinned model that is gone now falls back to Automatski and the setting resets; (2) the screen stays awake while recording (wake lock); (3) no language choice when recording — always Serbian; (4) no task section in 'Beleška o pozivu'; (5) the failed row shows the real reason; (6) in Serbian UI 'pismo' becomes 'mejl'.",
+      "by": "user (relayed by the orchestrator, word for word)"
+    },
+    {
+      "date": "2026-11-30",
+      "what": "ONE consent, given once when the Gemini key is set up in Podešavanja › Gemini (one checkbox: who receives the text, where, the free-key training note, link to privacy / Podaci i privatnost; withdrawable there = AI off). Every per-use consent checkbox and repeated long notice is REMOVED from the screens that use Gemini; existing keys are asked once on first AI use. Overrides the earlier per-use consent decision. Next release after v0.28.1 (needs one toma-tech-privacy check of the text first).",
+      "by": "user (relayed by the orchestrator, word for word: 'I really don't like the check boxes on every single one')"
     }
   ],
   "now": "TOUR built (v0.27.0), in verify. Next: N9g (guarded SYNC_V bump — blocked until the user types the OK in this session; tests prepared and stashed), MI.3 after N9. Waiting for the user: real try of the guide list (T3); a real 120 Hz device check for P7.",
@@ -1255,6 +1265,16 @@
       "status": "proposed",
       "effort": "M",
       "why": "Out of v1 on purpose (product)."
+    },
+    {
+      "id": "MI.13",
+      "src": "user's word 2026-11-30 (relayed by the orchestrator)",
+      "title": "One consent at Gemini key setup replaces every per-use consent checkbox and long notice (call summary, notes, record flow ack, import, hotel lookup); existing keys asked once; withdraw = AI off",
+      "status": "WANTED — next release after v0.28.1",
+      "effort": "M",
+      "depends": [
+        "MI.4"
+      ]
     }
   ],
   "done_recently": [

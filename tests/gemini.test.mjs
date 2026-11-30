@@ -192,3 +192,26 @@ test('HF4: one slow model cannot eat the whole deadline — the next model answe
   const r = await generate({ contents: [], generationConfig: {} }, { fetchFn, timing: { attempt: 60, total: 600 } });
   assert.equal(calls.length, 2); assert.notEqual(r.model, calls[0]);
 });
+
+test('QA-H2: a pinned model that is only out of daily quota is NOT wiped as "gone" when a different automatic model 404s; a thinking-field "deprecated" 400 is not "model gone"', async () => {
+  mem.clear(); setGemini('AIza-qah2-key-xxxxxxxxxxxxxxxxxxx', 'gemini-3.8-pro');
+  localStorage.setItem('toma-gemini-exhausted', JSON.stringify({ 'gemini-3.8-pro': Date.now() + 3600e3 }));
+  const g = fakeGoogle({ list: [listOf('gemini-3.8-pro', 'gemini-old-preview')], 'gemini-old-preview': [{ status: 404, json: { error: { message: 'models/gemini-old-preview is not found' } } }] });
+  await assert.rejects(generate(buildRequest('passengers', { text: 'x' }), { fetchFn: g.fetchFn }));
+  assert.equal(geminiModel(), 'gemini-3.8-pro', 'the pin is kept: it only ran out of quota'); assert.equal(modelNotice(), null);
+  assert.equal(classify(400, { error: { message: 'thinking_config.thinking_budget is deprecated for this model' } }, 'm').code, 'thinking');
+});
+
+test('HF-speed: once a model has worked, the next call goes to it at once — no model-list request, no refused-thinking retries; before/after request counts', async () => {
+  mem.clear(); setGemini('AIza-speed-key-xxxxxxxxxxxxxxxxxxx', AUTO);
+  const T = { status: 400, json: { error: { message: 'Thinking level MINIMAL is not supported for this model.' } } };
+  const g = fakeGoogle({ list: [listOf('gemini-3.8-flash', 'gemini-flash-latest')], 'gemini-3.8-flash': [T, T, OK, OK, OK] });
+  await generate(buildRequest('passengers', { text: 'x' }), { fetchFn: g.fetchFn });
+  const first = g.calls.length; // list + 3 attempts on a fresh install
+  localStorage.removeItem('toma-gemini-models'); // even with the 24 h list cache gone
+  await generate(buildRequest('passengers', { text: 'x' }), { fetchFn: g.fetchFn });
+  const second = g.calls.length - first;
+  assert.equal(first, 5, 'first call: list + one failed model + minimal(400) + budget0(400) + none(200)');
+  assert.equal(second, 1, 'next call: ONE request (was 5 before the memory + last-good shortcut)');
+  assert.ok(g.calls.slice(first).every((c) => c.model !== 'list'));
+});

@@ -70,6 +70,8 @@ function markExhausted(model, until) { local.set('gemini-exhausted', { ...exhaus
 async function candidates(key, selection, fetchFn) {
   const out = exhausted();
   if (selection && selection !== AUTO && !out[selection]) return [selection]; // a pinned model that ran out falls back to automatic until the reset
+  const known = lastModel();
+  if (known && !out[known] && !local.get('gemini-models', null)?.list?.length) return [known, ...FALLBACK_MODELS.filter((n) => n !== known && !out[n])].slice(0, MAX_MODELS); // a model has worked before: go straight to it, no list request on the way
   let list = null;
   try { list = await listModels(key, { fetchFn }); } catch (e) { if (e.code === 'key') throw e; }
   const names = list?.length ? list : FALLBACK_MODELS, last = lastModel(), order = [];
@@ -99,6 +101,7 @@ export function classify(status, data, model) {
   if (status === 400 && /API_KEY_INVALID|API key not valid|API key expired/i.test(msg + det)) return new GeminiError('key');
   if (status === 400 && /location is not supported|User location/i.test(msg)) return new GeminiError('region');
   if (status === 401 || status === 403) return new GeminiError(/PERMISSION_DENIED.*model|not have access to model/i.test(msg) ? 'model' : 'key', { model });
+  if (status === 400 && /thinking/i.test(msg)) return new GeminiError('thinking', { model }); // a deprecated thinking field is not a gone model
   if (status === 404 || /is not found|not supported for generateContent|no longer available|deprecated/i.test(msg)) return new GeminiError('model', { model });
   if (status === 429 || status === 503 || /RESOURCE_EXHAUSTED|overloaded|UNAVAILABLE/i.test(msg)) {
     const rd = /"retryDelay":"(\d+(?:\.\d+)?)s"/.exec(det);
@@ -126,7 +129,7 @@ export async function generate(body, { key = geminiKey(), selection = geminiMode
   try { return await run(await candidates(key, selection, fetchFn)); }
   catch (e) {
     // a pinned model that is GONE (404 / "no longer available"): back to automatic, and the setting stops pinning it
-    if (e?.code !== 'model' || !selection || selection === AUTO) throw e;
+    if (e?.code !== 'model' || !selection || selection === AUTO || e.model !== selection) throw e; // only when the PINNED model itself is gone
     const r = await run((await candidates(key, AUTO, fetchFn)).filter((n) => n !== selection));
     local.set('gemini-model', AUTO); local.set('gemini-notice', { from: selection, at: Date.now() });
     return r;

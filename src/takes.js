@@ -126,7 +126,7 @@ async function runTake(id, deps) {
       taskIds = picked.length ? createMany(picked.map((t) => ({ type: 'task', title: t.title.trim().slice(0, 200), due: t.due || undefined, groupId: matchGroup(t.group, groups)?.id || gid || undefined, noteId, source: 'ai' }))).map((t) => t.id) : [];
       patch(id, { taskIds });
     }
-    const letter = makeLetter(r.items, { signature: sigOf(plan), lang });
+    const letter = makeLetter(r.items, { signature: sigOf(plan), lang, topic: groups.find((g) => g.id === gid)?.name || '' }); // the subject names the school / group when it is known
     if (getTake(id)?.state === 'ready') return getTake(id);
     return patch(id, { state: 'ready', text: '', lease: undefined, err: undefined, errMsg: undefined, errAt: undefined, errModel: undefined, letter, summary: r.summary.slice(0, 3000), doneAt: Date.now(), nTasks: taskIds.length, who: who?.name || '', taskTitles: r.tasks.filter((t) => t.on && t.title.trim()).map((t) => t.title.trim()), items: r.items.filter((i) => i.on).map((i) => ({ kind: i.kind, text: i.text, on: true })), nOff: r.items.filter((i) => !i.on).length + r.tasks.filter((t) => !t.on).length });
   } catch (e) {
@@ -152,6 +152,7 @@ async function processAddition(x, parent0, deps) {
   const release = () => { if (getTake(parent0.id)?.merging === id) patch(parent0.id, { merging: undefined, mergeLease: undefined }); };
   try {
     const { data } = await generate(buildCallRequest(x.text, { today, groups: groups.map((g) => g.name), lang, before: { summary: parent0.summary, tasks: parent0.taskTitles || [] } }));
+    { const c0 = getTake(id); if (c0?.state === 'failed' && c0.err === 'interrupted') return c0; } // 'Prekini' during the wait: the late answer changes nothing
     const r = parseCall(data, x.text);
     if (!getTake(id)) return null;
     const parent = getTake(parent0.id); // read again AFTER the wait: it may have been undone, dismissed or marked sent meanwhile
@@ -227,13 +228,14 @@ export const takeMail = (x) => mailtoUrl({ subject: x.letter.subject, body: x.le
  * (the safeguard); otherwise only the ones older than SAFEGUARD_MS. Takes in 'processing' with an expired lease are taken again.
  * → the ids it started (processed one after another, not in parallel).
  */
-export async function resumeTakes(deps, { opened = false, now = Date.now() } = {}) {
+export async function resumeTakes(deps, { opened = false, now: at } = {}) {
   const started = [];
   for (const x of read().filter(mine)) {
+    const now = at ?? Date.now(); // each take is judged AND claimed on the real clock: a later take in a slow loop never starts with an expired lease
     const stale = x.state === 'processing' && (x.lease || 0) <= now;
     const due = x.state === 'recorded' && (opened || now - (x.at || 0) >= SAFEGUARD_MS) && !(x.err === 'nokey' && !deps.hasKey?.());
     if (stale && !opened) { patch(x.id, { state: 'failed', lease: undefined, err: 'interrupted' }); continue; } // the app has been open the whole time: that run is gone — say so, never an endless 'Obrađujem…'
-    if (stale || due) { started.push(x.id); await processTake(x.id, { ...deps, now: () => now }); }
+    if (stale || due) { started.push(x.id); await processTake(x.id, { ...deps, now: () => at ?? Date.now() }); }
   }
   return started;
 }
