@@ -26,6 +26,7 @@ export function privacyBody() {
     ${card(t('pv.where'), ul(['pv.where.device', 'pv.where.drive', 'pv.where.gemini', 'pv.where.osm', 'pv.where.commons', 'pv.where.guide', 'pv.where.pay', 'pv.where.notes']))}
     ${card(t('pv.links'), ul(['pv.links.driver', 'pv.links.parents', 'pv.links.guide', 'pv.links.expire']))}
     ${card(t('pv.consentT'), `<p class="muted">${esc(t('pv.consentHint'))}</p><pre class="pv-consent">${esc(consentText())}</pre><button type="button" class="btn" data-act="copyConsent">${icon('file')}<span>${esc(t('pv.copy'))}</span></button>`)}
+    ${card(t('pv.contacts'), `<p class="muted">${esc(t('pv.contactsHint'))}</p><p data-contacts-n>${esc(all('contact').length ? t('pv.contactsN', { n: all('contact').length }) : t('pv.contactsNone'))}</p><button type="button" class="btn danger" data-act="eraseContacts" ${all('contact').length ? '' : 'disabled'}>${icon('trash')}<span>${esc(t('pv.contactsAll'))}</span></button>`)}
     ${card(t('pv.erase'), `<p class="muted">${esc(t('pv.eraseHint'))}</p><label class="fld"><span>${esc(t('pv.find'))}</span><input data-erase-q type="search" autocomplete="off" placeholder="${esc(t('pv.findPh'))}" value="${esc(q)}"></label><div class="pv-hits" data-erase-hits>${hits()}</div>`)}
   </div>`;
 }
@@ -46,6 +47,12 @@ export function privacyWire(root, rerender) {
     if (e.target.closest('[data-act=copyConsent]')) {
       try { await navigator.clipboard.writeText(consentText()); toast(t('pv.copied')); } catch { toast(t('rem.selectCopy')); }
       return;
+    }
+    if (e.target.closest('[data-act=eraseContacts]')) {
+      const ids = all('contact').map((c) => c.id);
+      if (!ids.length || !(await confirmSheet({ title: t('pv.contacts'), text: t('pv.contactsConfirm'), ok: t('pv.contactsAll'), danger: true }))) return;
+      for (const n of all('note', (x) => x.contactId)) update(n.id, { contactId: '' }); // the notes stay; only the link to the person goes
+      removeMany(ids); toast(t('pv.contactsGone')); rerender(); return;
     }
     const b = e.target.closest('[data-erase]');
     if (!b) return;
