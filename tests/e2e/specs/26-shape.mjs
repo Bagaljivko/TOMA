@@ -90,3 +90,34 @@ await t('shape: phone — every touch target is at least 44 px (buttons, chips, 
   }
   expect(!small.length, `targets under 44 px: ${small.slice(0, 8).map((x) => x.join(' ')).join(' | ')}`);
 });
+
+// QA findings on the pill touch-up (each fails on the first version of it).
+await t('shape (QA): phone — header action rows never overflow (Sobe, Rute, Grupe, Podaci), titles keep their demo label on the line', { ...PHONE }, async (page) => {
+  for (const r of ['sobe', 'rute', 'grupe', 'podaci']) {
+    await boot(page, r);
+    const m = await page.evaluate(() => [...document.querySelectorAll('.vh-a')].filter((e) => e.getBoundingClientRect().width > 0).map((e) => [e.scrollWidth, e.clientWidth]));
+    expect(m.every(([s, c]) => s <= c + 1), `${r}: a header action row scrolls sideways: ${JSON.stringify(m)}`);
+  }
+  await boot(page, 'grupe');
+  const h = await page.evaluate(() => document.querySelector('.vh').getBoundingClientRect().height);
+  expect(h <= 135, `Grupe header stays compact (the demo label does not drop to its own line): ${Math.round(h)}`);
+  const gid = await page.evaluate(() => window.__toma.store.all('group')[0].id);
+  await page.goto(srv.base + '#/grupe/' + gid); await page.waitForTimeout(500);
+  const c = await page.evaluate(() => { const e = document.querySelector('.vh h1'); return [e.scrollHeight, e.clientHeight]; });
+  expect(c[0] <= c[1] + 1, `a group title is not cut with an ellipsis: ${JSON.stringify(c)}`);
+});
+await t('shape (QA): phone tab bar — the keyboard focus ring follows the pill (no square box past its curve)', { ...PHONE }, async (page) => {
+  await boot(page, 'pregled');
+  let hit = null;
+  for (let i = 0; i < 60 && !hit; i++) {
+    await page.keyboard.press('Tab');
+    hit = await page.evaluate(() => { const a = document.activeElement; if (!a?.matches('.nav-it')) return null; const cs = getComputedStyle(a), r = a.getBoundingClientRect(); return { off: parseFloat(cs.outlineOffset), rad: parseFloat(cs.borderTopLeftRadius), h: r.height }; });
+  }
+  expect(hit, 'a tab bar item can be reached with the keyboard');
+  expect(hit.off <= 0 && hit.rad >= hit.h / 2 - 0.5, `the ring sits inside the pill: ${JSON.stringify(hit)}`);
+});
+await t('shape (QA): the big status buttons on the driver / guide page are rounded rows, not ovals', { ...PHONE }, async () => {
+  const { readFileSync } = await import('node:fs');
+  const css = readFileSync(new URL('../../../src/styles.css', import.meta.url), 'utf8');
+  expect(/\.st-b\s*\{[^}]*border-radius:\s*var\(--r-row\)/.test(css), '.st-b uses --r-row');
+});

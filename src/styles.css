@@ -1501,7 +1501,7 @@ html:has(body.viewer), body.viewer { height: auto; min-height: 100%; overflow: v
 .rec-word { color: var(--bad); } .rec-time { margin-left: auto; font-variant-numeric: tabular-nums; color: var(--text-2); font-weight: 500; }
 /* ---- Javljanja sa puta (plan N4): four big buttons on the driver's / guide's page; calm everywhere else ---- */
 .st-row { margin: 14px 0 6px; } .st-btns { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
-.st-b { min-height: 56px; flex-direction: column; gap: 4px; padding: 6px 4px; font-size: calc(13px * var(--ts)); justify-content: center; } .st-b .ic { width: 20px; height: 20px; }
+.st-b { border-radius: var(--r-row); min-height: 56px; flex-direction: column; gap: 4px; padding: 6px 4px; font-size: calc(13px * var(--ts)); justify-content: center; } .st-b .ic { width: 20px; height: 20px; }
 .st-sheet .sheet-b { display: flex; flex-direction: column; gap: 10px; } .st-sheet .sheet-b > * { flex-shrink: 0; } .st-sec small { color: var(--muted); font-weight: 600; font-size: calc(12.5px * var(--ts)); } .st-sec .chip, .st-late .chip { min-height: 44px; }
 .st-planner .st-btns { grid-template-columns: repeat(3, minmax(0, 1fr)); } .st-found { display: flex; align-items: center; gap: 10px; justify-content: space-between; padding: 8px 0; } .st-found span { display: flex; flex-direction: column; min-width: 0; } .st-found small { color: var(--muted); } .st-found .btn { min-height: 44px; flex: none; }
 .st-tag { white-space: nowrap; }
@@ -1543,3 +1543,7 @@ html:has(body.viewer), body.viewer { height: auto; min-height: 100%; overflow: v
   .chip, .btn.small, .seg button, .seg a, .pill, .link, select, input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]) { min-height: 44px; }
   .icon-btn, .me-btn, .glass.dh-edit, .dh-edit { width: 44px; height: 44px; } .btn.icon-only-phone, .nt-allLink { min-width: 44px; } .set-row select[data-navapp] { min-height: 44px; }
 }
+/* QA fixes on the pill touch-up */
+@media (max-width: 759.98px) { .vh h1 { font-size: calc(26px * var(--ts)); } .vh-a { gap: 4px; } }
+.nav .nav-it:focus-visible { outline-offset: -4px; border-radius: var(--r-pill); }
+.st-b { border-radius: var(--r-row); }
