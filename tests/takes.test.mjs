@@ -487,3 +487,10 @@ test('QA-M15-2/6: the card shows no health line from the summary, and erasing a 
   await processTake(y.id, w2.deps);
   assert.equal(takesMentioning({ firstName: 'Marko', lastName: 'Petrović' }).length >= 1, true, 'a traveler named only in the card fields is found');
 });
+
+test('glossary: processing passes the glossary to the model (the first take and a "Dopuni")', async () => {
+  const w = world(), seen = []; w.deps.glossary = ['Reci Tomi', 'Hotel Zlatibor']; w.deps.generate = async (req) => { seen.push(JSON.stringify(req)); return reply(MODEL); };
+  const a = addTake({ text: SAID, groupId: 'g1' }); await processTake(a.id, w.deps);
+  const child = addTake({ text: 'Još nešto: pozvaću hotel u ponedeljak ujutru da potvrdim sobe.', parentId: a.id }); await processTake(child.id, w.deps);
+  assert.equal(seen.length, 2); assert.ok(seen.every((s) => /Hotel Zlatibor/.test(s) && /pogrešno čuvene reči/i.test(s)));
+});

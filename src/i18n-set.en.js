@@ -1,6 +1,6 @@
 // Settings (calm layout, S1) texts — same keys in i18n-set.sr.js / .en.js.
 export default {
- 'wn.036.calm': 'A calmer Settings: the first screen has just a few groups; language, look, advanced options and Google Drive have their own pages.',
+ 'wn.037.calm': 'A calmer Settings: the first screen has just a few groups; language, look, advanced options and Google Drive have their own pages.',
  'set.onlyHere': 'Data is only on this device',
  'set.drive.connectShort': 'Connect',
  'set.myNameShort': 'My name',

@@ -206,3 +206,15 @@ test('QA-M15-2: the card never shows a corrected figure, a "EUR" vs "evra" misma
   assert.equal(mk('Budžet je 300 evra po detetu.', { budget: 'Nije pomenut' }).budget, '');
   assert.equal(mk('Razgovarali smo.', { budget: 'skroman' }).budget, '');
 });
+
+// Glossary hint — the speech recogniser mishears names; the summarizer is told so and given the words that matter (never contacts or travelers)
+import { glossaryOf } from '../src/followup.js';
+test('glossary: the request tells the model the text may contain misheard words and carries this trip\'s group / hotel / place names and the agency name, never an e-mail, a phone number or a traveler\'s name', () => {
+  const g = glossaryOf({ groups: [{ name: 'OŠ Vuk Karadžić 7a' }, { name: 'Kajakaši' }], hotels: [{ name: 'Hotel Zlatibor' }, { name: 'marko@vuk.rs' }, { name: 'Tel 064 123 4567' }], places: [{ name: 'Slavija, kod Vukovog spomenika' }, { name: 'Pumpa Ostružnica' }], agency: 'Putokaz Travel d.o.o.' });
+  assert.ok(g.includes('Reci Tomi') && g.includes('OŠ Vuk Karadžić 7a') && g.includes('Hotel Zlatibor') && g.includes('Pumpa Ostružnica') && g.includes('Putokaz Travel d.o.o.'));
+  assert.ok(!g.some((x) => /@|064|123 4567/.test(x)), 'no e-mail or phone: ' + JSON.stringify(g));
+  const req = JSON.stringify(buildReq2('Razgovarao sam sa direktorkom škole o ponudi.', { today: '2026-12-01', groups: ['Kajakaši'], lang: 'sr', glossary: g }));
+  assert.match(req, /pogrešno čuvene reči/i); assert.match(req, /Hotel Zlatibor/);
+  assert.ok(!/marko@vuk\.rs|064 123 4567|Marija Petrović/.test(req), 'no contact data, no passenger name');
+  assert.ok(glossaryOf({ groups: Array.from({ length: 200 }, (_, i) => ({ name: 'Grupa ' + i })), agency: 'A' }).length <= 40, 'capped');
+});

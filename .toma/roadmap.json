@@ -333,6 +333,11 @@
       "date": "2026-11-30",
       "what": "USER ANSWERS on the Settings mockup (relayed word for word): \"a yes / b not sure I understand and what are the differences / c) napredno, make it also the step in onboarding demo tour so people know what it is and how to get rid of it / d yes\". (a) BUILD the 4-group Settings layout as drawn (real .set-group wrapper outside the About guard, About unchanged). (b) later confirmed in their own words: \"Option 2 I agree\" — the navigation app is asked ONCE on the first 'navigate' tap (Google Maps / Waze / Apple Maps), remembered, changeable under Napredno, row leaves the first screen. (c) 'Probni podaci' (demo) goes under Napredno AND the first-run guided tour gets a step that shows what the demo data is and how to turn it off (Podešavanja › Napredno › Probni podaci). (d) 'Profil agencije' (S2) and quick 'who am I' switch (S3) appended as proposed.",
       "by": "user"
+    },
+    {
+      "date": "2026-11-30",
+      "what": "Priority: \"add those as improvements and make them as soon as possible, because I feel like that feature is going to be the biggest selling point.\" ('those' = making TOMA's voice as good as modern dictation.) New order: (1) glossary hint (small), (2) VA keep the audio (MediaRecorder alongside dictation, chunks ~5 s into a device-only blob store, recovery, wake lock, resumable upload to Drive TOMA/Snimci with drive.file, kept until the trip is archived, deletable, erase reaches Snimci, never shared by link), (3) VB Gemini listens (inline up to ~20 MB, 16 kHz WAV fallback, a setting 'Gemini sluša snimak (probno)' ON by default for the owner, automatic fallback to the live-dictation text, 'audio route used / fell back' in the Gemini log), then MI.15 release 2 and MI.3 search. toma-tech-privacy once for VA+VB.",
+      "by": "user (relayed by the orchestrator, word for word where quoted)"
     }
   ],
   "now": "N9g built (v0.30.0): SYNC_V 2, on its own branch claude/n9g-syncv, waiting for N9h to ship first and for the flaky-aware runner. Then MI.3 after N9 is left to whoever continues.",
@@ -1408,7 +1413,7 @@
       "id": "VA",
       "src": "user's answers 2026-11-30 (relayed)",
       "title": "Keep the audio: MediaRecorder chunks every ~5 s into a device-only IndexedDB store inside src/store.js, recovery after interruption, resumable upload to the user's Drive 'TOMA/Snimci' (drive.file), delete the phone copy after a confirmed upload, 'Obradi ponovo iz snimka', erase reaches Snimci, guard: Snimci is never shared by link; recordings kept until the trip is archived (then trash); the consent text is extended and asked again",
-      "status": "planned — after MI.10 and MI.15 (replaces V2)",
+      "status": "planned — NEXT after the glossary hint (user priority 2026-11-30)",
       "effort": "L",
       "depends": [
         "MI.15"
@@ -1426,7 +1431,7 @@
       "id": "VB",
       "src": "user's answers 2026-11-30 (relayed)",
       "title": "Gemini reads the audio (MI.6), free key accepted by the user",
-      "status": "planned — after VA, VT",
+      "status": "planned — right after VA (user priority 2026-11-30)",
       "effort": "M",
       "depends": [
         "VA",
@@ -1482,6 +1487,16 @@
       "status": "navigation part user-confirmed 2026-11-30 (\"Option 2 I agree\"); Demo part = decision (c)",
       "effort": "S",
       "why": "Product: does not belong in Settings."
+    },
+    {
+      "id": "VG",
+      "src": "user's priority 2026-11-30 (relayed)",
+      "title": "Glossary hint: the summarizer is told the text may contain misheard words and is given a short glossary (this trip's group, hotel and pickup-place names, the agency, 'Reci Tomi'); never contacts' e-mails or phones, never travelers' or children's names",
+      "status": "BUILT in v0.36.0",
+      "effort": "S",
+      "depends": [
+        "MI.4"
+      ]
     }
   ],
   "done_recently": [
