@@ -7,6 +7,8 @@ import srTpl from './i18n-tpl.sr.js'; // N7 texts
 import enTpl from './i18n-tpl.en.js';
 import srTrips from './i18n-trips.sr.js'; // N9 texts
 import enTrips from './i18n-trips.en.js';
+import srTour from './i18n-tour.sr.js'; // TOUR texts
+import enTour from './i18n-tour.en.js';
 import srAn from './i18n-an.sr.js'; // N10 texts
 import enAn from './i18n-an.en.js';
 
@@ -369,18 +371,7 @@ const sr = {
   'guide.title': 'Vodič grupe', 'guide.assign': 'Dodeli vodiča', 'guide.change': 'Promeni vodiča', 'guide.free': 'slobodan', 'guide.busy': 'već vodi {g}', 'guide.none': 'Bez vodiča', 'guide.done': '{name} vodi {g}', 'guide.removed': 'Grupa je bez vodiča', 'guide.empty': 'Još nema vodiča u profilima.', 'guide.addStaff': 'Dodaj vodiča',
   'groups.family': 'Porodica {name}', 'groups.noFamily': 'Putuju sami', 'groups.persons': ['{n} osoba', '{n} osobe', '{n} osoba'],
   'pal.s.screens': 'Ekrani', 'pal.s.groups': 'Grupe', 'pal.s.pax': 'Putnici', 'pal.s.actions': 'Radnje',
-  'tour.title': 'Vodič kroz aplikaciju', 'tour.offer': 'Prvi put u TOMA?', 'tour.offerSub': 'Kratak vodič kroz sve delove — oko jednog minuta', 'tour.start': 'Kreni', 'tour.later': 'Ne sada', 'tour.next': 'Dalje', 'tour.back': 'Nazad', 'tour.skip': 'Preskoči', 'tour.done': 'Gotovo',
-  'tour.trip.t': 'Tvoje putovanje', 'tour.trip.d': 'Datum, broj putnika, grupa, vozila i kreveta — sve na jednom mestu.',
-  'tour.ready.t': 'Spremnost', 'tour.ready.d': 'Koliko putnika ima prevoz i sobu, i koliko grupa ima vodiča. Dodirni da odeš tamo.',
-  'tour.attention.t': 'Spremnost putovanja', 'tour.attention.d': 'Koliko je putovanje spremno i šta još fali — kritično prvo. Svaki red ima dugme koje to odmah rešava.',
-  'tour.groups.t': 'Grupe i putnici', 'tour.groups.d': 'Ko putuje, sa kim i šta želi. Biraj Lista ili Kartice; otvori grupu za putnike i porodice.',
-  'tour.guide.t': 'Vodič grupe', 'tour.guide.d': 'Dodirni da dodeliš ili promeniš vodiča — vidiš ko je slobodan i koje jezike zna.',
-  'tour.optimize.t': 'Optimizuj', 'tour.optimize.d': 'TOMA računa najkraće rute i ko ide kojim vozilom. Predlog vidiš na mapi i ti potvrđuješ.',
-  'tour.map.t': 'Mapa ruta', 'tour.map.d': 'Vozila, stanice, odmor na putu i dolazak u hotel. Dodirni stanicu za detalje.',
-  'tour.rooms.t': 'Sobe i Rasporedi', 'tour.rooms.d': 'Rasporedi smešta putnike po pravilima (porodice zajedno, deca uz odrasle). Upozorenja kažu šta ne valja.',
-  'tour.import.t': 'Uvoz podataka', 'tour.import.d': 'Excel, CSV, fotografija ili nalepljen tekst. Pre uvoza sve proveriš i ispraviš.',
-  'tour.drive.t': 'Google Drive', 'tour.drive.d': 'Poveži jednom — isti podaci na telefonu, tabletu i računaru, sami od sebe.',
-  'tour.demo.t': 'Primer plana', 'tour.demo.d': 'Ovo je primer za pokazivanje. Isključi ga kad kreneš sa svojim pravim podacima. Vodič je uvek u O aplikaciji.',
+  'tour.title': 'Obilazak: počni ovde', 'tour.offer': 'Prvi put u TOMA?', 'tour.offerSub': 'Prvi koraci u pripremi putovanja, oko dva minuta', 'tour.start': 'Kreni', 'tour.later': 'Ne sada', 'tour.next': 'Dalje', 'tour.back': 'Nazad', 'tour.skip': 'Preskoči', 'tour.done': 'Gotovo',
   'groups.v.list': 'Lista', 'groups.v.cards': 'Kartice',
   'groups.st.ok': 'Spremno', 'groups.st.noGuide': 'Bez vodiča', 'groups.st.noRoom': ['{n} bez sobe', '{n} bez sobe', '{n} bez sobe'], 'groups.st.noBus': ['{n} bez prevoza', '{n} bez prevoza', '{n} bez prevoza'],
   'groups.newPax': 'Novi putnik', 'groups.new': 'Nova grupa', 'groups.search': 'Pretraži grupe i putnike', 'groups.sub': '{g} grupa · {p} putnika', 'groups.pick': 'Izaberi grupu sa leve strane.', 'groups.pickPax': 'Izaberi putnika', 'groups.pickPaxHint': 'Ovde menjaš podatke, oznake, porodicu i „želi sa“.',
@@ -800,18 +791,7 @@ const en = {
   'guide.title': 'Group guide', 'guide.assign': 'Assign a guide', 'guide.change': 'Change guide', 'guide.free': 'free', 'guide.busy': 'already leads {g}', 'guide.none': 'No guide', 'guide.done': '{name} leads {g}', 'guide.removed': 'The group has no guide', 'guide.empty': 'No guides in the profiles yet.', 'guide.addStaff': 'Add a guide',
   'groups.family': 'The {name} family', 'groups.noFamily': 'Travelling alone', 'groups.persons': ['{n} person', '{n} people'],
   'pal.s.screens': 'Screens', 'pal.s.groups': 'Groups', 'pal.s.pax': 'Travelers', 'pal.s.actions': 'Actions',
-  'tour.title': 'App tour', 'tour.offer': 'New to TOMA?', 'tour.offerSub': 'A short walk through every part — about a minute', 'tour.start': 'Start', 'tour.later': 'Not now', 'tour.next': 'Next', 'tour.back': 'Back', 'tour.skip': 'Skip', 'tour.done': 'Done',
-  'tour.trip.t': 'Your trip', 'tour.trip.d': 'Dates, travelers, groups, vehicles and beds — all in one place.',
-  'tour.ready.t': 'Readiness', 'tour.ready.d': 'How many travelers have transport and a room, and how many groups have a guide. Tap to go there.',
-  'tour.attention.t': 'Trip readiness', 'tour.attention.d': 'How ready the trip is and what is still missing — critical first. Every row has a button that fixes it.',
-  'tour.groups.t': 'Groups and travelers', 'tour.groups.d': 'Who travels, with whom and what they want. Choose List or Cards; open a group for travelers and families.',
-  'tour.guide.t': 'Group guide', 'tour.guide.d': 'Tap to assign or change the guide — see who is free and which languages they speak.',
-  'tour.optimize.t': 'Optimize', 'tour.optimize.d': 'TOMA works out the shortest routes and who rides which vehicle. You see the proposal on the map and confirm.',
-  'tour.map.t': 'Route map', 'tour.map.d': 'Vehicles, stops, the rest stop and arrival at the hotel. Tap a stop for details.',
-  'tour.rooms.t': 'Rooms and Assign', 'tour.rooms.d': 'Assign places travelers by the rules (families together, children with adults). Warnings say what is wrong.',
-  'tour.import.t': 'Import data', 'tour.import.d': 'Excel, CSV, a photo or pasted text. You check and fix everything before it goes in.',
-  'tour.drive.t': 'Google Drive', 'tour.drive.d': 'Connect once — the same data on phone, tablet and computer, by itself.',
-  'tour.demo.t': 'Sample plan', 'tour.demo.d': 'This is a sample for showing. Turn it off when you start with your own data. The tour is always in About.',
+  'tour.title': 'Tour: start here', 'tour.offer': 'New to TOMA?', 'tour.offerSub': 'The first steps of preparing a trip, about two minutes', 'tour.start': 'Start', 'tour.later': 'Not now', 'tour.next': 'Next', 'tour.back': 'Back', 'tour.skip': 'Skip', 'tour.done': 'Done',
   'groups.v.list': 'List', 'groups.v.cards': 'Cards',
   'groups.st.ok': 'Ready', 'groups.st.noGuide': 'No guide', 'groups.st.noRoom': ['{n} without a room', '{n} without a room'], 'groups.st.noBus': ['{n} without transport', '{n} without transport'],
   'groups.newPax': 'New passenger', 'groups.new': 'New group', 'groups.search': 'Search groups and passengers', 'groups.sub': '{g} groups · {p} passengers', 'groups.pick': 'Pick a group on the left.', 'groups.pickPax': 'Pick a passenger', 'groups.pickPaxHint': 'Edit details, tags, family and "wants to be with" here.',
@@ -874,6 +854,7 @@ const en = {
 
 Object.assign(sr, srIntake); Object.assign(en, enIntake); Object.assign(sr, srTpl); Object.assign(en, enTpl);
 Object.assign(sr, srTrips); Object.assign(en, enTrips);
+Object.assign(sr, srTour); Object.assign(en, enTour);
 Object.assign(sr, srAn); Object.assign(en, enAn);
 export const DICTS = { sr, en };
 let lang = 'sr';

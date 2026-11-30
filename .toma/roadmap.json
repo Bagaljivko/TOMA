@@ -203,9 +203,14 @@
       "date": "2026-11-30",
       "what": "Renumbered the duplicate roadmap ids (user answered 'yes', relayed by the orchestrator): the first occurrence of each id keeps it, each later duplicate got the next free id. Old → new: E26 (roadmap place 64, \"Zadaci i beleške: 'with whom' chips on a call note (škola / \") → E50, E27 (roadmap place 68, \"Family suggestion from the same parent phone + surname (sibl\") → E51, E28 (roadmap place 81, \"'Koga obavestiti' says WHAT changed, shows the driver's phon\") → E52, E29 (roadmap place 82, \"The payment reminder carries the agency's account number and\") → E53, E30 (roadmap place 83, \"EUR price paid in RSD, with a rate (E19)\") → E54, E31 (roadmap place 91, \"Javljanja: place chips on 'Stigli' ('Na granici', 'Prešli gr\") → E55, E32 (roadmap place 92, \"Javljanja → parents: after a 'late' status is recorded, offe\") → E56, E33 (roadmap place 93, \"Javljanja: an optional TOMA link in the message so the offic\") → E57. Nothing was deleted or reordered. Note: E28–E30 at the later places were exact copies of the earlier E28–E30 items (same title and text) — kept under the new ids so nothing is removed without the user's OK. References fixed in the MI.1 / N4 approval decisions; the N3 decision's 'driver / hotel / delay messages → E28' and 'ko nije potvrdio → E29' name items that are not in the roadmap under those words (the user may want them re-added).",
       "by": "session G, on the user's yes relayed by the orchestrator"
+    },
+    {
+      "date": "2026-11-30",
+      "what": "TOUR (session G), agents approved (standing rule): kept the existing spotlight engine and split it into two tours (toma-product: a first tour over ~7 steps is the most a new owner finishes). 'Prvih 5 minuta' = set up → people → money → transport → rooms → where the data lives; 'Sve ostalo' = telling people, documents, several trips, analytics. Informal 'ti' kept (as everywhere in the app); named 'Obilazak' because 'Vodič' already means the group guide. Steps are filtered per plan (a group's page without groups, the sample switch once the sample is off, 'Koga obavestiti' when nothing is out of date) so a step never points at nothing and the counter never skips. toma-designer: card never on top of the lit element (bottom-right fallback, tall elements lit only at the top), dots visible in dark, 44 px close, two different About icons. toma-qa (Opus): a second tap on Dalje skipped a step (busy guard), empty plan had empty steps, the sample step on a real plan, an offer used up by the second tour, 'Koga obavestiti' highlighted the wrong box — all fixed with tests (specs/04-app.mjs: empty real plan, double tap). Only discoverable (no step): data collection form, health fields, call notes and tasks, optimizer locks, room allotments, branding, copy / template.",
+      "by": "agents (standing rule 2026-11-29): toma-product, toma-designer, toma-qa"
     }
   ],
-  "now": "N10 built (v0.26.0), in verify; then TOUR last, MI.3 (search past meetings) after N9. Waiting for the user: real try of the guide list (T3); a real 120 Hz device check for P7; N9g (guarded SYNC_V bump) if a hard stop for older builds is wanted.",
+  "now": "TOUR built (v0.27.0), in verify. Next: N9g (guarded SYNC_V bump — blocked until the user types the OK in this session; tests prepared and stashed), MI.3 after N9. Waiting for the user: real try of the guide list (T3); a real 120 Hz device check for P7.",
   "roadmap": [
     {
       "id": "F1",
@@ -439,7 +444,7 @@
       "id": "TOUR",
       "src": "PROGRESS.md queue",
       "title": "Comprehensive guided tour of the whole app, at the end",
-      "status": "planned"
+      "status": "done (v0.27.0): two tours — \"Obilazak: počni ovde\" (7 steps: trip, what is missing, import, a group and its payments, optimize, rooms, data / Drive) and \"Obilazak: sve ostalo\" (links, messages, who to tell, map / days, documents, several trips, business overview, sample switch); the first tour starts from About, the palette and the first-launch offer, the second from the palette and a button on the last step of the first (About's layout is guarded, so it got no second row); steps that do not apply to the plan are left out"
     },
     {
       "id": "T1",

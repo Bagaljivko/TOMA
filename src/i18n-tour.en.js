@@ -1,0 +1,21 @@
+// TOUR texts — same keys as i18n-tour.sr.js.
+export default {
+ 'tour.moreTitle': 'Tour: everything else',
+ 'tour.moreGo': 'Continue: everything else',
+ 'tour.trip.t': 'Your trip', 'tour.trip.d': 'Departure, travelers, groups, vehicles and beds in one place. Tap the trip name under the title to open all your trips and the archive.',
+ 'tour.attention.t': 'What is still missing', 'tour.attention.d': 'The list says what to finish before departure — the most important first. Every row has a button that fixes it right away.',
+ 'tour.import.t': 'Import travelers', 'tour.import.d': 'Excel, CSV, a photo or pasted text: travelers go straight into groups. You check and fix everything before it goes in.',
+ 'tour.pay.t': 'A group and its payments', 'tour.pay.d': 'On a group\'s page, "Payments" records who paid and how much is still owed, with installments and a reminder. TOMA does not issue receipts — it is your record.',
+ 'tour.optimize.t': 'Optimize', 'tour.optimize.d': 'TOMA proposes routes and who rides which vehicle; you see the proposal on the map and confirm. You can lock a vehicle or its order.',
+ 'tour.rooms.t': 'Rooms', 'tour.rooms.d': 'Assign places travelers by the rules (families together, children with adults). Warnings say what is wrong, and you can change everything afterwards.',
+ 'tour.drive.t': 'Your data', 'tour.drive.d': 'Data lives on your device, and with Google Drive connected it is the same on phone, tablet and computer. The rest (messages, documents, several trips) is in the "everything else" tour in About.',
+ 'tour.links.t': 'Links for others', 'tour.links.d': 'The guide, the driver and parents get a link without an account and see only their part. You send the link yourself — Viber, WhatsApp or a message.',
+ 'tour.msgs.t': 'Messages for the group', 'tour.msgs.d': 'Messages for the day before, a change, the return and an emergency are already written. You check and send them; TOMA sends nothing by itself.',
+ 'tour.tell.t': 'Who to tell', 'tour.tell.d': 'When you change the plan, TOMA knows who already got the old one and says who must be told again — so nobody keeps old information.',
+ 'tour.map.t': 'Map, days and the return', 'tour.map.d': 'Vehicles, stops and the rest stop on the map. The days of the trip, the return and day trips are in Routes, and the guide and driver report from the road with one tap.',
+ 'tour.docs.t': 'Documents to print', 'tour.docs.d': 'Traveler list, rooming list and kitchen list: print them or keep them as Excel. A copy or template of the plan for a colleague is here too.',
+ 'tour.trips.t': 'Several trips', 'tour.trips.d': 'Each trip has its own groups, travelers, vehicles and payments. Put finished ones in the archive, and start a new one empty, from this trip\'s structure or from a template.',
+ 'tour.an.t': 'Business overview', 'tour.an.d': 'Contracted, collected, left to collect and late payments for all trips, separately for dinars and euros. The Excel file for the accountant has no traveler names.',
+ 'tour.demo.t': 'Sample plan', 'tour.demo.d': 'This is a sample to practice on. Turn it off when you start with your own data. Both tours are always in About.',
+ 'wn.027.tour': 'Two tours of the app (About): "start here" — seven steps to prepare a trip, and "everything else" — links, messages, documents, several trips and the business overview. Steps that do not apply to your plan (for example a group page when there are no groups) are skipped.',
+};

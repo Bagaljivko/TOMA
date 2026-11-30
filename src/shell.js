@@ -35,6 +35,7 @@ export function openPalette(go) {
     { ic: 'moon', label: t('pal.theme'), run: () => { const order = ['system', 'light', 'dark']; local.set('theme', order[(order.indexOf(local.get('theme', 'system')) + 1) % 3]); applyTheme(); } },
     { ic: 'keyboard', label: t('set.shortcuts'), run: showShortcuts },
     { ic: 'play', label: t('tour.title'), run: () => startTour(go) },
+    { ic: 'play', label: t('tour.moreTitle'), run: () => startTour(go, 'more') },
   ];
   const s = sheet({ title: t('pal.title'), size: 'palette', className: 'palette', body: `<label class="search big">${icon('search')}<input data-pal placeholder="${esc(t('pal.ph'))}" autocomplete="off" autofocus></label><div class="pal-list" role="listbox"></div>` });
   const input = s.body.querySelector('[data-pal]'), list = s.body.querySelector('.pal-list');

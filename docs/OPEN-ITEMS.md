@@ -58,7 +58,6 @@ Questions (Serbian, ready to forward):
 ### 2.1 Approved order (in `.toma/roadmap.json`)
 | Item | What | Effort |
 |---|---|---|
-| TOUR | Guided tour of the whole app (last) | — |
 | N7 | Save as template (planner copy without travelers) | M |
 | MI.3 | Waits for N9 | — |
 | FA.2 | Built inside N4 | — |
@@ -114,6 +113,8 @@ Everything below is an unknown, not a finding.
 - 2026-11-30: N9 several trips + archive v0.25.0 (open: N9b catalog, N9c delete travelers' data after N days, N9d links of archived trips, N9e same driver two trips, N9f richer cards, N9g guarded hard stop — for the user, N9h fresh-device pln_main)
 
 - 2026-11-30: N10 agency analytics v0.26.0 (open: N10b repeat clients / destinations need an organizer field, N10c costs for a margin — a decision for the user, N10d charts)
+
+- 2026-11-30: TOUR v0.27.0 (two tours: start here / everything else)
 
 ## 5. Left by the fix session (v0.20.1 – v0.23.1) — for a person
 - Lawyer: the wording of the intake notice, the consent question, pv.consent, the erase text and privacy.html was drafted as pointers; the ZZPL article numbers the drafting agent quoted from memory are unverified (section 1.1 already lists the questions).
