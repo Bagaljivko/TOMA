@@ -2,6 +2,7 @@
 import { live } from '../cancel.js';
 import { all, allTrips, trips, tripOf, currentTripId, setTrip, deleteTrip, currentUser } from '../store.js';
 import { archiveTrip, restoreTrip } from '../analytics.js';
+import { eraseRecs, nudgeRecs } from '../recs.js';
 import { t, tn } from '../i18n.js';
 import { esc, icon, sheet, toast, menu, fmtDate } from '../ui.js';
 import { buildTemplate, readCopy } from '../plancopy.js';
@@ -123,7 +124,7 @@ function deleteSheet(p) {
     actions: [{ label: t('common.cancel'), kind: 'ghost' }, { label: t('tr.deleteLabel'), kind: 'danger', onClick: () => {
       if (s.body.querySelector('[data-del]').value.trim() !== name.trim()) { toast(t('tr.deleteWrong'), { kind: 'bad' }); return false; }
       const wasCur = p.id === currentTripId();
-      deleteTrip(p.id);
+      deleteTrip(p.id); eraseRecs({ trip: p.id }).then(nudgeRecs, () => {});
       if (wasCur) { const next = trips().find((x) => !x.archived) || trips()[0]; if (next) setTrip(next.id); }
       toast(t('tr.deleted'));
     } }],

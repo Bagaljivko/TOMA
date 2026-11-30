@@ -6,13 +6,15 @@ import { seedData, SEED_VERSION } from './demo.js';
 import { t, tn, onLang, initLang } from './i18n.js';
 import { initEdgeFades, initPickers, esc, icon, layout, closeTopSheet, closeSheetsOffScreen, sheetOpen, closeMenu, isTyping, modKey, toast } from './ui.js';
 import { applyTheme, showShortcuts, openPalette, installBanner } from './shell.js';
-import { initAuth, onAuth, authState } from './auth.js';
+import { initAuth, onAuth, authState, getToken } from './auth.js';
 import { syncStatus, onSync, syncNow, syncInfo } from './sync.js';
 import * as storeApi from './store.js';
 import { orphanPayments } from './payments.js';
 import { orphanComms } from './comms.js';
 import { orphanStatuses } from './status.js';
 import { startSync } from './syncwire.js';
+import { startRecs } from './recs.js';
+import { createDrive } from './drive.js';
 import { offerTour } from './tour.js';
 import { initFeedback } from './feedback.js';
 import { applyTextSize, stepTextSize, setTextSize, STEP_KEYS } from './textsize.js';
@@ -256,7 +258,7 @@ async function boot() {
   updateOnline();
   registerSW();
   const idle = window.requestIdleCallback || ((f) => setTimeout(f, 800));
-  idle(() => { initAuth(); persistStorage(); initFeedback(); startSync({ onApplied: () => { ensurePlan(); renderNav(); } }); });
+  idle(() => { initAuth(); persistStorage(); initFeedback(); startSync({ onApplied: () => { ensurePlan(); renderNav(); } }); startRecs({ makeDrive: () => createDrive({ token: (force) => getToken({ force, silent: true }) }), ready: () => { const a = authState(); return a.connected && !a.needsReconnect && !demoMode() && navigator.onLine !== false; } }); });
   startTakes(); // MI.11: what was recorded and not yet processed is processed now (the safeguard) — never lost
   if (location.hostname === '127.0.0.1') window.__toma = { store: storeApi, syncNow, syncInfo }; // tests only
   let lastSync = '';

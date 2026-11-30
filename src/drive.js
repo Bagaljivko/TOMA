@@ -79,6 +79,34 @@ export function createDrive({ token, fetchFn = (...a) => fetch(...a), timeout = 
     async share(id) { await req(`${API}/files/${q(id)}/permissions?fields=id`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ role: 'reader', type: 'anyone' }) }); },
     /** Delete a file for good (revoking a guide's list). A file that is already gone counts as deleted. */
     async remove(id) { try { await req(`${API}/files/${q(id)}`, { method: 'DELETE' }); } catch (e) { if (e.status !== 404) throw e; } },
+    // ---- recordings (VA): TOMA/Snimci, scope drive.file. Marked app:'toma-rec' (never 'toma'), so the sync never reads them as device files,
+    //      and NEVER shared: no call below touches permissions (a guard test checks it). ----
+    /** A sub-folder of `parent` made by TOMA (found by its appProperties, else created). */
+    async subfolder(parent, name) {
+      const r = await json(`${API}/files?q=${q(`'${esc(parent)}' in parents and mimeType='${FOLDER_MIME}' and appProperties has { key='app' and value='toma-rec' } and trashed=false`)}&fields=files(id)&spaces=drive&pageSize=5`);
+      if (r.files?.[0]?.id) return r.files[0].id;
+      return (await json(`${API}/files?fields=id`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ name, mimeType: FOLDER_MIME, parents: [parent], appProperties: { app: 'toma-rec' } }) })).id;
+    },
+    /** Upload one clip: a resumable session (one PUT of the whole clip — a clip is under 14 MB; a broken transfer starts a fresh session). Returns the file id. */
+    async upload(parent, name, blob, props) {
+      const size = sizeOf(blob), type = blob.type || 'application/octet-stream';
+      const start = await req(`${UP}/files?uploadType=resumable&fields=id`, { method: 'POST', headers: { 'content-type': 'application/json; charset=UTF-8', 'X-Upload-Content-Type': type, 'X-Upload-Content-Length': String(size) }, body: JSON.stringify({ name, parents: [parent], mimeType: type, appProperties: { app: 'toma-rec', ...props } }) });
+      const session = start.headers.get('location');
+      if (!session) throw Object.assign(new Error('drive upload: no session'), { status: 500 });
+      const r = await req(session, { method: 'PUT', headers: { 'content-type': type }, body: blob }, size);
+      return (await r.json()).id;
+    },
+    /** Files TOMA kept for one trip or one take (a property match works on every device). */
+    async findRecs(key, value) {
+      const out = []; let page = '';
+      do {
+        const r = await json(`${API}/files?q=${q(`appProperties has { key='app' and value='toma-rec' } and appProperties has { key='${esc(key)}' and value='${esc(value)}' } and mimeType!='${FOLDER_MIME}' and trashed=false`)}&fields=nextPageToken,files(id)&spaces=drive&pageSize=200${page ? `&pageToken=${q(page)}` : ''}`);
+        out.push(...(r.files || [])); page = r.nextPageToken || '';
+      } while (page);
+      return out.map((f) => f.id);
+    },
+    /** To the Drive trash (the user can still bring it back for a while). A file that is already gone counts as done. */
+    async trash(id) { try { await req(`${API}/files/${q(id)}?fields=id`, { method: 'PATCH', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ trashed: true }) }); } catch (e) { if (e.status !== 404) throw e; } },
     async update(id, blob, props) {
       await req(`${UP}/files/${q(id)}?uploadType=multipart&fields=id`, { method: 'PATCH', body: multipart({ appProperties: props }, blob) }, sizeOf(blob));
     },

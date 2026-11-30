@@ -22,7 +22,7 @@ async function setup(page, { key = true, ack = false, speech = true, gem = 'ok',
       window.MediaRecorder = class { static isTypeSupported(m) { return m === 'audio/webm;codecs=opus'; } constructor(s, o) { this.mimeType = o?.mimeType || 'audio/webm'; } start() { setTimeout(() => this.ondataavailable?.({ data: new Blob([new Uint8Array(4000)], { type: this.mimeType }) }), 0); } stop() { setTimeout(() => { this.ondataavailable?.({ data: new Blob([new Uint8Array(2000)]) }); this.onstop?.(); }, 0); } };
     }
     if (key) localStorage.setItem('toma-gemini-key', '"AIza-test-key-rec"');
-    if (ack) localStorage.setItem('toma-gemini-consent', JSON.stringify({ v: 3, at: 1 }));
+    if (ack) localStorage.setItem('toma-gemini-consent', JSON.stringify({ v: 4, at: 1 }));
     if (speech) {
       const FakeSR = class { constructor() { window.__sr = this; window.__srCount = (window.__srCount || 0) + 1; } start() { this.running = true; setTimeout(() => this.onstart && this.onstart(), 0); } stop() { this.running = false; setTimeout(() => this.onend && this.onend(), 0); } abort() { this.running = false; this.onend && this.onend(); } };
       window.webkitSpeechRecognition = FakeSR; window.SpeechRecognition = FakeSR;

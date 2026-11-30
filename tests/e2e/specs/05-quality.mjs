@@ -119,7 +119,7 @@ await t('Gemini trouble: goes silent, cut-off answer, daily limit, model removed
   ];
   for (const [name, says, reply] of scenarios) {
     const c = await ctx.browser().newContext({ viewport: { width: 1440, height: 900 }, serviceWorkers: 'block' });
-    await c.addInitScript(() => { localStorage.setItem('toma-gemini-key', '"AIza-test-key-1234"'); localStorage.setItem('toma-gemini-consent', '{"v":3,"at":1}'); localStorage.setItem('toma-gemini-ms', JSON.stringify({ attempt: 700, total: 2200 })); });
+    await c.addInitScript(() => { localStorage.setItem('toma-gemini-key', '"AIza-test-key-1234"'); localStorage.setItem('toma-gemini-consent', '{"v":4,"at":1}'); localStorage.setItem('toma-gemini-ms', JSON.stringify({ attempt: 700, total: 2200 })); });
     await c.route('https://generativelanguage.googleapis.com/**', (r) => (r.request().method() === 'GET' ? r.fulfill({ contentType: 'application/json', body: JSON.stringify(MODELS) }) : reply(r, r.request().url())));
     const p = await c.newPage();
     await p.goto(srv.base + '#/podaci');

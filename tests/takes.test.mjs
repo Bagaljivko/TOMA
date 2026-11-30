@@ -610,3 +610,14 @@ test('QA-VB-8: orphaned clips are swept (unreferenced + older than an hour; clip
   eraseTakesOf({ firstName: 'Marko', lastName: 'Petrović' }); assert.ok(dels.includes('cx1'), 'the clip goes with the take'); assert.equal(getTake(named.id), null);
   _useAudioDel(null);
 });
+
+// VA — a finished take hands its clips to the keeper (the planner's own Drive) instead of deleting them
+test('VA: when the keeper takes the clips (Drive connected, keeping on) they are NOT deleted; when it does not, they are deleted as before', async () => {
+  const w = audioWorld(); const kept = []; w.deps.audio.keep = (keys, o) => { kept.push([keys, o.takeId]); return keys.length; };
+  const x = addTake({ text: SAID, groupId: 'g1', audioId: 'au1' });
+  const r = await processTake(x.id, w.deps);
+  assert.equal(r.state, 'ready'); assert.deepEqual(w.dels, [], 'kept, not deleted'); assert.deepEqual(kept, [[['au1'], x.id]]);
+  const w2 = audioWorld(); w2.deps.audio.keep = () => 0;
+  const y = addTake({ text: SAID, groupId: 'g1', audioId: 'au2' }); await processTake(y.id, w2.deps);
+  assert.deepEqual(w2.dels, ['au2'], 'not kept → deleted as before');
+});
