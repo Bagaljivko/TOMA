@@ -524,3 +524,53 @@ test('processing texts: "Toma radi…" — nothing about writing or sending a me
   assert.equal(DICTS.en['rc.row.processing'], 'Toma is working…'); assert.equal(DICTS.en['rc.row.slow'], 'Toma is working… a little longer than usual');
   for (const k of ['rc.row.processing', 'rc.row.slow', 'rc.err.slow', 'rc.err.offline']) for (const l of ['sr', 'en']) assert.ok(!/mejl|pis|šalj|slanj|send|writ|email/i.test(DICTS[l][k]), l + ' ' + k + ': ' + DICTS[l][k]);
 });
+
+// VB — Gemini listens to the recording; the live dictation text is the automatic fallback
+const AUDIO_OK = (over = {}) => reply({ transcript: SAID, ...MODEL, ...over });
+function audioWorld(over = {}) {
+  const w = world(); Object.assign(w, { calls: [], dels: [], logs: [] });
+  w.deps.audio = { on: () => true, get: async () => ({ size: 1000, type: 'audio/webm' }), b64: async () => 'QUFB', wav: async () => ({ size: 3000, type: 'audio/wav' }), del: async (id) => { w.dels.push(id); }, log: (e) => w.logs.push(e), ...over };
+  w.respond = (audio) => (audio ? AUDIO_OK() : reply(MODEL));
+  w.deps.generate = async (req) => { const part = req.contents[0].parts.find((p) => p.inline_data); w.calls.push(part ? part.inline_data.mime_type : 'text'); return w.respond(!!part, req); };
+  return w;
+}
+test('VB: with audio the model hears it (one call, the glossary included), the notes come from the transcript it returned, the route is logged, the audio is deleted after success', async () => {
+  const w = audioWorld(); w.deps.glossary = ['Hotel Zlatibor'];
+  const x = addTake({ text: SAID, groupId: 'g1', audioId: 'au1' });
+  const r = await processTake(x.id, w.deps);
+  assert.equal(r.state, 'ready'); assert.deepEqual(w.calls, ['audio/webm']);
+  assert.ok(/Ponuda do petka/.test(r.summary)); assert.equal(r.audioId, undefined, 'the take no longer points at audio'); assert.deepEqual(w.dels, ['au1']);
+  assert.equal(w.logs.length, 1); assert.equal(w.logs[0].route, 'audio'); assert.equal(w.logs[0].fellBack, false); assert.equal(w.logs[0].bytes, 1000); assert.ok(typeof w.logs[0].ms === 'number');
+});
+test('VB: if the audio route fails (any reason but no key / cancelled) the live text is used at once and the fallback is logged; the audio is still deleted after the notes exist', async () => {
+  const w = audioWorld(); const { GeminiError: G } = await import('../src/gemini.js');
+  w.respond = (audio) => { if (audio) throw new G('timeout'); return reply(MODEL); };
+  const x = addTake({ text: SAID, groupId: 'g1', audioId: 'au1' });
+  const r = await processTake(x.id, w.deps);
+  assert.equal(r.state, 'ready'); assert.deepEqual(w.calls, ['audio/webm', 'text']);
+  assert.equal(w.logs[0].route, 'text'); assert.equal(w.logs[0].fellBack, true); assert.equal(w.logs[0].why, 'timeout'); assert.deepEqual(w.dels, ['au1']);
+});
+test('VB: a refused container is retried once as 16 kHz WAV; a too-big clip, a missing clip and the switched-off setting go straight to the text; no key stays a "nokey" wait', async () => {
+  const { GeminiError: G } = await import('../src/gemini.js');
+  let w = audioWorld(); let n = 0; w.respond = (audio) => { if (audio && n++ === 0) throw new G('bad'); return audio ? AUDIO_OK() : reply(MODEL); };
+  let x = addTake({ text: SAID, groupId: 'g1', audioId: 'a' });
+  assert.equal((await processTake(x.id, w.deps)).state, 'ready'); assert.deepEqual(w.calls, ['audio/webm', 'audio/wav']); assert.equal(w.logs[0].route, 'audio'); assert.equal(w.logs[0].mime, 'audio/wav');
+  w = audioWorld({ get: async () => ({ size: 21 * 1024 * 1024, type: 'audio/webm' }) }); x = addTake({ text: SAID, groupId: 'g1', audioId: 'b' });
+  await processTake(x.id, w.deps); assert.deepEqual(w.calls, ['text']); assert.equal(w.logs[0].why, 'toobig');
+  w = audioWorld({ get: async () => null }); x = addTake({ text: SAID, groupId: 'g1', audioId: 'c' });
+  await processTake(x.id, w.deps); assert.deepEqual(w.calls, ['text']);
+  w = audioWorld({ on: () => false }); x = addTake({ text: SAID, groupId: 'g1', audioId: 'd' });
+  await processTake(x.id, w.deps); assert.deepEqual(w.calls, ['text']); assert.equal(w.logs.length, 0, 'the setting is off: no audio, no audio log');
+  w = audioWorld(); w.respond = () => { throw new G('nokey'); }; x = addTake({ text: SAID, groupId: 'g1', audioId: 'e' });
+  const k = await processTake(x.id, w.deps); assert.equal(k.state, 'recorded'); assert.equal(k.err, 'nokey'); assert.deepEqual(w.dels, [], 'nothing deleted before the notes exist');
+});
+test('VB: a take with NO live text but audio works; when the audio route fails and there is no text the real reason is shown (not "short"), and the audio is kept for the retry', async () => {
+  const { GeminiError: G } = await import('../src/gemini.js');
+  let w = audioWorld(); const x = addTake({ text: '', groupId: 'g1', audioId: 'au9' });
+  assert.ok(x, 'an audio-only take is allowed'); assert.equal(x.text, '');
+  assert.equal((await processTake(x.id, w.deps)).state, 'ready');
+  w = audioWorld(); w.respond = () => { throw new G('overload'); };
+  const y = addTake({ text: '', groupId: 'g1', audioId: 'au10' }); const r = await processTake(y.id, w.deps);
+  assert.equal(r.state, 'failed'); assert.equal(r.err, 'overload'); assert.deepEqual(w.dels, [], 'the clip stays for "Pokušaj ponovo"');
+  assert.equal(addTake({ text: '', groupId: 'g1' }), null, 'no text and no audio is still nothing');
+});

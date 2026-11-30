@@ -13,22 +13,30 @@ const queue = (page) => page.evaluate(() => JSON.parse(localStorage.getItem('tom
 // the call card (tap the title); the quiet actions sit under "Više"
 const openCard = async (page, id) => { await page.locator(id ? `[data-take-row=${id}] .rec-card-open` : '[data-take-row].ready .rec-card-open').first().click(); const c = page.locator('.rec-card'); await c.waitFor(); return c; };
 const cardAct = async (page, k, id) => { const c = await openCard(page, id); await c.locator('summary').click(); await c.locator(`[data-card-act=${k}]`).click(); };
-async function setup(page, { key = true, ack = false, speech = true, gem = 'ok', slow = null } = {}) {
-  const log = { posts: 0 };
-  await page.addInitScript(({ key, ack, speech }) => {
+async function setup(page, { key = true, ack = false, speech = true, gem = 'ok', slow = null, audio = false } = {}) {
+  const log = { posts: 0, audioPosts: 0 };
+  await page.addInitScript(({ key, ack, speech, audio }) => {
+    if (audio) { // a fake microphone + recorder (a browser test cannot use a real one)
+      window.__gum = 0; window.__stopped = 0;
+      Object.defineProperty(navigator.mediaDevices, 'getUserMedia', { configurable: true, value: async () => { window.__gum++; if (audio === 'refused') throw new DOMException('no', 'NotAllowedError'); const tr = [{ stop() { window.__stopped++; } }]; return { getTracks: () => tr }; } });
+      window.MediaRecorder = class { static isTypeSupported(m) { return m === 'audio/webm;codecs=opus'; } constructor(s, o) { this.mimeType = o?.mimeType || 'audio/webm'; } start() { setTimeout(() => this.ondataavailable?.({ data: new Blob([new Uint8Array(4000)], { type: this.mimeType }) }), 0); } stop() { setTimeout(() => { this.ondataavailable?.({ data: new Blob([new Uint8Array(2000)]) }); this.onstop?.(); }, 0); } };
+    }
     if (key) localStorage.setItem('toma-gemini-key', '"AIza-test-key-rec"');
-    if (ack) localStorage.setItem('toma-gemini-consent', JSON.stringify({ v: 2, at: 1 }));
+    if (ack) localStorage.setItem('toma-gemini-consent', JSON.stringify({ v: 3, at: 1 }));
     if (speech) {
       const FakeSR = class { constructor() { window.__sr = this; window.__srCount = (window.__srCount || 0) + 1; } start() { this.running = true; setTimeout(() => this.onstart && this.onstart(), 0); } stop() { this.running = false; setTimeout(() => this.onend && this.onend(), 0); } abort() { this.running = false; this.onend && this.onend(); } };
       window.webkitSpeechRecognition = FakeSR; window.SpeechRecognition = FakeSR;
       window.__say = (parts) => window.__sr.onresult({ resultIndex: 0, results: parts.map(([x, f]) => Object.assign([{ transcript: x }], { isFinal: f })) });
     } else { delete window.SpeechRecognition; delete window.webkitSpeechRecognition; }
-  }, { key, ack, speech });
+  }, { key, ack, speech, audio });
   await page.route('https://generativelanguage.googleapis.com/**', async (r) => {
     const req = r.request();
     if (req.method() === 'GET') return r.fulfill({ contentType: 'application/json', body: JSON.stringify({ models: [{ name: 'models/gemini-2.5-flash', supportedGenerationMethods: ['generateContent'] }] }) });
     log.posts++; log.last = req.postData();
+    const isAudio = /inline_data/.test(log.last || ''); if (isAudio) { log.audioPosts++; log.audioBody = log.last; }
     if (slow) await slow;
+    if (isAudio && gem === 'audio') return r.fulfill({ contentType: 'application/json', body: JSON.stringify({ candidates: [{ content: { parts: [{ text: JSON.stringify({ transcript: SAID, ...MODEL }) }] } }] }) });
+    if (isAudio && gem === 'audiofail') return r.fulfill({ status: 500, contentType: 'application/json', body: JSON.stringify({ error: { message: 'boom' } }) });
     if (gem === 'fail') return r.fulfill({ status: 500, contentType: 'application/json', body: JSON.stringify({ error: { message: 'boom' } }) });
     return r.fulfill({ contentType: 'application/json', body: JSON.stringify({ candidates: [{ content: { parts: [{ text: JSON.stringify(MODEL) }] } }] }) });
   });
@@ -44,7 +52,7 @@ await t('record button (MI.11), phone: acknowledgment once → talk → stop →
   await block.locator('[data-rec]').tap();
   const ack = page.locator('.gc-sheet'); await ack.waitFor();
   expect(await ack.locator('.sheet-f .primary').isDisabled(), 'Počni needs the tick');
-  expect(/Google|Apple/.test(await ack.innerText()) && /ne snima/.test(await ack.innerText()), 'the consent names the recipient');
+  expect(/Google/.test(await ack.innerText()) && /snimak tvog glasa/.test(await ack.innerText()) && /briše/.test(await ack.innerText()), 'the one consent names the recipient and the recording of the voice');
   await ack.locator('[data-gc-ck]').check(); await ack.locator('.sheet-f .primary').tap();
   const rs = page.locator('.rec-sheet'); await rs.waitFor();
   await rs.locator('[data-stop]').waitFor();
@@ -353,4 +361,53 @@ await t('call card (MI.15): the calm row and the short card fit phone dark, tabl
   }
   const c2 = await openCard(page, 'tk_d'); const t2 = await c2.innerText();
   expect(!/Prepreke|Datumi/.test(t2) && /Budžet/.test(t2) && /nije pomenut/.test(t2), 'a thin call: only the headings that have content, Budžet always: ' + t2.replace(/\n/g, ' | ').slice(0, 160));
+});
+
+const talk = async (page, text = SAID) => {
+  await page.locator('[data-notes-card] [data-rec]').first().click(); const rs = page.locator('.rec-sheet'); await rs.locator('[data-stop]').waitFor();
+  await say(page, [[text, true]]); await page.waitForTimeout(1800); // a real recording is at least ~1.5 s
+  await rs.locator('[data-stop]').click(); await rs.waitFor({ state: 'detached' });
+};
+const clips = (page) => page.evaluate(async () => (await import('./src/store.js')).audioKeys());
+const diag = (page) => page.evaluate(() => JSON.parse(localStorage.getItem('toma-gemini-diag') || '[]').filter((e) => e.route));
+
+await t('Gemini listens (VB): on Gotovo the recording goes to Gemini inline with the glossary, the notes come from the transcript it returns, the clip is deleted, the route and timing are logged — no Google / Gemini wording in the recording flow', { ...PHONE }, async (page) => {
+  const log = await setup(page, { ack: true, gem: 'audio', audio: true });
+  await boot(page);
+  const block = page.locator('[data-notes-card] [data-rec-block]'); await block.scrollIntoViewIfNeeded();
+  await page.locator('[data-notes-card] [data-rec]').first().click(); const rs = page.locator('.rec-sheet'); await rs.locator('[data-stop]').waitFor();
+  expect(!/Google|Gemini/i.test(await rs.innerText()) && !/Google|Gemini/i.test(await block.innerText()), 'nothing in the recording flow names Google or Gemini');
+  await say(page, [[SAID, true]]); await page.waitForTimeout(1800); await rs.locator('[data-stop]').click(); await rs.waitFor({ state: 'detached' });
+  await page.waitForFunction(() => document.querySelector('[data-take-row].ready'), null, { timeout: 8000 });
+  expect(log.audioPosts === 1 && log.posts === 1 && /audio\/webm/.test(log.audioBody) && /Reci Tomi/.test(log.audioBody), 'one request, the audio inline, the glossary in it');
+  expect((await recs(page, 'note')).length === 1 && /Ponuda do petka/.test((await recs(page, 'note'))[0].text), 'the notes were made from the transcript');
+  expect((await clips(page)).length === 0, 'the clip is deleted once the notes exist');
+  const d = await diag(page); expect(d.length === 1 && d[0].route === 'audio' && d[0].fellBack === false && d[0].bytes > 2000 && typeof d[0].ms === 'number', 'the route is in the diagnostics: ' + JSON.stringify(d));
+  expect(await page.evaluate(() => window.__stopped) >= 1, 'the microphone was released');
+});
+
+await t('Gemini listens (VB): if the audio route fails the live text is used at once (the fallback is logged); the setting off records nothing; a refused microphone leaves dictation as it was', { ...PHONE }, async (page) => {
+  let log = await setup(page, { ack: true, gem: 'audiofail', audio: true });
+  await boot(page); await talk(page);
+  await page.waitForFunction(() => document.querySelector('[data-take-row].ready'), null, { timeout: 12000 });
+  expect(log.audioPosts === 1 && log.posts === 2 && (await recs(page, 'note')).length === 1, 'audio failed, the text route made the notes: ' + log.posts);
+  const d = await diag(page); expect(d.length === 1 && d[0].route === 'text' && d[0].fellBack === true && !!d[0].why, 'the fallback is logged: ' + JSON.stringify(d));
+  expect((await clips(page)).length === 0, 'the clip is deleted after the notes');
+});
+await t('Gemini listens (VB): the setting "Bolje prepoznavanje govora (probno)" is on by default and under Podešavanja; off → no recording at all, only the live text goes', { ...PHONE }, async (page) => {
+  const log = await setup(page, { ack: true, gem: 'audio', audio: true });
+  await boot(page);
+  await page.goto(srv.base + '#/podesavanja/gemini'); await page.waitForTimeout(400);
+  expect(await page.locator('[data-seg=betterspeech] .on').getAttribute('data-v') === 'on', 'on by default');
+  await page.locator('[data-seg=betterspeech] [data-v=off]').click(); await page.waitForTimeout(200);
+  expect(await page.evaluate(() => localStorage.getItem('toma-better-speech')) === 'false', 'stored');
+  await page.goto(srv.base + '#/pregled'); await page.waitForFunction(() => window.__toma?.store.all('group').length); await page.waitForTimeout(300);
+  await talk(page); await page.waitForFunction(() => document.querySelector('[data-take-row].ready'), null, { timeout: 8000 });
+  expect(await page.evaluate(() => window.__gum) === 0 && log.audioPosts === 0 && (await diag(page)).length === 0, 'no microphone opened, no audio request, no audio log');
+});
+await t('Gemini listens (VB): a refused microphone never breaks dictation — the take is made from the live text, no clip, no error shown', { ...PHONE }, async (page) => {
+  const log = await setup(page, { ack: true, gem: 'ok', audio: 'refused' });
+  await boot(page); await talk(page);
+  await page.waitForFunction(() => document.querySelector('[data-take-row].ready'), null, { timeout: 8000 });
+  expect(await page.evaluate(() => window.__gum) === 1 && log.audioPosts === 0 && (await clips(page)).length === 0 && (await recs(page, 'note')).length === 1, 'dictation went on without audio');
 });

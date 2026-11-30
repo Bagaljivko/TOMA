@@ -44,7 +44,7 @@ await t('notes (E1/MI.2) on a phone: a call note with a follow-up task → the t
 
 await t('meeting summary (MI.1): by hand, and with Gemini — nothing is saved before confirming, the raw text is never stored, ids from the model are ignored', { ...DESK }, async (page) => {
   let sent = null;
-  await page.addInitScript(() => { localStorage.setItem('toma-gemini-key', '"AIza-test-key-notes"'); localStorage.setItem('toma-gemini-consent', '{"v":2,"at":1}'); });
+  await page.addInitScript(() => { localStorage.setItem('toma-gemini-key', '"AIza-test-key-notes"'); localStorage.setItem('toma-gemini-consent', '{"v":3,"at":1}'); });
   await page.route('https://generativelanguage.googleapis.com/**', (r) => {
     const req = r.request();
     if (req.method() === 'GET') return r.fulfill({ contentType: 'application/json', body: JSON.stringify({ models: [{ name: 'models/gemini-2.5-flash', supportedGenerationMethods: ['generateContent'] }] }) });
@@ -120,7 +120,7 @@ await t('notes (E1/MI) layout: phone dark, tablet, desktop — the card, the lis
 });
 
 await t('notes fixes from the reads: a double tap saves once, the add box keeps what is typed, Gemini consent starts unticked every time, saved-toast words, deleting a group takes its notes and tasks', { ...DESK }, async (page) => {
-  await page.addInitScript(() => { localStorage.setItem('toma-gemini-key', '"AIza-test-key-notes"'); localStorage.setItem('toma-gemini-consent', '{"v":2,"at":1}'); });
+  await page.addInitScript(() => { localStorage.setItem('toma-gemini-key', '"AIza-test-key-notes"'); localStorage.setItem('toma-gemini-consent', '{"v":3,"at":1}'); });
   await page.route('https://generativelanguage.googleapis.com/**', (r) => (r.request().method() === 'GET' ? r.fulfill({ contentType: 'application/json', body: JSON.stringify({ models: [{ name: 'models/gemini-2.5-flash', supportedGenerationMethods: ['generateContent'] }] }) })
     : r.fulfill({ contentType: 'application/json', body: JSON.stringify({ candidates: [{ content: { parts: [{ text: JSON.stringify({ summary: '• Dogovor', tasks: [] }) }] } }] }) })));
   await boot(page);

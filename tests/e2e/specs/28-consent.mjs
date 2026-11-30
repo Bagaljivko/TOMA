@@ -12,7 +12,7 @@ await t('one Gemini consent (MI.13): saving a key needs the tick (with the priva
   await form.locator('[name=consent]').check(); await form.locator('button[type=submit]').click();
   await page.waitForFunction(() => localStorage.getItem('toma-gemini-key'));
   const c = await page.evaluate(() => JSON.parse(localStorage.getItem('toma-gemini-consent')));
-  expect(c && c.v === 2 && Object.keys(c).sort().join() === 'at,v', 'only version + date kept: ' + JSON.stringify(c));
+  expect(c && c.v === 3 && Object.keys(c).sort().join() === 'at,v', 'only version + date kept: ' + JSON.stringify(c));
   expect(await page.locator('[data-gem-form] [name=consent]').count() === 0, 'the tick is gone once it is given');
   expect(await page.locator('[data-seg=gemconsent] .on').getAttribute('data-v') === 'on', 'Settings shows the consent as on');
   // withdraw → off; the record button asks for it again instead of sending anything
@@ -39,7 +39,7 @@ await t('one Gemini consent (MI.13) layout: the sheet and the Settings form fit 
 
 await t('health words in a dictated take: one calm question before it goes to Google; Cancel sends nothing (toma-tech-privacy ruling, MI.13)', { ...DESK }, async (page) => {
   let hits = 0; await page.route('https://generativelanguage.googleapis.com/**', (r) => { hits++; r.abort(); });
-  await page.addInitScript(() => { localStorage.setItem('toma-gemini-key', '"AIza-health-test-key"'); localStorage.setItem('toma-gemini-consent', '{"v":2,"at":1}');
+  await page.addInitScript(() => { localStorage.setItem('toma-gemini-key', '"AIza-health-test-key"'); localStorage.setItem('toma-gemini-consent', '{"v":3,"at":1}');
     localStorage.setItem('toma-takes', JSON.stringify([{ id: 'tk_h', state: 'recorded', text: 'Razgovarao sam sa direktorkom. Jedna devojčica ima celijakiju pa treba posebna hrana na putovanju.', at: Date.now() }])); });
   await page.goto(srv.base + '#/pregled'); await page.waitForFunction(() => window.__toma?.store.all('group').length); await page.waitForTimeout(400);
   await page.locator('[data-take-row=tk_h] [data-take-act=process]').click();

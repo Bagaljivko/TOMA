@@ -22,7 +22,7 @@ async function fakes(page, { osm, gem, photo = true }) {
 }
 
 await t('hotel from the internet (4.2–4.4): every field with its source, AI coordinates ignored, the planner ticks what to take; nothing saved until the hotel is saved', { ...DESK }, async (page) => {
-  await page.addInitScript(() => { localStorage.setItem('toma-gemini-key', '"AIza-test-key-hotel"'); localStorage.setItem('toma-gemini-consent', '{"v":2,"at":1}'); });
+  await page.addInitScript(() => { localStorage.setItem('toma-gemini-key', '"AIza-test-key-hotel"'); localStorage.setItem('toma-gemini-consent', '{"v":3,"at":1}'); });
   const log = await fakes(page, {
     osm: [hotel('Хотел Палисад', 43.7268, 19.7007, 'Насеље Палисад', 'Златибор', { stars: '4', phone: '+381 31 841 151' })],
     gem: { checkIn: '14:00', checkOut: '11:00', description: 'Hotel uz jezero, bazen i spa', lat: 1, lng: 2, email: 'nije adresa' },

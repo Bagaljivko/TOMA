@@ -218,3 +218,21 @@ test('glossary: the request tells the model the text may contain misheard words 
   assert.ok(!/marko@vuk\.rs|064 123 4567|Marija Petrović/.test(req), 'no contact data, no passenger name');
   assert.ok(glossaryOf({ groups: Array.from({ length: 200 }, (_, i) => ({ name: 'Grupa ' + i })), agency: 'A' }).length <= 40, 'capped');
 });
+
+// VB — the recording goes to Gemini with the glossary: a verbatim transcript plus the notes in one call; every quote is checked against THAT transcript
+test('VB: the audio request carries the audio part and the glossary, asks for a verbatim transcript; parseCall(fromAudio) verifies against the transcript it returned and throws when there is none', () => {
+  const req = buildReq2('', { today: '2026-12-01', groups: [], lang: 'sr', glossary: ['Hotel Zlatibor', 'Reci Tomi'], audio: { mime: 'audio/webm', base64: 'QUFB' } });
+  const parts = req.contents[0].parts;
+  assert.ok(parts.some((p) => p.inline_data?.mime_type === 'audio/webm' && p.inline_data.data === 'QUFB'), 'the audio is inline');
+  const prompt = parts.map((p) => p.text || '').join(' ');
+  assert.match(prompt, /transcript/); assert.match(prompt, /doslovno/i); assert.match(prompt, /Hotel Zlatibor/);
+  assert.ok(req.generationConfig.responseSchema.properties.transcript && req.generationConfig.responseSchema.required.includes('transcript'));
+  const transcript = 'Upravo sam pričao sa direktorkom škole. Obećao sam da ću do petka poslati ponudu sa cenom po detetu.';
+  const ok = { candidates: [{ content: { parts: [{ text: JSON.stringify({ transcript, summary: '• Ponuda do petka', discussed: [], promised: [{ text: 'Šaljemo ponudu do petka.', quote: 'poslati ponudu sa cenom po detetu' }, { text: 'Besplatan prevoz.', quote: 'besplatan prevoz za sve' }], toConfirm: [], tasks: [] }) }] } }] };
+  const r = parse2(ok, '', { fromAudio: true });
+  assert.equal(r.transcript, transcript);
+  assert.equal(r.items.find((i) => /ponudu/.test(i.text)).on, true, 'verified against the returned transcript');
+  assert.equal(r.items.find((i) => /prevoz/.test(i.text)).on, false, 'an invented promise stays out');
+  const none = { candidates: [{ content: { parts: [{ text: JSON.stringify({ summary: 'x', discussed: [], promised: [], toConfirm: [], tasks: [] }) }] } }] };
+  assert.throws(() => parse2(none, '', { fromAudio: true }), (e) => e.code === 'empty');
+});

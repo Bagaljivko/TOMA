@@ -52,7 +52,7 @@ export default {
  "set.gemNeedConsent": "Consent is needed to save the key.",
  "gc.title": "Consent for Gemini",
  "gc.b1": "The text you send TOMA for summaries, list import and suggestions (a note, a call summary, a photo or PDF of a list) goes to Google's Gemini service, with your key, to Google servers, possibly outside Serbia. It does not pass through our server.",
- "gc.b2": "It is sent when you start it (dictation, a summary, reading a list) or when TOMA processes your recorded call while the app is open. Your browser processes the speech (Chrome: Google, Edge: Microsoft, Safari: Apple); TOMA does not record sound.",
+ "gc.b2": "When you talk (Tell Toma), a recording of your voice — only your speech, not the conversation with the client — goes to Google Gemini to be transcribed and turned into notes; your browser may also process it for the live text (Chrome: Google, Edge: Microsoft, Safari: Apple). The recording stays on the phone only until the notes are made, then it is deleted. It is sent when you start it or when TOMA processes your recorded call while the app is open.",
  "gc.b3": "On a free key Google may use the content you send to improve its products, and people may review it. For real client data use a key with billing enabled.",
  "gc.b4": "A list you import may contain personal data, also of children: the legal basis for processing is the agency's responsibility. In notes and speech do not mention children's health, ID numbers or document numbers. You can withdraw consent in Settings › Gemini; the AI features then switch off.",
  "gc.ck": "I agree that my text is sent to Google Gemini (possibly outside Serbia)",

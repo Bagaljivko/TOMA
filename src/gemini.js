@@ -119,6 +119,8 @@ export function classify(status, data, model) {
 // ---------------- diagnostics + usage ----------------
 function logAttempt(a) { const l = local.get('gemini-diag', []); l.push({ at: Date.now(), ...a }); local.set('gemini-diag', l.slice(-30)); }
 export const geminiDiag = () => local.get('gemini-diag', []);
+/** VB: which route a take used (audio / text), whether it fell back and why, how long it took — diagnostics only, never a label in the UI. */
+export function logRoute(e) { const l = local.get('gemini-diag', []); l.push({ at: Date.now(), model: 'route', ...e }); local.set('gemini-diag', l.slice(-30)); }
 const ptDay = (t = Date.now()) => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Los_Angeles' }).format(t);
 function countUse() { const u = local.get('gemini-usage', null), d = ptDay(); local.set('gemini-usage', { day: d, n: u?.day === d ? u.n + 1 : 1 }); }
 export const usageToday = () => { const u = local.get('gemini-usage', null); return u?.day === ptDay() ? u.n : 0; };

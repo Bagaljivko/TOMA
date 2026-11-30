@@ -65,6 +65,21 @@ export function observe(rev) {
   if (l > clock.l || (l === clock.l && c > clock.c)) { clock.l = l || 0; clock.c = c || 0; }
 }
 
+// ---------------- device-only audio (VB / VA) ----------------
+// The planner's own recording of a take, kept on THIS device until it is processed (never synced, never in a link). A separate small IndexedDB so the main
+// database's version and migrations are untouched; named with the app's `toma` prefix. Every call fails soft (resolves null / false): audio is an extra, never a requirement.
+let audioDbp = null;
+const audioDb = () => (audioDbp ||= new Promise((resolve, reject) => {
+  const req = indexedDB.open(`${NS}-audio`, 1);
+  req.onupgradeneeded = () => { if (!req.result.objectStoreNames.contains('clips')) req.result.createObjectStore('clips'); };
+  req.onsuccess = () => resolve(req.result); req.onerror = () => reject(req.error);
+}));
+const audioTx = async (mode, fn) => { try { const db = await audioDb(); return await new Promise((res, rej) => { const tx = db.transaction('clips', mode), r = fn(tx.objectStore('clips')); tx.oncomplete = () => res(r?.result ?? true); tx.onerror = () => rej(tx.error); tx.onabort = () => rej(tx.error); }); } catch { return null; } };
+export const audioPut = (id, blob) => audioTx('readwrite', (s) => s.put(blob, id));
+export const audioGet = (id) => audioTx('readonly', (s) => s.get(id));
+export const audioDel = (id) => audioTx('readwrite', (s) => s.delete(id));
+export const audioKeys = () => audioTx('readonly', (s) => s.getAllKeys());
+
 // ---------------- IndexedDB ----------------
 let dbp = null;
 function open() {

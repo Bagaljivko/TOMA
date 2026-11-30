@@ -9,7 +9,8 @@
 //  • the letter is composed from the verified items only (src/followup.js); it is kept on the device, without any address, until the planner opens
 //    or dismisses it; TOMA opens the mail app only on a tap and never sends anything.
 // Device-only (`local`): never synced, in no planner copy, no link, no template. Pure logic over injected dependencies — unit-tested.
-import { local, currentTripId } from './store.js';
+import { local, currentTripId, audioDel } from './store.js';
+import { MAX_AUDIO_BYTES } from './audio.js';
 let trip = () => currentTripId() || null; // the trip open now (N9): a take belongs to the trip it was recorded in
 export const _useTrip = (f) => { trip = f || (() => currentTripId() || null); };
 let L = local; // tests swap in a memory store (node has no localStorage)
@@ -42,10 +43,10 @@ export const getTake = (id) => read().find((x) => x.id === id) || null;
 export const wordCount = (x) => String(x || '').trim().split(/\s+/).filter(Boolean).length;
 
 /** A new take from what was said — written to the device at once. Empty speech makes no take. */
-export function addTake({ text, groupId = null, parentId = null, now = Date.now() }) {
+export function addTake({ text, groupId = null, parentId = null, audioId = null, now = Date.now() }) {
   const t = String(text || '').replace(/\s+/g, ' ').trim();
-  if (wordCount(t) < 2) return null;
-  const take = { id: uid(), state: 'recorded', text: t.slice(0, 30000), groupId: groupId || null, ...(parentId ? { parentId } : {}), tripId: trip(), at: now };
+  if (wordCount(t) < 2 && !audioId) return null; // a take with a recording is real even when the live dictation heard nothing
+  const take = { id: uid(), state: 'recorded', text: t.slice(0, 30000), groupId: groupId || null, ...(parentId ? { parentId } : {}), ...(audioId ? { audioId } : {}), tripId: trip(), at: now };
   write([...read(), take]);
   return take;
 }
@@ -55,7 +56,9 @@ export function appendToTake(id, text) {
   if (!x || x.state !== 'recorded' || !t) return null;
   return patch(id, { text: `${x.text} ${t}`.trim().slice(0, 30000), at: Date.now() });
 }
-export const dismissTake = (id) => { write(read().filter((x) => x.id !== id)); };
+export const dismissTake = (id) => { const a = getTake(id)?.audioId; write(read().filter((x) => x.id !== id)); if (a) audioDel(a); }; // the recording of a removed take goes with it
+/** The recording of a take (VB): attached to a take that is still waiting; an older clip of the same take is deleted. */
+export function attachAudio(id, key) { const x = getTake(id); if (!x) return null; if (x.audioId && x.audioId !== key) audioDel(x.audioId); return patch(id, { audioId: key }); }
 /** The words of a take that is still waiting, replaced by the longer text said so far — written as they are said, so a reload or a closed tab keeps them. */
 export function setTakeText(id, text) {
   const x = getTake(id), t = String(text || '').replace(/\s+/g, ' ').trim();
@@ -111,6 +114,19 @@ export async function processTake(id, deps) {
     return getTake(id);
   }
 }
+/** The audio route: the clip from the device store → one request to Gemini (audio + glossary) → the notes from the transcript it returned. A refused container is retried once as 16 kHz WAV. */
+async function viaAudio(x, deps) {
+  const A = deps.audio, { groups = [], today = '', lang = 'sr' } = deps, blob = await A.get(x.audioId);
+  if (!blob) throw new Error('noaudio');
+  if (blob.size > MAX_AUDIO_BYTES) throw new Error('toobig');
+  const once = async (b) => {
+    const base64 = await A.b64(b);
+    const { data } = await deps.generate(buildCallRequest('', { today, groups: groups.map((g) => g.name), lang, glossary: deps.glossary || [], audio: { mime: String(b.type || 'audio/webm').split(';')[0], base64 } }));
+    return { r: parseCall(data, '', { fromAudio: true }), bytes: b.size, mime: String(b.type || 'audio/webm').split(';')[0] };
+  };
+  try { return await once(blob); }
+  catch (e) { if (e?.code === 'bad' && A.wav) { const w = await A.wav(blob); if (w && w.size <= MAX_AUDIO_BYTES) return await once(w); } throw e; }
+}
 async function runTake(id, deps) {
   const own = getTake(id);
   if (!deps.auto && own?.held) patch(id, { held: undefined });
@@ -121,11 +137,25 @@ async function runTake(id, deps) {
   const { generate, groups = [], plan = {}, today = '', create, createMany, lang = 'sr' } = deps;
   const parent = x.parentId ? getTake(x.parentId) : null;
   if (parent && parent.state === 'ready' && parent.noteId) return processAddition(x, parent, deps);
-  if (wordCount(x.text) < MIN_WORDS) return patch(id, { state: 'failed', lease: undefined, err: 'short' }); // almost nothing was heard: nothing is sent to Gemini, the planner records again
+  const useAudio = !!(x.audioId && deps.audio?.on?.());
+  if (!useAudio && wordCount(x.text) < MIN_WORDS) return patch(id, { state: 'failed', lease: undefined, err: 'short' }); // almost nothing was heard: nothing is sent to Gemini, the planner records again
   try {
-    const { data } = await generate(buildCallRequest(x.text, { today, groups: groups.map((g) => g.name), lang, glossary: deps.glossary || [] }));
+    // VB: first the recording (Gemini hears it); if that fails for any reason but "no key" / cancelled, the live dictation text is used at once
+    const t0 = Date.now(); let r = null, route = 'text', why = '', bytes = 0, mime = '';
+    if (useAudio) {
+      try { ({ r, bytes, mime } = await viaAudio(x, deps)); route = 'audio'; }
+      catch (e) {
+        if (e?.code === 'nokey' || e?.code === 'cancelled') throw e;
+        why = e?.code || e?.message || 'failed';
+        if (wordCount(x.text) < MIN_WORDS) throw e; // nothing to fall back on: the real reason is shown, the clip stays for the retry
+      }
+    }
+    if (!r) {
+      const { data } = await generate(buildCallRequest(x.text, { today, groups: groups.map((g) => g.name), lang, glossary: deps.glossary || [] }));
+      r = parseCall(data, x.text);
+    }
     { const c0 = getTake(id); if (c0?.state === 'failed' && c0.err === 'interrupted') return c0; } // cancelled ('Prekini') while waiting: a late answer writes nothing
-    const r = parseCall(data, x.text);
+    if (useAudio) deps.audio.log?.({ route, fellBack: route === 'text', ...(why ? { why } : {}), ms: Date.now() - t0, bytes, ...(mime ? { mime } : {}) }); // diagnostics only — no label in the UI
     // the note first, and its id written down at once: an interrupted run must not make a second note
     let cur = getTake(id);
     if (!cur) return null; // dismissed meanwhile
@@ -150,7 +180,9 @@ async function runTake(id, deps) {
     }
     const letter = makeLetter(r.items, { signature: sigOf(plan, deps.userName), lang, topic: groups.find((g) => g.id === gid)?.name || '' }); // the subject names the school / group when it is known
     if (getTake(id)?.state === 'ready') return getTake(id);
-    return patch(id, { state: 'ready', text: '', lease: undefined, err: undefined, errMsg: undefined, errAt: undefined, errModel: undefined, letter, summary: r.summary.slice(0, 3000), doneAt: Date.now(), nTasks: taskIds.length, who: who?.name || '', spoken: r.spoken?.name ? r.spoken : undefined, card: { brief: r.brief, obstacles: r.obstacles, budget: r.budget, dates: r.dates }, taskTitles: madeTitles ?? cur?.taskTitles ?? r.tasks.filter((t) => t.on && t.title.trim()).map((t) => t.title.trim()), items: r.items.filter((i) => i.on).map((i) => ({ kind: i.kind, text: i.text, on: true })), nOff: r.items.filter((i) => !i.on).length + r.tasks.filter((t) => !t.on).length });
+    const done = patch(id, { state: 'ready', audioId: undefined, text: '', lease: undefined, err: undefined, errMsg: undefined, errAt: undefined, errModel: undefined, letter, summary: r.summary.slice(0, 3000), doneAt: Date.now(), nTasks: taskIds.length, who: who?.name || '', spoken: r.spoken?.name ? r.spoken : undefined, card: { brief: r.brief, obstacles: r.obstacles, budget: r.budget, dates: r.dates }, taskTitles: madeTitles ?? cur?.taskTitles ?? r.tasks.filter((t) => t.on && t.title.trim()).map((t) => t.title.trim()), items: r.items.filter((i) => i.on).map((i) => ({ kind: i.kind, text: i.text, on: true })), nOff: r.items.filter((i) => !i.on).length + r.tasks.filter((t) => !t.on).length });
+    if (x.audioId) deps.audio?.del?.(x.audioId); // the notes exist: the clip is no longer needed on this device
+    return done;
   } catch (e) {
     if (getTake(id)?.state !== 'processing') return getTake(id); // a late run must never overwrite a take that finished or was dismissed
     if (e?.code === 'nokey') return patch(id, { state: 'recorded', lease: undefined, err: 'nokey' });

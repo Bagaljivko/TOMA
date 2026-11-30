@@ -97,6 +97,7 @@ export function quoteFound(quote, notes) {
 }
 
 const KINDS = ['discussed', 'promised', 'toConfirm'];
+const wordCountOf = (x) => String(x || '').trim().split(/\s+/).filter(Boolean).length;
 const itemSchema = { type: 'OBJECT', properties: { text: { type: 'STRING' }, quote: { type: 'STRING' } }, required: ['text', 'quote'] };
 
 /** Request for generateContent. Text only. lang: 'sr' | 'en' — the language of the items (the notes' language). */
@@ -109,9 +110,10 @@ export function glossaryOf({ groups = [], hotels = [], places = [], agency = '' 
   const names = [...groups, ...hotels, ...places].map((x) => String(x?.name ?? x ?? '').replace(/\s+/g, ' ').trim());
   return [...new Set(['Reci Tomi', String(agency || '').trim(), ...names].filter(ok))].slice(0, 40);
 }
-export function buildCallRequest(text, { today = '', groups = [], lang = 'sr', before = null, glossary = [] } = {}) {
+export function buildCallRequest(text, { today = '', groups = [], lang = 'sr', before = null, glossary = [], audio = null } = {}) {
   const L = 'srpskom latinicom, ekavica (č ć š ž đ), bez ćirilice, bez hrvatskih i bosanskih oblika (ali imena i mesta ostaju kako su rečena)';
-  const prompt = `Ovo je pričanje turističkog agenta ("planera") odmah posle poziva sa klijentom. Ne izmišljaj ništa: koristi SAMO ono što je u tekstu. Vrati JSON:
+  const hear = audio ? 'Pričanje je u ZVUČNOM zapisu (govori planer odmah posle poziva, na srpskom, hrvatskom ili bosanskom). Prvo ga DOSLOVNO prepiši u "transcript" (srpska latinica, ekavica, tačno ono što se čuje, ništa ne dodaj, ne popravljaj i ne izmišljaj); sve ostalo (summary, stavke, citati, zadaci) izvedi ISKLJUČIVO iz tog prepisa, a svaki "quote" mora da bude doslovno iz "transcript".\n' : '';
+  const prompt = `${hear}Ovo je pričanje turističkog agenta ("planera") odmah posle poziva sa klijentom. Ne izmišljaj ništa: koristi SAMO ono što je u tekstu. Vrati JSON:
 - "summary": detaljan sažetak poziva, srpskom latinicom, u 5–12 kratkih tačaka (ko, šta je rečeno, brojevi, rokovi, otvorena pitanja).
 - "brief": jedna kratka rečenica o čemu je bio razgovor.
 - "obstacles": prepreke, problemi i prigovori koje je klijent pomenuo (kratke stavke; prazno ako ih nije bilo).
@@ -129,10 +131,10 @@ Tekst je izgovoren i zapisao ga je govorni prepoznavač, pa može da sadrži pog
 Ne piši ime primaoca, pozdrav ni potpis. Ne prepisuj lične podatke dece (JMBG, brojevi dokumenata). Zdravstvene podatke (alergije, bolesti, celijakija, lekovi, invaliditet) NE prepisuj: zameni ih izrazom „posebni zahtevi za ishranu“ ili „zdravstveni zahtevi“ bez detalja, i u „text“ i u „summary“; „quote“ za takvu stavku ostavi prazan. Grupe u planu: ${groups.length ? groups.join('; ') : '—'}.`;
   const list = { type: 'ARRAY', items: itemSchema };
   return {
-    contents: [{ role: 'user', parts: [{ text: prompt }, { text: `Pričanje planera:\n${String(text).slice(0, 30000)}` }] }],
+    contents: [{ role: 'user', parts: [{ text: prompt }, audio ? { inline_data: { mime_type: audio.mime, data: audio.base64 } } : { text: `Pričanje planera:\n${String(text).slice(0, 30000)}` }] }],
     generationConfig: { temperature: 0, maxOutputTokens: 4096, responseMimeType: 'application/json',
-      responseSchema: { type: 'OBJECT', properties: { summary: { type: 'STRING' }, brief: { type: 'STRING' }, obstacles: { type: 'ARRAY', items: { type: 'STRING' } }, budget: { type: 'STRING' }, dates: { type: 'ARRAY', items: { type: 'STRING' } }, who: { type: 'OBJECT', properties: { name: { type: 'STRING' }, org: { type: 'STRING' } } }, discussed: list, promised: list, toConfirm: list, ...(before ? { contradicts: list } : {}),
-        tasks: { type: 'ARRAY', items: { type: 'OBJECT', properties: { title: { type: 'STRING' }, group: { type: 'STRING' }, due: { type: 'STRING' }, quote: { type: 'STRING' } }, required: ['title'] } } }, required: ['summary'] } },
+      responseSchema: { type: 'OBJECT', properties: { ...(audio ? { transcript: { type: 'STRING' } } : {}), summary: { type: 'STRING' }, brief: { type: 'STRING' }, obstacles: { type: 'ARRAY', items: { type: 'STRING' } }, budget: { type: 'STRING' }, dates: { type: 'ARRAY', items: { type: 'STRING' } }, who: { type: 'OBJECT', properties: { name: { type: 'STRING' }, org: { type: 'STRING' } } }, discussed: list, promised: list, toConfirm: list, ...(before ? { contradicts: list } : {}),
+        tasks: { type: 'ARRAY', items: { type: 'OBJECT', properties: { title: { type: 'STRING' }, group: { type: 'STRING' }, due: { type: 'STRING' }, quote: { type: 'STRING' } }, required: ['title'] } } }, required: audio ? ['transcript', 'summary'] : ['summary'] } },
   };
 }
 
@@ -141,12 +143,14 @@ Ne piši ime primaoca, pozdrav ni potpis. Ne prepisuj lične podatke dece (JMBG,
  * `on` (in the letter / saved) is true only when the quote is in `notes` AND every number of the text is in `notes`.
  * Group matching for tasks is left to notes.js (the screen passes the planner's groups); here only text and dates are checked.
  */
-export function parseCall(json, notes, { maxItems = MAX_ITEMS } = {}) {
+export function parseCall(json, notes, { maxItems = MAX_ITEMS, fromAudio = false } = {}) {
   const raw = json?.candidates?.[0]?.content?.parts?.filter((p) => !p.thought).map((p) => p.text || '').join('') || '';
   if (!raw) throw new GeminiError(json?.promptFeedback?.blockReason ? 'blocked' : 'empty');
   let data;
   try { data = JSON.parse(raw.replace(/^```(?:json)?\s*|\s*```$/g, '')); } catch { throw new GeminiError('empty'); }
-  notes = toLatin(String(notes ?? ''));
+  const transcript = fromAudio ? toLatin(String(data?.transcript ?? '')).replace(/\s+/g, ' ').trim().slice(0, 20000) : '';
+  if (fromAudio && wordCountOf(transcript) < 3) throw new GeminiError('empty'); // audio route: no transcript, nothing to check the quotes against
+  notes = fromAudio ? transcript : toLatin(String(notes ?? ''));
   const judge = (text, quote) => {
     if (hasHealth(text)) return { check: 'proveri', why: 'health', on: false }; // special-category data (a child's health): kept out of the mejl until the planner decides
     if (!quoteFound(quote, notes)) return { check: 'proveri', why: quote ? 'quote' : 'noquote', on: false };
@@ -191,7 +195,7 @@ export function parseCall(json, notes, { maxItems = MAX_ITEMS } = {}) {
   const stub = /^(?:nije|nema|nepoznat|nepomenut|skrom|bez\b|-+$)/i;
   const budget = [clean1(data?.budget, 120)].filter((x) => x && !hasHealth(x) && !stub.test(fold(x)) && numbersCovered(cur(x), cur(notes)) && !corrected(x, notes) && !approx(x, notes))[0] || '';
   const dates = (Array.isArray(data?.dates) ? data.dates : []).map((x) => clean1(x, 80)).filter(supported).slice(0, 6);
-  return { summary, items: capped, tasks, contradicts, spoken, brief, obstacles, budget, dates };
+  return { summary, items: capped, tasks, contradicts, spoken, brief, obstacles, budget, dates, ...(fromAudio ? { transcript } : {}) };
 }
 
 // ---------------- the letter ----------------

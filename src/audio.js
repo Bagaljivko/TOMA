@@ -1,0 +1,67 @@
+// VB — "Bolje prepoznavanje govora": the planner's OWN voice is recorded next to the live dictation (MediaRecorder, chunks every ~5 s kept in memory), and on "Gotovo"
+// the recording goes to Gemini (with the one consent) for a verbatim transcript plus the notes in one call; the live dictation text is the automatic fallback.
+// Everything here is defensive: a refused microphone, a browser without MediaRecorder or a failed conversion never breaks dictation — the take simply has no audio.
+import { local } from './store.js';
+
+export const MAX_AUDIO_BYTES = 20 * 1024 * 1024; // inline limit for one request
+const MIMES = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/ogg;codecs=opus'];
+export const betterSpeechOn = (store = local) => store.get('better-speech', true) !== false; // ON by default (the owner tests it); Settings can switch it off
+export const setBetterSpeech = (on, store = local) => store.set('better-speech', !!on);
+export const pickMime = (MR = globalThis.MediaRecorder) => MIMES.find((m) => MR?.isTypeSupported?.(m)) || '';
+export const audioSupported = (nav = globalThis.navigator, MR = globalThis.MediaRecorder) => !!(nav?.mediaDevices?.getUserMedia && MR);
+
+/** The recorder. start() → true when recording (false: no mic / not allowed / unsupported — dictation goes on without audio); stop() → { blob, mime, ms } | null. */
+export function createRecorder({ nav = globalThis.navigator, MR = globalThis.MediaRecorder, timeslice = 5000, now = () => Date.now() } = {}) {
+  let stream = null, mr = null, chunks = [], t0 = 0, mime = '', done = null;
+  const release = () => { try { stream?.getTracks().forEach((t) => t.stop()); } catch { /* gone */ } stream = null; };
+  return {
+    async start() {
+      if (!audioSupported(nav, MR)) return false;
+      try {
+        stream = await nav.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } });
+        mime = pickMime(MR); mr = new MR(stream, mime ? { mimeType: mime } : undefined); chunks = []; t0 = now();
+        mr.ondataavailable = (e) => { if (e.data && e.data.size) chunks.push(e.data); };
+        mr.start(timeslice); return true;
+      } catch { release(); mr = null; return false; }
+    },
+    stop() {
+      if (!mr) return Promise.resolve(null);
+      if (done) return done;
+      const rec = mr; mr = null;
+      done = new Promise((res) => {
+        const fin = () => { release(); const blob = chunks.length ? new Blob(chunks, { type: rec.mimeType || mime || 'audio/webm' }) : null; res(blob ? { blob, mime: blob.type, ms: now() - t0 } : null); };
+        rec.onstop = fin;
+        try { rec.stop(); } catch { fin(); }
+      });
+      return done.then((x) => { done = null; return x; });
+    },
+    abort() { const rec = mr; mr = null; try { rec?.stop(); } catch { /* ignore */ } release(); chunks = []; },
+  };
+}
+
+/** Linear resampling of mono float samples (for the 16 kHz WAV fallback). Same rate → the same array. */
+export function resampleLinear(samples, from, to = 16000) {
+  if (from === to) return samples;
+  const n = Math.round(samples.length * to / from), out = new Float32Array(n), k = from / to;
+  for (let i = 0; i < n; i++) { const p = i * k, a = Math.floor(p), b = Math.min(a + 1, samples.length - 1), f = p - a; out[i] = samples[a] * (1 - f) + samples[b] * f; }
+  return out;
+}
+/** 16-bit PCM mono WAV (RIFF) → ArrayBuffer. */
+export function encodeWav(samples, rate = 16000) {
+  const buf = new ArrayBuffer(44 + samples.length * 2), v = new DataView(buf), w = (o, s) => { for (let i = 0; i < s.length; i++) v.setUint8(o + i, s.charCodeAt(i)); };
+  w(0, 'RIFF'); v.setUint32(4, 36 + samples.length * 2, true); w(8, 'WAVE'); w(12, 'fmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+  v.setUint32(24, rate, true); v.setUint32(28, rate * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); w(36, 'data'); v.setUint32(40, samples.length * 2, true);
+  for (let i = 0; i < samples.length; i++) { const s = Math.max(-1, Math.min(1, samples[i])); v.setInt16(44 + i * 2, s < 0 ? s * 0x8000 : s * 0x7fff, true); }
+  return buf;
+}
+/** Decode what the browser recorded and re-encode it as 16 kHz mono WAV — used only when Gemini refuses the original container. → Blob | null */
+export async function toWav16k(blob, AC = globalThis.AudioContext || globalThis.webkitAudioContext) {
+  if (!AC || !blob) return null;
+  let ctx;
+  try {
+    ctx = new AC(); const audio = await ctx.decodeAudioData(await blob.arrayBuffer());
+    const mono = new Float32Array(audio.length); for (let c = 0; c < audio.numberOfChannels; c++) { const d = audio.getChannelData(c); for (let i = 0; i < d.length; i++) mono[i] += d[i] / audio.numberOfChannels; }
+    return new Blob([encodeWav(resampleLinear(mono, audio.sampleRate, 16000), 16000)], { type: 'audio/wav' });
+  } catch { return null; } finally { try { ctx?.close(); } catch { /* ignore */ } }
+}
+export const blobToBase64 = (blob) => new Promise((res, rej) => { const fr = new FileReader(); fr.onload = () => res(String(fr.result).split(',')[1] || ''); fr.onerror = rej; fr.readAsDataURL(blob); });

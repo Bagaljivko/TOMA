@@ -3,7 +3,7 @@
 // Device-only (never synced). Withdrawing it (Settings › Gemini) turns the AI features off until it is given again. Raise GEMINI_CONSENT_V when the text changes.
 import { local } from './store.js';
 
-export const GEMINI_CONSENT_V = 2; // 1 = the old per-feature notices; 2 = one consent (also covers voice summaries and the contacts kept for them)
+export const GEMINI_CONSENT_V = 3; // 1 = the old per-feature notices; 2 = one consent (voice summaries, the contacts kept for them); 3 = also the recording of the planner's own voice goes to Gemini (VB)
 export const CHANNELS = ['file', 'paste', 'voice']; // kept for the callers: the channel no longer matters
 const KEY = 'gemini-consent';
 export function hasConsent(_channel, store = local) { const c = store.get(KEY, null); return !!c && c.v === GEMINI_CONSENT_V; }

@@ -53,7 +53,7 @@ export default {
  "set.gemNeedConsent": "Za čuvanje ključa potrebna je saglasnost.",
  "gc.title": "Saglasnost za Gemini",
  "gc.b1": "Tekst koji pošalješ TOMA-i za sažetke, uvoz spiskova i predloge (beleška, sažetak poziva, slika ili PDF spiska) ide Google-ovom servisu Gemini, tvojim ključem, na Google-ove servere, moguće van Srbije. Ne prolazi kroz naš server.",
- "gc.b2": "Šalje se kad ti pokreneš (diktiranje, sažetak, čitanje spiska) ili kad TOMA obradi tvoj snimljeni razgovor dok je aplikacija otvorena. Govor obrađuje tvoj preglednik (Chrome: Google, Edge: Microsoft, Safari: Apple); TOMA zvuk ne snima.",
+ "gc.b2": "Kad pričaš (Reci Tomi), snimak tvog glasa — samo tvoj govor, ne razgovor sa klijentom — ide Google Gemini-ju da ga prepiše i napravi beleške; tvoj preglednik ga može obraditi i za tekst uživo (Chrome: Google, Edge: Microsoft, Safari: Apple). Snimak ostaje na telefonu samo dok se beleške ne naprave, pa se briše. Šalje se kad ti pokreneš ili kad TOMA obradi tvoj snimljeni razgovor dok je aplikacija otvorena.",
  "gc.b3": "Na besplatnom ključu Google može da koristi poslati sadržaj za unapređenje proizvoda, a ljudi ga mogu pregledati. Za prave podatke klijenata koristi ključ sa uključenim plaćanjem.",
  "gc.b4": "Spisak za uvoz može da sadrži lične podatke, i dece: za osnov obrade odgovorna je agencija. U beleškama i govoru ne navodi zdravlje dece, JMBG ni brojeve dokumenata. Saglasnost možeš da povučeš u Podešavanja › Gemini; AI funkcije se tada isključuju.",
  "gc.ck": "Slažem se da se moj tekst šalje Google Gemini-ju (moguće van Srbije)",

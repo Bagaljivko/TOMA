@@ -8,25 +8,25 @@ import { t, tn, getLang } from '../i18n.js';
 import { esc, icon, sheet, toast, confirmSheet, fmtAgo } from '../ui.js';
 import { hasHealth, glossaryOf } from '../followup.js';
 import { holdTake } from '../takes.js';
-import { geminiKey, generate as gemGenerate, VOICE_TIMING } from '../gemini.js';
+import { geminiKey, generate as gemGenerate, VOICE_TIMING, logRoute } from '../gemini.js';
 const generate = (body, o = {}) => gemGenerate(body, { timing: VOICE_TIMING, ...o });
 import { hasConsent } from '../consent.js';
 import { geminiConsentSheet } from './gemconsent.js';
 import { todayIso } from '../payments.js';
-import { local } from '../store.js';
-import { createDictation, speechCtor, audioRecipient, appendSpoken } from '../dictation.js';
+import { local, audioPut, audioGet, audioDel } from '../store.js';
+import { createDictation, speechCtor, appendSpoken } from '../dictation.js';
+import { createRecorder, audioSupported, betterSpeechOn, blobToBase64, toWav16k } from '../audio.js';
 import { createWakeLock } from '../wakelock.js';
 import { whoState, candidates, pickSheet, contactSheet } from './whoui.js';
-import { addTake, setTakeText, setContact, restoreTake, getTake, takes, dismissTake, processTake, undoTake, resumeTakes, markSent, takeMail, wordCount, failReason, reopenTake, cancelTake, cardLines, LEASE_MS } from '../takes.js';
+import { addTake, setTakeText, setContact, restoreTake, getTake, takes, dismissTake, processTake, undoTake, resumeTakes, markSent, takeMail, wordCount, failReason, reopenTake, cancelTake, cardLines, attachAudio, LEASE_MS } from '../takes.js';
 import { callSummarySheet } from './callui.js';
 
-const who = () => t('rc.who.' + audioRecipient());
 const SLOW_S = 25; // after this the row says 'a little longer than usual' (calm: nothing about mejl or sending)
 const STUCK_S = 70; // a read is capped at 60 s: past this the row offers 'Prekini'
 const LANG = 'sr-RS'; // always Serbian — the planner is never asked (the transcript and summary are tolerant of Croatian / Bosnian speech)
 /** People the app already knows — for 'who was it with', matched on this device only (never sent to the model). */
 const people = () => [...all('group').filter((g) => g.contact).map((g) => ({ name: g.contact, groupId: g.id, kind: 'group' })), ...all('hotel').filter((h) => h.contact).map((h) => ({ name: h.contact, kind: 'hotel' })), ...all('staff').map((p) => ({ name: p.name, kind: 'staff' }))];
-const deps = () => ({ glossary: glossaryOf({ groups: all('group'), hotels: all('hotel'), places: all('place'), agency: all('plan')[0]?.agency }), canSend: () => hasConsent() && !!geminiKey(), userName: local.get('user', null)?.name || '', generate, people: people(), update, getNote: (id) => get(id), groups: all('group').map((g) => ({ id: g.id, name: g.name })), plan: all('plan')[0] || {}, today: todayIso(), create, createMany, lang: 'sr', hasKey: () => !!geminiKey() });
+const deps = () => ({ audio: { on: betterSpeechOn, get: audioGet, del: audioDel, b64: blobToBase64, wav: toWav16k, log: logRoute }, glossary: glossaryOf({ groups: all('group'), hotels: all('hotel'), places: all('place'), agency: all('plan')[0]?.agency }), canSend: () => hasConsent() && !!geminiKey(), userName: local.get('user', null)?.name || '', generate, people: people(), update, getNote: (id) => get(id), groups: all('group').map((g) => ({ id: g.id, name: g.name })), plan: all('plan')[0] || {}, today: todayIso(), create, createMany, lang: 'sr', hasKey: () => !!geminiKey() });
 const copyText = async (x) => { try { await navigator.clipboard.writeText(x); return true; } catch { return false; } };
 export function openMail(url) { // only ever called from a tap
   if (location.hostname === '127.0.0.1') window.__lastMailto = url; // tests only
@@ -159,7 +159,8 @@ export async function ack() { return hasConsent() || geminiConsentSheet(); }
 export async function startRecording({ groupId = null, takeId = null, parentId = null } = {}) {
   if (!speechCtor()) { toast(t('rc.noSupport'), { ms: 6000 }); callSummarySheet({ groupId }); return; }
   if (!(await ack())) return;
-  let buffer = '', interim = '', phase = 'listen', errCode = '', d = null, wl = createWakeLock(), id = takeId, base = takeId ? (getTake(takeId)?.text || '') : '';
+  const rec = betterSpeechOn() && audioSupported() ? createRecorder() : null; // VB: the planner's own voice is kept next to the live text; if the microphone cannot be shared it simply stays off
+  let recStarted = false, buffer = '', interim = '', phase = 'listen', errCode = '', d = null, wl = createWakeLock(), id = takeId, base = takeId ? (getTake(takeId)?.text || '') : '';
   const s = sheet({ title: t('rc.btn'), size: 'sm', className: 'rec-sheet', body: '<div data-rec-body></div>', actions: [] });
   s.el.querySelector('.sheet-f')?.remove();
   const host = s.body.querySelector('[data-rec-body]');
@@ -182,14 +183,19 @@ export async function startRecording({ groupId = null, takeId = null, parentId =
     phase = 'listen'; interim = ''; errCode = ''; buffer = ''; base = id ? (getTake(id)?.text || '') : base; draw();
     d = createDictation({ lang: LANG, onFinal: (x) => { buffer = appendSpoken(buffer, x); interim = ''; commit(buffer); live(); }, onInterim: (x) => { if (x) { interim = x; live(); } }, // an empty interim only means "the engine stopped": the grey words are kept
       onError: (c) => { errCode = c; if (wordCount(appendSpoken(buffer, interim)) >= 2) { finish(true); toast(t('rc.err.' + (c === 'max' ? 'max' : 'failed'))); } else { clearInterval(tick); wl.release(); phase = 'error'; draw(); } } });
-    d.start(); wl.acquire(); // the screen stays on while listening (the phone's timeout would stop the recognition)
+    d.start(); wl.acquire(); if (rec && !recStarted) { recStarted = true; rec.start(); } // the screen stays on while listening (the phone's timeout would stop the recognition)
   }
   const live = () => { const el = host.querySelector('[data-live]'); if (el) { el.innerHTML = `${esc(buffer)} <i>${esc(interim)}</i>`; el.scrollTop = el.scrollHeight; } };
-  function finish(auto = false) {
-    if (phase === 'done') return; // a second tap on Gotovo while the sheet closes // 'Gotovo' (auto) → straight on to the notes; closing the sheet only saves the words. Stop → everything said, grey words included, is on the device (read BEFORE the engine is stopped)
-    const spoken = appendSpoken(buffer, interim); clearInterval(tick); d?.stop(); wl.release();
-    if (wordCount(spoken) < 2) { phase = 'empty'; draw(); return; }
-    commit(spoken); buffer = ''; interim = ''; phase = 'done';
+  async function finish(auto = false) { // 'Gotovo' (auto) → straight on to the notes; closing the sheet only saves the words. Everything said, grey words included, is on the device (read BEFORE the engine is stopped)
+    if (phase === 'done' || phase === 'closing') return; // a second tap on Gotovo while the sheet closes
+    const spoken = appendSpoken(buffer, interim); clearInterval(tick); d?.stop(); wl.release(); phase = 'closing';
+    const clip = rec ? await rec.stop() : null, words = wordCount(spoken) >= 2;
+    let key = null;
+    if (clip && clip.ms >= 1500 && clip.blob.size > 2000) { const k = `clip_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}`; if (await audioPut(k, clip.blob)) key = k; }
+    if (!words && !key) { phase = 'empty'; draw(); return; }
+    if (words) commit(spoken);
+    if (key) { if (id && getTake(id)?.state === 'recorded') attachAudio(id, key); else id = addTake({ text: words ? spoken : '', groupId, parentId, audioId: key })?.id; }
+    buffer = ''; interim = ''; phase = 'done';
     if (auto) { const tid = id; s.close(); if (tid) processAsked(tid); } // no 'Obradi', no word count: the notes are made right away
   }
   host.addEventListener('click', async (e) => {
@@ -197,8 +203,8 @@ export async function startRecording({ groupId = null, takeId = null, parentId =
     if (e.target.closest('[data-again]')) { begin(); return; }
     if (e.target.closest('[data-type]')) { s.close(); callSummarySheet({ groupId }); return; }
   });
-  s.result.then(() => { if (phase === 'listen') { try { finish(); } catch { /* sheet already gone */ } } clearInterval(tick); d?.abort(); wl.release(); document.removeEventListener('visibilitychange', away); removeEventListener('pagehide', hide); }); // closing while listening keeps what was said
-  const hide = () => { if (phase === 'listen') { try { commit(appendSpoken(buffer, interim)); } catch { /* leaving */ } } d?.abort(); wl.release(); };
+  s.result.then(() => { if (phase === 'listen') { try { finish(); } catch { /* sheet already gone */ } } else if (phase !== 'done' && phase !== 'closing') rec?.abort(); clearInterval(tick); d?.abort(); wl.release(); document.removeEventListener('visibilitychange', away); removeEventListener('pagehide', hide); }); // closing while listening keeps what was said
+  const hide = () => { if (phase === 'listen') { try { commit(appendSpoken(buffer, interim)); } catch { /* leaving */ } } d?.abort(); rec?.abort(); wl.release(); };
   const away = () => { if (document.hidden && phase === 'listen') { try { commit(appendSpoken(buffer, interim)); } catch { /* leaving */ } } }; // the app went to the background mid-take: what was said so far is on the device
   document.addEventListener('visibilitychange', away);
   addEventListener('pagehide', hide, { once: true });

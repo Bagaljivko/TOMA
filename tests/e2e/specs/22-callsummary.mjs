@@ -11,7 +11,7 @@ const MODEL = { summary: '• Razgovor sa direktorkom\n• Ponuda do petka', dis
   toConfirm: [{ text: 'Potvrdite broj učenika, ukupno 120.', quote: 'potvrdi broj učenika, ukupno 120' }],
   tasks: [{ title: 'Poslati ponudu', group: 'osnovna škola vuk karadzic', due: '2099-03-01', quote: 'poslati ponudu sa cenom' }, { title: 'Izmišljen zadatak', quote: 'ovo nije rečeno' }] };
 const gem = async (page, sent) => {
-  await page.addInitScript(() => { localStorage.setItem('toma-gemini-key', '"AIza-test-key-call"'); localStorage.setItem('toma-gemini-consent', '{"v":2,"at":1}'); });
+  await page.addInitScript(() => { localStorage.setItem('toma-gemini-key', '"AIza-test-key-call"'); localStorage.setItem('toma-gemini-consent', '{"v":3,"at":1}'); });
   await page.route('https://generativelanguage.googleapis.com/**', (r) => {
     const req = r.request();
     if (req.method() === 'GET') return r.fulfill({ contentType: 'application/json', body: JSON.stringify({ models: [{ name: 'models/gemini-2.5-flash', supportedGenerationMethods: ['generateContent'] }] }) });
@@ -33,7 +33,7 @@ await t('call summary (MI.4): words → summary, tasks, a checked letter; an unv
   const gc = page.locator('.gc-sheet'); await gc.waitFor();
   expect(sent.length === 0 && /Google/.test(await gc.innerText()) && /plaćanjem/.test(await gc.innerText()), 'without the consent nothing is sent; the sheet names Google and the free-key note');
   await gc.locator('[data-gc-ck]').check(); await gc.getByRole('button', { name: 'Slažem se' }).click();
-  expect(JSON.parse(await page.evaluate(() => localStorage.getItem('toma-gemini-consent'))).v === 2, 'remembered once');
+  expect(JSON.parse(await page.evaluate(() => localStorage.getItem('toma-gemini-consent'))).v === 3, 'remembered once');
   await cs.locator('[data-summary]').waitFor();
   expect(sent.length === 1 && !JSON.stringify(sent[0]).includes('inline_data') && JSON.stringify(sent[0]).includes('TAJNA REČENICA'), 'only text was sent');
   expect(await page.evaluate(() => window.__toma.store.all('note').length + window.__toma.store.all('task').length) === 0, 'nothing is saved before confirming');
@@ -129,7 +129,7 @@ await t('call summary (MI.4) layout: phone dark, tablet, desktop — every step 
 
 await t('call summary (MI.4) QA: the planner\'s own edits survive steps, "Dodaj stavku" and a language switch; "Nazad" keeps the draft; a slow answer never overwrites the hand-written path; focus follows', { ...DESK }, async (page) => {
   let release; const gate = new Promise((r) => { release = r; }); let slow = false;
-  await page.addInitScript(() => { localStorage.setItem('toma-gemini-key', '"AIza-test-key-call"'); localStorage.setItem('toma-gemini-consent', '{"v":2,"at":1}'); });
+  await page.addInitScript(() => { localStorage.setItem('toma-gemini-key', '"AIza-test-key-call"'); localStorage.setItem('toma-gemini-consent', '{"v":3,"at":1}'); });
   await page.route('https://generativelanguage.googleapis.com/**', async (r) => {
     if (r.request().method() === 'GET') return r.fulfill({ contentType: 'application/json', body: JSON.stringify({ models: [{ name: 'models/gemini-2.5-flash', supportedGenerationMethods: ['generateContent'] }] }) });
     if (slow) await gate;
