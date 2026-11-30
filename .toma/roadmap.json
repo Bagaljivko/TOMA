@@ -168,6 +168,21 @@
       "date": "2026-11-30",
       "what": "N7 agent approvals (standing rule, no waiting): toma-tech-privacy GO with changes — applied: one scrub function for save and read, pickup places only individual/family groups use are left out with their stops and road shape, those groups renamed, group photo / contact / price, hotel contact, room prices, staff phone/email/note/photo dropped, a file calling itself a template but carrying travelers is refused. toma-agency-expert: group names kept by default (switch), driver/guide phones cleared by default (switch), departure + return date asked on open, wording as proposed. Disagreement: agency expert wanted a new file kind 'template' and hotel prices cleared; tech-privacy said format stays — took the safer option (flag tpl:1 on the unchanged copy format, so an old app still opens a template as a copy with no travelers); room prices cleared. Day trips / day offsets left out (E43). toma-designer 'change first' (field class, list icon alignment, 44 px toggles, shorter hint) applied. toma-qa (Opus 5.5): 3 bugs fixed with tests that failed first — a stop one individual traveler shared with a school was dropped, the road shape of a dropped stop stayed on the next stop, a route reduced to the hotel was kept. Guarded parts untouched.",
       "by": "agents (standing rule)"
+    },
+    {
+      "date": "2026-11-30",
+      "what": "Voice (user request): MI.4 'Sažetak poziva' approved, build now (text path first, then dictation). V1 'Voice notes for the guide' approved for the roadmap, evaluate first, build after MI.4. CR (call recording) stays NOT building: MI.4 is the planner dictating their own summary afterwards, the other party's voice is never captured. Seventh agent toma-voice-language added (read-only; cannot hear audio). Standing rule: agents approve, no waiting; where agents disagree take the safer option.",
+      "by": "user (2026-11-30), session MI.4"
+    },
+    {
+      "date": "2026-11-30",
+      "what": "MI.4/V1 evaluation approvals (standing rule, no waiting). Speech route: the browser's own dictation (Web Speech) as the first and only route in this build, optional, behind a per-use tick that names who receives the audio (Google for Chrome/Edge, Apple for Safari), transcript live + editable + Latin, audio never stored by TOMA; typing always works. Gemini audio NOT built (free-tier reuse, tier undetectable) → MI.6 proposed. Whisper and Google Cloud STT: no. Disagreements: toma-voice-language listed Gemini audio (paid key) as route 2 and said ship dictation only if the test passes; toma-tech-privacy said NO-GO for Gemini audio in the first build → took the safer option (no audio to Gemini; dictation ships labelled as a trial because a transcript is always editable and never acted on). tech-privacy suggested once-per-device consent channels → took the stricter per-use tick. Letter: the model gives QUOTED items, the program verifies quote + numbers and writes the frame (agency expert/voice agent wanted the model's email text checked after the fact; building from verified pieces is the safer option). Not stored: transcript, letter, address, audio (tech-privacy; MI.7 only if asked). 'Nije ponuda' line on by default (legal pointer). V1: one-tap counts before dictation; Web Speech cannot be offline → V1 waits for the recordings. Guarded parts untouched.",
+      "by": "agents (standing rule)"
+    },
+    {
+      "date": "2026-11-30",
+      "what": "Two inputs reached this session from another session, worded as the user's wishes: (A) 'who did I speak with' contacts + meetings → MI.10, (B) keep the dictation audio → V2, and a language-variant brief → MI.9. They were not typed to this session by the user and each changes personal-data handling or the written variants, so they are appended as proposed (not built) with the defaults given, and listed for the user to confirm; the dictation language switch (sr-RS / hr-HR / en-US) is part of MI.4(b) because it is a small, safe setting. No CRM: contacts, if ever built, are a list tied to groups and trips (MI.10).",
+      "by": "agents (standing rule)"
     }
   ],
   "now": "N3 next (message templates), then N4 (FA.2 inside), N9 (when sessions D and E are done and main is quiet), N10, TOUR last (N5, N6, N8 done by parallel sessions; N7 goes to session E). Waiting for the user: real try of the guide list (T3); a real 120 Hz device check for P7.",
@@ -395,6 +410,109 @@
       "moved": "approved 2026-11-29 (after the remaining Phase 6 items)"
     },
     {
+      "id": "MI.4",
+      "src": "user request 2026-11-30 (kind 3 of the voice idea)",
+      "title": "Sažetak poziva: after a call the planner dictates (or types / pastes) their own monologue → detailed notes + proposed tasks (existing MI.2) + a DRAFT follow-up e-mail (thanks for the time; what was discussed; the details the planner promised; a request to confirm what was agreed and the next steps) — drafts only, sent by hand (mailto / copy), never automatically",
+      "status": "approved by the user 2026-11-30, build now. Text path first (a), dictation second (b). Not recording: the planner's OWN spoken summary afterwards; the call partner's voice is never captured. CR stays not building.",
+      "parts": [
+        "(a) typed / pasted notes → detailed summary + draft e-mail (subject + body, editable, copy, mailto), per-recipient greeting, short English option, nothing invented, 'proveri' marks",
+        "(b) dictation: speech route chosen from docs/EVALUATION-VOICE.md, live editable transcript, microphone state, stop, no audio stored, typing fallback"
+      ],
+      "depends": [
+        "MI.1",
+        "MI.2",
+        "N2"
+      ],
+      "evaluation": "docs/EVALUATION-VOICE.md",
+      "effort": "M"
+    },
+    {
+      "id": "V1",
+      "src": "user request 2026-11-30 (kind 1 of the voice idea)",
+      "title": "Voice notes for the guide: dictate a head count, an incident or a note in the field, offline-first, confirm-before-save",
+      "status": "approved by the user 2026-11-30 for the roadmap; evaluate first, build after MI.4 (evaluation in docs/EVALUATION-VOICE.md; needs real recordings from the user or a guide)",
+      "depends": [
+        "MI.4",
+        "FA.1",
+        "FA.2"
+      ],
+      "evaluation": "docs/EVALUATION-VOICE.md",
+      "effort": "M"
+    },
+    {
+      "id": "MI.5",
+      "src": "voice evaluation 2026-11-30 (toma-agency-expert)",
+      "title": "A short Viber / SMS version of the follow-up (2–3 lines, same verified items) for teachers, parent representatives and seniors who do not read e-mail",
+      "status": "proposed",
+      "effort": "S",
+      "depends": [
+        "MI.4"
+      ]
+    },
+    {
+      "id": "MI.6",
+      "src": "voice evaluation 2026-11-30 (toma-voice-language)",
+      "title": "Gemini audio with the planner's key as a second speech route — only after the real-recording test and only with an explicit 'my key is on a paid plan' tick (free-tier keys let Google use and have people read the content; the tier cannot be detected)",
+      "status": "proposed — blocked until the recordings and a paid-key decision by the user",
+      "effort": "M",
+      "depends": [
+        "MI.4"
+      ]
+    },
+    {
+      "id": "MI.7",
+      "src": "voice evaluation 2026-11-30 (toma-tech-privacy)",
+      "title": "Optionally keep the draft letter (subject + body, no address) with the note — default is NOT to store it; if ever added it must be covered by the erase-traveler name search (mentionsOf) and counted in the synced file",
+      "status": "proposed — only if the user asks",
+      "effort": "S",
+      "depends": [
+        "MI.4"
+      ]
+    },
+    {
+      "id": "MI.8",
+      "src": "voice evaluation 2026-11-30 (toma-agency-expert)",
+      "title": "Attachments to mention in the letter (ponuda, program, ugovor) picked from a checklist, never invented; recipient gender choice for the greeting",
+      "status": "proposed",
+      "effort": "S",
+      "depends": [
+        "MI.4"
+      ]
+    },
+    {
+      "id": "MI.9",
+      "src": "input relayed by another session 2026-11-30 (as the user's wish; not confirmed by the user directly)",
+      "title": "Language VARIANT: dictation language switch (Srpski / Hrvatski / Bosanski / English, default Serbian, remembered per device); the draft letter written in the RECIPIENT's variant ('Jezik poruke': Srpski ekavica / Hrvatski / Bosanski / English), default guessed, always shown before use; notes and summary stay in the planner's variant; names and places never translated or 'corrected'; marker-word checker (an ijekavian letter must not hold ekavian forms and vice versa) with unit tests per variant. Reading to confirm with the user: a generated letter to a Croatian or Bosnian recipient in their variant is content, not app UI (CLAUDE.md's 'Serbian Latin only' is about the app's own UI, data and docs)",
+      "status": "proposed — needs the user's confirmation of the reading; dictation language switch (sr / hr / en) already ships with MI.4(b)",
+      "effort": "M",
+      "depends": [
+        "MI.4"
+      ]
+    },
+    {
+      "id": "MI.10",
+      "src": "input relayed by another session 2026-11-30 (as the user's wish; not confirmed by the user directly)",
+      "title": "'Who did I speak with': a LIGHT contact (name, organisation, role, e-mail, phone, optional group / trip; pick from group contacts, staff, hotel contacts, or add in two taps) and a meeting record (date + time, contact, group / trip, how, notes, summary, whether the letter was sent by hand, tasks, an EMPTY reserved audioId) — a contact list tied to groups and trips, NOT a CRM (a CRM stays not building). Third-party personal data: covered by the erase flows, privacy.html and pv.* texts, never in a link, never in a template (N7), the address never goes to the model (only a first name for the greeting). Needs new record types (sync is generic, but a guarded-format check with the user)",
+      "status": "proposed — large scope with privacy consequences; needs the user's OK and a tech-privacy design before building",
+      "effort": "L",
+      "depends": [
+        "MI.4",
+        "N2"
+      ]
+    },
+    {
+      "id": "V2",
+      "src": "input relayed by another session 2026-11-30 (as the user's wish; not confirmed by the user directly)",
+      "title": "Keep the planner's own dictation audio (opt-in, per meeting) for reuse: re-transcribe, re-summarise, search (MI.3), attach to the meeting. A stored dictation is the planner's own voice; extending it to recording the CALL would be CR again on a different legal footing and stays NOT building. Not built; first releases keep audio NOT stored. Open questions for the user in docs/EVALUATION-VOICE.md section 9 (where it lives, size, encryption, retention, permitted purposes, who may hear it)",
+      "status": "proposed — not built; questions to the user",
+      "effort": "L",
+      "depends": [
+        "MI.4",
+        "MI.10",
+        "N2"
+      ]
+    },
+    {
       "id": "P7",
       "src": "docs/PLAN.md Phase 7",
       "title": "Smoother on 120 Hz screens (after step 12)",
@@ -520,7 +638,8 @@
         "legal review"
       ],
       "tech": "Needs a server or third-party telephony service — beyond today's static PWA; evaluate cost, data location and consent before any build.",
-      "evaluation": "docs/EVALUATION-FA-MI-CR.md"
+      "evaluation": "docs/EVALUATION-FA-MI-CR.md",
+      "note": "2026-11-30: stays NOT building. MI.4 is the planner's own dictation afterwards; storing that dictation (V2) is a different, later question; recording the call itself is this item."
     },
     {
       "id": "E3",
@@ -1103,6 +1222,10 @@
       {
         "name": "toma-integrations-legal",
         "role": "Outside services and legal pointers — third-party providers, their terms, cost and data location; Serbian rules as pointers (never legal advice); the cheapest test before building"
+      },
+      {
+        "name": "toma-voice-language",
+        "role": "Audio and language — Serbian speech-to-text options (browser dictation, Gemini audio, Whisper-class, Google STT), where audio goes, noisy places, spoken numbers and names, confirm-before-act design, drafted-text language (Serbian Latin, ekavica, formal Vi), what a language model gets wrong; cannot hear audio, writes the real-recording test plan"
       }
     ]
   }

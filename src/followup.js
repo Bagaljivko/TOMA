@@ -1,0 +1,150 @@
+// MI.4 — Sažetak poziva: the planner's OWN monologue after a call → detailed notes, proposed tasks and a DRAFT follow-up e-mail.
+// Not a recording: nothing of the other party is captured. Drafts only — sent by hand (copy / mailto), never automatically.
+//
+// How "the e-mail never invents a promise" is enforced (in code, not in the prompt):
+//  • The model does NOT write the letter. It returns short ITEMS (discussed / promised / toConfirm), each with a QUOTE — the exact words
+//    from the planner's notes it is based on. The letter's frame (thanks, headings, request, sign-off) is fixed text in Serbian Latin,
+//    ekavica, formal "Vi" — see the fu.* keys — so register and spelling cannot drift.
+//  • An item whose quote cannot be found in the notes, or whose text holds a number / time / date / amount that is not in the notes,
+//    is marked "proveri" and is OFF in the letter until the planner looks at it and ticks it.
+//  • Greeting and sign-off are typed by the planner (declension of names is never guessed). Links are stripped; model text never reaches
+//    innerHTML or a mailto header.
+// Pure functions over plain data — unit-tested; the screen is views/callui.js.
+import { GeminiError } from './gemini.js';
+import { toLatin } from './translit.js';
+import { DICTS } from './i18n.js';
+
+/** A fixed text in the letter's language (not the app's): the planner may write to a client in English from a Serbian app. */
+const T = (key, lang = 'sr') => DICTS[lang]?.[key] ?? DICTS.sr[key] ?? key;
+
+export const MAX_ITEMS = 12;
+export const FU_SUBJECT_MAX = 120;
+const DATE = /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/;
+const realDate = (d) => DATE.test(d) && new Date(d + 'T12:00:00Z').toISOString().slice(0, 10) === d;
+const cut = (v, n) => (typeof v === 'string' ? v.trim().slice(0, n) : '');
+export const fold = (x) => String(x ?? '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'dj').replace(/[^a-z0-9]+/g, ' ').trim();
+
+/** Text from a model or a speech engine: Cyrillic → Latin, links removed (unless the planner typed them), no control characters. */
+export function cleanText(x, source = '') {
+  const typed = new Set((String(source).match(/(?:https?:\/\/|www\.)\S+/gi) || []).map((u) => u.toLowerCase()));
+  return toLatin(String(x ?? '')).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '').replace(/(?:https?:\/\/|www\.)\S+/gi, (u) => (typed.has(u.toLowerCase()) ? u : '')).replace(/[ \t]+\n/g, '\n').trim();
+}
+
+/** Numbers in a text, as digit strings without separators: "12.000 din" → 12000, "15:30" → 1530, "320,50" → 32050 (kept simple on purpose). */
+export function numbersIn(x) {
+  return (String(x ?? '').match(/\d[\d.,:]*\d|\d/g) || []).map((n) => n.replace(/[.,:]/g, '')).filter(Boolean);
+}
+/** Every number / time / date / amount in `text` also appears in the notes. Words are not numbers: "dvanaest hiljada" in the notes does not clear "12.000". */
+export function numbersCovered(text, notes) {
+  const have = new Set(numbersIn(notes));
+  return numbersIn(text).every((n) => have.has(n));
+}
+/** The quote is in the notes: same words in the same order, ignoring case, diacritics and punctuation; at least 2 words. */
+export function quoteFound(quote, notes) {
+  const q = fold(quote);
+  if (q.split(' ').filter(Boolean).length < 2) return false;
+  return ` ${fold(notes)} `.includes(` ${q} `);
+}
+
+const KINDS = ['discussed', 'promised', 'toConfirm'];
+const itemSchema = { type: 'OBJECT', properties: { text: { type: 'STRING' }, quote: { type: 'STRING' } }, required: ['text', 'quote'] };
+
+/** Request for generateContent. Text only. lang: 'sr' | 'en' — the language of the items (the notes' language). */
+export function buildCallRequest(text, { today = '', groups = [], lang = 'sr' } = {}) {
+  const L = lang === 'en' ? 'English' : 'srpskom latinicom, ekavica (č ć š ž đ), bez ćirilice, bez hrvatskih i bosanskih oblika';
+  const prompt = `Ovo je pričanje turističkog agenta ("planera") odmah posle poziva sa klijentom. Ne izmišljaj ništa: koristi SAMO ono što je u tekstu. Vrati JSON:
+- "summary": detaljan sažetak poziva, ${lang === 'en' ? 'in English' : 'srpskom latinicom'}, u 5–12 kratkih tačaka (ko, šta je rečeno, brojevi, rokovi, otvorena pitanja).
+- "discussed": o čemu se razgovaralo (kratke stavke za pismo klijentu, ${L}).
+- "promised": šta je PLANER IZRIČITO obećao da će poslati ili uraditi klijentu (cena, ponuda, program, dokument, rok). Samo ako to piše u tekstu.
+- "toConfirm": šta od klijenta treba potvrditi ili odlučiti i koji je sledeći korak — samo ono što je u tekstu.
+- svaka stavka: "text" (jedna kratka rečenica bez pozdrava, bez „Vi“ obraćanja, bez roda govornika, bez novih brojeva) i "quote" (TAČNE reči iz teksta na kojima stavka počiva, 3–15 reči, prepisane doslovno). Ako ne možeš da navedeš citat, izostavi stavku.
+- "tasks": zadaci za planera — samo ono što je dogovoreno da se uradi: "title" (kratko, glagolom), "group" (tačan naziv jedne od grupa ako je jasno, inače prazno), "due" (YYYY-MM-DD samo ako je rok izričit; danas je ${today || 'nepoznato'}), "quote".
+Ne piši ime primaoca, pozdrav ni potpis. Ne prepisuj lične podatke dece (JMBG, brojevi dokumenata, zdravlje). Grupe u planu: ${groups.length ? groups.join('; ') : '—'}.`;
+  const list = { type: 'ARRAY', items: itemSchema };
+  return {
+    contents: [{ role: 'user', parts: [{ text: prompt }, { text: `Pričanje planera:\n${String(text).slice(0, 30000)}` }] }],
+    generationConfig: { temperature: 0, maxOutputTokens: 4096, responseMimeType: 'application/json',
+      responseSchema: { type: 'OBJECT', properties: { summary: { type: 'STRING' }, discussed: list, promised: list, toConfirm: list,
+        tasks: { type: 'ARRAY', items: { type: 'OBJECT', properties: { title: { type: 'STRING' }, group: { type: 'STRING' }, due: { type: 'STRING' }, quote: { type: 'STRING' } }, required: ['title'] } } }, required: ['summary'] } },
+  };
+}
+
+/**
+ * generateContent response → { summary, items: [{ kind, text, quote, check: 'ok' | 'proveri', why?, on }], tasks: [{ title, due, quote, check, why?, on }] }.
+ * `on` (in the letter / saved) is true only when the quote is in `notes` AND every number of the text is in `notes`.
+ * Group matching for tasks is left to notes.js (the screen passes the planner's groups); here only text and dates are checked.
+ */
+export function parseCall(json, notes, { maxItems = MAX_ITEMS } = {}) {
+  const raw = json?.candidates?.[0]?.content?.parts?.filter((p) => !p.thought).map((p) => p.text || '').join('') || '';
+  if (!raw) throw new GeminiError(json?.promptFeedback?.blockReason ? 'blocked' : 'empty');
+  let data;
+  try { data = JSON.parse(raw.replace(/^```(?:json)?\s*|\s*```$/g, '')); } catch { throw new GeminiError('empty'); }
+  const judge = (text, quote) => {
+    if (!quoteFound(quote, notes)) return { check: 'proveri', why: quote ? 'quote' : 'noquote', on: false };
+    if (!numbersCovered(text, notes)) return { check: 'proveri', why: 'number', on: false };
+    return { check: 'ok', on: true };
+  };
+  const items = [];
+  for (const kind of KINDS) {
+    for (const x of Array.isArray(data?.[kind]) ? data[kind] : []) {
+      const text = cleanText(cut(x?.text, 240), notes).replace(/\s+/g, ' '), quote = cut(x?.quote, 300);
+      if (text) items.push({ kind, text, quote, ...judge(text, quote) });
+    }
+  }
+  const tasks = (Array.isArray(data?.tasks) ? data.tasks : []).map((x) => {
+    const title = cleanText(cut(x?.title, 200), notes).replace(/\s+/g, ' '), quote = cut(x?.quote, 300), due = cut(x?.due, 10);
+    return { title, group: cut(x?.group, 120), quote, due: realDate(due) ? due : '', ...judge(title, quote) };
+  }).filter((x) => x.title).slice(0, 20);
+  const summary = cleanText(cut(data?.summary, 3000), notes);
+  // per kind cap, keeping the verified ones first
+  const capped = KINDS.flatMap((k) => items.filter((i) => i.kind === k).sort((a, b) => (b.on ? 1 : 0) - (a.on ? 1 : 0)).slice(0, maxItems));
+  if (!summary && !capped.length && !tasks.length) throw new GeminiError('empty');
+  return { summary, items: capped, tasks };
+}
+
+// ---------------- the letter ----------------
+/** The texts of one kind that are switched on and not empty — the only things that can reach the letter. */
+export const itemsOn = (items, kind) => items.filter((x) => x.kind === kind && x.on && String(x.text).trim()).map((x) => String(x.text).trim());
+
+export const GREETINGS = { sr: ['Poštovani,', 'Poštovana,', 'Poštovani kolege,'], en: ['Dear Sir or Madam,'] };
+
+/** Subject: "Hvala na razgovoru — <trip or group>" — one line, no control characters, never from the model. */
+export function buildSubject(topic = '', lang = 'sr') {
+  const base = T('fu.subject', lang);
+  const top = String(topic || '').replace(/[\r\n]+/g, ' ').trim();
+  return (top ? `${base} — ${top}` : base).slice(0, FU_SUBJECT_MAX);
+}
+
+/**
+ * The draft body from the verified pieces. `items` are the ones switched on; the frame text is fixed. Unfilled parts stay out — nothing is guessed.
+ * greeting / signature are what the planner typed ('' → a neutral default / a visible "[ime]" placeholder so a blank is never sent unnoticed).
+ */
+export function composeBody({ greeting = '', discussed = [], promised = [], toConfirm = [], signature = '', notOffer = true } = {}, lang = 'sr') {
+  const x = (k) => T(k, lang), bullets = (l) => l.map((i) => `• ${i}`);
+  const L = [greeting.trim() || x('fu.greetingDefault'), '', x('fu.thanks')];
+  if (discussed.length) L.push('', x('fu.discussed'), ...bullets(discussed));
+  if (promised.length) L.push('', x('fu.promised'), ...bullets(promised));
+  if (toConfirm.length) L.push('', x('fu.confirm'), ...bullets(toConfirm));
+  else L.push('', x('fu.confirmGeneric'));
+  L.push('', x('fu.close'));
+  if (notOffer) L.push(x('fu.notOffer'));
+  L.push('', x('fu.regards'), signature.trim() || x('fu.signaturePh'));
+  return L.join('\n');
+}
+/** Bracketed placeholders still in a draft ([ime], [proveri …]) — the screen warns before copying. */
+export const placeholdersLeft = (body) => (String(body).match(/\[[^\]\n]{1,60}\]/g) || []);
+
+// ---------------- mailto ----------------
+const MAIL = /^[^\s@<>"',;]+@[^\s@<>"',;]+\.[^\s@<>"',;]{2,}$/;
+export const validEmail = (x) => MAIL.test(String(x || '').trim());
+export const MAILTO_MAX = 1800;
+/**
+ * mailto: link — only `subject` and `body`, encoded; the address is the one the planner typed (validated) or none. Nothing from the model can add
+ * cc / bcc (a typed address with a comma, semicolon, space or "?" is refused). → { url, tooLong } — over MAILTO_MAX the screen offers Copy only.
+ */
+export function mailtoUrl({ to = '', subject = '', body = '' } = {}) {
+  const addr = validEmail(to) ? String(to).trim() : '';
+  const enc = (x) => encodeURIComponent(String(x).replace(/\r?\n/g, '\r\n'));
+  const url = `mailto:${addr}?subject=${encodeURIComponent(String(subject).replace(/[\r\n]+/g, ' '))}&body=${enc(body)}`;
+  return { url, tooLong: url.length > MAILTO_MAX };
+}

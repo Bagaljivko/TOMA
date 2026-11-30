@@ -48,6 +48,13 @@ Questions (Serbian, ready to forward):
 - **T3 — real try of the guide's list with a Google account** (connect Google in Podešavanja, then group → List za vodiča → Napravi link, open on a phone, Opozovi link, reload on the phone). Tests cannot do this.
 - **P7 — real 120 Hz check:** open TOMA on a phone or tablet with a 120 Hz screen and scroll a long list (a 42-traveler group, Rute with several vehicles); it should feel as smooth as the rest of the phone. A headless test browser paints at 60 Hz, so this cannot be proved by a test; the code side (rows off screen are not drawn, scroll listeners never block, animations move only what is cheap) is tested.
 - **Guarded parts** (sync file format and merge rules, intro, About layout, translation parity) change only with the user's OK. No session has asked yet; if one skipped something because of this it is listed in section 3.
+- **Voice (MI.4 / V1) — only you can do:**
+  1. Record the real-audio samples of `docs/EVALUATION-VOICE.md` section 6 (30 sentences, quiet and noisy, an Android and an iPhone, two speakers) and send them or the results; they decide whether browser dictation stays and whether V1 is realistic. Nobody here can hear audio.
+  2. Decide on a **paid Gemini key** only if you want audio sent to Gemini later (MI.6); the free tier lets Google use and have people read the content. Not needed for what is built.
+  3. Put the voice / call-summary points into the lawyer hour (1.1): Criminal Code Art. 143 and the boundary "own summary afterwards", ZZPL controller / processor roles for Google / Apple / Microsoft speech, transfers abroad, the wording of the dictation tick (`cs.voiceTick`).
+  4. One e-mail to Google: do the paid Gemini API terms cover a Serbian user, and what is the retention period?
+  5. Decide V1's shape when the recordings are in (buttons first / dictation / incidents typed only).
+- **Decisions relayed to the voice session (not typed by you directly) — please confirm:** (1) letters in the recipient's language variant are content, not app UI (MI.9); (2) "who did I speak with" contacts + meetings (MI.10, light, no CRM) — build? with what privacy rules; (3) keep the dictation audio (V2) — answers to the questions in `docs/EVALUATION-VOICE.md` section 9.
 - **Decide the status of "N9 several trips + archive"** if a checkpoint is wanted: the sessions run it without stopping (standing rule of 2026-11-29).
 
 ---
@@ -64,6 +71,8 @@ Questions (Serbian, ready to forward):
 | N9 | Several trips + archive (data-model step, migration tested against old builds) | L–XL |
 | N10 | Agency analytics (needs N9 and payments) | M–L |
 | MI.3 | Waits for N9 | — |
+| MI.4 | Sažetak poziva: your words after a call → summary, tasks, a draft follow-up letter (copy / mailto, never sent); text first, then dictation | M |
+| V1 | Voice notes for the guide — evaluated, not built; waits for the recordings (EVALUATION-VOICE.md) | M |
 | FA.2 | Built inside N4 | — |
 
 ### 2.2 Proposed (appended by reviews, not scheduled)
@@ -77,6 +86,8 @@ payments exist · E22 traveler moved to another group — count payments by trav
 Who to tell: E23 say WHAT changed · E24 all parents' groups at once, urgency under 24 h, per-recipient history · E25 hotel and rooming changes for guides, same list for "who owes".
 Intake: E26 old → new per field for a second answer, "Odgovor nije stigao" list, wrong birth date in the roster never corrected by the form.
 Branding: N8b logo on the parents' page (needs a sealed file on Drive) · N8c website / Viber line, licence under the name, "Organizator: škola" line.
+
+Voice: MI.5 short Viber / SMS version · MI.6 Gemini audio with a paid-key tick (blocked on recordings) · MI.7 keep the draft letter with the note (only if asked) · MI.8 attachments checklist + greeting gender · MI.9 language variants of the letter · MI.10 light contacts + meetings (no CRM) · V2 keep dictation audio (questions, not built).
 
 ### 2.3 From the v0.16–v0.18 reviews, not yet in the roadmap as items (session D adds them)
 - Family suggestion from the same parent phone + surname (siblings are never linked; feeds payments, buses, rooms).

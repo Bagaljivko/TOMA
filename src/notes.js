@@ -34,6 +34,9 @@ function bestGroup(name, groups) {
   return ranked.length === 1 || ranked[0][1] > ranked[1][1] + 1e-9 ? ranked[0][0] : null;
 }
 
+/** The plan's group a name points to (exact folded name, else the best distinctive match), or null — never an id from the model. */
+export const matchGroup = (name, groups) => { const n = fold(s(name, 120)); return n ? groups.find((y) => fold(y.name) === n) || bestGroup(n, groups) : null; };
+
 /** Request for generateContent: notes (typed or pasted) → { summary, tasks: [{ title, group, due }] }. Text only. */
 export function buildSummaryRequest(text, { today = '', groups = [] } = {}) {
   const prompt = `Ovo su beleške sa sastanka u turističkoj agenciji (TOMA). Napravi: (1) sažetak u najviše 6 kratkih tačaka, srpskom latinicom (č ć š ž đ); (2) zadatke — samo ono što je u beleškama IZRIČITO dogovoreno da neko uradi, jedan red po zadatku, bez izmišljanja. Za svaki zadatak: "title" (kratko, glagolom), "group" (tačan naziv jedne od grupa ako je jasno o kojoj je reč, inače prazno), "due" (datum YYYY-MM-DD samo ako je rok izričito naveden; danas je ${today || 'nepoznato'}; inače prazno). Ne prepisuj lične podatke dece (JMBG, brojeve dokumenata, zdravstvene podatke). Grupe u planu: ${groups.length ? groups.join('; ') : '—'}.`;

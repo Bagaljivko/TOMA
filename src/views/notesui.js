@@ -9,6 +9,7 @@ import { geminiKey, generate } from '../gemini.js';
 import { buildSummaryRequest, parseSummary, sortedTasks, sortedNotes, taskState, savedText, MAX_TASKS } from '../notes.js';
 import { gemErr } from './settings.js';
 import { todayIso } from '../payments.js';
+import { callSummarySheet } from './callui.js';
 
 const groupName = (id) => get(id)?.name || '';
 const short = (x, n = 70) => { const l = String(x || '').split('\n')[0].trim(); return l.length > n ? l.slice(0, n - 1) + '…' : l; };
@@ -22,7 +23,7 @@ export function notesCardHtml() {
     <header><h2>${esc(t('nt.tasks'))}</h2>${list.length ? `<span class="dash-n">${list.length}</span>` : ''}${overdue ? `<span class="nt-overN">${esc(tn('nt.overdueN', overdue))}</span>` : ''}<button type="button" class="link nt-allLink" data-nt-act="all">${esc(t('nt.all'))}</button></header>
     ${shown.length ? `<ul class="nt-mini">${shown.map((x) => `<li class="${taskState(x, today)}"><button type="button" class="nt-check" data-nt-done="${esc(x.id)}" aria-label="${esc(t('nt.markDone'))}"></button><span class="nt-t"><b>${esc(x.title)}</b><small>${[x.groupId ? esc(groupName(x.groupId)) : '', dueTag(x, today)].filter(Boolean).join(' · ')}</small></span></li>`).join('')}</ul>${list.length > shown.length ? `<p class="hint">${esc(t('nt.more', { n: list.length - shown.length }))}</p>` : ''}`
       : `<p class="hint">${esc(t('nt.none'))}</p>`}
-    <div class="nt-acts"><button type="button" class="btn" data-nt-act="call">${icon('phone')}<span>${esc(t('nt.call'))}</span></button><button type="button" class="btn" data-nt-act="meeting">${icon('text')}<span>${esc(t('nt.meeting'))}</span></button></div>
+    <div class="nt-acts"><button type="button" class="btn" data-nt-act="call">${icon('phone')}<span>${esc(t('nt.call'))}</span></button><button type="button" class="btn" data-nt-act="meeting">${icon('text')}<span>${esc(t('nt.meeting'))}</span></button><button type="button" class="btn" data-nt-act="callsum">${icon('mail')}<span>${esc(t('nt.callSum'))}</span></button></div>
   </section>`;
 }
 /** Clicks on the card (called from Pregled). → true when handled. */
@@ -31,7 +32,7 @@ export function notesCardClick(e) {
   if (d) { toggleDone(d.dataset.ntDone); return true; }
   const a = e.target.closest('[data-nt-act]');
   if (!a) return false;
-  ({ call: callNoteSheet, meeting: meetingSheet, all: notesSheet })[a.dataset.ntAct]?.({});
+  ({ call: callNoteSheet, meeting: meetingSheet, callsum: callSummarySheet, all: notesSheet })[a.dataset.ntAct]?.({});
   return true;
 }
 export function toggleDone(id) {

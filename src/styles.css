@@ -1452,3 +1452,18 @@ html:has(body.viewer), body.viewer { height: auto; min-height: 100%; overflow: v
 /* Not on .tix-row (its ticket notches stick out of the row) nor on the short lists inside sheets (.nt-row, .tell-row, .pay-row: their buttons touch the row's edge, so a focus ring would be cut) */
 .tp-box { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); } .tp-box > b { display: block; margin-bottom: 2px; } .tp-box .cp-btns { margin-top: 10px; }
 .cp-list li { align-items: flex-start; } .cp-list li .ic { flex: none; margin-top: 3px; } .tp-box .switch-row, .cp-open .switch-row { min-height: 44px; } .tp-box > b { font-size: calc(15px * var(--ts)); }
+
+/* MI.4 — Sažetak poziva: letter items */
+.cs-item { display: grid; grid-template-columns: 44px minmax(0, 1fr); gap: 2px 8px; align-items: center; padding: 6px 0; border-top: 1px solid var(--line); }
+.cs-item .nt-inc { display: grid; place-items: center; min-height: 44px; grid-row: 1 / span 2; align-self: start; } .cs-item .nt-inc input { width: 22px; height: 22px; accent-color: var(--text); }
+.cs-item input[type=text], .cs-sheet input[type=email], .cs-sheet .fld input { min-height: 44px; padding: 0 10px; border: 1px solid var(--line-strong); border-radius: 10px; background: var(--surface); color: var(--text); font: inherit; min-width: 0; width: 100%; outline: 0; }
+.cs-item.off input[type=text] { color: var(--text-2); border-style: dashed; background: transparent; }
+.cs-why { grid-column: 2; color: var(--text-2); font-size: calc(13px * var(--ts)); font-weight: 500; } .cs-why b { color: var(--warn-text, var(--text)); font-weight: 700; }
+.cs-left { color: var(--warn-text, var(--text-2)); }
+.cs-sheet [data-add] { margin-top: 6px; min-height: 44px; }
+.cs-sheet .nt-acts a.btn { text-decoration: none; display: inline-flex; align-items: center; gap: 8px; } .cs-sheet .nt-acts a.btn[hidden] { display: none; }
+.cs-sheet .link[hidden] { display: none; }
+.cs-sheet .chip { min-height: 44px; }
+
+.cs-sheet .nt-foot { position: sticky; bottom: 0; z-index: 2; background: var(--surface); padding: 8px 0 2px; border-top: 1px solid var(--line); margin-top: 10px; }
+.cs-sheet .nt-consent { margin-top: 10px; font-size: calc(14.5px * var(--ts)); }
