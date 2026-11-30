@@ -10,10 +10,11 @@ const META = ['rev', 'createdBy', 'updatedBy', 'createdAt', 'updatedAt', 'delete
 async function pipe(bytes, stream) { return new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(stream)).arrayBuffer()); }
 
 /** The copy as data (whitelisted types only, store metadata dropped — the receiving device stamps its own). */
-export function buildCopy({ from = '', db = { all: sAll }, now = Date.now() } = {}) {
-  const records = COPY_TYPES.flatMap((type) => db.all(type)).map((r) => Object.fromEntries(Object.entries(r).filter(([k]) => !META.includes(k))));
+const MONEY = { plan: ['currency'], group: ['price', 'rates'], passenger: ['price', 'kept'] }; // payment data per record type (plan 6.7); free-text notes are not scrubbed
+export function buildCopy({ from = '', db = { all: sAll }, now = Date.now(), noPay = false } = {}) {
+  const records = COPY_TYPES.filter((type) => !(noPay && type === 'payment')).flatMap((type) => db.all(type)).map((r) => Object.fromEntries(Object.entries(r).filter(([k]) => !META.includes(k) && !(noPay && MONEY[r.type]?.includes(k)))));
   const plan = records.find((r) => r.type === 'plan');
-  return { app: 'toma', k: 'copy', v: COPY_V, at: now, from, trip: plan?.name || '', records };
+  return { app: 'toma', k: 'copy', v: COPY_V, at: now, from, trip: plan?.name || '', ...(noPay ? { noPay: true } : {}), records };
 }
 
 // Save as template (N7): the same file, scrubbed — the structure of the trip to start the next one from, never a traveler.
@@ -78,7 +79,7 @@ export async function readCopy(bytes) {
   } // a relabelled full copy cannot carry travelers in through the template door
   if (records.filter((r) => r.type === 'plan').length !== 1) throw Object.assign(new Error('no plan'), { code: 'bad' });
   const counts = Object.fromEntries(COPY_TYPES.map((t) => [t, records.filter((r) => r.type === t).length]));
-  return { template, trip: String(o.trip || ''), from: String(o.from || ''), at: Number(o.at) || 0, counts, records };
+  return { template, trip: String(o.trip || ''), from: String(o.from || ''), at: Number(o.at) || 0, noPay: o.noPay === true, counts, records };
 }
 
 /**

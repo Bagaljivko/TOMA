@@ -328,7 +328,7 @@ await t('settings: own pages for Gemini, feedback and About; privacy in the foot
 
 await t('feedback: queued offline-safe, sent to the sheet with e-mail and technical report — never the Gemini key', { ...DESK }, async (page, ctx) => {
   const posts = [];
-  await ctx.route('https://fb.test/exec', (r) => { posts.push(r.request().postData()); r.fulfill({ status: 200, body: '{}' }); });
+  await ctx.route('https://script.google.com/macros/s/TESTFEEDBACK/exec', (r) => { posts.push(r.request().postData()); r.fulfill({ status: 200, body: '{}' }); });
   await page.addInitScript(() => { localStorage.setItem('toma-gemini-key', '"AIzaSECRETkey0000000000000000000000000"'); localStorage.setItem('toma-fb-email', '"ana@putokaz.rs"'); });
   await page.goto(srv.base + '#/podesavanja/povratne-informacije');
   await page.locator('[data-act=fbSend]').click();
@@ -339,7 +339,7 @@ await t('feedback: queued offline-safe, sent to the sheet with e-mail and techni
   await page.locator('.sheet .btn.primary').click();
   await page.locator('.toast').filter({ hasText: 'poslaće se' }).waitFor(); // offline → waits on the device
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem('toma-fb-queue')).length) === 1, 'queued');
-  await page.evaluate(() => localStorage.setItem('toma-fb-url-test', '"https://fb.test/exec"'));
+  await page.evaluate(() => localStorage.setItem('toma-fb-url-test', '"https://script.google.com/macros/s/TESTFEEDBACK/exec"'));
   await ctx.setOffline(false);
   await page.locator('[data-act=fbDiag]').click();
   await page.locator('.sheet .diag-report').waitFor();

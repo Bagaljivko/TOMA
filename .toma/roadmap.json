@@ -151,6 +151,11 @@
     },
     {
       "date": "2026-11-30",
+      "what": "Fix session batch 3 (v0.21.1): privacy and honesty of wording. Wording of the intake notice, consent question, pv.consent, erase text, copy warning and privacy.html drafted by toma-integrations-legal as POINTERS (article numbers unverified — a lawyer checks them). Content-Security-Policy added to index.html after toma-tech-privacy read every network use: 'unsafe-inline' for script and style stays (inline boot scripts and style attributes), everything else is host-listed; kept shippable because the full verify with the fake services passes. Disagreement: QA asked to keep who cancelled in a no-payments copy (a status, not money) — applied; erase clears every view-* page copy on the device (privacy) as well as the planner-copy backup.",
+      "by": "agents (standing rule)"
+    },
+    {
+      "date": "2026-11-30",
       "what": "Recommendation relayed by the TOMA coordinating session (not a decision typed by the user): after P7 the order is N3, N4 (FA.2 inside it), N9, N10, and TOUR LAST (its own title says 'at the end': a tour of the whole app comes after the last feature). N7 goes to a new parallel session E — skipped here. N9 starts only when sessions D and E have reported done and main is quiet; it needs migration tests against old builds and a review by toma-tech-privacy as well as toma-qa. Consistent with the standing rule; recorded here so it is visible and can be overruled by the user.",
       "by": "coordinating session (relayed)"
     },
@@ -161,7 +166,7 @@
     },
     {
       "date": "2026-11-30",
-      "what": "N7 agent approvals (standing rule, no waiting): toma-tech-privacy GO with changes — applied: one scrub function for save and read, pickup places only individual/family groups use are left out with their stops and road shape, those groups renamed, group photo / contact / price, hotel contact, room prices, staff phone/email/note/photo dropped, a file calling itself a template but carrying travelers is refused. toma-agency-expert: group names kept by default (switch), driver/guide phones cleared by default (switch), departure + return date asked on open, wording as proposed. Disagreement: agency expert wanted a new file kind 'template' and hotel prices cleared; tech-privacy said format stays — took the safer option (flag tpl:1 on the unchanged copy format, so an old app still opens a template as a copy with no travelers); room prices cleared. Day trips / day offsets left out (E40). toma-designer 'change first' (field class, list icon alignment, 44 px toggles, shorter hint) applied. toma-qa (Opus 5.5): 3 bugs fixed with tests that failed first — a stop one individual traveler shared with a school was dropped, the road shape of a dropped stop stayed on the next stop, a route reduced to the hotel was kept. Guarded parts untouched.",
+      "what": "N7 agent approvals (standing rule, no waiting): toma-tech-privacy GO with changes — applied: one scrub function for save and read, pickup places only individual/family groups use are left out with their stops and road shape, those groups renamed, group photo / contact / price, hotel contact, room prices, staff phone/email/note/photo dropped, a file calling itself a template but carrying travelers is refused. toma-agency-expert: group names kept by default (switch), driver/guide phones cleared by default (switch), departure + return date asked on open, wording as proposed. Disagreement: agency expert wanted a new file kind 'template' and hotel prices cleared; tech-privacy said format stays — took the safer option (flag tpl:1 on the unchanged copy format, so an old app still opens a template as a copy with no travelers); room prices cleared. Day trips / day offsets left out (E43). toma-designer 'change first' (field class, list icon alignment, 44 px toggles, shorter hint) applied. toma-qa (Opus 5.5): 3 bugs fixed with tests that failed first — a stop one individual traveler shared with a school was dropped, the road shape of a dropped stop stayed on the next stop, a route reduced to the hotel was kept. Guarded parts untouched.",
       "by": "agents (standing rule)"
     }
   ],
@@ -847,27 +852,48 @@
     },
     {
       "id": "E40",
+      "src": "fix session batch 3 review (tech-privacy, QA) 2026-11-30",
+      "title": "CSP: replace 'unsafe-inline' script-src by hashes of the two inline boot scripts (a unit test computes them; the intro stays guarded) — safer, optional",
+      "status": "proposed",
+      "effort": "S–M"
+    },
+    {
+      "id": "E41",
+      "src": "fix session batch 3 review (tech-privacy, QA) 2026-11-30",
+      "title": "Planner copy without payments: also scrub money mentioned in free-text notes / note records, or word the switch so it does not promise 'no money'",
+      "status": "proposed",
+      "effort": "M"
+    },
+    {
+      "id": "E42",
+      "src": "fix session batch 3 review (tech-privacy, QA) 2026-11-30",
+      "title": "Reminder / form notice: an optional agency e-mail field (the notice has a slot, nothing fills it) — controller contact today is the phone only",
+      "status": "proposed",
+      "effort": "S"
+    },
+    {
+      "id": "E43",
       "src": "N7 session 2026-11-30 (agent check)",
       "title": "Templates: day trips and the program with day numbers (dan 3 stays dan 3 when the start date changes); return legs",
       "status": "proposed",
       "why": "Day trips are dated one-offs so N7 leaves them out; needs a day-offset field in the leg model (agency expert)"
     },
     {
-      "id": "E41",
+      "id": "E44",
       "src": "N7 session 2026-11-30 (agent check)",
       "title": "Template library on the device (N9): a list of saved templates, start a new trip from one without replacing the current trip",
       "status": "proposed",
       "why": "N7 is a file only and replaces the plan on open until N9"
     },
     {
-      "id": "E42",
+      "id": "E45",
       "src": "N7 session 2026-11-30 (agent check)",
       "title": "Optimizuj on an opened template: check that Apply does not wipe the stop order the template kept (0 travelers)",
       "status": "proposed",
       "why": "QA could not verify; no travelers means the solver sees 0 km / 0 vehicles"
     },
     {
-      "id": "E43",
+      "id": "E46",
       "src": "N7 session 2026-11-30 (agent check)",
       "title": "Template: warn when notes for parents / packing list contain dates or amounts; optional hotel prices / hotel e-mail clearing",
       "status": "proposed",
