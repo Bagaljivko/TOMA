@@ -10,7 +10,7 @@ export default {
  'tp.saved': 'Template saved',
  'tp.openTitle': 'Opening a template',
  'tp.k.hotels': 'Hotels',
- 'tp.replace': 'The template replaces your current plan. Your plan is first saved as a backup on this device — "Restore my plan" brings it back.',
+ 'tp.replace': 'The template opens as a new trip next to yours. Your trips are not changed.',
  'tp.note': 'Check the notes for parents and the packing list: they may hold dates and amounts from last year.',
  'tp.date': 'Departure date (can be set later)',
  'tp.date2': 'Return date (can be set later)',

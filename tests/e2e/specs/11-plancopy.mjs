@@ -7,7 +7,7 @@ import { readFileSync } from 'node:fs';
 
 const counts = (page) => page.evaluate(() => { const S = window.__toma.store; return { plan: S.all('plan')[0]?.name, groups: S.all('group').length, pax: S.all('passenger').length, veh: S.all('vehicle').length }; });
 
-await t('planner copy (3d): save a .toma file (whole trip, never the Gemini key); open it — preview, automatic backup, plan replaced; the backup brings the old plan back', { ...DESK }, async (page) => {
+await t('planner copy (3d): save a .toma file (whole trip, never the Gemini key); open it — preview, it becomes a NEW trip next to the old one, which is untouched (N9)', { ...DESK }, async (page) => {
   await page.goto(srv.base + '#/podaci'); await page.waitForFunction(() => window.__toma);
   await page.evaluate(() => localStorage.setItem('toma-gemini-key', JSON.stringify('AIzaSECRET-test-key')));
   const before = await counts(page);
@@ -29,15 +29,13 @@ await t('planner copy (3d): save a .toma file (whole trip, never the Gemini key)
   const prev = await op.innerText();
   expect(prev.includes(String(before.pax)) && prev.includes(String(before.groups)), 'preview shows what is inside: ' + prev.slice(0, 200));
   await op.getByRole('button', { name: 'Otvori kopiju' }).click();
-  await page.waitForFunction((n) => window.__toma.store.all('plan')[0]?.name === n, before.plan);
+  await page.waitForFunction((n) => window.__toma.store.trips().length === 2 && window.__toma.store.all('plan')[0]?.name === n, before.plan);
   const after = await counts(page);
-  expect(JSON.stringify(after) === JSON.stringify(before), 'the copy is the plan now: ' + JSON.stringify(after));
-  // backup
-  await page.goto(srv.base + '#/podaci');
-  await page.locator('[data-copy] [data-act=copyBackup]').click();
-  await page.locator('.sheet').last().getByRole('button', { name: /Vrati/ }).click();
-  await page.waitForFunction(() => window.__toma.store.all('plan')[0]?.name === 'Moj izmenjeni plan');
-  expect((await counts(page)).groups === before.groups - 1, 'the old plan is back exactly as it was');
+  expect(JSON.stringify(after) === JSON.stringify(before), 'the copy is a new trip with everything in it: ' + JSON.stringify(after));
+  // the old trip is exactly as it was left (name changed, one group fewer) — nothing was replaced
+  const old = await page.evaluate(() => { const S = window.__toma.store, o = S.trips().find((p) => p.name === 'Moj izmenjeni plan'); S.setTrip(o.id); return { n: S.all('group').length, pax: S.all('passenger').length, name: S.all('plan')[0].name }; });
+  expect(old.name === 'Moj izmenjeni plan' && old.n === before.groups - 1 && old.pax > 0, 'old trip untouched: ' + JSON.stringify(old));
+  expect(await page.evaluate(() => localStorage.getItem('toma-copy-backup') === null), 'no backup of the whole trip is kept any more');
 });
 
 await t('planner copy: a file that is not a TOMA copy is refused with a clear message; nothing changes', { ...DESK }, async (page) => {
@@ -48,7 +46,7 @@ await t('planner copy: a file that is not a TOMA copy is refused with a clear me
   expect(JSON.stringify(await counts(page)) === JSON.stringify(before), 'nothing changed');
 });
 
-await t('planner copy with Drive sync on: opening a copy is blocked — it would replace the plan on the whole team\'s devices', { ...DESK }, async () => {
+await t('planner copy with Drive sync on: opening a copy works — it is a new trip, nothing is replaced (N9)', { ...DESK }, async () => {
   const d = createFakeDrive();
   const ctx = await browser.newContext({ ...DESK, serviceWorkers: 'block' });
   await ctx.route('https://tiles.openfreemap.org/**', (r) => r.fulfill({ status: 204 }));
@@ -60,8 +58,9 @@ await t('planner copy with Drive sync on: opening a copy is blocked — it would
   const bytes = await page.evaluate(async () => { const P = await import('./src/plancopy.js'); const recs = { plan: [{ id: 'pln_x', type: 'plan', name: 'Kolegin plan' }], group: [{ id: 'grp_x', type: 'group', name: 'Grupa A' }] }; return [...await P.packCopy(P.buildCopy({ from: 'Kolega', db: { all: (ty) => recs[ty] || [] } }))]; });
   await page.locator('[data-copy] input[type=file][data-act=copyOpen]').setInputFiles({ name: 'kopija.toma', mimeType: 'application/octet-stream', buffer: Buffer.from(bytes) });
   const op = page.locator('.cp-open'); await op.waitFor();
-  expect(/sinhronizacij/i.test(await op.innerText()), 'says why');
-  expect(await op.getByRole('button', { name: 'Otvori kopiju' }).isDisabled(), 'cannot open while syncing');
+  expect(!(await op.getByRole('button', { name: 'Otvori kopiju' }).isDisabled()), 'can open while syncing: the plan is not replaced');
+  await op.getByRole('button', { name: 'Otvori kopiju' }).click();
+  await page.waitForFunction(() => window.__toma.store.all('plan')[0]?.name === 'Kolegin plan' && window.__toma.store.all('group').length === 1); // a device with no plan yet: the copy is its first trip
   await ctx.close();
 });
 

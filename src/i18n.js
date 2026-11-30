@@ -9,6 +9,8 @@ import srFu from './i18n-fu.sr.js'; // MI.4 texts (call summary + follow-up lett
 import enFu from './i18n-fu.en.js';
 import srRc from './i18n-rc.sr.js'; // MI.11 texts (record button)
 import enRc from './i18n-rc.en.js';
+import srTrips from './i18n-trips.sr.js'; // N9 texts
+import enTrips from './i18n-trips.en.js';
 
 const sr = {
   'html.lang': 'sr-Latn',
@@ -282,10 +284,10 @@ const sr = {
   'cp.personal': 'Fajl sadrži lične podatke putnika — šalji ga samo kolegi iz agencije.',
   'pv.erase.reach': 'Ovo ne dopire: starije verzije fajlova na Google Drive-u, druge uređaje dok se ne sinhronizuju, šifrovani fajl vodiča na Drive-u dok se ponovo ne otpremi, tabelu odgovora Google formulara, preuzete CSV fajlove i kopije poslate porukom. To obriši ručno. Briše se i rezervna kopija plana na ovom uređaju.', 'pv.erase.guide': 'Osveži ili povuci vezu vodiča za ovu grupu', 'cp.warn': 'Kopija sadrži uplate i podatke o zdravlju putnika i može se proslediti dalje. Šalji je samo kolegi iz agencije, preko kanala kome veruješ, i obriši je posle otvaranja.', 'fn.ph.agency': '[agencija]', 'fn.ph.phone': '[telefon]', 'fn.ph.trip': '[putovanje]', 'fn.ph.days': '[rok čuvanja]', 'fn.ph.email': ', e-pošta: {e}', 'cp.warnLean': 'Kopija bez uplata i cena, ali sa podacima o zdravlju putnika; može se proslediti dalje. Šalji je samo kolegi iz agencije i obriši je posle otvaranja.', 'cp.leanOpen': 'Ova kopija nema uplate — tvoje uplate i cene biće obrisane kad je otvoriš.', 'cp.noPay': 'Napravi kopiju bez uplata', 'in.warnLink': 'Unapred popunjen link prestaje da važi ako obrišeš pitanje i dodaš ga ponovo (dobija novi ID) ili ako se opcija u pitanju „Grupa“ ne poklapa tačno sa nazivom grupe u TOMA-i. Posle izmene formulara ponovo kopiraj link.', 'in.warnWs': 'Za podatke putnika, a naročito dece, koristi Google Workspace nalog agencije, ne besplatan Gmail: samo Workspace ima ugovor o obradi podataka sa Googleom. Proveri to u uslovima svog naloga.',
   'cp.openTitle': 'Otvaranje kopije plana', 'cp.from': 'od {name}', 'cp.k.groups': 'Grupe', 'cp.k.pax': 'Putnici', 'cp.k.veh': 'Vozila', 'cp.openBtn': 'Otvori kopiju',
-  'cp.replace': 'Dok TOMA ne podrži više putovanja na jednom uređaju (planirano), kopija zamenjuje tvoj trenutni plan. Tvoj plan se prvo sačuva kao rezervna kopija.', 'cp.keep': 'Sačuvaj moj plan kao rezervnu kopiju',
+  'cp.replace': 'Kopija se otvara kao novo putovanje, pored tvojih. Tvoja putovanja se ne menjaju.', 'cp.keep': 'Sačuvaj moj plan kao rezervnu kopiju',
   'cp.syncBlock': 'Sinhronizacija sa Google Drive-om je uključena — kopija bi zamenila plan i na uređajima celog tima. Isključi sinhronizaciju u Podešavanjima, pa otvori kopiju.',
   'cp.opened': 'Otvorena kopija: {trip}', 'cp.e.bad': 'Ovo nije TOMA kopija plana.', 'cp.e.newer': 'Kopija je iz novije verzije TOMA-e — osveži aplikaciju.',
-  'cp.backup': 'Rezervna kopija mog plana', 'cp.backupFrom': '{trip} · sačuvano {when}', 'cp.restore': 'Vrati moj plan', 'cp.restoreT': 'Vratiti tvoj plan?', 'cp.restoreText': 'Trenutni plan se zamenjuje rezervnom kopijom „{trip}“ ({when}).', 'cp.restored': 'Tvoj plan je vraćen',
+  'cp.backup': 'Rezervna kopija mog plana', 'cp.backupFrom': '{trip} · sačuvano {when}', 'cp.restore': 'Vrati moj plan', 'cp.restoreT': 'Otvoriti rezervnu kopiju?', 'cp.restoreText': 'Rezervna kopija „{trip}“ ({when}) se otvara kao novo putovanje.', 'cp.restored': 'Tvoj plan je vraćen',
   'hw.btn': 'Sa interneta', 'hw.btnHint': 'Adresa, lokacija, zvezdice, telefon i fotografija — sa izvorom. Ti biraš šta preuzimaš.', 'hw.needName': 'Prvo upiši naziv hotela.', 'hw.source': 'izvor',
   'hw.title': '{name} · sa interneta', 'hw.sub': 'Proveri i štikliraj šta preuzimaš', 'hw.searching': 'Tražim hotel na OpenStreetMap-u…', 'hw.searchingWeb': 'Tražim podatke i fotografiju…', 'hw.searchingPhoto': 'Tražim fotografiju…',
   'hw.which': 'Koji je tvoj hotel?', 'hw.noneOfThese': 'Nijedan od ovih', 'hw.take': 'Preuzmi označeno', 'hw.taken': 'Preuzeto — proveri i sačuvaj hotel', 'hw.nothing': 'Ništa nije označeno.',
@@ -713,10 +715,10 @@ const en = {
   'cp.personal': 'The file holds travelers\' personal data — send it only to a colleague at the agency.',
   'pv.erase.reach': 'This does not reach: older file versions on Google Drive, other devices until they sync, the encrypted guide file on Drive until it is re-uploaded, the Google Form\'s response sheet, downloaded CSV files, and copies sent by message. Delete those by hand. The planner-copy backup on this device is deleted too.', 'pv.erase.guide': 'Refresh or revoke the guide link for this group', 'cp.warn': 'The copy contains payments and travelers\' health data and can be forwarded. Send it only to a colleague at the agency, over a channel you trust, and delete it after opening.', 'fn.ph.agency': '[agency]', 'fn.ph.phone': '[phone]', 'fn.ph.trip': '[trip]', 'fn.ph.days': '[retention period]', 'fn.ph.email': ', e-mail: {e}', 'cp.warnLean': 'A copy without payments or prices, but with travelers\' health data; it can be forwarded. Send it only to a colleague at the agency and delete it after opening.', 'cp.leanOpen': 'This copy has no payments — your payments and prices will be deleted when you open it.', 'cp.noPay': 'Make a copy without payments', 'in.warnLink': 'The pre-filled link stops working if you delete a question and add it again (it gets a new ID), or if an option in the "Grupa" question does not match the group name in TOMA exactly. After editing the form, copy the link again.', 'in.warnWs': 'For travelers\' data, and especially children\'s, use the agency\'s Google Workspace account, not a free Gmail account: only Workspace comes with a data-processing agreement with Google. Check this in your account\'s terms.',
   'cp.openTitle': 'Opening a plan copy', 'cp.from': 'from {name}', 'cp.k.groups': 'Groups', 'cp.k.pax': 'Travelers', 'cp.k.veh': 'Vehicles', 'cp.openBtn': 'Open copy',
-  'cp.replace': 'Until TOMA supports several trips on one device (planned), the copy replaces your current plan. Your plan is saved as a backup first.', 'cp.keep': 'Keep my plan as a backup',
+  'cp.replace': 'The copy opens as a new trip next to yours. Your trips are not changed.', 'cp.keep': 'Keep my plan as a backup',
   'cp.syncBlock': 'Google Drive sync is on — the copy would replace the plan on the whole team\'s devices too. Turn sync off in Settings, then open the copy.',
   'cp.opened': 'Copy opened: {trip}', 'cp.e.bad': 'This is not a TOMA plan copy.', 'cp.e.newer': 'The copy is from a newer TOMA — refresh the app.',
-  'cp.backup': 'Backup of my plan', 'cp.backupFrom': '{trip} · saved {when}', 'cp.restore': 'Restore my plan', 'cp.restoreT': 'Restore your plan?', 'cp.restoreText': 'The current plan is replaced by the backup "{trip}" ({when}).', 'cp.restored': 'Your plan is back',
+  'cp.backup': 'Backup of my plan', 'cp.backupFrom': '{trip} · saved {when}', 'cp.restore': 'Restore my plan', 'cp.restoreT': 'Open the backup?', 'cp.restoreText': 'The backup "{trip}" ({when}) opens as a new trip.', 'cp.restored': 'Your plan is back',
   'hw.btn': 'From the internet', 'hw.btnHint': 'Address, location, stars, phone and a photo — each with its source. You choose what to take.', 'hw.needName': 'Type the hotel\'s name first.', 'hw.source': 'source',
   'hw.title': '{name} · from the internet', 'hw.sub': 'Check and tick what you take', 'hw.searching': 'Looking for the hotel on OpenStreetMap…', 'hw.searchingWeb': 'Looking for details and a photo…', 'hw.searchingPhoto': 'Looking for a photo…',
   'hw.which': 'Which one is your hotel?', 'hw.noneOfThese': 'None of these', 'hw.take': 'Take the ticked ones', 'hw.taken': 'Taken — check and save the hotel', 'hw.nothing': 'Nothing is ticked.',
@@ -873,6 +875,7 @@ const en = {
 };
 
 Object.assign(sr, srIntake); Object.assign(en, enIntake); Object.assign(sr, srTpl); Object.assign(en, enTpl); Object.assign(sr, srFu); Object.assign(en, enFu); Object.assign(sr, srRc); Object.assign(en, enRc);
+Object.assign(sr, srTrips); Object.assign(en, enTrips);
 export const DICTS = { sr, en };
 let lang = 'sr';
 const listeners = new Set();

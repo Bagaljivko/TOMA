@@ -65,7 +65,7 @@ export default {
  'cs.langItems': 'The items were written in the language chosen before the summary was made. Edit them or make the summary again.',
  'cs.why.words': 'Words not from your words',
  'cs.why.negation': 'Your words contain a denial',
- 'wn.025.call': 'Call summary: after a call, type or paste what was said — you get a summary, tasks and a draft letter that you send yourself. Nothing is recorded, and every line of the letter must be in your own words.',
+ 'wn.026.call': 'Call summary: after a call, type or paste what was said — you get a summary, tasks and a draft letter that you send yourself. Nothing is recorded, and every line of the letter must be in your own words.',
  'cs.why.corrected': 'The number was corrected while speaking — check which one stands',
  'cs.why.approx': 'Said as "about" — check the exact figure',
  'cs.why.hedge': 'Said with "maybe" or similar — check',

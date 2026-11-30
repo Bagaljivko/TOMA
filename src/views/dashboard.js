@@ -57,7 +57,7 @@ const view = {
     const tile = (go, label, sub, img, ic, cls = '') => `<a class="dt ${cls}" href="${go.replace(/\?.*/, '')}" data-go="${go}">${img ? `<img src="${esc(img)}" alt="" ${cls === 'big' ? '' : 'loading="lazy"'} decoding="async"><span class="dt-shade"></span>` : ''}<span class="dt-ic">${icon(ic)}</span><span class="dt-t"><b>${esc(label)}</b><small>${esc(sub)}</small></span></a>`;
     root.innerHTML = `
       <div class="pane-scroll dash">
-        <header class="dash-top only-phone"><div><b>${esc(t('nav.home'))}</b><small>${esc(plan.name || 'TOMA')}</small></div>${meBtn()}</header>
+        <header class="dash-top only-phone"><div><b>${esc(t('nav.home'))}</b><a class="brand-trip" href="#/putovanja" data-go="#/putovanja" title="${esc(t('tr.title'))}"><small>${esc(plan.name || 'TOMA')}</small>${icon('chevD')}</a></div>${meBtn()}</header>
         <section class="dash-hero">
           ${plan.photo ? `<img src="${esc(plan.photo)}" alt="" decoding="async">` : ''}<span class="th-shade"></span>
           <div class="dh-top">${plan.date ? `<span class="glass hpill"><i></i>${esc(dateRange(plan.date, plan.returnDate).replace(/ (\d{4})$/, ''))}<span class="hp-more">&nbsp;${esc((plan.returnDate || plan.date).slice(0, 4))}</span></span>` : '<span></span>'}${days != null && days >= 0 ? `<span class="glass hpill dh-count"><b>${days}</b>${esc(tn('dash.daysShort', days))}<span class="hp-more">&nbsp;${esc(t('dash.toGo'))}</span></span>` : ''}</div>

@@ -1,5 +1,6 @@
 // TOMA — boot, navigation (hash router), layout classes, global keyboard, service worker + update bar.
-import { initStore, events as storeEvents, all, create, currentUser, demoMode, local } from './store.js';
+import { initStore, events as storeEvents, all, allTrips, create, update, get, getAny, currentUser, currentTrip, setArchived, deviceId, demoMode, local } from './store.js';
+import { APP_VERSION } from './version.js';
 import { dateRange } from './model.js';
 import { seedData, SEED_VERSION } from './demo.js';
 import { t, tn, onLang, initLang } from './i18n.js';
@@ -22,6 +23,7 @@ import routesView from './views/routes.js';
 import roomsView from './views/rooms.js';
 import settingsView, { installFlow } from './views/settings.js';
 import { startTakes } from './views/recui.js';
+import tripsView from './views/tripsui.js';
 
 const NAV = [ // the tab bar / sidebar (keys 1–5)
   ['pregled', 'home', 'nav.home', dashboardView],
@@ -31,7 +33,7 @@ const NAV = [ // the tab bar / sidebar (keys 1–5)
   ['podaci', 'data', 'nav.data', dataView],
 ];
 // Settings: from the photo (phone) or the gear next to your name (sidebar) — not a tab
-const ROUTES = [...NAV, ['podesavanja', 'settings', 'nav.settings', settingsView]];
+const ROUTES = [...NAV, ['podesavanja', 'settings', 'nav.settings', settingsView], ['putovanja', 'route', 'tr.title', tripsView]];
 const DEFAULT = 'pregled';
 const ALERT = ['error', 'reconnect', 'account', 'update']; // sync states that put a dot on Podešavanja
 const viewsEl = document.getElementById('views');
@@ -47,7 +49,7 @@ function renderNav() {
   const plan = all('plan')[0]?.name || 'TOMA';
   const s = syncStatus(), a = authState();
   navEl.innerHTML = `
-    <div class="brand"><img src="icons/icon.svg" alt="" width="34" height="34"><div><b>TOMA</b><small>${esc(plan)}</small></div></div>
+    <div class="brand"><img src="icons/icon.svg" alt="" width="34" height="34"><div><b>TOMA</b><a class="brand-trip" href="#/putovanja" title="${esc(t('tr.title'))}"><small>${esc(plan)}</small>${icon('chevD')}</a></div></div>
     <button type="button" class="nav-search" data-act="palette">${icon('search')}<span>${esc(t('pal.short'))}</span><kbd>${modKey()} K</kbd></button>
     <div class="nav-items" role="tablist">${NAV.map(([id, ic, key], i) => `<a href="#/${id}" class="nav-it" data-nav="${id}" role="tab" aria-selected="false">${icon(ic)}<span>${esc(t(key + (key === 'nav.groups' ? 'Short' : '')))}</span><kbd>${i + 1}</kbd></a>${id === 'podaci' ? navSub() : ''}`).join('')}</div>
     ${navTrip()}
@@ -114,7 +116,7 @@ let raf = 0;
 let sweeping = false;
 storeEvents.addEventListener('change', (e) => {
   if (sweeping || !(e.detail?.remote || e.detail?.types?.includes('passenger') || e.detail?.types?.includes('group') || e.detail?.types?.includes('vehicle'))) return;
-  const orphans = [...orphanPayments(), ...orphanComms(), ...orphanStatuses()]; // money records and the message log never outlive their traveler / group
+  const every = { all: allTrips, get: getAny }, orphans = [...orphanPayments(every), ...orphanComms(every), ...orphanStatuses(every)]; // across every trip: a payment of another trip is not an orphan here // money records and the message log never outlive their traveler / group
   if (!orphans.length) return;
   sweeping = true; try { storeApi.removeMany(orphans.map((x) => x.id)); } finally { sweeping = false; }
 });
@@ -206,10 +208,33 @@ async function persistStorage() { try { if (navigator.storage?.persist && !(awai
 // Real space: one plan to fill. A device connected to Drive that has not synced yet waits for the first sync first
 // (its plan may already be in Drive) — otherwise every new device would add its own empty "Moj plan".
 function ensurePlan() {
-  if (demoMode() || all('plan').length) return;
+  if (demoMode() || allTrips('plan').length) return;
   if (authState().connected && !local.get('sync-at', 0) && navigator.onLine !== false && !ensurePlan.waited) { ensurePlan.waited = true; setTimeout(ensurePlan, 15000); return; }
   create('plan', { id: 'pln_main', name: t('plan.mine'), agency: '', date: '', returnDate: '' });
 }
+
+// Each device tells the others which version it runs (an ordinary record, nothing in the sync format): a second trip is only
+// made when no older build — which would show every trip mixed together — still reads the same Drive folder (tripnew.js).
+function announceDevice() {
+  if (demoMode()) return;
+  const id = `dev_${deviceId()}`, rec = get(id);
+  if (rec && rec.appV === APP_VERSION && Date.now() - (rec.at || 0) < 7 * 864e5) return;
+  const f = { appV: APP_VERSION, at: Date.now() };
+  if (rec) update(id, f); else create('device', { id, ...f });
+}
+// An archived trip is read-only except money, notes and logs: say so once, with the way back (the lock itself lives in store.js)
+let roToast = 0;
+storeEvents.addEventListener('readonly', () => { if (Date.now() - roToast > 4000) { roToast = Date.now(); toast(t('tr.readonly'), { kind: 'bad' }); } });
+function tripBar() {
+  let bar = document.getElementById('tripBar');
+  const p = currentTrip();
+  if (!p?.archived) { bar?.remove(); viewsEl.style.removeProperty('--bar-h'); return; }
+  if (!bar) { bar = document.createElement('div'); bar.id = 'tripBar'; bar.className = 'trip-bar'; viewsEl.prepend(bar); bar.addEventListener('click', (e) => { if (e.target.closest('[data-restore]')) { setArchived(currentTrip().id, false); toast(t('tr.restored')); } }); }
+  bar.innerHTML = `<span>${esc(t('tr.archivedBar'))}</span><button type="button" class="btn small" data-restore>${esc(t('tr.restoreBar'))}</button>`;
+  viewsEl.style.setProperty('--bar-h', bar.offsetHeight + 'px'); // the screens start under the bar
+}
+addEventListener('resize', () => { const bar = document.getElementById('tripBar'); if (bar) viewsEl.style.setProperty('--bar-h', bar.offsetHeight + 'px'); });
+storeEvents.addEventListener('change', (e) => { tripBar(); if (e.detail?.trip || e.detail?.types?.includes('plan') || e.detail?.types?.includes('*')) renderNav(); });
 
 // ---------------- boot ----------------
 async function boot() {
@@ -220,9 +245,11 @@ async function boot() {
   applyLayout();
   await initStore({ seed: seedData, seedVersion: SEED_VERSION });
   ensurePlan();
+  announceDevice();
   document.body.classList.toggle('is-demo', demoMode());
   document.documentElement.style.setProperty('--demo-label', JSON.stringify(t('demo.badge')));
   renderNav();
+  tripBar();
   initEdgeFades();
   // A photo that cannot load (a deleted sample photo, a web photo while offline) is hidden — never a broken-image mark.
   document.addEventListener('error', (e) => { if (e.target?.tagName === 'IMG') e.target.style.display = 'none'; }, true);

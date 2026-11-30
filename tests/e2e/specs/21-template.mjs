@@ -28,7 +28,7 @@ await t('template (N7): save from the copy sheet — a .toma with no traveler, p
   globalThis.__tplBytes = bytes;
 });
 
-await t('template (N7): open it on a fresh device — structure there, no traveler; date asked on open; own plan kept as a backup', { ...DESK }, async () => {
+await t('template (N7): open it on a fresh device — structure there, no traveler; date asked on open; it is a NEW trip and the own trip stays (N9)', { ...DESK }, async () => {
   const bytes = globalThis.__tplBytes; expect(bytes, 'template from the previous test');
   const { ctx, page } = await fresh();
   const before = await page.evaluate(() => window.__toma.store.all('passenger').length);
@@ -38,13 +38,13 @@ await t('template (N7): open it on a fresh device — structure there, no travel
   expect(/šablon/i.test(await op.innerText()), 'the sheet says template: ' + (await op.innerText()).slice(0, 160));
   await op.locator('[data-tpdate]').fill('2027-12-10'); await op.locator('[data-tpdate2]').fill('2027-12-12');
   await op.getByRole('button', { name: 'Otvori šablon' }).click();
-  await page.waitForFunction(() => window.__toma.store.all('passenger').length === 0);
+  await page.waitForFunction(() => window.__toma.store.trips().length === 2 && window.__toma.store.all('passenger').length === 0);
   const s = await page.evaluate(() => { const S = window.__toma.store; return { plan: S.all('plan')[0], groups: S.all('group').length, veh: S.all('vehicle').length, hotels: S.all('hotel').length, routes: S.all('route').length, pay: S.all('payment').length, staffPhones: S.all('staff').filter((x) => x.phone).length }; });
   expect(s.groups === 5 && s.veh === 6 && s.hotels === 2 && s.routes >= 1 && s.pay === 0, JSON.stringify(s));
   expect(s.plan.name === 'Zlatibor — zimski vikend' && s.plan.date === '2027-12-10' && s.plan.returnDate === '2027-12-12', 'plan: ' + JSON.stringify(s.plan));
   expect(s.staffPhones === 0, 'driver and guide phones cleared');
-  await page.goto(srv.base + '#/podaci');
-  expect(await page.locator('[data-copy] [data-act=copyBackup]').count() === 1, 'own plan is kept as a backup');
+  const own = await page.evaluate(() => { const S = window.__toma.store, o = S.trips().find((p) => p.id !== S.currentTripId()); S.setTrip(o.id); return S.all('passenger').length; });
+  expect(own === before, 'the own trip is still there with its travelers: ' + own);
   await ctx.close();
 });
 
