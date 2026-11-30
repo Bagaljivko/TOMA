@@ -13,6 +13,7 @@ import { isChange, sentPatch } from '../changes.js';
 import { go } from '../nav.js';
 import { tripDays, tripInfo, returnInfo, backOrderOk, parseClock } from '../days.js';
 import { lockOf, lockTag, lockBtn, lockSheet } from './locksui.js';
+import { statusTagHtml, statusPlannerSheet } from './statusui.js';
 import { daysHtml, daySub, freeHtml, returnEmptyHtml, returnNotesHtml, returnFootHtml, makeReturn, remakeReturn, setReturnStart, changeVehicleSheet, tripHtml, tripSheet } from './daysui.js';
 
 /** A hotel or place without its map pin yet (plan 1.3/1.4) is listed but never drawn — Leaflet refuses an empty location. */
@@ -159,7 +160,7 @@ function vehiclesHtml() {
       return wrap(v, `<button type="button" class="vcard ${sel === v.id ? 'on' : ''}" data-veh="${v.id}" style="--c:${c}">
         <span class="vbadge">${esc(shortName(v))}</span>
         <span class="vmain"><b>${esc(v.name)}</b><small>${esc(v.plate)} · ${esc(driverOf(v)?.name || '—')}</small>
-          <span class="vstats"><span>${icon('route')}${fmtNum(r.km)} km</span><span>${icon('clock')}${fmtClock(r.start)}–${fmtClock(r.end)}</span><span>${icon('pin')}${r.stops.length}</span>${locks ? lockTag(lockOf(v)) : ''}</span></span>
+          <span class="vstats"><span>${icon('route')}${fmtNum(r.km)} km</span><span>${icon('clock')}${fmtClock(r.start)}–${fmtClock(r.end)}</span><span>${icon('pin')}${r.stops.length}</span>${locks ? lockTag(lockOf(v)) : ''}${statusTagHtml({ vehicleId: v.id, dir: mode === 'back' ? 'back' : 'out' })}</span></span>
         <span class="vload"><b>${r.maxLoad}<small>/${v.seats}</small></b>${loadBar(r.maxLoad, v.seats)}</span>
       </button>`);
     }).join('')}
@@ -256,6 +257,7 @@ function vehicleMenu(node) {
     mode === 'out' ? { label: t('lk.menu'), icon: 'lock', onClick: () => lockSheet(v) } : null,
     br ? { label: t('day.changeVehicle'), icon: 'bus', onClick: () => changeVehicleSheet(br.route, br.riders.length) } : null,
     mode === 'back' && !br ? null : { label: t('drv.send'), icon: 'link', onClick: () => sendSheet(v.id, br?.route.id) },
+    { label: t('st.p.menu'), icon: 'chat', onClick: () => statusPlannerSheet({ vehicleId: v.id, dir: mode === 'back' ? 'back' : 'out' }) },
     { label: t('routes.m.callDriver'), icon: 'phone', onClick: () => { location.href = `tel:${(driverOf(v)?.phone || '').replace(/\s/g, '')}`; } },
   ];
 }

@@ -1494,3 +1494,13 @@ html:has(body.viewer), body.viewer { height: auto; min-height: 100%; overflow: v
 .rec-sheet .chip { min-height: 44px; } .rec-sheet .link { min-height: 44px; margin-top: 6px; }
 .rec-main .btn.primary { flex: 1 1 auto; } .rec-quiet { gap: 4px 16px; } .rec-quiet .link { min-height: 44px; padding: 0 4px; }
 .rec-word { color: var(--bad); } .rec-time { margin-left: auto; font-variant-numeric: tabular-nums; color: var(--text-2); font-weight: 500; }
+/* ---- Javljanja sa puta (plan N4): four big buttons on the driver's / guide's page; calm everywhere else ---- */
+.st-row { margin: 14px 0 6px; } .st-btns { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.st-b { min-height: 56px; flex-direction: column; gap: 4px; padding: 6px 4px; font-size: calc(13px * var(--ts)); justify-content: center; } .st-b .ic { width: 20px; height: 20px; }
+.st-sheet .sheet-b { display: flex; flex-direction: column; gap: 10px; } .st-sheet .sheet-b > * { flex-shrink: 0; } .st-sec small { color: var(--muted); font-weight: 600; font-size: calc(12.5px * var(--ts)); } .st-sec .chip, .st-late .chip { min-height: 44px; }
+.st-planner .st-btns { grid-template-columns: repeat(3, minmax(0, 1fr)); } .st-found { display: flex; align-items: center; gap: 10px; justify-content: space-between; padding: 8px 0; } .st-found span { display: flex; flex-direction: column; min-width: 0; } .st-found small { color: var(--muted); } .st-found .btn { min-height: 44px; flex: none; }
+.st-tag { white-space: nowrap; }
+@media (max-width: 380px) { .st-b { font-size: calc(12px * var(--ts)); } }
+.st-row .vw-lbl { margin: 18px 0 8px; } .st-b { min-height: 64px; font-size: calc(14px * var(--ts)); } .st-problem .ic { color: var(--warn); }
+.st-sec + .st-sec { margin-top: 6px; } .st-planner .sec-h { margin: 14px 0 6px; } .st-sheet .link[hidden] { display: none; } .st-sheet [data-regen] { align-self: flex-start; min-height: 44px; }
+@media (max-width: 380px) { .st-b { font-size: calc(13px * var(--ts)); } }

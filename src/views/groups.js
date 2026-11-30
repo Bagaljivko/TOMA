@@ -17,6 +17,7 @@ import { roomNo } from '../allotment.js';
 import { guideLinkSheet, guideStale } from './guideui.js';
 import { paySheet } from './payui.js';
 import { notesSheet } from './notesui.js';
+import { statusPlannerSheet, statusTagHtml } from './statusui.js';
 import { paymentIdsOf, groupStanding } from '../payments.js';
 
 const KINDS = ['school', 'seniors', 'families', 'company', 'individual'];
@@ -199,7 +200,7 @@ function detailHtml(g) {
       <span class="trip-arrow">${icon('chevR')}</span>
       <div class="trip-col"><small>${esc(t('groups.destination'))}</small><span class="trip-pt">${icon('hotel')}<span><b>${esc(get(g.hotelId)?.name || '—')}</b><em>${esc(t('groups.nights', { n: g.nights || 2 }))}</em></span></span></div>
     </div>
-    <div class="gd-acts"><button type="button" class="btn small" data-act="parents">${icon('link')}<span>${esc(t(g.kind === 'school' ? 'trv.title' : 'trv.titleAdult'))}</span></button><button type="button" class="btn small" data-act="guideLink">${icon('user')}<span>${esc(t('gl.title'))}</span></button><button type="button" class="btn small" data-act="remind">${icon('chat')}<span>${esc(t('com.title'))}</span></button><button type="button" class="btn small" data-act="pay">${icon('wallet')}<span>${esc(t('pay.title'))}</span></button><button type="button" class="btn small" data-act="notes">${icon('list')}<span>${esc(t('nt.title'))}</span></button>${groupStanding(g).late ? `<span class="tag late" data-pay-late>${esc(t('pay.st.late'))}</span>` : ''}${linkStale(g) ? `<span class="tag warn" data-stale>${esc(t('trv.stale'))}</span>` : ''}${guideStale(g) ? `<span class="tag warn" data-gl-stale>${esc(t('gl.staleTag'))}</span>` : ''}</div>
+    <div class="gd-acts"><button type="button" class="btn small" data-act="parents">${icon('link')}<span>${esc(t(g.kind === 'school' ? 'trv.title' : 'trv.titleAdult'))}</span></button><button type="button" class="btn small" data-act="guideLink">${icon('user')}<span>${esc(t('gl.title'))}</span></button><button type="button" class="btn small" data-act="remind">${icon('chat')}<span>${esc(t('com.title'))}</span></button><button type="button" class="btn small" data-act="pay">${icon('wallet')}<span>${esc(t('pay.title'))}</span></button><button type="button" class="btn small" data-act="notes">${icon('list')}<span>${esc(t('nt.title'))}</span></button>${groupStanding(g).late ? `<span class="tag late" data-pay-late>${esc(t('pay.st.late'))}</span>` : ''}${statusTagHtml({ groupId: g.id })}${linkStale(g) ? `<span class="tag warn" data-stale>${esc(t('trv.stale'))}</span>` : ''}${guideStale(g) ? `<span class="tag warn" data-gl-stale>${esc(t('gl.staleTag'))}</span>` : ''}</div>
     <div class="ptools"><label class="search">${icon('search')}<input type="search" data-pq value="${esc(pq)}" placeholder="${esc(t('groups.searchPax'))}" aria-label="${esc(t('groups.searchPax'))}"></label>
       <div class="chips scroll-x">${F.map(([k, l, n]) => `<button type="button" class="chip ${filter === k ? 'on' : ''}" data-filter="${k}">${esc(l)} <i>${n}</i></button>`).join('')}</div></div>
     <div data-slot="pax"></div>
@@ -389,6 +390,7 @@ function groupMenu(g) {
     { label: get(g.guideId) ? t('guide.change') : t('guide.assign'), icon: 'user', onClick: () => guideSheet(g) },
     { label: t(g.kind === 'school' ? 'trv.title' : 'trv.titleAdult'), icon: 'link', onClick: () => parentsSheet(g) },
     { label: t('com.title'), icon: 'chat', onClick: () => commsSheet(g) },
+    { label: t('st.p.menu'), icon: 'bus', onClick: () => statusPlannerSheet({ groupId: g.id }) },
     { label: t('groups.m.addPax'), icon: 'plus', onClick: () => { gid = g.id; editSheet({ groupId: g.id, gender: 'f', pickupId: groupPax(g.id)[0]?.pickupId }); } },
     '-',
     { label: t('groups.m.delete'), icon: 'trash', danger: true, onClick: async () => { if (await confirmSheet({ title: t('groups.m.delete'), text: t('groups.deleteText', { name: g.name }), ok: t('common.delete'), danger: true })) deleteGroup(g); } },

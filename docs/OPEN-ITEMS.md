@@ -66,7 +66,6 @@ Questions (Serbian, ready to forward):
 | Item | What | Effort |
 |---|---|---|
 | TOUR | Guided tour of the whole app (last) | — |
-| N4 | Status buttons for drivers/guides (Krenuli / Stigli / Kasnimo) as structured messages | M |
 | N7 | Save as template (planner copy without travelers) | M |
 | N9 | Several trips + archive (data-model step, migration tested against old builds) | L–XL |
 | N10 | Agency analytics (needs N9 and payments) | M–L |
@@ -122,7 +121,7 @@ Everything below is an unknown, not a finding.
 - 2026-11-30 (fix session): v0.21.1 — Cyrillic import, repeated rows, replaced drivers (`Koga obavestiti`), payments price limit, ?pay=1, 'otkazao' state + 'Svi koji plaćaju / duguju' chips (shipped as v0.20.1); honest intake notice with the retention typed by the agency and a required consent question, rewritten parent consent, erase that lists what it does not reach and clears the backup and opened link pages, copy sheet warning + 'copy without payments', privacy.html v3, CSP for index.html, spec / test hygiene. v0.23.1 — the designer's report (see PROGRESS.md).
 - 2026-11-29: 6.3 room allotments v0.13.0 · 6.4 return trip + day trips v0.14.0 · 6.6 optimizer locks v0.15.0 · 6.7 payments v0.16.0 · 6.8 who to tell v0.17.0 · N5 / N6 intake and import v0.18.0 · N8 branding v0.19.0.
 - 2026-11-30: MI.1 + MI.2 + E1 tasks and notes v0.20.0 · P7 smoother rendering v0.21.0
-- 2026-11-30: N7 save as template v0.22.0 (open: E43 day trips in templates, E44 template library with N9, E45 Optimizuj on a template, E46 free-text warning) · N3 Poruke v0.23.0
+- 2026-11-30: N7 save as template v0.22.0 (open: E43 day trips in templates, E44 template library with N9, E45 Optimizuj on a template, E46 free-text warning) · N3 Poruke v0.23.0 · N4 javljanja sa puta v0.24.0
 
 ## 5. Left by the fix session (v0.20.1 – v0.23.1) — for a person
 - Lawyer: the wording of the intake notice, the consent question, pv.consent, the erase text and privacy.html was drafted as pointers; the ZZPL article numbers the drafting agent quoted from memory are unverified (section 1.1 already lists the questions).

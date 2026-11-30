@@ -12,6 +12,7 @@ import { bindMenu, closeTopSheet, coarse } from './ui.js';
 import { go } from './nav.js';
 import { navigate } from './views/navui.js';
 import { brandColors, initials } from './brand.js';
+import { statusRowHtml, statusSheet } from './views/statusui.js';
 
 const el = document.getElementById('vw');
 const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; }; // the phone's local date (Serbia), not UTC
@@ -106,6 +107,7 @@ function render(pkg) {
     <div class="vw-h"><h1>${esc(pkg.trip || 'TOMA')}</h1><p>${esc([fmtDay(pkg.date), pkg.veh.filter(Boolean).join(' · ')].filter(Boolean).join(' · '))}</p>${pkg.drv ? `<p class="vw-drv">${icon('user')} ${esc(pkg.drv)}</p>` : ''}</div>
     <button type="button" class="btn primary vw-go" data-act="route">${icon('play')}<span>${esc(t('vw.route'))}</span></button>
     <button type="button" class="btn vw-cal" data-act="cal">${icon('calendar')}<span>${esc(t('vw.cal'))}</span></button>
+    ${statusRowHtml()}
     <ol class="vw-stops">${stops.map((s) => {
       const n = numbered.includes(s) ? String(numbered.indexOf(s) + 1) : '';
       const where = [s.city, s.address].filter(Boolean).join(' · ');
@@ -119,8 +121,9 @@ function render(pkg) {
     <p class="hint vw-foot">${esc(tn('vw.stops', nPick))} · ${esc(t('vw.until', { d: fmtDay(pkg.exp) }))}</p>`;
 
   el.onclick = (e) => {
-    const b = e.target.closest('[data-act],[data-nav],[data-count]'); if (!b) return;
-    if (b.dataset.nav) { const s = stops[+b.dataset.nav]; navigate({ lat: s.lat, lng: s.lng, name: s.name }); }
+    const b = e.target.closest('[data-act],[data-nav],[data-count],[data-st]'); if (!b) return;
+    if (b.dataset.st) { const last = stops.at(-1); statusSheet({ kind: b.dataset.st, who: pkg.veh[0], label: pkg.veh.filter(Boolean).join(' · '), trip: pkg.trip, plannedEnd: last ? hhmm(last.min) : '', place: last?.name || '', ap: pkg.ap, dir: back ? 'back' : 'out' }); }
+    else if (b.dataset.nav) { const s = stops[+b.dataset.nav]; navigate({ lat: s.lat, lng: s.lng, name: s.name }); }
     else if (b.dataset.count) countSheet(stops[+b.dataset.count], { key, counts, who: pkg.veh[0], ap: pkg.ap, redraw: () => render(pkg) });
     else if (b.dataset.act === 'route') {
       const links = routeLinks(stops);
@@ -247,6 +250,7 @@ function renderGd(pkg) {
   el.innerHTML = `
     ${strip(pkg, t('gl.v.for'), [pkg.ag || 'TOMA', t('gl.v.for')].join(' · '))}
     <div class="vw-h"><p>${esc([pkg.grp, tn('pax.count', pax.length)].filter(Boolean).join(' · '))}</p><h1>${esc(pkg.trip || 'TOMA')}</h1>${pkg.gn ? `<p class="vw-drv">${icon('user')} ${esc(t('gl.v.guide', { name: pkg.gn }))}</p>` : ''}</div>
+    ${statusRowHtml()}
     ${lbl([t('trv.depart'), fmtDay(pkg.date)].filter(Boolean).join(' · '))}
     ${stops.length ? `<ol class="vw-stops">${stops.map((s) => {
       const n = s.kind === 'pickup' ? String(++nPick) : '';
@@ -282,8 +286,9 @@ function renderGd(pkg) {
     s.body.addEventListener('click', (e) => { const r = e.target.closest('[data-pax]'); if (r) paxSheet(pax[+r.dataset.pax]); });
   }
   el.onclick = (e) => {
-    const b = e.target.closest('[data-act],[data-nav],[data-count],[data-pax],[data-check]'); if (!b) return;
-    if (b.dataset.check) { if (b.dataset.check === 'hotel') hotelSheet(); else returnSheet(); }
+    const b = e.target.closest('[data-act],[data-nav],[data-count],[data-pax],[data-check],[data-st]'); if (!b) return;
+    if (b.dataset.st) { const last = stops.at(-1); statusSheet({ kind: b.dataset.st, who: pkg.grp, label: pkg.grp, trip: pkg.trip, plannedEnd: last ? hhmm(last.min) : '', place: h?.name || last?.name || '', ap: pkg.ap }); }
+    else if (b.dataset.check) { if (b.dataset.check === 'hotel') hotelSheet(); else returnSheet(); }
     else if (b.dataset.nav) { const p = b.dataset.nav === 'h' ? h : stops[+b.dataset.nav]; navigate({ lat: p.lat, lng: p.lng, name: p.name }); }
     else if (b.dataset.count) { const s = stops[+b.dataset.count]; countSheet(s, { key, counts, who: [s.veh, pkg.grp].filter(Boolean).join(' · '), ap: pkg.ap, redraw: () => render(pkg) }); }
     else if (b.dataset.pax) paxSheet(pax[+b.dataset.pax]);

@@ -10,6 +10,7 @@ import { syncStatus, onSync, syncNow, syncInfo } from './sync.js';
 import * as storeApi from './store.js';
 import { orphanPayments } from './payments.js';
 import { orphanComms } from './comms.js';
+import { orphanStatuses } from './status.js';
 import { startSync } from './syncwire.js';
 import { offerTour } from './tour.js';
 import { initFeedback } from './feedback.js';
@@ -112,8 +113,8 @@ let raf = 0;
 // Payments never outlive their traveler: one deleted here or on another device (sync) takes the money records with it (plan 6.7)
 let sweeping = false;
 storeEvents.addEventListener('change', (e) => {
-  if (sweeping || !(e.detail?.remote || e.detail?.types?.includes('passenger') || e.detail?.types?.includes('group'))) return;
-  const orphans = [...orphanPayments(), ...orphanComms()]; // money records and the message log never outlive their traveler / group
+  if (sweeping || !(e.detail?.remote || e.detail?.types?.includes('passenger') || e.detail?.types?.includes('group') || e.detail?.types?.includes('vehicle'))) return;
+  const orphans = [...orphanPayments(), ...orphanComms(), ...orphanStatuses()]; // money records and the message log never outlive their traveler / group
   if (!orphans.length) return;
   sweeping = true; try { storeApi.removeMany(orphans.map((x) => x.id)); } finally { sweeping = false; }
 });
