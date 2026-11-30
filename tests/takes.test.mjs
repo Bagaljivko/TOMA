@@ -455,3 +455,14 @@ test('QA7: choosing a contact after the note was deleted writes nothing back int
   const u = setContact(x.id, { id: 'c1', name: 'Marko Petrović' }, { ...w.deps, update: (id) => { throw new Error('wrote into a deleted note ' + id); } });
   assert.equal(u.contactId, 'c1');
 });
+
+test('MI.10 privacy: erasing all contacts also clears the spoken name, firm and chosen contact on the takes queue (the letter and summary stay)', async () => {
+  const { eraseTakeContacts } = await import('../src/takes.js');
+  const w = world(), x = addTake({ text: 'Upravo sam pričao sa Markom Petrovićem. ' + SAID });
+  w.deps.generate = async () => reply({ ...MODEL, who: { name: 'Marko Petrović', org: 'OŠ Vuk' } });
+  await processTake(x.id, w.deps); setContact(x.id, { id: 'c1', name: 'Marko Petrović' }, w.deps);
+  assert.ok(getTake(x.id).spoken && getTake(x.id).contactId);
+  eraseTakeContacts();
+  const t2 = getTake(x.id); assert.equal(t2.spoken, undefined); assert.equal(t2.contactId, undefined); assert.equal(t2.noContact, undefined);
+  assert.ok(t2.letter && t2.summary, 'the mejl and the summary stay');
+});
