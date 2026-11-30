@@ -2,6 +2,9 @@
 /* eslint-disable no-unused-vars */
 import { t, expect, only, srv, browser, devices, chromium, ROOT, require, built, APP_DIR, DESK, PHONE, hash, errCount, realSheetHits, serve, createFakeDrive, installDrive, deviceInit, installGoogle, mkdtempSync, cpSync, writeFileSync, tmpdir, join, dirname, execSync } from '../lib.mjs';
 
+// the tour places its highlight a frame after the step's text appears: wait until it is drawn (shown, with a real size), do not read it at once
+const tourLit = async (pg) => { await pg.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))); return pg.waitForFunction(() => { const h = document.querySelector('.tour-hole'); if (!h || getComputedStyle(h).display === 'none') return false; const r = h.getBoundingClientRect(); return r.width > 10 && r.height > 10; }, null, { timeout: 5000 }).then(() => true, () => false); };
+
 await t('intro: departures board in the app language, tap skips, never blocks; can be turned off', { ...PHONE }, async (page) => {
   await page.goto(srv.base + '?intro=1#/rute');
   await page.locator('#boot.play .boot-cell').nth(3).waitFor();
@@ -645,12 +648,11 @@ await t('guided tour: two tours (the first 5 minutes, everything else) start fro
       const seen = new Set();
       for (let i = 1; i <= total; i++) {
         await p.waitForFunction((i) => document.querySelector('.tour-n')?.textContent.startsWith(i + '/') && !document.querySelector('.tour-card.busy'), i, { timeout: 8000 });
-        await p.waitForTimeout(250);
+        const lit1 = await tourLit(p); // the step is drawn (the hole and the card are placed a frame after the text) — wait for that, not a fixed time
         seen.add(await p.evaluate(() => location.hash.split('?')[0].split('/')[1]));
         const c = await card.boundingBox(), vp = p.viewportSize();
         expect(c.y >= 0 && c.y + c.height <= vp.height + 1 && c.x >= 0 && c.x + c.width <= vp.width + 1, `${label} ${act} step ${i}: card on screen`);
-        const hole = await p.locator('.tour-hole').boundingBox();
-        expect(hole && hole.width > 10 && hole.height > 10, `${label} ${act} step ${i}: something real is highlighted`);
+        expect(lit1, `${label} ${act} step ${i}: something real is highlighted`);
         await card.locator('[data-tour=next]').click();
       }
       await p.locator('.tour').waitFor({ state: 'detached' });
@@ -678,8 +680,7 @@ await t('guided tour: two tours (the first 5 minutes, everything else) start fro
     expect([].concat(want).includes(total), `empty plan ${act}: ${want} steps, got ${total}`);
     for (let i = 1; i <= total; i++) {
       await ep.waitForFunction((i) => document.querySelector('.tour-n')?.textContent.startsWith(i + '/') && !document.querySelector('.tour-card.busy'), i, { timeout: 5000 });
-      const hole = await ep.locator('.tour-hole').boundingBox();
-      expect(hole && hole.width > 10, `empty plan ${act} step ${i}: something is highlighted`);
+      expect(await tourLit(ep), `empty plan ${act} step ${i}: something is highlighted`);
       await ep.locator('[data-tour=next]').click();
     }
     await ep.locator('.tour').waitFor({ state: 'detached' });

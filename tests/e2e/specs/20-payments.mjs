@@ -1,7 +1,7 @@
 // Payments (plan 6.7): a group's payments, price + installments, one payment for several travelers, refunds, own price / gratis,
 // the calm Pregled row, the reminder texts — and money never in a link.
 /* eslint-disable no-unused-vars */
-import { t, expect, srv, DESK, PHONE } from '../lib.mjs';
+import { t, expect, srv, DESK, PHONE, settle } from '../lib.mjs';
 
 const first = (page) => page.evaluate(() => { const S = window.__toma.store; const g = S.all('group')[0]; return { id: g.id, pax: S.all('passenger', (p) => p.groupId === g.id).map((p) => p.id) }; });
 const open = async (page) => { await page.goto(srv.base + '#/grupe'); await page.waitForFunction(() => window.__toma?.store.all('group').length); const g = await first(page); await page.goto(srv.base + '#/grupe/' + g.id); await page.locator('[data-act=pay]').first().waitFor(); return g; };
@@ -26,7 +26,7 @@ await t('payments (6.7) on a phone: price + installments → a payment for sever
   const sum = await pr.evaluate((s) => [...s.querySelectorAll('.pay-rate')].map((r) => Number(String(r.querySelector('[data-ra]').value).replace(/\./g, '').replace(',', '.'))).reduce((a, b) => a + b, 0));
   expect(sum === 9000, 'the rest makes the sum exact: ' + sum);
   expect(await pr.locator('.pay-rate [data-ra]').last().isDisabled(), 'the rest is not typed');
-  await page.waitForTimeout(400); // let the sheet and its chips settle before measuring (a mid-transition chip read 42 px in a loaded full run)
+  await settle(page); // measure sizes after the sheet and the font have settled
   const tiny = await pr.evaluate((s) => [...s.querySelectorAll('.chip, .pay-rate input, .pay-rate .icon-btn:not([hidden]), .sheet-f .btn, .seg button, [data-price]')].map((x) => [x.className || x.tagName, Math.round(x.getBoundingClientRect().height)]).filter((r) => r[1] < 43.5));
   expect(tiny.length === 0, `touch targets in 'Cena i rate' under 44 px: ${JSON.stringify(tiny)}`);
   await pr.locator('.sheet-f .btn.primary').tap(); await pr.waitFor({ state: 'detached' });
@@ -153,6 +153,7 @@ await t('payments (6.7) fixes from the reads: installments typed out of order, t
   await ps.locator('[data-act=price]').tap();
   const pr = page.locator('.pay-price'); await pr.waitFor();
   await pr.locator('[data-preset="3"]').tap();
+  await settle(page);
   const chipH = await pr.locator('.pay-presets .chip').first().evaluate((c) => c.getBoundingClientRect().height);
   expect(chipH >= 43.5, 'preset chips keep their 44 px height on 390×844 with three rates: ' + chipH);
   await pr.locator('.pay-rate').nth(1).locator('[data-rd]').fill('2099-03-01');
