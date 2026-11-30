@@ -522,7 +522,7 @@ test('processing texts: "Toma radi…" — nothing about writing or sending a me
   const { DICTS } = await import('../src/i18n.js');
   assert.equal(DICTS.sr['rc.row.processing'], 'Toma radi…'); assert.equal(DICTS.sr['rc.row.slow'], 'Toma radi… malo duže nego obično');
   assert.equal(DICTS.en['rc.row.processing'], 'Toma is working…'); assert.equal(DICTS.en['rc.row.slow'], 'Toma is working… a little longer than usual');
-  for (const k of ['rc.row.processing', 'rc.row.slow', 'rc.err.slow', 'rc.err.offline']) for (const l of ['sr', 'en']) assert.ok(!/mejl|pis|šalj|slanj|send|writ|email/i.test(DICTS[l][k]), l + ' ' + k + ': ' + DICTS[l][k]);
+  for (const k of ['rc.row.processing', 'rc.row.slow', 'rc.err.slow', 'rc.err.offline']) for (const l of ['sr', 'en']) assert.ok(!/e-?mail|pis|šalj|slanj|send|writ/i.test(DICTS[l][k]), l + ' ' + k + ': ' + DICTS[l][k]);
 });
 
 // VB — Gemini listens to the recording; the live dictation text is the automatic fallback

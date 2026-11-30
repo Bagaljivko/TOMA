@@ -5,7 +5,7 @@ export default {
  'tp.has': 'podaci o putovanju, grupe (bez kontakata i cena), vozila, vodiči i vozači, mesta, hoteli sa sobama, pravila, redosled stanica na rutama',
  'tp.not': 'bez putnika, uplata, beleški, datuma, kontakata, cena, poslatih linkova i veze vodiča; kuće i adrese putnika ne idu u šablon',
  'tp.names': 'Zadrži nazive grupa',
- 'tp.phones': 'Obriši telefone i e-poštu vozača i vodiča',
+ 'tp.phones': 'Obriši telefone i e-mailove vozača i vodiča',
  'tp.save': 'Sačuvaj kao šablon',
  'tp.saved': 'Šablon sačuvan',
  'tp.openTitle': 'Otvaranje šablona',

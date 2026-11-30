@@ -38,7 +38,7 @@ await t('who-with (MI.10): matched · several · none — the row says it, the m
   expect(url.startsWith('mailto:marko@vuk.rs?subject='), 'the address is filled in: ' + url.slice(0, 50));
   const nm = (await recs(page, 'note')).find((x) => x.text === 'nota m');
   expect(nm.who === 'Marko Petrović' && !!nm.contactId, 'the note remembers who: ' + JSON.stringify([nm.who, nm.contactId]));
-  // several → pick sheet: only the Marko's, newest first → choose the second → Izaberi i otvori mejl
+  // several → pick sheet: only the Marko's, newest first → choose the second → Izaberi i otvori e-mail
   await row('tk_s').locator('[data-take-act=who]').tap();
   const ps = page.locator('.rc-pick'); await ps.waitFor();
   const names = await ps.locator('.rc-pick-t b').allInnerTexts();

@@ -67,9 +67,9 @@
     <section>
       <h2>Koje podatke TOMA obrađuje</h2>
       <ul>
-        <li><b>Putnici:</b> ime i prezime, godine, datum rođenja, pol, roditelj / staratelj i njegov telefon, podaci o zdravlju i ishrani, kontakt (telefon, imejl), polazište, grupa, porodica, „želi da bude sa“, oznake i napomene (npr. ishrana, otežano kretanje), soba, vozilo i slika profila.</li>
+        <li><b>Putnici:</b> ime i prezime, godine, datum rođenja, pol, roditelj / staratelj i njegov telefon, podaci o zdravlju i ishrani, kontakt (telefon, e-mail), polazište, grupa, porodica, „želi da bude sa“, oznake i napomene (npr. ishrana, otežano kretanje), soba, vozilo i slika profila.</li>
         <li><b>Osoblje</b> (vodiči, vozači, pratioci): ime, uloga, jezici, kontakt, zaduženja i slika profila.</li>
-        <li><b>Hoteli:</b> adresa, tipovi soba, kontakt osobe (ime, imejl, telefon) i rooming liste.</li>
+        <li><b>Hoteli:</b> adresa, tipovi soba, kontakt osobe (ime, e-mail, telefon) i rooming liste.</li>
         <li><b>Vozni park:</b> vozilo, tablice, broj mesta i vozač.</li>
         <li><b>Dokumenti i slike</b> koje dodaš (spiskovi, tabele, PDF-ovi, fotografije).</li>
       </ul>
@@ -90,7 +90,7 @@
       <h2>Google prijava i Google Drive</h2>
       <p>TOMA traži pristup Google-u samo za prijavu i za sinhronizaciju preko Google Drive-a:</p>
       <ul>
-        <li><code>openid</code>, <code>userinfo.email</code>, <code>userinfo.profile</code> — prijava: ime, imejl i slika naloga, samo da bi se u aplikaciji videlo ko je prijavljen i ko je šta izmenio.</li>
+        <li><code>openid</code>, <code>userinfo.email</code>, <code>userinfo.profile</code> — prijava: ime, e-mail i slika naloga, samo da bi se u aplikaciji videlo ko je prijavljen i ko je šta izmenio.</li>
         <li><code>drive.file</code> — samo fajlovi koje je TOMA sama napravila (fascikla „TOMA“ na tvom Drive-u: sinhronizacija plana, profila, slika i dokumenata između tvojih uređaja) ili koje si ti otvorio u njoj. TOMA ne vidi nijedan drugi fajl na tvom Drive-u.</li>
         <li>Da ne bi morao stalno ponovo da se prijavljuješ, jednokratni Google-ov kod se preko malog pomoćnog servisa autora aplikacije menja za dozvolu koja ostaje <b>samo na tvom uređaju</b>. Taj servis ništa ne čuva i ne beleži.</li>
         <li>TOMA ne čita tvoju poštu, kontakte, kalendar ni druge Google podatke.</li>
@@ -101,7 +101,7 @@
     <section>
       <h2>Povratne informacije i dijagnostika</h2>
       <ul>
-        <li>Kada sama pošalješ utisak ili dijagnostiku (Podešavanja → Povratne informacije), poruka ide u Google tabelu autora aplikacije: tvoj tekst, imejl za odgovor (unapred popunjen, možeš da ga obrišeš), nasumičan ID uređaja, ekran, verzija i vrsta uređaja.</li>
+        <li>Kada sama pošalješ utisak ili dijagnostiku (Podešavanja → Povratne informacije), poruka ide u Google tabelu autora aplikacije: tvoj tekst, e-mail za odgovor (unapred popunjen, možeš da ga obrišeš), nasumičan ID uređaja, ekran, verzija i vrsta uređaja.</li>
         <li>Tehnički izveštaj (ako ga priložiš) sadrži stanje aplikacije i greške — nikad Gemini ključ, Google pristup ni podatke o putnicima i planovima (samo brojeve).</li>
         <li>Ništa se ne šalje samo od sebe. Bez interneta poruka čeka na uređaju i šalje se kasnije.</li>
       </ul>
@@ -110,8 +110,8 @@
         <li>Kada dodaš fajl za uvoz (spisak, tabelu, PDF, fotografiju), on se šalje <b>direktno sa tvog uređaja</b> Google-ovom servisu Gemini, uz <b>tvoj sopstveni API ključ</b>, samo da bi se pročitali podaci. Ne prolazi kroz naš server.</li>
         <li>Na tu obradu primenjuju se <a href="https://ai.google.dev/gemini-api/terms" rel="noopener">uslovi za Gemini API</a>. Važno: na besplatnom nivou Google može da koristi poslati sadržaj za poboljšanje svojih proizvoda. Ako uvoziš lične podatke putnika, razmisli o plaćenom nivou ili šalji samo ono što je potrebno.</li>
                 <li><b>Saglasnost (jedna, za sve Gemini funkcije):</b> daješ je jednom, kad u Podešavanja › Gemini sačuvaš ključ (a ko je ključ imao ranije, pita se jednom pri prvoj upotrebi). Čuva se samo verzija teksta i datum, samo na tvom uređaju. Možeš da je povučeš u Podešavanja › Gemini — tada su AI funkcije isključene dok ponovo ne pristaneš. Tekst koji šalješ ide Google-u (Gemini) tvojim ključem, na Google-ove servere, moguće van Srbije; na besplatnom ključu Google može da koristi poslati sadržaj i da ga ljudi pregledaju. Ne šalji podatke o deci ni o zdravlju.</li>
-                <li><b>Reci Tomi:</b> (ne govori o deci ni o zdravlju) tvoj preglednik pravi tekst uživo (Chrome/Edge šalju zvuk Google-u odnosno Microsoftu, Safari Apple-u). Uz to TOMA snima <b>sve što mikrofon čuje</b> dok pričaš (i glasove oko tebe — TOMA to ne može da izdvoji; nikad bez tvog dodira na dugme) i, kad pritisneš „Gotovo“, šalje taj snimak Google Gemini-ju tvojim ključem da ga prepiše i napravi beleške; ako to ne uspe, koristi se tekst uživo. Snimak ostaje samo na ovom telefonu dok se beleške ne naprave ili dok ga ne obrišeš (najviše 7 dana), pa se briše; u Podešavanja možeš da isključiš „Bolje prepoznavanje govora“ i tada se zvuk ne snima. Čuvaju se samo sažetak, zadaci i nacrt mejla (bez adrese); mejl se otvara u tvojoj e-pošti tek kad ga otvoriš, a TOMA ništa ne šalje. Ako se uvede čuvanje snimaka (na tvom Drive-u), ovaj tekst se dopunjuje i saglasnost se traži ponovo.</li>
-        <li><b>Kontakti iz poziva:</b> ako sačuviš osobu sa kojom si razgovarao/la, čuvaju se samo ime, škola ili firma, e-pošta i telefon (podaci trećeg lica). Ostaju u tvom planu i na zajedničkom Drive-u tima, nikad u linku ni u šablonu, a u kopiji plana samo uz upozorenje. Nema liste ni pretrage; brišeš ih pri biranju osobe ili na stranici Podaci i privatnost.</li>
+                <li><b>Reci Tomi:</b> (ne govori o deci ni o zdravlju) tvoj preglednik pravi tekst uživo (Chrome/Edge šalju zvuk Google-u odnosno Microsoftu, Safari Apple-u). Uz to TOMA snima <b>sve što mikrofon čuje</b> dok pričaš (i glasove oko tebe — TOMA to ne može da izdvoji; nikad bez tvog dodira na dugme) i, kad pritisneš „Gotovo“, šalje taj snimak Google Gemini-ju tvojim ključem da ga prepiše i napravi beleške; ako to ne uspe, koristi se tekst uživo. Snimak ostaje samo na ovom telefonu dok se beleške ne naprave ili dok ga ne obrišeš (najviše 7 dana), pa se briše; u Podešavanja možeš da isključiš „Bolje prepoznavanje govora“ i tada se zvuk ne snima. Čuvaju se samo sažetak, zadaci i nacrt e-maila (bez adrese); e-mail se otvara u tvojoj e-mailu tek kad ga otvoriš, a TOMA ništa ne šalje. Ako se uvede čuvanje snimaka (na tvom Drive-u), ovaj tekst se dopunjuje i saglasnost se traži ponovo.</li>
+        <li><b>Kontakti iz poziva:</b> ako sačuviš osobu sa kojom si razgovarao/la, čuvaju se samo ime, škola ili firma, e-mail i telefon (podaci trećeg lica). Ostaju u tvom planu i na zajedničkom Drive-u tima, nikad u linku ni u šablonu, a u kopiji plana samo uz upozorenje. Nema liste ni pretrage; brišeš ih pri biranju osobe ili na stranici Podaci i privatnost.</li>
 <li>Tvoj Gemini ključ čuva se na tvom uređaju, a na tvom Google Drive-u samo dok je uključeno „Ključ na svim mojim uređajima“ (da stigne i na drugi uređaj). Nama se nikad ne šalje.</li>
       </ul>
     </section>

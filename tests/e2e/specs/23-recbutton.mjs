@@ -48,7 +48,7 @@ await t('record button (MI.11), phone: acknowledgment once → talk → stop →
   const log = await setup(page);
   await boot(page);
   const block = page.locator('[data-notes-card] [data-rec-block]'); await block.scrollIntoViewIfNeeded();
-  expect((await block.innerText()).includes('Reci Tomi') && /Ispričaj kako je prošlo — TOMA piše beleške i mejl\./.test(await block.innerText()), 'the button is "Reci Tomi" with one calm line (the recipient is named in the one consent)');
+  expect((await block.innerText()).includes('Reci Tomi') && /Ispričaj kako je prošlo — TOMA piše beleške i e-mail\./.test(await block.innerText()), 'the button is "Reci Tomi" with one calm line (the recipient is named in the one consent)');
   await block.locator('[data-rec]').tap();
   const ack = page.locator('.gc-sheet'); await ack.waitFor();
   expect(await ack.locator('.sheet-f .primary').isDisabled(), 'Počni needs the tick');
@@ -72,7 +72,7 @@ await t('record button (MI.11), phone: acknowledgment once → talk → stop →
   expect(q[0].state === 'ready' && q[0].text === '' && !/Upravo/.test(JSON.stringify(q)), 'the words are deleted when the result exists');
   expect(!/Besplatan|prevoz/.test(JSON.stringify(q)) && /Šaljemo ponudu do petka/.test(q[0].letter.body) && !/@/.test(q[0].letter.body), 'no invented promise in the letter, no address');
   const row = page.locator('[data-take-row].ready');
-  expect(await row.locator('.rec-main .btn').count() === 1 && await row.locator('.rec-quiet').count() === 0 && /Mejl/.test(await row.innerText()), 'ONE calm action on the row: ' + (await row.innerText()).replace(/\n/g, ' | '));
+  expect(await row.locator('.rec-main .btn').count() === 1 && await row.locator('.rec-quiet').count() === 0 && /E-mail/.test(await row.innerText()), 'ONE calm action on the row: ' + (await row.innerText()).replace(/\n/g, ' | '));
   expect(await page.evaluate(() => window.__lastMailto) == null, 'the mail app did NOT open by itself');
   await row.locator('[data-take-act=open]').tap();
   const url = await page.evaluate(() => window.__lastMailto);
@@ -356,7 +356,7 @@ await t('call card (MI.15): the calm row and the short card fit phone dark, tabl
     const c = await openCard(page, 'tk_c'); await page.waitForTimeout(500); // the sheet slides in
     const m = await c.evaluate((s) => ({ over: s.scrollWidth > s.clientWidth + 1 || document.documentElement.scrollWidth > innerWidth + 1, small: [...s.querySelectorAll('.sheet-f .btn, summary, .rc-more-l .link')].filter((x) => x.offsetParent && x.getBoundingClientRect().height < 43.5).length, foot: s.querySelector('.sheet-f')?.getBoundingClientRect().bottom <= innerHeight + 1 }));
     const ct = await c.innerText();
-    expect(!m.over && m.small === 0 && m.foot && /Proveri/.test(ct) && /stavke za proveru u mejlu/.test(ct) && /Ukratko/.test(ct) && /Ključne tačke/.test(ct) && /Prepreke/.test(ct) && /Sledeći koraci/.test(ct) && /pomenut: 330 evra po detetu/.test(ct) && /Datumi/.test(ct), `${w}×${h} card: ${JSON.stringify(m)}`);
+    expect(!m.over && m.small === 0 && m.foot && /Proveri/.test(ct) && /stavke za proveru u e-mailu/.test(ct) && /Ukratko/.test(ct) && /Ključne tačke/.test(ct) && /Prepreke/.test(ct) && /Sledeći koraci/.test(ct) && /pomenut: 330 evra po detetu/.test(ct) && /Datumi/.test(ct), `${w}×${h} card: ${JSON.stringify(m)}`);
     await page.keyboard.press('Escape'); await c.waitFor({ state: 'detached' });
   }
   const c2 = await openCard(page, 'tk_d'); const t2 = await c2.innerText();

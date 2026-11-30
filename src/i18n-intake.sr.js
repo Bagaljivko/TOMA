@@ -64,7 +64,7 @@ export default {
  "in.sub": "Tvoj Google Form — odgovori se čuvaju u tvom Google nalogu, ne u TOMA-i",
  "in.card": "Roditelji i putnici sami upišu podatke u tvoj Google Form; ti uvezeš odgovore i sve proveriš.",
  "in.s1": "1 · Napravi formular",
- "in.s1d": "U svom Google nalogu napravi novi formular i prekopiraj pitanja i obaveštenje. Isključi „Prikupljaj adrese e-pošte“, bez prijave i bez otpremanja fajlova.",
+ "in.s1d": "U svom Google nalogu napravi novi formular i prekopiraj pitanja i obaveštenje. Isključi „Prikupljaj adrese e-maila“, bez prijave i bez otpremanja fajlova.",
  "in.audience": "Ko popunjava",
  "in.aud.minor": "Roditelji (deca)",
  "in.aud.adult": "Putnici (odrasli)",
