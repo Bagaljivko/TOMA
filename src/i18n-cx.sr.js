@@ -1,0 +1,20 @@
+// Otkazao (E17 / E38) texts — own file; same keys in i18n-cx.en.js.
+export default {
+ 'cx.date': 'Datum otkazivanja',
+ 'cx.note': 'Razlog (nije obavezno)',
+ 'cx.notePh': 'npr. bolest, odustao roditelj',
+ 'cx.section': 'Otkazali',
+ 'cx.sectionN': 'Otkazali ({n})',
+ 'cx.row.on': 'Otkazao · {d}',
+ 'cx.restore': 'Vrati u grupu',
+ 'cx.restored': 'Vraćen u grupu.',
+ 'cx.menu': 'Otkazao',
+ 'cx.rowTitle': 'Otkazivanje putnika',
+ 'cx.invalidDate': 'Datum nije ispravan.',
+ 'cx.kept': 'Zadržano od uplate',
+ 'cx.frees': 'Oslobađa: {what}.',
+ 'cx.room': 'sobu {r}',
+ 'cx.seat': 'sedište u vozilu V{v}',
+ 'cx.alone': 'Soba {r}: ostao je 1 putnik.',
+ 'cx.hint': 'Otkazani putnik ne ulazi u spiskove, sobe, sedišta ni brojeve, a ostaje u grupi dok ga ne obrišete. Uplate i povraćaj ostaju u Uplatama.',
+};

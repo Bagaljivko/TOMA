@@ -1,14 +1,15 @@
 // N6 — "Šta još nedostaje": who lacks what, in the order to chase it, grouped by the contact to call. Computed on open, never stored.
+import { live } from '../cancel.js';
 import { all, get } from '../store.js';
 import { t, tn } from '../i18n.js';
 import { esc, icon, sheet, toast } from '../ui.js';
 import { missingData, MISSING_ORDER } from '../missing.js';
 
 const whatText = (codes) => codes.map((c) => t(`mi.c.${c}`)).join(', ');
-export function missingSummary(groupId) { return missingData(all('passenger'), { groupId }); }
+export function missingSummary(groupId) { return missingData(all('passenger', live()), { groupId }); }
 
 export function missingSheet({ go } = {}) {
-  const m = missingData(all('passenger')), plan = all('plan')[0] || {};
+  const m = missingData(all('passenger', live())), plan = all('plan')[0] || {};
   const everyone = m.total > 10 ? MISSING_ORDER.filter((c) => m.counts[c] === m.total) : []; // lacking for all: said once, not on every row
   const own = (p) => p.codes.filter((c) => !everyone.includes(c));
   const listed = m.people.filter((p) => own(p).length);

@@ -1,4 +1,5 @@
 // TOMA — boot, navigation (hash router), layout classes, global keyboard, service worker + update bar.
+import { live } from './cancel.js';
 import { initStore, events as storeEvents, all, allTrips, create, update, get, getAny, currentUser, currentTrip, setArchived, deviceId, demoMode, local } from './store.js';
 import { APP_VERSION } from './version.js';
 import { dateRange } from './model.js';
@@ -64,7 +65,7 @@ function renderNav() {
 }
 function navTrip() { // desktop sidebar: the open trip as a photo card + who is signed in
   const plan = all('plan')[0], me = currentUser(), a = authState();
-  const pax = all('passenger').length;
+  const pax = all('passenger', live()).length;
   return `<div class="nav-extra">${plan?.photo ? `<a href="#/pregled" class="nav-trip"><img src="${esc(plan.photo)}" alt="" loading="lazy" decoding="async"><span class="glass"><b>${esc(plan.destination || plan.name)}</b><small>${esc(dateRange(plan.date, plan.returnDate))} · ${esc(tn('pax.count', pax))}</small></span></a>` : ''}
     <a href="#/podesavanja" class="nav-me">${a.picture || me.photo ? `<img src="${esc(a.picture || me.photo)}" alt="" width="32" height="32" referrerpolicy="no-referrer">` : `<span class="avatar">${esc(me.name.split(' ').map((x) => x[0]).join('').slice(0, 2))}</span>`}<span><b>${esc(a.name || me.name)}</b><small>${esc(t('role.' + me.role))}</small></span></a></div>`;
 }

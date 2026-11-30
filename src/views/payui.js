@@ -2,12 +2,14 @@
 // several travelers at once, a traveler's own sheet (payments, 'Povraćaj', own price / gratis), 'Cena i rate' and the
 // prepared 'Podsetnik za uplatu'. The logic is in src/payments.js. The planner's own record — "evidencija, nije račun" —
 // it never goes into a driver / guide / parent link.
+import { live } from '../cancel.js';
 import { all, get, create, createMany, update, removeMany, restore, events, newId } from '../store.js';
 import { t, tn, getLang } from '../i18n.js';
 import { esc, icon, sheet, toast, seg, onSeg, fullName, fmtDate } from '../ui.js';
 import { groupStanding, standing, money, parseAmount, schedule, splitEqual, suggestFor, suggestRates, orderRates, roundTo, reminderText, reminderItems, currencyOf, priceOf, CURRENCIES, MAX_RATES, todayIso, unitOf } from '../payments.js';
 import { shareLinks } from '../reminder.js';
 import { go } from '../nav.js';
+import { cancelSheet } from './cancelui.js';
 
 /** An amount as the planner reads it: 960.000 (not 960000); parseAmount reads it back. */
 const numTxt = (v) => (v ? new Intl.NumberFormat(getLang() === 'en' ? 'en-GB' : 'sr-Latn-RS', { maximumFractionDigits: 2 }).format(v) : '');
@@ -35,7 +37,7 @@ export function paySheet(groupId) {
   if (!g0) return;
   let filter = 'all';
   const s = sheet({
-    title: t('pay.title'), sub: `${g0.name} · ${tn('pax.count', all('passenger', (p) => p.groupId === groupId).length)}`, size: 'md', className: 'pay-sheet',
+    title: t('pay.title'), sub: `${g0.name} · ${tn('pax.count', all('passenger', live((p) => p.groupId === groupId)).length)}`, size: 'md', className: 'pay-sheet',
     body: '<div data-pay></div>',
     actions: [{ label: t('pay.remind'), onClick: () => { remindSheet(groupId); return false; } }, { label: t('pay.add'), kind: 'primary', onClick: () => { paymentSheet(groupId); return false; } }],
     onClose: () => events.removeEventListener('change', draw),
@@ -186,32 +188,6 @@ export function travelerSheet(paxId) {
     toast(t('pay.deleted'), { action: t('common.undo'), ms: 8000, onAction: () => { restore(gone); } });
   });
   return s;
-}
-
-/** 'Otkazao': a traveler who cancels — what the agency keeps of what was paid (empty = 0 = full refund). Reversible. */
-function cancelSheet(paxId) {
-  const p = get(paxId);
-  if (!p) return;
-  const c = cur();
-  let on = !!p.cancelled;
-  const s = sheet({
-    title: t('pay.cancel.title'), sub: fullName(p), size: 'sm', className: 'pay-sheet',
-    body: `${seg('cmode', [['no', t('pay.cancel.seg.travels')], ['yes', t('pay.cancel.seg.cancelled')]], on ? 'yes' : 'no')}
-      <label class="fld" data-kept><span>${esc(t('pay.cancel.keptL'))} (${esc(c === 'EUR' ? '€' : t('pay.dinShort'))})</span><input data-keptv type="text" inputmode="decimal" autocomplete="off" placeholder="${esc(t('pay.cancel.keptPh'))}" value="${Number.isFinite(p.kept) && p.kept > 0 ? esc(String(p.kept)) : ''}"></label>
-      <p class="hint">${esc(t('pay.cancel.hint'))}</p>`,
-    actions: [{ label: t('common.cancel'), kind: 'ghost' }, { label: t('common.save'), kind: 'primary', onClick: save }],
-  });
-  const B = s.body, sync = () => { B.querySelector('[data-kept]').hidden = !on; };
-  sync(); onSeg(B, 'cmode', (v) => { on = v === 'yes'; sync(); });
-  function save() {
-    if (!on) { update(paxId, { cancelled: null, kept: null }); toast(t('pay.saved.restore')); return; }
-    const txt = B.querySelector('[data-keptv]').value.trim(), kept = txt === '' ? 0 : parseAmount(txt);
-    if (kept == null) { B.querySelector('[data-keptv]').classList.add('bad'); toast(t('pay.err.amount')); return false; }
-    const g = get(p.groupId), top = priceOf(p, g);
-    if (top != null && kept > top) { B.querySelector('[data-keptv]').classList.add('bad'); toast(t('pay.err.keptMore', { sum: money(top, c) })); return false; } // a typo (120000 for 12000) would become a debt
-    update(paxId, { cancelled: typeof p.cancelled === 'string' ? p.cancelled : todayIso(), kept });
-    toast(t('pay.saved.cancel'));
-  }
 }
 
 /** Own price or gratis for one traveler — kept behind one row, it is rare. */

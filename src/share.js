@@ -3,6 +3,7 @@
 // (fragment → never sent to any server), compressed: JSON → deflate-raw → base64url, with a version and an expiry.
 // Driver gets: trip, date, vehicle, stops (name, place, address, pin, time, who boards — full names, user's choice
 // 2026-11-28 — how many get off), the guides' and agency's phones. Never: travelers' phones, ages, notes, tags, rooms.
+import { live } from './cancel.js';
 import { all, get } from './store.js';
 import { routeInfo } from './model.js';
 import { driverOf } from './schema.js';
@@ -109,7 +110,7 @@ function cleanTrv(p, bad) {
 export function travelerPackage(groupId, { today = new Date().toISOString().slice(0, 10), packingFallback = [] } = {}) {
   const plan = all('plan')[0] || {}, g = get(groupId);
   if (!g) return null;
-  const pax = all('passenger', (p) => p.groupId === g.id), mine = new Set(pax.map((p) => p.id));
+  const pax = all('passenger', live((p) => p.groupId === g.id)), mine = new Set(pax.map((p) => p.id));
   const byPlace = new Map();
   for (const r of all('route')) {
     const info = routeInfo(r);
@@ -206,7 +207,7 @@ function cleanGd(p, bad) {
 export function guidePackage(groupId, { today = new Date().toISOString().slice(0, 10) } = {}) {
   const plan = all('plan')[0] || {}, g = get(groupId);
   if (!g) return null;
-  const pax = all('passenger', (p) => p.groupId === g.id).sort((a, b) => fullName(a).localeCompare(fullName(b), 'sr')), mine = new Set(pax.map((p) => p.id));
+  const pax = all('passenger', live((p) => p.groupId === g.id)).sort((a, b) => fullName(a).localeCompare(fullName(b), 'sr')), mine = new Set(pax.map((p) => p.id));
   const K = { pickup: 'p', rest: 'r', drop: 'd' }, stops = [], drivers = new Map();
   for (const r of all('route')) {
     const info = routeInfo(r);

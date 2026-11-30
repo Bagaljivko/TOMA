@@ -1,6 +1,7 @@
 // Derived data for the views: route timings and loads, plan summary, room rule checks.
 // Stage 1 has no optimizer — routes come from the sample plan — but everything shown on screen is computed from the
 // stored records, so edits (moving a passenger to another room or vehicle) are reflected immediately.
+import { live } from './cancel.js';
 import { all, get } from './store.js';
 import { roomNo as roomName } from './allotment.js';
 
@@ -31,7 +32,7 @@ export const driveMin = (leg) => (leg / (leg < 20 ? 32 : 76)) * 60;
  */
 export function routeInfo(route) {
   const vehicle = get(route.vehicleId), back = route.kind === 'back';
-  const riders = all('passenger', (p) => p.vehicleId === (route.paxOf || route.vehicleId));
+  const riders = all('passenger', live((p) => p.vehicleId === (route.paxOf || route.vehicleId)));
   const hotelOf = (p) => get(p.groupId)?.hotelId;
   const hotelStops = back ? new Set(route.stops.filter((s) => s.kind === 'pickup').map((s) => s.ref)) : null;
   let firstPickup = true;
@@ -73,7 +74,7 @@ export function routeInfo(route) {
 export function planSummary() {
   const vehicles = all('vehicle');
   const routes = all('route').map(routeInfo);
-  const pax = all('passenger');
+  const pax = all('passenger', live());
   const unserved = pax.filter((p) => !p.vehicleId || !routes.some((r) => r.vehicle?.id === p.vehicleId));
   const used = routes.filter((r) => r.riders.length);
   return {
@@ -97,7 +98,7 @@ export function unservedReason(p) {
   if (!hasLoc(get(get(p.groupId)?.hotelId))) return 'noHotel';
   const maxSeats = Math.max(0, ...all('vehicle').map((v) => v.seats || 0));
   if (!maxSeats) return 'noVehicles';
-  if (p.familyId && all('passenger', (x) => x.familyId === p.familyId).length > maxSeats) return 'family';
+  if (p.familyId && all('passenger', live((x) => x.familyId === p.familyId)).length > maxSeats) return 'family';
   return 'noSeat';
 }
 
@@ -105,7 +106,7 @@ export function unservedReason(p) {
 export function occupancy() {
   const byRoom = new Map(all('room').map((r) => [r.id, []]));
   const unassigned = [];
-  for (const p of all('passenger')) { if (p.roomId && byRoom.has(p.roomId)) byRoom.get(p.roomId).push(p); else unassigned.push(p); }
+  for (const p of all('passenger', live())) { if (p.roomId && byRoom.has(p.roomId)) byRoom.get(p.roomId).push(p); else unassigned.push(p); }
   return { byRoom, unassigned };
 }
 
@@ -136,7 +137,7 @@ export function roomChecks(occ = occupancy()) {
   }
   if (rules.familyTogether) {
     const fam = new Map();
-    for (const p of all('passenger')) if (p.familyId && p.roomId) { if (!fam.has(p.familyId)) fam.set(p.familyId, []); fam.get(p.familyId).push(p); }
+    for (const p of all('passenger', live())) if (p.familyId && p.roomId) { if (!fam.has(p.familyId)) fam.set(p.familyId, []); fam.get(p.familyId).push(p); }
     for (const [, members] of fam) {
       const rs = [...new Set(members.map((p) => p.roomId))];
       if (rs.length > 1) push('familyTogether', rs, members.map((p) => p.id), { family: members[0].lastName, rooms: rs.map(roomNo).join(', ') });
@@ -144,7 +145,7 @@ export function roomChecks(occ = occupancy()) {
   }
   if (rules.wantsWith) {
     const seen = new Set();
-    for (const p of all('passenger')) for (const qid of p.wantsWith || []) {
+    for (const p of all('passenger', live())) for (const qid of p.wantsWith || []) {
       const q = get(qid), k = [p.id, qid].sort().join('|');
       if (!q || seen.has(k) || !p.roomId || !q.roomId || p.roomId === q.roomId) continue;
       seen.add(k);
@@ -167,7 +168,7 @@ export function paxTags(p) {
   if (p.wantsWith?.length) out.push({ k: 'wants', ic: 'link' });
   return out;
 }
-export const groupPax = (gid) => all('passenger', (p) => p.groupId === gid);
+export const groupPax = (gid) => all('passenger', live((p) => p.groupId === gid));
 
 // ---------------- groups overview ----------------
 /** A group's readiness: when it leaves (first boarding), which vehicles, and what is missing (room, transport, guide). */

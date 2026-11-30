@@ -1,0 +1,20 @@
+// Cancelled traveller (E17 / E38) texts — same keys as i18n-cx.sr.js.
+export default {
+ 'cx.date': 'Date cancelled',
+ 'cx.note': 'Reason (optional)',
+ 'cx.notePh': 'e.g. illness, parent withdrew',
+ 'cx.section': 'Cancelled',
+ 'cx.sectionN': 'Cancelled ({n})',
+ 'cx.row.on': 'Cancelled · {d}',
+ 'cx.restore': 'Put back in the group',
+ 'cx.restored': 'Back in the group.',
+ 'cx.menu': 'Cancelled',
+ 'cx.rowTitle': 'Traveller cancelled',
+ 'cx.invalidDate': 'That date is not valid.',
+ 'cx.kept': 'Kept from payments',
+ 'cx.frees': 'Frees: {what}.',
+ 'cx.room': 'room {r}',
+ 'cx.seat': 'a seat in vehicle V{v}',
+ 'cx.alone': 'Room {r}: one traveller is left.',
+ 'cx.hint': 'A cancelled traveller is left out of lists, rooms, seats and counts, and stays in the group until you delete them. Payments and refunds stay in Uplate.',
+};

@@ -1,6 +1,7 @@
 // Poruka-podsetnik (plan 5.5): the message a planner sends a group (parents, seniors…) — written from the plan, edited,
 // then copied or opened in Viber / WhatsApp / SMS. TOMA never sends anything itself.
 // buildReminder() is pure (unit-tested); reminderFor() gathers the group's data from the store.
+import { live } from './cancel.js';
 import { all, get } from './store.js';
 import { t, getLang } from './i18n.js';
 import { routeInfo, hhmm } from './model.js';
@@ -31,7 +32,7 @@ export function buildReminder(data, type = 'dayBefore') {
 /** The group's own pickups (with times), vehicles and guide, from the current routes. */
 export function reminderData(g) {
   const plan = all('plan')[0] || {};
-  const pax = all('passenger', (p) => p.groupId === g.id), mine = new Set(pax.map((p) => p.id));
+  const pax = all('passenger', live((p) => p.groupId === g.id)), mine = new Set(pax.map((p) => p.id));
   const stops = [], vehicles = [];
   for (const r of all('route')) {
     const info = routeInfo(r);

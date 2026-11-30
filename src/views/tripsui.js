@@ -1,4 +1,5 @@
 // Putovanja (N9) — every trip of the agency: open one, start one, archive finished ones. The open trip is device-only.
+import { live } from '../cancel.js';
 import { all, allTrips, trips, tripOf, currentTripId, setTrip, deleteTrip, currentUser } from '../store.js';
 import { archiveTrip, restoreTrip } from '../analytics.js';
 import { t, tn } from '../i18n.js';
@@ -24,7 +25,7 @@ export function stage(plan, now = today()) {
 function counts() {
   const g = new Map(), p = new Map();
   for (const r of allTrips('group')) { const id = tripOf(r.id); g.set(id, (g.get(id) || 0) + 1); }
-  for (const r of allTrips('passenger')) { const id = tripOf(r.id); p.set(id, (p.get(id) || 0) + 1); }
+  for (const r of allTrips('passenger', live())) { const id = tripOf(r.id); p.set(id, (p.get(id) || 0) + 1); }
   return { g, p };
 }
 function card(plan, c, cur) {

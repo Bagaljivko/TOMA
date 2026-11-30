@@ -1,5 +1,6 @@
 // Zaključavanje (plan 6.6): what Optimizuj must not change on a vehicle — its travelers, its stop order. A lock button
 // on every vehicle card in Rute opens this sheet; the optimiser's side is in src/optimize.js and src/solver.js.
+import { live } from '../cancel.js';
 import { all, get, update } from '../store.js';
 import { t, tn } from '../i18n.js';
 import { esc, icon, sheet } from '../ui.js';
@@ -15,7 +16,7 @@ export const lockBtn = (v) => `<button type="button" class="btn lk-btn ${lockOf(
 
 export function lockSheet(v) {
   if (!v) return;
-  const n = all('passenger', (p) => p.vehicleId === v.id).length, drv = driverOf(v);
+  const n = all('passenger', live((p) => p.vehicleId === v.id)).length, drv = driverOf(v);
   const row = (k, on) => `<label class="set-row lk-row"><span class="set-t"><b>${esc(t('lk.' + k))}</b><small>${esc(t(`lk.${k}Sub`))}</small></span><span class="switch-row"><input type="checkbox" data-lk="${k}" ${on ? 'checked' : ''}><span class="switch"></span></span></label>`;
   const s = sheet({
     title: t('lk.title'), sub: [vNo(v), v.name, tn('pax.count', n)].join(' · '), size: 'md', className: 'lk-sheet',
