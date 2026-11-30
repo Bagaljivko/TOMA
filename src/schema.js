@@ -60,6 +60,8 @@ export const SCHEMA = {
   note: { kind: s({ required: true, oneOf: ['call', 'meeting'] }), text: s({ required: true, max: 3000 }), who: s({ max: 80 }), groupId: ref('group'), at: n({ min: 0 }) },
   /** A task from a note, a meeting summary or typed by hand (plan MI.2) — never part of "Spremnost putovanja". */
   task: { title: s({ required: true, max: 200 }), due: s({ date: true }), groupId: ref('group'), noteId: ref('note'), doneAt: n({ min: 0 }), source: s({ oneOf: ['manual', 'note', 'ai'] }) },
+  /** What the planner prepared / opened in a messaging app (plan N3) — kind, audience, channel, time. No text, no names. */
+  comm: { groupId: ref('group', { required: true }), kind: s({ required: true, oneOf: ['dayBefore', 'change', 'confirm', 'return', 'emergency'] }), audience: s({ required: true, oneOf: ['parents', 'guide'] }), channel: s({ required: true, oneOf: ['viber', 'whatsapp', 'sms', 'copy'] }), at: n({ required: true, min: 0 }) },
   group: {
     name: s({ required: true, max: 120 }), kind: s({ required: true, oneOf: ['school', 'seniors', 'families', 'company', 'individual'] }),
     code: s({ max: 8 }), price: n({ min: 0, max: 100000000 }), rates: { kind: 'rates' }, // price per person + installments [{ date, amount }] (plan 6.7); the last installment is always the rest

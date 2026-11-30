@@ -81,7 +81,7 @@ function saveSheet() {
 
 /** Replace every record of the trip with `records` (ids remapped), as one change. */
 function replaceWith(records) {
-  removeMany(COPY_TYPES.flatMap((ty) => all(ty).map((r) => r.id)));
+  removeMany([...COPY_TYPES, 'comm'].flatMap((ty) => all(ty).map((r) => r.id))); // 'comm' = the log of messages this device prepared: it belongs to the old plan's groups
   createMany(remapIds(records));
 }
 async function keepBackup() {
