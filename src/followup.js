@@ -200,7 +200,7 @@ export function composeBody({ greeting = '', discussed = [], promised = [], toCo
 export const placeholdersLeft = (body) => (String(body).match(/\[[^\]\n]{1,60}\]/g) || []);
 
 // ---------------- mailto ----------------
-const MAIL = /^[^\s@<>"',;]+@[^\s@<>"',;]+\.[^\s@<>"',;]{2,}$/;
+const MAIL = /^[^\s@<>"',;?&=%#]+@[^\s@<>"',;?&=%#]+\.[^\s@<>"',;?&=%#]{2,}$/;
 export const validEmail = (x) => MAIL.test(String(x || '').trim());
 export const MAILTO_MAX = 1800;
 /**

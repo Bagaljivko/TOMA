@@ -59,6 +59,7 @@ await t('who-with (MI.10): matched · several · none — the row says it, the m
   await row('tk_b').locator('[data-take-act=noContact]').tap();
   await row('tk_b').locator('[data-take-act=open]').tap();
   expect((await page.evaluate(() => window.__lastMailto)).startsWith('mailto:?subject='), '"Bez kontakta" opens with no address');
+  expect(await row('tk_b').locator('[data-take-act=who]').count() === 1, 'after "Bez kontakta" a contact can still be chosen (QA4)');
   const small = await page.locator('[data-notes-card]').evaluate((c) => [...c.querySelectorAll('.rec-a .btn, .rec-quiet .link')].map((x) => [x.textContent.trim(), Math.round(x.getBoundingClientRect().height)]).filter((r) => r[1] < 43.5));
   expect(small.length === 0, 'targets under 44 px: ' + JSON.stringify(small));
 });

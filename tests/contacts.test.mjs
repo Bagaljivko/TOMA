@@ -56,3 +56,29 @@ test('the voice acknowledgment has its own version (2: it now says third-party c
   giveConsent('voice', store); assert.equal(hasConsent('voice', store), true);
   store.set('gemini-consent-file', { v: 1, at: 1 }); assert.equal(hasConsent('file', store), true, 'other channels are unchanged');
 });
+
+// QA of MI.10 — each of these failed on the first MI.10 code
+import { validEmail, mailtoUrl } from '../src/followup.js';
+import { DICTS } from '../src/i18n.js';
+test('QA1: Jovan is not Jovana, Ivana is not Ivan — a name that could be the other sex form is never a silent match', () => {
+  assert.notEqual(matchContacts({ name: 'Jovan Petrović' }, [{ id: 'a', name: 'Jovana Petrović' }]).kind, 'matched');
+  assert.notEqual(matchContacts({ name: 'Ivana Jovanović' }, [{ id: 'a', name: 'Ivan Jovanović' }]).kind, 'matched');
+  assert.notEqual(matchContacts({ name: 'Dragana Marić' }, [{ id: 'a', name: 'Dragan Marić' }]).kind, 'matched');
+  assert.equal(matchContacts({ name: 'Ana Petrović' }, [{ id: 'a', name: 'Ana Petrović' }]).kind, 'matched', 'the same name still matches');
+  assert.equal(matchContacts({ name: 'Marka Petrovića' }, [{ id: 'a', name: 'Marko Petrović' }]).kind, 'matched', 'a Serbian case of the name still matches');
+});
+test('QA6: an address with ? & = % # cannot carry cc / bcc into the mail link', () => {
+  for (const bad of ['a@b.com?cc=x%40evil.com&x=y', 'a@b.com&bcc=x@y.rs', 'a@b.com#x', 'a@b.com?subject=x']) assert.equal(validEmail(bad), false, bad);
+  assert.equal(mailtoUrl({ to: 'a@b.com?cc=x%40evil.com', subject: 's', body: 'b' }).url.startsWith('mailto:?subject='), true);
+  assert.equal(validEmail('ana.petrovic+rs@firma.co.rs'), true);
+});
+test('QA8: a contact typed in Cyrillic still matches the Latin name that was spoken', () => {
+  assert.equal(matchContacts({ name: 'Ana Petrović' }, [{ id: 'a', name: 'Ана Петровић' }]).kind, 'matched');
+});
+test('QA5: the "without payments" copy warning still says contacts are in the copy', () => {
+  for (const l of ['sr', 'en']) assert.match(DICTS[l]['cp.warnLean'] || '', l === 'sr' ? /kontakt/i : /contact/i);
+});
+test('QA2/3: contacts can be created and erased in an archived trip (a call after the trip is allowed)', async () => {
+  const { ARCHIVE_OPEN } = await import('../src/trips.js');
+  assert.ok(ARCHIVE_OPEN.includes('contact'));
+});

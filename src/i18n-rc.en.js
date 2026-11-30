@@ -55,6 +55,7 @@ export default {
  'rc.key': 'Gemini key',
  'rc.set': 'Voice summary: consent',
  'rc.setHint': 'Speech goes to a cloud recogniser, text to Gemini. Switching off asks for consent again at the next recording.',
+ 'wn.029.who': 'Who the call was with: after a call TOMA recognises the name you said and finds the contact (name, firm, e-mail, phone). The letter opens in your own mail app with the address filled in — only when you tap. Erase contacts here or under Privacy.',
  'wn.028.rec': 'The "Record a call summary" button: you talk after a call, and the notes, tasks and a draft letter are made for you. The letter opens only when you tap, and TOMA sends nothing.',
  'rc.added':'Added',
  'rc.row.who': 'With: {n}',

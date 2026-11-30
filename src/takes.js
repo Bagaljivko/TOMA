@@ -66,10 +66,11 @@ export function setTakeText(id, text) {
  * The planner chose who the call was with (a stored contact) or said 'Bez kontakta'. The note learns it too (contactId + the name as text) — one tap, editable later.
  * contact = { id, name } | null (null + none:true = 'Bez kontakta').
  */
-export function setContact(id, contact, { update, none = false } = {}) {
+export function setContact(id, contact, { update, getNote, none = false } = {}) {
   const x = getTake(id);
   if (!x || x.state !== 'ready') return null;
-  if (contact && x.noteId) update?.(x.noteId, { contactId: contact.id, who: String(contact.name || '').slice(0, 80) });
+  if (contact && x.noteId && (!getNote || getNote(x.noteId))) update?.( // a note the planner has since deleted gets nothing written back
+    x.noteId, { contactId: contact.id, who: String(contact.name || '').slice(0, 80) });
   return patch(id, { contactId: contact?.id, noContact: !contact && none ? true : undefined });
 }
 /** Put a take row back (the undo of an undo). */

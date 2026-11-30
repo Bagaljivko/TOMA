@@ -315,3 +315,11 @@ test('MI.10: the spoken name is kept on the take, choosing a contact links the n
   assert.equal(setContact(y.id, null, { ...w.deps, none: true }).noContact, true);
   assert.equal(setContact('tk_gone', null, w.deps), null);
 });
+
+test('QA7: choosing a contact after the note was deleted writes nothing back into the deleted note', async () => {
+  const w = world(), x = addTake({ text: SAID, groupId: 'g1' });
+  await processTake(x.id, w.deps);
+  const note = w.db.find((d) => d.type === 'note'); w.db.splice(w.db.indexOf(note), 1); // the planner deleted the note
+  const u = setContact(x.id, { id: 'c1', name: 'Marko Petrović' }, { ...w.deps, update: (id) => { throw new Error('wrote into a deleted note ' + id); } });
+  assert.equal(u.contactId, 'c1');
+});

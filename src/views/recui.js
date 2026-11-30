@@ -42,7 +42,7 @@ const rowHtml = (x) => {
     const main = pending ? (w.kind === 'several' ? act('who', t('rc.pick'), 'primary') : `${act('newContact', t('rc.addContact'), 'primary')}${act('noContact', t('rc.noContact'))}`) : act('open', t('rc.open'), 'primary');
     return `<div class="rec-row ready" data-take-row="${esc(x.id)}"><span class="rec-t"><b>${esc(head)}</b>${bits.length ? `<small>${esc(bits.join(' · '))}</small>` : ''}</span>
       <span class="rec-a rec-main">${main}${act('copy', t('rc.copy'))}</span>
-      <span class="rec-a rec-quiet">${w.kind === 'matched' || w.kind === 'chosen' ? link('who', t('rc.notHim')) : ''}${x.sent ? '' : link('sent', t('rc.sent'))}${link('moreAfter', t('rc.more'))}${link('undo', t('rc.undo'))}${link('dismiss', t('rc.dismiss'))}</span></div>`;
+      <span class="rec-a rec-quiet">${w.kind === 'matched' || w.kind === 'chosen' ? link('who', t('rc.notHim')) : w.kind === 'bare' ? link('who', t('rc.pick')) : ''}${x.sent ? '' : link('sent', t('rc.sent'))}${link('moreAfter', t('rc.more'))}${link('undo', t('rc.undo'))}${link('dismiss', t('rc.dismiss'))}</span></div>`;
   }
   return `<div class="rec-row" data-take-row="${esc(x.id)}"><span class="rec-t"><b>${esc(t('rc.row.recorded', { n: wordCount(x.text) }))}</b>${x.err === 'nokey' ? `<small>${esc(t('rc.row.nokey'))} <a href="#/podesavanja/gemini">${esc(t('rc.key'))}</a></small>` : ''}</span><span class="rec-a">${act('more', t('rc.more'))}${act('process', t('rc.process'), 'primary')}${act('delete', t('rc.delete'), 'ghost')}</span></div>`;
 };
@@ -94,7 +94,7 @@ async function act(kind, id) {
   if (kind === 'delete' || kind === 'dismiss') { dismissTake(id); return; }
   if (kind === 'sent') { markSent(id); return; }
   if (kind === 'copy') { toast((await copyText(`${x.letter.subject}\n\n${x.letter.body}`)) ? t('rc.copied') : t('rem.selectCopy')); return; }
-  if (kind === 'open') { const w = whoState(x); if (w.kind === 'matched') setContact(id, w.contact, { update }); openFor(x, w.contact); return; } // a unique match is remembered on the take and the note when the letter is opened
+  if (kind === 'open') { const w = whoState(x); if (w.kind === 'matched') setContact(id, w.contact, { update, getNote: (i) => get(i) }); openFor(x, w.contact); return; } // a unique match is remembered on the take and the note when the letter is opened
   if (kind === 'noContact') { setContact(id, null, { update, none: true }); return; }
   if (kind === 'newContact') { contactSheet({ spoken: x.spoken, onSave: (c) => chosen(id, c) }); return; }
   if (kind === 'who') {
@@ -116,7 +116,7 @@ function openFor(x, contact) {
   if (m.tooLong) { copyText(`${x.letter.subject}\n\n${x.letter.body}`).then(() => toast(t('rc.long'), { ms: 7000 })); } else openMail(m.url);
 }
 /** Chosen or saved contact: the take and the note remember it, then the letter opens with the address filled in. */
-function chosen(id, contact) { const x = setContact(id, contact, { update }); if (x) openFor(x, contact); }
+function chosen(id, contact) { const x = setContact(id, contact, { update, getNote: (i) => get(i) }); if (x) openFor(x, contact); }
 
 // ---------------- the one-time acknowledgment ----------------
 /** → Promise<boolean>. Once per device (until withdrawn in Settings): who gets the speech, who gets the text, what is kept. */

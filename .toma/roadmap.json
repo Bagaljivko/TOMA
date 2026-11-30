@@ -258,6 +258,11 @@
       "date": "2026-11-30",
       "what": "USER DECISIONS (typed 'Yes yes yes', relayed word for word by the orchestrator, answering in order): (1) release v0.26.0; (2) one-time acknowledgment per device instead of tick-every-time (device-only, stored via `local`, revocable in Podešavanja › Gemini); (3) the mail app opens on a TAP with the draft already written (subject and body filled; address only if typed or uniquely matched; sent by hand). Not covered, not built: MI.10 records (the user then said they want them now — see MI.10; design + mockup first), letter language variants (on hold: Serbian only), saved audio. The user also confirmed the review-first text path stays as the typed route.",
       "by": "user (relayed by the orchestrator)"
+    },
+    {
+      "date": "2026-11-30",
+      "what": "MI.10 'who did I speak with' built as the mockup the user approved ('Ok push it like that'): four-field contact, device-only matching, mail on tap. Contacts may be created and erased in an archived trip (a call after the trip).",
+      "by": "user (relayed by the orchestrator); agents approved the details"
     }
   ],
   "now": "TOUR built (v0.27.0), in verify. Next: N9g (guarded SYNC_V bump — blocked until the user types the OK in this session; tests prepared and stashed), MI.3 after N9. Waiting for the user: real try of the guide list (T3); a real 120 Hz device check for P7.",
@@ -568,7 +573,7 @@
       "id": "MI.10",
       "src": "input relayed by another session 2026-11-30 (as the user's wish; not confirmed by the user directly)",
       "title": "'Who did I speak with': a LIGHT contact (name, organisation, role, e-mail, phone, optional group / trip; pick from group contacts, staff, hotel contacts, or add in two taps) and a meeting record (date + time, contact, group / trip, how, notes, summary, whether the letter was sent by hand, tasks, an EMPTY reserved audioId) — a contact list tied to groups and trips, NOT a CRM (a CRM stays not building). Third-party personal data: covered by the erase flows, privacy.html and pv.* texts, never in a link, never in a template (N7), the address never goes to the model (only a first name for the greeting). Needs new record types (sync is generic, but a guarded-format check with the user)",
-      "status": "WANTED NOW — the user's typed word 2026-11-30 (relayed): 'I want it now'; especially the mechanism for choosing WHO the call was with. Design step next (tech-privacy, product, designer, agency expert), the mockup was drawn by the orchestrator and sent to the user; build only after the user's reaction; release as v0.27.0. Limits stay: CRM guard (<=4 fields, no list / search / history beyond a short pick list of matches), the model returns only the spoken name text and never sees a stored contact, matching on the device, contacts erasable, in the .toma copy only with the personal-data warning, the acknowledgment names third-party data.",
+      "status": "BUILT in v0.29.0 (contacts: name, firm, e-mail, phone; matched / several / none; pick list; 'Nije on?'; new-contact sheet; mail opens on a tap with the address). toma-qa (Opus) found 8 issues (Jovan/Jovana match, '?' in an address, archived-trip erase and create, 'Bez kontakta' not undoable, deleted note written back, Cyrillic names, copy warning) — all fixed with fail-first tests.",
       "effort": "L",
       "depends": [
         "MI.4",

@@ -13,7 +13,7 @@
 /** Types that belong to the agency or the device, never to one trip. */
 export const UNSCOPED = ['plan', 'config', 'device'];
 /** What may still change in an archived trip: money, notes, tasks and the message / road log (late payments, refunds, a call afterwards). */
-export const ARCHIVE_OPEN = ['payment', 'note', 'task', 'comm', 'status'];
+export const ARCHIVE_OPEN = ['payment', 'note', 'task', 'comm', 'status', 'contact']; // contact: a call after the trip names a person; erasing a person's data must work there too
 /** Fields that ask for an archive / restore (and the analytics summary that goes with it) and nothing else. */
 export const ARCHIVE_KEYS = ['archived', 'archivedAt', 'summary']; // summary: the figures kept for analytics (N10)
 /** Fields that name another record — how an unstamped record finds its trip through its parent. */
