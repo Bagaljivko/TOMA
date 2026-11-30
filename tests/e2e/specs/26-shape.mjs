@@ -19,7 +19,8 @@ const measure = () => {
     out.n++; const r = e.getBoundingClientRect();
     if (rad(e) < r.height / 2 - 0.5) out.pills.push(`${name(e)} r${rad(e)} h${Math.round(r.height)}`);
   }
-  for (const e of all('.dash-card, .set-row, .set-group, .dt, .gpc, .pv-card, .drive-card, .dash-ready a, .trip-strip, .tbl-wrap').filter((x) => !x.parentElement?.classList.contains('set-group'))) { // a row inside a grouped list is not a card: the group is out.n++; if (Math.abs(rad(e) - tok('--r-card')) > 0.5) out.cards.push(`${name(e)} r${rad(e)}`); }
+  // a row inside a grouped list is not a card: the group is
+  for (const e of all('.dash-card, .set-row, .set-group, .dt, .gpc, .pv-card, .drive-card, .dash-ready a, .trip-strip, .tbl-wrap').filter((x) => !x.parentElement?.classList.contains('set-group'))) { out.n++; if (Math.abs(rad(e) - tok('--r-card')) > 0.5) out.cards.push(`${name(e)} r${rad(e)}`); }
   for (const e of all('.prow, .vcard, .grow, .tix-row, .room')) { out.n++; if (Math.abs(rad(e) - tok('--r-row')) > 0.5) out.rows.push(`${name(e)} r${rad(e)}`); }
   return out;
 };
