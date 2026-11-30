@@ -459,3 +459,6 @@ What N9 must keep in mind:
 - Links already sent (driver / parents / guide) carry a plan id inside their id (`veh.plan`), and the guide's Drive file name uses it — keep those stable.
 - Same-time work: sessions D (review fixes) and F (MI.4 one-button call follow-up) were releasing; wait for main to be quiet before starting N9, and merge often.
 - Open items for the user are in docs/OPEN-ITEMS.md (lawyer / accountant lists, T3 real guide-list try, a real 120 Hz check); keep moving shipped items to its "Closed" list.
+
+## N9 several trips + archive — design step (2026-11-30, session G)
+Branch claude/n9-several-trips from origin/main (v0.24.0). Design in docs/N9-DESIGN.md: one database, trip = plan record + records with planId; records without planId belong to the home trip (no rewrite of existing data); store-scoped all(type); archive = plan.archived, read-only at store level; sync format untouched. Reviews requested from toma-tech-privacy and toma-agency-expert before any code. Baseline: npm test 297 pass. Docs only so far; no release.
