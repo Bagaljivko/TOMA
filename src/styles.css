@@ -1339,7 +1339,7 @@ html:has(body.viewer), body.viewer { height: auto; min-height: 100%; overflow: v
 .lk-sheet .note { margin-top: 12px; }
 
 /* ---- Uplate (plan 6.7): the planner's own record — calm, one accent (the overdue tag), 44 px targets ---- */
-.tag.late { background: var(--warn-soft); color: var(--warn); } .gd-acts .tag.late { align-self: center; }
+.tag.late { background: var(--brand-soft); color: var(--text); font-weight: 700; } /* money owed is not the amber of 'people not accounted for' (designer) */ .gd-acts .tag.late { align-self: center; }
 .pay-sheet .sheet-b { display: flex; flex-direction: column; gap: 10px; }
 .pay-fig { padding: 14px 16px; border-radius: 14px; background: var(--surface-2); display: flex; flex-direction: column; gap: 6px; }
 .pay-fig small { color: var(--muted); font-size: calc(12.5px * var(--ts)); font-weight: 600; }
@@ -1371,7 +1371,7 @@ html:has(body.viewer), body.viewer { height: auto; min-height: 100%; overflow: v
 .pay-rate { display: grid; grid-template-columns: 92px minmax(0, 1fr) minmax(0, 120px) 44px; gap: 8px; align-items: center; padding: 4px 0; } .pay-rate input[type=date] { text-align: left; font-family: var(--font); font-weight: 500; }
 .pay-rate .pay-rl { font-weight: 600; font-size: calc(13px * var(--ts)); } .pay-rate .icon-btn[hidden] { display: block; visibility: hidden; }
 .rd-tip.sev-calm .da-ic { color: var(--text-2); background: var(--surface); }
-@media (max-width: 480px) { .pay-rate { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 44px; } .pay-rate .pay-rl { grid-column: 1 / -1; } .pay-fields { grid-template-columns: 1fr; } }
+@media (max-width: 480px) { .pay-rate { grid-template-columns: minmax(0, 1fr) 44px; } .pay-rate .pay-rl, .pay-rate input[type=date] { grid-column: 1 / -1; } .pay-fields { grid-template-columns: 1fr; } }
 .pay-sheet .fld input, .pay-sheet .seg button, .pay-sheet .icon-btn { min-height: 44px; } .pay-sheet .icon-btn { min-width: 44px; }
 .pay-sheet .sheet-b > * { flex-shrink: 0; } /* chip rows and lists keep their height instead of shrinking to nothing (designer) */
 .pay-sheet .set-row { background: var(--surface); }
@@ -1384,11 +1384,11 @@ html:has(body.viewer), body.viewer { height: auto; min-height: 100%; overflow: v
 .tell-n { min-width: 0; flex: 1; display: flex; flex-direction: column; gap: 1px; } .tell-n b { font-weight: 600; font-size: calc(14.5px * var(--ts)); overflow-wrap: anywhere; } .tell-n small { color: var(--muted); font-size: calc(12.5px * var(--ts)); }
 .tell-row .btn { flex: none; min-height: 44px; }
 .tell-sheet .sec-h { padding-inline: 0; margin-inline: 0; }
-.tell-mark { align-self: flex-start; min-height: 44px; padding: 0; text-align: left; color: var(--text-2); }
+.tell-mark { align-self: flex-start; min-height: 44px; flex: none; margin-left: -14px; } .tell-n { flex: 1 1 160px; } .tell-row { flex-wrap: wrap; } .pay-sheet .set-row + .sec-h { margin-top: 14px; } .hint.caution svg { vertical-align: -3px; } @media (pointer: coarse) { .btn.small { min-height: 44px; } }
 /* N6 / N5 — import flags, duplicate choices, missing-data list, consent notice, form intake */
 .rv-tbl td.bad input { background: var(--bad-soft); border-color: color-mix(in srgb, var(--bad) 45%, transparent); }
 .fld.bad input { border-color: var(--bad); background: var(--bad-soft); } .fld.bad em { color: var(--bad); }
-.rv-dup { display: grid; gap: 6px; margin-top: 6px; } .rv-dup .chips { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; } .rv-dup .chip { min-height: 36px; }
+.rv-card .rv-dup { grid-column: 1 / -1; } .rv-dup { display: grid; gap: 6px; margin-top: 6px; } .rv-dup .chips { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; } .rv-dup .chip { min-height: 44px; }
 .gc-list { margin: 0 0 12px; padding-left: 18px; display: grid; gap: 8px; } .gc-ck { display: flex; gap: 10px; align-items: flex-start; min-height: 44px; } .gc-ck input { margin-top: 3px; }
 .mi-list { list-style: none; margin: 12px 0 0; padding: 0; } .mi-list li { display: flex; justify-content: space-between; gap: 12px; align-items: center; padding: 10px 0; border-top: 1px solid var(--line); }
 .in-step { padding: 12px 0; border-top: 1px solid var(--line); } .in-step:first-child { border-top: 0; padding-top: 0; } .in-step h3 { margin: 0 0 6px; font-size: calc(15px * var(--ts)); }
@@ -1397,7 +1397,7 @@ html:has(body.viewer), body.viewer { height: auto; min-height: 100%; overflow: v
 .gc-ck input { width: 22px; height: 22px; accent-color: var(--ink); } .gc-list b { font-weight: 600; }
 .gc-sheet .btn.primary:disabled { background: var(--surface-2); color: var(--muted); border-color: var(--line); opacity: 1; }
 .mi-list .btn, .in-links .btn { min-width: 44px; min-height: 44px; } .mi-all { margin: 10px 0 0; }
-.in-step h3 { font-weight: 600; font-size: calc(16px * var(--ts)); } .in-step.dim { opacity: .55; } .in-connect { width: 100%; margin-top: 8px; }
+.in-step h3 { font-weight: 600; font-size: calc(16px * var(--ts)); } .in-step.dim .hint, .in-step.dim .btn { color: var(--faint); } .in-a .btn, [data-mi-more] { min-height: 44px; } .in-sheet .hint.warn { color: var(--bad); } .hint.caution { color: var(--text-2); border-left: 3px solid var(--line-strong); padding-left: 8px; } .dx-card[data-intake] .dx-row:first-child { border-top: 0; } .in-connect { width: 100%; margin-top: 8px; }
 @media (min-width: 760px) { .in-connect { width: auto; } }
 
 /* ---- Zadaci i beleške (plan E1 / MI): calm, 44 px checks, one accent only for "overdue" ---- */

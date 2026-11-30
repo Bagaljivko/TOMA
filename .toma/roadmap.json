@@ -178,6 +178,11 @@
       "date": "2026-11-30",
       "what": "N4 agent approvals (standing rule): toma-designer 'small follow-ups' (spacing, bigger buttons for gloves, Problem icon in the one accent, undo on manual taps — applied); toma-agency-expert 'matches practice' (capital letters, 'pauza', 'Pozovite me odmah' for an accident or a health problem, the kind of problem on the card — applied; border chips, 'putnik nedostaje', parents' delay message → E31–E32); toma-tech-privacy 'safe to ship' (a crash on a page with no stops fixed); toma-qa four confirmed bugs + four smaller, all fixed with tests that failed before: a guide's report vanished (now kept for the group and shown), an unknown group name landed on the open vehicle, a chip overwrote the driver's own text, a tag broken by a non-breaking space or a wrapped line, the 'latest' was the last pasted not the last reported, a message pasted twice made two records, a late tag without minutes showed a placeholder, the way home and the way out shared one status (now a direction). Design note: nothing is sent from the driver's page and it never says 'sent'.",
       "by": "agents (standing rule)"
+    },
+    {
+      "date": "2026-11-30",
+      "what": "Fix session batch 4 (v0.23.1): the designer's report on the built screens of v0.16–v0.18 applied (import duplicate choices, 44 px targets, Cena i rate at text size 1.3, 'Obavešten telefonom' as a ghost button, overdue tag neutral, thousands separators on every amount field, one row per fact on Pregled). Decisions: (a) .btn.small is 44 px on touch app-wide; the base .btn waits for a phone pass (roadmap item); (b) native date inputs stay — the 'custom pickers' rule covers <select> only and the same native input is used in four other screens; custom picker proposed. QA found the stale-link penalty vanished when its Pregled row was hidden — kept the scored readiness row and let the calm row skip parents' links instead (one row per fact, score unchanged).",
+      "by": "agents (standing rule)"
     }
   ],
   "now": "N9 (several trips + archive) next — start only when sessions D and F have reported done and main is quiet; see the hand-over note at the end of PROGRESS.md. Then N10, TOUR last. Waiting for the user: real try of the guide list (T3); a real 120 Hz device check for P7.",
@@ -948,6 +953,27 @@
       "id": "E33",
       "src": "agency expert + QA 2026-11-30",
       "title": "Javljanja: an optional TOMA link in the message so the office can tap instead of paste (evaluation doc); vehicle numbers 'V1…' are order + 1 — repeated after deleting one (now refused as ambiguous) — give vehicles a stable number",
+      "status": "proposed",
+      "effort": "S"
+    },
+    {
+      "id": "E47",
+      "src": "designer re-check of the v0.16–v0.18 fixes 2026-11-30",
+      "title": "Custom desktop date picker (native <input type=date> follows the browser locale: mm/dd/yyyy on a Serbian app) — payments, option date, birth date, notes",
+      "status": "proposed",
+      "effort": "M"
+    },
+    {
+      "id": "E48",
+      "src": "designer re-check of the v0.16–v0.18 fixes 2026-11-30",
+      "title": "Raise the base .btn (38 px) to 44 px on touch devices (only .btn.small was raised in v0.23.1), after a phone pass on Podaci, Grupe and the viewer pages",
+      "status": "proposed",
+      "effort": "S–M"
+    },
+    {
+      "id": "E49",
+      "src": "designer re-check of the v0.16–v0.18 fixes 2026-11-30",
+      "title": "Edge fade on the 'Za koga' person list in 'Upiši uplatu' on tablet (D9 pattern)",
       "status": "proposed",
       "effort": "S"
     }

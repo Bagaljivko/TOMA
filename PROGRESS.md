@@ -413,6 +413,15 @@ Standing rule: agents approve each step. No new screen; nothing heavier for old 
 - Agents: designer (size guesses); toma-qa: two real visual regressions of the first version — focus ring cut on the notes / tell rows, ticket notches clipped on desktop — both fixed, and the tests made stricter after QA showed they could pass while the thing was broken.
 Tests: tests/smooth.test.mjs (7) + tests/e2e/specs/21-smooth.mjs (2).
 
+## v0.23.1 — Fix batch 4: the designer's report on v0.16–v0.18 (2026-11-30, fix session)
+Tests first (tests/e2e/specs/22-designer-fixes.mjs, 6 browser tests; all failed on the old code with the measured values shown), then the fixes; toma-designer re-checked on screenshots (tablet / phone / desktop, light and dark, text size 1.3, English dark) and toma-qa read the diff (3 confirmed issues, fixed).
+- Import review: the duplicate choices span the whole card (they were cut off in the right half); chips 44 px.
+- Cena i rate at text size 1.3: the date has its own row. Amount fields (payment total, per-person amounts, price, installments) read 960.000; typed text is still read back exactly (400k random values round-tripped by QA).
+- Koga obavestiti: 'Obavešten telefonom' is a real ghost button (44 px, aligned with the name); the row wraps instead of squeezing the name at large text.
+- Pregled: one row per fact — the calm 'Koga obavestiti' row skips parents' links that readiness already shows (QA: hiding the readiness row had silently removed its penalty from the score; kept scored). The pay row shortens a long group name.
+- Podaci: no stray line over the first row; Prikupi podatke: the not-yet-available step keeps its heading; warnings: `.hint.warn` red in the intake sheet only, advisories are a calm `.hint.caution`; copy buttons and '+N još' 44 px; `.btn.small` 44 px on touch.
+- Overdue tag is neutral bold ink (amber means 'people not accounted for').
+Decisions (roadmap): native date inputs stay (custom picker proposed, E-item); base `.btn` 44 px on touch proposed after a phone pass.
 ## v0.23.0 — Poruke (N3) (2026-11-30)
 Standing rule: agents approve each step. TOMA sends nothing; the planner's own app does.
 - The old reminder sheet on a group became 'Poruke': day before, change (as before for parents) and new confirmation, return and urgent notices; for the parents / travelers (a forward with no recipient — a group chat) or for the guide (greeted by first name, chat opened on the guide's own number). The urgent text has one marked line the planner fills in (an input above the text); a text that still holds the blank is never sent. No child's name or health data in any template.

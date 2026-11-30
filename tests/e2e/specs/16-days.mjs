@@ -26,6 +26,7 @@ await t('days (6.4) on a phone: day strip → a free day gets a day trip with tw
   const free = page.locator('.psheet [data-dy=free]'); await free.waitFor();
   expect(await page.locator('[data-act=optimize]').isDisabled() && await page.locator('.v-rute [data-slot=tabs]').isHidden(), 'no optimiser and no vehicle tabs on a day without driving');
   expect((await page.locator('.v-rute [data-slot=sub]').innerText()).includes('12. decembar'), 'the header names the day');
+  await page.waitForTimeout(450); // colours transition (smoothing, v0.21): read them once settled
   const off = await page.locator('[data-act=optimize]').evaluate((b) => { const probe = document.createElement('i'); probe.style.background = 'var(--surface-2)'; document.body.append(probe); const want = getComputedStyle(probe).backgroundColor; probe.remove(); return { bg: getComputedStyle(b).backgroundColor, want }; });
   expect(off.bg === off.want, 'the switched-off Optimizuj is neutral, not a faded accent (designer): ' + JSON.stringify(off));
   await free.locator('[data-act=addTrip]').tap();
