@@ -15,6 +15,8 @@ import { local } from './store.js';
 const API = 'https://generativelanguage.googleapis.com/v1beta';
 export const AUTO = 'auto';
 export const FALLBACK_MODELS = ['gemini-3.8-flash', 'gemini-flash-latest', 'gemini-flash-lite-latest', 'gemini-2.5-flash', 'gemini-2.5-flash-lite']; // the 2.5 ones are retired for new keys: last resort only
+/** Voice calls: a long monologue with a JSON answer from a 3.x model can take 40 s+ — one attempt gets a minute, the whole read under two. */
+export const VOICE_TIMING = { attempt: 60000, total: 100000 };
 const MODELS_TTL = 24 * 3600e3, ATTEMPT_MS = 30000, TOTAL_MS = 60000, MAX_MODELS = 5;
 // One deadline for the whole read (all models and retries): the import never waits longer than this.
 // Tests on 127.0.0.1 may shorten the timings (local 'gemini-ms' = { attempt, total }).
@@ -34,6 +36,8 @@ export function setGemini(key, model = geminiModel()) {
 export const modelNotice = () => local.get('gemini-notice', null);
 export const clearModelNotice = () => local.del('gemini-notice');
 const thinkMemo = () => local.get('gemini-think', {});
+const famKey = (m) => (/gemini-3|-latest$/.test(m) ? 'family-3' : null); // one 3.x model refusing a level is news about its siblings too
+const thinkStart = (m, n) => Math.min(Math.max(thinkMemo()[m] || 0, thinkMemo()[famKey(m)] || 0), n - 1);
 export const setGeminiSync = (on) => local.set('gemini-sync', !!on);
 
 export class GeminiError extends Error { constructor(code, extra = {}) { super(code); this.code = code; Object.assign(this, extra); } }
@@ -86,7 +90,7 @@ export function thinkingVariants(model) {
   const m = String(model).toLowerCase();
   if (/gemini-(1\.|2\.0)/.test(m)) return [null];
   if (/gemini-2\.5/.test(m)) return [{ thinkingBudget: /pro/.test(m) ? 128 : 0 }, null];
-  return [{ thinkingLevel: 'minimal' }, { thinkingBudget: 0 }, null];
+  return [{ thinkingLevel: 'minimal' }, { thinkingLevel: 'low' }, { thinkingBudget: 0 }, null];
 }
 
 // ---------------- errors ----------------
@@ -138,7 +142,7 @@ export async function generate(body, { key = geminiKey(), selection = geminiMode
   let last = null;
   for (const model of models) {
     let variants = thinkingVariants(model), schema = true, retried = false;
-    for (let vi = Math.min(thinkMemo()[model] || 0, variants.length - 1); vi < variants.length;) {
+    for (let vi = thinkStart(model, variants.length); vi < variants.length;) {
       if (signal?.aborted) throw new GeminiError('cancelled');
       if (Date.now() >= end) throw new GeminiError('timeout');
       const gc = { ...body.generationConfig };
@@ -156,7 +160,7 @@ export async function generate(body, { key = geminiKey(), selection = geminiMode
       if (r.ok) { countUse(); local.set('gemini-last', model); if (vi) local.set('gemini-think', { ...thinkMemo(), [model]: vi }); return { data, model }; } // a thinking level the model refused is not tried again
       const e = classify(r.status, data, model);
       if (e.code === 'key' || e.code === 'region') throw e;
-      if (e.code === 'thinking') { vi++; continue; }
+      if (e.code === 'thinking') { vi++; const fk = famKey(model); if (fk) local.set('gemini-think', { ...thinkMemo(), [fk]: Math.max(thinkMemo()[fk] || 0, vi) }); continue; }
       if (e.code === 'schema' && schema) { schema = false; continue; }
       if ((e.code === 'minute' || e.code === 'overload') && !retried && e.retryMs <= 5000 && Date.now() + e.retryMs < end) { retried = true; await sleep(e.retryMs, signal); continue; }
       if (e.code === 'daily') markExhausted(model, e.resetAt);
