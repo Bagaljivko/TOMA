@@ -67,6 +67,8 @@ const SHELL = [
   "src/i18n-intake.sr.js",
   "src/i18n-rc.en.js",
   "src/i18n-rc.sr.js",
+  "src/i18n-set.en.js",
+  "src/i18n-set.sr.js",
   "src/i18n-tour.en.js",
   "src/i18n-tour.sr.js",
   "src/i18n-tpl.en.js",

@@ -61,7 +61,7 @@ const view = {
     el.addEventListener('change', (e) => { if (e.target.matches('[data-myname]')) { const n = e.target.value.trim(); if (n) { setCurrentUser({ ...currentUser(), name: n }); toast(t('common.saved')); } } });
     if (!hooked) { hooked = true; onAuth(() => view.render()); onInstallChange(() => view.render()); onSync(() => { const c = root?.querySelector('[data-sync-card]'); if (c) c.outerHTML = syncCard(); }); }
   },
-  show(params) { this.sub = { 'o-aplikaciji': 'about', gemini: 'gemini', 'povratne-informacije': 'feedback', 'podaci-i-privatnost': 'privacy' }[params?.[0]] || 'main'; this.render(); root.querySelector('.pane-scroll')?.scrollTo(0, 0); },
+  show(params) { this.sub = { 'o-aplikaciji': 'about', gemini: 'gemini', 'povratne-informacije': 'feedback', 'podaci-i-privatnost': 'privacy', 'izgled-i-jezik': 'look', napredno: 'adv', 'google-drive': 'drive' }[params?.[0]] || 'main'; this.render(); root.querySelector('.pane-scroll')?.scrollTo(0, 0); },
   layoutChanged() { this.render(); },
   render() {
     if (!root) return;
@@ -69,19 +69,77 @@ const view = {
     if (this.sub === 'about') { root.innerHTML = aboutPage(); return; }
     if (this.sub === 'gemini') { root.innerHTML = geminiPage(); if (geminiKey() && !ls.get('gemini-models', null)?.list?.length) listModels().then(() => { if (this.sub === 'gemini') view.render(); }, () => {}); return; }
     if (this.sub === 'feedback') { root.innerHTML = feedbackPage(); return; }
+    if (this.sub === 'look') { root.innerHTML = lookPage(); return; }
+    if (this.sub === 'adv') { root.innerHTML = advPage(); return; }
+    if (this.sub === 'drive') { root.innerHTML = drivePage(a, me); return; }
     if (this.sub === 'privacy') { root.innerHTML = `${subHead(t('pv.title'), t('pv.sub'))}<div class="pane-scroll page narrow">${privacyBody()}</div>`; privacyWire(root, () => view.render()); return; }
-    root.innerHTML = `
-      <header class="vh"><a class="icon-btn back" href="#/pregled" aria-label="${esc(t('nav.home'))}">${icon('chevL')}</a><div class="vh-t"><h1>${esc(t('nav.settings'))}</h1><p class="sub">${esc(t('set.sub'))}</p></div></header>
-      <div class="pane-scroll page narrow">
-        <section class="set-sec"><h2>${esc(t('set.general'))}</h2>
-          <div class="set-row"><span class="set-ic">${icon('globe')}</span><div class="set-t"><b>${esc(t('set.language'))}</b><small>${esc(t('set.languageHint'))}</small></div>${seg('lang', [['sr', 'Srpski'], ['en', 'English']], getLang())}</div>
-          <div class="set-row"><span class="set-ic">${icon('sun')}</span><div class="set-t"><b>${esc(t('set.theme'))}</b><small>${esc(t('set.themeHint'))}</small></div>${seg('theme', [['system', t('set.theme.system'), 'monitor'], ['light', t('set.theme.light'), 'sun'], ['dark', t('set.theme.dark'), 'moon']], local.get('theme', 'system'))}</div>
-          <div class="set-row"><span class="set-ic">${icon('map')}</span><div class="set-t"><b>${esc(t('nav.setting'))}</b><small>${esc(t('nav.settingHint'))}</small></div><select data-navapp aria-label="${esc(t('nav.setting'))}">${[['', t('nav.default.' + platform())], ['google', 'Google Maps'], ['waze', 'Waze'], ...(platform() === 'ios' ? [['apple', t('nav.app.apple')]] : [])].map(([v, l]) => `<option value="${v}" ${navApp() === v ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select></div>
-          <div class="set-row"><span class="set-ic">${icon('text')}</span><div class="set-t"><b>${esc(t('set.ts'))}</b><small>${esc(coarse() ? t('set.tsHintTouch') : t('set.tsHint'))}</small></div>${tsSeg()}</div>
-          <div class="set-row demo-row"><span class="set-ic">${icon('star')}</span><div class="set-t"><b>${esc(t('demo.title'))}</b><small>${esc(t('demo.hint'))}</small></div>${seg('demo', [['on', t('set.on')], ['off', t('set.off')]], demoMode() ? 'on' : 'off')}</div>
-        </section>
+    root.innerHTML = mainPage(a, s, me);
+  },
+};
+export default view;
 
-        <section class="set-sec"><h2>${esc(t('set.drive'))}</h2>
+// ---------------- Settings: the calm first screen (user, 2026-11-30: never too busy) ----------------
+// A row = icon · label · value · chevron, rows live in a grouped list (.set-group). Choices open their own page.
+const chev = () => icon('chevR', 'dim');
+const setRow = ({ href, act, ic, label, value = '', hint = '', cls = '', extra = '', sub = '' }) => {
+  const inner = `<span class="set-ic">${ic}</span><div class="set-t"><b>${esc(label)}</b>${hint ? `<small>${esc(hint)}</small>` : ''}</div>${extra}${value ? `<span class="set-v">${esc(value)}</span>` : ''}${href || act ? chev() : ''}`;
+  return href ? `<a class="set-row btnrow ${cls}" href="${href}" ${sub ? `data-sub="${sub}"` : ''}>${inner}</a>` : act ? `<button type="button" class="set-row btnrow ${cls}" data-act="${act}">${inner}</button>` : `<div class="set-row ${cls}">${inner}</div>`;
+};
+const needsAttention = (a, st) => a.needsReconnect || ['reconnect', 'account', 'error', 'update'].includes(st);
+function driveRow(a, s) {
+  if (!a.connected) {
+    return `<div class="set-row drive-row off"><span class="set-ic">${icon('drive')}</span><div class="set-t"><b>${esc(t('set.drive'))}</b><small>${esc(t('set.onlyHere'))}</small></div><button type="button" class="btn primary" data-act="connect" ${a.busy ? 'disabled' : ''}>${esc(a.busy ? t('set.drive.connecting') : t('set.drive.connectShort'))}</button></div>`;
+  }
+  const value = a.needsReconnect ? t('set.drive.reconnect') : t('sync.' + s);
+  return setRow({ href: '#/podesavanja/google-drive', ic: icon('drive'), label: t('set.drive'), value, hint: a.email || a.name || '', cls: 'drive-row' });
+}
+function mainPage(a, s, me) {
+  const st = syncInfo().status;
+  return `
+      <header class="vh"><a class="icon-btn back" href="#/pregled" aria-label="${esc(t('nav.home'))}">${icon('chevL')}</a><div class="vh-t"><h1>${esc(t('nav.settings'))}</h1></div></header>
+      <div class="pane-scroll page narrow">
+        ${a.connected && needsAttention(a, st) ? `<section class="set-sec">${syncCard()}</section>` : ''}
+        <section class="set-sec"><div class="set-group">${driveRow(a, st)}</div></section>
+        <section class="set-sec"><div class="set-group">
+          ${setRow({ act: 'myname', ic: icon('users'), label: t('set.myNameShort'), value: me.name })}
+          ${setRow({ href: '#/podesavanja/izgled-i-jezik', ic: icon('sun'), label: t('set.lookRow'), value: `${getLang() === 'en' ? 'English' : 'Srpski'} · ${t('set.theme.' + local.get('theme', 'system'))}` })}
+        </div></section>
+        <section class="set-sec"><div class="set-group">
+          ${setRow({ href: '#/podesavanja/gemini', ic: icon('spark'), sub: 'gemini', label: t('set.assistant'), value: geminiKey() ? t('set.assistantOn') : t('set.assistantOff') })}
+          ${setRow({ href: '#/podesavanja/podaci-i-privatnost', ic: icon('shield'), sub: 'privacy', label: t('pv.title') })}
+          ${setRow({ href: '#/podesavanja/napredno', ic: icon('settings'), label: t('set.advRow') })}
+        </div></section>
+        <section class="set-sec"><div class="set-group">
+          ${setRow({ href: '#/podesavanja/povratne-informacije', ic: icon('chat'), sub: 'feedback', label: t('set.fbRow'), extra: pending() ? `<span class="tag warn">${esc(tn('fb.waiting', pending()))}</span>` : '' })}
+          <a class="set-row btnrow about-link" href="#/podesavanja/o-aplikaciji"><img src="icons/icon.svg" alt="" width="38" height="38"><div class="set-t"><b>${esc(t('about.title'))}</b></div><span class="set-v">v${esc(APP_VERSION)}</span>${chev()}</a>
+        </div></section>
+        <footer class="set-foot"><a href="privacy.html?lang=${getLang()}" data-privacy-foot>${esc(t('set.privacy'))}</a><span>·</span><span>TOMA v${esc(APP_VERSION)}</span><span>·</span><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap</a></footer>
+      </div>`;
+}
+function lookPage() {
+  return `${subHead(t('set.lookRow'), '')}
+      <div class="pane-scroll page narrow">
+        <section class="set-sec"><div class="set-group">
+          <div class="set-row"><span class="set-ic">${icon('globe')}</span><div class="set-t"><b>${esc(t('set.language'))}</b></div>${seg('lang', [['sr', 'Srpski'], ['en', 'English']], getLang())}</div>
+          <div class="set-row"><span class="set-ic">${icon('sun')}</span><div class="set-t"><b>${esc(t('set.theme'))}</b></div>${seg('theme', [['system', t('set.theme.system'), 'monitor'], ['light', t('set.theme.light'), 'sun'], ['dark', t('set.theme.dark'), 'moon']], local.get('theme', 'system'))}</div>
+          <div class="set-row"><span class="set-ic">${icon('text')}</span><div class="set-t"><b>${esc(t('set.ts'))}</b><small>${esc(coarse() ? t('set.tsHintTouch') : t('set.tsHint'))}</small></div>${tsSeg()}</div>
+        </div></section>
+      </div>`;
+}
+function advPage() {
+  const nav = [['', t('nav.default.' + platform())], ['google', 'Google Maps'], ['waze', 'Waze'], ...(platform() === 'ios' ? [['apple', t('nav.app.apple')]] : [])];
+  return `${subHead(t('set.advRow'), t('set.advSub'))}
+      <div class="pane-scroll page narrow">
+        <section class="set-sec"><div class="set-group">
+          <div class="set-row demo-row"><span class="set-ic">${icon('star')}</span><div class="set-t"><b>${esc(t('demo.title'))}</b><small>${esc(t('demo.hint'))}</small></div>${seg('demo', [['on', t('set.on')], ['off', t('set.off')]], demoMode() ? 'on' : 'off')}</div>
+          <div class="set-row"><span class="set-ic">${icon('map')}</span><div class="set-t"><b>${esc(t('nav.setting'))}</b><small>${esc(t('nav.settingHint'))}</small></div><select data-navapp aria-label="${esc(t('nav.setting'))}">${nav.map(([v, l]) => `<option value="${v}" ${navApp() === v ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select></div>
+        </div></section>
+      </div>`;
+}
+function drivePage(a, me) {
+  return `${subHead(t('set.drive'), t('set.driveSub'))}
+      <div class="pane-scroll page narrow">
+        <section class="set-sec">
           <div class="drive-card ${a.connected ? 'on' : ''}">
             <span class="set-ic big">${icon('drive')}</span>
             <div class="set-t"><b>${esc(a.connected ? t('set.drive.connected') : t('set.drive.off'))}</b>
@@ -93,25 +151,13 @@ const view = {
           </div>
           ${syncCard()}
         </section>
-
-
-        <section class="set-sec"><h2>${esc(t('set.team'))}</h2>
-          <div class="set-row">${me.photo ? `<img class="avatar lg me-photo" src="${esc(me.photo)}" alt="" width="52" height="52">` : `<span class="avatar lg me">${esc(me.name.split(' ').map((x) => x[0]).join('').slice(0, 2))}</span>`}<div class="set-t"><b>${esc(me.name)} <span class="tag soft">${esc(t('set.you'))}</span></b><small>${esc(t('role.' + me.role))} · ${esc(t('set.agency', { a: all('plan')[0]?.agency || '' }))}</small></div></div>
-          <label class="fld"><span>${esc(t('set.myName'))}</span><input data-myname value="${esc(me.name)}" autocomplete="name"></label>
-          <div class="set-row ph"><span class="set-ic">${icon('users')}</span><div class="set-t"><b>${esc(t('set.invite'))}</b><small>${esc(t('set.inviteHint'))}</small></div><span class="tag">${esc(t('common.soon'))}</span></div>
-        </section>
-
-        <section class="set-sec"><h2>${esc(t('set.more'))}</h2>
-          <a class="set-row btnrow" href="#/podesavanja/podaci-i-privatnost" data-sub="privacy"><span class="set-ic">${icon('shield')}</span><div class="set-t"><b>${esc(t('pv.title'))}</b><small>${esc(t('pv.rowHint'))}</small></div>${icon('chevR', 'dim')}</a>
-          <a class="set-row btnrow" href="#/podesavanja/gemini" data-sub="gemini"><span class="set-ic">${icon('spark')}</span><div class="set-t"><b>${esc(t('set.gem'))}</b><small>${esc(geminiKey() ? (lastModel() ? t('set.gemWorks', { m: lastModel() }) : t('set.gemOn')) : t('set.gemOff'))}</small></div>${icon('chevR', 'dim')}</a>
-          <a class="set-row btnrow" href="#/podesavanja/povratne-informacije" data-sub="feedback"><span class="set-ic">${icon('chat')}</span><div class="set-t"><b>${esc(t('fb.title'))}</b><small>${esc(t('fb.rowHint'))}</small></div>${pending() ? `<span class="tag warn">${esc(tn('fb.waiting', pending()))}</span>` : ''}${icon('chevR', 'dim')}</a>
-          <a class="set-row btnrow about-link" href="#/podesavanja/o-aplikaciji"><img src="icons/icon.svg" alt="" width="38" height="38"><div class="set-t"><b>${esc(t('about.title'))}</b><small>TOMA · v${esc(APP_VERSION)} · ${esc(t('about.linkHint'))}</small></div>${icon('chevR', 'dim')}</a>
-        </section>
-        <footer class="set-foot"><a href="privacy.html?lang=${getLang()}" data-privacy-foot>${esc(t('set.privacy'))}</a><span>·</span><span>TOMA v${esc(APP_VERSION)}</span><span>·</span><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap</a></footer>
       </div>`;
-  },
-};
-export default view;
+}
+function nameSheet() {
+  const me = currentUser();
+  sheet({ title: t('set.myNameShort'), sub: t('set.myName'), size: 'sm', body: `<label class="fld"><span>${esc(t('set.myNameShort'))}</span><input data-myname-in value="${esc(me.name)}" autocomplete="name"></label>`,
+    actions: [{ label: t('common.cancel') }, { label: t('common.save'), kind: 'primary', onClick: (sh) => { const n = sh.body.querySelector('[data-myname-in]').value.trim(); if (!n) return true; setCurrentUser({ ...currentUser(), name: n }); toast(t('common.saved')); view.render(); } }] });
+}
 
 // ---------------- Settings → Gemini ----------------
 function subHead(title, sub) {
@@ -227,7 +273,8 @@ function tsSeg() {
 async function onClick(e) {
   const b = e.target.closest('[data-act]'); if (!b) return;
   const act = b.dataset.act;
-  if (act === 'syncNow') { b.disabled = true; await syncNow(); }
+  if (act === 'myname') nameSheet();
+  else if (act === 'syncNow') { b.disabled = true; await syncNow(); }
   else if (act === 'syncAdopt') { await adoptAccount(); }
   else if (act === 'connect') {
     try { await connect(); toast(t('set.drive.done')); }

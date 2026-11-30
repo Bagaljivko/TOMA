@@ -41,11 +41,11 @@ await t('Google sign-in simulator (T1): closed window, blocked popup, refused, D
   await g.set({ gis: 'ok', scope: 'openid https://www.googleapis.com/auth/userinfo.email' }); await tap(); await toast('štikliran „Google Drive“'); await notConnected('Drive unticked');
   // 5. token helper down during sign-in → falls back to Google's own token (connected, but no long access)
   await g.set({ scope: undefined }); g.scenario.scope = (await import('../fakegoogle.mjs')).FULL_SCOPE; await g.set({ helper: 'down' }); await tap(); await page.clock.runFor(1000);
-  await page.locator('.drive-card.on').filter({ hasText: 'ana.test@example.com' }).waitFor();
+  await page.locator('.drive-row').filter({ hasText: 'ana.test@example.com' }).waitFor();
   expect(!(await state()).rt, 'no long access without the helper');
   // 6. later the helper is down while the short token expired → "try later", never "sign in again"
   await page.evaluate(() => { localStorage.setItem('toma-google-rt', JSON.stringify({ rt: 'rt-1' })); localStorage.setItem('toma-google-token', JSON.stringify({ t: 'x', exp: 1 })); });
-  await g.set({ refresh: 'down' }); await page.reload(); await page.locator('[data-act=disconnect], [data-act=connect]').first().waitFor();
+  await g.set({ refresh: 'down' }); await page.reload(); await page.locator('.drive-row').first().waitFor();
   const silent = await page.evaluate(async () => { const A = await import('./src/auth.js'); try { await A.getToken({ silent: true }); return 'ok'; } catch (e) { return e.code + ':' + A.authState().needsReconnect; } });
   expect(silent === 'token:false', 'helper down → try later, no reconnect prompt: ' + silent);
   // 7. Google's window never answers (e.g. a family-managed account): back on TOMA → after 12 s "Google did not respond"
@@ -60,12 +60,12 @@ await t('Google: sign in once, then renew silently; revoked access asks again', 
   await fakeGoogle(ctx, calls);
   await page.goto(srv.base + '#/podesavanja');
   await page.locator('[data-act=connect]').click();
-  await page.locator('.drive-card.on').filter({ hasText: 'ana.test@example.com' }).waitFor();
+  await page.locator('.drive-row').filter({ hasText: 'ana.test@example.com' }).waitFor();
   expect((await page.evaluate(() => __gis.client)).startsWith('697491932943-'), 'TOMA client id');
   expect(/drive\.file/.test(await page.evaluate(() => __gis.scope)) && !/appdata/.test(await page.evaluate(() => __gis.scope)), 'only consent-screen scopes');
   expect(calls.join() === 'exchange:4/test-code', 'code exchanged by the helper');
   expect((await ls(page, 'toma-google-rt')).rt === 'rt-1', 'long-lived access kept on the device');
-  await page.locator('.drive-card').filter({ hasText: 'Ostaješ prijavljen' }).waitFor();
+  await page.goto(srv.base + '#/podesavanja/google-drive'); await page.locator('.drive-card').filter({ hasText: 'Ostaješ prijavljen' }).waitFor();
   // an hour later: the short token has expired → renewed through the helper, without loading Google's popup at all
   await page.evaluate(() => localStorage.setItem('toma-google-token', JSON.stringify({ t: 'at-1', exp: 1 })));
   await page.reload();
@@ -78,7 +78,7 @@ await t('Google: sign in once, then renew silently; revoked access asks again', 
   await page.reload();
   await page.waitForFunction(() => !localStorage.getItem('toma-google-rt'), null, { timeout: 8000 });
   // disconnect clears everything
-  await page.locator('[data-act=disconnect]').click();
+  await page.goto(srv.base + '#/podesavanja/google-drive'); await page.locator('[data-act=disconnect]').click();
   await page.locator('.sheet .btn.primary').click();
   await page.locator('[data-act=connect]').waitFor();
   expect(!(await ls(page, 'toma-google-token')) && !(await ls(page, 'toma-google-rt')), 'tokens removed');
