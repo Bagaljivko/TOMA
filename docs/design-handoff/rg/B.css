@@ -1,0 +1,5 @@
+/* B: glossy solid - mostly opaque orange, strong glass highlight */
+.rc-m .or{background:linear-gradient(180deg,rgba(255,255,255,.42),rgba(255,255,255,.14) 24%,rgba(255,255,255,0) 31%),linear-gradient(180deg,color-mix(in srgb,var(--o-2) 92%,transparent),color-mix(in srgb,var(--o-press) 96%,transparent));box-shadow:inset 0 1px 0 rgba(255,255,255,.7),inset 0 -2px 5px rgba(90,20,0,.22)}
+.rc-m .fab{text-shadow:0 1px 1px rgba(70,15,0,.35)}
+.is-dark .rc-m .or{background:linear-gradient(180deg,rgba(255,255,255,.38),rgba(255,255,255,.10) 24%,rgba(255,255,255,0) 31%),linear-gradient(180deg,color-mix(in srgb,var(--o-1) 92%,transparent),color-mix(in srgb,var(--o-2) 96%,transparent));border-color:rgba(255,255,255,.34)}
+.rc-m.pr .or{background:linear-gradient(180deg,rgba(255,255,255,.18),rgba(255,255,255,0) 40%),var(--o-press)}

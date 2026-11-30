@@ -1,0 +1,30 @@
+/* Liquid glass v1 - tab bar, Reci Tomi pill, recording panel, Gotovo. Rim = inset shadows + 1px gradient border; lens = optional SVG layer */
+@property --lg-a{syntax:'<angle>';inherits:true;initial-value:150deg}
+:root{--lg-hi:rgba(255,255,255,.95);--lg-lo:rgba(255,255,255,.45);--lg-glow:rgba(255,255,255,.55);--lg-deep:rgba(30,20,10,.10);--lg-bf:blur(9px) saturate(1.9) brightness(1.05);--lg-ease:cubic-bezier(.3,1.5,.5,1)}
+.is-dark{--lg-hi:rgba(255,255,255,.55);--lg-lo:rgba(255,255,255,.16);--lg-glow:rgba(255,255,255,.12);--lg-deep:rgba(0,0,0,.40);--lg-bf:blur(9px) saturate(1.6) brightness(.9)}
+@media (max-width:759.98px){#shell::after{background:linear-gradient(to bottom,transparent,color-mix(in srgb,var(--bg) 50%,transparent) 85%)}}
+/* material: thin tint, low blur (clearer than frosted), rim light top, refracted pickup bottom, inner glow, depth */
+@media (max-width:759.98px){.nav{background:color-mix(in srgb,var(--surface) 46%,transparent);border-color:transparent}.is-dark .nav{background:color-mix(in srgb,var(--surface-2) 42%,transparent);border-color:transparent}}
+.nav,.rc-m{-webkit-backdrop-filter:var(--lg-bf);backdrop-filter:var(--lg-bf)}
+.nav,.rc-m .surf{box-shadow:inset 0 1px .5px var(--lg-hi),inset 0 -1px 1px var(--lg-lo),inset 0 12px 22px -16px var(--lg-glow),inset 0 -14px 22px -16px var(--lg-deep),0 1px 2px rgba(20,20,20,.08),0 14px 34px -12px rgba(20,20,20,.28)!important}
+.rc-m .surf{background:color-mix(in srgb,var(--surface) 70%,transparent);border-color:transparent}.is-dark .rc-m .surf{background:color-mix(in srgb,var(--surface-2) 66%,transparent);border-color:transparent}
+/* orange pill: clear glass at the rim (colour pickup + lens), dense under the label (AA) */
+.rc-m .or{border:0;background:radial-gradient(farthest-side,color-mix(in srgb,color-mix(in srgb,var(--o-2) 80%,var(--o-press)) 95%,transparent) 84%,color-mix(in srgb,var(--o-1) 66%,transparent));box-shadow:inset 0 0 0 .5px rgba(255,255,255,.30),inset 0 1.5px 1px rgba(255,255,255,.65),inset 0 -2px 3px rgba(255,210,190,.40),inset 0 8px 12px -10px rgba(255,255,255,.42),inset 0 -12px 18px -12px rgba(90,20,0,.35)}
+.is-dark .rc-m .or{box-shadow:inset 0 1.5px 1px rgba(255,255,255,.70),inset 0 -2px 3px rgba(255,235,225,.35),inset 0 10px 16px -12px rgba(255,255,255,.45),inset 0 -12px 18px -12px rgba(110,25,0,.45)}
+.rc-m .fab{text-shadow:0 1px 1px color-mix(in srgb,var(--o-press) 70%,transparent)}.is-dark .rc-m .fab{text-shadow:none}
+/* tighter tinted lift under the pill (was a wide glow) */
+.rc-fabsh{box-shadow:0 8px 18px -8px var(--o-glow),0 1px 3px rgba(20,20,20,.14)!important}
+/* specular rim: a 1px conic-ish gradient border that follows the curve; turns on press (--lg-a) */
+.nav::before,.rc-m::after,.rc-stop::after{content:'';position:absolute;inset:0;border-radius:inherit;pointer-events:none;padding:1px;z-index:3;background:linear-gradient(var(--lg-a),var(--lg-hi),transparent 34%,transparent 62%,var(--lg-lo));-webkit-mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);transition:--lg-a .18s ease-out}
+/* Gotovo: same liquid recipe in the stop colour (no backdrop of its own: it sits on the panel) */
+.rc-stop{border:0;background:radial-gradient(130% 120% at 50% 50%,var(--bad) 50%,color-mix(in srgb,var(--bad) 80%,#fff));text-shadow:none}
+.rc-stop{box-shadow:inset 0 1.5px 1px rgba(255,255,255,.6),inset 0 -2px 3px rgba(255,220,220,.35),inset 0 -10px 16px -12px rgba(80,0,0,.4)}
+/* press: liquid squish (wider + flatter, overshoot back) and the highlight swings round */
+.rc-m,.rc-stop,.nav-it .ic{transition:transform .16s var(--lg-ease),filter .16s,--lg-a .18s ease-out;transform-origin:100% 100%}
+.rc-m.pr,.rc-m:active{transform:scale(1.035,.94);filter:brightness(1.08);--lg-a:200deg}
+.rc-stop:active,.rc-stop.pr{transform:scale(1.04,.93);filter:brightness(1.08);--lg-a:200deg}.nav-it:active .ic{transform:scale(1.12,.9)}
+/* lens: Chromium only, at rest only (html.lg-lens set by a 1-line check; Safari/Firefox keep the plain material) */
+.lg-lens .nav{-webkit-backdrop-filter:url(#lg-bar) var(--lg-bf);backdrop-filter:url(#lg-bar) var(--lg-bf)}
+.lg-lens .rc-m.lg-rest{backdrop-filter:url(#lg-pill) var(--lg-bf)}.lg-lens .rc-m.lg-rec{backdrop-filter:url(#lg-pan) var(--lg-bf)}
+@media (prefers-reduced-transparency:reduce){.nav,.rc-m,.lg-lens .nav,.lg-lens .rc-m.lg-rest,.lg-lens .rc-m.lg-rec{-webkit-backdrop-filter:none;backdrop-filter:none}.nav,.rc-m .surf{background:var(--surface)!important}.rc-m .or{background:linear-gradient(180deg,var(--o-1),var(--o-2))}}
+@media (prefers-reduced-motion:reduce){.rc-m,.rc-stop,.nav-it .ic{transition:filter .16s}.rc-m.pr,.rc-m:active,.rc-stop:active,.nav-it:active .ic{transform:none}}
