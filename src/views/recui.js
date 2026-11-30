@@ -26,12 +26,14 @@ export function openMail(url) { // only ever called from a tap
 // ---------------- the block: the button, the permanent line, the rows ----------------
 const rowHtml = (x) => {
   const act = (k, label, cls = '') => `<button type="button" class="btn small ${cls}" data-take-act="${k}" data-take="${esc(x.id)}">${esc(label)}</button>`;
+  const link = (k, label) => `<button type="button" class="link" data-take-act="${k}" data-take="${esc(x.id)}">${esc(label)}</button>`;
   if (x.state === 'processing') return `<div class="rec-row" data-take-row="${esc(x.id)}"><span class="rec-t"><b>${esc(t('rc.row.processing'))}</b></span></div>`;
   if (x.state === 'failed') return `<div class="rec-row bad" data-take-row="${esc(x.id)}"><span class="rec-t"><b>${esc(t('rc.row.failed'))}</b></span><span class="rec-a">${act('process', t('rc.retry'), 'primary')}${act('delete', t('rc.delete'), 'ghost')}</span></div>`;
   if (x.state === 'ready') {
-    const bits = [x.nTasks ? t('rc.row.tasks', { n: x.nTasks }) : '', x.letter?.nCheck ? t('rc.row.check', { n: x.letter.nCheck }) : '', x.sent ? t('rc.row.sent') : ''].filter(Boolean);
+    const bits = [x.nTasks ? tn('rc.row.tasks', x.nTasks) : '', x.letter?.nCheck ? tn('rc.row.check', x.letter.nCheck) : '', x.sent ? t('rc.row.sent') : ''].filter(Boolean);
     return `<div class="rec-row ready" data-take-row="${esc(x.id)}"><span class="rec-t"><b>${esc(t('rc.row.ready'))}</b>${bits.length ? `<small>${esc(bits.join(' · '))}</small>` : ''}</span>
-      <span class="rec-a">${act('open', t('rc.open'), 'primary')}${act('copy', t('rc.copy'))}${x.sent ? '' : act('sent', t('rc.sent'))}${act('undo', t('rc.undo'), 'ghost')}${act('dismiss', t('rc.dismiss'), 'ghost')}</span></div>`;
+      <span class="rec-a rec-main">${act('open', t('rc.open'), 'primary')}${act('copy', t('rc.copy'))}</span>
+      <span class="rec-a rec-quiet">${x.sent ? '' : link('sent', t('rc.sent'))}${link('undo', t('rc.undo'))}${link('dismiss', t('rc.dismiss'))}</span></div>`;
   }
   return `<div class="rec-row" data-take-row="${esc(x.id)}"><span class="rec-t"><b>${esc(t('rc.row.recorded', { n: wordCount(x.text) }))}</b>${x.err === 'nokey' ? `<small>${esc(t('rc.row.nokey'))} <a href="#/podesavanja/gemini">${esc(t('rc.key'))}</a></small>` : ''}</span><span class="rec-a">${act('more', t('rc.more'))}${act('process', t('rc.process'), 'primary')}${act('delete', t('rc.delete'), 'ghost')}</span></div>`;
 };
@@ -44,7 +46,7 @@ export function recBlockHtml({ groupId = null } = {}) {
   </div>`;
 }
 const redraw = () => { for (const el of document.querySelectorAll('[data-rec-block]')) { const n = document.createElement('div'); n.innerHTML = recBlockHtml({ groupId: el.dataset.recGroup || null }); el.replaceWith(n.firstElementChild); } };
-const seen = new Set();
+const seen = new Set(takes().filter((x) => x.state === 'ready').map((x) => x.id)); // a take that was already ready when the app opened is not announced again
 addEventListener('toma-takes', () => {
   redraw();
   for (const x of takes()) if (x.state === 'ready' && !seen.has(x.id)) { seen.add(x.id); toast(t('rc.readyToast'), { action: t('rc.open'), ms: 9000, onAction: () => act('open', x.id) }); }
@@ -100,14 +102,17 @@ export async function startRecording({ groupId = null, takeId = null } = {}) {
   const host = s.body.querySelector('[data-rec-body]');
   const langs = () => `<div class="chips" role="radiogroup" aria-label="${esc(t('rc.lang'))}">${DICT_LANGS.map(([c, l]) => `<button type="button" role="radio" aria-checked="${c === lang}" class="chip ${c === lang ? 'on' : ''}" data-lang="${c}">${esc(l)}</button>`).join('')}</div>`;
   function draw() {
-    if (phase === 'listen') host.innerHTML = `<p class="rec-state" aria-live="polite"><span class="rec-dot"></span>${esc(t('rc.listening'))}</p><div class="rec-live" data-live aria-live="off">${esc(buffer)} <i>${esc(interim)}</i></div><p class="hint">${esc(t('rc.liveHint'))}</p>${langs()}
+    if (phase === 'listen') host.innerHTML = `<p class="rec-state"><span class="rec-dot"></span><span class="rec-word">${esc(t('rc.listening'))}</span><span class="rec-time" data-time aria-live="off">${clock()}</span></p><div class="rec-live" data-live aria-live="off">${esc(buffer)} <i>${esc(interim)}</i></div><p class="hint">${esc(t('rc.liveHint'))}</p>${langs()}
       <button type="button" class="btn primary rec-stop" data-stop>${esc(t('rc.stop'))}</button>`;
     else if (phase === 'saved') host.innerHTML = `<p class="rec-ok">${icon('check')}<b>${esc(t('rc.saved'))}</b></p><p class="hint">${esc(t('rc.savedHint'))}</p>
       <div class="nt-foot"><button type="button" class="btn" data-more>${esc(t('rc.more'))}</button><button type="button" class="btn primary" data-go>${esc(t('rc.process'))}</button></div><button type="button" class="link" data-closeit>${esc(t('rc.close'))}</button>`;
     else host.innerHTML = `<p class="note">${icon('info')}<span>${esc(phase === 'empty' ? t('rc.heard') : t('rc.err.' + errCode))}</span></p>
       <div class="nt-foot"><button type="button" class="btn" data-type>${esc(t('rc.type'))}</button><button type="button" class="btn primary" data-again>${esc(t('rc.again'))}</button></div>`;
   }
+  let t0 = Date.now(), tick = null;
+  const clock = () => { const sec = Math.floor((Date.now() - t0) / 1000); return `${String(Math.floor(sec / 60)).padStart(2, '0')}:${String(sec % 60).padStart(2, '0')}`; };
   function begin() {
+    t0 = Date.now(); clearInterval(tick); tick = setInterval(() => { const el = host.querySelector('[data-time]'); if (el) el.textContent = clock(); }, 1000);
     phase = 'listen'; interim = ''; errCode = ''; draw();
     d = createDictation({ lang, onFinal: (x) => { buffer = appendSpoken(buffer, x); interim = ''; live(); }, onInterim: (x) => { interim = x; live(); },
       onError: (c) => { errCode = c; if (c === 'max') finish(); else if (wordCount(buffer) >= 2) { finish(); toast(t('rc.err.' + (c === 'failed' ? 'failed' : c))); } else { phase = 'error'; draw(); } } });
@@ -115,7 +120,7 @@ export async function startRecording({ groupId = null, takeId = null } = {}) {
   }
   const live = () => { const el = host.querySelector('[data-live]'); if (el) { el.innerHTML = `${esc(buffer)} <i>${esc(interim)}</i>`; el.scrollTop = el.scrollHeight; } };
   function finish() { // stop → the take is written to the device right now
-    d?.stop(); const text = appendSpoken(buffer, interim);
+    clearInterval(tick); d?.stop(); const text = appendSpoken(buffer, interim);
     if (wordCount(text) < 2) { phase = 'empty'; draw(); return; }
     if (id && getTake(id)) appendToTake(id, text); else id = addTake({ text, groupId })?.id;
     buffer = ''; interim = ''; phase = 'saved'; draw();
@@ -129,7 +134,7 @@ export async function startRecording({ groupId = null, takeId = null } = {}) {
     if (e.target.closest('[data-closeit]')) { s.close(); return; }
     if (e.target.closest('[data-go]')) { const tid = id; s.close(); if (tid) processTake(tid, deps()); }
   });
-  s.result.then(() => { if (phase === 'listen') { try { finish(); } catch { /* sheet already gone */ } } d?.abort(); }); // closing while listening keeps what was said
+  s.result.then(() => { if (phase === 'listen') { try { finish(); } catch { /* sheet already gone */ } } clearInterval(tick); d?.abort(); }); // closing while listening keeps what was said
   addEventListener('pagehide', () => d?.abort(), { once: true });
   begin();
 }

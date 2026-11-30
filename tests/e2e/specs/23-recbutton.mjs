@@ -37,7 +37,7 @@ await t('record button (MI.11), phone: acknowledgment once → talk → stop →
   const log = await setup(page);
   await boot(page);
   const block = page.locator('[data-notes-card] [data-rec-block]'); await block.scrollIntoViewIfNeeded();
-  expect((await block.innerText()).includes('Snimi sažetak poziva') && /Zvuk se ne snima/.test(await block.innerText()) && /Google|Apple/.test(await block.innerText()), 'the permanent line names who receives the speech and says nothing is recorded');
+  expect((await block.innerText()).includes('Snimi sažetak poziva') && /Zvuk se ne čuva/.test(await block.innerText()) && /Google|Apple/.test(await block.innerText()), 'the permanent line names who receives the speech and says nothing is recorded');
   await block.locator('[data-rec]').tap();
   const ack = page.locator('.gc-sheet'); await ack.waitFor();
   expect(await ack.locator('.sheet-f .primary').isDisabled(), 'Počni needs the tick');
@@ -46,6 +46,7 @@ await t('record button (MI.11), phone: acknowledgment once → talk → stop →
   const rs = page.locator('.rec-sheet'); await rs.waitFor();
   await rs.locator('[data-stop]').waitFor();
   expect(await page.evaluate(() => window.__sr.lang) === 'sr-RS', 'Serbian by default');
+  expect(/^\d\d:\d\d$/.test(await rs.locator('[data-time]').innerText()), 'a timer shows while listening');
   await say(page, [['Управо сам причао', true], ['са директорком', false]]);
   expect(/Upravo sam/.test(await rs.locator('[data-live]').innerText()) && !/[Ѐ-ӿ]/.test(await rs.locator('[data-live]').innerText()), 'the live text appears, in Latin');
   await say(page, [[SAID.slice(20), true]]);
@@ -70,6 +71,7 @@ await t('record button (MI.11), phone: acknowledgment once → talk → stop →
   expect(q[0].state === 'ready' && q[0].text === '' && !/Upravo|Dodatak/.test(JSON.stringify(q)), 'the words are deleted when the result exists');
   expect(!/Besplatan|prevoz/.test(JSON.stringify(q)) && /Šaljemo ponudu do petka/.test(q[0].letter.body) && !/@/.test(q[0].letter.body), 'no invented promise in the letter, no address');
   const row = page.locator('[data-take-row].ready');
+  expect(await row.locator('.rec-main .btn').count() === 2 && await row.locator('.rec-quiet .link').count() === 3 && /1 zadatak/.test(await row.innerText()) && /stavk\w+ za proveru u pismu/.test(await row.innerText()), 'one primary + Kopiraj, the rest quiet; plain counts: ' + (await row.innerText()).replace(/\n/g, ' | '));
   expect(/za proveru/.test(await row.innerText()), 'the row says how many items are to check');
   expect(await page.evaluate(() => window.__lastMailto) == null, 'the mail app did NOT open by itself');
   await row.locator('[data-take-act=open]').tap();

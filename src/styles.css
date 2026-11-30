@@ -1478,17 +1478,19 @@ html:has(body.viewer), body.viewer { height: auto; min-height: 100%; overflow: v
 
 /* MI.11 — the record button, its rows and the recording sheet */
 .rec-block { display: grid; gap: 8px; margin: 4px 0 10px; }
-.rec-btn { width: 100%; min-height: 64px; display: flex; align-items: center; justify-content: center; gap: 10px; font-size: calc(17px * var(--ts)); border-radius: 16px; } .rec-btn .ic { width: 26px; height: 26px; } .rec-btn small { margin-left: 4px; }
+.rec-btn { width: 100%; min-height: 64px; display: flex; align-items: center; justify-content: center; gap: 10px; font-size: calc(17px * var(--ts)); border-radius: 14px; } .rec-btn .ic { width: 26px; height: 26px; } .rec-btn small { margin-left: 4px; }
 .rec-note { margin: 0; }
-.rec-row { display: grid; gap: 8px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
+.rec-row { display: grid; gap: 8px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
 .rec-row.bad { border-color: var(--bad); } .rec-row.ready { border-color: var(--line-strong); }
 .rec-t { display: grid; gap: 2px; min-width: 0; } .rec-t b { font-weight: 600; } .rec-t small { color: var(--text-2); font-size: calc(13px * var(--ts)); }
 .rec-a { display: flex; flex-wrap: wrap; gap: 8px; } .rec-a .btn { min-height: 44px; }
 .rec-sheet .rec-state { display: flex; align-items: center; gap: 10px; font-weight: 600; margin: 0 0 8px; }
-.rec-dot { width: 12px; height: 12px; border-radius: 50%; background: var(--bad); animation: rec-pulse 1.4s ease-in-out infinite; }
+.rec-dot { width: 14px; height: 14px; flex: none; border-radius: 50%; background: var(--bad); animation: rec-pulse 1.4s ease-in-out infinite; }
 @keyframes rec-pulse { 0%, 100% { opacity: 1; } 50% { opacity: .35; } }
 @media (prefers-reduced-motion: reduce) { .rec-dot { animation: none; } }
-.rec-live { min-height: 72px; max-height: 26vh; overflow: auto; padding: 10px 12px; border: 1px solid var(--line-strong); border-radius: 12px; background: var(--surface); color: var(--text); white-space: pre-wrap; } .rec-live i { color: var(--text-2); font-style: normal; }
-.rec-stop { position: sticky; bottom: 0; z-index: 2; width: 100%; min-height: 64px; margin-top: 12px; border-radius: 16px; font-size: calc(17px * var(--ts)); }
+.rec-live { min-height: 72px; max-height: 26vh; overflow: auto; padding: 10px 12px; border: 1px solid var(--line-strong); border-radius: 10px; background: var(--surface); color: var(--text); white-space: pre-wrap; } .rec-live i { color: var(--text-2); font-style: normal; }
+.rec-stop { position: sticky; bottom: 0; z-index: 2; width: 100%; min-height: 64px; margin-top: 12px; border-radius: 14px; font-size: calc(17px * var(--ts)); }
 .rec-ok { display: flex; align-items: center; gap: 10px; margin: 0 0 6px; font-size: calc(18px * var(--ts)); } .rec-ok .ic { color: var(--ok, var(--text)); }
 .rec-sheet .chip { min-height: 44px; } .rec-sheet .link { min-height: 44px; margin-top: 6px; }
+.rec-main .btn.primary { flex: 1 1 auto; } .rec-quiet { gap: 4px 16px; } .rec-quiet .link { min-height: 44px; padding: 0 4px; }
+.rec-word { color: var(--bad); } .rec-time { margin-left: auto; font-variant-numeric: tabular-nums; color: var(--text-2); font-weight: 500; }
