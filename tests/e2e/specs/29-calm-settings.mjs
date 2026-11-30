@@ -55,6 +55,7 @@ await t('calm settings (QA): the name sheet keeps an empty name out (stays open)
   await boot(page);
   await page.locator('[data-act=myname]').click();
   const sh = page.locator('.sheet'); await sh.waitFor();
+  await page.waitForFunction(() => document.activeElement?.matches('[data-myname-in]'), null, { timeout: 3000 }).catch(() => {});
   expect(await page.evaluate(() => document.activeElement?.matches('[data-myname-in]')), 'the field is focused when the sheet opens');
   await sh.locator('[data-myname-in]').fill('   '); await sh.locator('.btn.primary').click();
   expect(await sh.count() === 1, 'an empty name does not close the sheet');
