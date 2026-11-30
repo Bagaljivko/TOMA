@@ -2,7 +2,7 @@
 // the letter holds only verified items; nothing is processed before 'Obradi' except by the safeguard.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { _useStore, _useTrip, setTakeText, restoreTake, takesMentioning, addTake, appendToTake, getTake, takes, dismissTake, claim, processTake, undoTake, resumeTakes, markSent, takeMail, makeLetter, wordCount, SAFEGUARD_MS, LEASE_MS } from '../src/takes.js';
+import { _useStore, _useTrip, setContact, setTakeText, restoreTake, takesMentioning, addTake, appendToTake, getTake, takes, dismissTake, claim, processTake, undoTake, resumeTakes, markSent, takeMail, makeLetter, wordCount, SAFEGUARD_MS, LEASE_MS } from '../src/takes.js';
 import { GeminiError } from '../src/gemini.js';
 import { findWho } from '../src/notes.js';
 import { buildCallRequest } from '../src/followup.js';
@@ -432,4 +432,37 @@ test('QA-R2-2/3: a take the planner held back (health question declined) is neve
   const c = addTake({ text: SAID + ' treći poziv' }), d = addTake({ text: SAID + ' četvrti poziv' }); let on = true; sent = 0;
   w.deps.canSend = () => on; w.deps.generate = async () => { sent++; on = false; return reply(MODEL); };
   await resume2(w.deps, { opened: true }); assert.equal(sent, 1, 'only the take that had started'); assert.equal(getTake(d.id)?.state, 'recorded');
+});
+
+// ---------------- MI.10: who the call was with ----------------
+test('MI.10: the spoken name is kept on the take, choosing a contact links the note (one tap), "Bez kontakta" is remembered', async () => {
+  const w = world(), x = addTake({ text: 'Upravo sam pričao sa Markom Petrovićem iz škole OŠ Vuk. ' + SAID });
+  w.deps.generate = async () => reply({ ...MODEL, who: { name: 'Marko Petrović', org: 'OŠ Vuk' } });
+  const r = await processTake(x.id, w.deps);
+  assert.deepEqual(r.spoken, { name: 'Marko Petrović', org: 'OŠ Vuk' });
+  const note = w.db.find((d) => d.type === 'note');
+  const u = setContact(x.id, { id: 'c1', name: 'Marko Petrović' }, w.deps);
+  assert.equal(u.contactId, 'c1'); assert.equal(note.contactId, 'c1'); assert.equal(note.who, 'Marko Petrović');
+  const y = addTake({ text: SAID + ' dva' }); await processTake(y.id, w.deps);
+  assert.equal(setContact(y.id, null, { ...w.deps, none: true }).noContact, true);
+  assert.equal(setContact('tk_gone', null, w.deps), null);
+});
+
+test('QA7: choosing a contact after the note was deleted writes nothing back into the deleted note', async () => {
+  const w = world(), x = addTake({ text: SAID, groupId: 'g1' });
+  await processTake(x.id, w.deps);
+  const note = w.db.find((d) => d.type === 'note'); w.db.splice(w.db.indexOf(note), 1); // the planner deleted the note
+  const u = setContact(x.id, { id: 'c1', name: 'Marko Petrović' }, { ...w.deps, update: (id) => { throw new Error('wrote into a deleted note ' + id); } });
+  assert.equal(u.contactId, 'c1');
+});
+
+test('MI.10 privacy: erasing all contacts also clears the spoken name, firm and chosen contact on the takes queue (the letter and summary stay)', async () => {
+  const { eraseTakeContacts } = await import('../src/takes.js');
+  const w = world(), x = addTake({ text: 'Upravo sam pričao sa Markom Petrovićem. ' + SAID });
+  w.deps.generate = async () => reply({ ...MODEL, who: { name: 'Marko Petrović', org: 'OŠ Vuk' } });
+  await processTake(x.id, w.deps); setContact(x.id, { id: 'c1', name: 'Marko Petrović' }, w.deps);
+  assert.ok(getTake(x.id).spoken && getTake(x.id).contactId);
+  eraseTakeContacts();
+  const t2 = getTake(x.id); assert.equal(t2.spoken, undefined); assert.equal(t2.contactId, undefined); assert.equal(t2.noContact, undefined);
+  assert.ok(t2.letter && t2.summary, 'the mejl and the summary stay');
 });

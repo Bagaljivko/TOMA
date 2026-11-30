@@ -62,6 +62,17 @@ export function setTakeText(id, text) {
   if (!x || x.state !== 'recorded' || !t) return null;
   return patch(id, { text: t.slice(0, 30000), at: Date.now() });
 }
+/**
+ * The planner chose who the call was with (a stored contact) or said 'Bez kontakta'. The note learns it too (contactId + the name as text) — one tap, editable later.
+ * contact = { id, name } | null (null + none:true = 'Bez kontakta').
+ */
+export function setContact(id, contact, { update, getNote, none = false } = {}) {
+  const x = getTake(id);
+  if (!x || x.state !== 'ready') return null;
+  if (contact && x.noteId && (!getNote || getNote(x.noteId))) update?.( // a note the planner has since deleted gets nothing written back
+    x.noteId, { contactId: contact.id, who: String(contact.name || '').slice(0, 80) });
+  return patch(id, { contactId: contact?.id, noContact: !contact && none ? true : undefined });
+}
 /** Put a take row back (the undo of an undo). */
 export function restoreTake(x) { if (x && !getTake(x.id)) write([...read(), x]); return x ? getTake(x.id) : null; }
 /** Takes whose waiting words, summary or letter name this traveler (first + last name side by side) — erased with the traveler. */
@@ -133,7 +144,7 @@ async function runTake(id, deps) {
     }
     const letter = makeLetter(r.items, { signature: sigOf(plan, deps.userName), lang, topic: groups.find((g) => g.id === gid)?.name || '' }); // the subject names the school / group when it is known
     if (getTake(id)?.state === 'ready') return getTake(id);
-    return patch(id, { state: 'ready', text: '', lease: undefined, err: undefined, errMsg: undefined, errAt: undefined, errModel: undefined, letter, summary: r.summary.slice(0, 3000), doneAt: Date.now(), nTasks: taskIds.length, who: who?.name || '', taskTitles: madeTitles ?? cur?.taskTitles ?? r.tasks.filter((t) => t.on && t.title.trim()).map((t) => t.title.trim()), items: r.items.filter((i) => i.on).map((i) => ({ kind: i.kind, text: i.text, on: true })), nOff: r.items.filter((i) => !i.on).length + r.tasks.filter((t) => !t.on).length });
+    return patch(id, { state: 'ready', text: '', lease: undefined, err: undefined, errMsg: undefined, errAt: undefined, errModel: undefined, letter, summary: r.summary.slice(0, 3000), doneAt: Date.now(), nTasks: taskIds.length, who: who?.name || '', spoken: r.spoken?.name ? r.spoken : undefined, taskTitles: madeTitles ?? cur?.taskTitles ?? r.tasks.filter((t) => t.on && t.title.trim()).map((t) => t.title.trim()), items: r.items.filter((i) => i.on).map((i) => ({ kind: i.kind, text: i.text, on: true })), nOff: r.items.filter((i) => !i.on).length + r.tasks.filter((t) => !t.on).length });
   } catch (e) {
     if (getTake(id)?.state !== 'processing') return getTake(id); // a late run must never overwrite a take that finished or was dismissed
     if (e?.code === 'nokey') return patch(id, { state: 'recorded', lease: undefined, err: 'nokey' });
@@ -215,6 +226,8 @@ export function undoTake(id, { removeMany }) {
 }
 
 export const MIN_WORDS = 5;
+/** 'Obriši sve kontakte': what was said about the people (name, firm) and the chosen contact leave the device-only takes queue too. The mejl and the summary stay. */
+export function eraseTakeContacts() { const l = read(); if (l.some((x) => x.spoken || x.contactId || x.noContact)) write(l.map((x) => ({ ...x, spoken: undefined, contactId: undefined, noContact: undefined }))); }
 /** The planner declined the health question: the safeguard and app open leave this take alone until a tap sends it. */
 export const holdTake = (id) => (getTake(id)?.state === 'recorded' ? patch(id, { held: true }) : getTake(id));
 const TRANSIENT = ['timeout', 'overload', 'server', 'minute', 'network'], BACKOFF_MIN = [1, 3, 10]; // slow / busy / offline Gemini: the app retries by itself, then leaves it to the planner
@@ -232,8 +245,8 @@ export function failReason(x) {
   if (['timeout', 'overload', 'server', 'minute'].includes(c)) return { key: 'rc.err.slow' };
   return { key: DICTS.sr['gem.e.' + c] ? 'gem.e.' + c : 'gem.e.server', time: x?.errAt, model: x?.errModel };
 }
-/** The mail link for a ready take: only subject + body (no address — the planner types it in their mail app). → { url, tooLong }. */
-export const takeMail = (x) => mailtoUrl({ subject: x.letter.subject, body: x.letter.body });
+/** The mail link for a ready take: subject + body, and the address only when the planner chose a contact who has one (never from the model). → { url, tooLong }. */
+export const takeMail = (x, to = '') => mailtoUrl({ to, subject: x.letter.subject, body: x.letter.body });
 
 /**
  * App opened / came back to the foreground / a timer: process what was waiting. `opened` = the app was just opened → every recorded take goes

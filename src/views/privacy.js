@@ -1,10 +1,10 @@
 // Podešavanja › Podaci i privatnost (plan N2): where the data lives, who sees what in the shared links, a consent text for
 // parents to copy, and deleting one traveler everywhere. The delete leaves only an empty marker (id + type), which sync
 // carries to Drive and every team device so an old copy can't bring the traveler back.
-import { all, get, update, removeMany, local } from '../store.js';
+import { all, allTrips, get, update, updateMany, removeMany, local } from '../store.js';
 import { paymentIdsOf } from '../payments.js';
 import { mentionsOf } from '../notes.js';
-import { eraseTakesOf } from '../takes.js';
+import { eraseTakesOf, eraseTakeContacts } from '../takes.js';
 import { t, tn } from '../i18n.js';
 import { esc, icon, toast, confirmSheet, fmtDate } from '../ui.js';
 import { guideLinkSheet } from './guideui.js';
@@ -26,6 +26,7 @@ export function privacyBody() {
     ${card(t('pv.where'), ul(['pv.where.device', 'pv.where.drive', 'pv.where.gemini', 'pv.where.osm', 'pv.where.commons', 'pv.where.guide', 'pv.where.pay', 'pv.where.notes']))}
     ${card(t('pv.links'), ul(['pv.links.driver', 'pv.links.parents', 'pv.links.guide', 'pv.links.expire']))}
     ${card(t('pv.consentT'), `<p class="muted">${esc(t('pv.consentHint'))}</p><pre class="pv-consent">${esc(consentText())}</pre><button type="button" class="btn" data-act="copyConsent">${icon('file')}<span>${esc(t('pv.copy'))}</span></button>`)}
+    ${card(t('pv.contacts'), `<p class="muted">${esc(t('pv.contactsHint'))}</p><p data-contacts-n>${esc(allTrips('contact').length ? t('pv.contactsN', { n: allTrips('contact').length }) : t('pv.contactsNone'))}</p><button type="button" class="btn danger" data-act="eraseContacts" ${all('contact').length ? '' : 'disabled'}>${icon('trash')}<span>${esc(t('pv.contactsAll'))}</span></button>`)}
     ${card(t('pv.erase'), `<p class="muted">${esc(t('pv.eraseHint'))}</p><label class="fld"><span>${esc(t('pv.find'))}</span><input data-erase-q type="search" autocomplete="off" placeholder="${esc(t('pv.findPh'))}" value="${esc(q)}"></label><div class="pv-hits" data-erase-hits>${hits()}</div>`)}
   </div>`;
 }
@@ -46,6 +47,12 @@ export function privacyWire(root, rerender) {
     if (e.target.closest('[data-act=copyConsent]')) {
       try { await navigator.clipboard.writeText(consentText()); toast(t('pv.copied')); } catch { toast(t('rem.selectCopy')); }
       return;
+    }
+    if (e.target.closest('[data-act=eraseContacts]')) {
+      const ids = allTrips('contact').map((c) => c.id); // every trip, archived ones too
+      if (!ids.length || !(await confirmSheet({ title: t('pv.contacts'), text: t('pv.contactsConfirm'), ok: t('pv.contactsAll'), danger: true }))) return;
+      updateMany(allTrips('note', (x) => x.contactId).map((n) => [n.id, { contactId: '' }])); // the notes stay; only the link to the person goes
+      eraseTakeContacts(); removeMany(ids, { force: true }); toast(t('pv.contactsGone')); rerender(); return;
     }
     const b = e.target.closest('[data-erase]');
     if (!b) return;
