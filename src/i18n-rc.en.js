@@ -22,7 +22,7 @@ export default {
  'rc.err.short': 'I did not hear enough — record again. Nothing was sent.', 'rc.err.ai': 'Something went wrong inside the app. Nothing is lost — try again.',
  'rc.err.slow': 'Gemini is slow or busy — I will try again by myself in a minute. Nothing is lost.', 'rc.err.offline': 'No internet connection — I will try again as soon as it is back. Nothing is lost.',
  'rc.err.interrupted': 'Interrupted — try again. Nothing is lost.', 'rc.cancel': 'Stop', 'rc.row.secs': '{s} s',
- 'rc.health.t': 'Health data in the text', 'rc.health': 'What you said contains health data. It goes to Google. We leave it out of the email, but it is better not to send it.', 'rc.health.ok': 'Continue',
+ 'rc.health.t': 'Health data in the text', 'rc.health': 'What was said contains health data. It goes to Google. We leave it out of the email, but it is better not to send it.', 'rc.health.ok': 'Continue',
  'rc.again': 'Try again',
  'rc.noSupport': 'This browser cannot dictate. Type the text instead.',
  'rc.type': 'Type instead',

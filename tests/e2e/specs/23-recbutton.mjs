@@ -328,3 +328,17 @@ await t('record button hotfix v0.28.1: a failed row says WHY (retired model, lim
   await page.waitForFunction(() => JSON.parse(localStorage.getItem('toma-takes')).find((x) => x.id === 'tk_x')?.state === 'failed', null, { timeout: 5000 });
   expect((await queue(page)).find((x) => x.id === 'tk_x').err === 'interrupted', 'an expired run is "interrupted", not left processing');
 });
+
+await t('record button (QA release 2): "Obradi" in the recording sheet asks the health question too; declining holds the take back from the safeguard (never sent at app open)', { ...DESK }, async (page) => {
+  const log = await setup(page, { ack: true });
+  await boot(page);
+  await page.locator('[data-notes-card] [data-rec]').first().click(); const rs = page.locator('.rec-sheet'); await rs.locator('[data-stop]').waitFor();
+  await say(page, [['Marko je alergičan na kikiriki, poslaćemo ponudu do petka i potvrditi broj učenika.', true]]);
+  await rs.locator('[data-stop]').click(); await rs.locator('[data-go]').click();
+  const q = page.locator('.sheet').last(); await q.waitFor();
+  expect(/Zdravstveni podaci u tekstu/.test(await q.innerText()) && log.posts === 0, 'the question appears before anything is sent');
+  await q.getByRole('button', { name: /Otkaži|Odustani/ }).click(); await page.waitForTimeout(300);
+  expect((await queue(page))[0].held === true && log.posts === 0, 'declined: held back, nothing sent');
+  await page.reload(); await page.waitForFunction(() => window.__toma?.store.all('group').length); await page.waitForTimeout(1500);
+  expect(log.posts === 0 && (await queue(page))[0].state === 'recorded', 'app open does not send a held take');
+});

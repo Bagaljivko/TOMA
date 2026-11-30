@@ -420,3 +420,16 @@ test('MI.13: the sign-off is "name, agency" when the planner has set a name, the
   const w2 = world(), y = addTake({ text: SAID + ' još', groupId: 'g1' }); const r2 = await processTake(y.id, w2.deps);
   assert.match(r2.letter.body, /Agencija Primer\s*$/); assert.doesNotMatch(r2.letter.body, /Ilija/);
 });
+
+test('QA-R2-2/3: a take the planner held back (health question declined) is never sent by the safeguard or at app open; withdrawing consent stops a running batch', async () => {
+  const { holdTake } = await import('../src/takes.js');
+  const w = world(), a = addTake({ text: SAID }), b = addTake({ text: SAID + ' još jedan poziv' });
+  holdTake(a.id); let sent = 0; w.deps.generate = async () => { sent++; return reply(MODEL); };
+  await resume2(w.deps, { opened: true }); assert.equal(getTake(a.id).state, 'recorded', 'held: not sent'); assert.equal(getTake(b.id).state, 'ready');
+  // a tap clears the hold
+  const r = await processTake(a.id, w.deps); assert.equal(r.state, 'ready');
+  // consent withdrawn while a batch runs: the next take is not sent
+  const c = addTake({ text: SAID + ' treći poziv' }), d = addTake({ text: SAID + ' četvrti poziv' }); let on = true; sent = 0;
+  w.deps.canSend = () => on; w.deps.generate = async () => { sent++; on = false; return reply(MODEL); };
+  await resume2(w.deps, { opened: true }); assert.equal(sent, 1, 'only the take that had started'); assert.equal(getTake(d.id)?.state, 'recorded');
+});

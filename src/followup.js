@@ -23,7 +23,7 @@ const DATE = /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/;
 const realDate = (d) => DATE.test(d) && new Date(d + 'T12:00:00Z').toISOString().slice(0, 10) === d;
 const cut = (v, n) => (typeof v === 'string' ? v.trim().slice(0, n) : '');
 /** Health words (Serbian forms, on folded text): such a line is never put in the mejl by default and is generalized by the prompt. */
-export const HEALTH = /celijak|alerg|dijabet|intoleran|gluten|laktoz|astm|epilep|bolest|bolesn|invalid|lekov|terapij|dijagnoz/;
+export const HEALTH = /celijak|celiac|coeliac|alerg|allerg|dijabet|diabet|insulin|epipen|intoleran|gluten|laktoz|astm|asthm|epilep|bolest|bolesn|\binvalid(?:i|a|u|sk|it)|\binvalid\s+(?:u|sa)\b|\blek(?:ovi|ova|ove|u|om)?\b|medicat|terapij|dijagnoz|disabilit|illness/;
 export const hasHealth = (x) => HEALTH.test(fold(x));
 export const fold = (x) => toLatin(String(x ?? '')).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'dj').replace(/[^a-z0-9]+/g, ' ').trim();
 
@@ -196,10 +196,10 @@ export function composeBody({ greeting = '', discussed = [], promised = [], toCo
   return L.join('\n');
 }
 /** A next step the model did not list as a task but the planner SAID (a verified promise, or a thing to confirm) still becomes a task — never nothing. Promises first. */
-export function tasksFromItems(items, max = 3) {
+export function tasksFromItems(items, max = 3, lang = 'sr') {
   const clean = (x) => String(x).replace(/\s+/g, ' ').replace(/[.!]+$/, '').trim().slice(0, 200);
   const on = (k) => (items || []).filter((i) => i.on && i.kind === k && clean(i.text));
-  return [...on('promised').map((i) => clean(i.text)), ...on('toConfirm').map((i) => `Potvrditi: ${clean(i.text)}`)].slice(0, max).map((title) => ({ title, on: true }));
+  return [...on('promised').map((i) => clean(i.text)), ...on('toConfirm').map((i) => `${lang === 'en' ? 'Confirm' : 'Potvrditi'}: ${clean(i.text)}`)].slice(0, max).map((title) => ({ title, on: true }));
 }
 /** Bracketed placeholders still in a draft ([ime], [proveri …]) — the screen warns before copying. */
 export const placeholdersLeft = (body) => (String(body).match(/\[[^\]\n]{1,60}\]/g) || []);

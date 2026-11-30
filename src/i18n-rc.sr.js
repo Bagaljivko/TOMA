@@ -22,7 +22,7 @@ export default {
  'rc.err.short': 'Nisam čuo dovoljno — snimi ponovo. Ništa nije poslato.', 'rc.err.ai': 'Nešto je pošlo naopako u aplikaciji. Ništa nije izgubljeno — pokušaj ponovo.',
  'rc.err.slow': 'Gemini je spor ili zauzet — pokušaću ponovo sam za minut. Ništa nije izgubljeno.', 'rc.err.offline': 'Nema internet veze — pokušaću ponovo čim se vrati. Ništa nije izgubljeno.',
  'rc.err.interrupted': 'Prekinuto — pokušaj ponovo. Ništa nije izgubljeno.', 'rc.cancel': 'Prekini', 'rc.row.secs': '{s} s',
- 'rc.health.t': 'Zdravstveni podaci u tekstu', 'rc.health': 'U onome što si rekao ima zdravstvenih podataka. Oni idu Google-u. Iz mejla ih izostavljamo, ali bolje je da ih ne šalješ.', 'rc.health.ok': 'Nastavi',
+ 'rc.health.t': 'Zdravstveni podaci u tekstu', 'rc.health': 'U onome što je rečeno ima zdravstvenih podataka. Oni idu Google-u. Iz mejla ih izostavljamo, ali bolje je da ih ne šalješ.', 'rc.health.ok': 'Nastavi',
  'rc.again': 'Pokušaj ponovo',
  'rc.noSupport': 'Ovaj pregledač ne podržava diktiranje. Napiši tekst umesto toga.',
  'rc.type': 'Napiši umesto toga',

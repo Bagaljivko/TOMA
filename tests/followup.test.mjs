@@ -170,3 +170,14 @@ test('health details: the prompt says to generalize them; an item that still car
   assert.equal(h.on, false); assert.equal(h.check, 'proveri'); assert.equal(h.why, 'health');
   assert.equal(p.on, true, 'the rest of the mejl is unaffected');
 });
+
+// QA of release 2
+test('QA-R2-5: health detector — ordinary spa / "invalid" lines are not hidden; English and common forms are caught', () => {
+  for (const ok of ['Obilazak Vrnjačke Banje i lekovite vode', 'Lekovito blato u Rusandi', 'The ticket number was invalid', 'Škola šalje spisak do petka.', 'Zalegati se ne smeju kasniti']) assert.equal(hasHealth(ok), false, ok);
+  for (const bad of ['nut allergy in one child', 'one pupil has asthma', 'diabetic child needs insulin', 'uzima lek za pritisak', 'nosi EpiPen', 'celijakija', 'lekovi svako veče', 'invalid u kolicima', 'ima alergiju na kikiriki']) assert.equal(hasHealth(bad), true, bad);
+});
+test('QA-R2-6: a task made from a thing to confirm is prefixed in the planner\'s language', async () => {
+  const { tasksFromItems } = await import('../src/followup.js');
+  assert.equal(tasksFromItems([{ kind: 'toConfirm', text: 'Broj učenika.', on: true }], 3, 'sr')[0].title, 'Potvrditi: Broj učenika');
+  assert.equal(tasksFromItems([{ kind: 'toConfirm', text: 'The number of pupils.', on: true }], 3, 'en')[0].title, 'Confirm: The number of pupils');
+});

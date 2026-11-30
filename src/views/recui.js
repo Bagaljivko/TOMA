@@ -7,6 +7,7 @@ import { all, get, create, createMany, update, removeMany, restore } from '../st
 import { t, tn, getLang } from '../i18n.js';
 import { esc, icon, sheet, toast, confirmSheet } from '../ui.js';
 import { hasHealth } from '../followup.js';
+import { holdTake } from '../takes.js';
 import { geminiKey, generate as gemGenerate, VOICE_TIMING } from '../gemini.js';
 const generate = (body, o = {}) => gemGenerate(body, { timing: VOICE_TIMING, ...o });
 import { hasConsent } from '../consent.js';
@@ -23,7 +24,7 @@ const STUCK_S = 70; // a read is capped at 60 s: past this the row offers 'Preki
 const LANG = 'sr-RS'; // always Serbian — the planner is never asked (the transcript and summary are tolerant of Croatian / Bosnian speech)
 /** People the app already knows — for 'who was it with', matched on this device only (never sent to the model). */
 const people = () => [...all('group').filter((g) => g.contact).map((g) => ({ name: g.contact, groupId: g.id, kind: 'group' })), ...all('hotel').filter((h) => h.contact).map((h) => ({ name: h.contact, kind: 'hotel' })), ...all('staff').map((p) => ({ name: p.name, kind: 'staff' }))];
-const deps = () => ({ userName: local.get('user', null)?.name || '', generate, people: people(), update, getNote: (id) => get(id), groups: all('group').map((g) => ({ id: g.id, name: g.name })), plan: all('plan')[0] || {}, today: todayIso(), create, createMany, lang: 'sr', hasKey: () => !!geminiKey() });
+const deps = () => ({ canSend: () => hasConsent() && !!geminiKey(), userName: local.get('user', null)?.name || '', generate, people: people(), update, getNote: (id) => get(id), groups: all('group').map((g) => ({ id: g.id, name: g.name })), plan: all('plan')[0] || {}, today: todayIso(), create, createMany, lang: 'sr', hasKey: () => !!geminiKey() });
 const copyText = async (x) => { try { await navigator.clipboard.writeText(x); return true; } catch { return false; } };
 export function openMail(url) { // only ever called from a tap
   if (location.hostname === '127.0.0.1') window.__lastMailto = url; // tests only
@@ -91,7 +92,7 @@ export function recClick(e) {
 async function act(kind, id) {
   const x = getTake(id);
   if (!x) return;
-  if (kind === 'process') { if (!(await ack())) return; if (hasHealth(x.text) && !(await confirmSheet({ title: t('rc.health.t'), text: t('rc.health'), ok: t('rc.health.ok') }))) return; processTake(id, deps()); return; } // health words: one calm question before it goes to Google
+  if (kind === 'process') { processAsked(id); return; }
   if (kind === 'more') { reopenTake(id); startRecording({ groupId: x.groupId, takeId: id }); return; }
   if (kind === 'moreAfter') { startRecording({ groupId: x.groupId, parentId: id }); return; } // after processing: a new take that is merged into the same notes
   if (kind === 'delete' || kind === 'dismiss') { dismissTake(id); return; }
@@ -109,6 +110,13 @@ async function act(kind, id) {
   }
 }
 
+/** 'Obradi' from the row or from the recording sheet: the consent (once), then — only when health words are in the text — one calm question before it goes to Google. Declining holds the take back from the safeguard. */
+async function processAsked(id) {
+  const x = getTake(id); if (!x) return;
+  if (!(await ack())) return;
+  if (hasHealth(x.text) && !(await confirmSheet({ title: t('rc.health.t'), text: t('rc.health'), ok: t('rc.health.ok') }))) { holdTake(id); return; }
+  processTake(id, deps());
+}
 // ---------------- the consent ----------------
 /** → Promise<boolean>. The ONE Gemini consent (given at key setup; asked here only once for a key that predates it). */
 export async function ack() { return hasConsent() || geminiConsentSheet(); }
@@ -156,7 +164,7 @@ export async function startRecording({ groupId = null, takeId = null, parentId =
     if (e.target.closest('[data-again]')) { begin(); return; }
     if (e.target.closest('[data-type]')) { s.close(); callSummarySheet({ groupId }); return; }
     if (e.target.closest('[data-closeit]')) { s.close(); return; }
-    if (e.target.closest('[data-go]')) { const tid = id; s.close(); if (tid) processTake(tid, deps()); }
+    if (e.target.closest('[data-go]')) { const tid = id; s.close(); if (tid) processAsked(tid); }
   });
   s.result.then(() => { if (phase === 'listen') { try { finish(); } catch { /* sheet already gone */ } } clearInterval(tick); d?.abort(); wl.release(); document.removeEventListener('visibilitychange', away); removeEventListener('pagehide', hide); }); // closing while listening keeps what was said
   const hide = () => { if (phase === 'listen') { try { commit(appendSpoken(buffer, interim)); } catch { /* leaving */ } } d?.abort(); wl.release(); };
