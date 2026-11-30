@@ -14,7 +14,7 @@ async function setup(page, { key = true, ack = false, speech = true, gem = 'ok',
   const log = { posts: 0 };
   await page.addInitScript(({ key, ack, speech }) => {
     if (key) localStorage.setItem('toma-gemini-key', '"AIza-test-key-rec"');
-    if (ack) localStorage.setItem('toma-gemini-consent-voice', JSON.stringify({ v: 1, at: 1 }));
+    if (ack) localStorage.setItem('toma-gemini-consent', JSON.stringify({ v: 2, at: 1 }));
     if (speech) {
       const FakeSR = class { constructor() { window.__sr = this; window.__srCount = (window.__srCount || 0) + 1; } start() { this.running = true; setTimeout(() => this.onstart && this.onstart(), 0); } stop() { this.running = false; setTimeout(() => this.onend && this.onend(), 0); } abort() { this.running = false; this.onend && this.onend(); } };
       window.webkitSpeechRecognition = FakeSR; window.SpeechRecognition = FakeSR;
@@ -37,11 +37,11 @@ await t('record button (MI.11), phone: acknowledgment once → talk → stop →
   const log = await setup(page);
   await boot(page);
   const block = page.locator('[data-notes-card] [data-rec-block]'); await block.scrollIntoViewIfNeeded();
-  expect((await block.innerText()).includes('Snimi sažetak poziva') && /Zvuk se ne čuva/.test(await block.innerText()) && /Google|Apple/.test(await block.innerText()), 'the permanent line names who receives the speech and says nothing is recorded');
+  expect((await block.innerText()).includes('Reci Tomi') && /Ispričaj kako je prošlo — TOMA piše beleške i mejl\./.test(await block.innerText()), 'the button is "Reci Tomi" with one calm line (the recipient is named in the one consent)');
   await block.locator('[data-rec]').tap();
   const ack = page.locator('.gc-sheet'); await ack.waitFor();
   expect(await ack.locator('.sheet-f .primary').isDisabled(), 'Počni needs the tick');
-  expect(/Google|Apple/.test(await ack.innerText()) && /ne snima i ne čuva/.test(await ack.innerText()), 'the acknowledgment names the recipient');
+  expect(/Google|Apple/.test(await ack.innerText()) && /ne snima/.test(await ack.innerText()), 'the consent names the recipient');
   await ack.locator('[data-gc-ck]').check(); await ack.locator('.sheet-f .primary').tap();
   const rs = page.locator('.rec-sheet'); await rs.waitFor();
   await rs.locator('[data-stop]').waitFor();
@@ -129,9 +129,9 @@ await t('record button (MI.11): no speech support → the typed path opens; an i
   expect(log.posts === 1 && (await recs(page, 'note')).length === 1, 'picked up once');
   // settings: take the acknowledgment back
   await page.goto(srv.base + '#/podesavanja/gemini'); await page.waitForTimeout(400);
-  expect(await page.locator('[data-seg=voiceack] .on').getAttribute('data-v') === 'on', 'shows on');
-  await page.locator('[data-seg=voiceack] [data-v=off]').click();
-  expect(await page.evaluate(() => localStorage.getItem('toma-gemini-consent-voice')) === 'null', 'withdrawn');
+  expect(await page.locator('[data-seg=gemconsent] .on').getAttribute('data-v') === 'on', 'shows on');
+  await page.locator('[data-seg=gemconsent] [data-v=off]').click();
+  expect(await page.evaluate(() => localStorage.getItem('toma-gemini-consent')) === 'null', 'withdrawn');
 });
 
 await t('record button (MI.11) layout: the card and the recording sheet states fit phone dark, tablet and desktop; the group page has its own button', { ...DESK }, async (page) => {
@@ -212,11 +212,11 @@ await t('record button (MI.11) QA: nothing said is lost — grey words on Stop, 
   await page.waitForFunction(() => !JSON.parse(localStorage.getItem('toma-takes') || '[]').some((x) => x.id === 'tk_e'), null, { timeout: 5000 });
   expect(true, 'erase removed the take that named the traveler');
   // Settings: Cancel on the acknowledgment leaves the switch off
-  await page.evaluate(() => localStorage.setItem('toma-gemini-consent-voice', 'null'));
+  await page.evaluate(() => localStorage.setItem('toma-gemini-consent', 'null'));
   await page.goto(srv.base + '#/podesavanja/gemini'); await page.waitForTimeout(400);
-  await page.locator('[data-seg=voiceack] [data-v=on]').click();
+  await page.locator('[data-seg=gemconsent] [data-v=on]').click();
   await page.locator('.gc-sheet').waitFor(); await page.locator('.gc-sheet .sheet-f .btn').first().click(); await page.waitForTimeout(500);
-  expect(await page.locator('[data-seg=voiceack] .on').getAttribute('data-v') === 'off', 'after Cancel the switch shows off, as stored');
+  expect(await page.locator('[data-seg=gemconsent] .on').getAttribute('data-v') === 'off', 'after Cancel the switch shows off, as stored');
 });
 
 await t('record button (MI.11) R1.5: who it was with (matched on the device, a unique person), Dodaj još AFTER processing merges into the same notes — replacement letter, then a dopuna once marked sent; the optional notification only when allowed and never with names', { ...DESK }, async (page) => {

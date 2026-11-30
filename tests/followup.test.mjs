@@ -155,3 +155,18 @@ test('the speaker\'s variant is never corrected or translated, and the letter is
   const p = JSON.stringify(buildCallRequest('x', { lang: 'sr' }));
   assert.ok(/hrvatsk|bosansk/i.test(p) && /ne prevodi/i.test(p) && /ne ispravljaj/i.test(p), 'names and the speaker\'s variant are left as said');
 });
+
+// MI.13 — toma-tech-privacy ruling: health details the planner dictates are GENERALIZED in what is kept and mailed, and flagged "proveri"
+import { buildCallRequest as buildReq2, parseCall as parse2, hasHealth } from '../src/followup.js';
+test('health details: the prompt says to generalize them; an item that still carries one is never "on" (kept out of the mejl until the planner switches it on); hasHealth sees Serbian forms', () => {
+  const req = JSON.stringify(buildReq2('Razgovarali smo. Jedna devojčica ima celijakiju.', { today: '2026-12-01', groups: [], lang: 'sr' }));
+  assert.match(req, /posebni zahtevi za ishranu/); assert.match(req, /Zdravstvene podatke/);
+  for (const w of ['Jedna devojčica ima celijakiju.', 'Dete je alergično na orahe', 'dijabetes kod jednog učenika', 'intolerancija na gluten', 'lekovi svako veče']) assert.equal(hasHealth(w), true, w);
+  assert.equal(hasHealth('Škola šalje spisak do petka.'), false);
+  const notes = 'Razgovarali smo o ekskurziji. Jedna devojčica ima celijakiju, pa treba posebna hrana. Šaljemo ponudu do petka.';
+  const json = { candidates: [{ content: { parts: [{ text: JSON.stringify({ summary: '• Ekskurzija', discussed: [{ text: 'Jedna devojčica ima celijakiju.', quote: 'Jedna devojčica ima celijakiju' }], promised: [{ text: 'Šaljemo ponudu do petka.', quote: 'Šaljemo ponudu do petka' }], toConfirm: [], tasks: [] }) }] } }] };
+  const r = parse2(json, notes);
+  const h = r.items.find((i) => /celijak/i.test(i.text)), p = r.items.find((i) => /ponudu/.test(i.text));
+  assert.equal(h.on, false); assert.equal(h.check, 'proveri'); assert.equal(h.why, 'health');
+  assert.equal(p.on, true, 'the rest of the mejl is unaffected');
+});

@@ -1,6 +1,7 @@
 // MI.11 texts (one-button record flow) — Serbian Latin; same keys in the other file.
 export default {
- 'rc.btn': 'Snimi sažetak poziva',
+ 'rc.btn': 'Reci Tomi',
+ 'rc.hint': 'Ispričaj kako je prošlo — TOMA piše beleške i mejl.',
  'rc.try': 'isprobaj',
  'rc.note': 'Govor obrađuje {who}; tekst Gemini. Zvuk se ne čuva. Bez podataka o deci i zdravlju.',
  'rc.who.google': 'Google',
@@ -21,6 +22,7 @@ export default {
  'rc.err.short': 'Nisam čuo dovoljno — snimi ponovo. Ništa nije poslato.', 'rc.err.ai': 'Nešto je pošlo naopako u aplikaciji. Ništa nije izgubljeno — pokušaj ponovo.',
  'rc.err.slow': 'Gemini je spor ili zauzet — pokušaću ponovo sam za minut. Ništa nije izgubljeno.', 'rc.err.offline': 'Nema internet veze — pokušaću ponovo čim se vrati. Ništa nije izgubljeno.',
  'rc.err.interrupted': 'Prekinuto — pokušaj ponovo. Ništa nije izgubljeno.', 'rc.cancel': 'Prekini', 'rc.row.secs': '{s} s',
+ 'rc.health.t': 'Zdravstveni podaci u tekstu', 'rc.health': 'U onome što si rekao ima zdravstvenih podataka. Oni idu Google-u. Iz mejla ih izostavljamo, ali bolje je da ih ne šalješ.', 'rc.health.ok': 'Nastavi',
  'rc.again': 'Pokušaj ponovo',
  'rc.noSupport': 'Ovaj pregledač ne podržava diktiranje. Napiši tekst umesto toga.',
  'rc.type': 'Napiši umesto toga',
@@ -57,9 +59,10 @@ export default {
  'rc.key': 'Gemini ključ',
  'rc.set': 'Glasovni sažetak: saglasnost',
  'rc.setHint': 'Govor ide na prepoznavanje u oblaku, tekst Gemini-ju. Isključivanje traži novu saglasnost pri sledećem snimanju.',
+ 'wn.0301.consent': 'Reci Tomi: jedna saglasnost za sve Gemini funkcije, data jednom kad sačuvaš ključ — nema više kvačica na svakom ekranu. Sledeći koraci iz razgovora postaju zadaci, a mejl se potpisuje tvojim imenom i agencijom.',
  'wn.0291.retry': 'Kad je Gemini spor ili zauzet, TOMA sama pokušava ponovo (za 1, 3 i 10 minuta), a duge razgovore ne prekida posle pola minuta.',
  'wn.0281.fix': 'Snimanje: ekran ostaje upaljen dok govoriš, nema više izbora jezika (uvek srpski), a kad nešto ne uspe, red kaže pravi razlog. Zastareli Gemini model se sam menja novim.',
- 'wn.028.rec': 'Dugme „Snimi sažetak poziva“: pričaš posle poziva, a beleške, zadaci i nacrt mejla se naprave sami. Mejl se otvara tek kad tapneš, a TOMA ništa ne šalje.',
+ 'wn.028.rec': 'Dugme „Reci Tomi“: pričaš posle poziva, a beleške, zadaci i nacrt mejla se naprave sami. Mejl se otvara tek kad tapneš, a TOMA ništa ne šalje.',
  'rc.added':'Dodato',
  'rc.row.who': 'Sa: {n}',
  'rc.row.dopuna': 'Spremno: dopuna uz poslati mejl',

@@ -44,7 +44,7 @@ await t('notes (E1/MI.2) on a phone: a call note with a follow-up task → the t
 
 await t('meeting summary (MI.1): by hand, and with Gemini — nothing is saved before confirming, the raw text is never stored, ids from the model are ignored', { ...DESK }, async (page) => {
   let sent = null;
-  await page.addInitScript(() => localStorage.setItem('toma-gemini-key', '"AIza-test-key-notes"'));
+  await page.addInitScript(() => { localStorage.setItem('toma-gemini-key', '"AIza-test-key-notes"'); localStorage.setItem('toma-gemini-consent', '{"v":2,"at":1}'); });
   await page.route('https://generativelanguage.googleapis.com/**', (r) => {
     const req = r.request();
     if (req.method() === 'GET') return r.fulfill({ contentType: 'application/json', body: JSON.stringify({ models: [{ name: 'models/gemini-2.5-flash', supportedGenerationMethods: ['generateContent'] }] }) });
@@ -57,10 +57,12 @@ await t('meeting summary (MI.1): by hand, and with Gemini — nothing is saved b
   const ms = page.locator('.nt-form'); await ms.waitFor();
   expect((await ms.innerText()).includes('ne čuva'), 'says the raw text is not kept');
   await ms.locator('[data-raw]').fill(RAW);
-  await ms.locator('[data-act=ai]').click(); // no consent yet
-  expect(sent === null, 'without the tick nothing is sent');
-  await ms.locator('[data-consent]').check();
+  expect(await ms.locator('[data-consent]').count() === 0, 'no checkbox on the screen (MI.13: one consent at key setup)');
+  await page.evaluate(() => localStorage.removeItem('toma-gemini-consent')); // a key that predates the one consent: asked once, here
   await ms.locator('[data-act=ai]').click();
+  const gc = page.locator('.gc-sheet'); await gc.waitFor();
+  expect(sent === null, 'without the consent nothing is sent');
+  await gc.locator('[data-gc-ck]').check(); await gc.getByRole('button', { name: 'Slažem se' }).click();
   await ms.locator('[data-summary]').waitFor();
   expect(sent && !JSON.stringify(sent).includes('inline_data') && JSON.stringify(sent).includes('TAJNI SIROVI'), 'only text was sent');
   expect(await page.evaluate(() => window.__toma.store.all('note').length + window.__toma.store.all('task').length) === 0, 'nothing saved before confirming');
@@ -118,7 +120,7 @@ await t('notes (E1/MI) layout: phone dark, tablet, desktop — the card, the lis
 });
 
 await t('notes fixes from the reads: a double tap saves once, the add box keeps what is typed, Gemini consent starts unticked every time, saved-toast words, deleting a group takes its notes and tasks', { ...DESK }, async (page) => {
-  await page.addInitScript(() => localStorage.setItem('toma-gemini-key', '"AIza-test-key-notes"'));
+  await page.addInitScript(() => { localStorage.setItem('toma-gemini-key', '"AIza-test-key-notes"'); localStorage.setItem('toma-gemini-consent', '{"v":2,"at":1}'); });
   await page.route('https://generativelanguage.googleapis.com/**', (r) => (r.request().method() === 'GET' ? r.fulfill({ contentType: 'application/json', body: JSON.stringify({ models: [{ name: 'models/gemini-2.5-flash', supportedGenerationMethods: ['generateContent'] }] }) })
     : r.fulfill({ contentType: 'application/json', body: JSON.stringify({ candidates: [{ content: { parts: [{ text: JSON.stringify({ summary: '• Dogovor', tasks: [] }) }] } }] }) })));
   await boot(page);
@@ -138,16 +140,16 @@ await t('notes fixes from the reads: a double tap saves once, the add box keeps 
   await page.waitForTimeout(250);
   expect(await ns.locator('.nt-add input').inputValue() === 'Pola napisanog zadatka', 'the typed text survived a change elsewhere');
   await page.keyboard.press('Escape'); await ns.waitFor({ state: 'detached' });
-  // consent is asked every time; the summary-only toast
+  // the consent is asked once, never again on this screen; the summary-only toast
   await page.locator('[data-nt-act=meeting]').click();
   let ms = page.locator('.nt-form'); await ms.waitFor();
-  expect(await ms.locator('[data-consent]').isChecked() === false && /besplatn/i.test(await ms.innerText()), 'unticked, with the free-key warning');
-  await ms.locator('[data-raw]').fill('Dogovor o polasku u petak, škola šalje spisak.'); await ms.locator('[data-consent]').check(); await ms.locator('[data-act=ai]').click();
+  expect(await ms.locator('[data-consent]').count() === 0 && !/besplatn/i.test(await ms.innerText()), 'no checkbox and no long free-key notice on the screen');
+  await ms.locator('[data-raw]').fill('Dogovor o polasku u petak, škola šalje spisak.'); await ms.locator('[data-act=ai]').click();
   await ms.locator('[data-summary]').waitFor();
   await ms.locator('[data-act=save]').click(); await ms.waitFor({ state: 'detached' });
   expect(/bez zadataka/.test(await page.locator('.toast').last().innerText()), 'summary without tasks says so: ' + await page.locator('.toast').last().innerText());
   await page.locator('[data-nt-act=meeting]').click(); ms = page.locator('.nt-form'); await ms.waitFor();
-  expect(await ms.locator('[data-consent]').isChecked() === false, 'asked again next time');
+  expect(await ms.locator('[data-consent]').count() === 0 && await page.locator('.gc-sheet').count() === 0, 'not asked again');
   await page.keyboard.press('Escape'); await ms.waitFor({ state: 'detached' });
   // deleting a group takes its notes and tasks (undo brings them back)
   const gid = await page.evaluate(() => { const S = window.__toma.store, g = S.create('group', { name: 'Grupa za brisanje', kind: 'company', code: 'ZZ' }); S.create('note', { kind: 'call', text: 'Za drugu grupu', groupId: g.id, at: 1 }); S.create('task', { title: 'Zadatak druge grupe', groupId: g.id, source: 'manual' }); return g.id; });

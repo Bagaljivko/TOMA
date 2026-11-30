@@ -288,6 +288,31 @@
       "date": "2026-11-30",
       "what": "Two further safeguards added to the roadmap as PLANNED, placed after the current backlog and tagged 'before the first agency beta' — the user said, relayed by the orchestrator: \"if you think it is necessary... but remember we do not have real live users yet\". N9k 'Update before sync' (check for and apply a newer version, reloading, before any Drive sync) and N9l 'Restore points' (a snapshot of the plan in the user's Drive before big syncs and daily, 'Vrati raniju verziju', ~30 days retention, erase must reach the snapshots). No code now.",
       "by": "user (relayed by the orchestrator), recorded by session G"
+    },
+    {
+      "date": "2026-11-30",
+      "what": "Name of the record feature: \"Yeah, let's do red Hitomi\" (speech-to-text of \"Reci Tomi\"). Serbian button 'Reci Tomi' with the hint 'Ispričaj kako je prošlo — TOMA piše beleške i mejl.'; English 'Tell Toma'; the list of calls keeps the plain name 'Razgovori'.",
+      "by": "user (relayed by the orchestrator, word for word where quoted)"
+    },
+    {
+      "date": "2026-11-30",
+      "what": "'Record and leave' answers: \"1 keep free gemini key for now / 2 ok, but let's keep it to gmail until this is in beta for agency to actually try it / 3 yep / 4 yes / 5 not sure I understand.... / consent do as I want just a single tick for now but add that in privacy policy so we are covered\". Meaning: free Gemini key for now; Gmail only until an agency beta; recordings may leave the phone (to the agency's Drive and Gemini); salespeople are separate people with their own phones and Google accounts; ONE tick for consent, written into the privacy policy.",
+      "by": "user (relayed by the orchestrator, word for word where quoted)"
+    },
+    {
+      "date": "2026-11-30",
+      "what": "Transcripts: \"yes but hidden so that you do not have to reprocess the whole audio recording, it should display just the most important points\" — the cleaned transcript is KEPT on the call note (capped ~20k characters, synced like the note), hidden behind a collapsed 'Ceo transkript'; reverses the earlier 'raw text is never stored' rule (toma-tech-privacy checks it once; covered by traveler-erase, plan-copy cleanup, privacy texts). Search: \"Telma can just search the text and not listen to all those calls over and over\" — search over notes and transcripts. Recordings are kept \"just in case ... as a God forbid solution\".",
+      "by": "user (relayed by the orchestrator, word for word where quoted)"
+    },
+    {
+      "date": "2026-11-30",
+      "what": "Audio retention: \"Until the trip is archived\" — recordings in the user's Drive TOMA/Snimci are kept until the trip they belong to is archived, then moved to trash with the archive action; the archive sheet says so in one line. A recording that belongs to no trip: toma-tech-privacy proposes a rule (proposed, for the user). Replaces the earlier 30 days.",
+      "by": "user (relayed by the orchestrator, word for word where quoted)"
+    },
+    {
+      "date": "2026-11-30",
+      "what": "Economical mode for the rest of the backlog (user's choice, relayed): Sonnet builds; ONE toma-qa (Opus) review per release; a toma-tech-privacy check only where personal data changes; no other agent rounds; one verify per release.",
+      "by": "user (relayed by the orchestrator)"
     }
   ],
   "now": "N9g built (v0.30.0): SYNC_V 2, on its own branch claude/n9g-syncv, waiting for N9h to ship first and for the flaky-aware runner. Then MI.3 after N9 is left to whoever continues.",
@@ -609,7 +634,7 @@
       "id": "V2",
       "src": "input relayed by another session 2026-11-30 (as the user's wish; not confirmed by the user directly)",
       "title": "Keep the planner's own dictation audio (opt-in, per meeting) for reuse: re-transcribe, re-summarise, search (MI.3), attach to the meeting. A stored dictation is the planner's own voice; extending it to recording the CALL would be CR again on a different legal footing and stays NOT building. Not built; first releases keep audio NOT stored. Open questions for the user in docs/EVALUATION-VOICE.md section 9 (where it lives, size, encryption, retention, permitted purposes, who may hear it)",
-      "status": "proposed — not built; questions to the user",
+      "status": "REPLACED by VA (user's answers 2026-11-30)",
       "effort": "L",
       "depends": [
         "MI.4",
@@ -631,7 +656,7 @@
       "id": "MI.12",
       "src": "same",
       "title": "A real draft in the user's Gmail through the Gmail API (scope gmail.compose: a sensitive scope that needs Google's app verification for public use, a consent screen and a privacy policy) — mailto compose is the first version",
-      "status": "proposed — not built",
+      "status": "SUPERSEDED by VC (note: gmail.compose is a RESTRICTED Google scope — the Apps Script route avoids it)",
       "effort": "L",
       "depends": [
         "MI.11"
@@ -1290,7 +1315,7 @@
       "id": "MI.13",
       "src": "user's word 2026-11-30 (relayed by the orchestrator)",
       "title": "One consent at Gemini key setup replaces every per-use consent checkbox and long notice (call summary, notes, record flow ack, import, hotel lookup); existing keys asked once; withdraw = AI off",
-      "status": "WANTED — next release after v0.28.1",
+      "status": "BUILT in v0.30.1 (one consent at key setup, the per-use checkboxes removed, 'Reci Tomi', next steps → tasks, sign-off name + agency; health ruling per toma-tech-privacy)",
       "effort": "M",
       "depends": [
         "MI.4"
@@ -1327,6 +1352,76 @@
       "status": "planned",
       "effort": "L",
       "why": "A safety net for every way a bad sync or a mistaken bulk change could cost data (including N9j). The user's own Drive only, drive.file scope; erase / retention must be honest about the copies."
+    },
+    {
+      "id": "MI.14",
+      "src": "user's word 2026-11-30 (relayed)",
+      "title": "Export to other systems: cleaned call notes + transcript + a link to the call (no audio), for a CRM or a spreadsheet",
+      "status": "proposed",
+      "effort": "M",
+      "depends": [
+        "MI.15"
+      ]
+    },
+    {
+      "id": "MI.15",
+      "src": "user approved the DIRECTION 2026-11-30 (relayed; the busy 'Razgovori' mockup was rejected)",
+      "title": "The simpler voice flow: auto-process right after 'Gotovo' (no 'Obradi', no word counts); one calm row per call (who · when · one-line gist) with one 'Mejl' action; on Pregled the last 3 calls + 'Svi razgovori (N)'; a short call card (Ukratko / Ključne tačke / Prepreke / Sledeći koraci → tasks / Budžet / Datumi, each only if present; Budžet always); 'Dopuni' replaces 'Dodaj još'; the cleaned transcript kept but hidden ('Ceo transkript'); the email text and sent status NOT stored; every call sits under its contact (lifts MI.10's 'no history' guard, by the user's answer); manual entries move to one menu. Follow the app-wide calm rule (never too busy, especially on phones).",
+      "status": "planned — after MI.10",
+      "effort": "L",
+      "depends": [
+        "MI.10",
+        "MI.13"
+      ]
+    },
+    {
+      "id": "MI.16",
+      "src": "user's word 2026-11-30 (relayed)",
+      "title": "'Teme razgovora': a team-level overview of what the salespeople talk about most (topics, objections, budgets mentioned) across calls, in Pregled poslovanja / analytics, from the structured fields",
+      "status": "proposed — needs a privacy check (it summarises colleagues' calls)",
+      "effort": "M",
+      "depends": [
+        "MI.15"
+      ]
+    },
+    {
+      "id": "VA",
+      "src": "user's answers 2026-11-30 (relayed)",
+      "title": "Keep the audio: MediaRecorder chunks every ~5 s into a device-only IndexedDB store inside src/store.js, recovery after interruption, resumable upload to the user's Drive 'TOMA/Snimci' (drive.file), delete the phone copy after a confirmed upload, 'Obradi ponovo iz snimka', erase reaches Snimci, guard: Snimci is never shared by link; recordings kept until the trip is archived (then trash); the consent text is extended and asked again",
+      "status": "planned — after MI.10 and MI.15 (replaces V2)",
+      "effort": "L",
+      "depends": [
+        "MI.15"
+      ]
+    },
+    {
+      "id": "VT",
+      "src": "orchestrator 2026-11-30",
+      "title": "A one-hour test the user does in their own Gmail (a ~40-line test Apps Script and steps, prepared by the orchestrator): audio formats, Serbian quality, the unverified-app screen",
+      "status": "planned — user task",
+      "effort": "S",
+      "depends": []
+    },
+    {
+      "id": "VB",
+      "src": "user's answers 2026-11-30 (relayed)",
+      "title": "Gemini reads the audio (MI.6), free key accepted by the user",
+      "status": "planned — after VA, VT",
+      "effort": "M",
+      "depends": [
+        "VA",
+        "VT"
+      ]
+    },
+    {
+      "id": "VC",
+      "src": "user's answers 2026-11-30 (relayed)",
+      "title": "The agency's own Apps Script (Gmail only until an agency beta): every 5–10 min Gemini → a GmailApp draft → a Calendar reminder, state written back to the file; never auto-send",
+      "status": "planned — after VB",
+      "effort": "L",
+      "depends": [
+        "VB"
+      ]
     }
   ],
   "done_recently": [

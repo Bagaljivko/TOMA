@@ -43,15 +43,15 @@ await t('Gemini notice (N6): shown before the first photo goes to Google, needs 
   await page.goto(srv.base + '#/podaci'); await page.waitForFunction(() => window.__toma);
   await page.locator('[data-file=passengers]').first().setInputFiles({ name: 'spisak.png', mimeType: 'image/png', buffer: Buffer.from('89504e470d0a1a0a', 'hex') });
   const sh = page.locator('.gc-sheet'); await sh.waitFor();
-  expect(await sh.getByRole('button', { name: 'Pošalji' }).isDisabled(), 'send is disabled until the tick');
-  expect(/Googleovom Gemini/.test(await sh.innerText()) && /plaćanjem/.test(await sh.innerText()), 'says where it goes and the paid-key advice');
+  expect(await sh.getByRole('button', { name: 'Slažem se' }).isDisabled(), 'agree is disabled until the tick');
+  expect(/Gemini/.test(await sh.innerText()) && /plaćanjem/.test(await sh.innerText()) && await sh.locator('a[href*="privacy.html"]').count() === 1, 'says where it goes, the paid-key advice, and links the privacy policy');
   expect(hits === 0, 'nothing sent yet');
   await sh.getByRole('button', { name: 'Otkaži' }).click(); await sh.waitFor({ state: 'detached' });
-  expect(await page.evaluate(() => localStorage.getItem('toma-gemini-consent-file')) === null, 'cancel stores nothing');
+  expect(await page.evaluate(() => localStorage.getItem('toma-gemini-consent')) === null, 'cancel stores nothing');
   await page.locator('[data-file=passengers]').first().setInputFiles({ name: 'spisak.png', mimeType: 'image/png', buffer: Buffer.from('89504e470d0a1a0a', 'hex') });
-  await sh.waitFor(); await sh.locator('[data-gc-ck]').check(); await sh.getByRole('button', { name: 'Pošalji' }).click();
-  const c = await page.evaluate(() => JSON.parse(localStorage.getItem('toma-gemini-consent-file')));
-  expect(c && c.v === 1 && Object.keys(c).sort().join() === 'at,v', 'only version + date kept: ' + JSON.stringify(c));
+  await sh.waitFor(); await sh.locator('[data-gc-ck]').check(); await sh.getByRole('button', { name: 'Slažem se' }).click();
+  const c = await page.evaluate(() => JSON.parse(localStorage.getItem('toma-gemini-consent')));
+  expect(c && c.v === 2 && Object.keys(c).sort().join() === 'at,v', 'only version + date kept: ' + JSON.stringify(c));
 });
 
 await t('intake sheet (N5): questions + notice are copied, a pre-filled link is connected, a link per group holds only group and trip names', { ...DESK }, async (page) => {

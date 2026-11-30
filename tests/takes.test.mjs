@@ -399,3 +399,24 @@ test('H2-3: a slow, busy or offline Gemini says so in plain words (no "smaller p
   w.deps.generate = async () => reply(MODEL); await resumeTakes({ ...w.deps }, { now: T0 + 4_000_000_000 }); assert.equal(getTake(x.id).state, 'failed', 'no more automatic tries');
   const m = await processTake(x.id, w.deps); assert.equal(m.state, 'ready', 'a tap on Pokušaj ponovo still works');
 });
+
+test('MI.13: a next step that was said becomes a task even when the model listed none (verified promises first, then things to confirm); a first take with no such item makes no task', async () => {
+  const w = world(), x = addTake({ text: SAID, groupId: 'g1' });
+  w.deps.generate = async () => reply({ ...MODEL, tasks: [] });
+  const r = await processTake(x.id, w.deps);
+  const tasks = w.db.filter((d) => d.type === 'task');
+  assert.ok(tasks.length >= 1 && /Šaljemo ponudu do petka/.test(tasks[0].title), 'the verified promise became a task: ' + JSON.stringify(tasks.map((t) => t.title)));
+  assert.ok(tasks.every((t) => t.source === 'ai' && t.noteId === r.noteId));
+  assert.equal(r.nTasks, tasks.length); assert.deepEqual(r.taskTitles, tasks.map((t) => t.title));
+  const y = addTake({ text: SAID + ' još jedan poziv', groupId: 'g1' }), w2 = world();
+  w2.deps.generate = async () => reply({ ...MODEL, tasks: [], promised: [], toConfirm: [] });
+  const r2 = await processTake(y.id, w2.deps); assert.equal(r2.nTasks, 0);
+});
+
+test('MI.13: the sign-off is "name, agency" when the planner has set a name, the agency alone otherwise, and the planner\'s own typed signature always wins', async () => {
+  const w = world(); w.deps.userName = 'Ilija Petrović';
+  const x = addTake({ text: SAID, groupId: 'g1' }); const r = await processTake(x.id, w.deps);
+  assert.match(r.letter.body, /Ilija Petrović, Agencija Primer\s*$/);
+  const w2 = world(), y = addTake({ text: SAID + ' još', groupId: 'g1' }); const r2 = await processTake(y.id, w2.deps);
+  assert.match(r2.letter.body, /Agencija Primer\s*$/); assert.doesNotMatch(r2.letter.body, /Ilija/);
+});

@@ -22,8 +22,9 @@ import { startTour } from '../tour.js';
 import { STEPS, STEP_KEYS, textSize, setTextSize } from '../textsize.js';
 import { WHATS_NEW } from '../whatsnew.js';
 import { privacyBody, privacyWire } from './privacy.js';
-import { hasConsent, withdrawChannel } from '../consent.js';
-import { ack, notifyOn, setNotify } from './recui.js';
+import { hasConsent, giveConsent, withdrawChannel } from '../consent.js';
+import { geminiConsentSheet } from './gemconsent.js';
+import { notifyOn, setNotify } from './recui.js';
 
 let root, hooked = false;
 const view = {
@@ -34,7 +35,7 @@ const view = {
     onSeg(el, 'lang', (v) => setLang(v));
     onSeg(el, 'theme', (v) => { local.set('theme', v); applyTheme(); });
     onSeg(el, 'intro', (v) => local.set('intro', v === 'on'));
-    onSeg(el, 'voiceack', (v) => { if (v === 'off') { withdrawChannel('voice'); view.render(); } else ack().then(() => view.render()); }); // the switch always shows what is stored (Cancel leaves it off)
+    onSeg(el, 'gemconsent', (v) => { if (v === 'off') { withdrawChannel(); view.render(); } else geminiConsentSheet().then(() => view.render()); }); // the switch always shows what is stored (Cancel leaves it off)
     onSeg(el, 'notify', (v) => { setNotify(v === 'on').then(() => view.render()); });
     onSeg(el, 'gemsync', (v) => { setGeminiSync(v === 'on'); dispatchEvent(new Event('toma-gemini')); });
     onSeg(el, 'demo', async (v) => {
@@ -48,6 +49,8 @@ const view = {
       if (!e.target.matches('[data-gem-form]')) return;
       e.preventDefault();
       const f = e.target, k = f.elements.key.value.trim();
+      if (k && !k.startsWith('••') && !hasConsent() && !f.elements.consent?.checked) { toast(t('set.gemNeedConsent'), { kind: 'bad' }); return; } // saving a key needs the ONE consent
+      if (f.elements.consent?.checked) giveConsent();
       setGemini(k.startsWith('••') ? geminiKey() : k, f.elements.model.value); clearModelNotice();
       dispatchEvent(new Event('toma-gemini'));
       toast(t(geminiKey() ? 'set.gemSaved' : 'set.gemRemoved')); view.render();
@@ -122,10 +125,11 @@ function geminiPage() {
           <form class="gem-form" data-gem-form autocomplete="off">
             <label class="fld"><span>${esc(t('set.gemKey'))}</span><input name="key" type="password" spellcheck="false" placeholder="AIza…" value="${geminiKey() ? '••••••••' + esc(geminiKey().slice(-4)) : ''}"></label>
             <label class="fld"><span>${esc(t('set.gemModel'))}</span><span class="gem-model"><select name="model">${[AUTO, ...modelList()].map((m) => `<option value="${esc(m)}" ${m === geminiModel() ? 'selected' : ''}>${esc(m === AUTO ? t('set.gemAuto') : m)}</option>`).join('')}</select><button type="button" class="icon-btn" data-act="gemModels" title="${esc(t('set.gemRefresh'))}" aria-label="${esc(t('set.gemRefresh'))}" ${geminiKey() ? '' : 'disabled'}>${icon('refresh')}</button></span></label>
+            ${hasConsent() ? '' : `<label class="gc-ck"><input type="checkbox" name="consent"><span>${esc(t('gc.ck'))} · <a href="privacy.html?lang=${getLang()}" target="_blank" rel="noopener">${esc(t('gc.policy'))}</a></span></label>`}
             <div class="gem-a"><button type="submit" class="btn primary">${esc(t('common.save'))}</button><button type="button" class="btn" data-act="gemTest">${esc(t('set.gemTest'))}</button>${geminiKey() ? `<button type="button" class="btn ghost" data-act="gemRemove">${esc(t('set.gemRemove'))}</button>` : ''}<a class="link" href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">${icon('link')} ${esc(t('set.gemGet'))}</a></div>
           </form>
           <div class="set-row"><span class="set-ic">${icon('cloud')}</span><div class="set-t"><b>${esc(t('set.gemSync'))}</b><small>${esc(t('set.gemSyncHint'))}</small></div>${seg('gemsync', [['on', t('set.on')], ['off', t('set.off')]], geminiSyncKey() ? 'on' : 'off')}</div>
-          <div class="set-row"><span class="set-ic">${icon('mic')}</span><div class="set-t"><b>${esc(t('rc.set'))}</b><small>${esc(t('rc.setHint'))}</small></div>${seg('voiceack', [['on', t('set.on')], ['off', t('set.off')]], hasConsent('voice') ? 'on' : 'off')}</div>
+          <div class="set-row"><span class="set-ic">${icon('shield')}</span><div class="set-t"><b>${esc(t('set.gemConsent'))}</b><small>${esc(t('set.gemConsentHint'))}</small></div>${seg('gemconsent', [['on', t('set.on')], ['off', t('set.off')]], hasConsent() ? 'on' : 'off')}</div>
           <div class="set-row"><span class="set-ic">${icon('chat')}</span><div class="set-t"><b>${esc(t('rc.notify'))}</b><small>${esc(t('rc.notifyHint'))}</small></div>${seg('notify', [['on', t('set.on')], ['off', t('set.off')]], notifyOn() ? 'on' : 'off')}</div>
           ${geminiKey() ? `<p class="gem-usage">${icon('clock')}<span>${esc(t('set.gemUsage', { n: usageToday(), time: new Date(quotaResetAt()).toLocaleTimeString(getLang() === 'en' ? 'en-GB' : 'sr-Latn', { hour: '2-digit', minute: '2-digit' }) }))}</span></p>` : ''}
           ${exhaustedModels().length ? `<p class="gem-usage">${icon('clock')}<span>${esc(t('set.gemPaused', { m: exhaustedModels().join(', ') }))}</span></p>` : ''}

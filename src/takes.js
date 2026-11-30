@@ -14,7 +14,7 @@ let trip = () => currentTripId() || null; // the trip open now (N9): a take belo
 export const _useTrip = (f) => { trip = f || (() => currentTripId() || null); };
 let L = local; // tests swap in a memory store (node has no localStorage)
 export const _useStore = (x) => { L = x || local; };
-import { buildCallRequest, parseCall, itemsOn, composeBody, buildSubject, placeholdersLeft, mailtoUrl, fold } from './followup.js';
+import { buildCallRequest, parseCall, tasksFromItems, itemsOn, composeBody, buildSubject, placeholdersLeft, mailtoUrl, fold } from './followup.js';
 import { DICTS } from './i18n.js';
 import { matchGroup, mentionsOf, findWho, MAX_TASKS } from './notes.js';
 import { GeminiError } from './gemini.js';
@@ -85,7 +85,8 @@ export function claim(id, now = Date.now()) {
   return patch(id, { state: 'processing', lease: now + LEASE_MS, err: undefined, errMsg: undefined, errAt: undefined, errModel: undefined });
 }
 
-const sigOf = (plan) => L.get(SIG, '') || [plan?.agency].filter(Boolean).join('');
+/** The sign-off: the planner's own typed signature, else "name, agency" (the name only when the planner has set one — never the demo person). */
+const sigOf = (plan, userName = '') => L.get(SIG, '') || [String(userName || '').trim(), plan?.agency].filter(Boolean).join(', ');
 
 /**
  * Process one take. deps: { generate, groups, plan, today, create, createMany, lang }.
@@ -121,15 +122,17 @@ async function runTake(id, deps) {
     const gid = x.groupId || (who?.groupId && groups.some((g) => g.id === who.groupId) ? who.groupId : null);
     if (!noteId && r.summary.trim()) { noteId = create('note', { kind: 'call', text: r.summary.slice(0, 3000), who: who?.name || '', groupId: gid || undefined, at: Date.now() }).id; patch(id, { noteId }); }
     cur = getTake(id);
-    let taskIds = cur?.taskIds;
+    let taskIds = cur?.taskIds, madeTitles = null;
     if (!taskIds) {
-      const picked = r.tasks.filter((t) => t.on && t.title.trim()).slice(0, MAX_TASKS);
+      let picked = r.tasks.filter((t) => t.on && t.title.trim()).slice(0, MAX_TASKS);
+      if (!picked.length) picked = tasksFromItems(r.items, Math.min(3, MAX_TASKS)); // a next step that was said is never left as only a line in the mejl
+      madeTitles = picked.map((t) => t.title.trim());
       taskIds = picked.length ? createMany(picked.map((t) => ({ type: 'task', title: t.title.trim().slice(0, 200), due: t.due || undefined, groupId: matchGroup(t.group, groups)?.id || gid || undefined, noteId, source: 'ai' }))).map((t) => t.id) : [];
       patch(id, { taskIds });
     }
-    const letter = makeLetter(r.items, { signature: sigOf(plan), lang, topic: groups.find((g) => g.id === gid)?.name || '' }); // the subject names the school / group when it is known
+    const letter = makeLetter(r.items, { signature: sigOf(plan, deps.userName), lang, topic: groups.find((g) => g.id === gid)?.name || '' }); // the subject names the school / group when it is known
     if (getTake(id)?.state === 'ready') return getTake(id);
-    return patch(id, { state: 'ready', text: '', lease: undefined, err: undefined, errMsg: undefined, errAt: undefined, errModel: undefined, letter, summary: r.summary.slice(0, 3000), doneAt: Date.now(), nTasks: taskIds.length, who: who?.name || '', taskTitles: r.tasks.filter((t) => t.on && t.title.trim()).map((t) => t.title.trim()), items: r.items.filter((i) => i.on).map((i) => ({ kind: i.kind, text: i.text, on: true })), nOff: r.items.filter((i) => !i.on).length + r.tasks.filter((t) => !t.on).length });
+    return patch(id, { state: 'ready', text: '', lease: undefined, err: undefined, errMsg: undefined, errAt: undefined, errModel: undefined, letter, summary: r.summary.slice(0, 3000), doneAt: Date.now(), nTasks: taskIds.length, who: who?.name || '', taskTitles: madeTitles ?? cur?.taskTitles ?? r.tasks.filter((t) => t.on && t.title.trim()).map((t) => t.title.trim()), items: r.items.filter((i) => i.on).map((i) => ({ kind: i.kind, text: i.text, on: true })), nOff: r.items.filter((i) => !i.on).length + r.tasks.filter((t) => !t.on).length });
   } catch (e) {
     if (getTake(id)?.state !== 'processing') return getTake(id); // a late run must never overwrite a take that finished or was dismissed
     if (e?.code === 'nokey') return patch(id, { state: 'recorded', lease: undefined, err: 'nokey' });
@@ -174,7 +177,7 @@ async function processAddition(x, parent0, deps) {
     const fresher = getTake(parent.id) || parent; // and once more right before writing (a tap on 'Označi kao poslato' during the model call counts)
     const items = [...(fresher.items || []), ...r.items.filter((i) => i.on).map((i) => ({ kind: i.kind, text: i.text, on: true }))].slice(-60);
     const sentAny = !!(fresher.sentAny || fresher.sent), kind = sentAny ? 'dopuna' : 'replace';
-    const sig = L.get(SIG, '') || [plan?.agency].filter(Boolean).join('');
+    const sig = sigOf(plan, deps.userName);
     const from = fresher.sentUpTo ?? (fresher.items || []).length;
     const letter = kind === 'dopuna' ? makeLetter(items.slice(from), { signature: sig, lang, intro: true, subjectKind: 'dopuna' }) : makeLetter(items, { signature: sig, lang });
     letter.nCheck += r.contradicts.length;

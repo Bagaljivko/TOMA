@@ -1,12 +1,13 @@
-// N6 — consent notice before a list photo / PDF / pasted text goes to Gemini (it can hold children's data).
-// Asked once per device and per channel; asked again when the text version changes. Only { v, at } is kept — no names, no file names. Device-only (never synced).
+// MI.13 — ONE consent for every Gemini feature (notes and call summaries, the record flow, list import, paste, suggestions), given once on this device
+// when the Gemini key is set up in Settings (or on the first AI use of someone who already had a key). Only { v, at } is kept — no names, no file names.
+// Device-only (never synced). Withdrawing it (Settings › Gemini) turns the AI features off until it is given again. Raise GEMINI_CONSENT_V when the text changes.
 import { local } from './store.js';
 
-export const GEMINI_CONSENT_V = 1; // raise it when the text changes
-export const CHANNELS = ['file', 'paste', 'voice']; // 'voice' = the record button (speech to the browser's recogniser, text to Gemini): one acknowledgment per device, revocable in Settings
-const key = (ch) => `gemini-consent-${ch}`;
-export function hasConsent(ch, store = local) { const c = store.get(key(ch), null); return !!c && c.v === GEMINI_CONSENT_V; }
-export function giveConsent(ch, store = local, now = Date.now()) { store.set(key(ch), { v: GEMINI_CONSENT_V, at: now }); }
-export function withdrawConsent(store = local) { for (const ch of CHANNELS) store.set(key(ch), null); }
-/** Take one channel's consent back (Settings): the next use asks again. */
-export function withdrawChannel(ch, store = local) { store.set(key(ch), null); }
+export const GEMINI_CONSENT_V = 2; // 1 = the old per-feature notices; 2 = one consent (also covers voice summaries and the contacts kept for them)
+export const CHANNELS = ['file', 'paste', 'voice']; // kept for the callers: the channel no longer matters
+const KEY = 'gemini-consent';
+export function hasConsent(_channel, store = local) { const c = store.get(KEY, null); return !!c && c.v === GEMINI_CONSENT_V; }
+export function giveConsent(_channel, store = local, now = Date.now()) { store.set(KEY, { v: GEMINI_CONSENT_V, at: now }); }
+export function withdrawConsent(store = local) { store.set(KEY, null); for (const ch of CHANNELS) store.set(`gemini-consent-${ch}`, null); }
+/** Settings: take the consent back — the AI features stay off until it is given again. */
+export function withdrawChannel(_channel, store = local) { withdrawConsent(store); }

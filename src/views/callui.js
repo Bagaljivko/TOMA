@@ -9,6 +9,8 @@ import { geminiKey, generate } from '../gemini.js';
 import { matchGroup, savedText, MAX_TASKS } from '../notes.js';
 import { buildCallRequest, parseCall, itemsOn, composeBody, buildSubject, placeholdersLeft, mailtoUrl, validEmail, GREETINGS, MAX_ITEMS } from '../followup.js';
 import { gemErr } from './settings.js';
+import { hasConsent } from '../consent.js';
+import { geminiConsentSheet } from './gemconsent.js';
 import { todayIso } from '../payments.js';
 import { local } from '../store.js';
 
@@ -36,8 +38,7 @@ export function callSummarySheet({ groupId = null } = {}) {
     setSub(1);
     const key = !!geminiKey();
     host.innerHTML = `<label class="fld"><span>${esc(t('cs.paste'))}</span><textarea data-raw rows="9" maxlength="30000" placeholder="${esc(t('cs.pastePh'))}">${esc(notes)}</textarea></label>
-      <p class="hint">${esc(t('cs.notStored'))}</p>
-      ${key ? `<label class="nt-consent"><input type="checkbox" data-consent><span>${esc(t('nt.consent'))}</span></label><p class="hint">${esc(t('nt.freeKey'))}</p>
+      ${key ? `<p class="hint">${esc(t('gc.line'))} · <a href="#/podesavanja/gemini">${esc(t('set.gem'))}</a></p>
         <button type="button" class="btn primary wide" data-act="ai" ${busy ? 'disabled' : ''}>${icon('spark')}<span>${esc(t(busy ? 'cs.making' : 'cs.make'))}</span></button>`
         : `<p class="note">${icon('info')}<span>${esc(t('cs.noKey'))} <a href="#/podesavanja/gemini">${esc(t('gem.setUp'))}</a></span></p>`}
       ${hasDraft() ? `<button type="button" class="btn wide" data-act="toDraft">${icon('edit')}<span>${esc(t('cs.toDraft'))}</span></button>` : ''}
@@ -149,7 +150,7 @@ export function callSummarySheet({ groupId = null } = {}) {
     if (act === 'ai') {
       const raw = host.querySelector('[data-raw]').value.trim(); notes = raw;
       if (raw.length < 10) { host.querySelector('[data-raw]').classList.add('bad'); toast(t('nt.err.short')); return; }
-      if (!host.querySelector('[data-consent]').checked) { toast(t('nt.err.consent')); return; }
+      if (!hasConsent() && !(await geminiConsentSheet())) return; // the ONE consent (asked once for a key that predates it)
       a.disabled = true; a.querySelector('span').textContent = t('cs.making'); busy = true;
       const mine = ++gen, asked = lang;
       try {

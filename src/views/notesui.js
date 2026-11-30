@@ -8,6 +8,8 @@ import { esc, icon, sheet, toast, fmtDate, fmtAgo } from '../ui.js';
 import { geminiKey, generate } from '../gemini.js';
 import { buildSummaryRequest, parseSummary, sortedTasks, sortedNotes, taskState, savedText, MAX_TASKS } from '../notes.js';
 import { gemErr } from './settings.js';
+import { hasConsent } from '../consent.js';
+import { geminiConsentSheet } from './gemconsent.js';
 import { todayIso } from '../payments.js';
 import { callSummarySheet } from './callui.js';
 import { recBlockHtml, recClick } from './recui.js';
@@ -135,7 +137,7 @@ export function meetingSheet({ groupId = null } = {}) {
     const key = !!geminiKey();
     host.innerHTML = `<label class="fld"><span>${esc(t('nt.paste'))}</span><textarea data-raw rows="9" maxlength="30000" placeholder="${esc(t('nt.pastePh'))}"></textarea></label>
       <p class="hint">${esc(t('nt.rawNotStored'))}</p>
-      ${key ? `<label class="nt-consent"><input type="checkbox" data-consent><span>${esc(t('nt.consent'))}</span></label><p class="hint">${esc(t('nt.freeKey'))}</p>
+      ${key ? `<p class="hint">${esc(t('gc.line'))} · <a href="#/podesavanja/gemini">${esc(t('set.gem'))}</a></p>
         <button type="button" class="btn primary wide" data-act="ai">${icon('spark')}<span>${esc(t('nt.makeSummary'))}</span></button>`
         : `<p class="note">${icon('info')}<span>${esc(t('nt.noKey'))} <a href="#/podesavanja/gemini">${esc(t('gem.setUp'))}</a></span></p>`}
       <button type="button" class="btn wide" data-act="manual">${icon('edit')}<span>${esc(t('nt.manual'))}</span></button>`;
@@ -167,7 +169,7 @@ export function meetingSheet({ groupId = null } = {}) {
     if (act === 'ai') {
       const raw = host.querySelector('[data-raw]').value.trim();
       if (raw.length < 10) { host.querySelector('[data-raw]').classList.add('bad'); toast(t('nt.err.short')); return; }
-      if (!host.querySelector('[data-consent]').checked) { toast(t('nt.err.consent')); return; }
+      if (!hasConsent() && !(await geminiConsentSheet())) return; // the ONE consent (asked once for a key that predates it)
       a.disabled = true; a.querySelector('span').textContent = t('nt.making');
       try {
         const { data } = await generate(buildSummaryRequest(raw, { today: todayIso(), groups: groups.map((g) => g.name) }), { signal: ctl.signal });

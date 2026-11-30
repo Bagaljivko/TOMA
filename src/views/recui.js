@@ -5,10 +5,12 @@
 // permanent line beside the button and the one-time acknowledgment say so). Nothing here is synced or put in any link.
 import { all, get, create, createMany, update, removeMany, restore } from '../store.js';
 import { t, tn, getLang } from '../i18n.js';
-import { esc, icon, sheet, toast } from '../ui.js';
+import { esc, icon, sheet, toast, confirmSheet } from '../ui.js';
+import { hasHealth } from '../followup.js';
 import { geminiKey, generate as gemGenerate, VOICE_TIMING } from '../gemini.js';
 const generate = (body, o = {}) => gemGenerate(body, { timing: VOICE_TIMING, ...o });
-import { hasConsent, giveConsent } from '../consent.js';
+import { hasConsent } from '../consent.js';
+import { geminiConsentSheet } from './gemconsent.js';
 import { todayIso } from '../payments.js';
 import { local } from '../store.js';
 import { createDictation, speechCtor, audioRecipient, appendSpoken } from '../dictation.js';
@@ -21,7 +23,7 @@ const STUCK_S = 70; // a read is capped at 60 s: past this the row offers 'Preki
 const LANG = 'sr-RS'; // always Serbian — the planner is never asked (the transcript and summary are tolerant of Croatian / Bosnian speech)
 /** People the app already knows — for 'who was it with', matched on this device only (never sent to the model). */
 const people = () => [...all('group').filter((g) => g.contact).map((g) => ({ name: g.contact, groupId: g.id, kind: 'group' })), ...all('hotel').filter((h) => h.contact).map((h) => ({ name: h.contact, kind: 'hotel' })), ...all('staff').map((p) => ({ name: p.name, kind: 'staff' }))];
-const deps = () => ({ generate, people: people(), update, getNote: (id) => get(id), groups: all('group').map((g) => ({ id: g.id, name: g.name })), plan: all('plan')[0] || {}, today: todayIso(), create, createMany, lang: 'sr', hasKey: () => !!geminiKey() });
+const deps = () => ({ userName: local.get('user', null)?.name || '', generate, people: people(), update, getNote: (id) => get(id), groups: all('group').map((g) => ({ id: g.id, name: g.name })), plan: all('plan')[0] || {}, today: todayIso(), create, createMany, lang: 'sr', hasKey: () => !!geminiKey() });
 const copyText = async (x) => { try { await navigator.clipboard.writeText(x); return true; } catch { return false; } };
 export function openMail(url) { // only ever called from a tap
   if (location.hostname === '127.0.0.1') window.__lastMailto = url; // tests only
@@ -51,7 +53,7 @@ const rowHtml = (x) => {
 export function recBlockHtml({ groupId = null } = {}) {
   return `<div class="rec-block" data-rec-block data-rec-group="${esc(groupId || '')}">
     <button type="button" class="btn primary rec-btn" data-rec>${icon('mic')}<span>${esc(t('rc.btn'))}</span><small class="tag soft">${esc(t('rc.try'))}</small></button>
-    <p class="hint rec-note">${esc(t('rc.note', { who: who() }))}</p>
+    <p class="hint rec-note">${esc(t('rc.hint'))}</p>
     ${takes(groupId).slice().reverse().map(rowHtml).join('')}
   </div>`;
 }
@@ -89,7 +91,7 @@ export function recClick(e) {
 async function act(kind, id) {
   const x = getTake(id);
   if (!x) return;
-  if (kind === 'process') { if (!(await ack())) return; processTake(id, deps()); return; }
+  if (kind === 'process') { if (!(await ack())) return; if (hasHealth(x.text) && !(await confirmSheet({ title: t('rc.health.t'), text: t('rc.health'), ok: t('rc.health.ok') }))) return; processTake(id, deps()); return; } // health words: one calm question before it goes to Google
   if (kind === 'more') { reopenTake(id); startRecording({ groupId: x.groupId, takeId: id }); return; }
   if (kind === 'moreAfter') { startRecording({ groupId: x.groupId, parentId: id }); return; } // after processing: a new take that is merged into the same notes
   if (kind === 'delete' || kind === 'dismiss') { dismissTake(id); return; }
@@ -107,18 +109,9 @@ async function act(kind, id) {
   }
 }
 
-// ---------------- the one-time acknowledgment ----------------
-/** → Promise<boolean>. Once per device (until withdrawn in Settings): who gets the speech, who gets the text, what is kept. */
-export async function ack() {
-  if (hasConsent('voice')) return true;
-  const s = sheet({ title: t('rc.ackTitle'), size: 'sm', className: 'gc-sheet',
-    body: `<ul class="gc-list"><li>${esc(t('rc.ack1', { who: who() }))}</li>${['rc.ack2', 'rc.ack3', 'rc.ack4'].map((k) => `<li>${esc(t(k))}</li>`).join('')}</ul><label class="gc-ck"><input type="checkbox" data-gc-ck><span>${esc(t('rc.ackCk'))}</span></label>`,
-    actions: [{ label: t('common.cancel'), value: 'no' }, { label: t('rc.ackOk'), kind: 'primary', value: 'yes', disabled: true }] });
-  const ok = s.el.querySelector('.sheet-f .primary'), ck = s.body.querySelector('[data-gc-ck]');
-  ck.addEventListener('change', () => { ok.disabled = !ck.checked; });
-  if ((await s.result) === 'yes') { giveConsent('voice'); return true; }
-  return false;
-}
+// ---------------- the consent ----------------
+/** → Promise<boolean>. The ONE Gemini consent (given at key setup; asked here only once for a key that predates it). */
+export async function ack() { return hasConsent() || geminiConsentSheet(); }
 
 // ---------------- recording ----------------
 export async function startRecording({ groupId = null, takeId = null, parentId = null } = {}) {
@@ -177,7 +170,7 @@ export async function startRecording({ groupId = null, takeId = null, parentId =
 /** The safeguard: what was recorded and not processed is processed when the app is opened, and again when it comes back to the front. Never loses a take. */
 const MINUTE_MS = 60000;
 export function startTakes() {
-  const run = (opened) => { if (hasConsent('voice') && geminiKey()) resumeTakes(deps(), { opened }); };
+  const run = (opened) => { if (hasConsent() && geminiKey()) resumeTakes(deps(), { opened }); };
   setTimeout(() => run(true), 2500);
   addEventListener('online', () => run(false)); // back online: due retries go now
   document.addEventListener('visibilitychange', () => { if (!document.hidden) { run(false); redraw(); } }); // a run that finished while the page was hidden shows its end state at once

@@ -1,6 +1,7 @@
 // MI.11 texts (one-button record flow) — Serbian Latin; same keys in the other file.
 export default {
- 'rc.btn': 'Record a call summary',
+ 'rc.btn': 'Tell Toma',
+ 'rc.hint': 'Tell how it went — TOMA writes the notes and the email.',
  'rc.try': 'trial',
  'rc.note': '{who} hears the speech, Gemini reads the text. No audio kept. No children\'s or health data.',
  'rc.who.google': 'Google',
@@ -21,6 +22,7 @@ export default {
  'rc.err.short': 'I did not hear enough — record again. Nothing was sent.', 'rc.err.ai': 'Something went wrong inside the app. Nothing is lost — try again.',
  'rc.err.slow': 'Gemini is slow or busy — I will try again by myself in a minute. Nothing is lost.', 'rc.err.offline': 'No internet connection — I will try again as soon as it is back. Nothing is lost.',
  'rc.err.interrupted': 'Interrupted — try again. Nothing is lost.', 'rc.cancel': 'Stop', 'rc.row.secs': '{s} s',
+ 'rc.health.t': 'Health data in the text', 'rc.health': 'What you said contains health data. It goes to Google. We leave it out of the email, but it is better not to send it.', 'rc.health.ok': 'Continue',
  'rc.again': 'Try again',
  'rc.noSupport': 'This browser cannot dictate. Type the text instead.',
  'rc.type': 'Type instead',
@@ -57,9 +59,10 @@ export default {
  'rc.key': 'Gemini key',
  'rc.set': 'Voice summary: consent',
  'rc.setHint': 'Speech goes to a cloud recogniser, text to Gemini. Switching off asks for consent again at the next recording.',
+ 'wn.0301.consent': 'Tell Toma: one consent for every Gemini feature, given once when you save the key — no more ticks on every screen. Next steps from a call become tasks, and the email is signed with your name and agency.',
  'wn.0291.retry': 'When Gemini is slow or busy, TOMA retries by itself (after 1, 3 and 10 minutes) and no longer cuts a long call off after half a minute.',
  'wn.0281.fix': 'Recording: the screen stays on while you talk, no language choice any more (always Serbian), and when something fails the row says the real reason. A retired Gemini model is replaced by a current one by itself.',
- 'wn.028.rec': 'The "Record a call summary" button: you talk after a call, and the notes, tasks and a draft letter are made for you. The letter opens only when you tap, and TOMA sends nothing.',
+ 'wn.028.rec': 'The "Tell Toma" button: you talk after a call, and the notes, tasks and a draft letter are made for you. The letter opens only when you tap, and TOMA sends nothing.',
  'rc.added':'Added',
  'rc.row.who': 'With: {n}',
  'rc.row.dopuna': 'Ready: an addition to the letter you sent',
