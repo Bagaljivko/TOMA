@@ -62,6 +62,8 @@ export const SCHEMA = {
   task: { title: s({ required: true, max: 200 }), due: s({ date: true }), groupId: ref('group'), noteId: ref('note'), doneAt: n({ min: 0 }), source: s({ oneOf: ['manual', 'note', 'ai'] }) },
   /** What the planner prepared / opened in a messaging app (plan N3) — kind, audience, channel, time. No text, no names. */
   comm: { groupId: ref('group', { required: true }), kind: s({ required: true, oneOf: ['dayBefore', 'change', 'confirm', 'return', 'emergency'] }), audience: s({ required: true, oneOf: ['parents', 'guide'] }), channel: s({ required: true, oneOf: ['viber', 'whatsapp', 'sms', 'copy'] }), at: n({ required: true, min: 0 }) },
+  /** A status from the road (plan N4): left / arrived / late / problem for a vehicle or a guide's group — recorded by the planner (pasted tag or a tap). */
+  status: { kind: s({ required: true, oneOf: ['left', 'arrived', 'late', 'problem'] }), vehicleId: ref('vehicle'), groupId: ref('group'), at: n({ required: true, min: 0 }), min: n({ min: 0, max: 600, int: true }), eta: s({ time: true }), reportedAt: s({ time: true }), why: s({ max: 12 }), dir: s({ oneOf: ['out', 'back'] }), src: s({ oneOf: ['paste', 'manual'] }) },
   group: {
     name: s({ required: true, max: 120 }), kind: s({ required: true, oneOf: ['school', 'seniors', 'families', 'company', 'individual'] }),
     code: s({ max: 8 }), price: n({ min: 0, max: 100000000 }), rates: { kind: 'rates' }, // price per person + installments [{ date, amount }] (plan 6.7); the last installment is always the rest
