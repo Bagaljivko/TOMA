@@ -2,7 +2,7 @@
 // offline). A new version = new CACHE number (node scripts/update-sw.mjs); the app then shows "Reload".
 // Only TOMA's own files are handled; map tiles and Google go straight to the network.
 // Cache names start with "toma-" — the origin is shared with other apps (e.g. Gitara), whose caches are never touched.
-const CACHE = "toma-v100";
+const CACHE = "toma-v102";
 const SHELL = [
   "./",
   "fonts/Geist-Variable.woff2",
@@ -42,9 +42,11 @@ const SHELL = [
   "src/days.js",
   "src/demo.js",
   "src/diag.js",
+  "src/dictation.js",
   "src/docs.js",
   "src/drive.js",
   "src/feedback.js",
+  "src/followup.js",
   "src/gemini.js",
   "src/geo.js",
   "src/gzip-worker.js",
@@ -68,7 +70,6 @@ const SHELL = [
   "src/missing.js",
   "src/model.js",
   "src/nav.js",
-  "src/followup.js",
   "src/notes.js",
   "src/optimize.js",
   "src/payments.js",
@@ -92,6 +93,7 @@ const SHELL = [
   "src/version.js",
   "src/viewer.js",
   "src/views/allotui.js",
+  "src/views/callui.js",
   "src/views/copyui.js",
   "src/views/dashboard.js",
   "src/views/data.js",
@@ -106,7 +108,6 @@ const SHELL = [
   "src/views/locksui.js",
   "src/views/missingui.js",
   "src/views/navui.js",
-  "src/views/callui.js",
   "src/views/notesui.js",
   "src/views/payui.js",
   "src/views/privacy.js",

@@ -124,3 +124,47 @@ await t('call summary (MI.4) layout: phone dark, tablet, desktop — every step 
     await page.keyboard.press('Escape'); await cs.waitFor({ state: 'detached' });
   }
 });
+
+await t('call summary (MI.4) QA: the planner\'s own edits survive steps, "Dodaj stavku" and a language switch; "Nazad" keeps the draft; a slow answer never overwrites the hand-written path; focus follows', { ...DESK }, async (page) => {
+  let release; const gate = new Promise((r) => { release = r; }); let slow = false;
+  await page.addInitScript(() => localStorage.setItem('toma-gemini-key', '"AIza-test-key-call"'));
+  await page.route('https://generativelanguage.googleapis.com/**', async (r) => {
+    if (r.request().method() === 'GET') return r.fulfill({ contentType: 'application/json', body: JSON.stringify({ models: [{ name: 'models/gemini-2.5-flash', supportedGenerationMethods: ['generateContent'] }] }) });
+    if (slow) await gate;
+    return r.fulfill({ contentType: 'application/json', body: JSON.stringify({ candidates: [{ content: { parts: [{ text: JSON.stringify(MODEL) }] } }] }) });
+  });
+  await boot(page);
+  await page.locator('[data-nt-act=callsum]').click();
+  const cs = page.locator('.cs-sheet'); await cs.waitFor();
+  await cs.locator('[data-raw]').fill(RAW); await cs.locator('[data-consent]').check(); await cs.locator('[data-act=ai]').click(); await cs.locator('[data-summary]').waitFor();
+  // edits in step 2 survive Nazad → "back to the draft"
+  await cs.locator('[data-summary]').fill('MOJ IZMENJEN SAŽETAK');
+  await cs.locator('[data-act=back]').click();
+  expect(await cs.locator('[data-raw]').inputValue() === RAW && await cs.locator('[data-act=toDraft]').count() === 1, 'step 1 keeps the words and offers the draft back');
+  await cs.locator('[data-act=toDraft]').click();
+  expect(await cs.locator('[data-summary]').inputValue() === 'MOJ IZMENJEN SAŽETAK', 'the edited summary is still there');
+  await cs.locator('[data-act=toLetter]').click(); await cs.locator('[data-body]').waitFor();
+  // letter edits survive: Dodaj stavku, language switch, Nazad → Dalje
+  await cs.locator('[data-body]').fill('MOJE IZMENE U PISMU'); await cs.locator('[data-subject]').fill('Moj naslov');
+  await cs.locator('[data-add=promised]').click();
+  expect(await cs.locator('[data-body]').inputValue() === 'MOJE IZMENE U PISMU' && await cs.locator('[data-subject]').inputValue() === 'Moj naslov', 'Dodaj stavku keeps the edited letter');
+  expect(await cs.evaluate(() => document.activeElement?.matches('[data-kind=promised] .cs-item:last-child [data-itext]')), 'focus is on the new item');
+  await cs.locator('[data-seg=cslang] [data-v=en]').click();
+  expect(await cs.locator('[data-body]').inputValue() === 'MOJE IZMENE U PISMU', 'a language switch does not throw the edited letter away');
+  await cs.locator('[data-act=toReview]').click(); await cs.locator('[data-act=toLetter]').click(); await cs.locator('[data-body]').waitFor();
+  expect(await cs.locator('[data-body]').inputValue() === 'MOJE IZMENE U PISMU', 'Nazad → Dalje keeps it');
+  await cs.locator('[data-act=regen]').click();
+  expect((await cs.locator('[data-body]').inputValue()).includes('Kind regards'), 'compose again → the new language');
+  // a slow answer must not overwrite the hand-written path
+  await cs.locator('[data-act=toReview]').click(); await cs.locator('[data-act=back]').click();
+  slow = true;
+  await cs.locator('[data-act=ai]').click(); // consent ticked? the step was re-rendered → tick again
+  expect(await cs.locator('[data-consent]').isChecked() === false, 'the consent is asked again');
+  await cs.locator('[data-consent]').check(); await cs.locator('[data-act=ai]').click();
+  await cs.locator('[data-seg=cslang] [data-v=sr]').click();
+  expect(await cs.locator('[data-act=ai]').isDisabled(), 'a second request cannot be started while one runs');
+  await cs.locator('[data-act=manual]').click();
+  await cs.locator('[data-summary]').fill('RUČNO NAPISANO');
+  release(); await page.waitForTimeout(500);
+  expect(await cs.locator('[data-summary]').inputValue() === 'RUČNO NAPISANO', 'the late answer did not replace what the planner typed');
+});

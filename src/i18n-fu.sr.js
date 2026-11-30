@@ -58,4 +58,13 @@ export default {
  'cs.step1': 'Korak 1 od 3 · Šta je rečeno',
  'cs.step2': 'Korak 2 od 3 · Sažetak i zadaci',
  'cs.step3': 'Korak 3 od 3 · Nacrt pisma',
+ 'cs.toDraft': 'Nazad na sažetak',
+ 'cs.keepDraft': 'Nastavi ručno',
+ 'cs.summaryHint': 'Proveri sažetak: čuva se kao beleška. Ne čuvaj podatke o zdravlju ili deci.',
+ 'cs.why.due': 'Datum je procena iz „petak“ ili slično',
+ 'cs.langKept': 'Tvoje izmene u pismu ostaju. „Sastavi ponovo“ pravi pismo na izabranom jeziku.',
+ 'cs.langItems': 'Stavke su napisane na jeziku izabranom pre pravljenja sažetka. Izmeni ih ili napravi sažetak ponovo.',
+ 'cs.why.words': 'Reči nisu iz tvojih reči',
+ 'cs.why.negation': 'U tvojim rečima stoji odricanje',
+ 'wn.023.call': 'Sažetak poziva: posle poziva ukucaj ili zalepi šta je rečeno — dobiješ sažetak, zadatke i nacrt pisma koji sam šalješ. Ništa se ne snima, a svaka stavka pisma mora da stoji u tvojim rečima.',
 };

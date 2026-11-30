@@ -18,6 +18,7 @@ test('the request is text only, carries today, the groups and the language; the 
 
 test('a quote counts only when its words are in the notes in that order (case, diacritics and punctuation ignored); one word is not a quote', () => {
   assert.ok(quoteFound('direktorkom škole, gospođom JOVANOVIC', NOTES));
+  assert.ok(!quoteFound('ja sam', 'ja sam rekao da sam ovde'), 'two words are not a quote (the prompt asks for 3–15)');
   assert.ok(quoteFound('poslati ponudu sa cenom', NOTES));
   assert.ok(!quoteFound('ponudu poslati sa cenom', NOTES), 'order matters');
   assert.ok(!quoteFound('besplatno za nastavnike', NOTES));
@@ -26,7 +27,7 @@ test('a quote counts only when its words are in the notes in that order (case, d
 });
 
 test('numbers: every number / time / amount of an item must be in the notes; spoken words do not clear a digit', () => {
-  assert.deepEqual(numbersIn('12.000 din u 15:30, 320,50'), ['12000', '1530', '32050']);
+  assert.deepEqual(numbersIn('12.000 din u 15:30, 320,50'), ['12000', '15:30', '320.50']);
   assert.ok(numbersCovered('Cena je 320 evra', NOTES) && numbersCovered('Polazak u 6:30', NOTES) && numbersCovered('Bez brojeva', NOTES));
   assert.ok(!numbersCovered('Cena je 230 evra', NOTES), 'a swapped price');
   assert.ok(!numbersCovered('Avans 12.000 dinara', 'Avans dvanaest hiljada dinara'), 'words in the notes, digits in the item → check');
@@ -60,9 +61,9 @@ test('model text is cleaned: Cyrillic → Latin, links removed unless the planne
 
 test('junk and hostile output is refused with a reason; items are capped per kind with the verified ones kept first', () => {
   for (const bad of [{}, { candidates: [] }, reply(''), reply('not json'), reply({ summary: '' }), { promptFeedback: { blockReason: 'SAFETY' } }]) assert.throws(() => parseCall(bad, NOTES), (e) => ['empty', 'blocked'].includes(e.code));
-  const many = Array.from({ length: 30 }, (_, i) => ({ text: `Stavka ${'a'.repeat(i + 1)}`, quote: i === 29 ? 'poslati ponudu sa cenom' : 'ne postoji ovde' }));
+  const many = Array.from({ length: 30 }, (_, i) => ({ text: i === 29 ? 'Šaljemo ponudu do petka.' : `Stavka ${'a'.repeat(i + 1)}`, quote: i === 29 ? 'poslati ponudu sa cenom' : 'ne postoji ovde' }));
   const r = parseCall(reply({ summary: 's', discussed: many }), NOTES);
-  assert.equal(r.items.length, MAX_ITEMS); assert.ok(r.items[0].on && r.items[0].text === `Stavka ${'a'.repeat(30)}`);
+  assert.equal(r.items.length, MAX_ITEMS); assert.ok(r.items[0].on && r.items[0].text === 'Šaljemo ponudu do petka.');
 });
 
 test('the letter: fixed Serbian frame (Vi, ekavica, no Cyrillic), only chosen items, the planner\'s greeting and signature, a visible placeholder when empty', () => {
@@ -85,4 +86,29 @@ test('mailto: only subject and body, encoded; a typed address is validated; noth
   assert.ok(m.url.startsWith('mailto:skola@primer.rs?subject=Hvala%20na%20razgovoru&body=Red%201%0D%0ARed%202%20%26%20%C4%8D'));
   for (const bad of ['a@b.rs,c@d.rs', 'a@b.rs?cc=x@y.rs', 'a@b.rs;c@d.rs', 'bez-mala', 'a b@c.rs']) { assert.ok(!validEmail(bad), bad); assert.ok(mailtoUrl({ to: bad, subject: 's', body: 'b' }).url.startsWith('mailto:?subject='), bad); }
   assert.ok(!mailtoUrl({ body: 'x'.repeat(300) }).tooLong && mailtoUrl({ body: 'č'.repeat(MAILTO_MAX / 4) }).tooLong);
+});
+
+// ---- QA of the first build (all failed on the old code) ----
+test('QA: an item must be supported by the notes, not only carry a quote that exists — negation, free text and a number with another meaning are caught', () => {
+  const neg = 'Nisam obećao da šaljem ponudu do petka.';
+  const r1 = parseCall(reply({ summary: 's', promised: [{ text: 'Poslaćemo ponudu sa besplatnim prevozom i popustom od dvadeset odsto.', quote: 'obećao da šaljem ponudu do petka' }, { text: 'Šaljemo ponudu do petka.', quote: 'obećao da šaljem ponudu do petka' }] }), neg);
+  assert.deepEqual([r1.items.find((i) => i.text.startsWith('Poslaćemo')), r1.items.find((i) => i.text.startsWith('Šaljemo'))].map((i) => [i.on, i.why]), [[false, 'words'], [false, 'negation']], 'invented words, and a promise the notes deny');
+  const r2 = parseCall(reply({ summary: 's', promised: [{ text: 'Cena je 12 evra po učeniku.', quote: 'Ima 12 učenika u grupi' }, { text: 'Ima 12 učenika u grupi.', quote: 'Ima 12 učenika u grupi' }] }), 'Ima 12 učenika u grupi.');
+  assert.deepEqual([r2.items.find((i) => i.text.startsWith('Cena')).on, r2.items.find((i) => i.text.startsWith('Ima')).on], [false, true], 'the number 12 belongs to učenika, not to evra');
+});
+
+test('QA: numbers match by meaning — thousands, decimals and times are different things', () => {
+  for (const [a, b] of [['32.050', '320,50'], ['12:00', '1200 din'], ['1,53', '15.3'], ['510', '5,10']]) assert.ok(!numbersCovered(a, b), `${a} is not ${b}`);
+  assert.ok(numbersCovered('12.000 din', '12.000 dinara') && numbersCovered('320,50 evra', 'cena 320,50 evra') && numbersCovered('u 6:30', 'polazak 6:30') && numbersCovered('u 06:30', 'polazak 6:30'));
+});
+
+test('QA: Cyrillic notes work (items are not all "proveri"); HTML in model text is removed; a due date needs evidence in the words', () => {
+  const cyr = 'Обећао сам да ћу до петка послати понуду са ценом по детету.';
+  const r = parseCall(reply({ summary: 's', promised: [{ text: '<b>Šaljemo</b> ponudu do petka.', quote: 'послати понуду са ценом по детету' }],
+    tasks: [{ title: 'Poslati ponudu', due: '2026-12-04', quote: 'послати понуду са ценом' }, { title: 'Nazvati hotel', due: '2026-12-24', quote: 'послати понуду са ценом' }] }), cyr);
+  assert.equal(r.items[0].on, true); assert.equal(r.items[0].text, 'Šaljemo ponudu do petka.');
+  const r2 = parseCall(reply({ summary: 's', tasks: [{ title: 'Poslati ponudu', due: '2026-12-24', quote: 'poslati ponudu sa cenom' }, { title: 'Poslati ponudu', due: '2026-12-04', quote: 'do petka poslati ponudu' }] }), 'Rekao sam da ću do petka poslati ponudu sa cenom.');
+  assert.equal(r2.tasks[1].due, '2026-12-04'); assert.equal(r2.tasks[1].dueCheck, true, 'a relative day ("do petka") is shown as a guess to check');
+  const r3 = parseCall(reply({ summary: 's', tasks: [{ title: 'Nazvati hotel', due: '2026-12-24', quote: 'nazvati hotel danas ovde' }] }), 'Treba nazvati hotel danas ovde.');
+  assert.equal(r3.tasks[0].due, '', 'a date with no date words in the notes is dropped');
 });

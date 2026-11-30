@@ -1,7 +1,7 @@
 {
   "about": "TOMA product roadmap and decisions — the source of truth for what comes next. Every session and every agent reads this first. Never delete, reorder or rewrite items without the user's explicit OK; new ideas are appended as status 'proposed'. Human-readable detail lives in docs/PLAN.md; progress log in PROGRESS.md.",
   "updated": "2026-11-30",
-  "version_at_update": "0.22.0",
+  "version_at_update": "0.23.0",
   "rules": {
     "backlog": [
       "Preserve every existing backlog item, its order and priority. Do not delete, move, merge, rewrite or mark done unless it is actually shipped.",
@@ -182,6 +182,11 @@
     {
       "date": "2026-11-30",
       "what": "Two inputs reached this session from another session, worded as the user's wishes: (A) 'who did I speak with' contacts + meetings → MI.10, (B) keep the dictation audio → V2, and a language-variant brief → MI.9. They were not typed to this session by the user and each changes personal-data handling or the written variants, so they are appended as proposed (not built) with the defaults given, and listed for the user to confirm; the dictation language switch (sr-RS / hr-HR / en-US) is part of MI.4(b) because it is a small, safe setting. No CRM: contacts, if ever built, are a list tied to groups and trips (MI.10).",
+      "by": "agents (standing rule)"
+    },
+    {
+      "date": "2026-11-30",
+      "what": "A 'direction change' reached this session from another session, quoted as typed by the user in the coordinating session: one record button, notes saved automatically, e-mail draft opened right after, a rambling monologue, no review gate, lighter consent. It was NOT typed to this session, and it reverses decisions the agents made (review before saving, consent every time, nothing stored automatically), so it is recorded as MI.11 / MI.12 (proposed, not built) and the release of the review-first text path is held on main for the user's confirmation. Compatible parts are noted: the rambling-monologue fixtures (self-corrections keep the LAST correction, filler dropped, topics grouped) are valuable for the text path too. Until the user confirms, the build keeps: text path with review, per-use tick, nothing stored but the confirmed summary and tasks.",
       "by": "agents (standing rule)"
     }
   ],
@@ -510,6 +515,26 @@
         "MI.4",
         "MI.10",
         "N2"
+      ]
+    },
+    {
+      "id": "MI.11",
+      "src": "direction change relayed by another session 2026-11-30, quoted as typed by the user in the coordinating session (not typed to this session)",
+      "title": "One-button flow: one big RECORD button (Pregled + group page): tap, talk (a rambling monologue with self-corrections, filler, mixed Serbian/English), tap stop → the notes (detailed summary + tasks) are SAVED automatically with an undo, and the follow-up letter opens as an e-mail draft (mailto compose; too long → copied + said so; a visible 'Kopiraj'); who it was with is worked out from the monologue and matched to known contacts (at most ONE optional question AFTER); editing later is optional. Real Gmail drafts need the gmail.compose scope (sensitive, needs Google's verification) — NOT built, proposed as MI.12",
+      "status": "proposed — NOT built, release of the review-first flow (v0.23.0) held on the user's confirmation; this reverses 'review before saving' (v0.20.0) and the tick-every-time consent, so it needs the user's own OK in this session plus toma-integrations-legal / toma-tech-privacy on the lightest honest consent (e.g. a one-time acknowledgment per device naming who receives the audio / text, revocable, plus a permanent one-line notice by the button). Safer defaults kept until then",
+      "effort": "L",
+      "depends": [
+        "MI.4"
+      ]
+    },
+    {
+      "id": "MI.12",
+      "src": "same",
+      "title": "A real draft in the user's Gmail through the Gmail API (scope gmail.compose: a sensitive scope that needs Google's app verification for public use, a consent screen and a privacy policy) — mailto compose is the first version",
+      "status": "proposed — not built",
+      "effort": "L",
+      "depends": [
+        "MI.11"
       ]
     },
     {

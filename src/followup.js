@@ -22,27 +22,49 @@ export const FU_SUBJECT_MAX = 120;
 const DATE = /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/;
 const realDate = (d) => DATE.test(d) && new Date(d + 'T12:00:00Z').toISOString().slice(0, 10) === d;
 const cut = (v, n) => (typeof v === 'string' ? v.trim().slice(0, n) : '');
-export const fold = (x) => String(x ?? '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'dj').replace(/[^a-z0-9]+/g, ' ').trim();
+export const fold = (x) => toLatin(String(x ?? '')).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'dj').replace(/[^a-z0-9]+/g, ' ').trim();
 
 /** Text from a model or a speech engine: Cyrillic → Latin, links removed (unless the planner typed them), no control characters. */
 export function cleanText(x, source = '') {
   const typed = new Set((String(source).match(/(?:https?:\/\/|www\.)\S+/gi) || []).map((u) => u.toLowerCase()));
-  return toLatin(String(x ?? '')).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '').replace(/(?:https?:\/\/|www\.)\S+/gi, (u) => (typed.has(u.toLowerCase()) ? u : '')).replace(/[ \t]+\n/g, '\n').trim();
+  return toLatin(String(x ?? '')).replace(/<\/?[a-zA-Z][^>]*>/g, '').replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '').replace(/(?:https?:\/\/|www\.)\S+/gi, (u) => (typed.has(u.toLowerCase()) ? u : '')).replace(/[ \t]+\n/g, '\n').trim();
 }
 
-/** Numbers in a text, as digit strings without separators: "12.000 din" → 12000, "15:30" → 1530, "320,50" → 32050 (kept simple on purpose). */
-export function numbersIn(x) {
-  return (String(x ?? '').match(/\d[\d.,:]*\d|\d/g) || []).map((n) => n.replace(/[.,:]/g, '')).filter(Boolean);
-}
-/** Every number / time / date / amount in `text` also appears in the notes. Words are not numbers: "dvanaest hiljada" in the notes does not clear "12.000". */
+/** One number by MEANING: "12.000" (thousands) → 12000, "320,50" (decimal) → 320.50, "06:30" → 6:30. So "32.050" ≠ "320,50", "12:00" ≠ "1200", "510" ≠ "5,10". */
+const canon = (n) => {
+  if (/^\d{1,2}:\d{2}$/.test(n)) return n.replace(/^0/, '');
+  if (/^\d{1,3}([.,]\d{3})+$/.test(n)) return n.replace(/[.,]/g, '');
+  if (/^\d+[.,]\d{1,2}$/.test(n)) return n.replace(',', '.');
+  return n.replace(/[.,:]/g, '');
+};
+const NUM = /(\d[\d.,:]*\d|\d)(?:[ \t]+([a-zčćšžđA-ZČĆŠŽĐ]+))?/g;
+const stem = (w, n = 4) => fold(w).replace(/[^a-z0-9]/g, '').slice(0, n);
+/** Numbers in a text as [{ n (by meaning), next (the word right after it, folded to 4 letters, or '') }]. */
+const numberPairs = (x) => [...String(x ?? '').matchAll(NUM)].map((m) => ({ n: canon(m[1]), next: m[2] ? stem(m[2]) : '' }));
+export const numbersIn = (x) => numberPairs(x).map((p) => p.n);
+/** Every number / time / amount in `text` is in the notes WITH the word that follows it ("12 evra" is not "12 učenika"). Words are not numbers: "dvanaest hiljada" in the notes does not clear "12.000". */
 export function numbersCovered(text, notes) {
-  const have = new Set(numbersIn(notes));
-  return numbersIn(text).every((n) => have.has(n));
+  const have = numberPairs(notes);
+  return numberPairs(text).every((p) => have.some((h) => h.n === p.n && (!p.next || h.next.startsWith(p.next) || p.next.startsWith(h.next))));
 }
-/** The quote is in the notes: same words in the same order, ignoring case, diacritics and punctuation; at least 2 words. */
+const NEG = /\b(nisam|nisi|nije|nismo|niste|nisu|neću|nećemo|nema|nemam|nemamo|ne|bez|odustali|odbio|odbila)\b/;
+/** The notes sentence holding the quote has a negation ("nisam obećao …") — the item may say the opposite. */
+function negated(quote, notes) {
+  const q = fold(quote);
+  for (const sentence of String(notes).split(/(?<=[.!?\n])/)) if (` ${fold(sentence)} `.includes(` ${q} `)) return NEG.test(fold(sentence));
+  return false;
+}
+/** Share of the item's longer words (5-letter stems) that the notes also use. Invented content ("besplatnim prevozom") has none in the notes. */
+function wordSupport(text, notes) {
+  const have = new Set(fold(notes).split(' ').map((w) => w.slice(0, 5))), ws = fold(text).split(' ').filter((w) => w.length >= 5 && !/\d/.test(w));
+  return ws.length ? ws.filter((w) => have.has(w.slice(0, 5))).length / ws.length : 1;
+}
+const DATEWORDS = /\d{1,2}\.\s?\d{1,2}\.|\d{4}-\d\d-\d\d|ponedelj|utork|utorn|sred[uae]|četvrt|cetvrt|petk|subot|nedelj|sutra|prekosutra|do kraja|sledeć|sledec|idući|iduci|za \w+ dana/;
+
+/** The quote is in the notes: same words in the same order, ignoring case, diacritics and punctuation; at least 3 words (the prompt asks for 3–15). */
 export function quoteFound(quote, notes) {
   const q = fold(quote);
-  if (q.split(' ').filter(Boolean).length < 2) return false;
+  if (q.split(' ').filter(Boolean).length < 3) return false;
   return ` ${fold(notes)} `.includes(` ${q} `);
 }
 
@@ -79,9 +101,12 @@ export function parseCall(json, notes, { maxItems = MAX_ITEMS } = {}) {
   if (!raw) throw new GeminiError(json?.promptFeedback?.blockReason ? 'blocked' : 'empty');
   let data;
   try { data = JSON.parse(raw.replace(/^```(?:json)?\s*|\s*```$/g, '')); } catch { throw new GeminiError('empty'); }
+  notes = toLatin(String(notes ?? ''));
   const judge = (text, quote) => {
     if (!quoteFound(quote, notes)) return { check: 'proveri', why: quote ? 'quote' : 'noquote', on: false };
-    if (!numbersCovered(text, notes)) return { check: 'proveri', why: 'number', on: false };
+    if (!numbersCovered(text, notes) || !numbersCovered(text, quote)) return { check: 'proveri', why: 'number', on: false };
+    if (wordSupport(text, notes) < 0.6) return { check: 'proveri', why: 'words', on: false };
+    if (negated(quote, notes)) return { check: 'proveri', why: 'negation', on: false };
     return { check: 'ok', on: true };
   };
   const items = [];
@@ -93,7 +118,10 @@ export function parseCall(json, notes, { maxItems = MAX_ITEMS } = {}) {
   }
   const tasks = (Array.isArray(data?.tasks) ? data.tasks : []).map((x) => {
     const title = cleanText(cut(x?.title, 200), notes).replace(/\s+/g, ' '), quote = cut(x?.quote, 300), due = cut(x?.due, 10);
-    return { title, group: cut(x?.group, 120), quote, due: realDate(due) ? due : '', ...judge(title, quote) };
+    // a date needs date words in the planner's own text; a relative day ("do petka") is a guess the screen shows for checking
+    const evid = DATEWORDS.test(fold(quote) + ' ' + fold(notes).slice(0, 0) + ' ' + String(notes).toLowerCase()), ok = realDate(due) && evid;
+    const literal = ok && (notes.includes(due) || notes.includes(due.split('-').reverse().join('.')));
+    return { title, group: cut(x?.group, 120), quote, due: ok ? due : '', ...(ok && !literal ? { dueCheck: true } : {}), ...judge(title, quote) };
   }).filter((x) => x.title).slice(0, 20);
   const summary = cleanText(cut(data?.summary, 3000), notes);
   // per kind cap, keeping the verified ones first

@@ -57,4 +57,13 @@ export default {
  'cs.step1': 'Step 1 of 3 · What was said',
  'cs.step2': 'Step 2 of 3 · Summary and tasks',
  'cs.step3': 'Step 3 of 3 · Draft letter',
+ 'cs.toDraft': 'Back to the summary',
+ 'cs.keepDraft': 'Continue by hand',
+ 'cs.summaryHint': 'Check the summary: it is saved as a note. Do not save health or children\'s data.',
+ 'cs.why.due': 'The date is a guess from "Friday" or similar',
+ 'cs.langKept': 'Your edits to the letter stay. "Compose again" writes the letter in the chosen language.',
+ 'cs.langItems': 'The items were written in the language chosen before the summary was made. Edit them or make the summary again.',
+ 'cs.why.words': 'Words not from your words',
+ 'cs.why.negation': 'Your words contain a denial',
+ 'wn.023.call': 'Call summary: after a call, type or paste what was said — you get a summary, tasks and a draft letter that you send yourself. Nothing is recorded, and every line of the letter must be in your own words.',
 };
