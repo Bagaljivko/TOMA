@@ -230,7 +230,7 @@ function tripBar() {
   let bar = document.getElementById('tripBar');
   const p = currentTrip();
   if (!p?.archived) { bar?.remove(); viewsEl.style.removeProperty('--bar-h'); return; }
-  if (!bar) { bar = document.createElement('div'); bar.id = 'tripBar'; bar.className = 'trip-bar'; viewsEl.prepend(bar); bar.addEventListener('click', (e) => { if (e.target.closest('[data-restore]')) { restoreTrip(currentTrip().id); toast(t('tr.restored')); } }); }
+  if (!bar) { bar = document.createElement('div'); bar.id = 'tripBar'; bar.className = 'trip-bar'; viewsEl.prepend(bar); bar.addEventListener('click', (e) => { if (e.target.closest('[data-restore]')) { if (restoreTrip(currentTrip().id)) toast(t('tr.restored')); } }); }
   bar.innerHTML = `<span>${esc(t('tr.archivedBar'))}</span><button type="button" class="btn small" data-restore>${esc(t('tr.restoreBar'))}</button>`;
   viewsEl.style.setProperty('--bar-h', bar.offsetHeight + 'px'); // the screens start under the bar
 }

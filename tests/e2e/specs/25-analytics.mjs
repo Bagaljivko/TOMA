@@ -47,7 +47,7 @@ await t('analytics (N10): per currency, never one sum; the sample trip is RSD, t
   await ctx.close();
 });
 
-await t('analytics: archive keeps the figures — after the rows are gone the trip still counts; a payment in the archived trip updates them; restore clears them', { ...DESK }, async () => {
+await t('analytics: archive keeps the figures — after the rows are gone the trip still counts; a payment in the archived trip updates them; restore keeps them for an erase-then-archive', { ...DESK }, async () => {
   const { ctx, page, errs } = await fresh();
   const ids = await euroTrip(page);
   const a = await S(page, (s, o) => { s.setTrip(o.plan); return s.all('passenger')[0].id; }, ids);
@@ -66,10 +66,20 @@ await t('analytics: archive keeps the figures — after the rows are gone the tr
   await page.locator('.an-trip', { hasText: 'Beč' }).waitFor();
   const row = await page.locator('.an-trip', { hasText: 'Beč' }).innerText();
   expect(/stanje pri arhiviranju/.test(row) && /400/.test(row), 'the archived trip still counts from its summary: ' + row.replace(/\s+/g, ' '));
-  // restore → summary cleared
+  // restore keeps the summary (only read while the rows are gone); erase a traveler as a planner would, then archive again: the figures stay
   await S(page, (s, id) => { s.setTrip(id); }, ids.plan);
   await page.locator('#tripBar [data-restore]').click();
-  await page.waitForFunction((id) => window.__toma.store.get(id)?.summary == null && !window.__toma.store.get(id)?.archived, ids.plan);
+  await page.waitForFunction((id) => !window.__toma.store.get(id)?.archived, ids.plan);
+  expect(await S(page, (s, id) => s.get(id).summary?.received === 400, ids.plan), 'restore does not throw the figures away');
+  await S(page, (s, id) => { s.create('group', { name: 'Prazna' }); }, ids.plan);
+  await page.evaluate(() => { location.hash = '#/putovanja'; });
+  await page.locator(`.trip-card[data-trip="${ids.plan}"] [data-act=more]`).click();
+  await page.getByText('Arhiviraj', { exact: true }).first().click();
+  await page.waitForFunction((id) => window.__toma.store.trips().find((p) => p.id === id)?.archived === true, ids.plan);
+  expect(await S(page, (s, id) => s.get(id).summary?.received === 400 && s.get(id).summary?.travelers === 2, ids.plan), 'archived again with nothing left to count: the earlier figures stay');
+  await page.evaluate(() => { location.hash = '#/analitika'; });
+  await page.locator('.an-trip', { hasText: 'Beč' }).waitFor();
+  expect(/400/.test(await page.locator('.an-trip', { hasText: 'Beč' }).innerText()), 'still counted');
   expect(errs.length === 0, errs.join('|'));
   await ctx.close();
 });
@@ -83,7 +93,8 @@ await t('analytics: the Excel file for the accountant — a sheet per currency, 
   expect(/\.xlsx$/.test(dl.suggestedFilename()), dl.suggestedFilename());
   const bytes = readFileSync(await dl.path());
   expect(bytes[0] === 0x50 && bytes[1] === 0x4b, 'a zip');
-  expect(!bytes.toString('latin1').includes('Tajni'), 'no traveler name in the file');
+  const rows = await page.evaluate(async () => { const A = await import('./src/analytics.js'); return JSON.stringify(A.exportRows(A.allFigures().map((x) => x.f))); });
+  expect(!rows.includes('Tajni') && !rows.includes('Putnik') && /Beč/.test(rows), 'the sheets hold trip names and numbers, no traveler name: ' + rows.slice(0, 160));
   await ctx.close();
   for (const [name, o] of [['phone', { ...PHONE }], ['tablet', { viewport: { width: 1024, height: 768 } }], ['desktop', { ...DESK }]]) for (const scheme of ['light', 'dark']) {
     const c = await fresh(o, scheme);
@@ -97,4 +108,24 @@ await t('analytics: the Excel file for the accountant — a sheet per currency, 
     expect(c.errs.length === 0, c.errs.join('|'));
     await c.ctx.close();
   }
+});
+
+await t('QA fixes (N10): erasing a traveler in an archived trip is refused and says so; plural forms on the page', { ...DESK }, async () => {
+  const { ctx, page, errs } = await fresh();
+  const ids = await euroTrip(page);
+  await page.goto(srv.base + '#/podesavanja/podaci-i-privatnost'); await page.waitForFunction(() => window.__toma);
+  await S(page, (s, id) => { s.setTrip(id); }, ids.plan);
+  const pax = await S(page, (s) => ({ id: s.all('passenger')[0].id, name: s.all('passenger')[0].firstName }));
+  await page.evaluate(() => { const S = window.__toma.store; S.update(S.currentTripId(), { archived: true, archivedAt: 1 }); });
+  await page.locator('[data-privacy] [data-erase-q]').fill(pax.name);
+  await page.locator(`[data-privacy] [data-erase="${pax.id}"]`).first().click();
+  await page.locator('.toast', { hasText: 'u arhivi' }).waitFor({ timeout: 4000 });
+  expect(await S(page, (s, id) => !!s.get(id), pax.id), 'the traveler is still there — nothing was erased, nothing was claimed');
+  // plurals: 1 traveler / 1 cancellation
+  await S(page, (s) => { s.update(s.currentTripId(), { archived: false, archivedAt: 0 }); const g = s.all('group')[0]; s.update(s.all('passenger')[1].id, { cancelled: '2027-01-01', kept: 0 }); });
+  await page.goto(srv.base + '#/analitika'); await page.locator('.an-trip', { hasText: 'Beč' }).waitFor();
+  const row = await page.locator('.an-trip', { hasText: 'Beč' }).innerText();
+  expect(/1 putnik\b/.test(row) && /1 otkazivanje/.test(row) && !/1 putnika/.test(row), 'plural forms: ' + row.replace(/\s+/g, ' '));
+  expect(errs.length === 0, errs.join('|'));
+  await ctx.close();
 });

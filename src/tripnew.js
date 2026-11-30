@@ -5,7 +5,7 @@ import { oldDevices } from './trips.js';
 import { remapIds } from './plancopy.js';
 
 /** Fields of a plan record that belong to the trip it came from, not to the one being made. */
-const PLAN_DROP = ['archived', 'archivedAt', 'order', 'trip', 'planId'];
+export const PLAN_DROP = ['archived', 'archivedAt', 'summary', 'order', 'trip', 'planId'];
 
 /**
  * Older builds know one trip and show every record of the folder (Optimizuj would even rewrite routes of both). While Drive

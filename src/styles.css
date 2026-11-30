@@ -1485,8 +1485,10 @@ html:has(body.viewer), body.viewer { height: auto; min-height: 100%; overflow: v
 
 /* ---- Agency analytics (N10) ---- */
 .trip-head-act { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
-.an-filters { display: flex; flex-wrap: wrap; gap: 10px 18px; margin: 4px 0 12px; } .an-f { display: flex; flex-direction: column; gap: 4px; min-width: 0; max-width: 100%; } .an-f small { color: var(--muted); } .an-f .seg { max-width: 100%; overflow-x: auto; }
-.an-cur { margin-bottom: 14px; } .an-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+.an-filters { display: flex; flex-wrap: wrap; gap: 10px 18px; margin: 4px 0 12px; } .an-f { display: flex; flex-direction: column; gap: 4px; min-width: 0; max-width: 100%; } .an-f small { color: var(--muted); } .an-f .seg { max-width: 100%; overflow-x: auto; scrollbar-width: none; }
+.an-cur { margin-bottom: 18px; } .an-grid { display: grid; gap: 8px; margin-bottom: 8px; grid-auto-rows: 1fr; } .an-money { grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); } .an-counts { grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); }
 .an-k { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 10px 12px; min-width: 0; } .an-k small { display: block; color: var(--muted); overflow-wrap: anywhere; } .an-k b { display: block; font-size: calc(20px * var(--ts)); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
-.an-trip .an-nums { color: var(--text-2); } .an-trip { align-items: flex-start; flex-wrap: nowrap; } .an-trip .set-t { flex: 1 1 0; min-width: 0; } .an-trip .set-t small { display: block; }
-@media (pointer: coarse) { .an .seg button { min-height: 44px; } }
+.an-k.lead b { font-size: calc(24px * var(--ts)); } .an-k.small { background: transparent; padding: 6px 12px; } .an-k.small b { font-size: calc(16px * var(--ts)); }
+.an-trip { align-items: flex-start; flex-wrap: nowrap; } .an-trip .set-t { flex: 1 1 0; min-width: 0; } .an-trip .set-t b { overflow-wrap: anywhere; } .an-trip .set-t small { display: block; }
+.an-nums { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin: 6px 0 2px; } .an-nums span { min-width: 0; } .an-nums small { color: var(--muted); } .an-nums b { display: block; font-weight: 600; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; font-size: calc(14px * var(--ts)); }
+.an-late { color: var(--text-2); } @media (pointer: coarse) { .an .seg button, .an-trip .btn { min-height: 44px; } }

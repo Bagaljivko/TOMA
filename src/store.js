@@ -333,6 +333,17 @@ export function allTrips(type, filter) {
   for (const r of cache.values()) if (r.type === type && !r.deleted && (!filter || filter(r))) out.push(r);
   return out.sort((a, b) => (a.order ?? 0) - (b.order ?? 0) || String(a.id).localeCompare(String(b.id)));
 }
+/** Every live record of every trip, bucketed in ONE pass: Map(tripId → Map(type → records)) — for analytics over many trips. */
+export function tripBuckets() {
+  const out = new Map();
+  for (const r of cache.values()) {
+    if (r.deleted || r.type === 'plan' || UNSCOPED.includes(r.type)) continue;
+    const id = ownerId(r); if (!id) continue;
+    let m = out.get(id); if (!m) out.set(id, (m = new Map()));
+    const l = m.get(r.type); if (l) l.push(r); else m.set(r.type, [r]);
+  }
+  return out;
+}
 /** The trip a record belongs to ('' = none). */
 export const tripOf = (id) => { const r = cache.get(id); return r && !r.deleted ? (r.type === 'plan' ? r.id : ownerId(r)) : ''; };
 /** Switch the trip this device looks at (device-only). */

@@ -52,12 +52,12 @@ const view = {
       const a = b.dataset.act;
       if (a === 'new') newSheet();
       else if (a === 'open') openTrip(id);
-      else if (a === 'archive') { archiveTrip(id); toast(t('tr.archived')); }
-      else if (a === 'restore') { restoreTrip(id); toast(t('tr.restored')); }
+      else if (a === 'archive') { if (archiveTrip(id)) toast(t('tr.archived')); }
+      else if (a === 'restore') { if (restoreTrip(id)) toast(t('tr.restored')); }
       else if (a === 'more') {
         const p = trips().find((x) => x.id === id), r = b.getBoundingClientRect();
         menu([p.id !== currentTripId() && { label: t('tr.open'), icon: 'route', onClick: () => openTrip(id) },
-          p.archived ? { label: t('tr.restore'), icon: 'undo', onClick: () => { restoreTrip(id); toast(t('tr.restored')); } } : { label: t('tr.archiveAct'), icon: 'download', onClick: () => { archiveTrip(id); toast(t('tr.archived')); } },
+          p.archived ? { label: t('tr.restore'), icon: 'undo', onClick: () => { if (restoreTrip(id)) toast(t('tr.restored')); } } : { label: t('tr.archiveAct'), icon: 'download', onClick: () => { if (archiveTrip(id)) toast(t('tr.archived')); } },
           '-', { label: t('tr.delete'), icon: 'trash', danger: true, onClick: () => deleteSheet(p) }], { x: r.right, y: r.bottom, title: p.name });
       }
     });

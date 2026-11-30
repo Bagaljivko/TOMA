@@ -60,7 +60,6 @@ Questions (Serbian, ready to forward):
 |---|---|---|
 | TOUR | Guided tour of the whole app (last) | — |
 | N7 | Save as template (planner copy without travelers) | M |
-| N10 | Agency analytics (needs N9 and payments) | M–L |
 | MI.3 | Waits for N9 | — |
 | FA.2 | Built inside N4 | — |
 
@@ -112,6 +111,8 @@ Everything below is an unknown, not a finding.
 - 2026-11-30: N7 save as template v0.22.0 (open: E43 day trips in templates, E44 template library with N9, E45 Optimizuj on a template, E46 free-text warning) · N3 Poruke v0.23.0 · N4 javljanja sa puta v0.24.0
 
 - 2026-11-30: N9 several trips + archive v0.25.0 (open: N9b catalog, N9c delete travelers' data after N days, N9d links of archived trips, N9e same driver two trips, N9f richer cards, N9g guarded hard stop — for the user, N9h fresh-device pln_main)
+
+- 2026-11-30: N10 agency analytics v0.26.0 (open: N10b repeat clients / destinations need an organizer field, N10c costs for a margin — a decision for the user, N10d charts)
 
 ## 5. Left by the fix session (v0.20.1 – v0.23.1) — for a person
 - Lawyer: the wording of the intake notice, the consent question, pv.consent, the erase text and privacy.html was drafted as pointers; the ZZPL article numbers the drafting agent quoted from memory are unverified (section 1.1 already lists the questions).
