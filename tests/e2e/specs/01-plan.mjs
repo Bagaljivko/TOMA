@@ -160,6 +160,12 @@ await t('import: unknown pickup places are created without a location and the re
 
 const OSM = (lat, lon, name, city, road) => ({ lat: String(lat), lon: String(lon), name, namedetails: { name }, address: { road, city }, type: 'square' });
 const navSpy = (page) => page.addInitScript(() => { window.__tomaNavSpy = (u) => { (window.__navLog ||= []).push(u); }; });
+const calOpen = async (p, label) => { // opens the menu of "Dodaj u kalendar", picks a row, returns what the page navigated to (the nav spy sees it; a real phone would open its calendar app)
+  await p.evaluate(() => { window.__navLog = []; window.__tomaNavSpy = (u) => { window.__navLog.push(u); }; localStorage.removeItem('toma-cal-app'); });
+  await p.locator('[data-act=cal]').click(); await p.locator('.menu-row', { hasText: label }).click();
+  return p.evaluate(() => window.__navLog.at(-1));
+};
+const icsOf = (p, u) => p.evaluate((x) => fetch(x).then((r) => r.text()), u);
 const navLog = (page) => page.evaluate(() => window.__navLog || []);
 
 await t('address search (plan 4.1): results in Serbian Latin, pick one → pin, empty fields filled; Enter never closes the form; offline says so', { ...DESK }, async (page, ctx) => {
@@ -294,9 +300,12 @@ await t('driver sheet (plan 3a): send from Rute → the driver opens the link: o
   await p.reload(); await p.locator('[data-count]').first().waitFor();
   expect((await p.locator('[data-count]').first().innerText()) === `2/${total}`, 'count kept on the phone');
   // calendar: one alarm, 1 hour before, starts at the first stop
-  const [dl] = await Promise.all([p.waitForEvent('download'), p.locator('[data-act=cal]').click()]);
-  const ics = (await import('node:fs')).readFileSync(await dl.path(), 'utf8');
-  expect(/TRIGGER:-PT1H/.test(ics) && (ics.match(/TRIGGER/g) || []).length === 1 && /DTSTART:\d{8}T053000/.test(ics), 'calendar entry with one alarm 1 h before: ' + ics.slice(0, 200));
+  let dlSeen = false; p.on('download', () => { dlSeen = true; });
+  const g = await calOpen(p, 'Google kalendar'), gd = decodeURIComponent(g || '');
+  expect(/^https:\/\/calendar\.google\.com\/calendar\/render\?action=TEMPLATE/.test(g) && /ctz=Europe%2FBelgrade/.test(g) && !dlSeen, 'the Google calendar opens (no file download): ' + g);
+  expect(!/#|v\.html/.test(gd) && !/Ivana|Petar|Marko|Jovana/.test(gd) && !/\+\d{6,}|\d{3}[ -]\d{3}[ -]\d{3}/.test(gd), 'no link / #fragment, no passenger name, no phone in the Google link: ' + gd.slice(0, 300));
+  const ics = await icsOf(p, await calOpen(p, '.ics'));
+  expect(/TRIGGER:-PT1H/.test(ics) && (ics.match(/TRIGGER/g) || []).length === 1 && /DTSTART;TZID=Europe\/Belgrade:\d{8}T053000/.test(ics) && !/#|v\.html/.test(ics.replace(/^PRODID.*$/m, '')) && !dlSeen, 'calendar entry with one alarm 1 h before, in the trip zone, no link: ' + ics.slice(0, 200));
   // offline, opened again from the phone's history
   await p.waitForFunction(() => navigator.serviceWorker.controller, null, { timeout: 15000 }).catch(() => p.reload().then(() => p.waitForFunction(() => navigator.serviceWorker.controller, null, { timeout: 15000 })));
   await c.setOffline(true);
@@ -419,9 +428,10 @@ await t('parents\' page (plan 3b): send from the group (QR, Viber, print), only 
   expect(!txt.includes('★') && (await p.title()).includes('roditelje'), 'no hotel stars; title for parents');
   await p.locator('[data-pk="0"]').click(); await p.reload(); await p.locator('[data-pk="0"]').waitFor();
   expect((await p.locator('[data-pk="0"]').getAttribute('aria-checked')) === 'true', 'packing tick kept on the phone');
-  const [dl] = await Promise.all([p.waitForEvent('download'), p.locator('[data-act=cal]').click()]);
-  const ics = (await import('node:fs')).readFileSync(await dl.path(), 'utf8');
-  expect((ics.match(/TRIGGER:[^\r]+/g) || []).join(',') === 'TRIGGER:-PT1H,TRIGGER:-PT9H30M', 'two reminders: 1 h before and the evening before at 20:00 — ' + (ics.match(/TRIGGER:[^\r]+/g) || []).join(','));
+  let dl2 = false; p.on('download', () => { dl2 = true; });
+  const ics2 = await icsOf(p, await calOpen(p, '.ics'));
+  expect((ics2.match(/TRIGGER:[^\r]+/g) || []).join(',') === 'TRIGGER:-PT1H,TRIGGER:-PT9H15M', 'two reminders: 1 h before and the evening before at 20:00 (the entry starts 15 min before departure) — ' + (ics2.match(/TRIGGER:[^\r]+/g) || []).join(','));
+  expect(!dl2 && !/#|v\.html|trv-trv/.test(ics2.replace(/^PRODID.*$/m, '')), 'no download, no link to the page in the entry');
   await p.evaluate(() => window.scrollTo(0, 99999)); expect(await p.evaluate(() => scrollY > 100), 'the page scrolls');
   expect(errs.length === 0, 'no errors: ' + errs.join(' | '));
   await c.close();

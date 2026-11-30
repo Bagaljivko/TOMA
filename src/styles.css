@@ -1260,6 +1260,7 @@ body.viewer { background: var(--bg); color: var(--text); margin: 0; }
   .pd-tbl { width: 100%; border-collapse: collapse; } .pd-tbl th, .pd-tbl td { text-align: left; padding: 3pt 6pt 3pt 0; border-bottom: .5pt solid #999; vertical-align: top; }
   .pd-dates th { width: 30mm; } .pd-t { font: 600 11pt var(--mono); white-space: nowrap; }
   .pd-early { font-weight: 700; margin: 6pt 0 0; }
+  .pd-med { font-size: .85em; margin: .6em 0 0; }
   .pd-pack { columns: 2; padding: 0; list-style: none; } .pd-pack li::before { content: '☐  '; }
   .dx-page + .dx-page { break-before: page; }
   .dx-side { text-align: right; font-size: 10pt; } .dx-side div:first-child { font-weight: 700; }
@@ -1442,7 +1443,7 @@ html:has(body.viewer), body.viewer { height: auto; min-height: 100%; overflow: v
 .vw-logo img { max-width: 100%; max-height: 100%; width: auto; height: auto; object-fit: contain; border-radius: 0; }
 .vw-logo.mono { background: var(--b-fill, var(--brand)); color: var(--b-on, var(--on-brand)); border-color: transparent; font: 700 calc(14px * var(--ts)) var(--font); }
 .vw-who { display: flex; flex-direction: column; min-width: 0; line-height: 1.25; }
-.vw-who b { color: var(--text); font-size: calc(14px * var(--ts)); font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vw-who b { color: var(--text); font-size: calc(14px * var(--ts)); font-weight: 600; overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow-wrap: anywhere; } /* the agency name wraps to two lines, never cut after a few letters */
 .vw-who small { color: var(--muted); font: 500 calc(11.5px * var(--ts)) var(--mono); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .vw.branded .btn.primary { background-color: var(--b-fill); border-color: var(--b-fill); color: var(--b-on); background-image: none; }
 .vw.branded .btn.primary:hover { filter: brightness(.94); }
@@ -1589,3 +1590,11 @@ html:has(body.viewer), body.viewer { height: auto; min-height: 100%; overflow: v
 .set-group .set-t small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; }
 .set-group > .set-row .set-t b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; }
 .set-group > .set-row .set-v { max-width: 50%; }
+
+.vw-stale { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 0 0 var(--s3, 12px); padding: 10px 12px; border-radius: var(--r-row); background: var(--warn-bg, var(--surface-2)); color: var(--text); font-size: calc(13.5px * var(--ts)); }
+.vw-stale span { display: flex; align-items: center; gap: 8px; min-width: 0; } .vw-stale .ic { width: 18px; height: 18px; flex: none; }
+.vw-where { display: grid; gap: 6px; } .vw-where small { color: var(--muted); }
+.vw-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; } .vw-chips .btn { min-height: 44px; }
+.vw-calrow { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 14px; min-height: 44px; color: var(--text-2); font-weight: 600; }
+.vw-calrow .linkbtn, .vw-dates .linkbtn { min-height: 44px; padding: 0 2px; }
+.vw-med { display: flex; gap: 8px; align-items: flex-start; } .vw-med .ic { width: 16px; height: 16px; flex: none; margin-top: 2px; }

@@ -37,7 +37,7 @@ test('"Pokreni celu rutu": Google Maps through every stop in order; long routes 
 test('calendar entry: starts at the first stop, one alarm 1 hour before, all stops in the text, valid lines', () => {
   const ics = driverIcs({ uid: 'drv-veh_1-2026-12-11', date: '2026-12-11', title: 'Polazak V1 — Zlatibor', location: 'OŠ „Vuk Karadžić“, Novi Sad', description: '05:30 OŠ „Vuk Karadžić“\n05:47 Železnička stanica; peron 1, ulaz B', startMin: 330, endMin: 580, alarmText: 'Polazak za 1 sat', url: 'https://bagaljivko.github.io/TOMA/v.html#d=1.abc', now: new Date('2026-12-01T10:00:00Z') });
   assert.match(ics, /^BEGIN:VCALENDAR\r\n/); assert.match(ics, /END:VCALENDAR\r\n$/);
-  assert.match(ics, /DTSTART:20261211T053000\r\n/); assert.match(ics, /DTEND:20261211T094000\r\n/);
+  assert.match(ics, /DTSTART;TZID=Europe\/Belgrade:20261211T053000\r\n/); assert.match(ics, /DTEND;TZID=Europe\/Belgrade:20261211T094000\r\n/);
   assert.equal((ics.match(/TRIGGER:/g) || []).length, 1, 'exactly one reminder'); assert.match(ics, /TRIGGER:-PT1H\r\n/);
   assert.match(ics.replace(/\r\n /g, ''), /DESCRIPTION:05:30 OŠ „Vuk Karadžić“\\n05:47 Železnička stanica\\; peron 1\\, ulaz B/);
   for (const line of ics.split('\r\n')) assert.ok(new TextEncoder().encode(line).length <= 75, 'folded line: ' + line);
@@ -57,7 +57,7 @@ test('F1: a forged link cannot smuggle code — every field is checked and coerc
 
 test('F1: a pickup after midnight lands on the next day in the calendar', () => {
   const ics = driverIcs({ uid: 'u', date: '2026-12-11', title: 't', location: 'l', description: 'd', startMin: 24 * 60 + 10, endMin: 26 * 60, alarmText: 'a', now: new Date('2026-12-01T10:00:00Z') });
-  assert.match(ics, /DTSTART:20261212T001000\r\n/); assert.match(ics, /DTEND:20261212T020000\r\n/);
+  assert.match(ics, /DTSTART;TZID=Europe\/Belgrade:20261212T001000\r\n/); assert.match(ics, /DTEND;TZID=Europe\/Belgrade:20261212T020000\r\n/);
 });
 
 // ---- 3b: parents' / travelers' page ----

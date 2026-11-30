@@ -13,6 +13,7 @@ import { orphanPayments } from './payments.js';
 import { orphanComms } from './comms.js';
 import { orphanStatuses } from './status.js';
 import { startSync } from './syncwire.js';
+import { migratePacking } from './packing.js';
 import { offerTour } from './tour.js';
 import { initFeedback } from './feedback.js';
 import { applyTextSize, stepTextSize, setTextSize, STEP_KEYS } from './textsize.js';
@@ -241,6 +242,7 @@ async function boot() {
   applyLayout();
   await initStore({ seed: seedData, seedVersion: SEED_VERSION });
   ensurePlan();
+  migratePacking(allTrips('plan'), storeApi.updateMany); // the old default medicine line leaves the saved packing lists
   document.body.classList.toggle('is-demo', demoMode());
   document.documentElement.style.setProperty('--demo-label', JSON.stringify(t('demo.badge')));
   renderNav();

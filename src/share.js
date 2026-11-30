@@ -159,21 +159,25 @@ export function routeLinks(points, per = 9) {
 
 const icsEsc = (s) => String(s).replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\r?\n/g, '\\n');
 const fold = (line) => { const out = []; let cur = ''; for (const ch of line) { if (new TextEncoder().encode(cur + ch).length > 74) { out.push(cur); cur = ' ' + ch; } else cur += ch; } out.push(cur); return out.join('\r\n'); };
-const stamp = (date, min) => { // minutes past midnight of `date`; 24:10 is 00:10 the next day
+export const stamp = (date, min) => { // minutes past midnight of `date`; 24:10 is 00:10 the next day
   const d = new Date(date + 'T12:00'); d.setDate(d.getDate() + Math.floor(min / 1440));
   const m = ((Math.round(min) % 1440) + 1440) % 1440;
   return `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}T${String(Math.floor(m / 60)).padStart(2, '0')}${String(m % 60).padStart(2, '0')}00`;
 };
 
+const VTZ = ['BEGIN:VTIMEZONE', 'TZID:Europe/Belgrade', 'BEGIN:DAYLIGHT', 'TZOFFSETFROM:+0100', 'TZOFFSETTO:+0200', 'TZNAME:CEST', 'DTSTART:19700329T020000', 'RRULE:FREQ=YEARLY;BYMONTH=3;BYDAY=-1SU', 'END:DAYLIGHT',
+  'BEGIN:STANDARD', 'TZOFFSETFROM:+0200', 'TZOFFSETTO:+0100', 'TZNAME:CET', 'DTSTART:19701025T030000', 'RRULE:FREQ=YEARLY;BYMONTH=10;BYDAY=-1SU', 'END:STANDARD', 'END:VTIMEZONE'];
 /**
- * Calendar entry for the driver: starts at the first stop, ends at the last, one alarm 1 hour before (user's choice).
- * Local ("floating") times — the phone's calendar shows them as the trip's local time. Returns the .ics text.
+ * One calendar entry as .ics text: starts at `startMin`, ends at `endMin` (at least 30 min), alarms `alarms` minutes before.
+ * Times carry the trip's zone (Europe/Belgrade, with its VTIMEZONE) so they land at the right hour wherever the phone is.
+ * `uid` is stable (the same entry added again replaces itself); `seq` goes up when the time changes. Nothing here may carry a link to the sheet:
+ * a driver's link holds the boarding passengers' names (tests/calendar.test.mjs).
  */
-export function driverIcs({ uid, date, title, location, description, startMin, endMin, alarmText, url, alarms = [60], now = new Date() }) {
+export function driverIcs({ uid, date, title, location, description, startMin, endMin, alarmText, alarms = [60], seq = 0, now = new Date() }) {
   const dt = now.toISOString().replace(/[-:]/g, '').replace(/\.\d+Z$/, 'Z');
-  return ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//TOMA//vozac//SR', 'CALSCALE:GREGORIAN', 'BEGIN:VEVENT',
-    `UID:${uid}@toma`, `DTSTAMP:${dt}`, `DTSTART:${stamp(date, startMin)}`, `DTEND:${stamp(date, Math.max(endMin, startMin + 30))}`,
-    `SUMMARY:${icsEsc(title)}`, `LOCATION:${icsEsc(location)}`, `DESCRIPTION:${icsEsc(description)}`, ...(url ? [`URL:${url}`] : []),
+  return ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//TOMA//kalendar//SR', 'CALSCALE:GREGORIAN', ...VTZ, 'BEGIN:VEVENT',
+    `UID:${uid}@toma`, `DTSTAMP:${dt}`, `SEQUENCE:${seq}`, `DTSTART;TZID=Europe/Belgrade:${stamp(date, startMin)}`, `DTEND;TZID=Europe/Belgrade:${stamp(date, Math.max(endMin, startMin + 30))}`,
+    `SUMMARY:${icsEsc(title)}`, `LOCATION:${icsEsc(location)}`, `DESCRIPTION:${icsEsc(description)}`,
     ...alarms.flatMap((m) => ['BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:${icsEsc(alarmText)}`, `TRIGGER:-PT${Math.floor(m / 60) ? `${Math.floor(m / 60)}H` : ''}${m % 60 ? `${m % 60}M` : ''}`, 'END:VALARM']),
     'END:VEVENT', 'END:VCALENDAR'].map(fold).join('\r\n') + '\r\n';
 }
