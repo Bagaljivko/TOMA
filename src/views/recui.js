@@ -21,6 +21,7 @@ import { addTake, setTakeText, setContact, restoreTake, getTake, takes, dismissT
 import { callSummarySheet } from './callui.js';
 
 const who = () => t('rc.who.' + audioRecipient());
+const SLOW_S = 25; // after this the row says 'a little longer than usual' (calm: nothing about mejl or sending)
 const STUCK_S = 70; // a read is capped at 60 s: past this the row offers 'Prekini'
 const LANG = 'sr-RS'; // always Serbian — the planner is never asked (the transcript and summary are tolerant of Croatian / Bosnian speech)
 /** People the app already knows — for 'who was it with', matched on this device only (never sent to the model). */
@@ -39,7 +40,7 @@ const rowHtml = (x) => {
   const act = (k, label, cls = '') => `<button type="button" class="btn small ${cls}" data-take-act="${k}" data-take="${esc(x.id)}">${esc(label)}</button>`;
   const link = (k, label) => `<button type="button" class="link" data-take-act="${k}" data-take="${esc(x.id)}">${esc(label)}</button>`;
   if (x.state === 'processing') { const s = Math.max(0, Math.round((Date.now() - ((x.lease || Date.now()) - LEASE_MS)) / 1000)); // started = lease − LEASE_MS
-    return `<div class="rec-row" data-take-row="${esc(x.id)}"><span class="rec-t"><b>${esc(t('rc.row.processing'))}</b><small data-elapsed data-since="${esc((x.lease || Date.now()) - LEASE_MS)}">${esc(t('rc.row.secs', { s }))}</small></span>${s >= STUCK_S ? `<span class="rec-a">${act('cancel', t('rc.cancel'), 'ghost')}</span>` : ''}</div>`; }
+    return `<div class="rec-row" data-take-row="${esc(x.id)}"><span class="rec-t"><b data-proc>${esc(t(s >= SLOW_S ? 'rc.row.slow' : 'rc.row.processing'))}</b><small data-elapsed data-since="${esc((x.lease || Date.now()) - LEASE_MS)}">${esc(t('rc.row.secs', { s }))}</small></span>${s >= STUCK_S ? `<span class="rec-a">${act('cancel', t('rc.cancel'), 'ghost')}</span>` : ''}</div>`; }
   if (x.state === 'failed') {
     const fr = failReason(x), why = t(fr.key, { time: fr.time ? new Date(fr.time).toLocaleTimeString(getLang() === 'en' ? 'en-GB' : 'sr-Latn', { hour: '2-digit', minute: '2-digit' }) : '', model: fr.model || '' }), short = x.err === 'short';
     return `<div class="rec-row bad" data-take-row="${esc(x.id)}"><span class="rec-t"><b>${esc(t('rc.row.failed'))}</b><small data-why>${esc(why)}${x.errMsg ? ` (${esc(x.errMsg)})` : ''}</small></span><span class="rec-a">${short ? act('more', t('rc.again'), 'primary') : act('process', t('rc.retry'), 'primary')}${act('delete', t('rc.delete'), 'ghost')}</span></div>`; // the REAL reason, never a bare "did not work"

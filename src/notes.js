@@ -1,6 +1,6 @@
 // Beleške i zadaci (plan MI.1 / MI.2 / E1): call notes, meeting summaries and the tasks that come out of them — text only, no audio.
 //   note  { kind: 'call' | 'meeting', text, who, groupId?, at }   a call note typed in seconds, or a meeting SUMMARY (the pasted raw notes are never stored)
-//   task  { title, due?, groupId?, noteId?, doneAt?, source: 'manual' | 'note' | 'ai' }
+//   task  { title, due?, groupId?, noteId?, doneAt?, source: 'manual' | 'note' | 'ai' | 'promise', contactId?, who? }
 // Tasks live in their own list, never inside "Spremnost putovanja" (a score is computed, tasks are not). Nothing from an AI summary is
 // saved before the planner confirms it. Pure functions over plain data — unit-tested; the screens are in views/notesui.js.
 import { all, get } from './store.js';

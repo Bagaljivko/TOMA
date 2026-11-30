@@ -224,9 +224,15 @@ export function composeBody({ greeting = '', discussed = [], promised = [], toCo
   return L.join('\n');
 }
 /** A next step the model did not list as a task but the planner SAID (a verified promise, or a thing to confirm) still becomes a task — never nothing. Promises first. */
-export function tasksFromItems(items, max = 3, lang = 'sr') {
+/** Two short texts about the same thing (shared content words, folded) — a promise and the task the model made for it. */
+export function similarTitle(a, b) {
+  const w = (x) => [...new Set(fold(x).split(' ').filter((t) => t.length >= 4).map((t) => t.slice(0, 5)))];
+  const A = w(a), B = w(b); if (!A.length || !B.length) return false;
+  return A.filter((t) => B.includes(t)).length / Math.min(A.length, B.length) >= 0.5;
+}
+export function tasksFromItems(items, max = 3, lang = 'sr', kinds = ['promised', 'toConfirm']) {
   const clean = (x) => String(x).replace(/\s+/g, ' ').replace(/[.!]+$/, '').trim().slice(0, 200);
-  const on = (k) => (items || []).filter((i) => i.on && i.kind === k && clean(i.text));
+  const on = (k) => (kinds.includes(k) ? (items || []).filter((i) => i.on && i.kind === k && clean(i.text)) : []);
   return [...on('promised').map((i) => clean(i.text)), ...on('toConfirm').map((i) => `${lang === 'en' ? 'Confirm' : 'Potvrditi'}: ${clean(i.text)}`)].slice(0, max).map((title) => ({ title, on: true }));
 }
 /** Bracketed placeholders still in a draft ([ime], [proveri …]) — the screen warns before copying. */
