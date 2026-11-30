@@ -488,3 +488,9 @@ Standing rule: agents approve. toma-product: two tours (a first tour of ~7 steps
 - Agents: designer (card never over the lit element, tall elements lit at the top only, dots visible in dark, 44 px close, two About icons) applied; toma-qa (Opus): a second tap on Dalje skipped a step, empty plan steps, the sample step on a real plan, 'more' used up the first-launch offer, a wrong highlight for 'Koga obavestiti' — fixed, tests in specs/04-app.mjs (empty real plan, double tap, both tours on phone and desktop with a real highlight at every step).
 - New texts in src/i18n-tour.sr.js / .en.js (the old per-step keys were removed from i18n.js).
 Proposed: nothing new. N9g stays blocked on the user's own typed OK (see roadmap decisions / OPEN-ITEMS).
+
+## v0.28.0 — N9h: the starter plan can no longer wipe the real plan (2026-11-30, session G) — built, in verify
+User: "yes the fix can go in as soon as possible" (relayed). P7: the user checked on a real device — "I think its fine" (recorded in the roadmap decisions, OPEN-ITEMS to-do list cleaned).
+- Bug (toma-qa, existed before N9): a fresh real-mode device makes its own empty plan 'Moj plan' (id pln_main, a NEW revision) before Drive is connected; on its first sync it beat the agency's older pln_main and was pushed to every device (name, dates, agency, archive flag wiped).
+- Fix outside the guarded sync code: store.createStarter makes that plan with the oldest possible revision and does not queue it for upload — a real plan from Drive always wins and nothing empty is pushed; the first record put into it, or an edit of the plan, stamps it as a normal plan (so it uploads with its groups). An unused starter never takes the home place from a real plan.
+- Fail first: tests/e2e/specs/26-firstsync.mjs reproduced the wipe (fresh device showed 'Moj plan'); tests/starter.test.mjs (3) at engine level, including the old behaviour for documentation.

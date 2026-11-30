@@ -208,9 +208,19 @@
       "date": "2026-11-30",
       "what": "TOUR (session G), agents approved (standing rule): kept the existing spotlight engine and split it into two tours (toma-product: a first tour over ~7 steps is the most a new owner finishes). 'Prvih 5 minuta' = set up → people → money → transport → rooms → where the data lives; 'Sve ostalo' = telling people, documents, several trips, analytics. Informal 'ti' kept (as everywhere in the app); named 'Obilazak' because 'Vodič' already means the group guide. Steps are filtered per plan (a group's page without groups, the sample switch once the sample is off, 'Koga obavestiti' when nothing is out of date) so a step never points at nothing and the counter never skips. toma-designer: card never on top of the lit element (bottom-right fallback, tall elements lit only at the top), dots visible in dark, 44 px close, two different About icons. toma-qa (Opus): a second tap on Dalje skipped a step (busy guard), empty plan had empty steps, the sample step on a real plan, an offer used up by the second tour, 'Koga obavestiti' highlighted the wrong box — all fixed with tests (specs/04-app.mjs: empty real plan, double tap). Only discoverable (no step): data collection form, health fields, call notes and tasks, optimizer locks, room allotments, branding, copy / template.",
       "by": "agents (standing rule 2026-11-29): toma-product, toma-designer, toma-qa"
+    },
+    {
+      "date": "2026-11-30",
+      "what": "P7: the user checked the smoothness on a real device and found it fine (\"I think its fine\", relayed by the orchestrator). Nothing else about P7 changed; the real 120 Hz check is no longer on the user's to-do list.",
+      "by": "user (relayed by the orchestrator)"
+    },
+    {
+      "date": "2026-11-30",
+      "what": "N9h (session G), on the user's 'yes the fix can go in as soon as possible' (relayed by the orchestrator): a fresh device's empty starter plan ('Moj plan', id pln_main) is made by store.createStarter with the oldest possible revision (STARTER_REV) and is NOT queued for upload, so a plan already in Drive wins the first sync and nothing empty is pushed; the first record put into it (or any edit of the plan) stamps it as a normal, uploaded plan (adoptStarter in the store). An unused starter never takes the home-trip place from a real plan with another id. The sync engine and its guarded regions are unchanged. Fail-first: specs/26-firstsync.mjs reproduced the wipe (the fresh device showed 'Moj plan', the real plan was gone) before the fix; tests/starter.test.mjs documents it at engine level. Reviewed by toma-tech-privacy and toma-qa (Opus).",
+      "by": "session G, on the user's yes relayed by the orchestrator"
     }
   ],
-  "now": "TOUR built (v0.27.0), in verify. Next: N9g (guarded SYNC_V bump — blocked until the user types the OK in this session; tests prepared and stashed), MI.3 after N9. Waiting for the user: real try of the guide list (T3); a real 120 Hz device check for P7.",
+  "now": "N9h built (v0.28.0), in verify. Next: N9g (guarded SYNC_V bump — blocked until the user types the OK in this session; tests prepared and stashed), MI.3 after N9. Waiting for the user: real try of the guide list (T3).",
   "roadmap": [
     {
       "id": "F1",
@@ -1054,7 +1064,7 @@
       "id": "N9h",
       "src": "toma-qa on N9 2026-11-30 (risk that existed before N9)",
       "title": "A fresh real device that makes its own empty 'Moj plan' (pln_main, new rev) before Drive is connected can overwrite the agency's older pln_main on the first sync (name, dates, agency, archive flag wiped everywhere) — give the empty plan an old rev / skip it until the first sync, plus a syncsim test",
-      "status": "proposed",
+      "status": "done (v0.28.0)",
       "effort": "S–M",
       "why": "Only when the home plan id is pln_main; today ensurePlan waits for the first sync only when already connected."
     },

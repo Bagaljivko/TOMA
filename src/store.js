@@ -11,7 +11,7 @@
 // passengers, rooms, plans) and every write is queued in the "outbox" for sync.js. Views never touch IndexedDB.
 import { NS } from './config.js';
 import { upgradeSeed } from './seedupgrade.js';
-import { UNSCOPED, tripsOf, nextOrder, ownerOf, refOwner, context, pickCurrent, allowedInArchive } from './trips.js';
+import { UNSCOPED, STARTER_REV, tripsOf, nextOrder, ownerOf, refOwner, context, pickCurrent, allowedInArchive } from './trips.js';
 
 // Two spaces on each device: the demo plan (for showing TOMA to someone) and the planner's real data. They never mix:
 // switching only changes which database is open. The demo keeps the original database name (it always held the sample);
@@ -184,11 +184,32 @@ function insertMany(list, { by = currentUser().id } = {}) {
     if (shut.length) { readonly(f0(shut[0]), cur); return list.map((f) => ({ ...f, id: f.id || newId(f.type) })); }
   }
   const recs = list.map((f) => { const pid = cur ? tripFor(f) : ''; return stamp({ ...f, id: f.id || newId(f.type), ...(pid && !f.planId ? { planId: pid } : {}) }, by, true); });
+  recs.push(...adoptStarter(recs.filter((r) => r.type !== 'plan' && !UNSCOPED.includes(r.type)).map((r) => r.planId), by)); // the first thing put into a starter plan makes it a real plan
   recs.forEach((r) => put(r.id, r));
   persist(recs); emit(recs);
   return recs;
 }
 /** A refused change (archived trip) gives back the record as it is, so a caller never crashes on `undefined`. */
+/** A starter plan (see createStarter) that is now in use: stamp it as a normal record, so it is saved and uploaded with what was put into it. */
+function adoptStarter(tripIds, by) {
+  const out = [];
+  for (const id of new Set(tripIds)) { const p = id && cache.get(id); if (p && !p.deleted && p.rev === STARTER_REV) out.push(stamp({ ...p }, by, false)); }
+  return out;
+}
+/**
+ * The empty plan a device makes for itself when it has none ('Moj plan'). It carries the oldest possible revision and is NOT queued for upload:
+ * a plan that already exists in Drive (an older revision than a fresh device's, which is what used to wipe it on the first sync) always wins the merge,
+ * and nothing empty is ever pushed. The first record put into it (or an edit of the plan itself) stamps it as a real, uploaded plan. (N9h)
+ */
+export function createStarter(fields = {}) {
+  const rec = stamp({ ...fields, type: 'plan', id: fields.id || newId('plan') }, currentUser().id, true);
+  rec.rev = STARTER_REV;
+  put(rec.id, rec);
+  writing = writing.then(async () => { const db = await open(); const tx = db.transaction('records', 'readwrite'); tx.objectStore('records').put(rec); await done(tx); })
+    .catch((e) => { console.error('store write failed', e); events.dispatchEvent(new CustomEvent('error', { detail: e })); });
+  emit([rec]);
+  return rec;
+}
 export function update(id, patch) { return updateMany([[id, patch]])[0] || cache.get(id); }
 /** Several changes as one write and one change event (e.g. drag & drop that touches two rooms). */
 export function updateMany(pairs) {
