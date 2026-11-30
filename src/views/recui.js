@@ -42,7 +42,7 @@ const rowHtml = (x) => {
     const main = pending ? (w.kind === 'several' ? act('who', t('rc.pick'), 'primary') : `${act('newContact', t('rc.addContact'), 'primary')}${act('noContact', t('rc.noContact'))}`) : act('open', t('rc.open'), 'primary');
     return `<div class="rec-row ready" data-take-row="${esc(x.id)}"><span class="rec-t"><b>${esc(head)}</b>${bits.length ? `<small>${esc(bits.join(' · '))}</small>` : ''}</span>
       <span class="rec-a rec-main">${main}${act('copy', t('rc.copy'))}</span>
-      <span class="rec-a rec-quiet">${w.kind === 'matched' || w.kind === 'chosen' ? link('who', t('rc.notHim')) : w.kind === 'bare' ? link('who', t('rc.pick')) : ''}${x.sent ? '' : link('sent', t('rc.sent'))}${link('moreAfter', t('rc.more'))}${link('undo', t('rc.undo'))}${link('dismiss', t('rc.dismiss'))}</span></div>`;
+      <span class="rec-a rec-quiet">${w.kind === 'matched' || w.kind === 'chosen' ? link('who', t('rc.notHim')) : w.kind === 'bare' && x.noContact ? link('who', t('rc.pick')) : ''}${x.sent ? '' : link('sent', t('rc.sent'))}${link('moreAfter', t('rc.more'))}${link('undo', t('rc.undo'))}${link('dismiss', t('rc.dismiss'))}</span></div>`;
   }
   return `<div class="rec-row" data-take-row="${esc(x.id)}"><span class="rec-t"><b>${esc(t('rc.row.recorded', { n: wordCount(x.text) }))}</b>${x.err === 'nokey' ? `<small>${esc(t('rc.row.nokey'))} <a href="#/podesavanja/gemini">${esc(t('rc.key'))}</a></small>` : ''}</span><span class="rec-a">${act('more', t('rc.more'))}${act('process', t('rc.process'), 'primary')}${act('delete', t('rc.delete'), 'ghost')}</span></div>`;
 };
