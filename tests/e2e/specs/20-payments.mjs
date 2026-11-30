@@ -26,6 +26,7 @@ await t('payments (6.7) on a phone: price + installments → a payment for sever
   const sum = await pr.evaluate((s) => [...s.querySelectorAll('.pay-rate')].map((r) => Number(String(r.querySelector('[data-ra]').value).replace(/\./g, '').replace(',', '.'))).reduce((a, b) => a + b, 0));
   expect(sum === 9000, 'the rest makes the sum exact: ' + sum);
   expect(await pr.locator('.pay-rate [data-ra]').last().isDisabled(), 'the rest is not typed');
+  await page.waitForTimeout(400); // let the sheet and its chips settle before measuring (a mid-transition chip read 42 px in a loaded full run)
   const tiny = await pr.evaluate((s) => [...s.querySelectorAll('.chip, .pay-rate input, .pay-rate .icon-btn:not([hidden]), .sheet-f .btn, .seg button, [data-price]')].map((x) => [x.className || x.tagName, Math.round(x.getBoundingClientRect().height)]).filter((r) => r[1] < 43.5));
   expect(tiny.length === 0, `touch targets in 'Cena i rate' under 44 px: ${JSON.stringify(tiny)}`);
   await pr.locator('.sheet-f .btn.primary').tap(); await pr.waitFor({ state: 'detached' });

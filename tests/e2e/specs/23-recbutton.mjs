@@ -1,0 +1,268 @@
+// MI.11 — the one-button flow: tap, talk, tap stop → 'Zabeleženo' → 'Obradi' → notes + tasks saved automatically (undo), a draft letter waiting in a
+// 'Spremno' row that opens the mail app only on a TAP. The speech engine is a FAKE injected into the page (a browser test cannot use a microphone).
+/* eslint-disable no-unused-vars */
+import { t, expect, srv, DESK, PHONE } from '../lib.mjs';
+
+const SAID = 'Upravo sam pričao sa direktorkom škole. Obećao sam da ću do petka poslati ponudu sa cenom po detetu. Treba da potvrde broj učenika.';
+const MODEL = { summary: '• Razgovor sa direktorkom\n• Ponuda do petka', discussed: [{ text: 'Pričali smo sa direktorkom škole.', quote: 'pričao sa direktorkom škole' }],
+  promised: [{ text: 'Šaljemo ponudu do petka.', quote: 'poslati ponudu sa cenom po detetu' }, { text: 'Besplatan prevoz za sve.', quote: 'besplatan prevoz za sve' }], toConfirm: [{ text: 'Potvrdite broj učenika.', quote: 'Treba da potvrde broj učenika' }],
+  tasks: [{ title: 'Poslati ponudu', due: '2099-01-01', quote: 'poslati ponudu sa cenom' }, { title: 'Izmišljen zadatak', quote: 'ovo nije rečeno' }] };
+const boot = async (page) => { await page.goto(srv.base + '#/pregled'); await page.waitForFunction(() => window.__toma?.store.all('group').length); await page.waitForTimeout(300); };
+const recs = (page, type) => page.evaluate((ty) => window.__toma.store.all(ty).map((r) => ({ ...r })), type);
+const queue = (page) => page.evaluate(() => JSON.parse(localStorage.getItem('toma-takes') || '[]'));
+async function setup(page, { key = true, ack = false, speech = true, gem = 'ok', slow = null } = {}) {
+  const log = { posts: 0 };
+  await page.addInitScript(({ key, ack, speech }) => {
+    if (key) localStorage.setItem('toma-gemini-key', '"AIza-test-key-rec"');
+    if (ack) localStorage.setItem('toma-gemini-consent-voice', JSON.stringify({ v: 1, at: 1 }));
+    if (speech) {
+      const FakeSR = class { constructor() { window.__sr = this; window.__srCount = (window.__srCount || 0) + 1; } start() { this.running = true; setTimeout(() => this.onstart && this.onstart(), 0); } stop() { this.running = false; setTimeout(() => this.onend && this.onend(), 0); } abort() { this.running = false; this.onend && this.onend(); } };
+      window.webkitSpeechRecognition = FakeSR; window.SpeechRecognition = FakeSR;
+      window.__say = (parts) => window.__sr.onresult({ resultIndex: 0, results: parts.map(([x, f]) => Object.assign([{ transcript: x }], { isFinal: f })) });
+    } else { delete window.SpeechRecognition; delete window.webkitSpeechRecognition; }
+  }, { key, ack, speech });
+  await page.route('https://generativelanguage.googleapis.com/**', async (r) => {
+    const req = r.request();
+    if (req.method() === 'GET') return r.fulfill({ contentType: 'application/json', body: JSON.stringify({ models: [{ name: 'models/gemini-2.5-flash', supportedGenerationMethods: ['generateContent'] }] }) });
+    log.posts++; log.last = req.postData();
+    if (slow) await slow;
+    if (gem === 'fail') return r.fulfill({ status: 500, contentType: 'application/json', body: JSON.stringify({ error: { message: 'boom' } }) });
+    return r.fulfill({ contentType: 'application/json', body: JSON.stringify({ candidates: [{ content: { parts: [{ text: JSON.stringify(MODEL) }] } }] }) });
+  });
+  return log;
+}
+const say = (page, parts) => page.evaluate((p) => window.__say(p), parts);
+
+await t('record button (MI.11), phone: acknowledgment once → talk → stop → Zabeleženo (nothing processed) → Dodaj još → Obradi → notes + tasks saved, words deleted, letter waits; opens on a TAP; undo', { ...PHONE }, async (page) => {
+  const log = await setup(page);
+  await boot(page);
+  const block = page.locator('[data-notes-card] [data-rec-block]'); await block.scrollIntoViewIfNeeded();
+  expect((await block.innerText()).includes('Snimi sažetak poziva') && /Zvuk se ne čuva/.test(await block.innerText()) && /Google|Apple/.test(await block.innerText()), 'the permanent line names who receives the speech and says nothing is recorded');
+  await block.locator('[data-rec]').tap();
+  const ack = page.locator('.gc-sheet'); await ack.waitFor();
+  expect(await ack.locator('.sheet-f .primary').isDisabled(), 'Počni needs the tick');
+  expect(/Google|Apple/.test(await ack.innerText()) && /ne snima i ne čuva/.test(await ack.innerText()), 'the acknowledgment names the recipient');
+  await ack.locator('[data-gc-ck]').check(); await ack.locator('.sheet-f .primary').tap();
+  const rs = page.locator('.rec-sheet'); await rs.waitFor();
+  await rs.locator('[data-stop]').waitFor();
+  expect(await page.evaluate(() => window.__sr.lang) === 'sr-RS', 'Serbian by default');
+  expect(/^\d\d:\d\d$/.test(await rs.locator('[data-time]').innerText()), 'a timer shows while listening');
+  await say(page, [['Управо сам причао', true], ['са директорком', false]]);
+  expect(/Upravo sam/.test(await rs.locator('[data-live]').innerText()) && !/[Ѐ-ӿ]/.test(await rs.locator('[data-live]').innerText()), 'the live text appears, in Latin');
+  await say(page, [[SAID.slice(20), true]]);
+  await rs.locator('[data-stop]').tap();
+  await rs.locator('.rec-ok').waitFor();
+  expect((await rs.innerText()).includes('Zabeleženo'), 'it only says Zabeleženo');
+  let q = await queue(page);
+  expect(q.length === 1 && q[0].state === 'recorded' && /Upravo/.test(q[0].text) && !/Упра/.test(q[0].text), 'the take is on the device, Latin: ' + JSON.stringify(q).slice(0, 120));
+  expect(!!q[0].tripId && q[0].tripId === await page.evaluate(() => window.__toma.store.currentTripId()), 'the take belongs to the trip it was recorded in (N9)');
+  expect(log.posts === 0 && (await recs(page, 'note')).length === 0, 'nothing is processed before Obradi');
+  // Dodaj još → same take
+  await rs.locator('[data-more]').tap(); await rs.locator('[data-stop]').waitFor();
+  await say(page, [['Dodatak koji sam zaboravio.', true]]); await rs.locator('[data-stop]').tap(); await rs.locator('.rec-ok').waitFor();
+  q = await queue(page);
+  expect(q.length === 1 && /Dodatak koji sam zaboravio/.test(q[0].text), 'Dodaj još joins the same take');
+  await rs.locator('[data-go]').tap(); await rs.waitFor({ state: 'detached' });
+  await page.waitForFunction(() => document.querySelector('[data-take-row].ready'), null, { timeout: 8000 });
+  expect(log.posts === 1 && /Upravo sam/.test(log.last), 'one request, with the words');
+  const notes = await recs(page, 'note'), tasks = await recs(page, 'task');
+  expect(notes.length === 1 && notes[0].kind === 'call' && /Ponuda do petka/.test(notes[0].text), 'the notes are saved automatically');
+  expect(tasks.length === 1 && tasks[0].title === 'Poslati ponudu' && tasks[0].noteId === notes[0].id, 'only the verified task: ' + JSON.stringify(tasks));
+  q = await queue(page);
+  expect(q[0].state === 'ready' && q[0].text === '' && !/Upravo|Dodatak/.test(JSON.stringify(q)), 'the words are deleted when the result exists');
+  expect(!/Besplatan|prevoz/.test(JSON.stringify(q)) && /Šaljemo ponudu do petka/.test(q[0].letter.body) && !/@/.test(q[0].letter.body), 'no invented promise in the letter, no address');
+  const row = page.locator('[data-take-row].ready');
+  expect(await row.locator('.rec-main .btn').count() === 2 && await row.locator('.rec-quiet .link').count() === 4 && /1 zadatak/.test(await row.innerText()) && /stavk\w+ za proveru u pismu/.test(await row.innerText()), 'one primary + Kopiraj, the rest quiet; plain counts: ' + (await row.innerText()).replace(/\n/g, ' | '));
+  expect(/za proveru/.test(await row.innerText()), 'the row says how many items are to check');
+  expect(await page.evaluate(() => window.__lastMailto) == null, 'the mail app did NOT open by itself');
+  await row.locator('[data-take-act=open]').tap();
+  const url = await page.evaluate(() => window.__lastMailto);
+  expect(url && url.startsWith('mailto:?subject=Hvala%20na%20razgovoru&body=') && /poslati|Šaljemo|%C5%A0aljemo/.test(decodeURIComponent(url)) && !/prevoz/.test(decodeURIComponent(url)), 'a tap opens the draft: ' + String(url).slice(0, 80));
+  await row.locator('[data-take-act=sent]').tap();
+  expect((await queue(page))[0].sent === true && /poslato/.test(await page.locator('[data-take-row].ready').innerText()), 'Poslato is a tap');
+  const small = await page.locator('[data-notes-card]').evaluate((c) => [...c.querySelectorAll('.rec-btn, .rec-a .btn')].map((x) => [x.textContent.trim(), Math.round(x.getBoundingClientRect().height)]).filter((r) => r[1] < 43.5));
+  expect(small.length === 0, 'targets under 44 px: ' + JSON.stringify(small));
+  // undo removes exactly what the take made
+  await row.locator('[data-take-act=undo]').tap();
+  await page.waitForFunction(() => window.__toma.store.all('note').length === 0 && window.__toma.store.all('task').length === 0);
+  expect((await queue(page)).length === 0 && await page.locator('[data-take-row]').count() === 0, 'undo: notes, tasks and the row are gone');
+});
+
+await t('record button (MI.11): never lost — a failure keeps the words and retry works; no key keeps it waiting (one line, no request); reopening the app processes it once; speech unsupported → the typed path', { ...DESK }, async (page) => {
+  const log = await setup(page, { key: false, ack: true, gem: 'fail' });
+  await boot(page);
+  await page.locator('[data-notes-card] [data-rec]').click(); const rs = page.locator('.rec-sheet'); await rs.locator('[data-stop]').waitFor();
+  await say(page, [[SAID, true]]); await rs.locator('[data-stop]').click(); await rs.locator('[data-go]').click();
+  await page.waitForFunction(() => document.querySelector('[data-take-row] a[href="#/podesavanja/gemini"]'));
+  expect(log.posts === 0 && (await queue(page))[0].state === 'recorded' && (await queue(page))[0].err === 'nokey', 'no key: kept, nothing sent, one line says what is needed');
+  await page.evaluate(() => localStorage.setItem('toma-gemini-key', '"AIza-test-key-rec"'));
+  await page.reload(); await page.waitForFunction(() => window.__toma?.store.all('group').length);
+  await page.waitForFunction(() => (JSON.parse(localStorage.getItem('toma-takes') || '[]')[0] || {}).state === 'failed', null, { timeout: 15000 });
+  expect(/Ništa nije izgubljeno/.test(await page.locator('[data-take-row].bad').innerText()) && /Upravo/.test((await queue(page))[0].text), 'a failed run keeps the words: Nije uspelo — pokušaj ponovo');
+  expect(log.posts >= 1, 'the app tried when it was opened with a key (the safeguard)');
+  // retry succeeds
+  await page.unroute('https://generativelanguage.googleapis.com/**');
+  await page.route('https://generativelanguage.googleapis.com/**', (r) => (r.request().method() === 'GET' ? r.fulfill({ contentType: 'application/json', body: JSON.stringify({ models: [{ name: 'models/gemini-2.5-flash', supportedGenerationMethods: ['generateContent'] }] }) }) : r.fulfill({ contentType: 'application/json', body: JSON.stringify({ candidates: [{ content: { parts: [{ text: JSON.stringify(MODEL) }] } }] }) })));
+  await page.locator('[data-take-act=process]').first().click();
+  await page.waitForFunction(() => document.querySelector('[data-take-row].ready'), null, { timeout: 15000 });
+  expect((await recs(page, 'note')).length === 1, 'retry made exactly one note');
+  expect((await recs(page, 'task')).length === 1, 'and its task, before any reload: ' + JSON.stringify((await queue(page))[0]?.taskIds));
+  // reopening again does not process it a second time
+  await page.reload(); await page.waitForFunction(() => window.__toma?.store.all('group').length); await page.waitForTimeout(4000);
+  expect((await recs(page, 'note')).length === 1 && (await recs(page, 'task')).length === 1, 'never twice: ' + JSON.stringify([(await recs(page, 'note')).length, (await recs(page, 'task')).length, await queue(page)]).slice(0, 300));
+});
+
+await t('record button (MI.11): no speech support → the typed path opens; an interrupted run (tab reload while processing) is picked up once after the lease; settings can take the acknowledgment back', { ...DESK }, async (page) => {
+  let release; const slow = new Promise((r) => { release = r; });
+  const log = await setup(page, { ack: true, speech: false });
+  await boot(page);
+  await page.locator('[data-notes-card] [data-rec]').click();
+  await page.locator('.cs-sheet').waitFor();
+  expect(await page.locator('.cs-sheet [data-raw]').count() === 1, 'the typed call summary opens when the browser cannot dictate');
+  await page.keyboard.press('Escape');
+  // a take that was 'processing' when the tab died: its lease is over → the next open takes it, once
+  await page.evaluate(() => localStorage.setItem('toma-takes', JSON.stringify([{ id: 'tk_old', state: 'processing', lease: 1, text: 'Pričao sam sa direktorkom škole. Obećao sam da ću do petka poslati ponudu sa cenom po detetu. Treba da potvrde broj učenika.', at: 1 }])));
+  await page.reload(); await page.waitForFunction(() => window.__toma?.store.all('group').length);
+  await page.waitForFunction(() => (JSON.parse(localStorage.getItem('toma-takes') || '[]')[0] || {}).state === 'ready', null, { timeout: 15000 });
+  expect(log.posts === 1 && (await recs(page, 'note')).length === 1, 'picked up once');
+  // settings: take the acknowledgment back
+  await page.goto(srv.base + '#/podesavanja/gemini'); await page.waitForTimeout(400);
+  expect(await page.locator('[data-seg=voiceack] .on').getAttribute('data-v') === 'on', 'shows on');
+  await page.locator('[data-seg=voiceack] [data-v=off]').click();
+  expect(await page.evaluate(() => localStorage.getItem('toma-gemini-consent-voice')) === 'null', 'withdrawn');
+});
+
+await t('record button (MI.11) layout: the card and the recording sheet states fit phone dark, tablet and desktop; the group page has its own button', { ...DESK }, async (page) => {
+  await setup(page, { ack: true });
+  await boot(page);
+  for (const [w, h, dark] of [[390, 844, true], [1024, 768, false], [1440, 900, true]]) {
+    await page.setViewportSize({ width: w, height: h });
+    await page.evaluate((d) => document.documentElement.setAttribute('data-theme', d ? 'dark' : 'light'), dark);
+    await page.goto(srv.base + '#/grupe'); await page.waitForTimeout(100); await page.goto(srv.base + '#/pregled'); await page.waitForTimeout(250);
+    await page.locator('[data-notes-card] [data-rec]').first().click();
+    const rs = page.locator('.rec-sheet'); await rs.waitFor(); await rs.locator('[data-stop]').waitFor();
+    await say(page, [[SAID, true], ['i još jedna dugačka rečenica da proveri prelom reda u polju', false]]);
+    await page.waitForTimeout(500); // the sheet slides in
+    const m1 = await rs.evaluate((s) => ({ over: s.scrollWidth > s.clientWidth + 1 || document.documentElement.scrollWidth > innerWidth + 1, stop: Math.round(s.querySelector('[data-stop]').getBoundingClientRect().height), inView: s.querySelector('[data-stop]').getBoundingClientRect().bottom <= innerHeight + 1 }));
+    expect(!m1.over && m1.stop >= 44 && m1.inView, `${w}×${h} listening: ${JSON.stringify(m1)}`);
+    await rs.locator('[data-stop]').click(); await rs.locator('.rec-ok').waitFor();
+    const m2 = await rs.evaluate((s) => ({ over: s.scrollWidth > s.clientWidth + 1, small: [...s.querySelectorAll('[data-rec-body] button')].filter((b) => b.offsetParent && b.getBoundingClientRect().height < 43.5).length }));
+    expect(!m2.over && m2.small === 0, `${w}×${h} saved: ${JSON.stringify(m2)}`);
+    await rs.locator('[data-closeit]').click(); await rs.waitFor({ state: 'detached' });
+    await page.evaluate(() => localStorage.setItem('toma-takes', '[]'));
+    const card = await page.locator('[data-notes-card]').evaluate((c) => c.scrollWidth > c.clientWidth + 1);
+    expect(!card, `${w}×${h}: the card does not overflow`);
+  }
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto(srv.base + '#/grupe/grp_skola'); await page.locator('.gd-acts').waitFor();
+  await page.locator('.gd-acts [data-act=notes]').click();
+  const ns = page.locator('.nt-sheet').first(); await ns.waitFor();
+  expect(await ns.locator('[data-rec]').count() === 1, 'the group page has the button too');
+});
+
+await t('record button (MI.11) QA: nothing said is lost — grey words on Stop, a reload while listening, Dodaj još after the take moved on; undo of undo brings the row back; the language error offers other languages; Settings shows the truth after Cancel; erasing a traveler removes takes that name them', { ...DESK }, async (page) => {
+  await setup(page, { ack: true });
+  await boot(page);
+  const open = async () => { await page.locator('[data-notes-card] [data-rec]').first().click(); const rs = page.locator('.rec-sheet'); await rs.locator('[data-stop]').waitFor(); return rs; };
+  // grey (interim) words are kept when Stop is tapped
+  let rs = await open();
+  await say(page, [['Prvo što je rečeno.', true], ['a ovo je još sivo', false]]);
+  expect((await queue(page))[0]?.text.includes('Prvo što je rečeno') === true, 'finished words are on the device while still talking');
+  await rs.locator('[data-stop]').click(); await rs.locator('.rec-ok').waitFor();
+  expect(/a ovo je još sivo/.test((await queue(page))[0].text), 'the grey words are kept on Stop: ' + (await queue(page))[0].text);
+  // Dodaj još after the take already moved on (e.g. the safeguard started it) → the words go to a new take, not nowhere
+  await rs.locator('[data-more]').click(); await rs.locator('[data-stop]').waitFor();
+  await page.evaluate(() => { const l = JSON.parse(localStorage.getItem('toma-takes')); l[0].state = 'processing'; l[0].lease = Date.now() + 600000; localStorage.setItem('toma-takes', JSON.stringify(l)); });
+  await say(page, [['Novi deo koji ne sme da se izgubi.', true]]); await rs.locator('[data-stop]').click(); await rs.locator('.rec-ok').waitFor();
+  expect(JSON.stringify(await queue(page)).includes('Novi deo koji ne sme da se izgubi'), 'the words are in the queue');
+  await rs.locator('[data-closeit]').click();
+  // a reload while listening keeps what was said
+  await page.evaluate(() => localStorage.setItem('toma-takes', '[]'));
+  await page.reload(); await page.waitForFunction(() => window.__toma?.store.all('group').length);
+  rs = await open(); await say(page, [['Ovo je izgovoreno pre osvežavanja stranice.', true]]);
+  await page.reload(); await page.waitForFunction(() => window.__toma?.store.all('group').length);
+  expect(/pre osvežavanja/.test(JSON.stringify(await queue(page))), 'a reload while listening loses nothing');
+  // the language error is not a dead end
+  await page.evaluate(() => localStorage.setItem('toma-takes', '[]'));
+  rs = await open(); await page.evaluate(() => window.__sr.onerror({ error: 'language-not-supported' }));
+  await rs.locator('[data-again]').waitFor();
+  expect(await rs.locator('[data-lang]').count() === 3, 'the language chips are offered when the language is not supported');
+  await rs.locator('[data-lang=hr-HR]').click(); await rs.locator('[data-stop]').waitFor();
+  expect(await page.evaluate(() => window.__sr.lang) === 'hr-HR', 'another language starts at once');
+  await page.keyboard.press('Escape'); await rs.waitFor({ state: 'detached' });
+  // undo of undo
+  await page.evaluate(() => localStorage.setItem('toma-takes', '[]'));
+  const RAWTXT = 'Pričao sam sa direktorkom škole. Obećao sam da ću do petka poslati ponudu sa cenom po detetu. Treba da potvrde broj učenika.';
+  await page.evaluate((x) => localStorage.setItem('toma-takes', JSON.stringify([{ id: 'tk_u', state: 'recorded', text: x, at: Date.now() }])), RAWTXT);
+  await page.reload(); await page.waitForFunction(() => window.__toma?.store.all('group').length);
+  await page.waitForFunction(() => document.querySelector('[data-take-row].ready'), null, { timeout: 15000 });
+  await page.locator('[data-take-act=undo]').click();
+  await page.waitForFunction(() => window.__toma.store.all('note').length === 0);
+  await page.locator('.toast-act').last().click();
+  await page.waitForFunction(() => window.__toma.store.all('note').length === 1 && document.querySelector('[data-take-row].ready'), null, { timeout: 5000 });
+  expect(true, 'undo of undo restores the notes and the row');
+  // erasing a traveler removes takes that name them
+  const who = await page.evaluate(() => { const p = window.__toma.store.all('passenger')[0]; localStorage.setItem('toma-takes', JSON.stringify([{ id: 'tk_e', state: 'recorded', text: `Zvala je majka od ${p.firstName} ${p.lastName} zbog alergije na orahe`, at: Date.now() }])); return { id: p.id, last: p.lastName }; });
+  await page.goto(srv.base + '#/podesavanja/podaci-i-privatnost'); await page.waitForTimeout(400);
+  await page.locator('[data-erase-q]').fill(who.last); await page.locator(`[data-erase="${who.id}"]`).click();
+  await page.locator('.sheet .btn.primary, .sheet .btn.danger').last().click();
+  await page.waitForFunction(() => !JSON.parse(localStorage.getItem('toma-takes') || '[]').some((x) => x.id === 'tk_e'), null, { timeout: 5000 });
+  expect(true, 'erase removed the take that named the traveler');
+  // Settings: Cancel on the acknowledgment leaves the switch off
+  await page.evaluate(() => localStorage.setItem('toma-gemini-consent-voice', 'null'));
+  await page.goto(srv.base + '#/podesavanja/gemini'); await page.waitForTimeout(400);
+  await page.locator('[data-seg=voiceack] [data-v=on]').click();
+  await page.locator('.gc-sheet').waitFor(); await page.locator('.gc-sheet .sheet-f .btn').first().click(); await page.waitForTimeout(500);
+  expect(await page.locator('[data-seg=voiceack] .on').getAttribute('data-v') === 'off', 'after Cancel the switch shows off, as stored');
+});
+
+await t('record button (MI.11) R1.5: who it was with (matched on the device, a unique person), Dodaj još AFTER processing merges into the same notes — replacement letter, then a dopuna once marked sent; the optional notification only when allowed and never with names', { ...DESK }, async (page) => {
+  let nth = 0;
+  const log = await setup(page, { ack: true });
+  await page.unroute('https://generativelanguage.googleapis.com/**');
+  const ADD = { summary: '• Hotel se zove u ponedeljak', promised: [{ text: 'Zovemo hotel u ponedeljak.', quote: 'da pozovem hotel u ponedeljak' }], contradicts: [{ text: 'Cena je 330 evra, ne 320.', quote: 'Cena je 330 evra, a ne 320' }], tasks: [{ title: 'Poslati ponudu', quote: 'poslaću ponudu sa cenom po detetu' }, { title: 'Pozovi hotel', quote: 'da pozovem hotel u ponedeljak' }] };
+  await page.route('https://generativelanguage.googleapis.com/**', (r) => {
+    if (r.request().method() === 'GET') return r.fulfill({ contentType: 'application/json', body: JSON.stringify({ models: [{ name: 'models/gemini-2.5-flash', supportedGenerationMethods: ['generateContent'] }] }) });
+    log.bodies = (log.bodies || []).concat(r.request().postData());
+    return r.fulfill({ contentType: 'application/json', body: JSON.stringify({ candidates: [{ content: { parts: [{ text: JSON.stringify(nth++ === 0 ? MODEL : ADD) }] } }] }) });
+  });
+  await boot(page);
+  const who = await page.evaluate(() => { const g = window.__toma.store.all('group')[0]; window.__toma.store.update(g.id, { contact: 'Marija Petrović' }); return g.id; });
+  const open = async (sel) => { await page.locator(sel).first().click(); const rs = page.locator('.rec-sheet'); await rs.locator('[data-stop]').waitFor(); return rs; };
+  let rs = await open('[data-notes-card] [data-rec]');
+  await say(page, [['Upravo sam pričao sa Marijom Petrović iz škole. ' + SAID, true]]); await rs.locator('[data-stop]').click(); await rs.locator('[data-go]').click();
+  await page.waitForFunction(() => document.querySelector('[data-take-row].ready'), null, { timeout: 8000 });
+  const note = (await recs(page, 'note'))[0];
+  expect(note.who === 'Marija Petrović' && note.groupId === who, 'who it was with is on the note, and the group follows (matched on the device): ' + JSON.stringify([note.who, note.groupId]));
+  expect(!/Petrović|Marija/.test(log.bodies[0].replace(/Upravo sam pričao sa Marijom Petrović iz škole\./, '')), 'the contact list is not in the request');
+  expect(/Sa: Marija Petrović/.test(await page.locator('[data-take-row].ready').innerText()), 'the row says who');
+  // Dodaj još after processing → merged, replacement letter
+  await page.locator('[data-take-act=moreAfter]').click(); rs = page.locator('.rec-sheet'); await rs.locator('[data-stop]').waitFor();
+  await say(page, [['Još nešto: poslaću ponudu sa cenom po detetu do petka. I još da pozovem hotel u ponedeljak. Cena je 330 evra, a ne 320.', true]]); await rs.locator('[data-stop]').click(); await rs.locator('[data-go]').click();
+  await page.waitForFunction(() => /zamenjuje prethodni nacrt/.test(document.querySelector('[data-take-row].ready')?.innerText || ''), null, { timeout: 8000 });
+  const n2 = (await recs(page, 'note'))[0], tasks = await recs(page, 'task');
+  expect(/Dodato/.test(n2.text) && /Hotel se zove/.test(n2.text) && /proveri: Cena je 330 evra/.test(n2.text) && n2.text.startsWith(note.text), 'the notes were extended, the earlier summary kept, the contradiction is proveri');
+  expect(tasks.map((x) => x.title).sort().join('|') === 'Poslati ponudu|Pozovi hotel', 'no duplicate task: ' + JSON.stringify(tasks.map((x) => x.title)));
+  expect((await queue(page)).length === 1, 'one row, the child take is gone');
+  expect(/protivreči ranijem/.test(await page.locator('[data-take-row].ready').innerText()), 'a contradiction is visible on the row');
+  await page.evaluate(() => document.documentElement.style.setProperty('--ts', '1.3')); await page.setViewportSize({ width: 390, height: 844 }); await page.waitForTimeout(200);
+  const big = await page.locator('[data-notes-card]').evaluate((c) => { const w = c.getBoundingClientRect().right; return [...c.querySelectorAll('.rec-row')].filter((r) => r.getBoundingClientRect().right > w + 1).length; });
+  expect(big === 0, 'large text: the rows stay inside the card');
+  await page.setViewportSize({ width: 1440, height: 900 });
+  // marked sent → the next addition is a dopuna with only the new items
+  await page.locator('[data-take-act=sent]').click();
+  expect(/označeno kao poslato/.test(await page.locator('[data-take-row].ready').innerText()), 'Označeno kao poslato');
+  nth = 1;
+  await page.locator('[data-take-act=moreAfter]').click(); rs = page.locator('.rec-sheet'); await rs.locator('[data-stop]').waitFor();
+  await say(page, [['Još samo: poslaću ponudu sa cenom po detetu do petka. I još da pozovem hotel u ponedeljak.', true]]); await rs.locator('[data-stop]').click(); await rs.locator('[data-go]').click();
+  await page.waitForFunction(() => /dopuna uz poslato pismo/.test(document.querySelector('[data-take-row].ready')?.innerText || ''), null, { timeout: 8000 });
+  await page.locator('[data-take-act=open]').click();
+  const url = decodeURIComponent(await page.evaluate(() => window.__lastMailto));
+  expect(/subject=Dopuna uz naš razgovor/.test(url) && /Još nešto uz naš razgovor/.test(url) && /Zovemo hotel u ponedeljak/.test(url) && !/Šaljemo ponudu do petka/.test(url), 'the dopuna carries only the new item: ' + url.slice(0, 160));
+  // notification: off by default; when granted and the page is hidden it carries no names
+  await page.addInitScript(() => { window.__notes = []; window.Notification = class { constructor(t, o) { window.__notes.push([t, o]); } static get permission() { return 'granted'; } static requestPermission() { return Promise.resolve('granted'); } }; });
+  await page.goto(srv.base + '#/podesavanja/gemini'); await page.reload(); await page.waitForFunction(() => window.__toma?.store.all('group').length); await page.waitForTimeout(400); // the fake Notification applies after a reload
+  expect(await page.locator('[data-seg=notify] .on').getAttribute('data-v') === 'off', 'notifications are off by default');
+  await page.locator('[data-seg=notify] [data-v=on]').click(); await page.waitForTimeout(500);
+  expect(await page.evaluate(() => localStorage.getItem('toma-notify')) === 'true', 'switched on (permission asked on that tap)');
+});

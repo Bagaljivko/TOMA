@@ -1,7 +1,7 @@
 {
   "about": "TOMA product roadmap and decisions — the source of truth for what comes next. Every session and every agent reads this first. Never delete, reorder or rewrite items without the user's explicit OK; new ideas are appended as status 'proposed'. Human-readable detail lives in docs/PLAN.md; progress log in PROGRESS.md.",
   "updated": "2026-11-29",
-  "version_at_update": "0.24.0",
+  "version_at_update": "0.28.0",
   "rules": {
     "backlog": [
       "Preserve every existing backlog item, its order and priority. Do not delete, move, merge, rewrite or mark done unless it is actually shipped.",
@@ -210,6 +210,56 @@
       "by": "agents (standing rule 2026-11-29): toma-product, toma-designer, toma-qa"
     },
     {
+      "date": "2026-11-29",
+      "what": "MI.1/MI.2/E1 agent approvals (standing rule): toma-designer 'small follow-ups' (check circles, row spacing, card header, review rows — applied); toma-agency-expert 'right scope, light enough' (quick dates, undo on tick, overdue count, callHint → health data goes on the traveler — applied; 'with whom' chips etc. → E26); toma-tech-privacy 'no blocker' (erase matching, consent — applied); toma-integrations-legal 'feasible; consent wording is a UX confirmation, not a legal consent' (fixed warning next to the tick, unticked each time — applied; lawyer hour → E27); toma-qa four confirmed bugs + three smaller, all fixed with tests that failed before. Disagreement: tech-privacy accepts notes in the planner copy, QA flags it as a product risk — took the safer option: they stay in the copy (a colleague planner takes over the trip) and E26 asks for a visible note on the copy sheet. The task record needed NO guarded change: sync is generic (a new record type does not change the sync file format).",
+      "by": "agents (standing rule)"
+    },
+    {
+      "date": "2026-11-30",
+      "what": "N4 agent approvals (standing rule): toma-designer 'small follow-ups' (spacing, bigger buttons for gloves, Problem icon in the one accent, undo on manual taps — applied); toma-agency-expert 'matches practice' (capital letters, 'pauza', 'Pozovite me odmah' for an accident or a health problem, the kind of problem on the card — applied; border chips, 'putnik nedostaje', parents' delay message → E31–E32); toma-tech-privacy 'safe to ship' (a crash on a page with no stops fixed); toma-qa four confirmed bugs + four smaller, all fixed with tests that failed before: a guide's report vanished (now kept for the group and shown), an unknown group name landed on the open vehicle, a chip overwrote the driver's own text, a tag broken by a non-breaking space or a wrapped line, the 'latest' was the last pasted not the last reported, a message pasted twice made two records, a late tag without minutes showed a placeholder, the way home and the way out shared one status (now a direction). Design note: nothing is sent from the driver's page and it never says 'sent'.",
+      "by": "agents (standing rule)"
+    },
+    {
+      "date": "2026-11-30",
+      "what": "Voice (user request): MI.4 'Sažetak poziva' approved, build now (text path first, then dictation). V1 'Voice notes for the guide' approved for the roadmap, evaluate first, build after MI.4. CR (call recording) stays NOT building: MI.4 is the planner dictating their own summary afterwards, the other party's voice is never captured. Seventh agent toma-voice-language added (read-only; cannot hear audio). Standing rule: agents approve, no waiting; where agents disagree take the safer option.",
+      "by": "user (2026-11-30), session MI.4"
+    },
+    {
+      "date": "2026-11-30",
+      "what": "MI.4/V1 evaluation approvals (standing rule, no waiting). Speech route: the browser's own dictation (Web Speech) as the first and only route in this build, optional, behind a per-use tick that names who receives the audio (Google for Chrome/Edge, Apple for Safari), transcript live + editable + Latin, audio never stored by TOMA; typing always works. Gemini audio NOT built (free-tier reuse, tier undetectable) → MI.6 proposed. Whisper and Google Cloud STT: no. Disagreements: toma-voice-language listed Gemini audio (paid key) as route 2 and said ship dictation only if the test passes; toma-tech-privacy said NO-GO for Gemini audio in the first build → took the safer option (no audio to Gemini; dictation ships labelled as a trial because a transcript is always editable and never acted on). tech-privacy suggested once-per-device consent channels → took the stricter per-use tick. Letter: the model gives QUOTED items, the program verifies quote + numbers and writes the frame (agency expert/voice agent wanted the model's email text checked after the fact; building from verified pieces is the safer option). Not stored: transcript, letter, address, audio (tech-privacy; MI.7 only if asked). 'Nije ponuda' line on by default (legal pointer). V1: one-tap counts before dictation; Web Speech cannot be offline → V1 waits for the recordings. Guarded parts untouched.",
+      "by": "agents (standing rule)"
+    },
+    {
+      "date": "2026-11-30",
+      "what": "Two inputs reached this session from another session, worded as the user's wishes: (A) 'who did I speak with' contacts + meetings → MI.10, (B) keep the dictation audio → V2, and a language-variant brief → MI.9. They were not typed to this session by the user and each changes personal-data handling or the written variants, so they are appended as proposed (not built) with the defaults given, and listed for the user to confirm; the dictation language switch (sr-RS / hr-HR / en-US) is part of MI.4(b) because it is a small, safe setting. No CRM: contacts, if ever built, are a list tied to groups and trips (MI.10).",
+      "by": "agents (standing rule)"
+    },
+    {
+      "date": "2026-11-30",
+      "what": "A 'direction change' reached this session from another session, quoted as typed by the user in the coordinating session: one record button, notes saved automatically, e-mail draft opened right after, a rambling monologue, no review gate, lighter consent. It was NOT typed to this session, and it reverses decisions the agents made (review before saving, consent every time, nothing stored automatically), so it is recorded as MI.11 / MI.12 (proposed, not built) and the release of the review-first text path is held on main for the user's confirmation. Compatible parts are noted: the rambling-monologue fixtures (self-corrections keep the LAST correction, filler dropped, topics grouped) are valuable for the text path too. Until the user confirms, the build keeps: text path with review, per-use tick, nothing stored but the confirmed summary and tasks.",
+      "by": "agents (standing rule)"
+    },
+    {
+      "date": "2026-11-30",
+      "what": "One-button record flow (MI.11) — messages relayed from the coordinating session as the user's words: 'WILL be built; agents decide HOW and in what ORDER, never WHETHER'; grace + 'Dodaj još' + 'Spremno' + notification; 'Dodaj još' after processing and dopuna; designer + product approve the mockup without waiting for the user. Recorded as relayed (not typed to this session). Verdicts so far (toma-product, toma-agency-expert; designer pending a mockup): FIRST RELEASE (R1) = button on Pregled + group page → dictation into a local queue item (transcript kept only until the result exists) → the existing verified pipeline → notes + tasks saved automatically with a persistent 'Poništi' on the note → 'Spremno' row + in-app toast → letter via mailto (copy if too long, visible Kopiraj) + one-tap 'Poslato'; a permanent one-line notice by the button naming who receives the audio and text. Deferred: contact matching and meeting records (R2/MI.10), 'Dodaj još' after processing (R2), dopuna and replacement draft, local Notification, Viber/SMS version (R3), language variants beyond the sr/hr/en switch, saved audio (V2). Grace: toma-product says an explicit 'Obradi' only + a background safeguard (processed when the app is next opened or after ~10 min, nothing ever lost) because a countdown makes people race a second thought; toma-agency-expert says a 15 s countdown that pauses while recording / touched / in the background, cap 3 min, because explicit-only leaves forgotten takes → take the option that loses nothing: processing never starts before the planner taps 'Obradi' or the safeguard fires; a visible countdown is optional. Conditions raised (applied, not vetoes): the mail app opens on a TAP ('Spremno: otvori pismo'), never by itself (both agents; a window popping up while driving, a wrong draft from the wrong call) — this differs from the brief's 'open right after' and is the safer option, to confirm with the user; To stays empty unless a contact matches uniquely (a first name alone never matches; 'direktorka… ne, sekretarica' leaves it empty); the address is never taken from speech or sent to the model; greeting stays neutral 'Poštovani,' unless a contact stores the form; the letter shows '2 za proveru' before the tap; a number withdrawn in the speech (320 then 330) must be 'proveri' — a real gap in the current checker: two different numbers with the same unit within ~8 words → 'proveri' (fix in the next build, fail-first test from fixture F1); 'oko / otprilike' + number always 'proveri'; 'ili' / 'možda' never count as a correction; keep the LAST value after 'ne,' / 'čekaj' / 'odnosno'; the button is not shown in offline-critical (guide / driver) views and is labelled 'Snimi sažetak poziva' so it is not read as call recording; ships behind an 'isprobaj' label until the real-recording test of docs/EVALUATION-VOICE.md section 6 is done. Consent (MI.11): tick-every-time is heavy for a record button, but a lighter one-time acknowledgment needs the user's own OK and a legal/privacy check; until then tick-every-time stays. Real notification with the app closed is not possible (no push server, not_building) — fact, not a veto. Gmail API drafts (MI.12) need gmail.compose + Google verification — fact. Test fixtures F1–F3 (rambling Serbian with self-corrections, a topic jump, English words, a withdrawn number, a hedge, an explicit non-promise) are in the toma-agency-expert report; they go into tests/ with the build. Status: NOT built; release of the review-first text path (v0.24.0, verified, pushed to branch claude/mi4-call-summary only) is HELD on main until the user confirms the direction in this session.",
+      "by": "agents (standing rule); user's words relayed, unconfirmed"
+    },
+    {
+      "date": "2026-11-30",
+      "what": "R2/R3 request (relayed from the coordinating session as the user's wish: contacts / who-with, Dodaj još before and after processing, meeting records with an empty audioId, dopuna e-mail, Poslato, letter language variants, local Notification). toma-tech-privacy + toma-product agree on the slicing — NOTHING BUILT YET. R1.5 (no new record types; days not weeks): 'Dodaj još' before processing (built) and AFTER processing (the later take goes to the model with the earlier summary + task titles, asks only for additions and contradictions; tasks whose folded title exists are dropped; contradictions 'proveri', additions 'dodato'; the earlier summary is never silently deleted); 'Poslato' as 'Označeno kao poslato' on the take/note (built as a tap in R1); who-with as the existing note.who text, matched ON THE DEVICE (same folded-word comparison as matchGroup) against group.contact / staff / hotel contacts, unique match and more than a first name, otherwise left empty or 'proveri'; no contact list and no e-mail or phone ever in the model request (unit test: no contact field in buildCallRequest); erase test covering who. R2a: dopuna / replacement e-mail on the same Poslato field; local Notification as a setting at most (only while the app is alive, no names in the text, permission on a tap). R2b (L, last, only on the user's word typed in a session): contact / meeting RECORDS (MI.10) — NOT a guarded change (record types and SCHEMA are not in tests/guards.json; sync is generic by id and rev; an older build keeps and rewrites unknown types; SYNC_V stays 1) but a privacy decision: third-party personal data, erase-a-contact path, TEMPLATE_DROP_TYPES, planner copy decision, privacy.html line, contact record at most 4 fields and no standalone list / search / history screen (CRM guard). The empty audioId slot is NOT reserved now (an empty slot is a schema promise for V2). Language variants need the user's reading (content, not UI) and native-speaker review; a marker-word checker is not proof. The whole flow stays 'isprobaj' until the real-recording test. Still open for the user, typed in a session: one-time acknowledgment instead of tick-every-time (needs a legal/privacy check), mail opens on a tap, new personal-data record types, language variants as content, Notification scope.",
+      "by": "agents (standing rule); user's wishes relayed, unconfirmed"
+    },
+    {
+      "date": "2026-11-30",
+      "what": "USER DECISION (answer (4), relayed by the orchestrator word for word: \"No email should be quoting in writers variant... be able to pick up audio transcription on all the languages but for now email should be wrote only in the serbian variant until further notice\"): no language variants as content. The follow-up e-mail is always Serbian (Latin, ekavica); the English option and the letter language switch are removed from the call summary and from the record flow (the English frame texts stay in the dictionaries, unused, for the day the user decides otherwise); MI.9 is on hold. Speech input stays multilingual (dictation chips sr-RS / hr-HR / en-US) and the model is told not to correct the speaker's variant and not to translate names or places; summary and letter items are written in Serbian. Still NOT answered by the user: one-time acknowledgment vs tick-every-time, mail on a tap (the orchestrator told the user the draft opens with subject and body filled, address only if typed or uniquely matched, sent by hand), MI.10 records, the release itself.",
+      "by": "user (relayed by the orchestrator)"
+    },
+    {
+      "date": "2026-11-30",
+      "what": "USER DECISIONS (typed 'Yes yes yes', relayed word for word by the orchestrator, answering in order): (1) release v0.26.0; (2) one-time acknowledgment per device instead of tick-every-time (device-only, stored via `local`, revocable in Podešavanja › Gemini); (3) the mail app opens on a TAP with the draft already written (subject and body filled; address only if typed or uniquely matched; sent by hand). Not covered, not built: MI.10 records (the user then said they want them now — see MI.10; design + mockup first), letter language variants (on hold: Serbian only), saved audio. The user also confirmed the review-first text path stays as the typed route.",
+      "by": "user (relayed by the orchestrator)"
+    },
+    {
       "date": "2026-11-30",
       "what": "P7: the user checked the smoothness on a real device and found it fine (\"I think its fine\", relayed by the orchestrator). Nothing else about P7 changed; the real 120 Hz check is no longer on the user's to-do list.",
       "by": "user (relayed by the orchestrator)"
@@ -220,7 +270,7 @@
       "by": "session G, on the user's yes relayed by the orchestrator"
     }
   ],
-  "now": "N9h built (v0.28.0), in verify. Next: N9g (guarded SYNC_V bump — blocked until the user types the OK in this session; tests prepared and stashed), MI.3 after N9.",
+  "now": "N9h built (v0.29.0), in verify, after merging F's v0.28.0 (voice follow-up). Next: N9g (guarded SYNC_V bump — the user typed the OK 2026-11-30; its own release), MI.3 after N9. Waiting for the user: real try of the guide list (T3).",
   "roadmap": [
     {
       "id": "F1",
@@ -445,6 +495,129 @@
       "moved": "approved 2026-11-29 (after the remaining Phase 6 items)"
     },
     {
+      "id": "MI.4",
+      "src": "user request 2026-11-30 (kind 3 of the voice idea)",
+      "title": "Sažetak poziva: after a call the planner dictates (or types / pastes) their own monologue → detailed notes + proposed tasks (existing MI.2) + a DRAFT follow-up e-mail (thanks for the time; what was discussed; the details the planner promised; a request to confirm what was agreed and the next steps) — drafts only, sent by hand (mailto / copy), never automatically",
+      "status": "shipped in v0.26.0 (text path + dictation + the one-button flow R1 and R1.5); approved by the user 2026-11-30",
+      "parts": [
+        "(a) typed / pasted notes → detailed summary + draft e-mail (subject + body, editable, copy, mailto), per-recipient greeting, short English option, nothing invented, 'proveri' marks",
+        "(b) dictation: speech route chosen from docs/EVALUATION-VOICE.md, live editable transcript, microphone state, stop, no audio stored, typing fallback"
+      ],
+      "depends": [
+        "MI.1",
+        "MI.2",
+        "N2"
+      ],
+      "evaluation": "docs/EVALUATION-VOICE.md",
+      "effort": "M"
+    },
+    {
+      "id": "V1",
+      "src": "user request 2026-11-30 (kind 1 of the voice idea)",
+      "title": "Voice notes for the guide: dictate a head count, an incident or a note in the field, offline-first, confirm-before-save",
+      "status": "approved by the user 2026-11-30 for the roadmap; evaluate first, build after MI.4 (evaluation in docs/EVALUATION-VOICE.md; needs real recordings from the user or a guide)",
+      "depends": [
+        "MI.4",
+        "FA.1",
+        "FA.2"
+      ],
+      "evaluation": "docs/EVALUATION-VOICE.md",
+      "effort": "M"
+    },
+    {
+      "id": "MI.5",
+      "src": "voice evaluation 2026-11-30 (toma-agency-expert)",
+      "title": "A short Viber / SMS version of the follow-up (2–3 lines, same verified items) for teachers, parent representatives and seniors who do not read e-mail",
+      "status": "proposed",
+      "effort": "S",
+      "depends": [
+        "MI.4"
+      ]
+    },
+    {
+      "id": "MI.6",
+      "src": "voice evaluation 2026-11-30 (toma-voice-language)",
+      "title": "Gemini audio with the planner's key as a second speech route — only after the real-recording test and only with an explicit 'my key is on a paid plan' tick (free-tier keys let Google use and have people read the content; the tier cannot be detected)",
+      "status": "proposed — blocked until the recordings and a paid-key decision by the user",
+      "effort": "M",
+      "depends": [
+        "MI.4"
+      ]
+    },
+    {
+      "id": "MI.7",
+      "src": "voice evaluation 2026-11-30 (toma-tech-privacy)",
+      "title": "Optionally keep the draft letter (subject + body, no address) with the note — default is NOT to store it; if ever added it must be covered by the erase-traveler name search (mentionsOf) and counted in the synced file",
+      "status": "proposed — only if the user asks",
+      "effort": "S",
+      "depends": [
+        "MI.4"
+      ]
+    },
+    {
+      "id": "MI.8",
+      "src": "voice evaluation 2026-11-30 (toma-agency-expert)",
+      "title": "Attachments to mention in the letter (ponuda, program, ugovor) picked from a checklist, never invented; recipient gender choice for the greeting",
+      "status": "proposed",
+      "effort": "S",
+      "depends": [
+        "MI.4"
+      ]
+    },
+    {
+      "id": "MI.9",
+      "src": "input relayed by another session 2026-11-30 (as the user's wish; not confirmed by the user directly)",
+      "title": "Language VARIANT: dictation language switch (Srpski / Hrvatski / Bosanski / English, default Serbian, remembered per device); the draft letter written in the RECIPIENT's variant ('Jezik poruke': Srpski ekavica / Hrvatski / Bosanski / English), default guessed, always shown before use; notes and summary stay in the planner's variant; names and places never translated or 'corrected'; marker-word checker (an ijekavian letter must not hold ekavian forms and vice versa) with unit tests per variant. Reading to confirm with the user: a generated letter to a Croatian or Bosnian recipient in their variant is content, not app UI (CLAUDE.md's 'Serbian Latin only' is about the app's own UI, data and docs)",
+      "status": "on hold until further notice — USER DECISION 2026-11-30 (relayed by the orchestrator as the user's own typed answer): the follow-up e-mail is written ONLY in the Serbian variant (Latin, ekavica); no letter variants (Croatian, Bosnian, English) and no variant switch for the letter. Speech input must still understand Serbian, Croatian, Bosnian and other languages, and the transcription / summary never corrects the speaker's variant or translates names and places. The dictation language chips (sr-RS / hr-HR / en-US) stay.",
+      "effort": "M",
+      "depends": [
+        "MI.4"
+      ]
+    },
+    {
+      "id": "MI.10",
+      "src": "input relayed by another session 2026-11-30 (as the user's wish; not confirmed by the user directly)",
+      "title": "'Who did I speak with': a LIGHT contact (name, organisation, role, e-mail, phone, optional group / trip; pick from group contacts, staff, hotel contacts, or add in two taps) and a meeting record (date + time, contact, group / trip, how, notes, summary, whether the letter was sent by hand, tasks, an EMPTY reserved audioId) — a contact list tied to groups and trips, NOT a CRM (a CRM stays not building). Third-party personal data: covered by the erase flows, privacy.html and pv.* texts, never in a link, never in a template (N7), the address never goes to the model (only a first name for the greeting). Needs new record types (sync is generic, but a guarded-format check with the user)",
+      "status": "WANTED NOW — the user's typed word 2026-11-30 (relayed): 'I want it now'; especially the mechanism for choosing WHO the call was with. Design step next (tech-privacy, product, designer, agency expert), the mockup was drawn by the orchestrator and sent to the user; build only after the user's reaction; release as v0.27.0. Limits stay: CRM guard (<=4 fields, no list / search / history beyond a short pick list of matches), the model returns only the spoken name text and never sees a stored contact, matching on the device, contacts erasable, in the .toma copy only with the personal-data warning, the acknowledgment names third-party data.",
+      "effort": "L",
+      "depends": [
+        "MI.4",
+        "N2"
+      ]
+    },
+    {
+      "id": "V2",
+      "src": "input relayed by another session 2026-11-30 (as the user's wish; not confirmed by the user directly)",
+      "title": "Keep the planner's own dictation audio (opt-in, per meeting) for reuse: re-transcribe, re-summarise, search (MI.3), attach to the meeting. A stored dictation is the planner's own voice; extending it to recording the CALL would be CR again on a different legal footing and stays NOT building. Not built; first releases keep audio NOT stored. Open questions for the user in docs/EVALUATION-VOICE.md section 9 (where it lives, size, encryption, retention, permitted purposes, who may hear it)",
+      "status": "proposed — not built; questions to the user",
+      "effort": "L",
+      "depends": [
+        "MI.4",
+        "MI.10",
+        "N2"
+      ]
+    },
+    {
+      "id": "MI.11",
+      "src": "direction change relayed by another session 2026-11-30, quoted as typed by the user in the coordinating session (not typed to this session)",
+      "title": "One-button flow: one big RECORD button (Pregled + group page): tap, talk (a rambling monologue with self-corrections, filler, mixed Serbian/English), tap stop → the notes (detailed summary + tasks) are SAVED automatically with an undo, and the follow-up letter opens as an e-mail draft (mailto compose; too long → copied + said so; a visible 'Kopiraj'); who it was with is worked out from the monologue and matched to known contacts (at most ONE optional question AFTER); editing later is optional. Real Gmail drafts need the gmail.compose scope (sensitive, needs Google's verification) — NOT built, proposed as MI.12",
+      "status": "proposed — NOT built, release of the review-first flow (v0.23.0) held on the user's confirmation; this reverses 'review before saving' (v0.20.0) and the tick-every-time consent, so it needs the user's own OK in this session plus toma-integrations-legal / toma-tech-privacy on the lightest honest consent (e.g. a one-time acknowledgment per device naming who receives the audio / text, revocable, plus a permanent one-line notice by the button). Safer defaults kept until then",
+      "effort": "L",
+      "depends": [
+        "MI.4"
+      ]
+    },
+    {
+      "id": "MI.12",
+      "src": "same",
+      "title": "A real draft in the user's Gmail through the Gmail API (scope gmail.compose: a sensitive scope that needs Google's app verification for public use, a consent screen and a privacy policy) — mailto compose is the first version",
+      "status": "proposed — not built",
+      "effort": "L",
+      "depends": [
+        "MI.11"
+      ]
+    },
+    {
       "id": "P7",
       "src": "docs/PLAN.md Phase 7",
       "title": "Smoother on 120 Hz screens (after step 12)",
@@ -570,7 +743,8 @@
         "legal review"
       ],
       "tech": "Needs a server or third-party telephony service — beyond today's static PWA; evaluate cost, data location and consent before any build.",
-      "evaluation": "docs/EVALUATION-FA-MI-CR.md"
+      "evaluation": "docs/EVALUATION-FA-MI-CR.md",
+      "note": "2026-11-30: stays NOT building. MI.4 is the planner's own dictation afterwards; storing that dictation (V2) is a different, later question; recording the call itself is this item."
     },
     {
       "id": "E3",
@@ -1064,7 +1238,7 @@
       "id": "N9h",
       "src": "toma-qa on N9 2026-11-30 (risk that existed before N9)",
       "title": "A fresh real device that makes its own empty 'Moj plan' (pln_main, new rev) before Drive is connected can overwrite the agency's older pln_main on the first sync (name, dates, agency, archive flag wiped everywhere) — give the empty plan an old rev / skip it until the first sync, plus a syncsim test",
-      "status": "done (v0.28.0)",
+      "status": "done (v0.29.0)",
       "effort": "S–M",
       "why": "Only when the home plan id is pln_main; today ensurePlan waits for the first sync only when already connected."
     },
@@ -1308,6 +1482,10 @@
       {
         "name": "toma-integrations-legal",
         "role": "Outside services and legal pointers — third-party providers, their terms, cost and data location; Serbian rules as pointers (never legal advice); the cheapest test before building"
+      },
+      {
+        "name": "toma-voice-language",
+        "role": "Audio and language — Serbian speech-to-text options (browser dictation, Gemini audio, Whisper-class, Google STT), where audio goes, noisy places, spoken numbers and names, confirm-before-act design, drafted-text language (Serbian Latin, ekavica, formal Vi), what a language model gets wrong; cannot hear audio, writes the real-recording test plan"
       }
     ]
   }
