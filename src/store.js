@@ -123,7 +123,7 @@ export async function initStore({ seed, seedVersion = seedV } = {}) {
   }
 }
 
-const PREFIX = { vehicle: 'veh', group: 'grp', passenger: 'pax', place: 'plc', route: 'rte', hotel: 'htl', roomType: 'rty', room: 'rm', rule: 'rul', payment: 'pay', note: 'not', task: 'tsk', import: 'imp', plan: 'pln' };
+const PREFIX = { vehicle: 'veh', group: 'grp', passenger: 'pax', place: 'plc', route: 'rte', hotel: 'htl', roomType: 'rty', room: 'rm', rule: 'rul', payment: 'pay', note: 'not', task: 'tsk', comm: 'com', import: 'imp', plan: 'pln' };
 export function newId(type) { return `${PREFIX[type] || type.slice(0, 3)}_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`; }
 
 function stamp(rec, by, isNew) {
