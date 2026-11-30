@@ -1445,3 +1445,4 @@ html:has(body.viewer), body.viewer { height: auto; min-height: 100%; overflow: v
 .br-dot[aria-checked="true"]::after { content: ''; position: absolute; inset: 1px; border-radius: 50%; border: 2px solid var(--text); }
 .br-btn { background: var(--sw-l); color: #fff; } .br-tile { background: var(--sw-l); color: #fff; }
 :root.is-dark .br-btn, :root.is-dark .br-tile { background: var(--sw-d); color: #0A0A0B; }
+.tp-box { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); } .tp-box > b { display: block; margin-bottom: 2px; } .tp-box .cp-btns { margin-top: 10px; }
