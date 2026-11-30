@@ -9,7 +9,9 @@
 //  • the letter is composed from the verified items only (src/followup.js); it is kept on the device, without any address, until the planner opens
 //    or dismisses it; TOMA opens the mail app only on a tap and never sends anything.
 // Device-only (`local`): never synced, in no planner copy, no link, no template. Pure logic over injected dependencies — unit-tested.
-import { local } from './store.js';
+import { local, currentTripId } from './store.js';
+let trip = () => currentTripId() || null; // the trip open now (N9): a take belongs to the trip it was recorded in
+export const _useTrip = (f) => { trip = f || (() => currentTripId() || null); };
 let L = local; // tests swap in a memory store (node has no localStorage)
 export const _useStore = (x) => { L = x || local; };
 import { buildCallRequest, parseCall, itemsOn, composeBody, buildSubject, placeholdersLeft, mailtoUrl, fold } from './followup.js';
@@ -34,7 +36,8 @@ const write = (list) => { L.set(KEY, trim(list)); try { globalThis.dispatchEvent
 const patch = (id, o) => { const l = read(), i = l.findIndex((x) => x.id === id); if (i < 0) return null; l[i] = { ...l[i], ...o }; write(l); return l[i]; };
 const uid = () => `tk_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
 
-export const takes = (groupId) => read().filter((x) => !groupId || x.groupId === groupId);
+const mine = (x) => !x.tripId || x.tripId === trip(); // a take from before trips existed (no tripId) belongs to whatever trip is open
+export const takes = (groupId) => read().filter((x) => mine(x) && (!groupId || x.groupId === groupId));
 export const getTake = (id) => read().find((x) => x.id === id) || null;
 export const wordCount = (x) => String(x || '').trim().split(/\s+/).filter(Boolean).length;
 
@@ -42,7 +45,7 @@ export const wordCount = (x) => String(x || '').trim().split(/\s+/).filter(Boole
 export function addTake({ text, groupId = null, parentId = null, now = Date.now() }) {
   const t = String(text || '').replace(/\s+/g, ' ').trim();
   if (wordCount(t) < 2) return null;
-  const take = { id: uid(), state: 'recorded', text: t.slice(0, 30000), groupId: groupId || null, ...(parentId ? { parentId } : {}), at: now };
+  const take = { id: uid(), state: 'recorded', text: t.slice(0, 30000), groupId: groupId || null, ...(parentId ? { parentId } : {}), tripId: trip(), at: now };
   write([...read(), take]);
   return take;
 }
@@ -63,7 +66,7 @@ export function setTakeText(id, text) {
 export function restoreTake(x) { if (x && !getTake(x.id)) write([...read(), x]); return x ? getTake(x.id) : null; }
 /** Takes whose waiting words, summary or letter name this traveler (first + last name side by side) — erased with the traveler. */
 export function takesMentioning(p) {
-  const asNotes = read().map((x) => ({ id: x.id, text: `${x.text || ''} ${x.summary || ''} ${x.letter?.body || ''}`, who: '' }));
+  const asNotes = read().filter(mine).map((x) => ({ id: x.id, text: `${x.text || ''} ${x.summary || ''} ${x.letter?.body || ''}`, who: '' }));
   return mentionsOf(p, { all: (type) => (type === 'note' ? asNotes : []) });
 }
 export const eraseTakesOf = (p) => { const ids = new Set(takesMentioning(p)); if (ids.size) write(read().filter((x) => !ids.has(x.id))); return ids.size; };
@@ -89,6 +92,8 @@ const sigOf = (plan) => L.get(SIG, '') || [plan?.agency].filter(Boolean).join(''
  * → the take in its new state. Never throws: a failure leaves the take 'failed' (raw words kept); no key → it stays 'recorded' with err 'nokey'.
  */
 export async function processTake(id, deps) {
+  const own = getTake(id);
+  if (own && !mine(own)) return own; // another trip is open: nothing is written into the wrong trip; the take waits for its own
   const x = claim(id, deps.now?.());
   if (!x) return getTake(id);
   const { generate, groups = [], plan = {}, today = '', create, createMany, lang = 'sr' } = deps;
@@ -202,7 +207,7 @@ export const takeMail = (x) => mailtoUrl({ subject: x.letter.subject, body: x.le
  */
 export async function resumeTakes(deps, { opened = false, now = Date.now() } = {}) {
   const started = [];
-  for (const x of read()) {
+  for (const x of read().filter(mine)) {
     const stale = x.state === 'processing' && (x.lease || 0) <= now;
     const due = x.state === 'recorded' && (opened || now - (x.at || 0) >= SAFEGUARD_MS) && !(x.err === 'nokey' && !deps.hasKey?.());
     if (stale || due) { started.push(x.id); await processTake(x.id, { ...deps, now: () => now }); }

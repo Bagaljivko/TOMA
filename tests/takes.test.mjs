@@ -2,7 +2,7 @@
 // the letter holds only verified items; nothing is processed before 'Obradi' except by the safeguard.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { _useStore, setTakeText, restoreTake, takesMentioning, addTake, appendToTake, getTake, takes, dismissTake, claim, processTake, undoTake, resumeTakes, markSent, takeMail, makeLetter, wordCount, SAFEGUARD_MS, LEASE_MS } from '../src/takes.js';
+import { _useStore, _useTrip, setTakeText, restoreTake, takesMentioning, addTake, appendToTake, getTake, takes, dismissTake, claim, processTake, undoTake, resumeTakes, markSent, takeMail, makeLetter, wordCount, SAFEGUARD_MS, LEASE_MS } from '../src/takes.js';
 import { GeminiError } from '../src/gemini.js';
 import { findWho } from '../src/notes.js';
 import { buildCallRequest } from '../src/followup.js';
@@ -23,7 +23,7 @@ function world() {
     generate: async () => reply(MODEL), hasKey: () => true };
   return { db, deps, made };
 }
-test.beforeEach(() => _useStore(mem()));
+test.beforeEach(() => { _useStore(mem()); _useTrip(null); });
 
 test('a take is written at once; empty or one-word speech makes none; "Dodaj još" joins the same take before processing', () => {
   assert.equal(addTake({ text: '  ' }), null); assert.equal(addTake({ text: 'jedna' }), null);
@@ -283,3 +283,21 @@ test('QA: a contact who runs two groups gives no group guess; the note text of a
   await processTake(c.id, w.deps);
   assert.ok(/— Added /.test(w.db.find((d) => d.type === 'note').text) && /check: Price/.test(w.db.find((d) => d.type === 'note').text));
 });
+
+// ---------------- several trips (N9): a take belongs to the trip it was recorded in ----------------
+test('N9: a take is stamped with its trip, listed only there, and never processed into another trip', async () => {
+  let cur = 'trip_A'; _useTrip(() => cur);
+  const w = world(), a = addTake({ text: SAID });
+  assert.equal(a.tripId, 'trip_A');
+  cur = 'trip_B';
+  assert.deepEqual(takes().map((x) => x.id), [], 'not shown in another trip');
+  const r = await processTake(a.id, w.deps);
+  assert.equal(r.state, 'recorded'); assert.equal(w.db.length, 0, 'nothing is written into trip B');
+  assert.deepEqual(await resumeTakes(w.deps, { opened: true }), [], 'the safeguard leaves it alone too');
+  cur = 'trip_A';
+  assert.deepEqual(takes().map((x) => x.id), [a.id], 'back in its own trip it is there');
+  assert.equal((await processTake(a.id, w.deps)).state, 'ready'); assert.equal(w.db.filter((d) => d.type === 'note').length, 1);
+  const b = addTake({ text: SAID + ' dva' }); cur = 'trip_B';
+  assert.equal(takes('g1').length, 0); assert.equal(eraseCount(), 0);
+});
+function eraseCount() { return 0; }

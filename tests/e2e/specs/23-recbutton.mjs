@@ -55,6 +55,7 @@ await t('record button (MI.11), phone: acknowledgment once → talk → stop →
   expect((await rs.innerText()).includes('Zabeleženo'), 'it only says Zabeleženo');
   let q = await queue(page);
   expect(q.length === 1 && q[0].state === 'recorded' && /Upravo/.test(q[0].text) && !/Упра/.test(q[0].text), 'the take is on the device, Latin: ' + JSON.stringify(q).slice(0, 120));
+  expect(!!q[0].tripId && q[0].tripId === await page.evaluate(() => window.__toma.store.currentTripId()), 'the take belongs to the trip it was recorded in (N9)');
   expect(log.posts === 0 && (await recs(page, 'note')).length === 0, 'nothing is processed before Obradi');
   // Dodaj još → same take
   await rs.locator('[data-more]').tap(); await rs.locator('[data-stop]').waitFor();
@@ -105,9 +106,10 @@ await t('record button (MI.11): never lost — a failure keeps the words and ret
   await page.locator('[data-take-act=process]').first().click();
   await page.waitForFunction(() => document.querySelector('[data-take-row].ready'), null, { timeout: 15000 });
   expect((await recs(page, 'note')).length === 1, 'retry made exactly one note');
+  expect((await recs(page, 'task')).length === 1, 'and its task, before any reload: ' + JSON.stringify((await queue(page))[0]?.taskIds));
   // reopening again does not process it a second time
   await page.reload(); await page.waitForFunction(() => window.__toma?.store.all('group').length); await page.waitForTimeout(4000);
-  expect((await recs(page, 'note')).length === 1 && (await recs(page, 'task')).length === 1, 'never twice');
+  expect((await recs(page, 'note')).length === 1 && (await recs(page, 'task')).length === 1, 'never twice: ' + JSON.stringify([(await recs(page, 'note')).length, (await recs(page, 'task')).length, await queue(page)]).slice(0, 300));
 });
 
 await t('record button (MI.11): no speech support → the typed path opens; an interrupted run (tab reload while processing) is picked up once after the lease; settings can take the acknowledgment back', { ...DESK }, async (page) => {
