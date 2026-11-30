@@ -21,8 +21,8 @@ await t('travelers\' page: the packing list has no medicines, says where to tell
   expect(txt.includes('Lekove, alergije i posebnu ishranu javite agenciji pre puta, ne u Viber grupu.'), 'where to tell the agency');
   expect(txt.includes('Google ili Microsoft kalendar prima samo naziv, vreme i mesto polaska.'), 'what the calendar receives');
   expect(!txt.includes('list važi do') && txt.includes('stranica važi do'), 'the footer speaks of the page, not a driver sheet');
-  const w = await page.evaluate(() => { const b = document.querySelector('.vw-who b'); return b ? { clamp: getComputedStyle(b).webkitLineClamp, over: document.documentElement.scrollWidth > innerWidth } : { over: document.documentElement.scrollWidth > innerWidth }; });
-  expect(!w.over && (w.clamp === '2' || w.clamp === undefined), 'the agency name may use two lines and nothing overflows: ' + JSON.stringify(w));
+  const w = await page.evaluate(() => { const b = document.querySelector('.vw-top > span:first-of-type'); return { ws: b && getComputedStyle(b).whiteSpace, h: b && b.getBoundingClientRect().height, over: document.documentElement.scrollWidth > innerWidth }; });
+  expect(!w.over && w.ws === 'normal' && w.h > 18, 'a long agency name wraps in the plain header (not cut), nothing overflows: ' + JSON.stringify(w));
 });
 
 await t('travelers\' page: several places → asked once where the person boards (remembered); the departure card and the calendar use that place and start at the meeting time; "U kalendaru" shows after, "pomeren" when a newer page changes the time', { ...PHONE }, async (page) => {

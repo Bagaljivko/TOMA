@@ -160,7 +160,9 @@ await t('import: unknown pickup places are created without a location and the re
 
 const OSM = (lat, lon, name, city, road) => ({ lat: String(lat), lon: String(lon), name, namedetails: { name }, address: { road, city }, type: 'square' });
 const navSpy = (page) => page.addInitScript(() => { window.__tomaNavSpy = (u) => { (window.__navLog ||= []).push(u); }; });
-const calOpen = async (p, label) => { // opens the menu of "Dodaj u kalendar", picks a row, returns what the page navigated to (the nav spy sees it; a real phone would open its calendar app)
+const calOpen = async (p, label) => { // (several boarding places: the page first asks where the person boards)
+  if (await p.locator('[data-mine]').count()) { await p.locator('[data-mine]').first().click(); }
+  // opens the menu of "Dodaj u kalendar", picks a row, returns what the page navigated to (the nav spy sees it; a real phone would open its calendar app)
   await p.evaluate(() => { window.__navLog = []; window.__tomaNavSpy = (u) => { window.__navLog.push(u); }; localStorage.removeItem('toma-cal-app'); });
   await p.locator('[data-act=cal]').click(); await p.locator('.menu-row').first().waitFor(); const _rows = await p.locator('.menu-row').allInnerTexts(); await p.locator('.menu-row', { hasText: label }).click({ timeout: 4000 }).catch((e) => { throw new Error('rows: ' + JSON.stringify(_rows) + ' wanted ' + label); });
   return p.evaluate(() => window.__navLog.at(-1));
