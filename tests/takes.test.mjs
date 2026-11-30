@@ -379,3 +379,23 @@ test('mejl: the subject names the group when it is known; one item to confirm ge
   const one = composeBody({ toConfirm: ['Imena dece.'] }), two = composeBody({ toConfirm: ['Imena dece.', 'Broj učenika.'] });
   assert.match(one, /Molim Vas da potvrdite sledeće:\n• Imena dece/); assert.doesNotMatch(one, /kao i naš sledeći korak/); assert.match(two, /sledeće, kao i naš sledeći korak/);
 });
+
+// v0.28.2 — slow / busy / offline Gemini: plain words, and the app retries by itself (1, 3, 10 min)
+test('H2-3: a slow, busy or offline Gemini says so in plain words (no "smaller picture"), and a transient failure is retried by the app itself with a backoff', async () => {
+  const { GeminiError: G } = await import('../src/gemini.js');
+  const run = async (code, extra = {}) => { const w = world(), x = addTake({ text: SAID, groupId: 'g1' }); w.deps.generate = async () => { throw new G(code, extra); }; const t0 = Date.now(); const r = await processTake(x.id, w.deps); return { r, w, x, t0 }; };
+  for (const c of ['timeout', 'overload', 'server', 'minute']) { const { r } = await run(c); assert.equal(failReason(r).key, 'rc.err.slow', c); assert.equal(r.retries, 1, c); assert.ok(r.retryAt > Date.now() && r.retryAt <= Date.now() + 70_000, 'first retry in about a minute'); }
+  const off = (await run('network')).r; assert.equal(failReason(off).key, 'rc.err.offline');
+  const key = (await run('key')).r; assert.equal(key.retryAt, undefined, 'a bad key is not retried by itself');
+  // the timer retries a due take, then backs off 3 and 10 minutes, then leaves it to the planner
+  _useStore(mem()); // the takes made above are not part of this part
+  const w = world(), x = addTake({ text: SAID, groupId: 'g1' }); let n = 0; w.deps.generate = async () => { n++; throw new G('timeout'); };
+  const T0 = 5_000_000_000_000; await processTake(x.id, { ...w.deps, now: () => T0 });
+  assert.equal(getTake(x.id).retryAt, T0 + 60_000);
+  await resumeTakes({ ...w.deps }, { now: T0 + 30_000 }); assert.equal(n, 1, 'not yet due');
+  await resumeTakes({ ...w.deps }, { now: T0 + 61_000 }); assert.equal(n, 2); assert.equal(getTake(x.id).retries, 2); assert.equal(getTake(x.id).retryAt, T0 + 61_000 + 3 * 60_000);
+  await resumeTakes({ ...w.deps }, { now: T0 + 61_000 + 3 * 60_000 + 1000 }); assert.equal(n, 3); assert.equal(getTake(x.id).retryAt, T0 + 61_000 + 3 * 60_000 + 1000 + 10 * 60_000);
+  await resumeTakes({ ...w.deps }, { now: T0 + 3_000_000_000 }); assert.equal(n, 4); assert.equal(getTake(x.id).retryAt, undefined, 'after three automatic retries it waits for the planner');
+  w.deps.generate = async () => reply(MODEL); await resumeTakes({ ...w.deps }, { now: T0 + 4_000_000_000 }); assert.equal(getTake(x.id).state, 'failed', 'no more automatic tries');
+  const m = await processTake(x.id, w.deps); assert.equal(m.state, 'ready', 'a tap on Pokušaj ponovo still works');
+});

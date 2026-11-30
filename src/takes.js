@@ -100,6 +100,7 @@ export async function processTake(id, deps) {
 }
 async function runTake(id, deps) {
   const own = getTake(id);
+  if (!deps.auto && own?.state === 'failed' && own.retries) patch(id, { retries: 0, retryAt: undefined }); // a tap starts the count again
   if (own && !mine(own)) return own; // another trip is open: nothing is written into the wrong trip; the take waits for its own
   const x = claim(id, deps.now?.());
   if (!x) return getTake(id);
@@ -133,7 +134,9 @@ async function runTake(id, deps) {
     if (getTake(id)?.state !== 'processing') return getTake(id); // a late run must never overwrite a take that finished or was dismissed
     if (e?.code === 'nokey') return patch(id, { state: 'recorded', lease: undefined, err: 'nokey' });
     if (e?.code === 'cancelled') return patch(id, { state: 'recorded', lease: undefined });
-    return patch(id, { state: 'failed', lease: undefined, err: e instanceof GeminiError ? e.code : 'ai', errAt: e?.resetAt || undefined, errModel: e?.model || undefined, errMsg: e instanceof GeminiError ? undefined : String(e?.message || e).slice(0, 120) });
+    const code = e instanceof GeminiError ? e.code : 'ai', n = (getTake(id)?.retries || 0) + 1;
+    const retryAt = TRANSIENT.includes(code) && n <= BACKOFF_MIN.length ? (deps.now?.() ?? Date.now()) + BACKOFF_MIN[n - 1] * 60_000 : undefined;
+    return patch(id, { state: 'failed', lease: undefined, retries: n, retryAt, err: code, errAt: e?.resetAt || undefined, errModel: e?.model || undefined, errMsg: e instanceof GeminiError ? undefined : String(e?.message || e).slice(0, 120) });
   }
 }
 
@@ -208,6 +211,7 @@ export function undoTake(id, { removeMany }) {
 }
 
 export const MIN_WORDS = 5;
+const TRANSIENT = ['timeout', 'overload', 'server', 'minute', 'network'], BACKOFF_MIN = [1, 3, 10]; // slow / busy / offline Gemini: the app retries by itself, then leaves it to the planner
 /** 'Prekini': a running take ends at once as 'failed / interrupted' (its words are kept); a late answer is ignored. */
 export const cancelTake = (id) => (getTake(id)?.state === 'processing' ? patch(id, { state: 'failed', lease: undefined, err: 'interrupted' }) : getTake(id));
 /** 'Snimi ponovo' on a failed take: it becomes a waiting take again, so the new words are added to the old ones. */
@@ -218,6 +222,8 @@ export function failReason(x) {
   if (c === 'short') return { key: 'rc.err.short' };
   if (c === 'ai') return { key: 'rc.err.ai' };
   if (c === 'interrupted') return { key: 'rc.err.interrupted' };
+  if (c === 'network') return { key: 'rc.err.offline' };
+  if (['timeout', 'overload', 'server', 'minute'].includes(c)) return { key: 'rc.err.slow' };
   return { key: DICTS.sr['gem.e.' + c] ? 'gem.e.' + c : 'gem.e.server', time: x?.errAt, model: x?.errModel };
 }
 /** The mail link for a ready take: only subject + body (no address — the planner types it in their mail app). → { url, tooLong }. */
@@ -234,8 +240,10 @@ export async function resumeTakes(deps, { opened = false, now: at } = {}) {
     const now = at ?? Date.now(); // each take is judged AND claimed on the real clock: a later take in a slow loop never starts with an expired lease
     const stale = x.state === 'processing' && (x.lease || 0) <= now;
     const due = x.state === 'recorded' && (opened || now - (x.at || 0) >= SAFEGUARD_MS) && !(x.err === 'nokey' && !deps.hasKey?.());
+    const retryDue = x.state === 'failed' && x.retryAt && (opened || x.retryAt <= now);
+    if (retryDue) { started.push(x.id); await processTake(x.id, { ...deps, auto: true, now: () => at ?? Date.now() }); continue; }
     if (stale && !opened) { patch(x.id, { state: 'failed', lease: undefined, err: 'interrupted' }); continue; } // the app has been open the whole time: that run is gone — say so, never an endless 'Obrađujem…'
-    if (stale || due) { started.push(x.id); await processTake(x.id, { ...deps, now: () => at ?? Date.now() }); }
+    if (stale || due) { started.push(x.id); await processTake(x.id, { ...deps, auto: true, now: () => at ?? Date.now() }); }
   }
   return started;
 }

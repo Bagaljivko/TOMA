@@ -178,7 +178,7 @@ test('HF3: a thinking level a model refuses is learned — the next call goes st
   const first = g.calls.length;
   await generate(buildRequest('passengers', { text: 'x' }), { fetchFn: g.fetchFn });
   assert.equal(g.calls.length - first, 1, 'one request, not three');
-  assert.equal(g.calls.at(-1).body.generationConfig.thinkingConfig, undefined, 'the working variant (no setting) was reused');
+  assert.deepEqual(g.calls.at(-1).body.generationConfig.thinkingConfig, g.calls[2].body.generationConfig.thinkingConfig, 'the working variant was reused');
 });
 test('HF4: one slow model cannot eat the whole deadline — the next model answers', async () => {
   mem.clear(); setGemini('AIza-hf4-key-xxxxxxxxxxxxxxxxxxxx', AUTO);
@@ -214,4 +214,21 @@ test('HF-speed: once a model has worked, the next call goes to it at once — no
   assert.equal(first, 5, 'first call: list + one failed model + minimal(400) + budget0(400) + none(200)');
   assert.equal(second, 1, 'next call: ONE request (was 5 before the memory + last-good shortcut)');
   assert.ok(g.calls.slice(first).every((c) => c.model !== 'list'));
+});
+
+// v0.28.2 — the user's second phone test: 30 s timeouts on 3.x models, MINIMAL refused again and again
+const { VOICE_TIMING } = await import('../src/gemini.js');
+test('H2-1: a thinking level refused by one 3.x model is not tried on its siblings — and "low" sits between minimal and no setting', async () => {
+  assert.ok(thinkingVariants('gemini-3.7-flash').some((v) => v?.thinkingLevel === 'low'), 'a gentler level exists before "no setting"');
+  mem.clear(); setGemini('AIza-h21-key-xxxxxxxxxxxxxxxxxxxxx', 'gemini-flash-latest');
+  const T = { status: 400, json: { error: { message: 'Thinking level MINIMAL is not supported for this model. Please retry with other thinking level.' } } };
+  const g1 = fakeGoogle({ 'gemini-flash-latest': [T, OK] });
+  await generate(buildRequest('passengers', { text: 'x' }), { fetchFn: g1.fetchFn });
+  setGemini('AIza-h21-key-xxxxxxxxxxxxxxxxxxxxx', 'gemini-3.7-flash');
+  const g2 = fakeGoogle({ 'gemini-3.7-flash': [OK] });
+  await generate(buildRequest('passengers', { text: 'x' }), { fetchFn: g2.fetchFn });
+  assert.equal(g2.calls.length, 1); assert.notEqual(g2.calls[0].body.generationConfig.thinkingConfig?.thinkingLevel, 'minimal', 'a sibling does not start with the refused level');
+});
+test('H2-2: a voice call gets room to answer (a long monologue is not killed at 30 s)', () => {
+  assert.ok(VOICE_TIMING.attempt >= 60000 && VOICE_TIMING.total >= 100000, JSON.stringify(VOICE_TIMING));
 });

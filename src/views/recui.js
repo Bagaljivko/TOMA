@@ -6,7 +6,8 @@
 import { all, get, create, createMany, update, removeMany, restore } from '../store.js';
 import { t, tn, getLang } from '../i18n.js';
 import { esc, icon, sheet, toast } from '../ui.js';
-import { geminiKey, generate } from '../gemini.js';
+import { geminiKey, generate as gemGenerate, VOICE_TIMING } from '../gemini.js';
+const generate = (body, o = {}) => gemGenerate(body, { timing: VOICE_TIMING, ...o });
 import { hasConsent, giveConsent } from '../consent.js';
 import { todayIso } from '../payments.js';
 import { local } from '../store.js';
@@ -178,6 +179,7 @@ const MINUTE_MS = 60000;
 export function startTakes() {
   const run = (opened) => { if (hasConsent('voice') && geminiKey()) resumeTakes(deps(), { opened }); };
   setTimeout(() => run(true), 2500);
+  addEventListener('online', () => run(false)); // back online: due retries go now
   document.addEventListener('visibilitychange', () => { if (!document.hidden) { run(false); redraw(); } }); // a run that finished while the page was hidden shows its end state at once
   setInterval(() => { // elapsed seconds on a processing row; the 'Prekini' link appears by itself
     let stuck = false;
