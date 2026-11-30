@@ -59,6 +59,7 @@ export default {
  'rc.key': 'Gemini key',
  'rc.set': 'Voice summary: consent',
  'rc.setHint': 'Speech goes to a cloud recogniser, text to Gemini. Switching off asks for consent again at the next recording.',
+ 'wn.033.look': 'A softer look: pill-shaped buttons, cards with a gentle shadow, a deeper dark theme, a floating bottom bar on phones, and touch targets that are always big enough.',
  'wn.0301.consent': 'Tell Toma: one consent for every Gemini feature, given once when you save the key — no more ticks on every screen. Next steps from a call become tasks, and the email is signed with your name and agency.',
  'wn.0291.retry': 'When Gemini is slow or busy, TOMA retries by itself (after 1, 3 and 10 minutes) and no longer cuts a long call off after half a minute.',
  'wn.0281.fix': 'Recording: the screen stays on while you talk, no language choice any more (always Serbian), and when something fails the row says the real reason. A retired Gemini model is replaced by a current one by itself.',

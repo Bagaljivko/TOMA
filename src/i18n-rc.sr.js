@@ -59,6 +59,7 @@ export default {
  'rc.key': 'Gemini ključ',
  'rc.set': 'Glasovni sažetak: saglasnost',
  'rc.setHint': 'Govor ide na prepoznavanje u oblaku, tekst Gemini-ju. Isključivanje traži novu saglasnost pri sledećem snimanju.',
+ 'wn.033.look': 'Novi izgled: zaobljenija dugmad, kartice sa mekom senkom, tamna tema sa više dubine, plutajuća donja traka na telefonu i uvek dovoljno velike površine za dodir.',
  'wn.0301.consent': 'Reci Tomi: jedna saglasnost za sve Gemini funkcije, data jednom kad sačuvaš ključ — nema više kvačica na svakom ekranu. Sledeći koraci iz razgovora postaju zadaci, a mejl se potpisuje tvojim imenom i agencijom.',
  'wn.0291.retry': 'Kad je Gemini spor ili zauzet, TOMA sama pokušava ponovo (za 1, 3 i 10 minuta), a duge razgovore ne prekida posle pola minuta.',
  'wn.0281.fix': 'Snimanje: ekran ostaje upaljen dok govoriš, nema više izbora jezika (uvek srpski), a kad nešto ne uspe, red kaže pravi razlog. Zastareli Gemini model se sam menja novim.',
