@@ -42,6 +42,7 @@ await t('readiness when everything is ready: 100%, a calm "all set" line, no fix
     for (const ty of ['passenger', 'route', 'room', 'group']) S.removeMany?.(S.all(ty).map((x) => x.id));
   });
   await page.locator('[data-health] .rd-score b').waitFor();
+  await page.waitForFunction(() => /100%/.test(document.querySelector('[data-health]')?.innerText || '') && !document.querySelector('[data-health] .rd-item')).catch(() => {}); // the panel redraws after the data is cleared; read it once it did (was a race in a loaded full run)
   const t1 = await page.locator('[data-health]').innerText();
   expect(/100%/.test(t1) && !(await page.locator('[data-health] .rd-item').count()), 'ready: ' + t1.slice(0, 120));
 });
