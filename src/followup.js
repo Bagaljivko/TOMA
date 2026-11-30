@@ -100,7 +100,16 @@ const KINDS = ['discussed', 'promised', 'toConfirm'];
 const itemSchema = { type: 'OBJECT', properties: { text: { type: 'STRING' }, quote: { type: 'STRING' } }, required: ['text', 'quote'] };
 
 /** Request for generateContent. Text only. lang: 'sr' | 'en' — the language of the items (the notes' language). */
-export function buildCallRequest(text, { today = '', groups = [], lang = 'sr', before = null } = {}) {
+/**
+ * The words that matter for THIS trip, so the summarizer can repair what the speech recogniser misheard: group, hotel and pickup-place names, the agency, and the feature's own name.
+ * Never an e-mail, a phone number, a contact's or a traveler's name (callers pass only these four kinds of names; this also drops anything that looks like an address or a number).
+ */
+export function glossaryOf({ groups = [], hotels = [], places = [], agency = '' } = {}) {
+  const ok = (x) => x && x.length >= 2 && x.length <= 60 && !/@|\d{6,}|(?:\d[\s\-/]*){7,}/.test(x);
+  const names = [...groups, ...hotels, ...places].map((x) => String(x?.name ?? x ?? '').replace(/\s+/g, ' ').trim());
+  return [...new Set(['Reci Tomi', String(agency || '').trim(), ...names].filter(ok))].slice(0, 40);
+}
+export function buildCallRequest(text, { today = '', groups = [], lang = 'sr', before = null, glossary = [] } = {}) {
   const L = 'srpskom latinicom, ekavica (č ć š ž đ), bez ćirilice, bez hrvatskih i bosanskih oblika (ali imena i mesta ostaju kako su rečena)';
   const prompt = `Ovo je pričanje turističkog agenta ("planera") odmah posle poziva sa klijentom. Ne izmišljaj ništa: koristi SAMO ono što je u tekstu. Vrati JSON:
 - "summary": detaljan sažetak poziva, srpskom latinicom, u 5–12 kratkih tačaka (ko, šta je rečeno, brojevi, rokovi, otvorena pitanja).
@@ -116,6 +125,7 @@ export function buildCallRequest(text, { today = '', groups = [], lang = 'sr', b
 - "tasks": zadaci za planera — samo ono što je dogovoreno da se uradi: "title" (kratko, glagolom), "group" (tačan naziv jedne od grupa ako je jasno, inače prazno), "due" (YYYY-MM-DD samo ako je rok izričit; danas je ${today || 'nepoznato'}), "quote".
 Pričanje je spontano: planer preskače sa teme na temu, ponavlja se, zapliće, ispravlja se ("ne, čekaj, u utorak a ne u ponedeljak", "ne, 330 evra"), ubacuje uzvike i engleske reči. Zadrži POSLEDNJU ispravku, izostavi uzvike i ponavljanja, grupiši po temi, jedna činjenica po stavci; ono što je dopuna ili ispravka ranijeg stavi u onaj raniji podatak, ne kao novo. Ako je nešto nejasno, "možda", "oko" ili protivreči samo sebi, ostavi to kako je rečeno (citat) — program će ga označiti za proveru. Ono što planer kaže da NIJE obećao ne sme da bude u "promised".
 ${before ? `Ovo je DOPUNA razgovora koji je već zabeležen. Ranije beleške: ${String(before.summary || '').slice(0, 1500)}. Zadaci koji već postoje: ${(before.tasks || []).join('; ') || '—'}. Vrati SAMO ono što je novo; u "contradicts" stavi ono što protivreči ranijim beleškama (sa citatom iz ove dopune). Ne ponavljaj ranije zadatke ni stavke.\n` : ''}Govornik može da govori srpski, hrvatski, bosanski ili crnogorski (ili meša sa engleskim): razumi sve, ne ispravljaj njegov jezik ni varijantu i ne prevodi imena ljudi, škola, hotela i mesta (Beograd, Zagreb, Sarajevo ostaju kako su rečeni). Stavke za mejl i sažetak piši uvek na srpskom (latinica, ekavica).
+Tekst je izgovoren i zapisao ga je govorni prepoznavač, pa može da sadrži pogrešno čuvene reči: ispravi ih iz konteksta, ali ništa ne dodaj što nije rečeno.${glossary.length ? ` Reči koje su bitne (piši ih tačno ovako): ${glossary.join('; ')}.` : ''}
 Ne piši ime primaoca, pozdrav ni potpis. Ne prepisuj lične podatke dece (JMBG, brojevi dokumenata). Zdravstvene podatke (alergije, bolesti, celijakija, lekovi, invaliditet) NE prepisuj: zameni ih izrazom „posebni zahtevi za ishranu“ ili „zdravstveni zahtevi“ bez detalja, i u „text“ i u „summary“; „quote“ za takvu stavku ostavi prazan. Grupe u planu: ${groups.length ? groups.join('; ') : '—'}.`;
   const list = { type: 'ARRAY', items: itemSchema };
   return {

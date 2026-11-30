@@ -6,7 +6,7 @@
 import { all, get, create, createMany, update, removeMany, restore } from '../store.js';
 import { t, tn, getLang } from '../i18n.js';
 import { esc, icon, sheet, toast, confirmSheet, fmtAgo } from '../ui.js';
-import { hasHealth } from '../followup.js';
+import { hasHealth, glossaryOf } from '../followup.js';
 import { holdTake } from '../takes.js';
 import { geminiKey, generate as gemGenerate, VOICE_TIMING } from '../gemini.js';
 const generate = (body, o = {}) => gemGenerate(body, { timing: VOICE_TIMING, ...o });
@@ -25,7 +25,7 @@ const STUCK_S = 70; // a read is capped at 60 s: past this the row offers 'Preki
 const LANG = 'sr-RS'; // always Serbian — the planner is never asked (the transcript and summary are tolerant of Croatian / Bosnian speech)
 /** People the app already knows — for 'who was it with', matched on this device only (never sent to the model). */
 const people = () => [...all('group').filter((g) => g.contact).map((g) => ({ name: g.contact, groupId: g.id, kind: 'group' })), ...all('hotel').filter((h) => h.contact).map((h) => ({ name: h.contact, kind: 'hotel' })), ...all('staff').map((p) => ({ name: p.name, kind: 'staff' }))];
-const deps = () => ({ canSend: () => hasConsent() && !!geminiKey(), userName: local.get('user', null)?.name || '', generate, people: people(), update, getNote: (id) => get(id), groups: all('group').map((g) => ({ id: g.id, name: g.name })), plan: all('plan')[0] || {}, today: todayIso(), create, createMany, lang: 'sr', hasKey: () => !!geminiKey() });
+const deps = () => ({ glossary: glossaryOf({ groups: all('group'), hotels: all('hotel'), places: all('place'), agency: all('plan')[0]?.agency }), canSend: () => hasConsent() && !!geminiKey(), userName: local.get('user', null)?.name || '', generate, people: people(), update, getNote: (id) => get(id), groups: all('group').map((g) => ({ id: g.id, name: g.name })), plan: all('plan')[0] || {}, today: todayIso(), create, createMany, lang: 'sr', hasKey: () => !!geminiKey() });
 const copyText = async (x) => { try { await navigator.clipboard.writeText(x); return true; } catch { return false; } };
 export function openMail(url) { // only ever called from a tap
   if (location.hostname === '127.0.0.1') window.__lastMailto = url; // tests only

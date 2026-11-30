@@ -122,7 +122,7 @@ async function runTake(id, deps) {
   if (parent && parent.state === 'ready' && parent.noteId) return processAddition(x, parent, deps);
   if (wordCount(x.text) < MIN_WORDS) return patch(id, { state: 'failed', lease: undefined, err: 'short' }); // almost nothing was heard: nothing is sent to Gemini, the planner records again
   try {
-    const { data } = await generate(buildCallRequest(x.text, { today, groups: groups.map((g) => g.name), lang }));
+    const { data } = await generate(buildCallRequest(x.text, { today, groups: groups.map((g) => g.name), lang, glossary: deps.glossary || [] }));
     { const c0 = getTake(id); if (c0?.state === 'failed' && c0.err === 'interrupted') return c0; } // cancelled ('Prekini') while waiting: a late answer writes nothing
     const r = parseCall(data, x.text);
     // the note first, and its id written down at once: an interrupted run must not make a second note
@@ -169,7 +169,7 @@ async function processAddition(x, parent0, deps) {
   patch(parent0.id, { merging: id, mergeLease: Date.now() + LEASE_MS });
   const release = () => { if (getTake(parent0.id)?.merging === id) patch(parent0.id, { merging: undefined, mergeLease: undefined }); };
   try {
-    const { data } = await generate(buildCallRequest(x.text, { today, groups: groups.map((g) => g.name), lang, before: { summary: parent0.summary, tasks: parent0.taskTitles || [] } }));
+    const { data } = await generate(buildCallRequest(x.text, { today, groups: groups.map((g) => g.name), lang, glossary: deps.glossary || [], before: { summary: parent0.summary, tasks: parent0.taskTitles || [] } }));
     { const c0 = getTake(id); if (c0?.state === 'failed' && c0.err === 'interrupted') return c0; } // 'Prekini' during the wait: the late answer changes nothing
     const r = parseCall(data, x.text);
     if (!getTake(id)) return null;
