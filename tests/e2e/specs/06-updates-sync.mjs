@@ -177,7 +177,7 @@ await t('sync: status in plain words — off, sample, error with retry, wrong ac
   expect(JSON.parse(await A.page.evaluate(() => localStorage.getItem('toma-sync-account'))).id === '1234', 'continues with this account');
   expect(d.writes.length >= before, 'wrote only after the answer');
   const fld = [...d.files.values()].find((f) => f.folder).id;
-  d.files.set('f_new', { id: 'f_new', name: 'dev-future.json.gz', parent: fld, appProperties: { app: 'toma', dev: 'future', v: '2' }, body: Buffer.from(''), modifiedTime: d.tick() });
+  d.files.set('f_new', { id: 'f_new', name: 'dev-future.json.gz', parent: fld, appProperties: { app: 'toma', dev: 'future', v: '3' }, body: Buffer.from(''), modifiedTime: d.tick() });
   await syncNow(A.page);
   await A.page.locator('[data-sync-card][data-status=update]').filter({ hasText: 'novij' }).waitFor();
   d.files.delete('f_new');

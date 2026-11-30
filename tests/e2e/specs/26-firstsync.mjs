@@ -83,7 +83,8 @@ await t('N9h (review): adding a group to the starter plan before connecting does
   const d = createFakeDrive(), A = await realPlan(d);
   const B = await device(d, 'fresh06', { connected: false });
   await S(B.page, (s) => { s.create('group', { name: 'Moja grupa' }); });
-  await connect(B, 'fresh06'); await syncNow(A.page); await waitSync(A.page);
+  await connect(B, 'fresh06');
+  for (let k = 0; k < 6 && (await S(A.page, (s) => s.allTrips('group').length)) < 2; k++) { await syncNow(A.page); await waitSync(A.page); await A.page.waitForTimeout(700); } // a sync can run just before B's file is listed
   for (const [nm, p] of [['A', A.page], ['B', B.page]]) {
     const r = await S(p, (s) => { const pl = s.all('plan')[0]; return { name: pl?.name, agency: pl?.agency, date: pl?.date, plans: s.trips().length, groups: s.all('group').map((g) => g.name).sort().join('|') }; });
     expect(r.name === 'Putnik Travel — Zlatibor' && r.agency === 'Putnik Travel d.o.o.' && r.date === '2027-02-12' && r.plans === 1, nm + ': the real plan is intact: ' + JSON.stringify(r));
