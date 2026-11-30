@@ -34,6 +34,7 @@ export function homePlaceIds(records) {
   const kind = new Map(records.filter((r) => r.type === 'group').map((g) => [g.id, g.kind]));
   const home = new Set(), other = new Set();
   for (const p of records.filter((r) => r.type === 'passenger' && r.pickupId)) (['individual', 'families'].includes(kind.get(p.groupId)) ? home : other).add(p.pickupId);
+  for (const id of other) home.delete(id); // a stop a school / company / seniors group also uses is public
   return home;
 }
 
@@ -46,10 +47,10 @@ export function scrubTemplate(records, { keepGroupNames = true, clearStaffPhones
     const o = Object.fromEntries(Object.entries(r).filter(([k, v]) => !drop.has(k) && (k === 'id' || typeof v !== 'string' || !droppedIds.has(v))));
     for (const [k, v] of Object.entries(o)) if (Array.isArray(v) && k !== 'stops') o[k] = v.filter((x) => typeof x !== 'string' || !droppedIds.has(x)); // no leftover id of a dropped traveler
     if (r.type === 'group' && (!keepGroupNames || r.kind === 'individual' || r.kind === 'families')) o.name = `${r.code || r.kind} ${++n}`;
-    if (r.type === 'route') o.stops = (r.stops || []).filter((s) => !gone.has(s.ref));
+    if (r.type === 'route') { let afterGone = false; o.stops = []; for (const st of r.stops || []) { if (gone.has(st.ref)) { afterGone = true; continue; } o.stops.push(afterGone ? { ...st, via: [] } : st); afterGone = false; } } // the road shape from a dropped stop goes too
     return o;
   });
-  return out.filter((r) => r.type !== 'route' || r.stops.length);
+  return out.filter((r) => r.type !== 'route' || r.stops.some((s) => s.kind === 'pickup')); // a route that is only the hotel is nothing to start from
 }
 
 /** The template as data: a copy with `tpl: 1`, no travelers. */

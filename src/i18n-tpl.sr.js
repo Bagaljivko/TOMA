@@ -1,7 +1,7 @@
 // N7 texts (Save as template) — own file like the intake texts; same keys in i18n-tpl.en.js.
 export default {
  'tp.title': 'Šablon za sledeće putovanje',
- 'tp.hint': 'Šablon nosi strukturu putovanja — bez putnika, uplata i beleški. Može da se pošalje kolegi ili školi, a ti iz njega kreneš sledeće putovanje.',
+ 'tp.hint': 'Struktura putovanja bez putnika, uplata i beleški — bezbedno za slanje kolegi ili školi.',
  'tp.has': 'podaci o putovanju, grupe (bez kontakata i cena), vozila, vodiči i vozači, mesta, hoteli sa sobama, pravila, redosled stanica na rutama',
  'tp.not': 'bez putnika, uplata, beleški, datuma, kontakata, cena, poslatih linkova i veze vodiča; kuće i adrese putnika ne idu u šablon',
  'tp.names': 'Zadrži nazive grupa',
@@ -13,6 +13,7 @@ export default {
  'tp.replace': 'Šablon zamenjuje tvoj trenutni plan. Tvoj plan se pre toga sačuva kao rezervna kopija na ovom uređaju — „Vrati moj plan“ ga vraća.',
  'tp.note': 'Proveri beleške za roditelje i spisak za pakovanje: tamo mogu da stoje datumi i iznosi iz prošle godine.',
  'tp.date': 'Datum polaska (može i kasnije)',
+ 'tp.date2': 'Datum povratka (može i kasnije)',
  'tp.openBtn': 'Otvori šablon',
  'tp.opened': 'Šablon otvoren: {trip}. Unesi datum polaska.',
  'tp.openedDate': 'Šablon otvoren: {trip}',

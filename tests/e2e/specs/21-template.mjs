@@ -36,12 +36,12 @@ await t('template (N7): open it on a fresh device — structure there, no travel
   await page.locator('[data-copy] input[type=file][data-act=copyOpen]').setInputFiles({ name: 'sablon.toma', mimeType: 'application/octet-stream', buffer: bytes });
   const op = page.locator('.cp-open'); await op.waitFor();
   expect(/šablon/i.test(await op.innerText()), 'the sheet says template: ' + (await op.innerText()).slice(0, 160));
-  await op.locator('[data-tpdate]').fill('2027-12-10');
+  await op.locator('[data-tpdate]').fill('2027-12-10'); await op.locator('[data-tpdate2]').fill('2027-12-12');
   await op.getByRole('button', { name: 'Otvori šablon' }).click();
   await page.waitForFunction(() => window.__toma.store.all('passenger').length === 0);
   const s = await page.evaluate(() => { const S = window.__toma.store; return { plan: S.all('plan')[0], groups: S.all('group').length, veh: S.all('vehicle').length, hotels: S.all('hotel').length, routes: S.all('route').length, pay: S.all('payment').length, staffPhones: S.all('staff').filter((x) => x.phone).length }; });
   expect(s.groups === 5 && s.veh === 6 && s.hotels === 2 && s.routes >= 1 && s.pay === 0, JSON.stringify(s));
-  expect(s.plan.name === 'Zlatibor — zimski vikend' && s.plan.date === '2027-12-10' && !s.plan.returnDate, 'plan: ' + JSON.stringify(s.plan));
+  expect(s.plan.name === 'Zlatibor — zimski vikend' && s.plan.date === '2027-12-10' && s.plan.returnDate === '2027-12-12', 'plan: ' + JSON.stringify(s.plan));
   expect(s.staffPhones === 0, 'driver and guide phones cleared');
   await page.goto(srv.base + '#/podaci');
   expect(await page.locator('[data-copy] [data-act=copyBackup]').count() === 1, 'own plan is kept as a backup');

@@ -40,7 +40,7 @@ test('a template keeps the structure to start the next trip from', () => {
   assert.equal(plan.name, 'Zlatibor — zimski vikend'); assert.equal(plan.agency, 'Putokaz Travel d.o.o., Beograd'); assert.ok(!plan.date && !plan.returnDate && !plan.optimizedAt, 'dates cleared');
   assert.equal(by('group').length, 5); assert.ok(by('group').every((g) => g.name && g.kind && !g.contact && !g.price));
   assert.equal(by('vehicle').length, 6); assert.equal(by('staff').length, 11); assert.equal(by('hotel').length, 2); assert.equal(by('roomType').length, 7); assert.ok(by('room').length > 50);
-  assert.equal(by('place').length, 6); assert.equal(by('route').length, 5); assert.equal(by('rule').length, 9);
+  assert.equal(by('place').length, 6); assert.equal(by('route').length, 3); assert.equal(by('rule').length, 9);
   const ids = new Set(t.records.map((r) => r.id));
   for (const r of by('route')) for (const s of r.stops) assert.ok(ids.has(s.ref), 'route stop resolves');
   for (const g of by('group')) assert.ok(!g.hotelId || ids.has(g.hotelId));
@@ -75,4 +75,15 @@ test('options: group names can be cleared, staff phones can be kept', () => {
   assert.ok(a.records.filter((r) => r.type === 'staff').every((s) => !s.phone && !s.email && !s.photo));
   assert.ok(b.records.filter((r) => r.type === 'staff').some((s) => s.phone));
   assert.ok(!b.records.filter((r) => r.type === 'group').some((g) => /Vuk Karadžić/.test(g.name)));
+});
+
+test('QA: a stop a school also uses stays; the road shape of a dropped stop goes; a route with no pickup left is not kept', () => {
+  const recs = sensitive();
+  recs.find((r) => r.type === 'passenger' && r.groupId === 'grp_ind').pickupId = 'plc_ns_skola'; // one individual traveler at the school's public stop
+  assert.ok(!homePlaceIds(recs).has('plc_ns_skola'), 'shared stop is not a home');
+  const t = buildTemplate({ db: dbOf(recs) }), routes = t.records.filter((r) => r.type === 'route');
+  assert.ok(routes.find((r) => r.id === 'rte_1').stops.some((s) => s.ref === 'plc_ns_skola'), 'school stop kept');
+  assert.ok(routes.every((r) => r.stops.some((s) => s.kind === 'pickup')), 'every kept route has a pickup stop');
+  const homes = homePlaceIds(recs), orig = recs.filter((r) => r.type === 'route');
+  for (const r of routes) { const o = orig.find((x) => x.id === r.id); r.stops.forEach((s) => { const i = o.stops.findIndex((x) => x.ref === s.ref); if (i > 0 && homes.has(o.stops[i - 1].ref)) assert.deepEqual(s.via, [], `${r.id}/${s.ref}: no road from a dropped stop`); }); }
 });

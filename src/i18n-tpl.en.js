@@ -1,7 +1,7 @@
 // N7 texts (Save as template) — same keys as i18n-tpl.sr.js.
 export default {
  'tp.title': 'Template for the next trip',
- 'tp.hint': 'A template carries the trip\'s structure — no travelers, payments or notes. It can be sent to a colleague or a school, and you start the next trip from it.',
+ 'tp.hint': 'The trip\'s structure without travelers, payments or notes — safe to send to a colleague or a school.',
  'tp.has': 'trip details, groups (without contacts and prices), vehicles, guides and drivers, places, hotels with rooms, rules, the order of stops on routes',
  'tp.not': 'no travelers, payments, notes, dates, contacts, prices, sent marks or guide links; travelers\' homes and addresses stay out',
  'tp.names': 'Keep group names',
@@ -13,6 +13,7 @@ export default {
  'tp.replace': 'The template replaces your current plan. Your plan is first saved as a backup on this device — "Restore my plan" brings it back.',
  'tp.note': 'Check the notes for parents and the packing list: they may hold dates and amounts from last year.',
  'tp.date': 'Departure date (can be set later)',
+ 'tp.date2': 'Return date (can be set later)',
  'tp.openBtn': 'Open template',
  'tp.opened': 'Template opened: {trip}. Enter the departure date.',
  'tp.openedDate': 'Template opened: {trip}',

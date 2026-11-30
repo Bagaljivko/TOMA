@@ -1446,3 +1446,4 @@ html:has(body.viewer), body.viewer { height: auto; min-height: 100%; overflow: v
 .br-btn { background: var(--sw-l); color: #fff; } .br-tile { background: var(--sw-l); color: #fff; }
 :root.is-dark .br-btn, :root.is-dark .br-tile { background: var(--sw-d); color: #0A0A0B; }
 .tp-box { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); } .tp-box > b { display: block; margin-bottom: 2px; } .tp-box .cp-btns { margin-top: 10px; }
+.cp-list li { align-items: flex-start; } .cp-list li .ic { flex: none; margin-top: 3px; } .tp-box .switch-row, .cp-open .switch-row { min-height: 44px; } .tp-box > b { font-size: calc(15px * var(--ts)); }

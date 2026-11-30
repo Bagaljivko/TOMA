@@ -98,14 +98,15 @@ async function openFile(file, rerender) {
     title: t(copy.template ? 'tp.openTitle' : 'cp.openTitle'), sub: [file.name, copy.from && t('cp.from', { name: copy.from })].filter(Boolean).join(' · '), size: 'sm', className: 'cp-open',
     body: `${copy.trip ? `<p class="cp-trip"><b>${esc(copy.trip)}</b></p>` : ''}
       <div class="cp-kpis"><span><small>${esc(t('cp.k.groups'))}</small><b>${c.group}</b></span><span><small>${esc(t(copy.template ? 'tp.k.hotels' : 'cp.k.pax'))}</small><b>${copy.template ? c.hotel : c.passenger}</b></span><span><small>${esc(t('cp.k.veh'))}</small><b>${c.vehicle}</b></span></div>
-      ${synced ? `<p class="note bad">${icon('warn')} ${esc(t('cp.syncBlock'))}</p>` : `<p class="note warn">${icon('info')} ${esc(t(copy.template ? 'tp.replace' : 'cp.replace'))}</p>${copy.template ? `<p class="hint">${esc(t('tp.note'))}</p><label class="field"><span>${esc(t('tp.date'))}</span><input type="date" data-tpdate></label>` : ''}
+      ${synced ? `<p class="note bad">${icon('warn')} ${esc(t('cp.syncBlock'))}</p>` : `<p class="note warn">${icon('info')} ${esc(t(copy.template ? 'tp.replace' : 'cp.replace'))}</p>${copy.template ? `<p class="hint">${esc(t('tp.note'))}</p><label class="fld"><span>${esc(t('tp.date'))}</span><input type="date" data-tpdate></label><label class="fld"><span>${esc(t('tp.date2'))}</span><input type="date" data-tpdate2></label>` : ''}
       <label class="switch-row"><input type="checkbox" data-keep checked><span class="switch"></span><span>${esc(t('cp.keep'))}</span></label>`}`,
     actions: [{ label: t('common.cancel'), kind: 'ghost' }, { label: t(copy.template ? 'tp.openBtn' : 'cp.openBtn'), kind: 'primary', disabled: synced, onClick: async () => {
       if (syncStatus() !== 'off') return false;
       if (s.body.querySelector('[data-keep]')?.checked) await keepBackup();
       replaceWith(copy.records);
       const date = s.body.querySelector('[data-tpdate]')?.value || '';
-      if (copy.template && /^\d{4}-\d{2}-\d{2}$/.test(date)) update(all('plan')[0].id, { date });
+      const back = s.body.querySelector('[data-tpdate2]')?.value || '', ok = (d) => /^\d{4}-\d{2}-\d{2}$/.test(d);
+      if (copy.template && ok(date)) update(all('plan')[0].id, { date, ...(ok(back) && back >= date ? { returnDate: back } : {}) });
       toast(copy.template ? t(date ? 'tp.openedDate' : 'tp.opened', { trip: copy.trip }) : t('cp.opened', { trip: copy.trip }));
       rerender();
     } }],
