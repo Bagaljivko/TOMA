@@ -64,3 +64,16 @@ await t('planner copy with Drive sync on: opening a copy is blocked — it would
   expect(await op.getByRole('button', { name: 'Otvori kopiju' }).isDisabled(), 'cannot open while syncing');
   await ctx.close();
 });
+
+await t('FIX (v0.21.1): the copy sheet warns about payments and health data and can build a copy without payments', { ...DESK }, async (page) => {
+  await page.goto(srv.base + '#/podaci'); await page.waitForFunction(() => window.__toma);
+  await page.evaluate(() => { const S = window.__toma.store; const p = S.all('passenger')[0]; S.update(p.groupId, { price: 5000 }); S.create('payment', { paxId: p.id, groupId: p.groupId, kind: 'in', amount: 1000, date: '2026-01-01' }); });
+  await page.locator('[data-copy] [data-act=copySend]').click();
+  const sh = page.locator('.cp-sheet'); await sh.waitFor();
+  expect(/uplate/i.test(await sh.locator('.hint.warn').innerText()) && /zdravlj/i.test(await sh.locator('.hint.warn').innerText()), 'the warning names payments and health data');
+  await sh.locator('[data-nopay]').evaluate((e) => { e.checked = true; });
+  const [dl] = await Promise.all([page.waitForEvent('download'), sh.locator('[data-act=copySave]').click()]);
+  const b64 = readFileSync(await dl.path()).toString('base64');
+  const inside = await page.evaluate(async (b) => { const P = await import('./src/plancopy.js'); const c = await P.readCopy(Uint8Array.from(atob(b), (x) => x.charCodeAt(0))); return { pays: c.counts.payment, price: c.records.some((r) => r.type === 'group' && 'price' in r) }; }, b64);
+  expect(inside.pays === 0 && !inside.price, 'no payments, no price: ' + JSON.stringify(inside));
+});

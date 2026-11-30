@@ -163,6 +163,11 @@
       "date": "2026-11-30",
       "what": "N3 agent approvals (standing rule): toma-designer 'small follow-ups' (text box height, one hint, compact audience switch, log hint — applied); toma-agency-expert (closing line only after bad news, guide without a name, urgent line, no send to a guide without a phone — applied; driver / hotel / delay messages → E28, 'ko nije potvrdio' → E29); toma-tech-privacy 'clean' (orphan log records swept, replace-plan removes the log — applied); toma-qa eight confirmed issues, all fixed with tests that failed before: switching audience overwrote the typed text, the blank urgent line could be sent, bad phone numbers (+381 (0)64…, no trunk zero, extensions, rubbish), the audience switch not following a guide removed / added while open, a wrong hint for travelers, double tap logging twice, orphan log records.",
       "by": "agents (standing rule)"
+    },
+    {
+      "date": "2026-11-30",
+      "what": "Fix session batch 3 (v0.21.1): privacy and honesty of wording. Wording of the intake notice, consent question, pv.consent, erase text, copy warning and privacy.html drafted by toma-integrations-legal as POINTERS (article numbers unverified — a lawyer checks them). Content-Security-Policy added to index.html after toma-tech-privacy read every network use: 'unsafe-inline' for script and style stays (inline boot scripts and style attributes), everything else is host-listed; kept shippable because the full verify with the fake services passes. Disagreement: QA asked to keep who cancelled in a no-payments copy (a status, not money) — applied; erase clears every view-* page copy on the device (privacy) as well as the planner-copy backup.",
+      "by": "agents (standing rule)"
     }
   ],
   "now": "N4 next (status buttons, FA.2 inside), then N9 (when sessions D and E are done and main is quiet), N10, TOUR last (N5, N6, N8 done; N7 goes to session E). Waiting for the user: real try of the guide list (T3); a real 120 Hz device check for P7.",
@@ -847,22 +852,43 @@
     },
     {
       "id": "E28",
-      "src": "agency expert 2026-11-30",
-      "title": "Poruke: a delay-on-the-road message ('Kasnimo oko X min, nova procena dolaska HH:MM'), a message to the DRIVER (pickups, addresses, passenger count, guide's phone) and to the HOTEL (arrival, guest count, rooming list; diets as counts only); link the payment reminder from the same sheet",
+      "src": "review of v0.16–v0.18 (QA, privacy, designer, legal, agency expert) — fix session 2026-11-29",
+      "title": "'Koga obavestiti' says WHAT changed, shows the driver's phone / a call button, urgency by departure time, tracks drivers reached only by phone; room changes reach hotel / parents (E23)",
       "status": "proposed",
-      "effort": "S"
+      "effort": "M"
     },
     {
       "id": "E29",
-      "src": "agency expert + QA 2026-11-30",
-      "title": "Poruke: status chips on the group card from lastSent() ('Dan pre: nije pripremljeno'); a per-passenger 'potvrdio/la' flag so 'ko nije potvrdio' can be answered (needs the user's OK: data on the traveler)",
+      "src": "review of v0.16–v0.18 (QA, privacy, designer, legal, agency expert) — fix session 2026-11-29",
+      "title": "The payment reminder carries the agency's account number and 'poziv na broj' (E18)",
       "status": "proposed",
       "effort": "S"
     },
     {
       "id": "E30",
-      "src": "QA 2026-11-30",
-      "title": "Dates in 'Dan pre' texts: 'sutra' only when it is tomorrow (else the weekday and date, with the year); fmtAgo shows 'pre 60 min' between 59.5 and 60 min",
+      "src": "review of v0.16–v0.18 (QA, privacy, designer, legal, agency expert) — fix session 2026-11-29",
+      "title": "EUR price paid in RSD, with a rate (E19)",
+      "status": "proposed",
+      "effort": "M"
+    },
+    {
+      "id": "E40",
+      "src": "fix session batch 3 review (tech-privacy, QA) 2026-11-30",
+      "title": "CSP: replace 'unsafe-inline' script-src by hashes of the two inline boot scripts (a unit test computes them; the intro stays guarded) — safer, optional",
+      "status": "proposed",
+      "effort": "S–M"
+    },
+    {
+      "id": "E41",
+      "src": "fix session batch 3 review (tech-privacy, QA) 2026-11-30",
+      "title": "Planner copy without payments: also scrub money mentioned in free-text notes / note records, or word the switch so it does not promise 'no money'",
+      "status": "proposed",
+      "effort": "M"
+    },
+    {
+      "id": "E42",
+      "src": "fix session batch 3 review (tech-privacy, QA) 2026-11-30",
+      "title": "Reminder / form notice: an optional agency e-mail field (the notice has a slot, nothing fills it) — controller contact today is the phone only",
       "status": "proposed",
       "effort": "S"
     }

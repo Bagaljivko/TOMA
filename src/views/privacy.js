@@ -58,6 +58,7 @@ export function privacyWire(root, rerender) {
     for (const o of all('passenger', (x) => (x.wantsWith || []).includes(p.id))) update(o.id, { wantsWith: o.wantsWith.filter((id) => id !== p.id) });
     const grp = get(p.groupId);
     removeMany([p.id, ...paymentIdsOf([p.id]), ...said]);
+    for (const k of local.keys('view-')) local.del(k); // pages this planner opened from a link on this device keep the whole list (names, health notes) — gone too; they come back when the link is opened again
     local.del('copy-backup'); // the 'before I opened a planner copy' backup holds the whole plan — health data and payments included — so it goes with the traveler
     q = '';
     toast(t('pv.erased', { name: full(p) }), grp?.guideLink ? { action: t('pv.erase.guide'), ms: 12000, onAction: () => guideLinkSheet(get(grp.id)) } : undefined); // the guide's list is a live link: offer to refresh or revoke it
