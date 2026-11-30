@@ -23,7 +23,7 @@ await t('kitchen (5.4): Sobe › Kuhinja shows guests, vegetarians and allergies
   expect(want.allergy > 0 && (await sh.locator('.kt-allergy').innerText()).includes(want.first[0]) && (await sh.locator('.kt-allergy').innerText()).includes(want.first[1]), 'allergies by name with what it is');
   expect(await sh.locator('.kt-groups li').count() === want.groups, 'one line per group');
   await sh.getByRole('button', { name: 'Pošalji hotelu' }).click();
-  await page.locator('.ctx-row', { hasText: 'E-pošta' }).click();
+  await page.locator('.ctx-row', { hasText: 'E-mail' }).click();
   const mail = decodeURIComponent((await page.evaluate(() => window.__navLog || [])).at(-1) || '');
   expect(mail.startsWith('mailto:') && mail.includes(want.hotel) && mail.includes(`${want.total}`) && mail.includes(want.first[0]), 'e-mail written: ' + mail.slice(0, 200));
   expect(!mail.includes('999 0000') && !mail.includes('111 2222'), 'no phone numbers in the message');

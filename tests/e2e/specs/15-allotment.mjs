@@ -120,7 +120,7 @@ await t('allotment (6.3): more rooms in use than the hotel holds → red cells a
   expect(clip.includes(`${used - 1} × Trokrevetna`) && clip.includes('12 × Dvokrevetna') && /Upit za sobe — Hotel Borova Kosa/.test(clip), 'request text: ' + clip.slice(0, 160));
   expect(!names.some((n) => n.length > 3 && clip.includes(n)), 'no traveler names in the request');
   await sh.getByRole('button', { name: 'Pošalji upit hotelu' }).click();
-  await page.locator('.ctx-row', { hasText: 'E-pošta' }).click();
+  await page.locator('.ctx-row', { hasText: 'E-mail' }).click();
   expect(decodeURIComponent((await page.evaluate(() => window.__navLog || [])).at(-1) || '').startsWith('mailto:'), 'e-mail prepared');
   await sh.locator('[data-seg=alst] [data-v=confirmed]').click();
   await sh.locator('.sheet-f .btn.primary').click();
