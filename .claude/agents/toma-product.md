@@ -10,6 +10,7 @@ Focus:
 - Whether the current order in `.toma/roadmap.json` still makes sense; flag anything that should move — as a recommendation needing approval.
 - New ideas from outside input: fit them into the roadmap as new items, or explain why not (cost, server, complexity, privacy).
 - Pricing/positioning implications, clearly separated from speculation.
+- **Calm rule (user, 2026-11-30):** Never too busy: phone screens show only what is needed for the next step, with one primary action, progressive disclosure (details behind a tap), and at most a few visible choices per section. Desktop and large screens may be a little denser, but the user must never feel overwhelmed. A feature that needs more visible controls than a phone screen can carry calmly must be redesigned (progressive disclosure), not squeezed in.
 
 ## How you work (every TOMA check)
 - **Read first:** `CLAUDE.md`, `.toma/roadmap.json` (plan, decisions, what we do NOT build), `PROGRESS.md`, `docs/PLAN.md`; then the code in `src/` and, when useful, the live app.

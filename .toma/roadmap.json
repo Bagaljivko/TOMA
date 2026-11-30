@@ -1,6 +1,6 @@
 {
   "about": "TOMA product roadmap and decisions — the source of truth for what comes next. Every session and every agent reads this first. Never delete, reorder or rewrite items without the user's explicit OK; new ideas are appended as status 'proposed'. Human-readable detail lives in docs/PLAN.md; progress log in PROGRESS.md.",
-  "updated": "2026-11-29",
+  "updated": "2026-11-30",
   "version_at_update": "0.28.0",
   "rules": {
     "backlog": [
@@ -258,6 +258,16 @@
       "date": "2026-11-30",
       "what": "USER DECISIONS (typed 'Yes yes yes', relayed word for word by the orchestrator, answering in order): (1) release v0.26.0; (2) one-time acknowledgment per device instead of tick-every-time (device-only, stored via `local`, revocable in Podešavanja › Gemini); (3) the mail app opens on a TAP with the draft already written (subject and body filled; address only if typed or uniquely matched; sent by hand). Not covered, not built: MI.10 records (the user then said they want them now — see MI.10; design + mockup first), letter language variants (on hold: Serbian only), saved audio. The user also confirmed the review-first text path stays as the typed route.",
       "by": "user (relayed by the orchestrator)"
+    },
+    {
+      "date": "2026-11-30",
+      "what": "CALM RULE (user, across the whole app): \"the settings is too busy ... it should be a rule across the app to never be too busy, especially on phones; on desktop and large screens can be a bit busier but the user should never feel overwhelmed\". Never too busy: phone screens show only what is needed for the next step, with one primary action, progressive disclosure (details behind a tap), and at most a few visible choices per section. Desktop and large screens may be a little denser, but the user must never feel overwhelmed. Review criterion for toma-designer and toma-product. Podešavanja is the first screen to be redone under it (needs a mockup and the user's OK before building).",
+      "by": "user"
+    },
+    {
+      "date": "2026-11-30",
+      "what": "Premium 'pill' touch-up approved by the user ('1'): pill buttons / chips / segments / tags, tokenised radii (pill 999 · field 14 · row 18 · card 24 · sheet 30), layered card shadows, darker dark surfaces, muted text 4.9:1, floating translucent phone tab bar, 36 px pill sheet grabber. Styles only; the About page is PINNED to its current look (the user did not answer whether the guarded About may change look; About guard untouched).",
+      "by": "user"
     }
   ],
   "now": "TOUR built (v0.27.0), in verify. Next: N9g (guarded SYNC_V bump — blocked until the user types the OK in this session; tests prepared and stashed), MI.3 after N9. Waiting for the user: real try of the guide list (T3); a real 120 Hz device check for P7.",

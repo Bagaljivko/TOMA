@@ -1,0 +1,92 @@
+// Pill touch-up (user-approved 2026-11-30): pills are real pills, cards sit on the radius tokens, nothing is cut off inside a pill,
+// the phone tab bar floats inside the safe area, and every touch target is at least 44 px. Phone, tablet, desktop; light and dark.
+import { t, expect, srv, DESK, PHONE, hash } from '../lib.mjs';
+
+const TABLET = { viewport: { width: 1024, height: 768 } };
+const SIZES = [['phone', PHONE], ['tablet', TABLET], ['desktop', DESK]];
+const ROUTES = ['pregled', 'grupe', 'sobe', 'podesavanja'];
+const boot = async (page, h) => { await page.goto(srv.base + '#/' + h); await page.waitForFunction(() => window.__toma?.store.all('group').length); await page.waitForTimeout(350); };
+
+// Read once in the page: what is on screen, measured against the tokens.
+const measure = () => {
+  const vis = (e) => { const r = e.getBoundingClientRect(), cs = getComputedStyle(e); return r.width > 0 && r.height > 0 && cs.visibility !== 'hidden' && !e.closest('[hidden]'); };
+  const all = (sel) => [...document.querySelectorAll(sel)].filter(vis);
+  const tok = (n) => parseFloat(getComputedStyle(document.documentElement).getPropertyValue(n));
+  const rad = (e) => parseFloat(getComputedStyle(e).borderTopLeftRadius);
+  const name = (e) => e.tagName.toLowerCase() + '.' + [...e.classList].join('.');
+  const out = { pills: [], cards: [], rows: [], n: 0 };
+  for (const e of all('.btn, .chip, .seg, .seg button, .seg a, .search, .tag, .pill, .icon-btn, .sync-pill, .dash-n')) {
+    out.n++; const r = e.getBoundingClientRect();
+    if (rad(e) < r.height / 2 - 0.5) out.pills.push(`${name(e)} r${rad(e)} h${Math.round(r.height)}`);
+  }
+  for (const e of all('.dash-card, .set-row, .dt, .gpc, .pv-card, .drive-card, .dash-ready a, .trip-strip, .tbl-wrap')) { out.n++; if (Math.abs(rad(e) - tok('--r-card')) > 0.5) out.cards.push(`${name(e)} r${rad(e)}`); }
+  for (const e of all('.prow, .vcard, .grow, .tix-row, .room')) { out.n++; if (Math.abs(rad(e) - tok('--r-row')) > 0.5) out.rows.push(`${name(e)} r${rad(e)}`); }
+  return out;
+};
+
+for (const [sn, dev] of SIZES) for (const scheme of ['light', 'dark']) {
+  await t(`shape: pills are real pills, cards and rows sit on the radius tokens (${sn}, ${scheme})`, { ...dev, colorScheme: scheme }, async (page) => {
+    let seen = 0;
+    for (const r of ROUTES) {
+      await boot(page, r);
+      const m = await page.evaluate(measure);
+      seen += m.n;
+      expect(!m.pills.length, `${r}: pills with too small a radius: ${m.pills.slice(0, 5).join(' | ')}`);
+      expect(!m.cards.length, `${r}: cards off the --r-card token: ${m.cards.slice(0, 5).join(' | ')}`);
+      expect(!m.rows.length, `${r}: rows off the --r-row token: ${m.rows.slice(0, 5).join(' | ')}`);
+    }
+    expect(seen > 30, `the test really looked at the screens (${seen} elements)`);
+  });
+}
+
+await t('shape: tokens — radius scale, muted text 4.5:1 or better, dark surfaces (light and dark)', { ...DESK }, async (page) => {
+  await boot(page, 'pregled');
+  const v = await page.evaluate(() => { const g = (n) => getComputedStyle(document.documentElement).getPropertyValue(n).trim(); return { pill: g('--r-pill'), field: g('--r-field'), row: g('--r-row'), card: g('--r-card'), sheet: g('--r-sheet'), xs: g('--r-xs'), muted: g('--muted'), surface: g('--surface') }; });
+  expect(v.pill === '999px' && v.field === '14px' && v.row === '18px' && v.card === '24px' && v.sheet === '30px' && v.xs === '8px', `scale: ${JSON.stringify(v)}`);
+  const lum = (h) => { const c = [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255).map((x) => (x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4)); return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]; };
+  const cr = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
+  expect(cr(v.muted, '#F7F7F5') >= 4.5 && cr(v.muted, '#FFFFFF') >= 4.5, `muted on the page and on a card: ${cr(v.muted, '#F7F7F5').toFixed(2)}`);
+});
+await t('shape: dark — muted text and card surfaces keep 4.5:1', { ...DESK, colorScheme: 'dark' }, async (page) => {
+  await boot(page, 'pregled');
+  const v = await page.evaluate(() => { const g = (n) => getComputedStyle(document.documentElement).getPropertyValue(n).trim(); return { muted: g('--muted'), surface: g('--surface'), surf2: g('--surface-2'), bg: g('--bg') }; });
+  const lum = (h) => { const c = [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255).map((x) => (x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4)); return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]; };
+  const cr = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
+  expect(v.surface.toUpperCase() === '#18181B' && v.surf2.toUpperCase() === '#222226', `dark surfaces: ${JSON.stringify(v)}`);
+  expect(cr(v.muted, v.surface) >= 4.5 && cr(v.muted, v.surf2) >= 4.5, `muted on dark card ${cr(v.muted, v.surface).toFixed(2)} and chip ${cr(v.muted, v.surf2).toFixed(2)}`);
+});
+
+await t('shape: phone, Serbian — no text is cut off inside a pill, on screens and in a sheet', { ...PHONE }, async (page) => {
+  const cut = () => page.evaluate(() => [...document.querySelectorAll('.tag, .pill, .chip, .btn, .seg button, .dash-n, .sync-pill')].filter((e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0 && !e.closest('[hidden]') && !e.closest('.scroll-x') && e.scrollWidth > e.clientWidth + 1; }).map((e) => e.className + ': ' + e.textContent.trim().slice(0, 30)));
+  for (const r of ['pregled', 'grupe', 'sobe', 'podaci', 'podesavanja']) { await boot(page, r); const c = await cut(); expect(!c.length, `${r}: cut off: ${c.join(' | ')}`); }
+  await boot(page, 'grupe');
+  await page.locator('[data-act=new], .vh .btn.primary').first().tap(); await page.locator('.sheet').first().waitFor(); await page.waitForTimeout(350);
+  const c = await cut(); expect(!c.length, `sheet: cut off: ${c.join(' | ')}`);
+  const sh = await page.evaluate(() => { const s = document.querySelector('.sheet'), cs = getComputedStyle(s), g = s.querySelector('.sheet-grab').getBoundingClientRect(); return { top: parseFloat(cs.borderTopLeftRadius), bot: parseFloat(cs.borderBottomLeftRadius), tok: parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--r-sheet')), gw: Math.round(g.width), foot: s.querySelector('.sheet-f') ? getComputedStyle(s.querySelector('.sheet-f')).borderTopWidth : '0px' }; });
+  expect(sh.top === sh.tok && sh.bot === 0, `a phone sheet has rounded top corners only: ${JSON.stringify(sh)}`);
+  expect(sh.gw === 36, `the grabber is 36 px wide: ${sh.gw}`);
+  expect(sh.foot === '0px', `no footer line: ${sh.foot}`);
+});
+
+await t('shape: phone tab bar floats inside the safe area, in the page flow (nothing hides under it)', { ...PHONE }, async (page) => {
+  for (const r of ['pregled', 'grupe', 'podesavanja']) {
+    await boot(page, r);
+    const m = await page.evaluate(() => { const n = document.querySelector('.nav').getBoundingClientRect(), v = document.querySelector('.views').getBoundingClientRect(), cs = getComputedStyle(document.querySelector('.nav')); return { l: n.left, r: innerWidth - n.right, b: innerHeight - n.bottom, top: n.top, viewsBottom: v.bottom, h: n.height, rad: parseFloat(cs.borderTopLeftRadius), pos: cs.position }; });
+    expect(m.l >= 11.5 && m.r >= 11.5, `12 px side margins: ${JSON.stringify(m)}`);
+    expect(m.b >= 7.5, `clear of the bottom edge / home indicator: ${JSON.stringify(m)}`);
+    expect(m.viewsBottom <= m.top + 0.5 && m.pos !== 'fixed', `in the flow — the page ends where the bar starts: ${JSON.stringify(m)}`);
+    expect(m.rad >= m.h / 2 - 0.5, `a pill: ${JSON.stringify(m)}`);
+  }
+});
+
+await t('shape: phone — every touch target is at least 44 px (buttons, chips, segments, pills, icon buttons, tabs, fields)', { ...PHONE }, async (page) => {
+  const small = [];
+  for (const r of ['pregled', 'grupe', 'sobe', 'podaci', 'podesavanja', 'rute']) {
+    await boot(page, r);
+    const s = await page.evaluate((route) => [...document.querySelectorAll('.btn, .icon-btn, .nav-it, .search, .chip, .seg button, .seg a, .pill, .link, select, input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]):not([type=hidden])')]
+      .filter((e) => { const r = e.getBoundingClientRect(), cs = getComputedStyle(e); return r.width > 0 && r.height > 0 && cs.visibility !== 'hidden' && !e.closest('[hidden]') && !e.closest('.leaflet-container'); })
+      .map((e) => { const r = e.getBoundingClientRect(); return [route + ' ' + e.tagName.toLowerCase() + '.' + [...e.classList].join('.'), Math.round(r.width), Math.round(r.height)]; }).filter(([, w, h]) => w < 44 || h < 44), r);
+    small.push(...s);
+  }
+  expect(!small.length, `targets under 44 px: ${small.slice(0, 8).map((x) => x.join(' ')).join(' | ')}`);
+});

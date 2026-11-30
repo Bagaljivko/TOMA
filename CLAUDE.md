@@ -23,6 +23,10 @@
   all three: `npm test`, `npm run e2e`, `node tests/e2e/run.mjs --built` — push only when all pass. Log each step in PROGRESS.md.
 - **Serbian Latin only, never Cyrillic** — UI text, sample data, map labels (`name:sr-Latn` → `name:latin`, never plain `name`), docs.
 
+## Design rules (user, 2026-11-30)
+- **Calm rule — Never too busy: phone screens show only what is needed for the next step, with one primary action, progressive disclosure (details behind a tap), and at most a few visible choices per section. Desktop and large screens may be a little denser, but the user must never feel overwhelmed.** Designer and product agents check every screen against it.
+- Corner radii only through the tokens in `:root` (`--r-pill`, `--r-field`, `--r-row`, `--r-card`, `--r-sheet`, `--r-xs`); no raw px radius in `styles.css` (a test fails on it).
+
 ## Release protocol (user rules, from 2026-11-28)
 - Run the three suites one at a time, in order: `npm test` → `node tests/e2e/run.mjs` → `node tests/e2e/run.mjs --built`
   — all in `npm run verify` (release bump, suites in order, source-tree hash before/after, lock against overlapping runs).

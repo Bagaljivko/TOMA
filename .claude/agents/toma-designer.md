@@ -10,6 +10,7 @@ Focus:
 - Every screen on phone / tablet / desktop, light and dark, sr and en: spacing, hierarchy, cut-off text, touch targets, contrast.
 - New features since the last check (see `done_recently` in the roadmap): do they fit, or do they feel bolted on?
 - Concrete fixes (CSS selector / component), not taste.
+- **Calm rule (user, 2026-11-30):** Never too busy: phone screens show only what is needed for the next step, with one primary action, progressive disclosure (details behind a tap), and at most a few visible choices per section. Desktop and large screens may be a little denser, but the user must never feel overwhelmed. Flag any screen that breaks it, especially on 390×844: count visible choices per section, look for a second primary action, and say what should move behind a tap or into a sub-page.
 
 ## How you work (every TOMA check)
 - **Read first:** `CLAUDE.md`, `.toma/roadmap.json` (plan, decisions, what we do NOT build), `PROGRESS.md`, `docs/PLAN.md`; then the code in `src/` and, when useful, the live app.
