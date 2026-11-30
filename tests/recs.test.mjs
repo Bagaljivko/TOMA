@@ -2,9 +2,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { keepClips, uploadPending, eraseRecs, runTrash, keepOn, setKeep, queued } from '../src/recs.js';
+import { keepClips as keep0, uploadPending, eraseRecs, runTrash, keepOn, setKeep, queued } from '../src/recs.js';
 import { createDrive } from '../src/drive.js';
 
+const keepClips = (keys, o = {}) => keep0(keys, { done: () => false, ...o });
 const mem = () => { const m = new Map(); return { get: (k, d = null) => (m.has(k) ? JSON.parse(m.get(k)) : d), set: (k, v) => m.set(k, JSON.stringify(v)), del: (k) => m.delete(k) }; };
 const BLOB = (n = 'x') => new Blob([n], { type: 'audio/webm' });
 function fakeDrive(over = {}) {
@@ -15,7 +16,7 @@ function fakeDrive(over = {}) {
   d.trash = async (id) => { d.trashed.push(id); };
   return d;
 }
-const world = (over) => { const store = mem(), dels = [], blobs = { a: BLOB('a'), b: BLOB('b') }; return { store, dels, drive: fakeDrive(over), get: async (k) => blobs[k] || null, del: async (k) => { dels.push(k); delete blobs[k]; }, ready: () => true, now: () => 1e12 }; };
+const world = (over) => { const store = mem(), dels = [], blobs = { a: BLOB('a'), b: BLOB('b') }; return { store, dels, drive: fakeDrive(over), get: async (k) => blobs[k] || null, del: async (k) => { dels.push(k); delete blobs[k]; }, ready: () => true, tripDone: () => false, now: () => 1e12 }; };
 
 test('keeping: on by default; clips of a trip are queued once; off or no trip queues nothing', () => {
   const s = mem(); assert.equal(keepOn(s), true);
@@ -44,8 +45,8 @@ test('upload: a network problem or a signed-out Drive keeps the clip and the ent
 });
 test('upload: a Drive folder deleted by the user (404) is made again once', async () => {
   const w = world(); let n = 0; const up = w.drive.upload; w.drive.upload = async (...a) => { if (n++ === 0) throw Object.assign(new Error('gone'), { status: 404 }); return up(...a); };
-  w.store.set('rec-folder', 'old'); keepClips(['a'], { tripId: 't1', store: w.store });
-  const r = await uploadPending(w); assert.equal(r.sent, 1); assert.equal(w.store.get('rec-folder'), 'snimci');
+  w.store.set('rec-folder', { acct: '', id: 'old' }); keepClips(['a'], { tripId: 't1', store: w.store });
+  const r = await uploadPending(w); assert.equal(r.sent, 1); assert.equal(w.store.get('rec-folder').id, 'snimci');
 });
 test('erase: a take or a whole trip → what waits on the phone is dropped and the Drive copies (found by their properties) go to the trash; offline it waits and runs later', async () => {
   const w = world(); keepClips(['a'], { tripId: 't1', takeId: 'k1', store: w.store }); keepClips(['b'], { tripId: 't2', takeId: 'k9', store: w.store });
@@ -54,7 +55,7 @@ test('erase: a take or a whole trip → what waits on the phone is dropped and t
   const off = world({ failFind: Object.assign(new Error('network'), { code: 'network' }) });
   await eraseRecs({ trip: 't1' }, off); assert.equal(off.store.get('rec-trash').length, 1, 'waits'); assert.deepEqual(off.drive.trashed, []);
   off.drive.failFind = null; assert.equal(await runTrash(off), 1); assert.deepEqual(off.drive.trashed, ['f1', 'f2']); assert.equal(off.store.get('rec-trash').length, 0);
-  const nr = world(); nr.ready = () => false; await eraseRecs({ take: 'k1' }, nr); assert.equal(nr.store.get('rec-trash').length, 1, 'not connected: waits, does not fail');
+  const nr = world(); nr.ready = () => false; globalThis.dispatchEvent = () => true; await eraseRecs({ take: 'k1' }, nr); assert.equal(nr.store.get('rec-trash').length, 1, 'not connected: waits, does not fail');
 });
 
 // ---- the Drive calls: the real createDrive over a recording fake fetch ----
@@ -93,4 +94,32 @@ test('GUARD (user rule): the recordings are never shared by link — nothing in 
   assert.ok(!/\.share\(|permissions/.test(src.replace(/^\/\/.*$/gm, '')), 'recs.js never shares');
   const block = drv.slice(drv.indexOf('// ---- recordings (VA)'), drv.indexOf('async update(id, blob, props)'));
   assert.ok(block.length > 500 && !/permissions|share\(/.test(block.replace(/NEVER shared[^\n]*|no call below touches permissions[^\n]*/g, '')), 'the recording calls in drive.js never touch permissions');
+});
+
+test('QA-VA-1: switching "Čuvaj snimke" off while clips wait → nothing goes to Drive, the phone copies are deleted', async () => {
+  const w = world(); keepClips(['a'], { tripId: 't1', store: w.store }); setKeep(false, w.store);
+  const r = await uploadPending(w); assert.equal(r.sent, 0); assert.equal(w.drive.ups.length, 0); assert.deepEqual(w.dels, ['a']); assert.equal(queued(w.store).length, 0);
+});
+test('QA-VA-2: two runs at once send a clip once (a second tab is kept out by a lock in startRecs)', async () => {
+  const w = world(); keepClips(['a'], { tripId: 't1', store: w.store }); let release; const gate = new Promise((r) => { release = r; });
+  const up = w.drive.upload; w.drive.upload = async (...a) => { await gate; return up(...a); };
+  const p1 = uploadPending(w), p2 = uploadPending(w); release(); await Promise.all([p1, p2]);
+  assert.equal(w.drive.ups.length, 1);
+});
+test('QA-VA-3: erasing starts the trash job at once (the runner is nudged), not at the next app start', async () => {
+  const seen = []; globalThis.dispatchEvent = (e) => { seen.push(e.type); return true; };
+  const w = world(); w.ready = undefined; await eraseRecs({ take: 'kz' }, w);
+  assert.ok(seen.includes('toma-recs'), 'nudged: ' + seen.join()); assert.equal(w.store.get('rec-trash').length, 1);
+});
+test('PRIV-VA-3: a clip made under another account never goes to this account\'s Drive; its trash job waits for that account', async () => {
+  const w = world(); w.acct = () => 'B'; keepClips(['a'], { tripId: 't1', store: w.store, acct: 'A' });
+  let r = await uploadPending(w); assert.equal(r.sent, 0); assert.equal(queued(w.store).length, 1, 'still waiting for account A');
+  w.store.set('rec-trash', [{ key: 'trip', value: 't1', acct: 'A' }]); assert.equal(await runTrash(w), 0); assert.equal(w.store.get('rec-trash').length, 1);
+  w.acct = () => 'A'; r = await uploadPending(w); assert.equal(r.sent, 1, 'account A is back');
+});
+test('PRIV-VA-4: nothing is kept for a trip that is archived or deleted — a late take keeps nothing; a queued clip is dropped and its Drive copies trashed (also on a second device)', async () => {
+  const s = mem(); assert.equal(keep0(['x'], { tripId: 't1', store: s, done: () => true }), 0, 'late take of an archived trip');
+  const w = world(); keepClips(['a'], { tripId: 't1', store: w.store }); w.tripDone = (id) => id === 't1';
+  const r = await uploadPending(w); assert.equal(r.sent, 0); assert.deepEqual(w.dels, ['a']); assert.equal(queued(w.store).length, 0);
+  assert.deepEqual(w.store.get('rec-trash').map((j) => [j.key, j.value]), [['trip', 't1']]);
 });

@@ -576,7 +576,7 @@ test('VB: a take with NO live text but audio works; when the audio route fails a
 });
 
 // QA of VB
-import { attachAudio, sweepClips, eraseTakesOf, _useAudioDel } from '../src/takes.js';
+import { attachAudio, sweepClips, eraseTakesOf, _useAudioDel, _useEraseRecs } from '../src/takes.js';
 test('QA-VB-1: a second recording ("Dodaj još" before processing) is ADDED to the take — both clips are sent in order and both are deleted after the notes exist', async () => {
   const w = audioWorld(); const bodies = []; const gen = w.deps.generate; w.deps.generate = async (req) => { bodies.push(req); return gen(req); };
   const x = addTake({ text: 'Prvi deo razgovora o ponudi.', groupId: 'g1', audioId: 'a' }); attachAudio(x.id, 'b');
@@ -620,4 +620,19 @@ test('VA: when the keeper takes the clips (Drive connected, keeping on) they are
   const w2 = audioWorld(); w2.deps.audio.keep = () => 0;
   const y = addTake({ text: SAID, groupId: 'g1', audioId: 'au2' }); await processTake(y.id, w2.deps);
   assert.deepEqual(w2.dels, ['au2'], 'not kept → deleted as before');
+});
+test('VA: the sweep never deletes a clip that waits in the Drive queue (an hour offline must not lose the recording)', async () => {
+  const dels = []; _useAudioDel(async (k) => { dels.push(k); });
+  const old = Date.now() - 3 * 3600e3, waiting = `clip_${old.toString(36)}wwwww`, orphan = `clip_${old.toString(36)}ooooo`;
+  await sweepClips(async () => [waiting, orphan], Date.now(), () => [{ id: waiting, tripId: 't1', takeId: 'tkW' }]);
+  assert.deepEqual(dels, [orphan], 'the queued clip stays, the real orphan goes');
+});
+
+test('PRIV-VA-2: deleting or undoing a finished call (and erasing a traveler) also erases its recording', async () => {
+  const seen = []; _useEraseRecs((o) => { seen.push(o.take); return Promise.resolve(); });
+  try {
+    const a = addTake({ text: SAID, groupId: 'g1' }); dismissTake(a.id); assert.deepEqual(seen, [a.id], 'dismiss/delete/undo go through dismissTake');
+    const b = addTake({ text: 'Zvala je majka od Marka Petrovića zbog nečega', groupId: 'g1' }); seen.length = 0;
+    eraseTakesOf({ firstName: 'Marko', lastName: 'Petrović' }); assert.deepEqual(seen, [b.id]);
+  } finally { _useEraseRecs(null); }
 });
