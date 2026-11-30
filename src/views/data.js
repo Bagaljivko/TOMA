@@ -3,7 +3,7 @@
 // XLSX and photos show sample extracted rows (parsing / OCR comes later). Import only records the history entry.
 import { all, get, create, update, currentUser } from '../store.js';
 import { t, tn, DICTS } from '../i18n.js';
-import { mapHeaders } from '../intake.js';
+import { mapHeaders, isConsentHeader } from '../intake.js';
 import { hasConsent } from '../consent.js';
 import { geminiConsentSheet } from './gemconsent.js';
 import { missingData } from '../missing.js';
@@ -147,7 +147,7 @@ function fromRows(kind, name, rows, source, ordered = false) {
   exact.forEach((f) => f && used.add(f));
   const SPECIFIC = ['guardianPhone', 'guardianName', 'birthDate', 'health']; // before the loose guesses ('telefon roditelja' is not the traveler's phone)
   const guessOrder = [...SPECIFIC.filter((x) => fields.includes(x)), ...fields.filter((x) => !SPECIFIC.includes(x))];
-  const columns = ordered ? [...fields] : head.map((hd, j) => { if (exact[j]) return exact[j]; const f = guessOrder.find((x) => !used.has(x) && GUESS[x]?.test(toLatin(hd))); if (f) used.add(f); return f || ''; });
+  const columns = ordered ? [...fields] : head.map((hd, j) => { if (exact[j]) return exact[j]; if (!ordered && isConsentHeader(hd)) return ''; const f = guessOrder.find((x) => !used.has(x) && GUESS[x]?.test(toLatin(hd))); if (f) used.add(f); return f || ''; });
   const body = (ordered ? rows : rows.slice(1)).map((r) => head.map((_, i) => r[i] ?? ''));
   const issues = {};
   const req = { passengers: ['firstName', 'lastName', 'phone'], fleet: ['plate', 'seats', 'driver'], rooming: ['room', 'guest1'] }[kind];

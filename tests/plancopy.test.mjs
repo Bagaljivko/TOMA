@@ -42,3 +42,24 @@ test('new ids for everything, every reference still points to the right record, 
   }
   for (const r of out.filter((x) => x.type === 'route')) for (const s of r.stops) assert.ok(byId.has(s.ref), 'route stop resolves');
 });
+
+test('FIX (v0.20.2): a copy without payments carries no payment record, price, installments, cancellation or currency', () => {
+  const recs = [{ id: 'pl', type: 'plan', name: 'x', currency: 'EUR' }, { id: 'g', type: 'group', name: 'g', price: 100, rates: [{ date: '2026-01-01', amount: 0 }] }, { id: 'p', type: 'passenger', firstName: 'A', lastName: 'B', groupId: 'g', price: 0, cancelled: '2026-01-02', kept: 5, health: 'x' }, { id: 'y', type: 'payment', paxId: 'p', groupId: 'g', kind: 'in', amount: 5 }];
+  const db = { all: (t) => recs.filter((r) => r.type === t) };
+  const full = buildCopy({ db }), lean = buildCopy({ db, noPay: true });
+  assert.ok(full.records.some((r) => r.type === 'payment'));
+  assert.ok(!lean.records.some((r) => r.type === 'payment'));
+  assert.ok(!JSON.stringify(lean.records).match(/"(price|rates|kept|currency)"/), 'no money fields (the cancellation status stays)');
+  assert.ok(lean.records.some((r) => r.health === 'x'), 'the rest stays');
+});
+
+test('FIX (QA): a copy without payments keeps who cancelled (a status), drops what was kept (money), and says it has no payments', async () => {
+  const recs = [{ id: 'pl', type: 'plan', name: 'x' }, { id: 'g', type: 'group', name: 'g' }, { id: 'p', type: 'passenger', firstName: 'A', lastName: 'B', groupId: 'g', cancelled: '2026-11-01', kept: 500 }];
+  const db = { all: (t) => recs.filter((r) => r.type === t) };
+  const lean = buildCopy({ db, noPay: true });
+  const p = lean.records.find((r) => r.type === 'passenger');
+  assert.equal(p.cancelled, '2026-11-01'); assert.ok(!('kept' in p));
+  assert.equal(lean.noPay, true); assert.equal(buildCopy({ db }).noPay, undefined);
+  const back = await readCopy(await packCopy(lean));
+  assert.equal(back.noPay, true);
+});

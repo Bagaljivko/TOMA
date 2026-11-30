@@ -148,6 +148,11 @@
       "date": "2026-11-29",
       "what": "MI.1/MI.2/E1 agent approvals (standing rule): toma-designer 'small follow-ups' (check circles, row spacing, card header, review rows — applied); toma-agency-expert 'right scope, light enough' (quick dates, undo on tick, overdue count, callHint → health data goes on the traveler — applied; 'with whom' chips etc. → E26); toma-tech-privacy 'no blocker' (erase matching, consent — applied); toma-integrations-legal 'feasible; consent wording is a UX confirmation, not a legal consent' (fixed warning next to the tick, unticked each time — applied; lawyer hour → E27); toma-qa four confirmed bugs + three smaller, all fixed with tests that failed before. Disagreement: tech-privacy accepts notes in the planner copy, QA flags it as a product risk — took the safer option: they stay in the copy (a colleague planner takes over the trip) and E26 asks for a visible note on the copy sheet. The task record needed NO guarded change: sync is generic (a new record type does not change the sync file format).",
       "by": "agents (standing rule)"
+    },
+    {
+      "date": "2026-11-30",
+      "what": "Fix session batch 3 (v0.20.2): privacy and honesty of wording. Wording of the intake notice, consent question, pv.consent, erase text, copy warning and privacy.html drafted by toma-integrations-legal as POINTERS (article numbers unverified — a lawyer checks them). Content-Security-Policy added to index.html after toma-tech-privacy read every network use: 'unsafe-inline' for script and style stays (inline boot scripts and style attributes), everything else is host-listed; kept shippable because the full verify with the fake services passes. Disagreement: QA asked to keep who cancelled in a no-payments copy (a status, not money) — applied; erase clears every view-* page copy on the device (privacy) as well as the planner-copy backup.",
+      "by": "agents (standing rule)"
     }
   ],
   "now": "P7 next, then TOUR, N3, N4, N7, N9, N10 in the approved order (N5, N6, N8 are done by parallel sessions). Waiting for the user: real try of the guide list (T3).",
@@ -829,6 +834,27 @@
       "title": "Two hours with professionals (task for the user): a lawyer on the intake notice, the legal basis, the Google transfer and the .toma copy rule; an accountant on advances / fiscalisation of payments",
       "status": "proposed",
       "effort": "—"
+    },
+    {
+      "id": "E40",
+      "src": "fix session batch 3 review (tech-privacy, QA) 2026-11-30",
+      "title": "CSP: replace 'unsafe-inline' script-src by hashes of the two inline boot scripts (a unit test computes them; the intro stays guarded) — safer, optional",
+      "status": "proposed",
+      "effort": "S–M"
+    },
+    {
+      "id": "E41",
+      "src": "fix session batch 3 review (tech-privacy, QA) 2026-11-30",
+      "title": "Planner copy without payments: also scrub money mentioned in free-text notes / note records, or word the switch so it does not promise 'no money'",
+      "status": "proposed",
+      "effort": "M"
+    },
+    {
+      "id": "E42",
+      "src": "fix session batch 3 review (tech-privacy, QA) 2026-11-30",
+      "title": "Reminder / form notice: an optional agency e-mail field (the notice has a slot, nothing fills it) — controller contact today is the phone only",
+      "status": "proposed",
+      "effort": "S"
     }
   ],
   "done_recently": [

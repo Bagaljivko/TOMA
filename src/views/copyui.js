@@ -39,8 +39,8 @@ export function copyChange(e, rerender) {
   return true;
 }
 
-async function fileBytes() {
-  const bytes = await packCopy(buildCopy({ from: currentUser().name }));
+async function fileBytes(noPay = false) {
+  const bytes = await packCopy(buildCopy({ from: currentUser().name, noPay }));
   const plan = all('plan')[0] || {};
   return { bytes, name: `${fileName(plan.name || 'TOMA')}.toma` };
 }
@@ -53,13 +53,15 @@ function saveSheet() {
     body: `<p class="muted">${esc(t('cp.what'))}</p>
       <ul class="cp-list"><li>${icon('check')}${esc(t('cp.has1'))}</li><li>${icon('check')}${esc(t('cp.has2'))}</li><li class="no">${icon('x')}${esc(t('cp.not'))}</li></ul>
       <div class="cp-btns"><button type="button" class="btn" data-act="copySave">${icon('download')}<span>${esc(t('cp.save'))}</span></button>${canShare ? `<button type="button" class="btn" data-act="copyShare">${icon('chat')}<span>${esc(t('cp.share'))}</span></button>` : ''}</div>
-      <p class="hint">${icon('lock')} ${esc(t('cp.personal'))}</p>`,
+      <label class="switch-row"><input type="checkbox" data-nopay><span class="switch"></span><span>${esc(t('cp.noPay'))}</span></label>
+      <p class="hint warn" data-cpwarn>${icon('lock')} ${esc(t('cp.warn'))}</p>`,
     actions: [{ label: t('common.close'), kind: 'ghost' }],
   });
+  s.body.addEventListener('change', (e) => { if (e.target.matches('[data-nopay]')) s.body.querySelector('[data-cpwarn]').lastChild.textContent = ' ' + t(e.target.checked ? 'cp.warnLean' : 'cp.warn'); });
   s.body.addEventListener('click', async (e) => {
     const b = e.target.closest('[data-act=copySave],[data-act=copyShare]');
     if (!b) return;
-    const { bytes, name } = await fileBytes();
+    const { bytes, name } = await fileBytes(!!s.body.querySelector('[data-nopay]')?.checked);
     if (b.dataset.act === 'copyShare') {
       try { await navigator.share({ files: [new File([bytes], name, { type: 'application/octet-stream' })], title: name }); return; } catch (err) { if (err?.name === 'AbortError') return; }
     }
@@ -92,6 +94,7 @@ async function openFile(file, rerender) {
     title: t('cp.openTitle'), sub: [file.name, copy.from && t('cp.from', { name: copy.from })].filter(Boolean).join(' · '), size: 'sm', className: 'cp-open',
     body: `${copy.trip ? `<p class="cp-trip"><b>${esc(copy.trip)}</b></p>` : ''}
       <div class="cp-kpis"><span><small>${esc(t('cp.k.groups'))}</small><b>${c.group}</b></span><span><small>${esc(t('cp.k.pax'))}</small><b>${c.passenger}</b></span><span><small>${esc(t('cp.k.veh'))}</small><b>${c.vehicle}</b></span></div>
+      ${copy.noPay ? `<p class="note warn">${icon('warn')} ${esc(t('cp.leanOpen'))}</p>` : ''}
       ${synced ? `<p class="note bad">${icon('warn')} ${esc(t('cp.syncBlock'))}</p>` : `<p class="note warn">${icon('info')} ${esc(t('cp.replace'))}</p>
       <label class="switch-row"><input type="checkbox" data-keep checked><span class="switch"></span><span>${esc(t('cp.keep'))}</span></label>`}`,
     actions: [{ label: t('common.cancel'), kind: 'ghost' }, { label: t('cp.openBtn'), kind: 'primary', disabled: synced, onClick: async () => {

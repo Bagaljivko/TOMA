@@ -105,3 +105,15 @@ await t('the duplicate choice is what the import really does (QA): "Dodaj kao no
   await page.locator('[data-act=import]').first().click();
   await page.waitForFunction((n) => window.__toma.store.all('passenger').length === n + 1, p.n, { timeout: 4000 });
 });
+
+await t('FIX (v0.20.2): Prikupi podatke — the agency types the retention period (kept on this device), warns that the link can stop matching and to prefer a Workspace account', { ...DESK }, async (page) => {
+  await page.goto(srv.base + '#/podaci'); await page.waitForFunction(() => window.__toma);
+  await page.locator('[data-act=intakeOpen]').click();
+  const sh = page.locator('.in-sheet'); await sh.waitFor();
+  expect(/Workspace/.test(await sh.innerText()), 'the Workspace advice is shown');
+  await sh.locator('[data-in-days]').fill('45 dana po povratku');
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('toma-intake-days'))) === '45 dana po povratku', 'kept on this device');
+  const note = await page.evaluate(async () => { const I = await import('./src/intake.js'); return I.noticeText('minor', { agency: 'A', phone: '1', email: '', trip: 'T', days: JSON.parse(localStorage.getItem('toma-intake-days')) }); });
+  expect(note.includes('45 dana po povratku') && !/30 dana/.test(note), 'the notice carries what was typed');
+  expect(!(await sh.innerText()).includes('ostaju kod tebe'), 'the old promise is gone');
+});
