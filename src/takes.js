@@ -14,7 +14,7 @@ let trip = () => currentTripId() || null; // the trip open now (N9): a take belo
 export const _useTrip = (f) => { trip = f || (() => currentTripId() || null); };
 let L = local; // tests swap in a memory store (node has no localStorage)
 export const _useStore = (x) => { L = x || local; };
-import { buildCallRequest, parseCall, tasksFromItems, hasHealth, itemsOn, composeBody, buildSubject, placeholdersLeft, mailtoUrl, fold } from './followup.js';
+import { buildCallRequest, parseCall, tasksFromItems, similarTitle, hasHealth, itemsOn, composeBody, buildSubject, placeholdersLeft, mailtoUrl, fold } from './followup.js';
 import { DICTS } from './i18n.js';
 import { matchGroup, mentionsOf, findWho, MAX_TASKS } from './notes.js';
 import { GeminiError } from './gemini.js';
@@ -71,6 +71,7 @@ export function setContact(id, contact, { update, getNote, none = false } = {}) 
   if (!x || x.state !== 'ready') return null;
   if (contact && x.noteId && (!getNote || getNote(x.noteId))) update?.( // a note the planner has since deleted gets nothing written back
     x.noteId, { contactId: contact.id, who: String(contact.name || '').slice(0, 80) });
+  if (contact && x.noteId && (!getNote || getNote(x.noteId))) for (const tid of x.taskIds || []) { const tk = getNote?.(tid); if (tk && tk.source === 'promise') update?.(tid, { contactId: contact.id, who: String(contact.name || '').slice(0, 80) }); } // the promises made in this call are for him
   return patch(id, { contactId: contact?.id, noContact: !contact && none ? true : undefined });
 }
 /** Put a take row back (the undo of an undo). */
@@ -137,9 +138,14 @@ async function runTake(id, deps) {
     let taskIds = cur?.taskIds, madeTitles = null;
     if (!taskIds) {
       let picked = r.tasks.filter((t) => t.on && t.title.trim()).slice(0, MAX_TASKS);
-      if (!picked.length) picked = tasksFromItems(r.items, Math.min(3, MAX_TASKS), lang); // a next step that was said is never left as only a line in the mejl
+      // every VERIFIED promise is a task ("Obećao sam"): the model's own task for the same promise is upgraded, an unmatched promise becomes a task of its own
+      const promises = r.items.filter((i) => i.on && i.kind === 'promised' && i.text.trim());
+      picked = picked.map((t) => ({ ...t, promise: promises.some((p) => similarTitle(p.text, t.title)) }));
+      for (const p of promises) if (picked.length < MAX_TASKS && !picked.some((t) => t.promise && similarTitle(p.text, t.title)) && !picked.some((t) => similarTitle(p.text, t.title))) picked.push({ title: String(p.text).replace(/[.!]+$/, '').trim(), promise: true });
+      if (!picked.length) picked = tasksFromItems(r.items, Math.min(3, MAX_TASKS), lang, ['toConfirm']); // a thing to confirm that was said is never left as only a line in the mejl
+      const forWho = String(r.spoken?.name || who?.name || '').slice(0, 80);
       madeTitles = picked.map((t) => t.title.trim());
-      taskIds = picked.length ? createMany(picked.map((t) => ({ type: 'task', title: t.title.trim().slice(0, 200), due: t.due || undefined, groupId: matchGroup(t.group, groups)?.id || gid || undefined, noteId, source: 'ai' }))).map((t) => t.id) : [];
+      taskIds = picked.length ? createMany(picked.map((t) => ({ type: 'task', title: t.title.trim().slice(0, 200), due: t.due || undefined, groupId: matchGroup(t.group, groups)?.id || gid || undefined, noteId, source: t.promise ? 'promise' : 'ai', ...(t.promise && forWho ? { who: forWho } : {}) }))).map((t) => t.id) : [];
       patch(id, { taskIds });
     }
     const letter = makeLetter(r.items, { signature: sigOf(plan, deps.userName), lang, topic: groups.find((g) => g.id === gid)?.name || '' }); // the subject names the school / group when it is known

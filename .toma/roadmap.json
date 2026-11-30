@@ -338,6 +338,11 @@
       "date": "2026-11-30",
       "what": "Priority: \"add those as improvements and make them as soon as possible, because I feel like that feature is going to be the biggest selling point.\" ('those' = making TOMA's voice as good as modern dictation.) New order: (1) glossary hint (small), (2) VA keep the audio (MediaRecorder alongside dictation, chunks ~5 s into a device-only blob store, recovery, wake lock, resumable upload to Drive TOMA/Snimci with drive.file, kept until the trip is archived, deletable, erase reaches Snimci, never shared by link), (3) VB Gemini listens (inline up to ~20 MB, 16 kHz WAV fallback, a setting 'Gemini sluša snimak (probno)' ON by default for the owner, automatic fallback to the live-dictation text, 'audio route used / fell back' in the Gemini log), then MI.15 release 2 and MI.3 search. toma-tech-privacy once for VA+VB.",
       "by": "user (relayed by the orchestrator, word for word where quoted)"
+    },
+    {
+      "date": "2026-11-30",
+      "what": "Processing wording: \"No, don't say like writing email or something like that, just be like ... Toma Radi, Like Toma works ... I don't want to confuse a user to think that we're already sending emails, so they'll panic and try to stop it.\" — the processing row says 'Toma radi…' (en 'Toma is working…'), the slow case 'Toma radi… malo duže nego obično', the retry text 'Gemini je zauzet — Toma će pokušati ponovo sam'. Keys: rc.row.processing, rc.row.slow, rc.err.slow, rc.err.offline.",
+      "by": "user (relayed by the orchestrator, word for word)"
     }
   ],
   "now": "N9g built (v0.30.0): SYNC_V 2, on its own branch claude/n9g-syncv, waiting for N9h to ship first and for the flaky-aware runner. Then MI.3 after N9 is left to whoever continues.",
@@ -1493,6 +1498,16 @@
       "src": "user's priority 2026-11-30 (relayed)",
       "title": "Glossary hint: the summarizer is told the text may contain misheard words and is given a short glossary (this trip's group, hotel and pickup-place names, the agency, 'Reci Tomi'); never contacts' e-mails or phones, never travelers' or children's names",
       "status": "BUILT in v0.36.0",
+      "effort": "S",
+      "depends": [
+        "MI.4"
+      ]
+    },
+    {
+      "id": "VP",
+      "src": "user 'Go for it all' (relayed 2026-11-30) — 'Tvoj dan' / 'Obećao sam' / weekly recap built by session J in the Reci Tomi tab",
+      "title": "Promises → tasks in the take pipeline: every verified promise is a task (source 'promise', who it was for as a contact and / or the spoken name, due date if said, linked to the note, in taskIds so undo removes it; the model's own task for the same promise is upgraded, never duplicated)",
+      "status": "BUILT in v0.37.0",
       "effort": "S",
       "depends": [
         "MI.4"

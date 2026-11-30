@@ -61,7 +61,7 @@ export const SCHEMA = {
   /** Who a call was with (plan MI.10): FOUR fields and nothing else — not a CRM. Third-party personal data: erasable, never in a link or a template, in a planner copy only with its warning. */
   contact: { name: s({ required: true, max: 80 }), org: s({ max: 80 }), email: s({ email: true }), phone: s({ phone: true }) },
   /** A task from a note, a meeting summary or typed by hand (plan MI.2) — never part of "Spremnost putovanja". */
-  task: { title: s({ required: true, max: 200 }), due: s({ date: true }), groupId: ref('group'), noteId: ref('note'), doneAt: n({ min: 0 }), source: s({ oneOf: ['manual', 'note', 'ai'] }) },
+  task: { title: s({ required: true, max: 200 }), due: s({ date: true }), groupId: ref('group'), noteId: ref('note'), doneAt: n({ min: 0 }), source: s({ oneOf: ['manual', 'note', 'ai', 'promise'] }), contactId: ref('contact'), who: s({ max: 80 }) }, // a promise: who it was for (a contact and / or the name as spoken)
   /** What the planner prepared / opened in a messaging app (plan N3) — kind, audience, channel, time. No text, no names. */
   comm: { groupId: ref('group', { required: true }), kind: s({ required: true, oneOf: ['dayBefore', 'change', 'confirm', 'return', 'emergency'] }), audience: s({ required: true, oneOf: ['parents', 'guide'] }), channel: s({ required: true, oneOf: ['viber', 'whatsapp', 'sms', 'copy'] }), at: n({ required: true, min: 0 }) },
   /** A status from the road (plan N4): left / arrived / late / problem for a vehicle or a guide's group — recorded by the planner (pasted tag or a tap). */

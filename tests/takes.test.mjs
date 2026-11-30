@@ -36,7 +36,7 @@ test('processing: notes + the ticked tasks are saved automatically, the raw word
   const w = world(), x = addTake({ text: SAID });
   const r = await processTake(x.id, w.deps);
   assert.equal(r.state, 'ready'); assert.equal(r.text, '', 'the raw words are gone once the result exists');
-  assert.deepEqual(w.db.map((d) => d.type || 'task'), ['note', 'task']); assert.equal(w.db[0].kind, 'call'); assert.equal(w.db[1].title, 'Poslati ponudu'); assert.equal(w.db[1].source, 'ai');
+  assert.deepEqual(w.db.map((d) => d.type || 'task'), ['note', 'task']); assert.equal(w.db[0].kind, 'call'); assert.equal(w.db[1].title, 'Poslati ponudu'); assert.equal(w.db[1].source, 'promise');
   assert.ok(r.letter.body.includes('• Šaljemo ponudu do petka.') && r.letter.body.includes('• Potvrdite broj učenika.'));
   assert.ok(!r.letter.body.includes('prevoz') && r.nOff === 2, 'the invented promise and the invented task are not used');
   assert.ok(/^Poštovani,/.test(r.letter.body) && r.letter.body.trim().endsWith('Agencija Primer') && !/@/.test(JSON.stringify(r.letter)), 'neutral greeting, the agency signature, no address');
@@ -406,7 +406,7 @@ test('MI.13: a next step that was said becomes a task even when the model listed
   const r = await processTake(x.id, w.deps);
   const tasks = w.db.filter((d) => d.type === 'task');
   assert.ok(tasks.length >= 1 && /Šaljemo ponudu do petka/.test(tasks[0].title), 'the verified promise became a task: ' + JSON.stringify(tasks.map((t) => t.title)));
-  assert.ok(tasks.every((t) => t.source === 'ai' && t.noteId === r.noteId));
+  assert.ok(tasks.every((t) => t.source === 'promise' && t.noteId === r.noteId), 'a said promise is a promise task');
   assert.equal(r.nTasks, tasks.length); assert.deepEqual(r.taskTitles, tasks.map((t) => t.title));
   const y = addTake({ text: SAID + ' još jedan poziv', groupId: 'g1' }), w2 = world();
   w2.deps.generate = async () => reply({ ...MODEL, tasks: [], promised: [], toConfirm: [] });
@@ -493,4 +493,34 @@ test('glossary: processing passes the glossary to the model (the first take and 
   const a = addTake({ text: SAID, groupId: 'g1' }); await processTake(a.id, w.deps);
   const child = addTake({ text: 'Još nešto: pozvaću hotel u ponedeljak ujutru da potvrdim sobe.', parentId: a.id }); await processTake(child.id, w.deps);
   assert.equal(seen.length, 2); assert.ok(seen.every((s) => /Hotel Zlatibor/.test(s) && /pogrešno čuvene reči/i.test(s)));
+});
+
+// Promises -> tasks ("Obećao sam" / "Tvoj dan"): every verified promise is a task with who it was for and the due date if one was said
+test('promises: a verified promise becomes a task (source "promise", who it was for, linked to the note, in taskIds so undo removes it); the model\'s own task for the same promise is upgraded, not duplicated; an unverified promise is no task', async () => {
+  const w = world(), x = addTake({ text: 'Upravo sam pričao sa Marija Petrović iz škole. ' + SAID, groupId: 'g1' });
+  w.deps.generate = async () => reply({ ...MODEL, who: { name: 'Marija Petrović', org: 'OŠ Vuk' } });
+  const r = await processTake(x.id, w.deps);
+  const tasks = w.db.filter((d) => d.type === 'task');
+  assert.equal(tasks.length, 1, 'one task, not two: ' + JSON.stringify(tasks.map((t) => t.title)));
+  assert.equal(tasks[0].title, 'Poslati ponudu'); assert.equal(tasks[0].source, 'promise'); assert.equal(tasks[0].due, '2099-01-01'); assert.equal(tasks[0].who, 'Marija Petrović');
+  assert.equal(tasks[0].noteId, r.noteId); assert.deepEqual(r.taskIds, tasks.map((t) => t.id));
+  assert.ok(!tasks.some((t) => /Besplatan prevoz/.test(t.title)), 'the unverified promise is no task');
+  // a promise the model did NOT list as a task still becomes one
+  const y = addTake({ text: 'Pričao sam sa Jovan Ilić. ' + SAID + ' još jedan poziv', groupId: 'g1' }), w2 = world();
+  w2.deps.generate = async () => reply({ ...MODEL, tasks: [], who: { name: 'Jovan Ilić' } });
+  const r2 = await processTake(y.id, w2.deps); const t2 = w2.db.filter((d) => d.type === 'task');
+  assert.equal(t2.length, 1); assert.match(t2[0].title, /Šaljemo ponudu do petka/); assert.equal(t2[0].source, 'promise'); assert.equal(t2[0].who, 'Jovan Ilić');
+  // choosing the contact later puts it on the promise tasks too, and undo removes them with the note
+  setContact(y.id, { id: 'c9', name: 'Jovan Ilić' }, w2.deps);
+  assert.equal(w2.db.find((d) => d.type === 'task').contactId, 'c9');
+  await undoTake(y.id, { removeMany: w2.deps.removeMany });
+  assert.equal(w2.db.filter((d) => d.type === 'task').length, 0, 'undo removes the promise tasks');
+  assert.ok(r2);
+});
+
+test('processing texts: "Toma radi…" — nothing about writing or sending a mejl, a calm slow case, calm retry wording (both languages)', async () => {
+  const { DICTS } = await import('../src/i18n.js');
+  assert.equal(DICTS.sr['rc.row.processing'], 'Toma radi…'); assert.equal(DICTS.sr['rc.row.slow'], 'Toma radi… malo duže nego obično');
+  assert.equal(DICTS.en['rc.row.processing'], 'Toma is working…'); assert.equal(DICTS.en['rc.row.slow'], 'Toma is working… a little longer than usual');
+  for (const k of ['rc.row.processing', 'rc.row.slow', 'rc.err.slow', 'rc.err.offline']) for (const l of ['sr', 'en']) assert.ok(!/mejl|pis|šalj|slanj|send|writ|email/i.test(DICTS[l][k]), l + ' ' + k + ': ' + DICTS[l][k]);
 });
