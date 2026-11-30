@@ -70,10 +70,9 @@ await t('call summary (MI.4): words → summary, tasks, a checked letter; an unv
   await cs.locator('[data-to]').fill('');
   await cs.locator('[data-act=copy]').click(); await page.waitForTimeout(100);
   expect((await page.evaluate(() => window.__copied)).startsWith('Hvala na razgovoru\n\nPoštovani gospodine Petroviću,'), 'copy = subject + letter');
-  // English letter
-  await cs.locator('[data-seg=cslang] [data-v=en]').click();
-  const en = await body();
-  expect(en.includes('Thank you for your time') && en.includes('Kind regards,') && !/Hvala|Srdačan/.test(en), 'the English letter has its own frame');
+  // the letter is always Serbian (Latin, ekavica) until the user says otherwise: there is no language switch and no English frame
+  expect(await cs.locator('[data-seg=cslang]').count() === 0, 'no language switch for the letter');
+  expect(!/Kind regards|Thank you for your time/.test(await body()) && /Srdačan pozdrav/.test(await body()), 'the letter is Serbian');
   // save: the summary + the ticked task only
   await cs.locator('[data-act=save]').click(); await cs.waitFor({ state: 'detached' });
   const notes = await recs(page, 'note'), tasks = await recs(page, 'task'), all = JSON.stringify([notes, tasks]);
@@ -149,19 +148,16 @@ await t('call summary (MI.4) QA: the planner\'s own edits survive steps, "Dodaj 
   await cs.locator('[data-add=promised]').click();
   expect(await cs.locator('[data-body]').inputValue() === 'MOJE IZMENE U PISMU' && await cs.locator('[data-subject]').inputValue() === 'Moj naslov', 'Dodaj stavku keeps the edited letter');
   expect(await cs.evaluate(() => document.activeElement?.matches('[data-kind=promised] .cs-item:last-child [data-itext]')), 'focus is on the new item');
-  await cs.locator('[data-seg=cslang] [data-v=en]').click();
-  expect(await cs.locator('[data-body]').inputValue() === 'MOJE IZMENE U PISMU', 'a language switch does not throw the edited letter away');
   await cs.locator('[data-act=toReview]').click(); await cs.locator('[data-act=toLetter]').click(); await cs.locator('[data-body]').waitFor();
   expect(await cs.locator('[data-body]').inputValue() === 'MOJE IZMENE U PISMU', 'Nazad → Dalje keeps it');
   await cs.locator('[data-act=regen]').click();
-  expect((await cs.locator('[data-body]').inputValue()).includes('Kind regards'), 'compose again → the new language');
+  expect((await cs.locator('[data-body]').inputValue()).includes('Srdačan pozdrav') && !(await cs.locator('[data-body]').inputValue()).includes('MOJE IZMENE'), 'compose again → the fixed Serbian frame');
   // a slow answer must not overwrite the hand-written path
   await cs.locator('[data-act=toReview]').click(); await cs.locator('[data-act=back]').click();
   slow = true;
   await cs.locator('[data-act=ai]').click(); // consent ticked? the step was re-rendered → tick again
   expect(await cs.locator('[data-consent]').isChecked() === false, 'the consent is asked again');
   await cs.locator('[data-consent]').check(); await cs.locator('[data-act=ai]').click();
-  await cs.locator('[data-seg=cslang] [data-v=sr]').click();
   expect(await cs.locator('[data-act=ai]').isDisabled(), 'a second request cannot be started while one runs');
   await cs.locator('[data-act=manual]').click();
   await cs.locator('[data-summary]').fill('RUČNO NAPISANO');

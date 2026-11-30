@@ -3,8 +3,8 @@
 // the planner's own e-mail. Nothing is saved before the planner confirms, and the text, the letter and the address are never stored —
 // only the confirmed summary (note kind 'call') and the ticked tasks. Logic and checks: src/followup.js.
 import { all, create, createMany } from '../store.js';
-import { t, tn, getLang } from '../i18n.js';
-import { esc, icon, sheet, toast, seg } from '../ui.js';
+import { t, tn } from '../i18n.js';
+import { esc, icon, sheet, toast } from '../ui.js';
 import { geminiKey, generate } from '../gemini.js';
 import { matchGroup, savedText, MAX_TASKS } from '../notes.js';
 import { buildCallRequest, parseCall, itemsOn, composeBody, buildSubject, placeholdersLeft, mailtoUrl, validEmail, GREETINGS, MAX_ITEMS } from '../followup.js';
@@ -19,7 +19,8 @@ const SIG = 'call-signature'; // the planner's signature — device-only conveni
 export function callSummarySheet({ groupId = null } = {}) {
   const groups = all('group').map((g) => ({ id: g.id, name: g.name }));
   const plan = all('plan')[0] || {};
-  let lang = getLang() === 'en' ? 'en' : 'sr', saving = false, notes = '', busy = false, gen = 0, step = 'input';
+  const lang = 'sr'; // the letter is always written in Serbian (Latin, ekavica) until the user says otherwise (decision 2026-11-30)
+  let saving = false, notes = '', busy = false, gen = 0, step = 'input';
   let draft = { summary: '', tasks: [], items: [], ai: false, lang };
   const letter = { greeting: '', signature: local.get(SIG, '') || [plan.agency].filter(Boolean).join(''), notOffer: true, subject: '', body: '', edited: false, to: '' };
   const s = sheet({ title: t('cs.title'), sub: t('cs.sub'), size: 'md', className: 'nt-sheet nt-form cs-sheet', body: '<div data-step></div>', actions: [] });
@@ -36,7 +37,6 @@ export function callSummarySheet({ groupId = null } = {}) {
     const key = !!geminiKey();
     host.innerHTML = `<label class="fld"><span>${esc(t('cs.paste'))}</span><textarea data-raw rows="9" maxlength="30000" placeholder="${esc(t('cs.pastePh'))}">${esc(notes)}</textarea></label>
       <p class="hint">${esc(t('cs.notStored'))}</p>
-      <div class="fld"><span>${esc(t('cs.lang'))}</span>${seg('cslang', [['sr', 'Srpski'], ['en', 'English']], lang)}</div>
       ${key ? `<label class="nt-consent"><input type="checkbox" data-consent><span>${esc(t('nt.consent'))}</span></label><p class="hint">${esc(t('nt.freeKey'))}</p>
         <button type="button" class="btn primary wide" data-act="ai" ${busy ? 'disabled' : ''}>${icon('spark')}<span>${esc(t(busy ? 'cs.making' : 'cs.make'))}</span></button>`
         : `<p class="note">${icon('info')}<span>${esc(t('cs.noKey'))} <a href="#/podesavanja/gemini">${esc(t('gem.setUp'))}</a></span></p>`}
@@ -75,8 +75,7 @@ export function callSummarySheet({ groupId = null } = {}) {
   function letterStep() {
     setSub(3);
     compose();
-    host.innerHTML = `<p class="hint">${esc(t('cs.byHand'))}</p>${draft.items.length && draft.lang !== lang ? `<p class="note">${icon('info')}<span>${esc(t('cs.langItems'))}</span></p>` : ''}
-      <div class="fld"><span>${esc(t('cs.lang'))}</span>${seg('cslang', [['sr', 'Srpski'], ['en', 'English']], lang)}</div>
+    host.innerHTML = `<p class="hint">${esc(t('cs.byHand'))}</p>
       ${KINDS.map((k) => `<div class="sec-h"><h3>${esc(t('cs.k.' + k))}</h3></div><div data-kind="${k}">${draft.items.map((x, i) => (x.kind === k ? itemRow(x, i) : '')).join('')}</div><button type="button" class="btn ghost" data-add="${k}">${icon('plus')}<span>${esc(t('cs.addItem'))}</span></button>`).join('')}
       <div class="sec-h"><h3>${esc(t('cs.letter'))}</h3></div>
       <label class="fld"><span>${esc(t('cs.greeting'))}</span><input data-greeting type="text" maxlength="120" autocomplete="off" value="${esc(letter.greeting)}" placeholder="${esc(GREETINGS[lang][0])}"></label>
@@ -128,12 +127,6 @@ export function callSummarySheet({ groupId = null } = {}) {
     else if (el.matches('[data-notoffer]')) { readLetter(); recompose(); }
   });
   host.addEventListener('click', async (e) => {
-    const sg = e.target.closest('[data-seg=cslang] button');
-    if (sg) {
-      lang = sg.dataset.v;
-      if (host.querySelector('[data-body]')) { readLetter(); if (letter.edited) toast(t('cs.langKept')); letterStep(); } else { notes = host.querySelector('[data-raw]')?.value ?? notes; input(); }
-      return;
-    }
     const g = e.target.closest('[data-greet]');
     if (g) { host.querySelector('[data-greeting]').value = g.dataset.greet; readLetter(); recompose(); return; }
     const add = e.target.closest('[data-add]');

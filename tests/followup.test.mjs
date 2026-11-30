@@ -10,7 +10,7 @@ const NOTES = 'Razgovarao sam sa direktorkom škole, gospođom Jovanović. Obeć
 test('the request is text only, carries today, the groups and the language; the planner\'s words are cut at 30 000', () => {
   const b = buildCallRequest('x'.repeat(50000), { today: '2026-12-01', groups: ['OŠ Vuk', 'Zvezda'], lang: 'en' });
   const all = JSON.stringify(b);
-  assert.ok(all.includes('2026-12-01') && all.includes('Zvezda') && all.includes('English') && b.generationConfig.responseMimeType === 'application/json');
+  assert.ok(all.includes('2026-12-01') && all.includes('Zvezda') && all.includes('srpskom latinicom') && b.generationConfig.responseMimeType === 'application/json');
   assert.ok(!all.includes('inline_data'), 'no audio');
   assert.ok(b.contents[0].parts[1].text.length <= 30040);
   assert.ok(all.includes('quote'), 'a quote is required for every item');
@@ -149,4 +149,9 @@ test('different units next to each other are not a correction ("120 učenika i 8
 test('the request tells the model about rambling: keep the LAST correction, drop filler, group topics, one fact per item', () => {
   const p = JSON.stringify(buildCallRequest('x', { lang: 'sr' }));
   for (const w of ['poslednj', 'čekaj', 'dopun', 'tem']) assert.ok(new RegExp(w, 'i').test(p), w);
+});
+
+test('the speaker\'s variant is never corrected or translated, and the letter is always Serbian: the request says so', () => {
+  const p = JSON.stringify(buildCallRequest('x', { lang: 'sr' }));
+  assert.ok(/hrvatsk|bosansk/i.test(p) && /ne prevodi/i.test(p) && /ne ispravljaj/i.test(p), 'names and the speaker\'s variant are left as said');
 });

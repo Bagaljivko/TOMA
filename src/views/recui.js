@@ -4,7 +4,7 @@
 // src/dictation.js. No audio is recorded by TOMA: the browser's own speech recognition returns text (its vendor receives the sound — the
 // permanent line beside the button and the one-time acknowledgment say so). Nothing here is synced or put in any link.
 import { all, get, create, createMany, update, removeMany, restore } from '../store.js';
-import { t, tn, getLang } from '../i18n.js';
+import { t, tn } from '../i18n.js';
 import { esc, icon, sheet, toast } from '../ui.js';
 import { geminiKey, generate } from '../gemini.js';
 import { hasConsent, giveConsent } from '../consent.js';
@@ -18,7 +18,7 @@ const who = () => t('rc.who.' + audioRecipient());
 const dictLang = () => { const l = local.get('dict-lang', 'sr-RS'); return DICT_LANGS.some(([c]) => c === l) ? l : 'sr-RS'; };
 /** People the app already knows — for 'who was it with', matched on this device only (never sent to the model). */
 const people = () => [...all('group').filter((g) => g.contact).map((g) => ({ name: g.contact, groupId: g.id, kind: 'group' })), ...all('hotel').filter((h) => h.contact).map((h) => ({ name: h.contact, kind: 'hotel' })), ...all('staff').map((p) => ({ name: p.name, kind: 'staff' }))];
-const deps = () => ({ generate, people: people(), update, getNote: (id) => get(id), groups: all('group').map((g) => ({ id: g.id, name: g.name })), plan: all('plan')[0] || {}, today: todayIso(), create, createMany, lang: getLang() === 'en' ? 'en' : 'sr', hasKey: () => !!geminiKey() });
+const deps = () => ({ generate, people: people(), update, getNote: (id) => get(id), groups: all('group').map((g) => ({ id: g.id, name: g.name })), plan: all('plan')[0] || {}, today: todayIso(), create, createMany, lang: 'sr', hasKey: () => !!geminiKey() });
 const copyText = async (x) => { try { await navigator.clipboard.writeText(x); return true; } catch { return false; } };
 export function openMail(url) { // only ever called from a tap
   if (location.hostname === '127.0.0.1') window.__lastMailto = url; // tests only
