@@ -32,7 +32,8 @@ await t('status (N4): the driver taps "Kasnimo" → a prepared message with minu
   expect(decodeURIComponent(wa).includes('who=V1'), 'with the tag');
   // the planner side
   await page.bringToFront();
-  await page.evaluate(() => { document.querySelector('.vcard')?.scrollIntoView(); });
+  await page.evaluate(() => { const ps = document.querySelector('.psheet'); if (ps) ps.dataset.snap = 'half'; document.querySelector('.vcard')?.scrollIntoView({ block: 'center' }); }); // the peek sits partly behind the floating bar: open the sheet like a user would
+  await page.waitForTimeout(400);
   await page.locator(`[data-veh="${L.veh}"]`).first().click({ button: 'right' });
   await page.locator('.ctx [role=menuitem], .menu-row').filter({ hasText: /Javljanja sa puta/ }).first().click();
   const ps = page.locator('.st-planner'); await ps.waitFor();

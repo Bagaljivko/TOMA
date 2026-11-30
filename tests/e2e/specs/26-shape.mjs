@@ -69,15 +69,34 @@ await t('shape: phone, Serbian — no text is cut off inside a pill, on screens 
   expect(sh.foot === '0px', `no footer line: ${sh.foot}`);
 });
 
-await t('shape: phone tab bar floats inside the safe area, in the page flow (nothing hides under it)', { ...PHONE }, async (page) => {
-  for (const r of ['pregled', 'grupe', 'podesavanja']) {
+await t('shape: phone tab bar is a glass pill floating over the content — fixed, 12 px side margins, 14 px lift, the last row of every screen scrolls clear of it', { ...PHONE }, async (page) => {
+  for (const r of ['pregled', 'grupe', 'sobe', 'podaci', 'podesavanja', 'rute']) {
     await boot(page, r);
-    const m = await page.evaluate(() => { const n = document.querySelector('.nav').getBoundingClientRect(), v = document.querySelector('.views').getBoundingClientRect(), cs = getComputedStyle(document.querySelector('.nav')); return { l: n.left, r: innerWidth - n.right, b: innerHeight - n.bottom, top: n.top, viewsBottom: v.bottom, h: n.height, rad: parseFloat(cs.borderTopLeftRadius), pos: cs.position }; });
+    const m = await page.evaluate(() => { const nav = document.querySelector('.nav'), n = nav.getBoundingClientRect(), cs = getComputedStyle(nav); return { l: n.left, r: innerWidth - n.right, b: innerHeight - n.bottom, h: n.height, rad: parseFloat(cs.borderTopLeftRadius), pos: cs.position, z: Number(cs.zIndex), bf: cs.backdropFilter || cs.webkitBackdropFilter, tint: cs.backgroundColor }; });
+    expect(m.pos === 'fixed' && m.z === 800, `fixed above the sheet (z 800): ${JSON.stringify(m)}`);
     expect(m.l >= 11.5 && m.r >= 11.5, `12 px side margins: ${JSON.stringify(m)}`);
-    expect(m.b >= 7.5, `clear of the bottom edge / home indicator: ${JSON.stringify(m)}`);
-    expect(m.viewsBottom <= m.top + 0.5 && m.pos !== 'fixed', `in the flow — the page ends where the bar starts: ${JSON.stringify(m)}`);
+    expect(m.b >= 13.5, `lifted 14 px off the bottom edge: ${JSON.stringify(m)}`);
     expect(m.rad >= m.h / 2 - 0.5, `a pill: ${JSON.stringify(m)}`);
+    expect(/blur/.test(m.bf || '') && / \/ 0\.\d+/.test(m.tint), `glass: a thin tint over a blur: ${JSON.stringify({ bf: m.bf, tint: m.tint })}`);
+    const end = await page.evaluate(() => { const sc = [...document.querySelectorAll('.pane-scroll')].filter((e) => e.getBoundingClientRect().height > 0 && e.scrollHeight > e.clientHeight).pop(); if (!sc) return null; sc.scrollTop = 1e6; const last = [...sc.children].filter((e) => e.getBoundingClientRect().height > 0).pop().getBoundingClientRect(), nav = document.querySelector('.nav').getBoundingClientRect(); return { lastBottom: Math.round(last.bottom), navTop: Math.round(nav.top) }; });
+    if (end) expect(end.lastBottom <= end.navTop, `${r}: the last item scrolled to the end sits above the bar: ${JSON.stringify(end)}`);
   }
+});
+await t('shape: phone — the bar and its fade step aside while a text field has focus (the keyboard)', { ...PHONE }, async (page) => {
+  await boot(page, 'podesavanja'); await page.locator('[data-act=myname]').tap(); await page.locator('[data-myname-in]').waitFor(); await page.locator('[data-myname-in]').focus();
+  await page.waitForTimeout(400);
+  const m = await page.evaluate(() => ({ nav: getComputedStyle(document.querySelector('.nav')).opacity, pe: getComputedStyle(document.querySelector('.nav')).pointerEvents, fade: getComputedStyle(document.querySelector('#shell'), '::after').opacity }));
+  expect(m.nav === '0' && m.pe === 'none' && m.fade === '0', `bar and fade are gone while typing: ${JSON.stringify(m)}`);
+});
+await t('shape: phone — primary buttons are orange with readable text (4.5:1), a sheet confirm stays ink, the active tab icon is orange on a warm tint', { ...PHONE }, async (page) => {
+  await boot(page, 'grupe');
+  const o = await page.evaluate(() => { const b = document.querySelector('.vh .btn.primary'), cs = getComputedStyle(b), t = document.querySelector('.nav-it.on .ic'); return { img: cs.backgroundImage, col: cs.color, tab: getComputedStyle(t).color, tint: getComputedStyle(t).backgroundColor, o1: getComputedStyle(document.documentElement).getPropertyValue('--o-1').trim() }; });
+  expect(/gradient/.test(o.img) && o.o1 === '#D6421F', `orange gradient on the primary button: ${JSON.stringify(o)}`);
+  expect(o.col === 'rgb(255, 255, 255)', `white text on orange: ${o.col}`);
+  expect(o.tab === 'rgb(192, 55, 26)', `the active tab icon is orange: ${o.tab}`);
+  await page.locator('.vh .btn.primary').first().tap(); const f = page.locator('.sheet-f .btn.primary'); await f.waitFor(); await page.waitForTimeout(300);
+  const c = await f.evaluate((e) => getComputedStyle(e).backgroundColor);
+  expect(c === 'rgb(22, 22, 22)', `a sheet confirm stays ink: ${c}`);
 });
 
 await t('shape: phone — every touch target is at least 44 px (buttons, chips, segments, pills, icon buttons, tabs, fields)', { ...PHONE }, async (page) => {
