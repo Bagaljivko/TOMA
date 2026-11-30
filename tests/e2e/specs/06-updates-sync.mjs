@@ -103,7 +103,7 @@ await t('sync: two devices — a change travels both ways, one plan, each device
   expect(await val(A.page, gid, 'name') === 'Sinhro grupa B', 'edit came back to the desktop');
   expect(await A.page.evaluate(() => window.__toma.store.all('plan').length) === 1 && await B.page.evaluate(() => window.__toma.store.all('plan').length) === 1, 'one plan on both (the new device waited for Drive)');
   expect(d.deviceFiles().length === 2 && ownOnly(d), 'two device files, each written only by its own device');
-  expect(d.read('desk01').app === 'toma' && d.read('desk01').v === 1, 'file format');
+  expect(d.read('desk01').app === 'toma' && d.read('desk01').v === 2, 'file format: version 2 (N9g), same body shape');
   await A.page.locator('[data-sync-pill=synced]').waitFor();
   await A.page.goto(srv.base + '#/podesavanja');
   await A.page.locator('[data-sync-card][data-status=synced] .sync-devs li').nth(1).waitFor();

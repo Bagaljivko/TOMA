@@ -55,7 +55,6 @@ Questions (Serbian, ready to forward):
   5. Decide V1's shape when the recordings are in (buttons first / dictation / incidents typed only).
 - **Decisions relayed to the voice session (not typed by you directly) — please confirm:** (1) ~~letters in the recipient's language variant~~ — ANSWERED 2026-11-30: no, the letter is always Serbian (MI.9 on hold); (2) "who did I speak with" contacts + meetings (MI.10, light, no CRM) — the user wants it NOW (2026-11-30); design + mockup first, v0.27.0; (3) keep the dictation audio (V2) — answers to the questions in `docs/EVALUATION-VOICE.md` section 9.
 - **Direction change relayed to the voice session, please confirm in the session you use to talk to it (MI.11):** one record button, notes saved automatically, e-mail draft opened right after, no review gate, a lighter consent. It reverses review-before-saving and the tick-every-time; the release of the review-first text path (v0.23.0) is held on main until you confirm. A real Gmail draft (gmail.compose, Google verification) is MI.12, not built.
-- **N9g (decision for the user):** N9 does not touch the guarded sync format. A second trip is refused while an older build still shares the Drive folder (it would show every trip mixed), but an older build that updates late, or is not signed in to Drive, still sees them mixed. Only a SYNC_V bump (guarded) blocks that fully. Say if you want it.
 - **Decide the status of "N9 several trips + archive"** if a checkpoint is wanted: the sessions run it without stopping (standing rule of 2026-11-29).
 
 ---
@@ -72,7 +71,7 @@ Questions (Serbian, ready to forward):
 | FA.2 | Built inside N4 | — |
 
 ### 2.2 Proposed (appended by reviews, not scheduled)
-N9 follow-ups: N9b shared catalog (drivers, vehicles, hotels, places across trips) · N9c offer to delete travelers' data in archived trips after N days · N9d sent links / guide files of an archived or deleted trip · N9e same driver / vehicle on two trips the same day · N9f richer trip cards · **N9g hard stop for older builds = a guarded SYNC_V bump, needs the user's typed OK.**
+N9 follow-ups: N9b shared catalog (drivers, vehicles, hotels, places across trips) · N9c offer to delete travelers' data in archived trips after N days · N9d sent links / guide files of an archived or deleted trip · N9e same driver / vehicle on two trips the same day · N9f richer trip cards · N9g (the SYNC_V bump) is done in v0.30.0.
 Days and routes: E7 "Stići do" time for a day trip · E8 optional excursion with sign-up and price · E9 driver's daily rest between days · E10 transfer
 day / second hotel · E11 day trips and the return on the guide's and parents' pages, "today" first · E12 readiness items for days · E13 optimiser for the return day,
 day trip on travel days, several day trips a day · E14 lock a group to a vehicle, hand-set start time per vehicle.
@@ -130,6 +129,8 @@ Everything below is an unknown, not a finding.
 
 - 2026-11-30: P7 real-device 120 Hz check — done by the user: "I think its fine" (relayed by the orchestrator); nothing else about P7 changed
 - 2026-11-30: N9h v0.29.0 — a fresh device's empty starter plan can no longer overwrite the real plan on its first sync
+
+- 2026-11-30: N9g SYNC_V 2 v0.30.0 (the user's own typed OK) — older builds stop at 'update the app' and never mix trips; the second-trip refusal is gone
 
 ## 5. Left by the fix session (v0.20.1 – v0.23.1) — for a person
 - Lawyer: the wording of the intake notice, the consent question, pv.consent, the erase text and privacy.html was drafted as pointers; the ZZPL article numbers the drafting agent quoted from memory are unverified (section 1.1 already lists the questions).

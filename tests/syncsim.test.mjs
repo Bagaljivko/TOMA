@@ -10,24 +10,24 @@ const clock = () => T;
 const rng = (seed) => () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
 
 /** A device: real engine over a per-device view of the shared fake Drive that records who wrote which file. */
-function makeDevice(d, dev, w, { store, state, acct = 'g-ana', format = 1 } = {}) {
+function makeDevice(d, dev, w, { store, state, acct = 'g-ana', format = 2 } = {}) {
   store ||= new FakeStore(dev, clock); state ||= new FakeState();
   const x = { dev, store, state, acct, format, asked: 0 };
-  // format 2 = a future file format, simulated around today's engine (the guarded format code stays untouched):
-  // v2 devices write { v: 2, items } and read both formats; v1 devices see v2 files as "newer app" and skip them.
-  const toV2 = (o) => ({ app: o.app, v: 2, dev: o.dev, at: o.at, label: o.label, items: o.records });
-  const fromAny = (o) => (o && o.v === 2 ? { app: o.app, v: 1, dev: o.dev, at: o.at, label: o.label, records: o.items } : o);
+  // format 2 = today's engine (SYNC_V 2, N9g). format 1 = a build from before it (SYNC_V 1), simulated around today's engine by what it can see
+  // and write: it writes v1 files, and every v2 file is listed to it as a version it does not know (v3) — so it skips them and says "update".
+  // Its own file is shown as current, so the simulation does not rewrite it every round.
+  const old = () => x.format === 1;
   const view = {
     folder: () => d.folder(),
-    list: async (fid) => (await d.list(fid)).map((f) => (x.format === 2 && f.appProperties?.v === '2' ? { ...f, appProperties: { ...f.appProperties, v: '1' } } : f)),
+    list: async (fid) => (await d.list(fid)).map((f) => (!old() ? f : f.appProperties?.v === '2' ? { ...f, appProperties: { ...f.appProperties, v: '3' } } : f.appProperties?.dev === dev && f.appProperties?.v === '1' ? { ...f, appProperties: { ...f.appProperties, v: '2' } } : f)),
     findOwn: (fid, dv) => d.findOwn(fid, dv),
     download: (id) => d.download(id),
-    create: (fid, name, blob, props) => { w.push({ by: dev, file: props.dev }); return d.create(fid, name, blob, x.format === 2 ? { ...props, v: '2' } : props); },
-    update: (id, blob, props) => { w.push({ by: dev, file: d.files.get(id)?.appProperties.dev }); return d.update(id, blob, x.format === 2 ? { ...props, v: '2' } : props); },
+    create: (fid, name, blob, props) => { w.push({ by: dev, file: props.dev }); return d.create(fid, name, blob, old() ? { ...props, v: '1' } : props); },
+    update: (id, blob, props) => { w.push({ by: dev, file: d.files.get(id)?.appProperties.dev }); return d.update(id, blob, old() ? { ...props, v: '1' } : props); },
   };
   const build = () => createEngine({
     drive: view, store, state, dev, now: clock, label: dev, log: () => {},
-    gzip: (o) => gz(x.format === 2 ? toV2(o) : o), gunzip: async (b) => (x.format === 2 ? fromAny(await gunz(b)) : gunz(b)),
+    gzip: (o) => gz(old() ? { ...o, v: 1 } : o), gunzip: (b) => gunz(b),
     account: () => ({ id: x.acct, email: x.acct + '@example.com' }), askDelete: async () => { x.asked++; return 'apply'; },
   });
   x.engine = build();
@@ -97,7 +97,7 @@ test('sync format upgrade (v1 → v2), every update order across 4 devices: old 
   assert.equal(orders.length, 24);
   for (const order of orders) {
     const r = rng(7 + order.join('').charCodeAt(0)), d = new FakeDrive(), w = [];
-    const devs = ['dsk', 'phn', 'tab', 'iph'].map((n) => makeDevice(d, n, w));
+    const devs = ['dsk', 'phn', 'tab', 'iph'].map((n) => makeDevice(d, n, w, { format: 1 }));
     const best = tracker(devs);
     for (let i = 0; i < 12; i++) devs[i % 4].store.create(`b${i}`, { v: 0 });
     for (let k = 0; k < 2; k++) for (const x of devs) await x.sync();
@@ -106,13 +106,14 @@ test('sync format upgrade (v1 → v2), every update order across 4 devices: old 
       const results = [];
       for (const x of devs) { const newer = files(d).some((f) => f.appProperties.v === '2' && f.appProperties.dev !== x.dev); const res = await x.sync(); results.push([x, res]); if (x.format === 1 && newer) assert.equal(res.status, 'update', `${x.dev} (old app) is told to update`); }
       for (const [x] of results) if (x.format === 1) for (const f of files(d).filter((f) => f.appProperties.v === '2')) {
-        const only2 = (await gunz(d.files.get(f.id).body)).items.filter((rec) => !files(d).some((g) => g.appProperties.v === '1' && g.id !== f.id));
+        const only2 = (await gunz(d.files.get(f.id).body)).records.filter((rec) => !files(d).some((g) => g.appProperties.v === '1' && g.id !== f.id));
         assert.ok(only2.every((rec) => !x.store.map.get(rec.id) || x.store.map.get(rec.id).rev <= rec.rev), `${x.dev} never applies a newer-format file`);
       }
       devs[idx].upgrade();
     }
     for (let k = 0; k < 3; k++) for (const x of devs) await x.sync();
     checkAll(d, w, devs, best, `order ${order.join('')}`);
-    for (const f of files(d).filter((f) => f.appProperties.v === '2')) assert.ok(Array.isArray((await gunz(f.body)).items), 'v2 body');
+    assert.equal(files(d).filter((f) => f.appProperties.v === '2').length, 4, 'every updated device ends up with a v2 file');
+    for (const f of files(d).filter((f) => f.appProperties.v === '2')) { const b = await gunz(f.body); assert.ok(b.v === 2 && Array.isArray(b.records), 'v2 body: the same shape, only the version marker moved'); }
   }
 });

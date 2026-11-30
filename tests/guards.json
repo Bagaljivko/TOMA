@@ -1,8 +1,8 @@
 {
   "sync-merge": {
-    "hash": "33ea0b6f1ae4d73b36aa",
+    "hash": "c1e2cfccfddb257b7ae4",
     "what": "sync file name, format version, merge rule (newest rev wins, tombstones), mass-delete rule",
-    "approved": "2026-11-28"
+    "approved": "2026-11-30"
   },
   "sync-file": {
     "hash": "9de9521bce6de866bebb",

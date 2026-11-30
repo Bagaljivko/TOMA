@@ -71,10 +71,3 @@ export function allowedInArchive(type, patch) {
   if (type === 'plan') return !!patch && Object.keys(patch).every((k) => ARCHIVE_KEYS.includes(k));
   return UNSCOPED.includes(type) || ARCHIVE_OPEN.includes(type);
 }
-
-/** Device files listed in Drive that have not announced a version with trips (an older build) → their dev ids. */
-export function oldDevices(listed, deviceRecords, me, now = Date.now()) {
-  const known = new Set(deviceRecords.filter((r) => r && !r.deleted).map((r) => r.id)), MONTH = 30 * 864e5;
-  // a file nobody has touched for a month belongs to a lost phone or a reinstall — it cannot be updated, so it must not block for ever
-  return (listed || []).filter((d) => d && d.dev && d.dev !== me && !known.has(`dev_${d.dev}`) && !(d.at && now - d.at > MONTH));
-}

@@ -48,8 +48,6 @@ export default {
  'tr.deleteWrong': 'The name does not match.',
  'tr.deleteLabel': 'Delete for good',
  'tr.deleted': 'The trip is deleted.',
- 'tr.oldT': 'Update your other devices first',
- 'tr.oldText': 'These devices still run an older TOMA that does not know about several trips and would mix them up: {list}. Update them (open TOMA on that device), wait for sync, then try again.',
  'tr.eraseArchived': 'The trip is archived, so a traveler\'s data cannot be erased. Restore the trip, erase the traveler, then archive it again — the trip\'s figures stay.',
  'tr.back': 'Trips',
  'tr.lastDay': 'last day {d}',

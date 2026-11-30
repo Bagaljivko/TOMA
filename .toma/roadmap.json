@@ -268,9 +268,14 @@
       "date": "2026-11-30",
       "what": "N9h (session G), on the user's 'yes the fix can go in as soon as possible' (relayed by the orchestrator): a fresh device's empty starter plan ('Moj plan', id pln_main) is made by store.createStarter with the oldest possible revision (STARTER_REV) and is NOT queued for upload, so a plan already in Drive wins the first sync and nothing empty is pushed; the first record put into it (or any edit of the plan) stamps it as a normal, uploaded plan (adoptStarter in the store). An unused starter never takes the home-trip place from a real plan with another id. The sync engine and its guarded regions are unchanged. Fail-first: specs/26-firstsync.mjs reproduced the wipe (the fresh device showed 'Moj plan', the real plan was gone) before the fix; tests/starter.test.mjs documents it at engine level. Reviewed by toma-tech-privacy and toma-qa (Opus). Review (tech-privacy, QA Opus) found two more ways to the same wipe, both fixed with fail-first browser tests (specs/26-firstsync.mjs): deleting the unused starter wrote a normal tombstone that deleted the real plan on every device (now a local-only tombstone — nothing travels), and putting a group / traveler into the starter gave the plan a new revision that beat the real one (now the plan is queued for upload WITH the oldest revision, so a plan in Drive still wins and the new records join it). Residual, proposed as N9i: an explicit rename / dates / archive of the starter before the first sync is a normal edit.",
       "by": "session G, on the user's yes relayed by the orchestrator"
+    },
+    {
+      "date": "2026-11-30",
+      "what": "N9g (guarded sync-merge part), on the USER'S OWN typed OK in the session: \"I approve N9g: bump SYNC_V from 1 to 2 in src/sync.js (guarded sync-merge part).\" SYNC_V is now 2; node scripts/approve-guard.mjs sync-merge --user-approved was run after the guard test tripped. The file body is unchanged ({ app, v, dev, at, label, records }), only the version marker moved 1→2, so merge rules and the sync-file region are untouched. Effect (tested against a REAL pre-change build in specs/27-syncv.mjs, failing before): a build that knows one trip (version 1) skips the new device's version-2 files and says 'update the app' (its own existing rule since v0.4.0), so it never sees a second trip; its own edits (version-1 file) still reach the new devices; new devices still read version-1 files and rewrite their own file as version 2. The refusal of a second trip while an older device shares the folder (and the per-device 'device' announcement that fed it) was removed — no longer needed. The 'update' text now tells the user to update every device. What is left of the risk: a build older than v0.4.0 (no sync) cannot matter.",
+      "by": "user (typed OK in the session), done by session G"
     }
   ],
-  "now": "N9h built (v0.29.0), in verify, after merging F's v0.28.0 (voice follow-up). Next: N9g (guarded SYNC_V bump — the user typed the OK 2026-11-30; its own release), MI.3 after N9. Waiting for the user: real try of the guide list (T3).",
+  "now": "N9g built (v0.30.0): SYNC_V 2, on its own branch claude/n9g-syncv, waiting for N9h to ship first and for the flaky-aware runner. Then MI.3 after N9 is left to whoever continues.",
   "roadmap": [
     {
       "id": "F1",
@@ -1230,7 +1235,7 @@
       "id": "N9g",
       "src": "N9 reviews 2026-11-30 (toma-tech-privacy, toma-agency-expert)",
       "title": "HARD STOP for older builds: bump SYNC_V (guarded, sync-merge / sync-file) so an older device skips files that carry several trips instead of showing them mixed — NEEDS THE USER'S TYPED OK, then `node scripts/approve-guard.mjs <name> --user-approved`",
-      "status": "proposed",
+      "status": "done (v0.30.0)",
       "effort": "S",
       "why": "N9 ships WITHOUT touching a guarded part: a second trip is refused while a device that has not announced a version with trips shares the Drive folder (device record), and later trips sort after the home trip so an older build keeps showing the home trip. An older build that is not on Drive sync, or one that updates late, still shows every trip mixed — only a format bump blocks it fully (tech-privacy)."
     },
