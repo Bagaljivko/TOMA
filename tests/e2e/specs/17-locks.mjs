@@ -1,7 +1,7 @@
 // Optimizer locks (plan 6.6): a vehicle's travelers and stop order can be locked — Optimizuj plans around them — and the
 // earliest start is a trip setting instead of a fixed 05:00.
 /* eslint-disable no-unused-vars */
-import { t, expect, srv, DESK, PHONE } from '../lib.mjs';
+import { t, expect, srv, DESK, PHONE, settle } from '../lib.mjs';
 
 const ready = async (page, hash = '#/rute') => { await page.goto(srv.base + hash); await page.waitForFunction(() => window.__toma?.store.all('route').length); await page.waitForFunction((rute) => document.querySelector(rute ? '.v-rute .vcard' : '[data-health]'), hash.startsWith('#/rute')); };
 const snap = (page, veh) => page.evaluate((v) => { const S = window.__toma.store, r = S.all('route').find((x) => x.vehicleId === v); return { stops: r ? r.stops.map((s) => s.kind[0] + s.ref).join(',') : '', start: r?.start || '', pax: S.all('passenger', (p) => p.vehicleId === v).map((p) => p.id).sort().join(',') }; }, veh);
@@ -15,7 +15,7 @@ await t('locks (6.6): a locked vehicle keeps its travelers and its route through
   expect(free.routes.find((r) => r.v === 'veh_1')?.stops !== v1.stops || Object.entries(free.pax).some(([id, v]) => v1.pax.includes(id) && v !== 'veh_1') || !free.routes.some((r) => r.v === 'veh_1'), 'sample: left alone, Optimizuj changes V1 (its travelers or its route)');
   // lock from the button on the card
   await left.locator('[data-lock=veh_1]').click();
-  const sh = page.locator('.lk-sheet'); await sh.waitFor();
+  const sh = page.locator('.sheet-back:not(.out) .lk-sheet'); await sh.waitFor();
   expect((await sh.locator('.sheet-ttl').innerText()).includes('Setra') && await sh.locator('.lk-row').count() === 2, 'two things to lock, for this vehicle');
   await sh.locator('.lk-row').nth(0).click(); await sh.locator('.lk-row').nth(1).click();
   await sh.getByRole('button', { name: 'Gotovo' }).click(); await sh.waitFor({ state: 'detached' });
@@ -28,7 +28,7 @@ await t('locks (6.6): a locked vehicle keeps its travelers and its route through
   expect(pr.unserved === 0 && pr.locked === 1, 'everyone else still gets a seat: ' + JSON.stringify({ unserved: pr.unserved, locked: pr.locked }));
   // in the panel, then apply and undo
   await page.locator('.v-rute [data-act=optimize]').click();
-  const panel = page.locator('.opt-panel'); await panel.waitFor();
+  const panel = page.locator('.sheet-back:not(.out) .opt-panel'); await panel.waitFor();
   expect((await panel.locator('[data-opt-locked]').innerText()).includes('1 vozilo je zaključano') && await panel.locator('.opt-list [data-lock-tag=all]').count() === 1, 'the proposal says what it was built around');
   expect(/polazak od 05:00, dolazak do 11:00/.test(await panel.innerText()), 'and from which times: ' + (await panel.locator('.hint').first().innerText()));
   await panel.getByRole('button', { name: 'Primeni' }).click();
@@ -92,7 +92,7 @@ await t('locks (6.6): a locked stop order survives Optimizuj; when the vehicle n
   const lost = await proposal(page);
   expect(lost.lost.includes(setup.v) && await seated(lost), 'order lost is reported, nobody loses a seat over it: ' + JSON.stringify(lost.lost));
   await page.locator('.v-rute [data-act=optimize]').click();
-  expect((await page.locator('.opt-panel [data-opt-orderlost]').innerText()).includes('redosled nije mogao'), 'and shown in the panel');
+  expect((await page.locator('.sheet-back:not(.out) .opt-panel [data-opt-orderlost]').innerText()).includes('redosled nije mogao'), 'and shown in the panel');
 });
 
 await t('locks (6.6): earliest start is a trip setting — no vehicle leaves before it, late arrivals are named', { ...DESK }, async (page) => {
@@ -108,7 +108,7 @@ await t('locks (6.6): earliest start is a trip setting — no vehicle leaves bef
   expect(pr.routes.every((r) => r.start >= '07:00') && pr.late > 0, 'nobody before 07:00; the held-back ones arrive late: ' + pr.routes.map((r) => r.start));
   await ready(page);
   await page.locator('.v-rute [data-act=optimize]').click();
-  const panel = page.locator('.opt-panel'); await panel.waitFor();
+  const panel = page.locator('.sheet-back:not(.out) .opt-panel'); await panel.waitFor();
   expect(/polazak od 07:00/.test(await panel.innerText()) && /stiž\S* posle 11:00/.test(await panel.locator('[data-opt-late]').innerText()), 'the panel says it: ' + await panel.locator('[data-opt-late]').innerText());
 });
 
@@ -117,11 +117,11 @@ await t('locks (6.6) on a phone, dark: the lock button is a 44 px target beside 
   await page.goto(srv.base + '#/rute'); await page.waitForFunction(() => window.__toma?.store.all('route').length);
   await page.locator('.psheet [data-tab=vehicles]').tap();
   await page.evaluate(() => { document.querySelector('.psheet').dataset.snap = 'full'; });
-  const btn = page.locator('.psheet [data-lock=veh_1]'); await btn.waitFor(); await page.waitForTimeout(350);
+  const btn = page.locator('.psheet [data-lock=veh_1]'); await btn.waitFor(); await settle(page);
   const m = await page.evaluate(() => { const b = document.querySelector('.psheet [data-lock=veh_1]').getBoundingClientRect(), c = document.querySelector('.psheet .vcard[data-veh=veh_1]').getBoundingClientRect(); return { w: b.width, h: b.height, beside: b.left >= c.right - 1, inView: b.right <= innerWidth + 1, nested: !!document.querySelector('.psheet .vcard [data-lock]') }; });
   expect(m.w >= 43.5 && m.h >= 43.5 && m.beside && m.inView && !m.nested, 'lock button: ' + JSON.stringify(m));
   await btn.tap();
-  const sh = page.locator('.lk-sheet'); await sh.waitFor();
+  const sh = page.locator('.sheet-back:not(.out) .lk-sheet'); await sh.waitFor();
   const rows = await sh.locator('.lk-row').evaluateAll((l) => l.map((x) => ({ h: x.getBoundingClientRect().height, label: x.tagName === 'LABEL' })));
   expect(rows.length === 2 && rows.every((r) => r.h >= 44 && r.label), 'each row is one big label: ' + JSON.stringify(rows));
   await sh.locator('.lk-row').nth(0).tap();
@@ -143,7 +143,7 @@ await t('QA (6.6 review): what a lock leaves wrong is said in the proposal — a
   let pr = await page.evaluate(async () => { const O = await import('./src/optimize.js'); const x = O.propose(); return { issues: x.res.issues, pax: Object.fromEntries([...x.res.assign]) }; });
   expect(pr.issues.some((i) => i.kind === 'noStop' && i.v === 'veh_1' && i.n === 1) && pr.pax[moved] === 'veh_1', 'one traveler of the locked vehicle has no stop on its route: ' + JSON.stringify(pr.issues));
   await page.locator('.v-rute [data-act=optimize]').click();
-  expect((await page.locator('.opt-panel [data-opt-issue=noStop]').innerText()).includes('nije na ruti'), 'said in the panel');
+  expect((await page.locator('.sheet-back:not(.out) .opt-panel [data-opt-issue=noStop]').innerText()).includes('nije na ruti'), 'said in the panel');
   await page.keyboard.press('Escape');
   // travelers locked only, and more of them than seats: the route is kept (the solver would have dropped a stop), and it is said
   const over = await page.evaluate(async () => {
@@ -170,7 +170,7 @@ await t('QA (6.6 review): new trip times are a change too — Optimizuj does not
   await page.evaluate(async () => { const O = await import('./src/optimize.js'); window.__toma.store.update('veh_1', { lockPax: true, lockOrder: true }); O.apply(O.propose()); });
   await page.locator('.v-rute [data-act=optimize]').click();
   await page.locator('.toast', { hasText: /optimal|najbolj|već/i }).waitFor();
-  expect(await page.locator('.opt-panel').count() === 0, 'nothing changed: the short answer');
+  expect(await page.locator('.sheet-back:not(.out) .opt-panel').count() === 0, 'nothing changed: the short answer');
   const before = await page.evaluate(() => Object.fromEntries(window.__toma.store.all('route').map((r) => [r.vehicleId, r.start])));
   // trip details: an impossible pair is refused, a later earliest start is saved
   await page.evaluate(async () => (await import('./src/views/trip.js')).tripSheet());
@@ -179,7 +179,7 @@ await t('QA (6.6 review): new trip times are a change too — Optimizuj does not
   expect((await f.locator('[data-fld=startFrom] .fld-err').innerText()).includes('pre dolaska') && await page.evaluate(() => window.__toma.store.all('plan')[0].startFrom !== '12:00'), 'earliest start after the arrival time is refused');
   await f.locator('[name=startFrom]').fill('07:30'); await f.getByRole('button', { name: 'Sačuvaj' }).click(); await f.waitFor({ state: 'detached' });
   await page.locator('.v-rute [data-act=optimize]').click();
-  const panel = page.locator('.opt-panel'); await panel.waitFor();
+  const panel = page.locator('.sheet-back:not(.out) .opt-panel'); await panel.waitFor();
   expect(await panel.locator('[data-opt-late]').count() === 1, 'the proposal opens and names the late arrivals');
   await panel.getByRole('button', { name: 'Primeni' }).click();
   await page.waitForFunction(() => window.__toma.store.all('route').every((r) => r.start >= '07:30'));
@@ -191,6 +191,6 @@ await t('QA (6.6 review): new trip times are a change too — Optimizuj does not
   await page.evaluate(() => { const S = window.__toma.store; S.update(S.all('plan')[0].id, { startFrom: '05:00' }); });
   await page.goto(srv.base + '#/pregled'); await page.locator('[data-health]').waitFor();
   await page.goto(srv.base + '#/rute?o=1');
-  await page.locator('.opt-panel').waitFor();
+  await page.locator('.sheet-back:not(.out) .opt-panel').waitFor();
   expect((await page.locator('.v-rute .dy-seg button.on').getAttribute('data-kind')) === 'out', 'the proposal opens on the departure day');
 });

@@ -261,6 +261,16 @@
     },
     {
       "date": "2026-11-30",
+      "what": "Hotfix v0.28.1 after the user's first real-device test of v0.28.0 (Android, Chrome): (1) 'it didn't work' = a pinned retired Gemini model (404) — a pinned model that is gone now falls back to Automatski and the setting resets; (2) the screen stays awake while recording (wake lock); (3) no language choice when recording — always Serbian; (4) no task section in 'Beleška o pozivu'; (5) the failed row shows the real reason; (6) in Serbian UI 'pismo' becomes 'mejl'.",
+      "by": "user (relayed by the orchestrator, word for word)"
+    },
+    {
+      "date": "2026-11-30",
+      "what": "ONE consent, given once when the Gemini key is set up in Podešavanja › Gemini (one checkbox: who receives the text, where, the free-key training note, link to privacy / Podaci i privatnost; withdrawable there = AI off). Every per-use consent checkbox and repeated long notice is REMOVED from the screens that use Gemini; existing keys are asked once on first AI use. Overrides the earlier per-use consent decision. Next release after v0.28.1 (needs one toma-tech-privacy check of the text first).",
+      "by": "user (relayed by the orchestrator, word for word: 'I really don't like the check boxes on every single one')"
+    },
+    {
+      "date": "2026-11-30",
       "what": "P7: the user checked the smoothness on a real device and found it fine (\"I think its fine\", relayed by the orchestrator). Nothing else about P7 changed; the real 120 Hz check is no longer on the user's to-do list.",
       "by": "user (relayed by the orchestrator)"
     },
@@ -1275,6 +1285,16 @@
       "status": "proposed",
       "effort": "M",
       "why": "Out of v1 on purpose (product)."
+    },
+    {
+      "id": "MI.13",
+      "src": "user's word 2026-11-30 (relayed by the orchestrator)",
+      "title": "One consent at Gemini key setup replaces every per-use consent checkbox and long notice (call summary, notes, record flow ack, import, hotel lookup); existing keys asked once; withdraw = AI off",
+      "status": "WANTED — next release after v0.28.1",
+      "effort": "M",
+      "depends": [
+        "MI.4"
+      ]
     },
     {
       "id": "N9i",

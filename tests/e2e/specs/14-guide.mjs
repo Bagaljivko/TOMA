@@ -2,7 +2,7 @@
 // link, the same link after updates, revoke, expiry — and the guide's page (no sign-in) with stops, head count, travelers
 // and emergency details. A fake Drive stands in for Google; nothing real is called.
 /* eslint-disable no-unused-vars */
-import { t, expect, srv, browser, DESK, PHONE, createFakeDrive, installDrive } from '../lib.mjs';
+import { t, expect, srv, browser, DESK, PHONE, createFakeDrive, installDrive, settle } from '../lib.mjs';
 import { GOOGLE_API_KEY } from '../../../src/config.js';
 
 const signedIn = (dev) => `localStorage.setItem('toma-google', JSON.stringify({ connected: true, email: 'ana.test@example.com', name: 'Ana', userId: '1234' })); localStorage.setItem('toma-google-token', JSON.stringify({ t: 'at-${dev}', exp: Date.now() + 864e5 }));`;
@@ -54,6 +54,7 @@ await t('guide share (3c): the planner makes the list — an encrypted file on D
   await G.page.locator('.vw-stop').first().waitFor({ timeout: 8000 });
   const read = d.reads.at(-1);
   expect(read.key === GOOGLE_API_KEY && read.found && /\/v\.html$/.test(read.referer) && !read.referer.includes('#'), 'read with the browser key, page address sent without the part after #: ' + JSON.stringify(read));
+  await settle(G.page);
   const dz = await G.page.evaluate(() => ({ calls: [...document.querySelectorAll('.vw-calls .btn')].map((b) => Math.round(b.getBoundingClientRect().height)), flagged: document.querySelectorAll('.gd-list .gd-row .tag.warn').length, head: Math.round(document.querySelector('.vw-top').getBoundingClientRect().height) }));
   expect(dz.calls.length >= 1 && dz.calls.every((h) => h >= 44), 'designer: call buttons are full touch size: ' + dz.calls);
   expect(dz.flagged >= 7, 'designer: every traveler with an allergy is on the first screen, not hidden behind "još N": ' + dz.flagged);
@@ -150,6 +151,7 @@ await t('checklists (FA.3): the guide ticks hotel check-in tasks and hands child
   await G.page.addInitScript(() => { window.__tomaNavSpy = (u) => { (window.__navLog ||= []).push(u); }; });
   await open(G.page, link);
   const card = G.page.locator('[data-checks]'); await card.waitFor({ timeout: 8000 });
+  await settle(G.page);
   expect(await card.locator('[data-check]').count() === 2 && /0\s*\/\s*\d/.test(await card.locator('[data-check=hotel]').innerText()), 'two checks: hotel and return');
   expect((await card.locator('[data-check]').evaluateAll((l) => l.map((b) => Math.round(b.getBoundingClientRect().height)))).every((h) => h >= 56), 'designer: the two-line rows of the card are 56 px');
   // hotel check-in
@@ -160,6 +162,8 @@ await t('checklists (FA.3): the guide ticks hotel check-in tasks and hands child
   await hs.locator('[data-task]').nth(0).click(); await hs.locator('[data-task]').nth(1).click();
   expect((await hs.locator('.vw-cnt-h b').innerText()).trim() === '2', 'two done');
   await G.page.keyboard.press('Escape');
+  await hs.waitFor({ state: 'detached' }); // the sheet closes (200 ms), then the card shows the count
+  await G.page.waitForFunction((re) => new RegExp(re).test(document.querySelector('[data-check=hotel]')?.innerText || ''), `2\\s*/\\s*${tasks}`, { timeout: 5000 }).catch(() => {});
   expect(new RegExp(`2\\s*/\\s*${tasks}`).test(await card.locator('[data-check=hotel]').innerText()), 'the card shows 2/' + tasks);
   // return: handing children over
   await card.locator('[data-check=return]').click();
