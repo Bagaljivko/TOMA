@@ -13,7 +13,7 @@ import { local } from './store.js';
 let L = local; // tests swap in a memory store (node has no localStorage)
 export const _useStore = (x) => { L = x || local; };
 import { buildCallRequest, parseCall, itemsOn, composeBody, buildSubject, placeholdersLeft, mailtoUrl } from './followup.js';
-import { matchGroup, MAX_TASKS } from './notes.js';
+import { matchGroup, mentionsOf, MAX_TASKS } from './notes.js';
 import { GeminiError } from './gemini.js';
 
 export const SAFEGUARD_MS = 10 * 60 * 1000; // a take nobody tapped 'Obradi' for is processed after this (or when the app is next opened)
@@ -23,7 +23,13 @@ const KEY = 'takes';
 const SIG = 'call-signature';
 
 const read = () => { const l = L.get(KEY, []); return Array.isArray(l) ? l : []; };
-const write = (list) => { L.set(KEY, list.slice(-MAX_TAKES)); try { globalThis.dispatchEvent?.(new Event('toma-takes')); } catch { /* no window */ } };
+/** More than MAX_TAKES: only FINISHED takes (ready) make room, oldest first — a take that was not processed is never dropped. */
+function trim(list) {
+  const out = list.slice();
+  while (out.length > MAX_TAKES) { const i = out.findIndex((x) => x.state === 'ready'); if (i < 0) break; out.splice(i, 1); }
+  return out;
+}
+const write = (list) => { L.set(KEY, trim(list)); try { globalThis.dispatchEvent?.(new Event('toma-takes')); } catch { /* no window */ } };
 const patch = (id, o) => { const l = read(), i = l.findIndex((x) => x.id === id); if (i < 0) return null; l[i] = { ...l[i], ...o }; write(l); return l[i]; };
 const uid = () => `tk_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
 
@@ -46,6 +52,20 @@ export function appendToTake(id, text) {
   return patch(id, { text: `${x.text} ${t}`.trim().slice(0, 30000), at: Date.now() });
 }
 export const dismissTake = (id) => { write(read().filter((x) => x.id !== id)); };
+/** The words of a take that is still waiting, replaced by the longer text said so far — written as they are said, so a reload or a closed tab keeps them. */
+export function setTakeText(id, text) {
+  const x = getTake(id), t = String(text || '').replace(/\s+/g, ' ').trim();
+  if (!x || x.state !== 'recorded' || !t) return null;
+  return patch(id, { text: t.slice(0, 30000), at: Date.now() });
+}
+/** Put a take row back (the undo of an undo). */
+export function restoreTake(x) { if (x && !getTake(x.id)) write([...read(), x]); return x ? getTake(x.id) : null; }
+/** Takes whose waiting words, summary or letter name this traveler (first + last name side by side) — erased with the traveler. */
+export function takesMentioning(p) {
+  const asNotes = read().map((x) => ({ id: x.id, text: `${x.text || ''} ${x.summary || ''} ${x.letter?.body || ''}`, who: '' }));
+  return mentionsOf(p, { all: (type) => (type === 'note' ? asNotes : []) });
+}
+export const eraseTakesOf = (p) => { const ids = new Set(takesMentioning(p)); if (ids.size) write(read().filter((x) => !ids.has(x.id))); return ids.size; };
 export const markSent = (id, sent = true) => patch(id, { sent: !!sent });
 
 /** The one who may process it: recorded / failed (retry) / a processing take with an expired lease. Returns the take or null. Atomic per tab (synchronous storage). */
@@ -72,6 +92,7 @@ export async function processTake(id, deps) {
     // the note first, and its id written down at once: an interrupted run must not make a second note
     let cur = getTake(id);
     if (!cur) return null; // dismissed meanwhile
+    if (cur.state === 'ready') return cur; // another run finished it first
     let noteId = cur.noteId;
     if (!noteId && r.summary.trim()) { noteId = create('note', { kind: 'call', text: r.summary.slice(0, 3000), who: '', groupId: x.groupId || undefined, at: Date.now() }).id; patch(id, { noteId }); }
     cur = getTake(id);
@@ -82,8 +103,10 @@ export async function processTake(id, deps) {
       patch(id, { taskIds });
     }
     const letter = makeLetter(r.items, { signature: sigOf(plan), lang });
+    if (getTake(id)?.state === 'ready') return getTake(id);
     return patch(id, { state: 'ready', text: '', lease: undefined, err: undefined, letter, summary: r.summary.slice(0, 3000), doneAt: Date.now(), nTasks: taskIds.length, nOff: r.items.filter((i) => !i.on).length + r.tasks.filter((t) => !t.on).length });
   } catch (e) {
+    if (getTake(id)?.state !== 'processing') return getTake(id); // a late run must never overwrite a take that finished or was dismissed
     if (e?.code === 'nokey') return patch(id, { state: 'recorded', lease: undefined, err: 'nokey' });
     if (e?.code === 'cancelled') return patch(id, { state: 'recorded', lease: undefined });
     return patch(id, { state: 'failed', lease: undefined, err: e instanceof GeminiError ? e.code : 'ai', errMsg: e instanceof GeminiError ? undefined : String(e?.message || e).slice(0, 120) });
@@ -103,7 +126,7 @@ export function undoTake(id, { removeMany }) {
   const ids = [x.noteId, ...(x.taskIds || [])].filter(Boolean);
   const gone = ids.length ? removeMany(ids) : [];
   dismissTake(id);
-  return { removed: gone, noteId: x.noteId, taskIds: x.taskIds || [] };
+  return { removed: gone, noteId: x.noteId, taskIds: x.taskIds || [], take: x };
 }
 
 /** The mail link for a ready take: only subject + body (no address — the planner types it in their mail app). → { url, tooLong }. */

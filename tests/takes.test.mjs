@@ -2,10 +2,10 @@
 // the letter holds only verified items; nothing is processed before 'Obradi' except by the safeguard.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { _useStore, addTake, appendToTake, getTake, takes, dismissTake, claim, processTake, undoTake, resumeTakes, markSent, takeMail, makeLetter, wordCount, SAFEGUARD_MS, LEASE_MS } from '../src/takes.js';
+import { _useStore, setTakeText, restoreTake, takesMentioning, addTake, appendToTake, getTake, takes, dismissTake, claim, processTake, undoTake, resumeTakes, markSent, takeMail, makeLetter, wordCount, SAFEGUARD_MS, LEASE_MS } from '../src/takes.js';
 import { GeminiError } from '../src/gemini.js';
 
-const mem = () => { const m = new Map(); return { get: (k, d = null) => (m.has(k) ? JSON.parse(m.get(k)) : d), set: (k, v) => m.set(k, JSON.stringify(v)), del: (k) => m.delete(k) }; };
+const mem = () => { const m = new Map(); globalThis.__mem = m; return { get: (k, d = null) => (m.has(k) ? JSON.parse(m.get(k)) : d), set: (k, v) => m.set(k, JSON.stringify(v)), del: (k) => m.delete(k) }; };
 const reply = (o) => ({ data: { candidates: [{ content: { parts: [{ text: JSON.stringify(o) }] } }] } });
 const SAID = 'Pričao sam sa direktorkom škole. Obećao sam da ću do petka poslati ponudu sa cenom po detetu. Treba da potvrde broj učenika.';
 const MODEL = { summary: '• Razgovor sa direktorkom\n• Ponuda do petka', discussed: [{ text: 'Pričali smo sa direktorkom škole.', quote: 'Pričao sam sa direktorkom škole' }], promised: [{ text: 'Šaljemo ponudu do petka.', quote: 'poslati ponudu sa cenom po detetu' }, { text: 'Besplatan prevoz za sve.', quote: 'besplatan prevoz za sve' }], toConfirm: [{ text: 'Potvrdite broj učenika.', quote: 'Treba da potvrde broj učenika' }],
@@ -101,7 +101,52 @@ test('the mail link: subject + body only, no address; a very long letter is Copy
   dismissTake(x.id); assert.equal(takes().length, 0);
 });
 
-test('the queue is capped and scoped by group', () => {
+test('the queue never drops a take that was not processed: only finished (ready) ones make room; scoped by group', async () => {
+  const first = addTake({ text: 'prva neobrađena beleška ovde' });
   for (let i = 0; i < 25; i++) addTake({ text: `reči broj ${i} ovde`, groupId: i % 2 ? 'g1' : 'g2' });
-  assert.equal(takes().length, 20); assert.ok(takes('g1').every((t) => t.groupId === 'g1'));
+  assert.ok(getTake(first.id), 'the oldest unprocessed take is still there');
+  assert.equal(takes().length, 26, 'nothing unprocessed is dropped');
+  assert.ok(takes('g1').every((t) => t.groupId === 'g1'));
+  _useStore(mem()); const w = world();
+  const r = []; for (let i = 0; i < 20; i++) { const x = addTake({ text: `gotova beleška broj ${i} ovde` }); await processTake(x.id, w.deps); r.push(x.id); }
+  const extra = addTake({ text: 'nova beleška posle dvadeset' });
+  assert.ok(getTake(extra.id) && !getTake(r[0]), 'a finished take made room, the new one is kept');
+});
+
+test('words are written to the queue as they are said (a reload keeps them); a take that already moved on gets a new one, never lost words', () => {
+  const x = addTake({ text: 'prvi deo govora' });
+  assert.equal(setTakeText(x.id, 'prvi deo govora i drugi deo').text, 'prvi deo govora i drugi deo');
+  patchState(x.id);
+  assert.equal(setTakeText(x.id, 'nešto novo'), null, 'only a take that is still waiting can be extended');
+  assert.equal(takes().length, 1);
+});
+function patchState(id) { const l = JSON.parse(globalThis.__mem.get('takes')); l[0].state = 'processing'; globalThis.__mem.set('takes', JSON.stringify(l)); }
+
+test('a late second run cannot overwrite a take that already finished (lease expired while the first run was still going)', async () => {
+  const w = world(), x = addTake({ text: SAID });
+  let rel; const gate = new Promise((r) => { rel = r; });
+  w.deps.generate = async () => { await gate; return reply(MODEL); };
+  const first = processTake(x.id, { ...w.deps, now: () => 1000 });
+  await new Promise((r) => setTimeout(r, 5));
+  w.deps.generate = async () => { throw new GeminiError('daily'); };
+  const second = await processTake(x.id, { ...w.deps, now: () => 1000 + LEASE_MS + 5 }); // takes the lapsed lease, fails
+  rel(); await first;
+  assert.equal(getTake(x.id).state, 'ready', 'the finished result is not overwritten by the late failure');
+  void second;
+});
+
+test('erasing a traveler also removes takes that name them (waiting words, the summary, the letter)', async () => {
+  const w = world(); const p = { firstName: 'Marko', lastName: 'Petrović' };
+  const a = addTake({ text: 'Zvala je majka od Marka Petrovića zbog alergije' });
+  const b = addTake({ text: SAID }); w.deps.generate = async () => reply({ ...MODEL, summary: '• Marko Petrović ide', promised: [{ text: 'Šaljemo ponudu do petka.', quote: 'poslati ponudu sa cenom po detetu' }] });
+  await processTake(b.id, w.deps);
+  const c = addTake({ text: 'Nešto sasvim drugo se desilo danas' });
+  assert.deepEqual(takesMentioning(p).sort(), [a.id, b.id].sort());
+  assert.ok(!takesMentioning(p).includes(c.id));
+});
+
+test('undo can be undone: the take row comes back with its letter', async () => {
+  const w = world(), x = addTake({ text: SAID }); await processTake(x.id, w.deps);
+  const u = undoTake(x.id, w.deps); assert.equal(getTake(x.id), null);
+  restoreTake(u.take); assert.equal(getTake(x.id).state, 'ready'); assert.ok(getTake(x.id).letter.body.includes('Šaljemo ponudu'));
 });

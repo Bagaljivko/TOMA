@@ -34,7 +34,7 @@ const view = {
     onSeg(el, 'lang', (v) => setLang(v));
     onSeg(el, 'theme', (v) => { local.set('theme', v); applyTheme(); });
     onSeg(el, 'intro', (v) => local.set('intro', v === 'on'));
-    onSeg(el, 'voiceack', (v) => { if (v === 'off') { withdrawChannel('voice'); dispatchEvent(new Event('toma-gemini')); } else ack().then(() => dispatchEvent(new Event('toma-gemini'))); });
+    onSeg(el, 'voiceack', (v) => { if (v === 'off') { withdrawChannel('voice'); view.render(); } else ack().then(() => view.render()); }); // the switch always shows what is stored (Cancel leaves it off)
     onSeg(el, 'gemsync', (v) => { setGeminiSync(v === 'on'); dispatchEvent(new Event('toma-gemini')); });
     onSeg(el, 'demo', async (v) => {
       const on = v === 'on';

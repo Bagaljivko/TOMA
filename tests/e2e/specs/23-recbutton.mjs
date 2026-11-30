@@ -157,3 +157,59 @@ await t('record button (MI.11) layout: the card and the recording sheet states f
   const ns = page.locator('.nt-sheet').first(); await ns.waitFor();
   expect(await ns.locator('[data-rec]').count() === 1, 'the group page has the button too');
 });
+
+await t('record button (MI.11) QA: nothing said is lost — grey words on Stop, a reload while listening, Dodaj još after the take moved on; undo of undo brings the row back; the language error offers other languages; Settings shows the truth after Cancel; erasing a traveler removes takes that name them', { ...DESK }, async (page) => {
+  await setup(page, { ack: true });
+  await boot(page);
+  const open = async () => { await page.locator('[data-notes-card] [data-rec]').first().click(); const rs = page.locator('.rec-sheet'); await rs.locator('[data-stop]').waitFor(); return rs; };
+  // grey (interim) words are kept when Stop is tapped
+  let rs = await open();
+  await say(page, [['Prvo što je rečeno.', true], ['a ovo je još sivo', false]]);
+  expect((await queue(page))[0]?.text.includes('Prvo što je rečeno') === true, 'finished words are on the device while still talking');
+  await rs.locator('[data-stop]').click(); await rs.locator('.rec-ok').waitFor();
+  expect(/a ovo je još sivo/.test((await queue(page))[0].text), 'the grey words are kept on Stop: ' + (await queue(page))[0].text);
+  // Dodaj još after the take already moved on (e.g. the safeguard started it) → the words go to a new take, not nowhere
+  await rs.locator('[data-more]').click(); await rs.locator('[data-stop]').waitFor();
+  await page.evaluate(() => { const l = JSON.parse(localStorage.getItem('toma-takes')); l[0].state = 'processing'; l[0].lease = Date.now() + 600000; localStorage.setItem('toma-takes', JSON.stringify(l)); });
+  await say(page, [['Novi deo koji ne sme da se izgubi.', true]]); await rs.locator('[data-stop]').click(); await rs.locator('.rec-ok').waitFor();
+  expect(JSON.stringify(await queue(page)).includes('Novi deo koji ne sme da se izgubi'), 'the words are in the queue');
+  await rs.locator('[data-closeit]').click();
+  // a reload while listening keeps what was said
+  await page.evaluate(() => localStorage.setItem('toma-takes', '[]'));
+  await page.reload(); await page.waitForFunction(() => window.__toma?.store.all('group').length);
+  rs = await open(); await say(page, [['Ovo je izgovoreno pre osvežavanja stranice.', true]]);
+  await page.reload(); await page.waitForFunction(() => window.__toma?.store.all('group').length);
+  expect(/pre osvežavanja/.test(JSON.stringify(await queue(page))), 'a reload while listening loses nothing');
+  // the language error is not a dead end
+  await page.evaluate(() => localStorage.setItem('toma-takes', '[]'));
+  rs = await open(); await page.evaluate(() => window.__sr.onerror({ error: 'language-not-supported' }));
+  await rs.locator('[data-again]').waitFor();
+  expect(await rs.locator('[data-lang]').count() === 3, 'the language chips are offered when the language is not supported');
+  await rs.locator('[data-lang=hr-HR]').click(); await rs.locator('[data-stop]').waitFor();
+  expect(await page.evaluate(() => window.__sr.lang) === 'hr-HR', 'another language starts at once');
+  await page.keyboard.press('Escape'); await rs.waitFor({ state: 'detached' });
+  // undo of undo
+  await page.evaluate(() => localStorage.setItem('toma-takes', '[]'));
+  const RAWTXT = 'Pričao sam sa direktorkom škole. Obećao sam da ću do petka poslati ponudu sa cenom po detetu. Treba da potvrde broj učenika.';
+  await page.evaluate((x) => localStorage.setItem('toma-takes', JSON.stringify([{ id: 'tk_u', state: 'recorded', text: x, at: Date.now() }])), RAWTXT);
+  await page.reload(); await page.waitForFunction(() => window.__toma?.store.all('group').length);
+  await page.waitForFunction(() => document.querySelector('[data-take-row].ready'), null, { timeout: 15000 });
+  await page.locator('[data-take-act=undo]').click();
+  await page.waitForFunction(() => window.__toma.store.all('note').length === 0);
+  await page.locator('.toast-act').last().click();
+  await page.waitForFunction(() => window.__toma.store.all('note').length === 1 && document.querySelector('[data-take-row].ready'), null, { timeout: 5000 });
+  expect(true, 'undo of undo restores the notes and the row');
+  // erasing a traveler removes takes that name them
+  const who = await page.evaluate(() => { const p = window.__toma.store.all('passenger')[0]; localStorage.setItem('toma-takes', JSON.stringify([{ id: 'tk_e', state: 'recorded', text: `Zvala je majka od ${p.firstName} ${p.lastName} zbog alergije na orahe`, at: Date.now() }])); return { id: p.id, last: p.lastName }; });
+  await page.goto(srv.base + '#/podesavanja/podaci-i-privatnost'); await page.waitForTimeout(400);
+  await page.locator('[data-erase-q]').fill(who.last); await page.locator(`[data-erase="${who.id}"]`).click();
+  await page.locator('.sheet .btn.primary, .sheet .btn.danger').last().click();
+  await page.waitForFunction(() => !JSON.parse(localStorage.getItem('toma-takes') || '[]').some((x) => x.id === 'tk_e'), null, { timeout: 5000 });
+  expect(true, 'erase removed the take that named the traveler');
+  // Settings: Cancel on the acknowledgment leaves the switch off
+  await page.evaluate(() => localStorage.setItem('toma-gemini-consent-voice', 'null'));
+  await page.goto(srv.base + '#/podesavanja/gemini'); await page.waitForTimeout(400);
+  await page.locator('[data-seg=voiceack] [data-v=on]').click();
+  await page.locator('.gc-sheet').waitFor(); await page.locator('.gc-sheet .sheet-f .btn').first().click(); await page.waitForTimeout(500);
+  expect(await page.locator('[data-seg=voiceack] .on').getAttribute('data-v') === 'off', 'after Cancel the switch shows off, as stored');
+});
