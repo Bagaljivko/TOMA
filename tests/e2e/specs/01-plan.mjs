@@ -162,10 +162,10 @@ const OSM = (lat, lon, name, city, road) => ({ lat: String(lat), lon: String(lon
 const navSpy = (page) => page.addInitScript(() => { window.__tomaNavSpy = (u) => { (window.__navLog ||= []).push(u); }; });
 const calOpen = async (p, label) => { // opens the menu of "Dodaj u kalendar", picks a row, returns what the page navigated to (the nav spy sees it; a real phone would open its calendar app)
   await p.evaluate(() => { window.__navLog = []; window.__tomaNavSpy = (u) => { window.__navLog.push(u); }; localStorage.removeItem('toma-cal-app'); });
-  await p.locator('[data-act=cal]').click(); await p.locator('.menu-row', { hasText: label }).click();
+  await p.locator('[data-act=cal]').click(); await p.locator('.menu-row').first().waitFor(); const _rows = await p.locator('.menu-row').allInnerTexts(); await p.locator('.menu-row', { hasText: label }).click({ timeout: 4000 }).catch((e) => { throw new Error('rows: ' + JSON.stringify(_rows) + ' wanted ' + label); });
   return p.evaluate(() => window.__navLog.at(-1));
 };
-const icsOf = (p, u) => p.evaluate((x) => fetch(x).then((r) => r.text()), u);
+const icsOf = (p, u) => (/^data:/.test(u) ? decodeURIComponent(u.slice(u.indexOf(',') + 1)) : p.evaluate((x) => fetch(x).then((r) => r.text()), u)); // iPhone-style: the entry travels in the data: URL
 const navLog = (page) => page.evaluate(() => window.__navLog || []);
 
 await t('address search (plan 4.1): results in Serbian Latin, pick one → pin, empty fields filled; Enter never closes the form; offline says so', { ...DESK }, async (page, ctx) => {
@@ -304,7 +304,7 @@ await t('driver sheet (plan 3a): send from Rute → the driver opens the link: o
   const g = await calOpen(p, 'Google kalendar'), gd = decodeURIComponent(g || '');
   expect(/^https:\/\/calendar\.google\.com\/calendar\/render\?action=TEMPLATE/.test(g) && /ctz=Europe%2FBelgrade/.test(g) && !dlSeen, 'the Google calendar opens (no file download): ' + g);
   expect(!/#|v\.html/.test(gd) && !/Ivana|Petar|Marko|Jovana/.test(gd) && !/\+\d{6,}|\d{3}[ -]\d{3}[ -]\d{3}/.test(gd), 'no link / #fragment, no passenger name, no phone in the Google link: ' + gd.slice(0, 300));
-  const ics = await icsOf(p, await calOpen(p, '.ics'));
+  const ics = await icsOf(p, await calOpen(p, /\.ics|Apple kalendar/));
   expect(/TRIGGER:-PT1H/.test(ics) && (ics.match(/TRIGGER/g) || []).length === 1 && /DTSTART;TZID=Europe\/Belgrade:\d{8}T053000/.test(ics) && !/#|v\.html/.test(ics.replace(/^PRODID.*$/m, '')) && !dlSeen, 'calendar entry with one alarm 1 h before, in the trip zone, no link: ' + ics.slice(0, 200));
   // offline, opened again from the phone's history
   await p.waitForFunction(() => navigator.serviceWorker.controller, null, { timeout: 15000 }).catch(() => p.reload().then(() => p.waitForFunction(() => navigator.serviceWorker.controller, null, { timeout: 15000 })));
@@ -429,7 +429,7 @@ await t('parents\' page (plan 3b): send from the group (QR, Viber, print), only 
   await p.locator('[data-pk="0"]').click(); await p.reload(); await p.locator('[data-pk="0"]').waitFor();
   expect((await p.locator('[data-pk="0"]').getAttribute('aria-checked')) === 'true', 'packing tick kept on the phone');
   let dl2 = false; p.on('download', () => { dl2 = true; });
-  const ics2 = await icsOf(p, await calOpen(p, '.ics'));
+  const ics2 = await icsOf(p, await calOpen(p, /\.ics|Apple kalendar/));
   expect((ics2.match(/TRIGGER:[^\r]+/g) || []).join(',') === 'TRIGGER:-PT1H,TRIGGER:-PT9H15M', 'two reminders: 1 h before and the evening before at 20:00 (the entry starts 15 min before departure) — ' + (ics2.match(/TRIGGER:[^\r]+/g) || []).join(','));
   expect(!dl2 && !/#|v\.html|trv-trv/.test(ics2.replace(/^PRODID.*$/m, '')), 'no download, no link to the page in the entry');
   await p.evaluate(() => window.scrollTo(0, 99999)); expect(await p.evaluate(() => scrollY > 100), 'the page scrolls');

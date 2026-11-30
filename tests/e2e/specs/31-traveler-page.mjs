@@ -12,7 +12,7 @@ const open = async (page, pkg) => {
   await page.evaluate(() => { window.__navLog = []; window.__tomaNavSpy = (u) => { window.__navLog.push(u); }; });
   return payload;
 };
-const pick = async (page, label) => { await page.locator('[data-act=cal]').click(); await page.locator('.menu-row', { hasText: label }).click(); return decodeURIComponent((await page.evaluate(() => window.__navLog.at(-1))) || ''); };
+const pick = async (page, label) => { await page.evaluate(() => { window.__navLog ||= []; window.__tomaNavSpy = (u) => { window.__navLog.push(u); }; }); await page.locator('[data-act=cal]').click(); await page.locator('.menu-row', { hasText: label }).click(); return decodeURIComponent((await page.evaluate(() => window.__navLog.at(-1))) || ''); };
 
 await t('travelers\' page: the packing list has no medicines, says where to tell the agency instead, and the calendar link is described honestly', { ...PHONE }, async (page) => {
   await open(page, base({ pk: ['lična karta', 'punjač'] }));
@@ -85,10 +85,10 @@ await t('calendar by device: Android → Google kalendar first, then the .ics; t
   expect(JSON.stringify(await rows(page)) === JSON.stringify(['Google kalendar', 'Drugi kalendar (.ics)']), 'Android menu: ' + JSON.stringify(await rows(page)));
   await page.locator('.menu-row', { hasText: 'Google kalendar' }).click();
   expect(/^https:\/\/calendar\.google\.com\//.test(await page.evaluate(() => window.__navLog.at(-1))), 'the Google link opens in the same tab (the phone hands it to its calendar app)');
-  await page.locator('[data-act=calAgain]').click();
-  expect(await page.evaluate(() => window.__navLog.length) === 2 && await page.locator('.menu-row').count() === 0, 'remembered: the second tap opens at once');
-  await page.evaluate(() => localStorage.removeItem('toma-cal-app')); // "Ponovo" after forgetting asks again
-  await page.locator('[data-act=calAgain]').click(); expect(await page.locator('.menu-row').count() === 2, 'asks again after the choice is forgotten');
+  await page.locator('[data-act=calBack]').click(); // the return entry uses the remembered calendar: no question
+  expect(await page.evaluate(() => window.__navLog.length) === 2 && await page.locator('.menu-row').count() === 0 && /Povratak/.test(decodeURIComponent(await page.evaluate(() => window.__navLog.at(-1)))), 'remembered: the next entry opens at once');
+  await page.locator('[data-act=calAgain]').click(); // "Ponovo" forgets the choice and asks again
+  expect(await page.locator('.menu-row').count() === 2, 'Ponovo asks again');
 });
 await t('calendar by device: iPhone → Apple kalendar first (the .ics as text/calendar, no file saved), Google second', { ...PHONE, userAgent: UA.ios, hasTouch: true }, async (page) => {
   await open(page, base({ s: [base().s[0]] }));
