@@ -337,18 +337,18 @@ await t('call card (MI.15): the calm row and the short card fit phone dark, tabl
   await setup(page, { ack: true });
   await boot(page);
   await page.evaluate(() => { localStorage.setItem('toma-takes', JSON.stringify([
-    { id: 'tk_c', state: 'ready', text: '', at: Date.now(), doneAt: Date.now() - 120000, letter: { subject: 'S', body: 'B', lang: 'sr', nCheck: 0 }, spoken: { name: 'Marija Petrović', org: 'OŠ Vuk' }, summary: '• Ekskurzija u maju\n• Direktorka traži popust za veću grupu\n• Treba odluka do petka', taskTitles: ['Poslati ponudu do petka', 'Potvrditi broj učenika'], card: { brief: 'Ekskurzija u maju za osmi razred, traže popust.', obstacles: ['Nemaju dovoljno nastavnika, pa traže dodatnog pratioca.'], budget: '330 evra po detetu', dates: ['odluka do petka'] } },
+    { id: 'tk_c', state: 'ready', text: '', at: Date.now(), doneAt: Date.now() - 120000, letter: { subject: 'S', body: 'B', lang: 'sr', nCheck: 2 }, contra: true, spoken: { name: 'Marija Petrović', org: 'OŠ Vuk' }, summary: '• Ekskurzija u maju\n• Direktorka traži popust za veću grupu\n• Treba odluka do petka', taskTitles: ['Poslati ponudu do petka', 'Potvrditi broj učenika'], card: { brief: 'Ekskurzija u maju za osmi razred, traže popust.', obstacles: ['Nemaju dovoljno nastavnika, pa traže dodatnog pratioca.'], budget: '330 evra po detetu', dates: ['odluka do petka'] } },
     { id: 'tk_d', state: 'ready', text: '', at: Date.now(), doneAt: Date.now() - 60000, letter: { subject: 'S', body: 'B', lang: 'sr', nCheck: 0 }, summary: '• Kratak poziv', taskTitles: [], card: {} }])); window.dispatchEvent(new Event('toma-takes')); });
   for (const [w, h, dark] of [[390, 844, true], [1024, 768, false], [1440, 900, false]]) {
     await page.setViewportSize({ width: w, height: h });
     await page.evaluate((d) => document.documentElement.setAttribute('data-theme', d ? 'dark' : 'light'), dark);
     await page.waitForTimeout(250);
     const rows = await page.locator('[data-notes-card]').evaluate((c) => { const r = c.getBoundingClientRect().right; return { over: [...c.querySelectorAll('.rec-row')].filter((x) => x.getBoundingClientRect().right > r + 1).length, small: [...c.querySelectorAll('.rec-a .btn, .rec-card-open')].filter((x) => x.getBoundingClientRect().height < 43.5).length, main: [...c.querySelectorAll('.rec-row.ready')].map((x) => x.querySelectorAll('.rec-main .btn').length) }; });
-    expect(rows.over === 0 && rows.small === 0 && rows.main.every((n) => n === 1), `${w}×${h} rows: ${JSON.stringify(rows)}`);
+    expect(rows.over === 0 && rows.small === 0 && rows.main.every((n) => n === 1) && /za proveru/.test(await page.locator('[data-take-row=tk_c]').innerText()), `${w}×${h} rows: ${JSON.stringify(rows)}`);
     const c = await openCard(page, 'tk_c'); await page.waitForTimeout(500); // the sheet slides in
     const m = await c.evaluate((s) => ({ over: s.scrollWidth > s.clientWidth + 1 || document.documentElement.scrollWidth > innerWidth + 1, small: [...s.querySelectorAll('.sheet-f .btn, summary, .rc-more-l .link')].filter((x) => x.offsetParent && x.getBoundingClientRect().height < 43.5).length, foot: s.querySelector('.sheet-f')?.getBoundingClientRect().bottom <= innerHeight + 1 }));
     const ct = await c.innerText();
-    expect(!m.over && m.small === 0 && m.foot && /Ukratko/.test(ct) && /Ključne tačke/.test(ct) && /Prepreke/.test(ct) && /Sledeći koraci/.test(ct) && /pomenut: 330 evra po detetu/.test(ct) && /Datumi/.test(ct), `${w}×${h} card: ${JSON.stringify(m)}`);
+    expect(!m.over && m.small === 0 && m.foot && /Proveri/.test(ct) && /stavke za proveru u mejlu/.test(ct) && /Ukratko/.test(ct) && /Ključne tačke/.test(ct) && /Prepreke/.test(ct) && /Sledeći koraci/.test(ct) && /pomenut: 330 evra po detetu/.test(ct) && /Datumi/.test(ct), `${w}×${h} card: ${JSON.stringify(m)}`);
     await page.keyboard.press('Escape'); await c.waitFor({ state: 'detached' });
   }
   const c2 = await openCard(page, 'tk_d'); const t2 = await c2.innerText();

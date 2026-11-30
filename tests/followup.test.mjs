@@ -197,3 +197,12 @@ test('MI.15: the card fields are in the request, and parseCall keeps a budget / 
   const wrong = JSON.parse(JSON.stringify(ok)); wrong.candidates[0].content.parts[0].text = JSON.stringify({ summary: 'x', budget: '500 evra po detetu', discussed: [], promised: [], toConfirm: [], tasks: [] });
   assert.equal(parse2(wrong, notes).budget, '', 'an invented amount becomes "nije pomenut"');
 });
+
+// QA of MI.15 release 1
+test('QA-M15-2: the card never shows a corrected figure, a "EUR" vs "evra" mismatch is not "nije pomenut", a stub budget text is dropped', () => {
+  const mk = (notes, f) => parse2({ candidates: [{ content: { parts: [{ text: JSON.stringify({ summary: '• x', discussed: [], promised: [], toConfirm: [], tasks: [], ...f }) }] } }] }, notes);
+  assert.equal(mk('Cena je 320 evra, ne, čekaj, 330 evra po detetu.', { budget: '320 evra' }).budget, '', 'a corrected figure is not shown');
+  assert.equal(mk('Budžet je 300 evra po detetu.', { budget: '300 EUR po detetu' }).budget, '300 EUR po detetu', 'EUR = evra');
+  assert.equal(mk('Budžet je 300 evra po detetu.', { budget: 'Nije pomenut' }).budget, '');
+  assert.equal(mk('Razgovarali smo.', { budget: 'skroman' }).budget, '');
+});

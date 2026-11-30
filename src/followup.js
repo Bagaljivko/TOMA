@@ -177,7 +177,9 @@ export function parseCall(json, notes, { maxItems = MAX_ITEMS } = {}) {
   const supported = (x) => x && !hasHealth(x) && numbersCovered(x, notes);
   const brief = [clean1(data?.brief, 200)].filter(supported)[0] || '';
   const obstacles = (Array.isArray(data?.obstacles) ? data.obstacles : []).map((x) => clean1(x)).filter(supported).slice(0, 5);
-  const budget = [clean1(data?.budget, 120)].filter(supported)[0] || '';
+  const cur = (x) => String(x).replace(/\b(?:eur|evra|evro|evri|evra)\b|€/gi, 'evra'); // 'EUR' and 'evra' are the same amount
+  const stub = /^(?:nije|nema|nepoznat|nepomenut|skrom|bez\b|-+$)/i;
+  const budget = [clean1(data?.budget, 120)].filter((x) => x && !hasHealth(x) && !stub.test(fold(x)) && numbersCovered(cur(x), cur(notes)) && !corrected(x, notes) && !approx(x, notes))[0] || '';
   const dates = (Array.isArray(data?.dates) ? data.dates : []).map((x) => clean1(x, 80)).filter(supported).slice(0, 6);
   return { summary, items: capped, tasks, contradicts, spoken, brief, obstacles, budget, dates };
 }

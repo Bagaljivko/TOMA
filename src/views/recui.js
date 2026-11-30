@@ -17,7 +17,7 @@ import { local } from '../store.js';
 import { createDictation, speechCtor, audioRecipient, appendSpoken } from '../dictation.js';
 import { createWakeLock } from '../wakelock.js';
 import { whoState, candidates, pickSheet, contactSheet } from './whoui.js';
-import { addTake, setTakeText, setContact, restoreTake, getTake, takes, dismissTake, processTake, undoTake, resumeTakes, markSent, takeMail, wordCount, failReason, reopenTake, cancelTake, LEASE_MS } from '../takes.js';
+import { addTake, setTakeText, setContact, restoreTake, getTake, takes, dismissTake, processTake, undoTake, resumeTakes, markSent, takeMail, wordCount, failReason, reopenTake, cancelTake, cardLines, LEASE_MS } from '../takes.js';
 import { callSummarySheet } from './callui.js';
 
 const who = () => t('rc.who.' + audioRecipient());
@@ -32,6 +32,8 @@ export function openMail(url) { // only ever called from a tap
   const a = document.createElement('a'); a.href = url; a.rel = 'noopener'; document.body.append(a); a.click(); a.remove();
 }
 
+/** The ONE action that moves a ready call forward: ask who (several), a new contact (none), else open the mejl. */
+const mainKind = (x) => { const w = whoState(x); return w.kind === 'several' ? 'who' : w.kind === 'none' ? 'newContact' : 'open'; };
 // ---------------- the block: the button, the permanent line, the rows ----------------
 const rowHtml = (x) => {
   const act = (k, label, cls = '') => `<button type="button" class="btn small ${cls}" data-take-act="${k}" data-take="${esc(x.id)}">${esc(label)}</button>`;
@@ -44,9 +46,9 @@ const rowHtml = (x) => {
   }
   if (x.state === 'ready') { // one calm row: who · when · the gist, and ONE action; everything else is in the card (tap the title)
     const w = whoState(x), who = w.kind === 'matched' || w.kind === 'chosen' ? w.contact.name : x.spoken?.name || x.who || t('rc.row.call');
-    const gist = x.card?.brief || String(x.summary || '').split('\n').map((l) => l.replace(/^[•\-\s]+/, '').trim()).find(Boolean) || '';
-    const when = x.doneAt ? fmtAgo(x.doneAt) : '', sub = [when, gist].filter(Boolean).join(' · ');
-    const main = w.kind === 'several' ? act('who', t('rc.pick'), 'primary') : w.kind === 'none' ? act('newContact', t('rc.mail'), 'primary') : act('open', t('rc.mail'), 'primary');
+    const gist = cardLines(x).brief, check = x.letter?.nCheck || x.contra ? t('rc.row.checkShort') : '';
+    const when = x.doneAt ? fmtAgo(x.doneAt) : '', sub = [check, when, gist].filter(Boolean).join(' · ');
+    const mk = mainKind(x), main = mk === 'who' ? act('who', t('rc.pick'), 'primary') : act(mk, t('rc.mail'), 'primary');
     return `<div class="rec-row ready" data-take-row="${esc(x.id)}"><button type="button" class="rec-t rec-card-open" data-take-act="card" data-take="${esc(x.id)}"><b>${esc(who)}</b>${sub ? `<small>${esc(sub)}</small>` : ''}</button><span class="rec-a rec-main">${main}</span></div>`;
   }
   return `<div class="rec-row" data-take-row="${esc(x.id)}"><span class="rec-t"><b>${esc(t('rc.row.recorded', { n: wordCount(x.text) }))}</b>${x.err === 'nokey' ? `<small>${esc(t('rc.row.nokey'))} <a href="#/podesavanja/gemini">${esc(t('rc.key'))}</a></small>` : ''}</span><span class="rec-a">${act('more', t('rc.more'))}${act('process', t('rc.process'), 'primary')}${act('delete', t('rc.delete'), 'ghost')}</span></div>`;
@@ -79,7 +81,7 @@ const seen = new Set(takes().filter((x) => x.state === 'ready').map(seenKey)); /
 addEventListener('storage', (e) => { if (e.key === 'toma-takes') redraw(); }); // another tab changed the queue
 addEventListener('toma-takes', () => {
   redraw();
-  for (const x of takes()) if (x.state === 'ready' && !seen.has(seenKey(x))) { seen.add(seenKey(x)); notifyReady(); toast(t('rc.readyToast'), { action: t('rc.open'), ms: 9000, onAction: () => act('open', x.id) }); }
+  for (const x of takes()) if (x.state === 'ready' && !seen.has(seenKey(x))) { seen.add(seenKey(x)); notifyReady(); toast(t('rc.readyToast'), { action: t('rc.open'), ms: 9000, onAction: () => act(mainKind(getTake(x.id) || x), x.id) }); }
 });
 
 /** Clicks inside a block (called by Pregled and the group's notes). → true when handled. */
@@ -94,16 +96,16 @@ export function recClick(e) {
 function openCard(id) {
   const x = getTake(id); if (!x || x.state !== 'ready') return;
   const w = whoState(x), who = w.kind === 'matched' || w.kind === 'chosen' ? w.contact.name : x.spoken?.name || x.who || t('rc.row.call');
-  const lines = String(x.summary || '').split('\n').map((l) => l.replace(/^[•\-\s]+/, '').trim()).filter(Boolean);
-  const c = x.card || {}, brief = c.brief || lines[0] || '', points = c.brief ? lines : lines.slice(1);
+  const c = x.card || {}, { brief, points } = cardLines(x); // never a health line, never an unchecked figure
+  const checks = [x.letter?.nCheck ? tn('rc.row.check', x.letter.nCheck) : '', x.contra ? t('rc.row.contra') : '', x.letterKind === 'dopuna' ? t('rc.row.dopuna') : x.letterKind === 'replace' ? t('rc.row.replace') : '', x.sent ? t('rc.row.sent') : ''].filter(Boolean);
   const ul = (a) => `<ul class="rc-list">${a.map((i) => `<li>${esc(i)}</li>`).join('')}</ul>`;
   const sec = (k, html) => (html ? `<section class="rc-sec"><h4>${esc(t(k))}</h4>${html}</section>` : '');
-  const body = `${sec('rc.card.brief', brief ? `<p>${esc(brief)}</p>` : '')}${sec('rc.card.points', points.length ? ul(points) : '')}${sec('rc.card.obst', (c.obstacles || []).length ? ul(c.obstacles) : '')}${sec('rc.card.next', (x.taskTitles || []).length ? ul(x.taskTitles) : '')}${sec('rc.card.budget', `<p>${esc(c.budget ? t('rc.card.budgetYes', { b: c.budget }) : t('rc.card.budgetNo'))}</p>`)}${sec('rc.card.dates', (c.dates || []).length ? ul(c.dates) : '')}`;
+  const body = `${sec('rc.card.check', checks.length ? ul(checks) : '')}${sec('rc.card.brief', brief ? `<p>${esc(brief)}</p>` : '')}${sec('rc.card.points', points.length ? ul(points) : '')}${sec('rc.card.obst', (c.obstacles || []).length ? ul(c.obstacles) : '')}${sec('rc.card.next', (x.taskTitles || []).length ? ul(x.taskTitles) : '')}${sec('rc.card.budget', `<p>${esc(c.budget ? t('rc.card.budgetYes', { b: c.budget }) : t('rc.card.budgetNo'))}</p>`)}${sec('rc.card.dates', (c.dates || []).length ? ul(c.dates) : '')}`;
   const m = (k, label) => `<button type="button" class="link" data-card-act="${k}">${esc(label)}</button>`;
   const more = `<details class="rc-more"><summary>${esc(t('rc.card.moreMenu'))}</summary><div class="rc-more-l">${m('copy', t('rc.copy'))}${m('moreAfter', t('rc.more'))}${w.kind === 'matched' || w.kind === 'chosen' ? m('who', t('rc.notHim')) : m('who', t('rc.pick'))}${w.kind === 'none' || w.kind === 'several' ? m('noContact', t('rc.noContact')) : ''}${x.sent ? '' : m('sent', t('rc.sent'))}${m('undo', t('rc.undo'))}${m('dismiss', t('rc.dismiss'))}</div></details>`;
-  const main = w.kind === 'several' ? 'who' : w.kind === 'none' ? 'newContact' : 'open';
+  const main = mainKind(x);
   const s = sheet({ title: who, sub: x.doneAt ? fmtAgo(x.doneAt) : '', size: 'md', className: 'rec-card', body: body + more,
-    actions: [{ label: t('common.close'), kind: 'ghost' }, { label: main === 'open' ? t('rc.open') : t('rc.pick'), kind: 'primary', onClick: () => { setTimeout(() => act(main, id), 0); } }] });
+    actions: [{ label: t('common.close'), kind: 'ghost' }, { label: main === 'open' ? t('rc.open') : main === 'who' ? t('rc.pick') : t('rc.mail'), kind: 'primary', onClick: () => { setTimeout(() => act(main, id), 0); } }] });
   s.body.addEventListener('click', (e) => { const b = e.target.closest('[data-card-act]'); if (!b) return; s.close(); setTimeout(() => act(b.dataset.cardAct, id), 0); });
 }
 async function act(kind, id) {
@@ -119,11 +121,11 @@ async function act(kind, id) {
   if (kind === 'copy') { toast((await copyText(`${x.letter.subject}\n\n${x.letter.body}`)) ? t('rc.copied') : t('rem.selectCopy')); return; }
   if (kind === 'open') { const w = whoState(x); if (w.kind === 'matched') setContact(id, w.contact, { update, getNote: (i) => get(i) }); openFor(x, w.contact); return; } // a unique match is remembered on the take and the note when the letter is opened
   if (kind === 'noContact') { setContact(id, null, { update, none: true }); return; }
-  if (kind === 'newContact') { contactSheet({ spoken: x.spoken, onSave: (c) => chosen(id, c) }); return; }
+  if (kind === 'newContact') { contactSheet({ spoken: x.spoken, onSave: (c) => chosen(id, c, true) }); return; }
   if (kind === 'who') {
     const list = candidates(x), w = whoState(x);
-    if (!list.length) { contactSheet({ spoken: x.spoken, onSave: (c) => chosen(id, c) }); return; }
-    pickSheet({ list: list.slice(), preselect: w.contact?.id, onChoose: (c) => chosen(id, c), onNew: () => contactSheet({ spoken: x.spoken, onSave: (c) => chosen(id, c) }) });
+    if (!list.length) { contactSheet({ spoken: x.spoken, onSave: (c) => chosen(id, c, true) }); return; }
+    pickSheet({ list: list.slice(), preselect: w.contact?.id, onChoose: (c) => chosen(id, c), onNew: () => contactSheet({ spoken: x.spoken, onSave: (c) => chosen(id, c, true) }) });
     return;
   }
   if (kind === 'undo') {
@@ -140,13 +142,13 @@ async function processAsked(id) {
   processTake(id, deps());
 }
 /** Open the letter in the planner's own mail app — only from a tap; To = the contact's address when there is one (typed by the planner, never sent anywhere). */
-function openFor(x, contact) {
-  if (contact && !contact.email) { contactSheet({ spoken: x.spoken, contact, onSave: (c) => chosen(x.id, c) }); return; } // a known person without an address: ask for it once
+function openFor(x, contact, asked = false) {
+  if (contact && !contact.email && !asked) { contactSheet({ spoken: x.spoken, contact, onSave: (c) => chosen(x.id, c, true) }); return; } // asked once: with no address the mejl opens without one, never a second question // a known person without an address: ask for it once
   const m = takeMail(x, contact?.email || '');
   if (m.tooLong) { copyText(`${x.letter.subject}\n\n${x.letter.body}`).then(() => toast(t('rc.long'), { ms: 7000 })); } else openMail(m.url);
 }
 /** Chosen or saved contact: the take and the note remember it, then the letter opens with the address filled in. */
-function chosen(id, contact) { const x = setContact(id, contact, { update, getNote: (i) => get(i) }); if (x) openFor(x, contact); }
+function chosen(id, contact, asked = false) { const x = setContact(id, contact, { update, getNote: (i) => get(i) }); if (x) openFor(x, contact, asked); }
 
 // ---------------- the consent ----------------
 /** → Promise<boolean>. The ONE Gemini consent (given at key setup; asked here only once for a key that predates it). */
@@ -182,7 +184,8 @@ export async function startRecording({ groupId = null, takeId = null, parentId =
     d.start(); wl.acquire(); // the screen stays on while listening (the phone's timeout would stop the recognition)
   }
   const live = () => { const el = host.querySelector('[data-live]'); if (el) { el.innerHTML = `${esc(buffer)} <i>${esc(interim)}</i>`; el.scrollTop = el.scrollHeight; } };
-  function finish(auto = false) { // 'Gotovo' (auto) → straight on to the notes; closing the sheet only saves the words. Stop → everything said, grey words included, is on the device (read BEFORE the engine is stopped)
+  function finish(auto = false) {
+    if (phase === 'done') return; // a second tap on Gotovo while the sheet closes // 'Gotovo' (auto) → straight on to the notes; closing the sheet only saves the words. Stop → everything said, grey words included, is on the device (read BEFORE the engine is stopped)
     const spoken = appendSpoken(buffer, interim); clearInterval(tick); d?.stop(); wl.release();
     if (wordCount(spoken) < 2) { phase = 'empty'; draw(); return; }
     commit(spoken); buffer = ''; interim = ''; phase = 'done';

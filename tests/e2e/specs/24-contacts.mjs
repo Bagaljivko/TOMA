@@ -65,6 +65,12 @@ await t('who-with (MI.10): matched · several · none — the row says it, the m
   await row('tk_b').locator('[data-take-act=open]').tap();
   expect((await page.evaluate(() => window.__lastMailto)).startsWith('mailto:?subject='), '"Bez kontakta" opens with no address');
   { const cb = await openCard(page, 'tk_b'); await cb.locator('summary').click(); expect(await cb.locator('[data-card-act=who]').count() === 1, 'after "Bez kontakta" a contact can still be chosen (QA4)'); await page.keyboard.press('Escape'); await cb.waitFor({ state: 'detached' }); }
+  // QA: a new contact saved WITHOUT an e-mail never traps the mail button — the mejl opens without an address, no second question
+  await page.evaluate(() => { const l = JSON.parse(localStorage.getItem('toma-takes')); l.push({ id: 'tk_x', state: 'ready', text: '', letter: { subject: 'S', body: 'B', lang: 'sr', nCheck: 0 }, spoken: { name: 'Petra Nova', org: 'Hotel' }, summary: '• x', doneAt: Date.now(), at: Date.now() }); localStorage.setItem('toma-takes', JSON.stringify(l)); window.dispatchEvent(new Event('toma-takes')); });
+  await row('tk_x').locator('[data-take-act=newContact]').tap();
+  const cx = page.locator('.rc-contact'); await cx.waitFor(); await page.evaluate(() => { window.__lastMailto = null; });
+  await cx.locator('.sheet-f .btn.primary').tap(); await cx.waitFor({ state: 'detached' }); await page.waitForTimeout(300);
+  expect((await page.evaluate(() => window.__lastMailto) || '').startsWith('mailto:?subject=') && await page.locator('.rc-contact').count() === 0, 'no e-mail: the mejl opens without an address and nothing asks twice');
   const small = await page.locator('[data-notes-card]').evaluate((c) => [...c.querySelectorAll('.rec-a .btn, .rec-card-open')].map((x) => [x.textContent.trim(), Math.round(x.getBoundingClientRect().height)]).filter((r) => r[1] < 43.5));
   expect(small.length === 0, 'targets under 44 px: ' + JSON.stringify(small));
 });
