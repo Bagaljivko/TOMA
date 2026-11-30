@@ -166,7 +166,7 @@ test('FIX: a refund can never make "paid" negative (a payment deleted after its 
 
 test('FIX: typed amounts â€” exponent / hex / absurd sizes are refused', () => {
   for (const bad of ['1e3', '0x10', '1e21', '5000000000', 'Infinity', '12abc', '--5']) assert.equal(parseAmount(bad), null, bad);
-  assert.equal(parseAmount('100.000.000'), 100000000); assert.equal(parseAmount('999.999.999'), null); // v0.19.1: the limit is the schema's price limit
+  assert.equal(parseAmount('100.000.000'), 100000000); assert.equal(parseAmount('999.999.999'), null); // v0.20.1: the limit is the schema's price limit
 });
 
 test('FIX: euro cents never show float noise (0.57 stays 0.57)', async () => {
@@ -191,7 +191,7 @@ test('FIX: payments of a traveler who no longer exists are found (to be swept) â
   assert.deepEqual(orphanPayments(db).map((x) => x.paxId).sort(), ['gone', 'missing']);
 });
 
-// ---- fix batch (v0.19.1) ----
+// ---- fix batch (v0.20.1) ----
 test('FIX: an amount the schema would refuse (a price over 100,000,000) is refused when typed', async () => {
   const { parseAmount, MAX_AMOUNT } = await import('../src/payments.js');
   const { validate } = await import('../src/schema.js');

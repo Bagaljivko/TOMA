@@ -186,7 +186,7 @@ await t('payments (6.7) fixes from the reads: installments typed out of order, t
   await page.waitForFunction((x) => !window.__toma.store.all('payment').some((p) => p.paxId === x), g.pax[5], { timeout: 5000 });
 });
 
-await t('FIX (v0.19.1): ?pay=1 opens Uplate once — a reload or a language switch does not open it again; other parts of the address stay', { ...DESK }, async (page) => {
+await t('FIX (v0.20.1): ?pay=1 opens Uplate once — a reload or a language switch does not open it again; other parts of the address stay', { ...DESK }, async (page) => {
   await page.goto(srv.base + '#/grupe'); await page.waitForFunction(() => window.__toma?.store.all('group').length);
   const g = await first(page);
   await page.goto(srv.base + '#/grupe/' + g.id + '?pay=1&x=1'); await page.locator('.pay-sheet').first().waitFor();

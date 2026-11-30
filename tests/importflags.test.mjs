@@ -55,7 +55,7 @@ test('N6 duplicates: same group keeps updating by default (unchanged behaviour)'
   assert.deepEqual(out.dupes.map((d) => d.same), [true]);
 });
 
-// ---- fix batch (v0.19.1): Cyrillic and repeated rows ----
+// ---- fix batch (v0.20.1): Cyrillic and repeated rows ----
 const PAXB = ['firstName', 'lastName', 'birthDate', 'gender', 'pickup', 'group'];
 const kids = (o) => o.creates.filter((c) => c.type === 'passenger');
 test('FIX Cyrillic: two different Cyrillic-named children with the same birth date are two travelers, not one', () => {

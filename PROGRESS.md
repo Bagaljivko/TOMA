@@ -377,7 +377,7 @@ Parallel session; the standing rule applies (agents approve, no waiting). Mockup
 Tests: tests/brand.test.mjs (6) + tests/e2e/specs/18-branding.mjs (4).
 Proposed: N8b logo on the parents' page via a sealed Drive file; N8c website / Viber / organizer line.
 
-## v0.19.1 — Fix batch 1–2: import, replaced drivers, payments (VERIFY OK: unit 245, browser 137, built 137) (2026-11-29, fix session)
+## v0.20.1 — Fix batch 1–2: import, replaced drivers, payments (VERIFY OK: unit 245, browser 137, built 137) (2026-11-29, fix session)
 Standing rule: agents approve (agency expert wording for 'otkazao'; legal wording drafted by integrations-legal for the next release; QA on the new code). Every fix below has a test that FAILED on the old code first:
 - Cyrillic import (fail-before: 3 tests — two Cyrillic children collapsed into one, a Cyrillic name missed its Latin twin, all Cyrillic pickups became one place): transliterated in `norm()` and in every cell read (new src/translit.js, geo.js re-exports it); Cyrillic column titles are read too.
 - A child sent twice in one file: the LATER row wins, the earlier is listed as 'replaced by a later row' (fail-before: second row dropped silently). QA found: skips counted twice, a chip choice on the earlier row lost — both fixed with tests.

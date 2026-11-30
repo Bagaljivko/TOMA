@@ -38,7 +38,7 @@ await t('privacy page on a phone: fits, consent text readable, nothing cut off',
   expect(fit.w <= fit.cw + 1 && fit.r <= fit.vw, 'fits: ' + JSON.stringify(fit));
 });
 
-await t('FIX (v0.19.1): erasing a traveler also deletes the planner-copy backup, says what erase does not reach, and offers the guide link when the group has one', { ...DESK }, async (page) => {
+await t('FIX (v0.20.1): erasing a traveler also deletes the planner-copy backup, says what erase does not reach, and offers the guide link when the group has one', { ...DESK }, async (page) => {
   await page.goto(srv.base + '#/podesavanja/podaci-i-privatnost'); await page.waitForFunction(() => window.__toma);
   const target = await page.evaluate(() => { const S = window.__toma.store; const p = S.all('passenger')[0]; S.update(p.groupId, { guideLink: { fileId: 'f', key: 'k', sig: 's', at: Date.now() } }); localStorage.setItem('toma-copy-backup', JSON.stringify({ at: 1, trip: 'x', b64: 'AAAA' })); return { id: p.id, name: `${p.firstName} ${p.lastName}` }; });
   const pg = page.locator('[data-privacy]');

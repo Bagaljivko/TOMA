@@ -39,7 +39,7 @@ test('passengers: groups and pickups matched, tags and "wants to be with" read, 
   // an unknown pickup is never guessed (Zvezdra ≠ Zvezdara): it becomes a NEW place without a location, for the planner to pin (plan 1.3)
   const nik = created.find((p) => p.firstName === 'Nikola'), plc = out.creates.find((c) => c.ref === nik.pickupId);
   assert.ok(plc && plc.type === 'place' && plc.fields.name === 'Zvezdra' && plc.fields.lat == null, 'unknown pickup → new place to pin, got ' + JSON.stringify(plc));
-  assert.ok(out.skipped.some((x) => x.reasons.includes('repeat')), 'the first Ana Petrović row is replaced by the later one (v0.19.1: the later row wins)');
+  assert.ok(out.skipped.some((x) => x.reasons.includes('repeat')), 'the first Ana Petrović row is replaced by the later one (v0.20.1: the later row wins)');
   assert.ok(out.skipped.some((x) => x.reasons.includes('age/required')), 'missing age refused');
   assert.equal(out.links.length, 1, 'Marija → Dušan Ilić');
   // apply through a tiny in-memory store

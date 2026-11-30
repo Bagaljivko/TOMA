@@ -66,7 +66,7 @@ test('FIX: a driver replaced after sending — the OLD person (who holds the sta
   assert.deepEqual(same.map((i) => i.name), ['Novi Vozač'], 'the same person → one ordinary row');
 });
 
-// ---- fix batch (v0.19.1): a replaced driver ----
+// ---- fix batch (v0.20.1): a replaced driver ----
 import { toldPatch, sentPatch, isChange } from '../src/changes.js';
 const swapped = (rec) => mk([{ id: 'v1', type: 'vehicle', name: 'V1 Setra', driverId: 's2', ...rec }, { id: 's1', type: 'staff', name: 'Old Driver' }, { id: 's2', type: 'staff', name: 'New Driver' }]);
 const f1 = { driverSig: () => 'aaa', parentsStale: () => false, guideStale: () => false };
