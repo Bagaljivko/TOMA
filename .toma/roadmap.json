@@ -146,7 +146,7 @@
     },
     {
       "date": "2026-11-29",
-      "what": "MI.1/MI.2/E1 agent approvals (standing rule): toma-designer 'small follow-ups' (check circles, row spacing, card header, review rows — applied); toma-agency-expert 'right scope, light enough' (quick dates, undo on tick, overdue count, callHint → health data goes on the traveler — applied; 'with whom' chips etc. → E26); toma-tech-privacy 'no blocker' (erase matching, consent — applied); toma-integrations-legal 'feasible; consent wording is a UX confirmation, not a legal consent' (fixed warning next to the tick, unticked each time — applied; lawyer hour → E27); toma-qa four confirmed bugs + three smaller, all fixed with tests that failed before. Disagreement: tech-privacy accepts notes in the planner copy, QA flags it as a product risk — took the safer option: they stay in the copy (a colleague planner takes over the trip) and E26 asks for a visible note on the copy sheet. The task record needed NO guarded change: sync is generic (a new record type does not change the sync file format).",
+      "what": "MI.1/MI.2/E1 agent approvals (standing rule): toma-designer 'small follow-ups' (check circles, row spacing, card header, review rows — applied); toma-agency-expert 'right scope, light enough' (quick dates, undo on tick, overdue count, callHint → health data goes on the traveler — applied; 'with whom' chips etc. → E50 (was a second E26)); toma-tech-privacy 'no blocker' (erase matching, consent — applied); toma-integrations-legal 'feasible; consent wording is a UX confirmation, not a legal consent' (fixed warning next to the tick, unticked each time — applied; lawyer hour → E27); toma-qa four confirmed bugs + three smaller, all fixed with tests that failed before. Disagreement: tech-privacy accepts notes in the planner copy, QA flags it as a product risk — took the safer option: they stay in the copy (a colleague planner takes over the trip) and E50 asks for a visible note on the copy sheet. The task record needed NO guarded change: sync is generic (a new record type does not change the sync file format).",
       "by": "agents (standing rule)"
     },
     {
@@ -176,7 +176,7 @@
     },
     {
       "date": "2026-11-30",
-      "what": "N4 agent approvals (standing rule): toma-designer 'small follow-ups' (spacing, bigger buttons for gloves, Problem icon in the one accent, undo on manual taps — applied); toma-agency-expert 'matches practice' (capital letters, 'pauza', 'Pozovite me odmah' for an accident or a health problem, the kind of problem on the card — applied; border chips, 'putnik nedostaje', parents' delay message → E31–E32); toma-tech-privacy 'safe to ship' (a crash on a page with no stops fixed); toma-qa four confirmed bugs + four smaller, all fixed with tests that failed before: a guide's report vanished (now kept for the group and shown), an unknown group name landed on the open vehicle, a chip overwrote the driver's own text, a tag broken by a non-breaking space or a wrapped line, the 'latest' was the last pasted not the last reported, a message pasted twice made two records, a late tag without minutes showed a placeholder, the way home and the way out shared one status (now a direction). Design note: nothing is sent from the driver's page and it never says 'sent'.",
+      "what": "N4 agent approvals (standing rule): toma-designer 'small follow-ups' (spacing, bigger buttons for gloves, Problem icon in the one accent, undo on manual taps — applied); toma-agency-expert 'matches practice' (capital letters, 'pauza', 'Pozovite me odmah' for an accident or a health problem, the kind of problem on the card — applied; border chips, 'putnik nedostaje', parents' delay message → E55–E56 (were a second E31–E32)); toma-tech-privacy 'safe to ship' (a crash on a page with no stops fixed); toma-qa four confirmed bugs + four smaller, all fixed with tests that failed before: a guide's report vanished (now kept for the group and shown), an unknown group name landed on the open vehicle, a chip overwrote the driver's own text, a tag broken by a non-breaking space or a wrapped line, the 'latest' was the last pasted not the last reported, a message pasted twice made two records, a late tag without minutes showed a placeholder, the way home and the way out shared one status (now a direction). Design note: nothing is sent from the driver's page and it never says 'sent'.",
       "by": "agents (standing rule)"
     },
     {
@@ -198,6 +198,11 @@
       "date": "2026-11-30",
       "what": "N10 agency analytics (session G), agents approved (standing rule): ONE page 'Pregled poslovanja' (#/analitika, a link on Putovanja): per currency a block (RSD and EUR never added) with money first — Ugovoreno, Naplaćeno, Preostalo za naplatu, Kasne uplate — then trips, travelers, cancellations (and what was kept), empty seats (vehicle seats − travelers, only where vehicles exist); a line per trip; filters season (year of departure; no date = its own bucket) and status; 'stanje na dan' + this device only + last sync; Excel for the accountant (one sheet per currency, one row per trip, NO traveler names, received / refunded / to-refund apart); read-only. Numbers come from payments.js groupStanding per trip (same rules as the Uplate screen: cancelled count what is kept, gratis are travelers not payers, no-price travelers counted apart). Archive writes plan.summary (counts + money, no names, no lateness; an ordinary plan field — sync untouched; never in templates, copies without payments or trips made from a copy); an archived trip reads its summary when its rows are gone (travelers erased later), live rows otherwise; an archived trip never shows late payers; refreshed on LOCAL payment / traveler changes in an archived trip only (a remote change never starts a rewrite). Restore keeps the summary and archiving again with nothing left to count keeps the earlier one, so 'restore → erase travelers → archive' keeps the figures. Erasing a traveler in an archived trip is refused with an explanation (it used to claim success). NOT in v1: margin / costs (N10c), repeat clients (N10b), charts (N10d), person-level analytics, forecasts.",
       "by": "agents (standing rule 2026-11-29): toma-product, toma-agency-expert, toma-designer, toma-tech-privacy, toma-qa"
+    },
+    {
+      "date": "2026-11-30",
+      "what": "Renumbered the duplicate roadmap ids (user answered 'yes', relayed by the orchestrator): the first occurrence of each id keeps it, each later duplicate got the next free id. Old → new: E26 (roadmap place 64, \"Zadaci i beleške: 'with whom' chips on a call note (škola / \") → E50, E27 (roadmap place 68, \"Family suggestion from the same parent phone + surname (sibl\") → E51, E28 (roadmap place 81, \"'Koga obavestiti' says WHAT changed, shows the driver's phon\") → E52, E29 (roadmap place 82, \"The payment reminder carries the agency's account number and\") → E53, E30 (roadmap place 83, \"EUR price paid in RSD, with a rate (E19)\") → E54, E31 (roadmap place 91, \"Javljanja: place chips on 'Stigli' ('Na granici', 'Prešli gr\") → E55, E32 (roadmap place 92, \"Javljanja → parents: after a 'late' status is recorded, offe\") → E56, E33 (roadmap place 93, \"Javljanja: an optional TOMA link in the message so the offic\") → E57. Nothing was deleted or reordered. Note: E28–E30 at the later places were exact copies of the earlier E28–E30 items (same title and text) — kept under the new ids so nothing is removed without the user's OK. References fixed in the MI.1 / N4 approval decisions; the N3 decision's 'driver / hotel / delay messages → E28' and 'ko nije potvrdio → E29' name items that are not in the roadmap under those words (the user may want them re-added).",
+      "by": "session G, on the user's yes relayed by the orchestrator"
     }
   ],
   "now": "N10 built (v0.26.0), in verify; then TOUR last, MI.3 (search past meetings) after N9. Waiting for the user: real try of the guide list (T3); a real 120 Hz device check for P7; N9g (guarded SYNC_V bump) if a hard stop for older builds is wanted.",
@@ -758,7 +763,7 @@
       "effort": "S–M"
     },
     {
-      "id": "E26",
+      "id": "E50",
       "src": "agency expert + tech-privacy 2026-11-29",
       "title": "Zadaci i beleške: 'with whom' chips on a call note (škola / hotel / vozač), 'poslednji kontakt pre N dana' on a group, Pregled filter for tasks due today / this week, hide the Zadaci card when unused, tasks from payment due dates (opt-in), copy tasks as text; the planner-copy sheet should say notes and tasks travel in it",
       "status": "proposed",
@@ -790,7 +795,7 @@
       ]
     },
     {
-      "id": "E27",
+      "id": "E51",
       "src": "review of v0.16–v0.18 (QA, privacy, designer, legal, agency expert) — fix session 2026-11-29",
       "title": "Family suggestion from the same parent phone + surname (siblings are never linked; feeds payments, buses, rooms)",
       "status": "proposed",
@@ -881,21 +886,21 @@
       "effort": "—"
     },
     {
-      "id": "E28",
+      "id": "E52",
       "src": "review of v0.16–v0.18 (QA, privacy, designer, legal, agency expert) — fix session 2026-11-29",
       "title": "'Koga obavestiti' says WHAT changed, shows the driver's phone / a call button, urgency by departure time, tracks drivers reached only by phone; room changes reach hotel / parents (E23)",
       "status": "proposed",
       "effort": "M"
     },
     {
-      "id": "E29",
+      "id": "E53",
       "src": "review of v0.16–v0.18 (QA, privacy, designer, legal, agency expert) — fix session 2026-11-29",
       "title": "The payment reminder carries the agency's account number and 'poziv na broj' (E18)",
       "status": "proposed",
       "effort": "S"
     },
     {
-      "id": "E30",
+      "id": "E54",
       "src": "review of v0.16–v0.18 (QA, privacy, designer, legal, agency expert) — fix session 2026-11-29",
       "title": "EUR price paid in RSD, with a rate (E19)",
       "status": "proposed",
@@ -951,21 +956,21 @@
       "why": "Free text may hold last year's dates, names or amounts"
     },
     {
-      "id": "E31",
+      "id": "E55",
       "src": "agency expert 2026-11-30",
       "title": "Javljanja: place chips on 'Stigli' ('Na granici', 'Prešli granicu'), a 'putnik nedostaje' problem type (no names), a free note line; the head-count report already exists",
       "status": "proposed",
       "effort": "S"
     },
     {
-      "id": "E32",
+      "id": "E56",
       "src": "agency expert + QA 2026-11-30",
       "title": "Javljanja → parents: after a 'late' status is recorded, offer a prepared message for the parents with the new estimated arrival and no names (builds on E28 delay message); dim a status after ~12 h on multi-day trips; show the new estimate on the vehicle card",
       "status": "proposed",
       "effort": "S"
     },
     {
-      "id": "E33",
+      "id": "E57",
       "src": "agency expert + QA 2026-11-30",
       "title": "Javljanja: an optional TOMA link in the message so the office can tap instead of paste (evaluation doc); vehicle numbers 'V1…' are order + 1 — repeated after deleting one (now refused as ambiguous) — give vehicles a stable number",
       "status": "proposed",

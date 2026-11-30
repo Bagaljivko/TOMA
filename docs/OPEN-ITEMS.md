@@ -77,6 +77,7 @@ Intake: E26 old → new per field for a second answer, "Odgovor nije stigao" lis
 Branding: N8b logo on the parents' page (needs a sealed file on Drive) · N8c website / Viber line, licence under the name, "Organizator: škola" line.
 
 ### 2.3 From the v0.16–v0.18 reviews — now roadmap items E27–E39 and later (fix session); kept here as the readable list
+_(Renumbering 2026-11-30: duplicate ids E26–E33 — the later ones are now E50–E57; the family suggestion that was a second E27 is E51. See the roadmap decision.)_
 - Family suggestion from the same parent phone + surname (siblings are never linked; feeds payments, buses, rooms).
 - A printable "potvrda o uplati" for cash at the office; own price / gratis for several travelers at once.
 - A printable paper intake form for seniors who will not fill a Google Form.
