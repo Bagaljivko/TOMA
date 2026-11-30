@@ -5,7 +5,7 @@
 import { all, get, create, createMany, update, removeMany, restore, events, newId } from '../store.js';
 import { t, tn } from '../i18n.js';
 import { esc, icon, sheet, toast, seg, onSeg, fullName, fmtDate } from '../ui.js';
-import { groupStanding, standing, money, parseAmount, schedule, splitEqual, suggestFor, suggestRates, orderRates, roundTo, reminderText, reminderItems, currencyOf, CURRENCIES, MAX_RATES, todayIso, unitOf } from '../payments.js';
+import { groupStanding, standing, money, parseAmount, schedule, splitEqual, suggestFor, suggestRates, orderRates, roundTo, reminderText, reminderItems, currencyOf, priceOf, CURRENCIES, MAX_RATES, todayIso, unitOf } from '../payments.js';
 import { shareLinks } from '../reminder.js';
 import { go } from '../nav.js';
 
@@ -101,10 +101,10 @@ export function paymentSheet(groupId, { pax: pre = [], refund = false } = {}) {
   function drawSel() {
     const shown = rows.filter((r) => !q || fullName(r.p).toLowerCase().includes(q.toLowerCase()));
     const fam = [...sel].some((id) => by.get(id)?.p.familyId);
-    B.querySelector('[data-sel]').innerHTML = refund ? `<p class="pay-who"><b>${esc(fullName(by.get([...sel][0])?.p || {}))}</b><small>${esc(t('pay.paidOf', { paid: money(by.get([...sel][0])?.paid || 0, c), price: money(by.get([...sel][0])?.price || 0, c) }))}</small></p>`
+    B.querySelector('[data-sel]').innerHTML = refund ? `<p class="pay-who"><b>${esc(fullName(by.get([...sel][0])?.p || {}))}</b><small>${esc((by.get([...sel][0])?.state === 'cancelled' ? rowLine(by.get([...sel][0]), c) : t('pay.paidOf', { paid: money(by.get([...sel][0])?.paid || 0, c), price: money(by.get([...sel][0])?.price || 0, c) })))}</small></p>`
       : `<div class="pay-who-h"><b>${esc(t('pay.who'))}</b><span class="chips scroll-x">${st.late ? `<button type="button" class="chip" data-quick="late">${esc(t('pay.q.late'))} <i>${st.late}</i></button>` : ''}${fam ? `<button type="button" class="chip" data-quick="family">${esc(t('pay.q.family'))}</button>` : ''}<button type="button" class="chip" data-quick="payers">${esc(t('pay.q.payers'))}</button><button type="button" class="chip" data-quick="owing">${esc(t('pay.q.owing'))}</button><button type="button" class="chip" data-quick="none">${esc(t('pay.q.none'))}</button></span></div>
       ${rows.length > 8 ? `<label class="search pay-search">${icon('search')}<input type="search" data-q value="${esc(q)}" placeholder="${esc(t('groups.searchPax'))}" aria-label="${esc(t('groups.searchPax'))}"></label>` : ''}
-      <div class="pay-pick" role="group">${shown.map((r) => `<label class="pay-p ${sel.has(r.p.id) ? 'on' : ''}"><input type="checkbox" data-pick="${r.p.id}" ${sel.has(r.p.id) ? 'checked' : ''}><span class="pay-n"><b>${esc(fullName(r.p))}</b><small>${esc(r.state === 'noprice' ? t('pay.noPriceLine') : r.state === 'free' ? t('pay.freeLine') : r.remaining > 0 ? t('pay.remainingOf', { sum: money(r.remaining, c) }) : t('pay.st.paid'))}</small></span></label>`).join('')}</div>`;
+      <div class="pay-pick" role="group">${shown.map((r) => `<label class="pay-p ${sel.has(r.p.id) ? 'on' : ''}"><input type="checkbox" data-pick="${r.p.id}" ${sel.has(r.p.id) ? 'checked' : ''}><span class="pay-n"><b>${esc(fullName(r.p))}</b><small>${esc(r.state === 'cancelled' ? (r.over ? t('pay.cancelRefund', { sum: money(r.over, c) }) : r.remaining ? t('pay.cancelOwes', { sum: money(r.remaining, c) }) : t('pay.cancelSettled')) : r.state === 'noprice' ? t('pay.noPriceLine') : r.state === 'free' ? t('pay.freeLine') : r.remaining > 0 ? t('pay.remainingOf', { sum: money(r.remaining, c) }) : t('pay.st.paid'))}</small></span></label>`).join('')}</div>`;
   }
   function drawSplit() {
     const n = sel.size;
@@ -125,7 +125,7 @@ export function paymentSheet(groupId, { pax: pre = [], refund = false } = {}) {
     const qk = e.target.closest('[data-quick]');
     if (!qk) return;
     if (qk.dataset.quick === 'late') rows.filter((r) => r.state === 'late').forEach((r) => sel.add(r.p.id));
-    else if (qk.dataset.quick === 'payers') rows.filter((r) => r.state !== 'cancelled' && r.state !== 'free' && r.state !== 'noprice').forEach((r) => sel.add(r.p.id));
+    else if (qk.dataset.quick === 'payers') rows.filter((r) => r.state === 'late' || r.state === 'open').forEach((r) => sel.add(r.p.id));
     else if (qk.dataset.quick === 'owing') rows.filter((r) => r.remaining > 0).forEach((r) => sel.add(r.p.id));
     else if (qk.dataset.quick === 'family') { const fs = new Set([...sel].map((id) => by.get(id)?.p.familyId).filter(Boolean)); rows.filter((r) => fs.has(r.p.familyId)).forEach((r) => sel.add(r.p.id)); }
     else { sel.clear(); mode = 'auto'; }
@@ -139,7 +139,7 @@ export function paymentSheet(groupId, { pax: pre = [], refund = false } = {}) {
     const parts = ids.map((id) => ({ id, v: parseAmount(amt.get(id)) }));
     const miss = parts.find((x) => !x.v || x.v <= 0);
     if (miss) return bad(ids.length > 1 ? B.querySelector(`[data-amt="${miss.id}"]`) : totalEl, 'pay.err.amount');
-    if (refund) { const r = by.get(ids[0]); if (parts[0].v > r.paid + 1e-9) return bad(totalEl, 'pay.err.refundMore'); }
+    if (refund) { const r = by.get(ids[0]); if (parts[0].v > (r.state === 'cancelled' ? r.over : r.paid) + 1e-9) return bad(totalEl, 'pay.err.refundMore'); }
     const date = B.querySelector('[data-date]').value || todayIso(), note = B.querySelector('[data-note]').value.trim().slice(0, 200), batch = ids.length > 1 ? newId('payment') : undefined;
     createMany(parts.map((x) => ({ type: 'payment', groupId, paxId: x.id, kind: refund ? 'refund' : 'in', amount: x.v, date, note, ...(batch ? { batch } : {}) })));
     toast(refund ? t('pay.savedRefund') : tn('pay.saved', ids.length, { sum: money(parts.reduce((a, x) => a + x.v, 0), c) }));
@@ -205,7 +205,9 @@ function cancelSheet(paxId) {
     if (!on) { update(paxId, { cancelled: null, kept: null }); toast(t('pay.saved.restore')); return; }
     const txt = B.querySelector('[data-keptv]').value.trim(), kept = txt === '' ? 0 : parseAmount(txt);
     if (kept == null) { B.querySelector('[data-keptv]').classList.add('bad'); toast(t('pay.err.amount')); return false; }
-    update(paxId, { cancelled: p.cancelled || todayIso(), kept });
+    const g = get(p.groupId), top = priceOf(p, g);
+    if (top != null && kept > top) { B.querySelector('[data-keptv]').classList.add('bad'); toast(t('pay.err.keptMore', { sum: money(top, c) })); return false; } // a typo (120000 for 12000) would become a debt
+    update(paxId, { cancelled: typeof p.cancelled === 'string' ? p.cancelled : todayIso(), kept });
     toast(t('pay.saved.cancel'));
   }
 }

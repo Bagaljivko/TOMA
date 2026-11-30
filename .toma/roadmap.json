@@ -138,6 +138,11 @@
     {
       "what": "6.8 agent approvals (standing rule): toma-designer 'ship with small follow-ups' (heading alignment, two-line subtitle, shorter Pregled text — applied); toma-agency-expert 'matches practice' (wording 'Izmena plana', manual 'Obavešten telefonom', cancelled drivers named — applied; 'what changed' line → E23); toma-tech-privacy 'no leak, no loop' (sent marks kept out of planner copies, ids escaped — applied); toma-qa 7 confirmed issues, all fixed with tests that failed before: remaking the return wiped the sent mark, a fingerprint that moved daily on a plan without dates (expiry left out; old stored fingerprints still compare equal), a replaced driver, ?tell=1 reopening the list, guide rows labelled 'send again' instead of 'Ažuriraj', an unguarded linkStale, missing cancelled state.",
       "by": "agents (standing rule)"
+    },
+    {
+      "date": "2026-11-29",
+      "what": "Fix session (parallel to A and C): v0.19.1+ fix the confirmed bugs and the privacy / wording items from the reviews of payments, 'Koga obavestiti' and import / intake. Standing rule applies: agents approve, guarded parts (sync format + merge rules, intro, About layout, translation parity) are left for the user's OK. Decisions where agents differed: a replaced driver is tracked as a LIST of former holders (sentOld) so none is forgotten (QA) rather than one flag; a cancelled traveler (otkazao) counts in 'Preostalo' only for what is still owed of the kept amount (agency expert), never as late; the later row of a child sent twice wins (agency expert) over keep-first; erasing a traveler deletes the planner-copy backup instead of rebuilding it (privacy: a backup that must be rebuilt per erase is itself a copy). Legal wording is pointers drafted by toma-integrations-legal; the article numbers are unverified — a lawyer checks them.",
+      "by": "agents (standing rule)"
     }
   ],
   "now": "MI.1/MI.2 + E1 next (text only), then P7, TOUR, N3, N4, N7, N9, N10 in the approved order (N5, N6, N8 belong to parallel sessions — skipped). Waiting for the user: real try of the guide list (T3).",
@@ -714,6 +719,97 @@
       "depends": [
         "N8"
       ]
+    },
+    {
+      "id": "E27",
+      "src": "review of v0.16–v0.18 (QA, privacy, designer, legal, agency expert) — fix session 2026-11-29",
+      "title": "Family suggestion from the same parent phone + surname (siblings are never linked; feeds payments, buses, rooms)",
+      "status": "proposed",
+      "effort": "S–M"
+    },
+    {
+      "id": "E28",
+      "src": "review of v0.16–v0.18 (QA, privacy, designer, legal, agency expert) — fix session 2026-11-29",
+      "title": "'Koga obavestiti' says WHAT changed, shows the driver's phone / a call button, urgency by departure time, tracks drivers reached only by phone; room changes reach hotel / parents (E23)",
+      "status": "proposed",
+      "effort": "M"
+    },
+    {
+      "id": "E29",
+      "src": "review of v0.16–v0.18 (QA, privacy, designer, legal, agency expert) — fix session 2026-11-29",
+      "title": "The payment reminder carries the agency's account number and 'poziv na broj' (E18)",
+      "status": "proposed",
+      "effort": "S"
+    },
+    {
+      "id": "E30",
+      "src": "review of v0.16–v0.18 (QA, privacy, designer, legal, agency expert) — fix session 2026-11-29",
+      "title": "EUR price paid in RSD, with a rate (E19)",
+      "status": "proposed",
+      "effort": "M"
+    },
+    {
+      "id": "E31",
+      "src": "review of v0.16–v0.18 (QA, privacy, designer, legal, agency expert) — fix session 2026-11-29",
+      "title": "Printable 'potvrda o uplati' for cash at the office (with E16)",
+      "status": "proposed",
+      "effort": "S"
+    },
+    {
+      "id": "E32",
+      "src": "review of v0.16–v0.18 (QA, privacy, designer, legal, agency expert) — fix session 2026-11-29",
+      "title": "Own price / gratis for several travelers at once",
+      "status": "proposed",
+      "effort": "S"
+    },
+    {
+      "id": "E33",
+      "src": "review of v0.16–v0.18 (QA, privacy, designer, legal, agency expert) — fix session 2026-11-29",
+      "title": "Printable paper prijavni list for seniors who will not fill a Google Form",
+      "status": "proposed",
+      "effort": "S–M"
+    },
+    {
+      "id": "E34",
+      "src": "review of v0.16–v0.18 (QA, privacy, designer, legal, agency expert) — fix session 2026-11-29",
+      "title": "Where the document number / passport is collected for trips abroad (manifest, hotel registration) — the intake notice forbids it in the form",
+      "status": "proposed",
+      "effort": "M"
+    },
+    {
+      "id": "E35",
+      "src": "review of v0.16–v0.18 (QA, privacy, designer, legal, agency expert) — fix session 2026-11-29",
+      "title": "A wrong birth date in the roster is never corrected by the form (it only fills gaps) (E26)",
+      "status": "proposed",
+      "effort": "S"
+    },
+    {
+      "id": "E36",
+      "src": "review of v0.16–v0.18 (QA, privacy, designer, legal, agency expert) — fix session 2026-11-29",
+      "title": "US-locale M/D/YYYY exports swap day and month in imports",
+      "status": "proposed",
+      "effort": "S"
+    },
+    {
+      "id": "E37",
+      "src": "review of v0.16–v0.18 (QA, privacy, designer, legal, agency expert) — fix session 2026-11-29",
+      "title": "Intake: '/a/<domain>/forms/' Workspace links are refused",
+      "status": "proposed",
+      "effort": "S"
+    },
+    {
+      "id": "E38",
+      "src": "review of v0.16–v0.18 (QA, privacy, designer, legal, agency expert) — fix session 2026-11-29",
+      "title": "Cancelled travelers (otkazao) drop out of the manifest, rooming list, bus seat count and the guide's list; a cancellation date / short reason; a 'to refund' sum on the group",
+      "status": "proposed",
+      "effort": "M"
+    },
+    {
+      "id": "E39",
+      "src": "review of v0.16–v0.18 (QA, privacy, designer, legal, agency expert) — fix session 2026-11-29",
+      "title": "Two hours with professionals (task for the user): a lawyer on the intake notice, the legal basis, the Google transfer and the .toma copy rule; an accountant on advances / fiscalisation of payments",
+      "status": "proposed",
+      "effort": "—"
     }
   ],
   "done_recently": [

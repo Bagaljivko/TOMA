@@ -100,7 +100,7 @@ export function plannedFor(p, group, cur = 'RSD') {
  * so it is never late, never reminded; `over` is what is to be refunded, `remaining` what is still owed of the kept amount)
  */
 export function standing(p, group, payments = [], today = todayIso(), cur = 'RSD') {
-  const cancelled = !!p?.cancelled, price = cancelled ? (isNum(p.kept) && p.kept >= 0 ? p.kept : 0) : priceOf(p, group), mine = payments.filter((x) => x.paxId === p.id && real(x));
+  const cancelled = typeof p?.cancelled === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(p.cancelled), price = cancelled ? (isNum(p.kept) && p.kept >= 0 ? p.kept : 0) : priceOf(p, group), mine = payments.filter((x) => x.paxId === p.id && real(x));
   const inn = mine.filter((x) => x.kind !== 'refund').reduce((s, x) => s + x.amount, 0), back = mine.filter((x) => x.kind === 'refund').reduce((s, x) => s + x.amount, 0);
   const paid = Math.max(0, r2(inn - back)); // a refund alone (its payment deleted) never makes 'paid' negative
   const out = { price, paid, in: r2(inn), refunded: r2(back), remaining: 0, over: 0, overdue: 0, next: null, lateSince: null, state: 'noprice' };
@@ -127,8 +127,9 @@ export function groupStanding(g, today = todayIso(), db = { all, get }) {
   const rows = db.all('passenger', (p) => p.groupId === g.id).map((p) => ({ p, ...standing(p, g, pay.filter((x) => x.paxId === p.id), today, cur) }));
   rows.sort((a, b) => `${a.p.lastName} ${a.p.firstName}`.localeCompare(`${b.p.lastName} ${b.p.firstName}`));
   const priced = rows.filter((r) => r.state !== 'noprice'), sum = (k) => r2(priced.reduce((s, r) => s + r[k], 0));
-  const total = sum('price'), paid = sum('paid');
-  return { rows, cur, hasPrice: isNum(g.price) || rows.some((r) => r.state !== 'noprice'), total, paid, remaining: sum('remaining'), overdue: sum('overdue'),
+  const counted = (r) => (r.state === 'cancelled' ? Math.min(r.paid, r.price) : r.paid); // money to be refunded is not 'paid' towards the trip
+  const total = sum('price'), paid = r2(priced.reduce((x, r) => x + counted(r), 0)), refund = r2(rows.reduce((x, r) => x + (r.state === 'cancelled' ? r.over : 0), 0));
+  return { rows, cur, refund, hasPrice: isNum(g.price) || rows.some((r) => r.state !== 'noprice'), total, paid, remaining: sum('remaining'), overdue: sum('overdue'),
     late: rows.filter((r) => r.state === 'late').length, open: rows.filter((r) => r.state === 'open').length, done: rows.filter((r) => r.state === 'paid' || r.state === 'free').length,
     pct: total > 0 ? Math.max(0, Math.min(100, Math.round((paid / total) * 100))) : 0, noPrice: rows.filter((r) => r.state === 'noprice').length };
 }

@@ -223,6 +223,6 @@ await t('payments: a traveler who cancels stops being late (kept amount, reversi
   expect(await pa.locator('[data-quick=payers]').count() === 1 && await pa.locator('[data-quick=owing]').count() === 1, 'both chips exist');
   await pa.locator('[data-quick=payers]').click();
   const n = await pa.locator('[data-pick]:checked').count();
-  const expectN = await page.evaluate((gid) => window.__toma.store.all('passenger', (p) => p.groupId === gid && !p.cancelled && p.price !== 0).length, g.id);
+  const expectN = await page.evaluate((gid) => window.__toma.store.all('passenger', (p) => p.groupId === gid && !p.cancelled && p.price !== 0 && !(window.__toma.store.all('payment', (x) => x.paxId === p.id).reduce((a, x) => a + (x.kind === 'refund' ? -x.amount : x.amount), 0) >= 9000)).length, g.id);
   expect(n === expectN, `'Svi koji plaćaju' picks ${n}, expected ${expectN}`);
 });

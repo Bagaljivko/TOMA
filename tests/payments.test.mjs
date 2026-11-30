@@ -226,3 +226,13 @@ test('FIX cancelled: schema accepts the fields and refuses garbage', async () =>
   assert.deepEqual(validate('passenger', { ...base, cancelled: '2026-03-01', kept: 500 }, look()).filter((e) => /cancelled|kept/.test(e.field)), []);
   assert.ok(validate('passenger', { ...base, cancelled: 'x', kept: -5 }, look()).length >= 2);
 });
+
+test('FIX cancelled (QA): a refund still to be paid is not "paid" in the group totals; hostile cancelled values do not cancel anyone', async () => {
+  const { groupStanding, standing } = await import('../src/payments.js');
+  const g = { id: 'g', type: 'group', price: 10000, rates: [{ date: '2020-01-01', amount: 0 }] };
+  const A = { id: 'a', type: 'passenger', groupId: 'g', firstName: 'A', lastName: 'A' }, B = { id: 'b', type: 'passenger', groupId: 'g', firstName: 'B', lastName: 'B', cancelled: '2020-01-02', kept: 0 };
+  const db = { all: (t, f) => ({ plan: [], group: [g], passenger: [A, B], payment: [{ id: 'x', type: 'payment', paxId: 'b', groupId: 'g', kind: 'in', amount: 10000 }] }[t] || []).filter(f || (() => true)), get: () => null };
+  const s = groupStanding(g, '2026-01-01', db);
+  assert.equal(s.paid, 0); assert.equal(s.pct, 0); assert.equal(s.refund, 10000);
+  for (const bad of ['false', 'x', true, 1]) assert.notEqual(standing({ ...B, cancelled: bad }, g, [], '2026-01-01').state, 'cancelled', String(bad));
+});
