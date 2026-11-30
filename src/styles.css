@@ -1035,11 +1035,10 @@ body.is-demo .vh h1::after { content: var(--demo-label); display: inline-block; 
 @media (max-width: 759.98px) { .dash-ready { gap: 6px; } .dash-ready a { padding: 10px; } .dash-ready .dr-t { flex-direction: column; align-items: flex-start; gap: 2px; } }
 
 /* D3 navigation: Settings from the photo (phone) / the gear (sidebar); Podaci with Uvoz · Profili */
-.me-btn { position: relative; display: inline-grid; place-items: center; width: 40px; height: 40px; flex: none; border-radius: 50%; }
+.me-btn { position: relative; display: inline-grid; place-items: center; width: 44px; height: 44px; flex: none; border-radius: 50%; color: var(--text-2); background: var(--surface-2); } .me-btn:active { transform: scale(.94); }
 .me-btn img, .me-btn .avatar { width: 34px; height: 34px; border-radius: 50%; object-fit: cover; box-shadow: 0 0 0 2px var(--surface), 0 0 0 3px var(--line); }
-.me-dot { position: absolute; right: 1px; bottom: 2px; width: 10px; height: 10px; border-radius: 50%; background: var(--faint); box-shadow: 0 0 0 2px var(--surface); }
-body[data-sync=synced] .me-dot { background: var(--good); } body[data-sync=syncing] .me-dot, body[data-sync=pending] .me-dot { background: var(--info); }
-body[data-sync=error] .me-dot, body[data-sync=reconnect] .me-dot, body[data-sync=account] .me-dot, body[data-sync=update] .me-dot { background: var(--warn); }
+.me-dot { display: none; position: absolute; right: 4px; top: 4px; width: 10px; height: 10px; border-radius: 50%; background: var(--warn); box-shadow: 0 0 0 2px var(--surface); } /* only when something needs attention */
+body[data-sync=error] .me-dot, body[data-sync=reconnect] .me-dot, body[data-sync=account] .me-dot, body[data-sync=update] .me-dot { display: block; }
 .dash-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 2px 2px 12px; }
 .dash-top b { display: block; font-size: calc(22px * var(--ts)); font-weight: 650; letter-spacing: -0.02em; } .dash-top small { color: var(--muted); font-size: calc(13px * var(--ts)); }
 .nav-sub { display: flex; flex-direction: column; margin: 2px 0 6px 34px; padding-left: 4px; border-left: 1px solid var(--line); }
@@ -1625,3 +1624,5 @@ html:has(body.viewer), body.viewer { height: auto; min-height: 100%; overflow: v
 .btn.primary:disabled { background: var(--surface-2); background-image: none; color: var(--muted); border-color: var(--line); box-shadow: none; opacity: 1; } /* off = neutral, not a faded orange */
 .vw:not(.branded) .btn.primary:is(:hover, :active) { background-color: var(--brand-strong); background-image: none; border-color: var(--brand-strong); }
 .vw.branded .btn.primary { box-shadow: none; }
+
+.set-me { min-height: 72px; } .set-group > .set-me .avatar { flex: none; }
