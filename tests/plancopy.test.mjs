@@ -43,7 +43,7 @@ test('new ids for everything, every reference still points to the right record, 
   for (const r of out.filter((x) => x.type === 'route')) for (const s of r.stops) assert.ok(byId.has(s.ref), 'route stop resolves');
 });
 
-test('FIX (v0.20.2): a copy without payments carries no payment record, price, installments, cancellation or currency', () => {
+test('FIX (v0.21.1): a copy without payments carries no payment record, price, installments, cancellation or currency', () => {
   const recs = [{ id: 'pl', type: 'plan', name: 'x', currency: 'EUR' }, { id: 'g', type: 'group', name: 'g', price: 100, rates: [{ date: '2026-01-01', amount: 0 }] }, { id: 'p', type: 'passenger', firstName: 'A', lastName: 'B', groupId: 'g', price: 0, cancelled: '2026-01-02', kept: 5, health: 'x' }, { id: 'y', type: 'payment', paxId: 'p', groupId: 'g', kind: 'in', amount: 5 }];
   const db = { all: (t) => recs.filter((r) => r.type === t) };
   const full = buildCopy({ db }), lean = buildCopy({ db, noPay: true });

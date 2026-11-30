@@ -392,7 +392,7 @@ Proposed (roadmap E27–E39): family suggestion, what changed in 'Koga obavestit
 ## docs/OPEN-ITEMS.md (2026-11-29)
 User: keep the lawyer / accountant question lists and the requirements not dealt with yet in the repo. docs/OPEN-ITEMS.md holds: the two question lists in Serbian (ready to forward), tasks only the user can do, every requirement not built yet (approved order, proposed items, review findings not yet in the roadmap, will-not-build), what the reviews did not look at, and a Closed list. Keep it current: when an item ships, move it to Closed with the version.
 
-## v0.20.2 — Fix batch 3: privacy and honesty of wording (2026-11-30, fix session)
+## v0.21.1 — Fix batch 3: privacy and honesty of wording (2026-11-30, fix session)
 Wording drafted by toma-integrations-legal (pointers, not legal advice), reviewed by toma-tech-privacy (CSP, noPay, erase) and toma-qa (4 findings, all fixed with tests that failed before).
 - Intake notice (fn.minor / fn.adult): drivers get the name and boarding place (the old text said only staff and guides saw the data); legal basis = explicit consent; Google as processor, transfer; controller contact; Poverenik; the retention period is typed by the agency in the intake sheet (device-only, no more hard-coded 30 days) and deleting is the agency's job. New REQUIRED consent question in both question sets (not read as a health column on import, with or without '(obavezno)'). `in.sub` and the intake.js comment no longer claim the answers stay with the planner / nothing is sent. Placeholders are localised (QA: English notice had Serbian ones). `pv.consent`: no document number, retention, controller contact, Poverenik.
 - Intake sheet warns that the pre-filled link stops matching after a question is re-added or the group option differs, and advises a Workspace account over free Gmail.
@@ -403,3 +403,12 @@ Wording drafted by toma-integrations-legal (pointers, not legal advice), reviewe
 - Fail-before: the new unit tests failed on the old code (missing exports / old texts), shown before each fix.
 Tests added: intake (+4), plancopy (+2), syntax (+2), e2e: 11-plancopy (+1), 18-intake (+1), 10-privacy (extended).
 Proposed (roadmap): CSP script hashes, scrub free-text money in no-payment copies, agency e-mail in the notice.
+## v0.21.0 — Smoother rendering (P7) (2026-11-30)
+Standing rule: agents approve each step. No new screen; nothing heavier for old phones.
+- The long lists (traveler rows, stops, vehicles) are drawn only where visible (content-visibility with measured size guesses); the browser skips what is off screen. Not applied to the ticket rows (their notches stick out), nor to the short lists inside sheets (their buttons touch the row's edge).
+- The pane resizer line thickens with a transform instead of changing its width; scroll listeners (edge fades, tour) are passive.
+- Static checks (tests/smooth.test.mjs): no 'transition: all'; layout properties animate only in an allowlist (the phone sheet snap, the tour, a progress bar); no 60 Hz constants or timer-driven animation; passive scroll listeners; the long-list rule at top level and never overridden; no decoration outside a skipped row's box.
+- Browser (21-smooth.mjs): a 42-traveler list skips off-screen rows and scrolls at ≥ 55 fps on a 6× slower phone (failed before: all rows were drawn); a geometry check that no focus ring is cut by a skipped row.
+- A real 120 Hz screen cannot be emulated in a headless browser (it paints at 60 Hz): that check stays with the user (docs/OPEN-ITEMS.md).
+- Agents: designer (size guesses); toma-qa: two real visual regressions of the first version — focus ring cut on the notes / tell rows, ticket notches clipped on desktop — both fixed, and the tests made stricter after QA showed they could pass while the thing was broken.
+Tests: tests/smooth.test.mjs (7) + tests/e2e/specs/21-smooth.mjs (2).

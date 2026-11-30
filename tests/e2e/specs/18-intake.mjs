@@ -106,7 +106,7 @@ await t('the duplicate choice is what the import really does (QA): "Dodaj kao no
   await page.waitForFunction((n) => window.__toma.store.all('passenger').length === n + 1, p.n, { timeout: 4000 });
 });
 
-await t('FIX (v0.20.2): Prikupi podatke — the agency types the retention period (kept on this device), warns that the link can stop matching and to prefer a Workspace account', { ...DESK }, async (page) => {
+await t('FIX (v0.21.1): Prikupi podatke — the agency types the retention period (kept on this device), warns that the link can stop matching and to prefer a Workspace account', { ...DESK }, async (page) => {
   await page.goto(srv.base + '#/podaci'); await page.waitForFunction(() => window.__toma);
   await page.locator('[data-act=intakeOpen]').click();
   const sh = page.locator('.in-sheet'); await sh.waitFor();

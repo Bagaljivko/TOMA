@@ -118,7 +118,7 @@ test('N6 review fixes (QA): impossible and ambiguous dates, Excel serials, ±1 y
   assert.equal(near.creates.filter((c) => c.type === 'passenger').length, 0, 'a year apart is the same child, for review');
 });
 
-// ---- v0.20.2: honest notice, retention typed by the agency, required consent question ----
+// ---- v0.21.1: honest notice, retention typed by the agency, required consent question ----
 test('FIX intake: both question sets end with a REQUIRED consent question; its title is not read as a health column', () => {
   for (const set of ['minor', 'adult']) { const c = QUESTION_SETS[set].find(([f]) => f === 'consent'); assert.ok(c && c[1] === true, set); assert.ok(DICTS.sr[`fq.${set}.consentOpt`] && DICTS.en[`fq.${set}.consentOpt`]); }
   assert.ok(isConsentHeader(DICTS.sr['fq.minor.consent']) && isConsentHeader(DICTS.en['fq.adult.consent']));

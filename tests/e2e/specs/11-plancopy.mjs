@@ -65,7 +65,7 @@ await t('planner copy with Drive sync on: opening a copy is blocked — it would
   await ctx.close();
 });
 
-await t('FIX (v0.20.2): the copy sheet warns about payments and health data and can build a copy without payments', { ...DESK }, async (page) => {
+await t('FIX (v0.21.1): the copy sheet warns about payments and health data and can build a copy without payments', { ...DESK }, async (page) => {
   await page.goto(srv.base + '#/podaci'); await page.waitForFunction(() => window.__toma);
   await page.evaluate(() => { const S = window.__toma.store; const p = S.all('passenger')[0]; S.update(p.groupId, { price: 5000 }); S.create('payment', { paxId: p.id, groupId: p.groupId, kind: 'in', amount: 1000, date: '2026-01-01' }); });
   await page.locator('[data-copy] [data-act=copySend]').click();
