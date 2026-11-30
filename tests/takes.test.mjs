@@ -301,3 +301,50 @@ test('N9: a take is stamped with its trip, listed only there, and never processe
   assert.equal(takes('g1').length, 0); assert.equal(eraseCount(), 0);
 });
 function eraseCount() { return 0; }
+
+// Hotfix v0.28.1 — the failed row must say WHY; almost-nothing is never sent to Gemini
+import { failReason, reopenTake, MIN_WORDS } from '../src/takes.js';
+test('HF5: a take with almost nothing heard is not sent to Gemini — it fails with "short", and recording again adds to it', async () => {
+  const w = world(); let calls = 0; w.deps.generate = async () => { calls++; return reply(MODEL); };
+  const x = addTake({ text: 'Zvao je Petar', groupId: 'g1' });
+  assert.ok(wordCount('Zvao je Petar') < MIN_WORDS);
+  const r = await processTake(x.id, w.deps);
+  assert.equal(calls, 0); assert.equal(r.state, 'failed'); assert.equal(r.err, 'short');
+  assert.equal(failReason(r).key, 'rc.err.short');
+  assert.equal(reopenTake(x.id).state, 'recorded');
+});
+test('HF6: a failed take keeps the real reason — a retired model, a daily limit with its reset time, a plain app error — and the row can say it', async () => {
+  const mk = async (err) => { const w = world(), x = addTake({ text: SAID, groupId: 'g1' }); w.deps.generate = async () => { throw err; }; return processTake(x.id, w.deps); };
+  const { GeminiError: G } = await import('../src/gemini.js');
+  let r = await mk(new G('model', { model: 'gemini-2.5-flash' })); assert.equal(failReason(r).key, 'gem.e.model'); assert.equal(failReason(r).model, 'gemini-2.5-flash');
+  r = await mk(new G('daily', { resetAt: 1234567 })); assert.equal(failReason(r).key, 'gem.e.daily'); assert.equal(failReason(r).time, 1234567);
+  r = await mk(new TypeError('x is not a function')); assert.equal(r.err, 'ai'); assert.equal(failReason(r).key, 'rc.err.ai'); assert.match(r.errMsg, /not a function/);
+});
+
+// Hotfix v0.28.1 — "Obrađujem…" must never hang
+import { cancelTake } from '../src/takes.js';
+test('HF7: while the app is open, a run whose lease expired ends in "failed / interrupted" (never an endless "Obrađujem…"); at app open it is still picked up once', async () => {
+  const w = world(), x = addTake({ text: SAID, groupId: 'g1' });
+  const t0 = 1_000_000; claim(x.id, t0); // a run that vanished: the screen locked, the tab was frozen
+  assert.equal(getTake(x.id).state, 'processing');
+  await resumeTakes(w.deps, { opened: false, now: t0 + 30_000 }); assert.equal(getTake(x.id).state, 'processing', 'inside the lease: left alone');
+  await resumeTakes(w.deps, { opened: false, now: t0 + LEASE_MS + 1 });
+  assert.equal(getTake(x.id).state, 'failed'); assert.equal(getTake(x.id).err, 'interrupted'); assert.equal(failReason(getTake(x.id)).key, 'rc.err.interrupted');
+  const y = addTake({ text: SAID + ' još', groupId: 'g1' }); claim(y.id, t0);
+  await resumeTakes(w.deps, { opened: true, now: t0 + LEASE_MS + 1 });
+  assert.equal(getTake(y.id).state, 'ready', 'opening the app picks an interrupted run up again');
+});
+test('HF8: "Prekini" ends a running take at once, and a late answer from Gemini cannot bring it back or write notes', async () => {
+  const w = world(), x = addTake({ text: SAID, groupId: 'g1' });
+  w.deps.generate = async () => { cancelTake(x.id); return reply(MODEL); };
+  const r = await processTake(x.id, w.deps);
+  assert.equal(getTake(x.id).state, 'failed'); assert.equal(getTake(x.id).err, 'interrupted');
+  assert.equal(w.db.filter((d) => d.type === 'note').length, 0, 'no note written by the late answer');
+  assert.ok(r);
+});
+test('HF9: a throw before the work even starts still ends the take in "failed", never in "processing"', async () => {
+  const w = world(), x = addTake({ text: SAID, groupId: 'g1' });
+  let n = 0; w.deps.now = () => { if (++n > 1) throw new Error('clock broke'); return 5_000_000; };
+  await processTake(x.id, w.deps);
+  assert.notEqual(getTake(x.id).state, 'processing');
+});
