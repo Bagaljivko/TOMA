@@ -155,7 +155,7 @@ await t('sync: trips travel as ordinary records — the other device sees both, 
   expect(other.length === 1, 'the other trip holds its own group: ' + other);
   expect(await S(A.page, (s) => s.all('plan')[0].name) === 'Druga tura', 'A still looks at its own trip (device-only choice)');
   const file = d.read('tripA');
-  expect(file.v === 2 && file.app === 'toma' && file.records.some((r) => r.type === 'device'), 'the file format is unchanged; the device announces its version as a record');
+  expect(file.v === 2 && file.app === 'toma' && Array.isArray(file.records), 'the file body has the same shape; only the version marker is 2');
   // archive on A reaches B
   const tid = await S(A.page, (s) => s.currentTripId());
   await S(A.page, (s, id) => s.setArchived(id, true), tid);

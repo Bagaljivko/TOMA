@@ -226,6 +226,7 @@ await t('update from a real older build (v0.4.0, first sync): a synced device up
   await updateTo(A, old); // the old device updates to the build under test
   await waitSync(A, 20000); await syncNow(A); await syncNow(B.page); await syncNow(A);
   expect(d.deviceFiles().filter((f) => f.appProperties.dev === 'oldA').length === 1 && d.deviceFiles().find((f) => f.appProperties.dev === 'oldA').id === fileBefore, 'the updated device keeps its own file (no duplicate)');
+  expect(d.read('oldA').v === 2 && d.deviceFiles().find((f) => f.appProperties.dev === 'oldA').appProperties.v === '2', 'the updated device rewrote its own file as version 2 (N9g)');
   expect(await A.locator('.sheet').count() === 0, 'no first-sync or mass-delete prompt after the update');
   expect(await snapshot(A) === await snapshot(B.page), 'updated device and new device hold the same data');
   expect(ownOnly(d), 'each device wrote only its own file');
