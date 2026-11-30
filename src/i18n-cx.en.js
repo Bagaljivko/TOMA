@@ -17,4 +17,5 @@ export default {
  'cx.seat': 'a seat in vehicle V{v}',
  'cx.alone': 'Room {r}: one traveller is left.',
  'cx.hint': 'A cancelled traveller is left out of lists, rooms, seats and counts, and stays in the group until you delete them. Payments and refunds stay in Uplate.',
+ 'wn.029.cx': 'Cancelled: a traveller who drops out stays in the group (greyed, under “Cancelled”) and is left out of lists, rooms, seats and counts. Can be undone.',
 };

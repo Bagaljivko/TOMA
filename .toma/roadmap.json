@@ -1,7 +1,7 @@
 {
   "about": "TOMA product roadmap and decisions — the source of truth for what comes next. Every session and every agent reads this first. Never delete, reorder or rewrite items without the user's explicit OK; new ideas are appended as status 'proposed'. Human-readable detail lives in docs/PLAN.md; progress log in PROGRESS.md.",
   "updated": "2026-11-29",
-  "version_at_update": "0.28.0",
+  "version_at_update": "0.29.0",
   "rules": {
     "backlog": [
       "Preserve every existing backlog item, its order and priority. Do not delete, move, merge, rewrite or mark done unless it is actually shipped.",
@@ -875,7 +875,7 @@
       "id": "E17",
       "src": "agency expert 2026-11-29",
       "title": "Payments: a 'dropped out / otkazao' status that leaves a traveler out of totals and reminders (child withdraws; refund rules per contract still to confirm with E16)",
-      "status": "proposed",
+      "status": "done (v0.29.0, session I): traveler status Otkazao — a field on the traveler (cancelled date, cancelNote, kept); left out of counts, lists, rooms, seats, optimizer, links, readiness; section Otkazali (N) in the group; undo",
       "effort": "S"
     },
     {
@@ -1054,7 +1054,7 @@
       "id": "E38",
       "src": "review of v0.16–v0.18 (QA, privacy, designer, legal, agency expert) — fix session 2026-11-29",
       "title": "Cancelled travelers (otkazao) drop out of the manifest, rooming list, bus seat count and the guide's list; a cancellation date / short reason; a 'to refund' sum on the group",
-      "status": "proposed",
+      "status": "done (v0.29.0, session I): traveler status Otkazao — a field on the traveler (cancelled date, cancelNote, kept); left out of counts, lists, rooms, seats, optimizer, links, readiness; section Otkazali (N) in the group; undo",
       "effort": "M"
     },
     {

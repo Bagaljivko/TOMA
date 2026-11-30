@@ -68,7 +68,7 @@ test('GUARD: every read of travelers goes through live() unless it is on the lis
   // Places that read cancelled travelers ON PURPOSE (why): payments (refund flow), the group page (its own greyed section), search /
   // erase (a cancelled child can still be found and erased), the import (a re-import must not make them again), the copy / backup
   // (everything), counts for diagnostics. Any other `all('passenger'` without live( is a traveler who would be counted by mistake.
-  const ALLOWED = { 'src/payments.js': 1, 'src/shell.js': 1, 'src/views/privacy.js': 2, 'src/views/copyui.js': 1, 'src/views/data.js': 1, 'src/views/profiles.js': 1, 'src/views/groups.js': 1 };
+  const ALLOWED = { 'src/payments.js': 1, 'src/shell.js': 1, 'src/views/privacy.js': 2, 'src/views/copyui.js': 1, 'src/views/data.js': 1, 'src/views/profiles.js': 1, 'src/views/groups.js': 2 };
   const files = ['src', 'src/views'].flatMap((d) => readdirSync(d).filter((f) => f.endsWith('.js')).map((f) => `${d}/${f}`));
   const bad = [];
   for (const f of files) {

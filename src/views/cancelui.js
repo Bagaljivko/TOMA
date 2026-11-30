@@ -8,6 +8,12 @@ import { esc, sheet, toast, seg, onSeg, fullName } from '../ui.js';
 import { parseAmount, money, priceOf, currencyOf, todayIso } from '../payments.js';
 import { live, isCancelled, cancelPatch, restorePatch } from '../cancel.js';
 
+/** Undo: back in the group with the old seat and room — unless that room or vehicle is gone meanwhile (then none, the lists show 'no room' again). */
+export function restoreTraveler(id) {
+  const p = get(id); if (!p) return;
+  update(id, { ...restorePatch(), ...(p.roomId && !get(p.roomId) ? { roomId: null } : {}), ...(p.vehicleId && !get(p.vehicleId) ? { vehicleId: null } : {}) });
+}
+
 export function cancelSheet(paxId, { onDone } = {}) {
   const p = get(paxId);
   if (!p) return;
@@ -29,7 +35,7 @@ export function cancelSheet(paxId, { onDone } = {}) {
   const B = s.body, show = () => { B.querySelector('[data-cx]').hidden = !on; };
   show(); onSeg(B, 'cmode', (v) => { on = v === 'yes'; show(); });
   function save() {
-    if (!on) { update(paxId, restorePatch()); toast(t('cx.restored')); onDone?.(); return; }
+    if (!on) { restoreTraveler(paxId); toast(t('cx.restored')); onDone?.(); return; }
     const date = B.querySelector('[data-cxdate]').value, txt = B.querySelector('[data-keptv]').value.trim(), kept = txt === '' ? 0 : parseAmount(txt);
     if (date && !/^\d{4}-\d{2}-\d{2}$/.test(date)) { B.querySelector('[data-cxdate]').classList.add('bad'); toast(t('cx.invalidDate')); return false; }
     if (kept == null) { B.querySelector('[data-keptv]').classList.add('bad'); toast(t('pay.err.amount')); return false; }

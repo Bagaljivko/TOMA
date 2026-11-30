@@ -1,7 +1,7 @@
 // Derived data for the views: route timings and loads, plan summary, room rule checks.
 // Stage 1 has no optimizer — routes come from the sample plan — but everything shown on screen is computed from the
 // stored records, so edits (moving a passenger to another room or vehicle) are reflected immediately.
-import { live } from './cancel.js';
+import { live, isCancelled } from './cancel.js';
 import { all, get } from './store.js';
 import { roomNo as roomName } from './allotment.js';
 
@@ -147,7 +147,7 @@ export function roomChecks(occ = occupancy()) {
     const seen = new Set();
     for (const p of all('passenger', live())) for (const qid of p.wantsWith || []) {
       const q = get(qid), k = [p.id, qid].sort().join('|');
-      if (!q || seen.has(k) || !p.roomId || !q.roomId || p.roomId === q.roomId) continue;
+      if (!q || isCancelled(q) || seen.has(k) || !p.roomId || !q.roomId || p.roomId === q.roomId) continue;
       seen.add(k);
       push('wantsWith', [p.roomId, q.roomId], [p.id, q.id], { a: `${p.firstName} ${p.lastName}`, b: `${q.firstName} ${q.lastName}` });
     }

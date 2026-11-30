@@ -1,7 +1,7 @@
 // Grupe i putnici — groups (kind, hotel, contact, pickups) and their passengers with tags:
 // family, child/age, gender, "wants to be with", free tags (diet, mobility…), note.
 // Desktop: groups | passengers | passenger editor. Tablet: groups | passengers (+ sheet). Phone: list → group → sheet.
-import { live, isCancelled, restorePatch } from '../cancel.js';
+import { live, isCancelled } from '../cancel.js';
 import { all, get, create, update, removeMany, restore, currentUser, local } from '../store.js';
 import { t, tn } from '../i18n.js';
 import { esc, icon, fullName, layout, sheet, bindMenu, toast, resizer, isTyping, fmtAgo, seg, onSeg, confirmSheet, meBtn, fmtDate } from '../ui.js';
@@ -17,14 +17,14 @@ import { ageOn } from '../docs.js';
 import { roomNo } from '../allotment.js';
 import { guideLinkSheet, guideStale } from './guideui.js';
 import { paySheet } from './payui.js';
-import { cancelSheet } from './cancelui.js';
+import { cancelSheet, restoreTraveler } from './cancelui.js';
 import { notesSheet } from './notesui.js';
 import { statusPlannerSheet, statusTagHtml } from './statusui.js';
 import { paymentIdsOf, groupStanding } from '../payments.js';
 
 const KINDS = ['school', 'seniors', 'families', 'company', 'individual'];
 const PRESET_TAGS = ['vođa grupe', 'vegetarijanac', 'alergija', 'otežano kretanje', 'dečje sedište', 'prizemlje'];
-let root, app, gid = null, pid = null, q = '', pq = '', filter = 'all', ofilter = 'all', cxOpen = false;
+let root, app, gid = null, pid = null, q = '', pq = '', filter = 'all', ofilter = 'all', cxOpenFor = null;
 
 const view = {
   id: 'grupe',
@@ -242,8 +242,8 @@ function drawPax() {
 function goneHtml() {
   const gone = all('passenger', (p) => p.groupId === gid && isCancelled(p)).sort((a, b) => fullName(a).localeCompare(fullName(b), 'sr'));
   if (!gone.length) return '';
-  return `<section class="cx-sec" data-cx-sec><button type="button" class="cx-h" data-act="cxToggle" aria-expanded="${cxOpen}">${icon('chevR')}<span>${esc(t('cx.sectionN', { n: gone.length }))}</span></button>
-    <div class="cx-list" ${cxOpen ? '' : 'hidden'}>${gone.map((p) => `<div class="cx-row" data-p="${p.id}" tabindex="0"><span class="avatar sm ${p.gender}">${esc((p.firstName || '?')[0] + (p.lastName || '')[0])}</span><span class="cx-t"><b>${esc(fullName(p))}</b><small>${esc([t('cx.row.on', { d: fmtDate(p.cancelled, { day: 'numeric', month: 'short', year: 'numeric' }) }), p.cancelNote].filter(Boolean).join(' · '))}</small></span><button type="button" class="btn small ghost" data-act="cxRestore" data-id="${p.id}">${esc(t('cx.restore'))}</button></div>`).join('')}</div></section>`;
+  return `<section class="cx-sec" data-cx-sec><button type="button" class="cx-h" data-act="cxToggle" aria-expanded="${cxOpenFor === gid}">${icon('chevR')}<span>${esc(t('cx.sectionN', { n: gone.length }))}</span></button>
+    <div class="cx-list" ${cxOpenFor === gid ? '' : 'hidden'}>${gone.map((p) => `<div class="cx-row" data-p="${p.id}" tabindex="0"><span class="avatar sm ${p.gender}">${esc((p.firstName || '?')[0] + (p.lastName || '')[0])}</span><span class="cx-t"><b>${esc(fullName(p))}</b><small>${esc([t('cx.row.on', { d: fmtDate(p.cancelled, { day: 'numeric', month: 'short', year: 'numeric' }) }), p.cancelNote].filter(Boolean).join(' · '))}</small></span><button type="button" class="btn small ghost" data-act="cxRestore" data-id="${p.id}">${esc(t('cx.restore'))}</button></div>`).join('')}</div></section>`;
 }
 /** Travelers grouped by family (families first, in name order), then everyone travelling alone. */
 function familyBlocks(pax) {
@@ -277,7 +277,7 @@ function drawEditor() {
 function paxForm(p, { inline = false, onDone } = {}) {
   const isNew = !p.id;
   const groupMates = groupPax(p.groupId).filter((x) => x.id !== p.id);
-  const fams = [...new Map(groupMates.filter((x) => x.familyId).map((x) => [x.familyId, x.lastName])).entries()];
+  const fams = [...new Map([...groupMates, ...(p.familyId ? [p] : [])].filter((x) => x.familyId).map((x) => [x.familyId, x.lastName])).entries()]; // the traveler's own family stays an option even when the others cancelled
   const places = all('place', (x) => (x.kind || 'pickup') === 'pickup');
   const d = { ...p, wantsWith: [...(p.wantsWith || [])], tags: [...(p.tags || [])] };
   const by = p.updatedBy === currentUser().id ? currentUser().name : p.updatedBy === 'seed' ? t('meta.import') : p.updatedBy;
@@ -466,8 +466,8 @@ async function printNotice(pkg, url) {
 
 /** Poruka-podsetnik (plan 5.5): text from the plan, editable, then copied or opened in the planner's own Viber / WhatsApp / SMS. */
 /** Deletes the group and its travelers in one step; undo brings all of them back. */
-function deleteGroup(g) {
-  const px = groupPax(g.id).map((p) => p.id), noted = [...all('note', (x) => x.groupId === g.id), ...all('task', (x) => x.groupId === g.id), ...all('comm', (x) => x.groupId === g.id)].map((x) => x.id), gone = removeMany([g.id, ...px, ...paymentIdsOf(px), ...noted]);
+export function deleteGroup(g) {
+  const px = all('passenger', (p) => p.groupId === g.id).map((p) => p.id) /* every traveler, cancelled ones too */, noted = [...all('note', (x) => x.groupId === g.id), ...all('task', (x) => x.groupId === g.id), ...all('comm', (x) => x.groupId === g.id)].map((x) => x.id), gone = removeMany([g.id, ...px, ...paymentIdsOf(px), ...noted]);
   if (gid === g.id) app.go('#/grupe');
   toast(t('groups.deleted', { name: g.name }), { action: t('common.undo'), ms: 8000, onAction: () => { restore(gone); toast(t('groups.restored')); } });
 }
@@ -491,8 +491,8 @@ function onClick(e) {
   else if (b.dataset.act === 'parents') parentsSheet(get(gid));
   else if (b.dataset.act === 'guideLink') guideLinkSheet(get(gid));
   else if (b.dataset.act === 'pickGuide') { e.preventDefault(); e.stopPropagation(); guideSheet(get(b.dataset.gid || gid)); }
-  else if (b.dataset.act === 'cxToggle') { cxOpen = !cxOpen; b.setAttribute('aria-expanded', cxOpen); b.nextElementSibling.hidden = !cxOpen; }
-  else if (b.dataset.act === 'cxRestore') { update(b.dataset.id, restorePatch()); toast(t('cx.restored')); }
+  else if (b.dataset.act === 'cxToggle') { cxOpenFor = cxOpenFor === gid ? null : gid; b.setAttribute('aria-expanded', cxOpenFor === gid); b.nextElementSibling.hidden = cxOpenFor !== gid; }
+  else if (b.dataset.act === 'cxRestore') { restoreTraveler(b.dataset.id); toast(t('cx.restored')); }
   else if (b.dataset.act === 'back') app.go('#/grupe');
   else if (b.dataset.ofilter) { ofilter = b.dataset.ofilter; root.querySelector('[data-slot=detail]').innerHTML = overviewHtml(); }
   else if (b.dataset.gId) { e.preventDefault(); if (b.dataset.gId !== gid) { filter = 'all'; pq = ''; pid = null; } app.go(`#/grupe/${b.dataset.gId}`); }
