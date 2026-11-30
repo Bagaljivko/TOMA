@@ -279,6 +279,7 @@ await t('gemini: key set up once in Settings, pasted text read into the review, 
   await page.locator('.sheet .btn.primary').click(); // "Set up" → Settings
   await hash(page, /podesavanja/);
   await page.locator('[data-gem-form] [name=key]').fill('AIza-test-key-1234');
+  await page.locator('[data-gem-form] [name=consent]').check(); // MI.13: the ONE consent is given here, with the key
   await page.locator('[data-gem-form] [type=submit]').click();
   await page.waitForFunction(() => document.querySelectorAll('[data-gem-form] select[name=model] option').length === 3, null, { timeout: 5000 }); // Automatski + the two models this key can use (no embedding model)
   expect(await page.locator('[data-gem-form] select[name=model]').inputValue() === 'auto', 'Automatski by default');
@@ -288,8 +289,7 @@ await t('gemini: key set up once in Settings, pasted text read into the review, 
   expect((await page.locator('[data-gem-form] [name=key]').inputValue()).startsWith('••'), 'key masked');
   await page.goto(srv.base + '#/podaci');
   await page.locator('[data-paste=passengers]').click();
-  await page.locator('.gc-sheet [data-gc-ck]').check(); // N6: the notice comes first (children's data goes to Google)
-  await page.locator('.gc-sheet .btn.primary').click(); await page.locator('.gc-sheet').waitFor({ state: 'detached' });
+  expect(await page.locator('.gc-sheet').count() === 0, 'the consent was given with the key: no notice again (MI.13)');
   await page.locator('[data-gem-text]').fill('Radmila Kostić, 67 god, ulazi na Slaviji, penzioneri, otežano kretanje');
   await page.locator('.sheet .btn.primary').click();
   await hash(page, /pregled\/passengers/);
