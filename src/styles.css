@@ -1530,3 +1530,11 @@ html:has(body.viewer), body.viewer { height: auto; min-height: 100%; overflow: v
 
 @media (pointer: coarse) { .tour-top .icon-btn { width: 44px; height: 44px; } }
 .tour-more { width: 100%; margin-bottom: 8px; }
+
+/* MI.10 — who was it with: the short pick list and the new-contact sheet */
+.rc-pick-row { display: flex; align-items: center; gap: 6px; border-top: 1px solid var(--line); } .rc-pick-row:first-child { border-top: 0; }
+.rc-pick-l { flex: 1 1 auto; min-width: 0; display: flex; align-items: center; gap: 12px; min-height: 56px; cursor: pointer; } .rc-pick-l input { width: 22px; height: 22px; flex: none; accent-color: var(--text); }
+.rc-pick-t { display: grid; gap: 2px; min-width: 0; } .rc-pick-t b { font-weight: 600; overflow-wrap: anywhere; } .rc-pick-t small { color: var(--text-2); font-size: calc(13px * var(--ts)); overflow-wrap: anywhere; }
+.rc-pick .icon-btn[data-del] { min-width: 44px; min-height: 44px; flex: none; } .rc-pick .btn.wide { min-height: 44px; margin-top: 8px; }
+.rc-contact .fld input { min-height: 44px; padding: 0 10px; border: 1px solid var(--line-strong); border-radius: 10px; background: var(--surface); color: var(--text); font: inherit; width: 100%; min-width: 0; outline: 0; } .rc-contact .fld input.bad { border-color: var(--bad); }
+.rc-pick .sheet-f .btn, .rc-contact .sheet-f .btn { min-height: 44px; }

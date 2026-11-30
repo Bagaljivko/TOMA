@@ -11,7 +11,7 @@ export const MAX_TASKS = 20;
 const DATE = /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/;
 const realDate = (d) => DATE.test(d) && new Date(d + 'T12:00:00Z').toISOString().slice(0, 10) === d; // 2026-02-31 is not a date
 const s = (v, n) => (typeof v === 'string' ? v.trim().slice(0, n) : '');
-const fold = (x) => String(x ?? '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'dj').replace(/\s+/g, ' ').trim();
+export const fold = (x) => String(x ?? '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'dj').replace(/\s+/g, ' ').trim();
 
 const words = (x) => fold(x).split(/[^a-z0-9]+/).filter((w) => w.length >= 3);
 const closeTo = (a, b) => a === b || (a.length >= 5 && b.length >= 5 && a.slice(0, 5) === b.slice(0, 5)); // 'penzioneri' ~ 'penzionera'
@@ -119,7 +119,7 @@ export function findWho(text, people = []) {
 }
 
 /** A whole word that is the name or the name in a Serbian case ('Ana' → Ane, Ani, Anu, Ano; 'Marić' → Marića, Mariću, Marićem). Never a longer name that merely starts with it. */
-function caseForm(word, name) {
+export function caseForm(word, name) {
   if (!word) return false;
   if (word === name) return true;
   const stem = /[aeo]$/.test(name) ? name.slice(0, -1) : name;

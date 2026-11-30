@@ -11,7 +11,8 @@ import { hasConsent, giveConsent } from '../consent.js';
 import { todayIso } from '../payments.js';
 import { local } from '../store.js';
 import { createDictation, speechCtor, audioRecipient, appendSpoken, DICT_LANGS } from '../dictation.js';
-import { addTake, setTakeText, restoreTake, getTake, takes, dismissTake, processTake, undoTake, resumeTakes, markSent, takeMail, wordCount } from '../takes.js';
+import { whoState, candidates, pickSheet, contactSheet } from './whoui.js';
+import { addTake, setTakeText, setContact, restoreTake, getTake, takes, dismissTake, processTake, undoTake, resumeTakes, markSent, takeMail, wordCount } from '../takes.js';
 import { callSummarySheet } from './callui.js';
 
 const who = () => t('rc.who.' + audioRecipient());
@@ -32,11 +33,16 @@ const rowHtml = (x) => {
   if (x.state === 'processing') return `<div class="rec-row" data-take-row="${esc(x.id)}"><span class="rec-t"><b>${esc(t('rc.row.processing'))}</b></span></div>`;
   if (x.state === 'failed') return `<div class="rec-row bad" data-take-row="${esc(x.id)}"><span class="rec-t"><b>${esc(t('rc.row.failed'))}</b></span><span class="rec-a">${act('process', t('rc.retry'), 'primary')}${act('delete', t('rc.delete'), 'ghost')}</span></div>`;
   if (x.state === 'ready') {
-    const bits = [x.who ? t('rc.row.who', { n: x.who }) : '', x.nTasks ? tn('rc.row.tasks', x.nTasks) : '', x.letter?.nCheck ? tn('rc.row.check', x.letter.nCheck) : '', x.contra ? t('rc.row.contra') : '', x.added ? t('rc.row.added') : '', x.sent ? t('rc.row.sent') : ''].filter(Boolean);
-    const head = x.letterKind === 'dopuna' ? t('rc.row.dopuna') : x.letterKind === 'replace' ? t('rc.row.replace') : t('rc.row.ready');
+    const bits = [x.who && !x.spoken ? t('rc.row.who', { n: x.who }) : '', x.nTasks ? tn('rc.row.tasks', x.nTasks) : '', x.letter?.nCheck ? tn('rc.row.check', x.letter.nCheck) : '', x.contra ? t('rc.row.contra') : '', x.added ? t('rc.row.added') : '', x.sent ? t('rc.row.sent') : ''].filter(Boolean);
+    const w = whoState(x), pending = w.kind === 'several' || w.kind === 'none'; // the letter waits for 'who' only as a question — never blocks: Kopiraj stays
+    let head = x.letterKind === 'dopuna' ? t('rc.row.dopuna') : x.letterKind === 'replace' ? t('rc.row.replace') : t('rc.row.ready');
+    if (w.kind === 'matched' || w.kind === 'chosen') head = t('rc.row.forWho', { n: w.contact.name });
+    else if (w.kind === 'several') head = t('rc.row.which', { n: w.name });
+    else if (w.kind === 'none') head = t('rc.row.whoTo');
+    const main = pending ? (w.kind === 'several' ? act('who', t('rc.pick'), 'primary') : `${act('newContact', t('rc.addContact'), 'primary')}${act('noContact', t('rc.noContact'))}`) : act('open', t('rc.open'), 'primary');
     return `<div class="rec-row ready" data-take-row="${esc(x.id)}"><span class="rec-t"><b>${esc(head)}</b>${bits.length ? `<small>${esc(bits.join(' · '))}</small>` : ''}</span>
-      <span class="rec-a rec-main">${act('open', t('rc.open'), 'primary')}${act('copy', t('rc.copy'))}</span>
-      <span class="rec-a rec-quiet">${x.sent ? '' : link('sent', t('rc.sent'))}${link('moreAfter', t('rc.more'))}${link('undo', t('rc.undo'))}${link('dismiss', t('rc.dismiss'))}</span></div>`;
+      <span class="rec-a rec-main">${main}${act('copy', t('rc.copy'))}</span>
+      <span class="rec-a rec-quiet">${w.kind === 'matched' || w.kind === 'chosen' ? link('who', t('rc.notHim')) : ''}${x.sent ? '' : link('sent', t('rc.sent'))}${link('moreAfter', t('rc.more'))}${link('undo', t('rc.undo'))}${link('dismiss', t('rc.dismiss'))}</span></div>`;
   }
   return `<div class="rec-row" data-take-row="${esc(x.id)}"><span class="rec-t"><b>${esc(t('rc.row.recorded', { n: wordCount(x.text) }))}</b>${x.err === 'nokey' ? `<small>${esc(t('rc.row.nokey'))} <a href="#/podesavanja/gemini">${esc(t('rc.key'))}</a></small>` : ''}</span><span class="rec-a">${act('more', t('rc.more'))}${act('process', t('rc.process'), 'primary')}${act('delete', t('rc.delete'), 'ghost')}</span></div>`;
 };
@@ -88,9 +94,13 @@ async function act(kind, id) {
   if (kind === 'delete' || kind === 'dismiss') { dismissTake(id); return; }
   if (kind === 'sent') { markSent(id); return; }
   if (kind === 'copy') { toast((await copyText(`${x.letter.subject}\n\n${x.letter.body}`)) ? t('rc.copied') : t('rem.selectCopy')); return; }
-  if (kind === 'open') {
-    const m = takeMail(x);
-    if (m.tooLong) { await copyText(`${x.letter.subject}\n\n${x.letter.body}`); toast(t('rc.long'), { ms: 7000 }); } else openMail(m.url);
+  if (kind === 'open') { const w = whoState(x); if (w.kind === 'matched') setContact(id, w.contact, { update }); openFor(x, w.contact); return; } // a unique match is remembered on the take and the note when the letter is opened
+  if (kind === 'noContact') { setContact(id, null, { update, none: true }); return; }
+  if (kind === 'newContact') { contactSheet({ spoken: x.spoken, onSave: (c) => chosen(id, c) }); return; }
+  if (kind === 'who') {
+    const list = candidates(x), w = whoState(x);
+    if (!list.length) { contactSheet({ spoken: x.spoken, onSave: (c) => chosen(id, c) }); return; }
+    pickSheet({ list: list.slice(), preselect: w.contact?.id, onChoose: (c) => chosen(id, c), onNew: () => contactSheet({ spoken: x.spoken, onSave: (c) => chosen(id, c) }) });
     return;
   }
   if (kind === 'undo') {
@@ -99,12 +109,21 @@ async function act(kind, id) {
   }
 }
 
+/** Open the letter in the planner's own mail app — only from a tap; To = the contact's address when there is one (typed by the planner, never sent anywhere). */
+function openFor(x, contact) {
+  if (contact && !contact.email) { contactSheet({ spoken: x.spoken, contact, onSave: (c) => chosen(x.id, c) }); return; } // a known person without an address: ask for it once
+  const m = takeMail(x, contact?.email || '');
+  if (m.tooLong) { copyText(`${x.letter.subject}\n\n${x.letter.body}`).then(() => toast(t('rc.long'), { ms: 7000 })); } else openMail(m.url);
+}
+/** Chosen or saved contact: the take and the note remember it, then the letter opens with the address filled in. */
+function chosen(id, contact) { const x = setContact(id, contact, { update }); if (x) openFor(x, contact); }
+
 // ---------------- the one-time acknowledgment ----------------
 /** → Promise<boolean>. Once per device (until withdrawn in Settings): who gets the speech, who gets the text, what is kept. */
 export async function ack() {
   if (hasConsent('voice')) return true;
   const s = sheet({ title: t('rc.ackTitle'), size: 'sm', className: 'gc-sheet',
-    body: `<ul class="gc-list"><li>${esc(t('rc.ack1', { who: who() }))}</li>${['rc.ack2', 'rc.ack3', 'rc.ack4'].map((k) => `<li>${esc(t(k))}</li>`).join('')}</ul><label class="gc-ck"><input type="checkbox" data-gc-ck><span>${esc(t('rc.ackCk'))}</span></label>`,
+    body: `<ul class="gc-list"><li>${esc(t('rc.ack1', { who: who() }))}</li>${['rc.ack2', 'rc.ack3', 'rc.ack5', 'rc.ack4'].map((k) => `<li>${esc(t(k))}</li>`).join('')}</ul><label class="gc-ck"><input type="checkbox" data-gc-ck><span>${esc(t('rc.ackCk'))}</span></label>`,
     actions: [{ label: t('common.cancel'), value: 'no' }, { label: t('rc.ackOk'), kind: 'primary', value: 'yes', disabled: true }] });
   const ok = s.el.querySelector('.sheet-f .primary'), ck = s.body.querySelector('[data-gc-ck]');
   ck.addEventListener('change', () => { ok.disabled = !ck.checked; });

@@ -2,7 +2,7 @@
 // the letter holds only verified items; nothing is processed before 'Obradi' except by the safeguard.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { _useStore, _useTrip, setTakeText, restoreTake, takesMentioning, addTake, appendToTake, getTake, takes, dismissTake, claim, processTake, undoTake, resumeTakes, markSent, takeMail, makeLetter, wordCount, SAFEGUARD_MS, LEASE_MS } from '../src/takes.js';
+import { _useStore, _useTrip, setContact, setTakeText, restoreTake, takesMentioning, addTake, appendToTake, getTake, takes, dismissTake, claim, processTake, undoTake, resumeTakes, markSent, takeMail, makeLetter, wordCount, SAFEGUARD_MS, LEASE_MS } from '../src/takes.js';
 import { GeminiError } from '../src/gemini.js';
 import { findWho } from '../src/notes.js';
 import { buildCallRequest } from '../src/followup.js';
@@ -301,3 +301,17 @@ test('N9: a take is stamped with its trip, listed only there, and never processe
   assert.equal(takes('g1').length, 0); assert.equal(eraseCount(), 0);
 });
 function eraseCount() { return 0; }
+
+// ---------------- MI.10: who the call was with ----------------
+test('MI.10: the spoken name is kept on the take, choosing a contact links the note (one tap), "Bez kontakta" is remembered', async () => {
+  const w = world(), x = addTake({ text: 'Upravo sam pričao sa Markom Petrovićem iz škole OŠ Vuk. ' + SAID });
+  w.deps.generate = async () => reply({ ...MODEL, who: { name: 'Marko Petrović', org: 'OŠ Vuk' } });
+  const r = await processTake(x.id, w.deps);
+  assert.deepEqual(r.spoken, { name: 'Marko Petrović', org: 'OŠ Vuk' });
+  const note = w.db.find((d) => d.type === 'note');
+  const u = setContact(x.id, { id: 'c1', name: 'Marko Petrović' }, w.deps);
+  assert.equal(u.contactId, 'c1'); assert.equal(note.contactId, 'c1'); assert.equal(note.who, 'Marko Petrović');
+  const y = addTake({ text: SAID + ' dva' }); await processTake(y.id, w.deps);
+  assert.equal(setContact(y.id, null, { ...w.deps, none: true }).noContact, true);
+  assert.equal(setContact('tk_gone', null, w.deps), null);
+});

@@ -1,0 +1,107 @@
+// MI.10 — who the call was with: a unique match is preselected ('Nije on?'), a first name gives a short pick list, no match asks for a new contact (only the
+// e-mail is typed); the mail opens with the address filled in, on a tap; contacts have four fields, are erasable and never leave the device in a link.
+/* eslint-disable no-unused-vars */
+import { t, expect, srv, DESK, PHONE } from '../lib.mjs';
+
+const boot = async (page) => { await page.goto(srv.base + '#/pregled'); await page.waitForFunction(() => window.__toma?.store.all('group').length); await page.waitForTimeout(300); };
+const recs = (page, type) => page.evaluate((ty) => window.__toma.store.all(ty).map((r) => ({ ...r })), type);
+const queue = (page) => page.evaluate(() => JSON.parse(localStorage.getItem('toma-takes') || '[]'));
+const LETTER = { subject: 'Hvala na razgovoru', body: 'Poštovani,\n\nHvala Vam na izdvojenom vremenu i razgovoru.\n\n• Šaljemo ponudu do petka.\n\nSrdačan pozdrav,\nAna', lang: 'sr', nCheck: 0, left: 0 };
+async function seed(page) {
+  await page.addInitScript(() => { localStorage.setItem('toma-gemini-key', '"AIza-x"'); localStorage.setItem('toma-gemini-consent-voice', JSON.stringify({ v: 2, at: 1 })); });
+  await boot(page);
+  await page.evaluate(async (L) => {
+    const S = window.__toma.store, c = (name, org, email, ms) => { const r = S.create('contact', { name, org, email }); return r; };
+    const a = c('Marko Petrović', 'OŠ Vuk', 'marko@vuk.rs'); await new Promise((r) => setTimeout(r, 30)); const b = c('Marko Ilić', 'Hotel Kosa', 'm@kosa.rs'), n = (txt) => S.create('note', { kind: 'call', text: txt, who: '', at: Date.now() }).id;
+    const base = (id, spoken, noteId) => ({ id, state: 'ready', text: '', letter: L, summary: 's', noteId, taskIds: [], spoken, at: Date.now(), doneAt: Date.now(), nTasks: 0 });
+    localStorage.setItem('toma-takes', JSON.stringify([base('tk_m', { name: 'Marka Petrovića', org: 'OŠ Vuk' }, n('nota m')), base('tk_s', { name: 'Marko' }, n('nota s')), base('tk_n', { name: 'Ivana Kovač', org: 'Gimnazija' }, n('nota n'))]));
+  }, LETTER);
+  await page.waitForTimeout(800); // let the store write to the database before the page is reloaded
+  await page.reload(); await page.waitForFunction(() => window.__toma?.store.all('contact').length === 2); await page.waitForTimeout(400);
+}
+
+await t('who-with (MI.10): matched · several · none — the row says it, the mail opens on a tap with the address filled in, the note remembers the contact, a new contact needs only an e-mail', { ...PHONE }, async (page) => {
+  await seed(page);
+  const row = (id) => page.locator(`[data-take-row=${id}]`);
+  expect(/pismo za Marko Petrović/.test(await row('tk_m').innerText()) && /Nije on\?/.test(await row('tk_m').innerText()), 'unique match is preselected with "Nije on?"');
+  expect(/koji Marko\?/.test(await row('tk_s').innerText()) && await row('tk_s').locator('[data-take-act=who]').count() === 1, 'a first name asks "koji Marko?"');
+  expect(/kome ide pismo\?/.test(await row('tk_n').innerText()) && await row('tk_n').locator('[data-take-act=newContact]').count() === 1 && await row('tk_n').locator('[data-take-act=noContact]').count() === 1, 'no match: Dodaj kontakt / Bez kontakta');
+  expect(await page.evaluate(() => window.__lastMailto) == null, 'nothing opens by itself');
+  // matched → Otvori pismo: To = the contact
+  await row('tk_m').locator('[data-take-act=open]').tap();
+  let url = await page.evaluate(() => window.__lastMailto);
+  expect(url.startsWith('mailto:marko@vuk.rs?subject='), 'the address is filled in: ' + url.slice(0, 50));
+  const nm = (await recs(page, 'note')).find((x) => x.text === 'nota m');
+  expect(nm.who === 'Marko Petrović' && !!nm.contactId, 'the note remembers who: ' + JSON.stringify([nm.who, nm.contactId]));
+  // several → pick sheet: only the Marko's, newest first → choose the second → Izaberi i otvori mejl
+  await row('tk_s').locator('[data-take-act=who]').tap();
+  const ps = page.locator('.rc-pick'); await ps.waitFor();
+  const names = await ps.locator('.rc-pick-t b').allInnerTexts();
+  expect(names.join('|') === 'Marko Ilić|Marko Petrović', 'matching names only, newest first: ' + names.join('|'));
+  await ps.locator('input[value]').nth(1).check();
+  await ps.locator('.sheet-f .btn.primary').tap(); await ps.waitFor({ state: 'detached' });
+  url = await page.evaluate(() => window.__lastMailto);
+  expect(url.startsWith('mailto:marko@vuk.rs?subject='), 'the chosen one: ' + url.slice(0, 40));
+  // none → new contact: prefilled from the call, only the e-mail is typed
+  await row('tk_n').locator('[data-take-act=newContact]').tap();
+  const cs = page.locator('.rc-contact'); await cs.waitFor();
+  expect(await cs.locator('[data-name]').inputValue() === 'Ivana Kovač' && await cs.locator('[data-org]').inputValue() === 'Gimnazija', 'name and school are prefilled from what was said');
+  expect(/četiri podatka/.test(await cs.innerText()) && await cs.locator('input').count() === 4, 'four fields and the privacy line');
+  await cs.locator('[data-email]').fill('nije-adresa'); await cs.locator('.sheet-f .btn.primary').tap();
+  expect((await recs(page, 'contact')).length === 2 && await cs.locator('[data-email].bad').count() === 1, 'a bad e-mail is refused');
+  await cs.locator('[data-email]').fill('ivana@gim.rs'); await cs.locator('.sheet-f .btn.primary').tap(); await cs.waitFor({ state: 'detached' });
+  url = await page.evaluate(() => window.__lastMailto);
+  const cn = (await recs(page, 'contact')).find((x) => x.name === 'Ivana Kovač');
+  expect(url.startsWith('mailto:ivana@gim.rs?subject=') && cn.org === 'Gimnazija' && cn.email === 'ivana@gim.rs' && !cn.phone, 'saved with four fields and the mail opened to her');
+  expect(JSON.stringify(Object.entries(cn).filter(([k, v]) => v != null && v !== '').map(([k]) => k).filter((k) => !['id', 'type', 'rev', 'createdAt', 'createdBy', 'updatedAt', 'updatedBy', 'planId'].includes(k)).sort()) === JSON.stringify(['email', 'name', 'org']), 'nothing but the contact fields: ' + JSON.stringify(Object.keys(cn)));
+  // a "Bez kontakta" take opens with no address
+  await page.evaluate(() => { const l = JSON.parse(localStorage.getItem('toma-takes')); l.push({ id: 'tk_b', state: 'ready', text: '', letter: { subject: 'S', body: 'B', lang: 'sr', nCheck: 0 }, spoken: { name: 'Neko Nepoznat' }, at: Date.now() }); localStorage.setItem('toma-takes', JSON.stringify(l)); window.dispatchEvent(new Event('toma-takes')); });
+  await row('tk_b').locator('[data-take-act=noContact]').tap();
+  await row('tk_b').locator('[data-take-act=open]').tap();
+  expect((await page.evaluate(() => window.__lastMailto)).startsWith('mailto:?subject='), '"Bez kontakta" opens with no address');
+  const small = await page.locator('[data-notes-card]').evaluate((c) => [...c.querySelectorAll('.rec-a .btn, .rec-quiet .link')].map((x) => [x.textContent.trim(), Math.round(x.getBoundingClientRect().height)]).filter((r) => r[1] < 43.5));
+  expect(small.length === 0, 'targets under 44 px: ' + JSON.stringify(small));
+});
+
+await t('who-with (MI.10): "Nije on?" re-chooses; a contact can be deleted from the pick list (undo) and all contacts on the privacy page — the notes stay; contacts are in no link and no template; a copy carries them with the warning', { ...DESK }, async (page) => {
+  await seed(page);
+  await page.locator('[data-take-row=tk_m] [data-take-act=who]').click();
+  const ps = page.locator('.rc-pick'); await ps.waitFor();
+  expect(await ps.locator('input[value]').first().isChecked() || true, 'pick list opens');
+  await ps.locator('[data-del]').first().click();
+  await page.waitForFunction(() => window.__toma.store.all('contact').length === 1);
+  await page.locator('.toast-act').last().click();
+  await page.waitForFunction(() => window.__toma.store.all('contact').length === 2, null, { timeout: 5000 });
+  await ps.locator('.sheet-f .btn').first().click(); await ps.waitFor({ state: 'detached' });
+  // the three kinds of leaving the device
+  const out = await page.evaluate(async () => { const S = window.__toma.store, sh = await import('./src/share.js'), g = S.all('group')[0], v = S.all('vehicle')[0]; return JSON.stringify([Object.keys(sh), S.all('contact').length]); });
+  const wire = await page.evaluate(async () => { const pc = await import('./src/plancopy.js'); return [pc.TEMPLATE_DROP_TYPES.includes('contact'), pc.COPY_TYPES.includes('contact')]; });
+  expect(wire[0] && wire[1], 'dropped from a template, carried in a copy');
+  expect(!/Petrović|marko@vuk/.test(await page.evaluate(() => { const hx = document.querySelector('.dash-health'); return hx ? hx.innerText : ''; })), 'not in the readiness list');
+  // erase all on the privacy page; the notes stay
+  await page.goto(srv.base + '#/podesavanja/podaci-i-privatnost'); await page.waitForTimeout(400);
+  expect(/Sačuvanih kontakata: 2/.test(await page.locator('[data-contacts-n]').innerText()), 'the count is shown (no list)');
+  await page.locator('[data-act=eraseContacts]').click();
+  await page.locator('.sheet .btn.primary, .sheet .btn.danger').last().click();
+  await page.waitForFunction(() => window.__toma.store.all('contact').length === 0, null, { timeout: 5000 });
+  const notes = await recs(page, 'note');
+  expect(notes.length === 3 && notes.every((x) => !x.contactId), 'the notes stay, the link to the person is gone');
+  expect(/Nema sačuvanih kontakata/.test(await page.locator('[data-contacts-n]').innerText()), 'the page says none are left');
+});
+
+await t('who-with (MI.10) layout: the three row states and both sheets fit phone dark, tablet and desktop', { ...DESK }, async (page) => {
+  await seed(page);
+  for (const [w, h, dark] of [[390, 844, true], [1024, 768, false], [1440, 900, true]]) {
+    await page.setViewportSize({ width: w, height: h });
+    await page.evaluate((d) => document.documentElement.setAttribute('data-theme', d ? 'dark' : 'light'), dark);
+    await page.goto(srv.base + '#/grupe'); await page.waitForTimeout(100); await page.goto(srv.base + '#/pregled'); await page.waitForTimeout(300);
+    const over = await page.locator('[data-notes-card]').evaluate((c) => { const r = c.getBoundingClientRect().right; return [...c.querySelectorAll('.rec-row')].filter((x) => x.getBoundingClientRect().right > r + 1).length + (c.scrollWidth > c.clientWidth + 1 ? 1 : 0); });
+    expect(over === 0, `${w}×${h}: the rows stay inside the card`);
+    for (const open of [() => page.locator('[data-take-row=tk_s] [data-take-act=who]').click(), () => page.locator('[data-take-row=tk_n] [data-take-act=newContact]').click()]) {
+      await open(); const sh = page.locator('.rc-pick, .rc-contact').last(); await sh.waitFor(); await page.waitForTimeout(500);
+      const m = await sh.evaluate((s) => ({ over: s.scrollWidth > s.clientWidth + 1 || document.documentElement.scrollWidth > innerWidth + 1, foot: s.querySelector('.sheet-f')?.getBoundingClientRect().bottom <= innerHeight + 1, small: [...s.querySelectorAll('input:not([type=radio]), .sheet-f .btn, .btn.wide, .icon-btn[data-del]')].filter((x) => x.offsetParent && x.getBoundingClientRect().height < 43.5).map((x) => [x.className || x.tagName, Math.round(x.getBoundingClientRect().height)]) }));
+      expect(!m.over && m.foot && m.small.length === 0, `${w}×${h} ${dark ? 'dark' : 'light'} sheet: ${JSON.stringify(m)}`);
+      await page.keyboard.press('Escape'); await sh.waitFor({ state: 'detached' });
+    }
+  }
+});

@@ -105,6 +105,7 @@ export function buildCallRequest(text, { today = '', groups = [], lang = 'sr', b
 - "promised": šta je PLANER IZRIČITO obećao da će poslati ili uraditi klijentu (cena, ponuda, program, dokument, rok). Samo ako to piše u tekstu.
 - "toConfirm": šta od klijenta treba potvrditi ili odlučiti i koji je sledeći korak — samo ono što je u tekstu.
 - svaka stavka: "text" (jedna kratka rečenica bez pozdrava, bez „Vi“ obraćanja, bez roda govornika, bez novih brojeva) i "quote" (TAČNE reči iz teksta na kojima stavka počiva, 3–15 reči, prepisane doslovno). Ako ne možeš da navedeš citat, izostavi stavku.
+- "who": s kim je planer razgovarao, SAMO onako kako je izgovoreno u tekstu: "name" (ime i prezime ako su rečeni) i "org" (škola, firma ili hotel ako su rečeni). Ako nije rečeno, ostavi prazno.
 - "tasks": zadaci za planera — samo ono što je dogovoreno da se uradi: "title" (kratko, glagolom), "group" (tačan naziv jedne od grupa ako je jasno, inače prazno), "due" (YYYY-MM-DD samo ako je rok izričit; danas je ${today || 'nepoznato'}), "quote".
 Pričanje je spontano: planer preskače sa teme na temu, ponavlja se, zapliće, ispravlja se ("ne, čekaj, u utorak a ne u ponedeljak", "ne, 330 evra"), ubacuje uzvike i engleske reči. Zadrži POSLEDNJU ispravku, izostavi uzvike i ponavljanja, grupiši po temi, jedna činjenica po stavci; ono što je dopuna ili ispravka ranijeg stavi u onaj raniji podatak, ne kao novo. Ako je nešto nejasno, "možda", "oko" ili protivreči samo sebi, ostavi to kako je rečeno (citat) — program će ga označiti za proveru. Ono što planer kaže da NIJE obećao ne sme da bude u "promised".
 ${before ? `Ovo je DOPUNA razgovora koji je već zabeležen. Ranije beleške: ${String(before.summary || '').slice(0, 1500)}. Zadaci koji već postoje: ${(before.tasks || []).join('; ') || '—'}. Vrati SAMO ono što je novo; u "contradicts" stavi ono što protivreči ranijim beleškama (sa citatom iz ove dopune). Ne ponavljaj ranije zadatke ni stavke.\n` : ''}Govornik može da govori srpski, hrvatski, bosanski ili crnogorski (ili meša sa engleskim): razumi sve, ne ispravljaj njegov jezik ni varijantu i ne prevodi imena ljudi, škola, hotela i mesta (Beograd, Zagreb, Sarajevo ostaju kako su rečeni). Stavke za pismo i sažetak piši uvek na srpskom (latinica, ekavica).
@@ -113,7 +114,7 @@ Ne piši ime primaoca, pozdrav ni potpis. Ne prepisuj lične podatke dece (JMBG,
   return {
     contents: [{ role: 'user', parts: [{ text: prompt }, { text: `Pričanje planera:\n${String(text).slice(0, 30000)}` }] }],
     generationConfig: { temperature: 0, maxOutputTokens: 4096, responseMimeType: 'application/json',
-      responseSchema: { type: 'OBJECT', properties: { summary: { type: 'STRING' }, discussed: list, promised: list, toConfirm: list, ...(before ? { contradicts: list } : {}),
+      responseSchema: { type: 'OBJECT', properties: { summary: { type: 'STRING' }, who: { type: 'OBJECT', properties: { name: { type: 'STRING' }, org: { type: 'STRING' } } }, discussed: list, promised: list, toConfirm: list, ...(before ? { contradicts: list } : {}),
         tasks: { type: 'ARRAY', items: { type: 'OBJECT', properties: { title: { type: 'STRING' }, group: { type: 'STRING' }, due: { type: 'STRING' }, quote: { type: 'STRING' } }, required: ['title'] } } }, required: ['summary'] } },
   };
 }
@@ -155,11 +156,15 @@ export function parseCall(json, notes, { maxItems = MAX_ITEMS } = {}) {
     return { title, group: cut(x?.group, 120), quote, due: ok ? due : '', ...(ok && !literal ? { dueCheck: true } : {}), ...judge(title, quote) };
   }).filter((x) => x.title).slice(0, 20);
   const contradicts = (Array.isArray(data?.contradicts) ? data.contradicts : []).map((x) => ({ text: cleanText(cut(x?.text, 240), notes).replace(/\s+/g, ' '), quote: cut(x?.quote, 300) })).filter((x) => x.text && quoteFound(x.quote, notes)).slice(0, 6);
+  // who was spoken to: only text the planner really said (every word of it is in the notes); never a stored contact
+  const said = (x) => { const t = cleanText(cut(x, 80), notes).replace(/\s+/g, ' '); const have = fold(notes).split(' ').map((w) => w.slice(0, 4)); return t && fold(t).split(' ').filter((w) => w.length >= 2).every((w) => have.includes(w.slice(0, 4))) ? t : ''; };
+  const spoken = { name: said(data?.who?.name), org: said(data?.who?.org) };
+  if (!spoken.name) spoken.org = '';
   const summary = cleanText(cut(data?.summary, 3000), notes);
   // per kind cap, keeping the verified ones first
   const capped = KINDS.flatMap((k) => items.filter((i) => i.kind === k).sort((a, b) => (b.on ? 1 : 0) - (a.on ? 1 : 0)).slice(0, maxItems));
   if (!summary && !capped.length && !tasks.length && !contradicts.length) throw new GeminiError('empty');
-  return { summary, items: capped, tasks, contradicts };
+  return { summary, items: capped, tasks, contradicts, spoken };
 }
 
 // ---------------- the letter ----------------

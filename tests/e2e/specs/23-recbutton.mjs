@@ -14,7 +14,7 @@ async function setup(page, { key = true, ack = false, speech = true, gem = 'ok',
   const log = { posts: 0 };
   await page.addInitScript(({ key, ack, speech }) => {
     if (key) localStorage.setItem('toma-gemini-key', '"AIza-test-key-rec"');
-    if (ack) localStorage.setItem('toma-gemini-consent-voice', JSON.stringify({ v: 1, at: 1 }));
+    if (ack) localStorage.setItem('toma-gemini-consent-voice', JSON.stringify({ v: 2, at: 1 }));
     if (speech) {
       const FakeSR = class { constructor() { window.__sr = this; window.__srCount = (window.__srCount || 0) + 1; } start() { this.running = true; setTimeout(() => this.onstart && this.onstart(), 0); } stop() { this.running = false; setTimeout(() => this.onend && this.onend(), 0); } abort() { this.running = false; this.onend && this.onend(); } };
       window.webkitSpeechRecognition = FakeSR; window.SpeechRecognition = FakeSR;
