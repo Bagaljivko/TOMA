@@ -7,7 +7,7 @@ import { esc, icon, fullName, layout, sheet, bindMenu, toast, resizer, isTyping,
 import { groupColor, groupPax, groupStatus, vehicleColor, hhmm, dateRange, planSummary } from '../model.js';
 import { validate } from '../schema.js';
 import { openProfile } from './profiles.js';
-import { reminderFor, shareLinks } from '../reminder.js';
+import { commsSheet } from './commsui.js';
 import { travelerPackage, encodePkg, viewerUrl, pkgSig, sameSig } from '../share.js';
 import { qrSvg } from '../feedback.js';
 import { packingTemplate } from './trip.js';
@@ -199,7 +199,7 @@ function detailHtml(g) {
       <span class="trip-arrow">${icon('chevR')}</span>
       <div class="trip-col"><small>${esc(t('groups.destination'))}</small><span class="trip-pt">${icon('hotel')}<span><b>${esc(get(g.hotelId)?.name || '—')}</b><em>${esc(t('groups.nights', { n: g.nights || 2 }))}</em></span></span></div>
     </div>
-    <div class="gd-acts"><button type="button" class="btn small" data-act="parents">${icon('link')}<span>${esc(t(g.kind === 'school' ? 'trv.title' : 'trv.titleAdult'))}</span></button><button type="button" class="btn small" data-act="guideLink">${icon('user')}<span>${esc(t('gl.title'))}</span></button><button type="button" class="btn small" data-act="remind">${icon('chat')}<span>${esc(t('rem.title'))}</span></button><button type="button" class="btn small" data-act="pay">${icon('wallet')}<span>${esc(t('pay.title'))}</span></button><button type="button" class="btn small" data-act="notes">${icon('list')}<span>${esc(t('nt.title'))}</span></button>${groupStanding(g).late ? `<span class="tag late" data-pay-late>${esc(t('pay.st.late'))}</span>` : ''}${linkStale(g) ? `<span class="tag warn" data-stale>${esc(t('trv.stale'))}</span>` : ''}${guideStale(g) ? `<span class="tag warn" data-gl-stale>${esc(t('gl.staleTag'))}</span>` : ''}</div>
+    <div class="gd-acts"><button type="button" class="btn small" data-act="parents">${icon('link')}<span>${esc(t(g.kind === 'school' ? 'trv.title' : 'trv.titleAdult'))}</span></button><button type="button" class="btn small" data-act="guideLink">${icon('user')}<span>${esc(t('gl.title'))}</span></button><button type="button" class="btn small" data-act="remind">${icon('chat')}<span>${esc(t('com.title'))}</span></button><button type="button" class="btn small" data-act="pay">${icon('wallet')}<span>${esc(t('pay.title'))}</span></button><button type="button" class="btn small" data-act="notes">${icon('list')}<span>${esc(t('nt.title'))}</span></button>${groupStanding(g).late ? `<span class="tag late" data-pay-late>${esc(t('pay.st.late'))}</span>` : ''}${linkStale(g) ? `<span class="tag warn" data-stale>${esc(t('trv.stale'))}</span>` : ''}${guideStale(g) ? `<span class="tag warn" data-gl-stale>${esc(t('gl.staleTag'))}</span>` : ''}</div>
     <div class="ptools"><label class="search">${icon('search')}<input type="search" data-pq value="${esc(pq)}" placeholder="${esc(t('groups.searchPax'))}" aria-label="${esc(t('groups.searchPax'))}"></label>
       <div class="chips scroll-x">${F.map(([k, l, n]) => `<button type="button" class="chip ${filter === k ? 'on' : ''}" data-filter="${k}">${esc(l)} <i>${n}</i></button>`).join('')}</div></div>
     <div data-slot="pax"></div>
@@ -388,7 +388,7 @@ function groupMenu(g) {
     { label: t('common.edit'), icon: 'edit', onClick: () => groupSheet(g) },
     { label: get(g.guideId) ? t('guide.change') : t('guide.assign'), icon: 'user', onClick: () => guideSheet(g) },
     { label: t(g.kind === 'school' ? 'trv.title' : 'trv.titleAdult'), icon: 'link', onClick: () => parentsSheet(g) },
-    { label: t('rem.title'), icon: 'chat', onClick: () => reminderSheet(g) },
+    { label: t('com.title'), icon: 'chat', onClick: () => commsSheet(g) },
     { label: t('groups.m.addPax'), icon: 'plus', onClick: () => { gid = g.id; editSheet({ groupId: g.id, gender: 'f', pickupId: groupPax(g.id)[0]?.pickupId }); } },
     '-',
     { label: t('groups.m.delete'), icon: 'trash', danger: true, onClick: async () => { if (await confirmSheet({ title: t('groups.m.delete'), text: t('groups.deleteText', { name: g.name }), ok: t('common.delete'), danger: true })) deleteGroup(g); } },
@@ -450,26 +450,9 @@ async function printNotice(pkg, url) {
 }
 
 /** Poruka-podsetnik (plan 5.5): text from the plan, editable, then copied or opened in the planner's own Viber / WhatsApp / SMS. */
-function reminderSheet(g) {
-  if (!g) return;
-  let type = 'dayBefore';
-  const s = sheet({
-    title: t('rem.title'), sub: `${g.name} · ${tn('pax.count', groupPax(g.id).length)}`, size: 'md', className: 'rem-sheet',
-    body: `<div class="rem-body">${seg('remtype', [['dayBefore', t('rem.t.dayBefore')], ['change', t('rem.t.change')]], type)}
-      <textarea class="rem-text" data-rem rows="12" aria-label="${esc(t('rem.title'))}">${esc(reminderFor(g, type))}</textarea>
-      <p class="hint">${esc(t('rem.hint'))}</p>
-      <div class="rem-apps">${[['viber', 'Viber', 'chat'], ['whatsapp', 'WhatsApp', 'chat'], ['sms', 'SMS', 'phone']].map(([k, l, ic]) => `<button type="button" class="btn" data-share="${k}">${icon(ic)}<span>${l}</span></button>`).join('')}</div></div>`,
-    actions: [{ label: t('common.close'), kind: 'ghost' }, { label: t('rem.copy'), kind: 'primary', onClick: () => { copy(); return false; } }],
-  });
-  const ta = s.body.querySelector('[data-rem]');
-  onSeg(s.body, 'remtype', (v) => { type = v; ta.value = reminderFor(g, type); });
-  async function copy() { try { await navigator.clipboard.writeText(ta.value); toast(t('rem.copied')); } catch { ta.select(); toast(t('rem.selectCopy')); } }
-  s.body.addEventListener('click', (e) => { const b = e.target.closest('[data-share]'); if (b) go(shareLinks(ta.value)[b.dataset.share]); });
-}
-
 /** Deletes the group and its travelers in one step; undo brings all of them back. */
 function deleteGroup(g) {
-  const px = groupPax(g.id).map((p) => p.id), noted = [...all('note', (x) => x.groupId === g.id), ...all('task', (x) => x.groupId === g.id)].map((x) => x.id), gone = removeMany([g.id, ...px, ...paymentIdsOf(px), ...noted]);
+  const px = groupPax(g.id).map((p) => p.id), noted = [...all('note', (x) => x.groupId === g.id), ...all('task', (x) => x.groupId === g.id), ...all('comm', (x) => x.groupId === g.id)].map((x) => x.id), gone = removeMany([g.id, ...px, ...paymentIdsOf(px), ...noted]);
   if (gid === g.id) app.go('#/grupe');
   toast(t('groups.deleted', { name: g.name }), { action: t('common.undo'), ms: 8000, onAction: () => { restore(gone); toast(t('groups.restored')); } });
 }
@@ -486,7 +469,7 @@ function onClick(e) {
   if (b.dataset.act === 'newGroup') groupSheet();
   else if (b.dataset.act === 'newPax') { const g = get(gid); if (g) editSheet({ groupId: g.id, gender: 'f', pickupId: groupPax(g.id)[0]?.pickupId }); }
   else if (b.dataset.act === 'editGroup') groupSheet(get(gid));
-  else if (b.dataset.act === 'remind') reminderSheet(get(gid));
+  else if (b.dataset.act === 'remind') commsSheet(get(gid));
   else if (b.dataset.act === 'pay') paySheet(gid);
   else if (b.dataset.act === 'notes') notesSheet({ groupId: gid });
   else if (b.dataset.act === 'parents') parentsSheet(get(gid));

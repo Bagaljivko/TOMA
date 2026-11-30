@@ -401,3 +401,11 @@ Standing rule: agents approve each step. No new screen; nothing heavier for old 
 - A real 120 Hz screen cannot be emulated in a headless browser (it paints at 60 Hz): that check stays with the user (docs/OPEN-ITEMS.md).
 - Agents: designer (size guesses); toma-qa: two real visual regressions of the first version — focus ring cut on the notes / tell rows, ticket notches clipped on desktop — both fixed, and the tests made stricter after QA showed they could pass while the thing was broken.
 Tests: tests/smooth.test.mjs (7) + tests/e2e/specs/21-smooth.mjs (2).
+
+## v0.22.0 — Poruke (N3) (2026-11-30)
+Standing rule: agents approve each step. TOMA sends nothing; the planner's own app does.
+- The old reminder sheet on a group became 'Poruke': day before, change (as before for parents) and new confirmation, return and urgent notices; for the parents / travelers (a forward with no recipient — a group chat) or for the guide (greeted by first name, chat opened on the guide's own number). The urgent text has one marked line the planner fills in (an input above the text); a text that still holds the blank is never sent. No child's name or health data in any template.
+- A log of what was prepared: kind, audience, channel, time — no text, no names ('TOMA ne zna da li je zaista poslato'). It follows its group (deleted with it, swept when the group is gone, left out of planner copies and cleared when a plan is replaced).
+- Phone numbers: '+381 (0)64…', '064/123-4567 ext 2', '0038164…', no trunk zero and landlines become the right chat number; rubbish gives no recipient. A guide without a phone: the send buttons are off. A double tap opens the app once and logs once. The text you edit is kept per kind and audience.
+- Agents: designer (applied); agency expert (closing line, wording; E28 driver / hotel / delay messages, E29 'ko nije potvrdio'); tech-privacy (clean; orphan sweep); toma-qa eight confirmed issues, all fixed with tests that failed before.
+Tests: tests/comms.test.mjs (10) + tests/e2e/specs/22-comms.mjs (6).

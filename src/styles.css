@@ -1450,3 +1450,11 @@ html:has(body.viewer), body.viewer { height: auto; min-height: 100%; overflow: v
 .prow, .stop, .vcard { content-visibility: auto; contain-intrinsic-size: auto 80px; } /* measured: a traveler row is 78–87 px on a phone; 'auto' remembers the real size once drawn */
 .stop { contain-intrinsic-size: auto 62px; } .vcard { contain-intrinsic-size: auto 76px; }
 /* Not on .tix-row (its ticket notches stick out of the row) nor on the short lists inside sheets (.nt-row, .tell-row, .pay-row: their buttons touch the row's edge, so a focus ring would be cut) */
+
+/* ---- Poruke (plan N3) ---- */
+.com-sheet .seg { width: 100%; } .com-sheet .seg button { flex: 1; min-width: 0; justify-content: center; padding-inline: 6px; font-size: calc(13px * var(--ts)); } .com-sheet .seg button, .com-sheet .rem-apps .btn { min-height: 44px; }
+.com-log { list-style: none; margin: 0; padding: 0; } .com-log li { display: flex; justify-content: space-between; gap: 10px; align-items: baseline; padding: 8px 0; border-top: 1px solid var(--line); font-size: calc(13.5px * var(--ts)); } .com-log li:first-child { border-top: 0; } .com-log small { color: var(--muted); flex: none; }
+.com-sheet .rem-text { max-height: 40vh; } .com-sheet .com-aud .seg { width: auto; display: inline-flex; margin: 2px 0 6px; } .com-sheet .com-aud .seg button { padding-inline: 14px; }
+.com-sheet .sec-h { padding-inline: 0; margin-inline: 0; } .com-sheet .sheet-ttl p { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.com-sheet [data-share]:disabled { opacity: .45; }
+@media (max-width: 380px) { .com-sheet .seg button { font-size: calc(12px * var(--ts)); padding-inline: 4px; } }
