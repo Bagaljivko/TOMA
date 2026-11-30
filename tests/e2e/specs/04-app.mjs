@@ -678,8 +678,10 @@ await t('guided tour: two tours (the first 5 minutes, everything else) start fro
     expect([].concat(want).includes(total), `empty plan ${act}: ${want} steps, got ${total}`);
     for (let i = 1; i <= total; i++) {
       await ep.waitForFunction((i) => document.querySelector('.tour-n')?.textContent.startsWith(i + '/') && !document.querySelector('.tour-card.busy'), i, { timeout: 5000 });
+      await ep.waitForFunction(() => document.querySelector('.tour-hole')?.style.display === 'block', null, { timeout: 4000 }).catch(() => {}); // the highlight is placed on the next frame
+      await ep.waitForTimeout(300); // and eases into place
       const hole = await ep.locator('.tour-hole').boundingBox();
-      expect(hole && hole.width > 10, `empty plan ${act} step ${i}: something is highlighted`);
+      expect(hole && hole.width > 10, `empty plan ${act} step ${i}: something is highlighted — ${await ep.evaluate(() => JSON.stringify({ n: document.querySelector('.tour-n')?.textContent, h: location.hash, t: document.querySelector('.tour-card h3')?.textContent, cls: document.querySelector('.tour-card')?.className, hole: document.querySelector('.tour-hole')?.style.cssText }))}`);
       await ep.locator('[data-tour=next]').click();
     }
     await ep.locator('.tour').waitFor({ state: 'detached' });
