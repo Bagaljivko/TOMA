@@ -39,7 +39,7 @@ const hashOf = (step) => (typeof step.hash === 'function' ? step.hash() : step.h
 let state = null;
 const visible = (el) => el && el.getClientRects().length && getComputedStyle(el).visibility !== 'hidden';
 const find = (step) => { for (const s of step.sel) { const el = [...document.querySelectorAll(s)].find(visible); if (el) return step.up ? el.closest(step.up) || el : el; } return null; };
-const wait = (step, ms = 3000) => new Promise((res) => { const t0 = Date.now(); const tick = () => { const el = find(step); if (el || Date.now() - t0 > ms) res(el); else setTimeout(tick, 60); }; tick(); });
+const wait = (step, ms = 6000) => new Promise((res) => { const t0 = Date.now(); const tick = () => { const el = find(step); if (el || Date.now() - t0 > ms) res(el); else setTimeout(tick, 60); }; tick(); });
 
 function place() {
   if (!state) return;
