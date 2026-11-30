@@ -141,3 +141,23 @@ await t('shape (QA): the big status buttons on the driver / guide page are round
   const css = readFileSync(new URL('../../../src/styles.css', import.meta.url), 'utf8');
   expect(/\.st-b\s*\{[^}]*border-radius:\s*var\(--r-row\)/.test(css), '.st-b uses --r-row');
 });
+
+// QA findings on the glass bar / orange system (each fails on the first version)
+await t('shape (QA): the Rute sheet — a short drag (30 px) up from the peek stays at the peek (the peek now includes the bar clearance)', { ...PHONE }, async (page) => {
+  await boot(page, 'rute');
+  const b = await page.locator('.psheet-h').boundingBox();
+  await page.mouse.move(b.x + b.width / 2, b.y + 10); await page.mouse.down(); await page.mouse.move(b.x + b.width / 2, b.y - 20, { steps: 6 }); await page.mouse.up();
+  await page.waitForTimeout(300);
+  expect(await page.locator('.psheet').evaluate((e) => e.dataset.snap) === 'peek', 'a 30 px drag does not jump to half');
+  const dz = await page.locator('.psheet').evaluate((e) => e.getBoundingClientRect().height);
+  await page.mouse.move(b.x + b.width / 2, b.y + 10); await page.mouse.down(); await page.mouse.move(b.x + b.width / 2, b.y - 200, { steps: 8 }); await page.mouse.up();
+  await page.waitForTimeout(400);
+  expect(await page.locator('.psheet').evaluate((e) => e.dataset.snap) === 'half', 'a long drag opens it to half: peek was ' + Math.round(dz));
+});
+await t('shape (QA): a disabled primary button is neutral; the ink buttons of the driver page react to hover; an agency-coloured button carries no orange glow', { ...DESK }, async (page) => {
+  const { readFileSync } = await import('node:fs');
+  const css = readFileSync(new URL('../../../src/styles.css', import.meta.url), 'utf8');
+  expect(/\.btn\.primary:disabled\s*\{[^}]*var\(--surface-2\)[^}]*opacity:\s*1/.test(css), 'disabled primary = neutral');
+  expect(/\.vw:not\(\.branded\) \.btn\.primary:is\(:hover, :active\)/.test(css), 'ink hover on the driver page');
+  expect(/\.vw\.branded \.btn\.primary \{ box-shadow: none; \}/.test(css), 'no orange glow under a branded button');
+});
