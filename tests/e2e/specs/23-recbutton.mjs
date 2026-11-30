@@ -397,7 +397,7 @@ await t('Gemini listens (VB): if the audio route fails the live text is used at 
 await t('Gemini listens (VB): the setting "Bolje prepoznavanje govora (probno)" is on by default and under Podešavanja; off → no recording at all, only the live text goes', { ...PHONE }, async (page) => {
   const log = await setup(page, { ack: true, gem: 'audio', audio: true });
   await boot(page);
-  await page.goto(srv.base + '#/podesavanja/gemini'); await page.waitForTimeout(400);
+  await page.goto(srv.base + '#/podesavanja/napredno'); await page.waitForTimeout(400);
   expect(await page.locator('[data-seg=betterspeech] .on').getAttribute('data-v') === 'on', 'on by default');
   await page.locator('[data-seg=betterspeech] [data-v=off]').click(); await page.waitForTimeout(200);
   expect(await page.evaluate(() => localStorage.getItem('toma-better-speech')) === 'false', 'stored');

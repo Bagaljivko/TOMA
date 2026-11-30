@@ -49,6 +49,7 @@ export default {
  'rc.key': 'Gemini ključ',
  'wn.035.look': 'Novi izgled: zaobljenija dugmad, kartice sa mekom senkom, tamna tema sa više dubine, plutajuća donja traka na telefonu i uvek dovoljno velike površine za dodir.',
  'wn.037.promise': 'Šta si obećao postaje zadatak: svako obećanje iz razgovora (sa rokom, ako je izgovoren, i imenom osobe kojoj je obećano) ide u zadatke. Dok Toma radi, red samo kaže „Toma radi…“.',
+ 'wn.039.voice': 'Toma bolje razume govor: snimak ide na obradu kad pritisneš Gotovo, a ako ne uspe, koristi se tekst koji si videla uživo. Uključeno je u Podešavanja → Napredno. Svuda piše „e-mail“.',
  'wn.034.calm': 'Reci Tomi, mirnije: dugme „Gotovo“ odmah pravi beleške (nema više „Obradi“ ni brojanja reči), svaki razgovor je jedan red sa jednim dugmetom „E-mail“, a tap na red otvara kratku karticu: Ukratko, Ključne tačke, Prepreke, Sledeći koraci, Budžet, Datumi.',
  'wn.033.who': 'S kim ste razgovarali: posle poziva TOMA prepozna ime koje si izgovorio i nađe kontakt (ime, firma, e-mail, telefon). E-mail se otvara u tvojoj aplikaciji za e-mail sa već upisanom adresom — tek kad tapneš. Kontakte brišeš ovde ili u Privatnosti.',
  'wn.0301.consent': 'Reci Tomi: jedna saglasnost za sve Gemini funkcije, data jednom kad sačuvaš ključ — nema više kvačica na svakom ekranu. Sledeći koraci iz razgovora postaju zadaci, a e-mail se potpisuje tvojim imenom i agencijom.',

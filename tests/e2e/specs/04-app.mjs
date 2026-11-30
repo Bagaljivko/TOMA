@@ -73,13 +73,14 @@ await t('about: name meaning, version, replay intro, what is new, both languages
   await hash(page, /sobe/);
   await page.goto(srv.base + '#/podesavanja');
   expect(await page.locator('.v-podesavanja [data-act=update]').count() === 0, 'not on the Settings page');
+  await page.goto(srv.base + '#/podesavanja/izgled-i-jezik');
   await page.locator('[data-seg=lang] [data-v=en]').click();
   await page.goto(srv.base + '#/podesavanja/o-aplikaciji');
   expect((await page.locator('.about-acr .acr-line').allInnerTexts()).join('|') === 'Tour Optimization and|Management Assistant', 'English meaning in two lines');
 });
 
 await t('text size: setting with four steps, Ctrl +/− and 0, remembered, layout intact', { ...DESK }, async (page) => {
-  await page.goto(srv.base + '#/podesavanja');
+  await page.goto(srv.base + '#/podesavanja/izgled-i-jezik');
   const h1 = () => page.locator('.v-podesavanja .vh h1').evaluate((el) => parseFloat(getComputedStyle(el).fontSize));
   const base = await h1();
   expect(await page.locator('[data-seg=ts] button').count() === 5, 'system + 4 steps');
@@ -384,7 +385,7 @@ await t('dashboard: start screen, attention items fix themselves, tiles reach ev
 });
 
 await t('sample switch: off → own empty plan (sample hidden), import works, on → fresh sample with badge, off → own data back', { ...DESK }, async (page) => {
-  await page.goto(srv.base + '#/podesavanja');
+  await page.goto(srv.base + '#/podesavanja/napredno');
   await page.locator('[data-seg=demo] [data-v=off]').click();
   await page.locator('.sheet .btn.primary').click();
   await page.waitForFunction(() => location.hash.startsWith('#/pregled') && document.querySelector('.dash-hero'), null, { timeout: 8000 });
@@ -398,7 +399,7 @@ await t('sample switch: off → own empty plan (sample hidden), import works, on
   await hash(page, /pregled/); await page.locator('[data-act=import]').click();
   await page.locator('.sheet .opt-kpis').waitFor(); await page.locator('.sheet [data-close]').click();
   // sample on: fresh sample, badge on every screen, own data hidden
-  await page.goto(srv.base + '#/podesavanja');
+  await page.goto(srv.base + '#/podesavanja/napredno');
   await page.locator('[data-seg=demo] [data-v=on]').click();
   await page.locator('.sheet .btn.primary').click();
   await page.waitForFunction(() => document.body.classList.contains('is-demo') && document.querySelector('.dash-hero h1')?.textContent.includes('Zlatibor'), null, { timeout: 8000 });
@@ -407,7 +408,7 @@ await t('sample switch: off → own empty plan (sample hidden), import works, on
   await page.locator('[data-prof-q]').fill('Pantić');
   expect(await page.locator('.pf-row').count() === 0, 'own traveler hidden in the sample');
   // off again: own data back, untouched
-  await page.goto(srv.base + '#/podesavanja');
+  await page.goto(srv.base + '#/podesavanja/napredno');
   await page.locator('[data-seg=demo] [data-v=off]').click();
   await page.locator('.sheet .btn.primary').click();
   await page.waitForFunction(() => !document.body.classList.contains('is-demo') && document.querySelector('.dash-hero'), null, { timeout: 8000 });
@@ -633,7 +634,7 @@ await t('design D9: palette sections; desktop custom pickers (phones keep the na
 });
 
 await t('guided tour: two tours (the first 5 minutes, everything else) start from About, walk the whole app on desktop and phone, highlight the real thing at every step, Esc ends; first-run offer once', { ...DESK }, async (page, ctx) => {
-  const TOURS = [['tour', [7], ['pregled', 'podaci', 'grupe', 'rute', 'sobe', 'podesavanja'], 'tour-done'], ['tour2', [7, 8], ['grupe', 'rute', 'podaci', 'putovanja', 'analitika', 'podesavanja'], 'tour-more-done']]; // 'Koga obavestiti' is skipped when nothing is out of date
+  const TOURS = [['tour', [8], ['pregled', 'podaci', 'grupe', 'rute', 'sobe', 'podesavanja'], 'tour-done'], ['tour2', [6, 7], ['grupe', 'rute', 'podaci', 'putovanja', 'analitika'], 'tour-more-done']]; // 'Koga obavestiti' is skipped when nothing is out of date
   for (const [label, p] of [['desktop', page], ['phone', await (await ctx.browser().newContext({ ...devices['iPhone 13'], serviceWorkers: 'block' })).newPage()]]) {
     for (const [act, expectSteps, parts, doneKey] of TOURS) {
       await p.goto(srv.base + '#/podesavanja/o-aplikaciji');
@@ -698,8 +699,8 @@ await t('guided tour: two tours (the first 5 minutes, everything else) start fro
   const lp = await (await ctx.browser().newContext({ viewport: { width: 1440, height: 900 }, serviceWorkers: 'block' })).newPage();
   await lp.goto(srv.base + '#/podesavanja/o-aplikaciji'); await lp.waitForFunction(() => window.__toma);
   await lp.locator('[data-act=tour]').click(); await lp.locator('.tour-card .tour-n').waitFor();
-  for (let i = 1; i < 7; i++) { await lp.waitForFunction((i) => document.querySelector('.tour-n')?.textContent.startsWith(i + '/') && !document.querySelector('.tour-card.busy'), i); await lp.locator('[data-tour=next]').click(); }
-  await lp.waitForFunction(() => document.querySelector('.tour-n')?.textContent.startsWith('7/') && !document.querySelector('.tour-card.busy'));
+  for (let i = 1; i < 8; i++) { await lp.waitForFunction((i) => document.querySelector('.tour-n')?.textContent.startsWith(i + '/') && !document.querySelector('.tour-card.busy'), i); await lp.locator('[data-tour=next]').click(); }
+  await lp.waitForFunction(() => document.querySelector('.tour-n')?.textContent.startsWith('8/') && !document.querySelector('.tour-card.busy'));
   await lp.locator('[data-tour=more]').click();
   await lp.waitForFunction(() => document.querySelector('.tour-card h3') && /Veze|Linkovi/i.test(document.querySelector('.tour-card h3').textContent));
   await lp.context().close();

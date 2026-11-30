@@ -49,6 +49,7 @@ export default {
  'rc.key': 'Gemini key',
  'wn.035.look': 'A softer look: pill-shaped buttons, cards with a gentle shadow, a deeper dark theme, a floating bottom bar on phones, and touch targets that are always big enough.',
  'wn.037.promise': 'What you promised becomes a task: every promise from a call (with the due date if you said one, and the person it was for) goes into the tasks. While Toma works, the row just says "Toma is working…".',
+ 'wn.039.voice': 'Toma understands speech better: the recording is processed when you press Gotovo, and if that fails the text you saw live is used. It is on in Settings → Advanced. It now says "e-mail" everywhere.',
  'wn.034.calm': 'Tell Toma, calmer: "Done" makes the notes at once (no more "Process" or word counts), every call is one row with one "E-mail" button, and tapping the row opens a short card: In short, Key points, Obstacles, Next steps, Budget, Dates.',
  'wn.033.who': 'Who the call was with: after a call TOMA recognises the name you said and finds the contact (name, firm, e-mail, phone). The e-mail opens in your own mail app with the address filled in — only when you tap. Erase contacts here or under Privacy.',
  'wn.0301.consent': 'Tell Toma: one consent for every Gemini feature, given once when you save the key — no more ticks on every screen. Next steps from a call become tasks, and the e-mail is signed with your name and agency.',

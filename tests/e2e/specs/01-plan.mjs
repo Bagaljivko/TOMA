@@ -232,7 +232,7 @@ await t('Navigacija (plan 5.1): desktop menu opens Google Maps / Waze at the pin
       const l = await navLog(p);
       expect(l.every((u) => u.startsWith('https://waze.com/ul?ll=')), 'Waze both times: ' + l.join(' | '));
       expect(await p.locator('.nav-choose').count() === 0, 'asked only once');
-      await p.goto(srv.base + '#/podesavanja'); expect(await p.locator('[data-navapp]').inputValue() === 'waze', 'choice shown in Settings');
+      await p.goto(srv.base + '#/podesavanja/napredno'); expect(await p.locator('[data-navapp]').inputValue() === 'waze', 'choice shown in Settings');
     }
     await c.close();
   }

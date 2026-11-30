@@ -18,7 +18,8 @@ const TOURS = {
     { hash: firstGroup, sel: ['.v-grupe .gd-acts [data-act=pay]'], key: 'pay', needs: 'group' },
     { hash: '#/rute', sel: ['.v-rute .vh [data-act=optimize]'], key: 'optimize' },
     { hash: '#/sobe', sel: ['.v-sobe .vh [data-act=auto]'], key: 'rooms' },
-    { hash: '#/podesavanja', sel: ['.v-podesavanja .drive-card'], key: 'drive' },
+    { hash: '#/podesavanja/napredno', sel: ['.v-podesavanja [data-seg=demo]'], key: 'demo', up: '.set-row', needs: 'demo' }, // what the sample is and how to switch it off (user, 2026-11-30)
+    { hash: '#/podesavanja', sel: ['.v-podesavanja .drive-row'], key: 'drive' },
   ],
   more: [
     { hash: firstGroup, sel: ['.v-grupe .gd-acts [data-act=guideLink]'], key: 'links', needs: 'group' },
@@ -28,7 +29,6 @@ const TOURS = {
     { hash: '#/podaci', sel: ['.v-podaci [data-docs]'], key: 'docs' },
     { hash: '#/putovanja', sel: ['.v-putovanja .trip-card'], key: 'trips' },
     { hash: '#/analitika', sel: ['.v-analitika .an-cur', '.v-analitika .dash-top'], key: 'an' },
-    { hash: '#/podesavanja', sel: ['.v-podesavanja [data-seg=demo]'], key: 'demo', up: '.set-row', needs: 'demo' },
   ],
 };
 /** A step that needs something this plan does not have is left out (a group's page without a group, the sample switch once the sample is off, 'Koga obavestiti' when nothing is out of date), so the counter never skips a number. */

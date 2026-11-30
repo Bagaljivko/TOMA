@@ -105,7 +105,7 @@ await t('sync: two devices — a change travels both ways, one plan, each device
   expect(d.deviceFiles().length === 2 && ownOnly(d), 'two device files, each written only by its own device');
   expect(d.read('desk01').app === 'toma' && d.read('desk01').v === 2, 'file format: version 2 (N9g), same body shape');
   await A.page.locator('[data-sync-pill=synced]').waitFor();
-  await A.page.goto(srv.base + '#/podesavanja');
+  await A.page.goto(srv.base + '#/podesavanja/google-drive');
   await A.page.locator('[data-sync-card][data-status=synced] .sync-devs li').nth(1).waitFor();
   expect(await A.page.locator('.sync-devs li.me').count() === 1, 'device list marks this device');
   await closeAll(A, B);
@@ -184,7 +184,7 @@ await t('sync: status in plain words — off, sample, error with retry, wrong ac
   d.fail = (dev, m) => m !== 'OPTIONS' && 401; // Google no longer accepts the token and there is no long-term grant
   await syncNow(A.page);
   await A.page.locator('[data-sync-card][data-status=reconnect]').waitFor();
-  await A.page.locator('.drive-card [data-act=connect]').waitFor(); // one tap to reconnect — never a popup by itself
+  await A.page.locator('.drive-row [data-act=connect]').waitFor(); // one tap to reconnect — never a popup by itself
   d.fail = null;
   await closeAll(A);
 });
