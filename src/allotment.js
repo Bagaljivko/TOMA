@@ -2,6 +2,7 @@
 // The planner types "10× dvokrevetna, 6× trokrevetna"; TOMA keeps that many rooms of each type — rooms without a number yet
 // are called "Dvokrevetna 3" and take guests like any other room — and the numbers are typed in when the hotel sends them.
 // Everything here is plain logic over records (db = { all, get }), unit-tested; the screens are in views/allotui.js.
+import { live } from './cancel.js';
 import { all, get } from './store.js';
 import { t, tn } from './i18n.js';
 import { assignRooms } from './rooming.js';
@@ -27,7 +28,7 @@ export const hasNumber = (r) => !noNo(r);
  */
 export function allotment(hotelId, db = { all, get }) {
   const rooms = db.all('room', (r) => r.hotelId === hotelId);
-  const taken = new Set(db.all('passenger').map((p) => p.roomId).filter(Boolean));
+  const taken = new Set(db.all('passenger', live()).map((p) => p.roomId).filter(Boolean));
   const types = db.all('roomType', (x) => x.hotelId === hotelId).sort((a, b) => a.beds - b.beds || (a.order ?? 0) - (b.order ?? 0));
   const rows = types.map((type) => {
     const rs = rooms.filter((r) => r.typeId === type.id), used = rs.filter((r) => taken.has(r.id)).length;
@@ -55,7 +56,7 @@ export function allotmentRows(hotelId, db = { all, get }) {
  */
 export function allotmentChanges(hotelId, counts, db = { all, get }) {
   const rooms = db.all('room', (r) => r.hotelId === hotelId);
-  const taken = new Set(db.all('passenger').map((p) => p.roomId).filter(Boolean));
+  const taken = new Set(db.all('passenger', live()).map((p) => p.roomId).filter(Boolean));
   const out = { newTypes: [], typePatches: [], newRooms: [], removeRooms: [] };
   for (const c of counts) {
     const n = Math.max(0, Math.min(MAX_ROOMS, Math.round(Number(c.n)) || 0));
@@ -123,7 +124,7 @@ export function suggestAllotment({ travelers, sizes, maxAge = 12 }) {
 export function allotmentText(hotelId, counts, { when = '', db = { all, get } } = {}) {
   const h = db.get(hotelId) || {}, plan = db.all('plan')[0] || {};
   const rows = counts.filter((c) => c.n > 0), rooms = rows.reduce((s, c) => s + c.n, 0), beds = rows.reduce((s, c) => s + c.n * c.beds, 0);
-  const guests = db.all('passenger', (p) => db.get(p.groupId)?.hotelId === hotelId).length;
+  const guests = db.all('passenger', live((p) => db.get(p.groupId)?.hotelId === hotelId)).length;
   const L = [t('al.msgTitle', { hotel: h.name || '' }), [plan.name, when].filter(Boolean).join(' · '), ''];
   for (const c of rows) L.push(`${c.n} × ${t('roomKind.' + c.kind)} (${tn('al.bedsN', c.beds)})`);
   L.push('', t('al.msgTotal', { rooms, beds, guests }), '', t('al.msgAsk'));

@@ -4,6 +4,7 @@
 // '— nedostaje' so the planner sees what to fill in before a border check.
 // Tourist-tax bands — confirmed values (user, 2026-11-28: assume the agency agrees), still a setting: under 7 free,
 // 7–15 half, 15+ full. The amount per night is set by each town (a setting, not built in).
+import { live } from './cancel.js';
 import { all as sAll, get as sGet } from './store.js';
 import { t } from './i18n.js';
 import { roomNo } from './allotment.js';
@@ -29,7 +30,7 @@ export function taxBand(age, bands = TAX_BANDS) { return age == null ? '' : age 
 export function manifest(vehicleId, db = store) {
   const v = db.get(vehicleId), route = db.all('route').find((r) => r.vehicleId === vehicleId);
   const order = new Map((route?.stops || []).map((s, i) => [s.ref, i]));
-  const pax = db.all('passenger', (p) => p.vehicleId === vehicleId).sort((a, b) => (order.get(a.pickupId) ?? 99) - (order.get(b.pickupId) ?? 99) || full(a).localeCompare(full(b), 'sr'));
+  const pax = db.all('passenger', live((p) => p.vehicleId === vehicleId)).sort((a, b) => (order.get(a.pickupId) ?? 99) - (order.get(b.pickupId) ?? 99) || full(a).localeCompare(full(b), 'sr'));
   const miss = t('doc.missing');
   const rows = pax.map((p, i) => [i + 1, full(p), fmtD(p.birthDate) || miss, p.docNo || miss, db.get(p.pickupId)?.name || '']);
   const kids = pax.filter((p) => (ageOn(p, db.all('plan')[0]?.date) ?? 99) < 18).length;
@@ -49,7 +50,7 @@ export function rooming(hotelId, { db = store, bands = TAX_BANDS } = {}) {
   const rooms = db.all('room', (r) => r.hotelId === hotelId).sort((a, b) => roomNo(a, db).localeCompare(roomNo(b, db), 'sr', { numeric: true }));
   const rows = [], count = { free: 0, half: 0, full: 0, '': 0 };
   for (const r of rooms) {
-    const guests = db.all('passenger', (p) => p.roomId === r.id);
+    const guests = db.all('passenger', live((p) => p.roomId === r.id));
     guests.forEach((p, i) => {
       const band = taxBand(ageOn(p, plan.date), bands); count[band]++;
       rows.push([i ? '' : roomNo(r, db), i ? '' : (db.get(r.typeId)?.kind ? t('roomKind.' + db.get(r.typeId).kind) : ''), full(p), fmtD(p.birthDate), band ? t('doc.tax.' + band) : t('doc.missing')]);
@@ -68,7 +69,7 @@ const VEG_TAG = /^veg(etarijan|an)/i, ALG_TAG = /^alergij/i;
 export function kitchen(hotelId, db = store) {
   const groups = db.all('group', (g) => g.hotelId === hotelId);
   const ids = new Set(groups.map((g) => g.id));
-  const pax = db.all('passenger', (p) => ids.has(p.groupId));
+  const pax = db.all('passenger', live((p) => ids.has(p.groupId)));
   const algTag = (p) => (p.tags || []).find((x) => ALG_TAG.test(x));
   const isVeg = (p) => (p.tags || []).some((x) => VEG_TAG.test(x)) || /vegetarijan|vegan/i.test(p.health || '');
   const isAlg = (p) => !!algTag(p) || /alergi/i.test(p.health || '');
@@ -81,5 +82,5 @@ export function kitchen(hotelId, db = store) {
 /** Every traveler (for Excel). */
 export function allTravelers(db = store) {
   return { columns: [t('doc.c.name'), t('doc.c.age'), t('doc.c.group'), t('doc.c.boards'), t('doc.c.vehicle'), t('doc.c.room'), t('doc.c.tags')],
-    rows: db.all('passenger').map((p) => { const v = db.get(p.vehicleId); return [full(p), Number.isFinite(p.age) ? p.age : '', db.get(p.groupId)?.name || '', db.get(p.pickupId)?.name || '', v ? `V${(v.order ?? 0) + 1}` : '', roomNo(db.get(p.roomId), db), (p.tags || []).join(', ')]; }) };
+    rows: db.all('passenger', live()).map((p) => { const v = db.get(p.vehicleId); return [full(p), Number.isFinite(p.age) ? p.age : '', db.get(p.groupId)?.name || '', db.get(p.pickupId)?.name || '', v ? `V${(v.order ?? 0) + 1}` : '', roomNo(db.get(p.roomId), db), (p.tags || []).join(', ')]; }) };
 }

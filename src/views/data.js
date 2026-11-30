@@ -1,6 +1,7 @@
 // Podaci — upload fleet lists, passenger lists and rooming lists (CSV / XLSX / photo), then a review screen where the
 // extracted rows are checked and fixed before import. CSV and Excel files are really read (header → column guess);
 // XLSX and photos show sample extracted rows (parsing / OCR comes later). Import only records the history entry.
+import { live } from '../cancel.js';
 import { all, get, create, update, currentUser } from '../store.js';
 import { t, tn, DICTS } from '../i18n.js';
 import { mapHeaders, isConsentHeader } from '../intake.js';
@@ -78,7 +79,7 @@ function profilesPage() {
 function homeHtml() {
   const counts = {
     fleet: tn('data.count.fleet', all('vehicle').length),
-    passengers: tn('data.count.pax', all('passenger').length),
+    passengers: tn('data.count.pax', all('passenger', live()).length),
     rooming: t('data.count.rooming', { h: all('hotel').length, r: all('room').length }),
   };
   const imports = all('import').sort((a, b) => b.at - a.at);
@@ -316,7 +317,7 @@ function doImport() {
   review = null;
   app.go('#/podaci');
   const reasons = planned.skipped.flatMap((x) => x.reasons.map((r) => `${t('data.row')} ${idx[x.row] + 1}: ${reasonText(r)}`)).slice(0, 6);
-  const miss = missingData(all('passenger'));
+  const miss = missingData(all('passenger', live()));
   const done = sheet({
     title: t('imp.title'), sub: t(`data.kind.${kind}`), size: 'sm',
     body: `<div class="opt-kpis"><div><small>${esc(t('imp.created'))}</small><b>${res.created}</b></div><div><small>${esc(t('imp.updated'))}</small><b>${res.updated}</b></div><div class="${skipped ? 'bad' : ''}"><small>${esc(t('imp.skipped'))}</small><b>${skipped}</b></div></div>

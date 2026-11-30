@@ -137,3 +137,5 @@ Everything below is an unknown, not a finding.
 - Not built (in the roadmap as `proposed`): CSP script hashes instead of 'unsafe-inline'; scrubbing money mentioned in free-text notes from a 'copy without payments'; an agency e-mail in the notice; cancelled travelers dropping out of manifest / rooming / bus seat counts and the guide's list; custom desktop date picker; 44 px base `.btn` on touch; the other proposed items listed in 2.3.
 - Real-Google check of the CSP (sign-in popup, map, Gemini) on a real device: the fake-service tests pass, but only a real session proves it.
 - Guarded parts (sync format + merge rules, intro, About layout, translation parity) were not touched.
+
+- **v0.31.0 — E17 + E38 Otkazao** closed. Left open: undo into a room refilled meanwhile is not capacity-checked; cancelling from the editor row loses unsaved edits in that form; reason categories, per-traveler cancellation costs, waiting list for a freed seat (later).

@@ -15,6 +15,8 @@ import srTour from './i18n-tour.sr.js'; // TOUR texts
 import enTour from './i18n-tour.en.js';
 import srAn from './i18n-an.sr.js'; // N10 texts
 import enAn from './i18n-an.en.js';
+import srCx from './i18n-cx.sr.js'; // E17 / E38 texts (cancelled traveler)
+import enCx from './i18n-cx.en.js';
 
 const sr = {
   'html.lang': 'sr-Latn',
@@ -862,6 +864,7 @@ Object.assign(sr, srIntake); Object.assign(en, enIntake); Object.assign(sr, srTp
 Object.assign(sr, srTrips); Object.assign(en, enTrips);
 Object.assign(sr, srTour); Object.assign(en, enTour);
 Object.assign(sr, srAn); Object.assign(en, enAn);
+Object.assign(sr, srCx); Object.assign(en, enCx);
 export const DICTS = { sr, en };
 let lang = 'sr';
 const listeners = new Set();

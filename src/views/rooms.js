@@ -1,5 +1,6 @@
 // Sobe — hotels, room types and the room board (who sleeps where). Drag & drop passengers between rooms
 // (mouse: drag; touch: press and hold, then drag), undo, live rule warnings and the editable "Pravila" panel.
+import { live } from '../cancel.js';
 import { all, get, update, updateMany, local } from '../store.js';
 import { t, tn } from '../i18n.js';
 import { assignRooms, placeUnassigned, evaluate } from '../rooming.js';
@@ -78,7 +79,7 @@ const view = {
       <button type="button" class="pill ${n.warn ? 'warn' : ''}" data-act="issues" data-sev="warn">${icon('warn')}<b>${n.warn}</b><span>${esc(t('sev.warns'))}</span></button>
       <button type="button" class="pill" data-act="issues" data-sev="info">${icon('info')}<b>${n.info}</b><span>${esc(t('sev.infos'))}</span></button>
       <button type="button" class="pill" data-act="kitchen">${icon('coffee')}<span>${esc(t('kt.title'))}</span></button>`;
-    const groups = all('group').filter((g) => all('passenger', (p) => p.groupId === g.id && get(p.roomId)?.hotelId === hotelId).length);
+    const groups = all('group').filter((g) => all('passenger', live((p) => p.groupId === g.id && get(p.roomId)?.hotelId === hotelId)).length);
     root.querySelector('[data-slot=tools]').innerHTML = `<div class="chips scroll-x"><button type="button" class="chip ${!groupFilter ? 'on' : ''}" data-gf="">${esc(t('rooms.allGroups'))}</button>${groups.map((g) => `<button type="button" class="chip ${groupFilter === g.id ? 'on' : ''}" data-gf="${g.id}" style="--c:${groupColor(g)}"><i class="sw"></i>${esc(shortGroup(g))}</button>`).join('')}</div>
       <label class="switch-row"><input type="checkbox" data-only ${onlyIssues ? 'checked' : ''}><span class="switch"></span><span>${esc(t('rooms.onlyIssues'))}</span></label>`;
     root.querySelector('[data-slot=board]').innerHTML = boardHtml(rooms);
@@ -203,10 +204,10 @@ function markRelated() {
   const p = selPax && get(selPax);
   if (!p) return;
   const rel = new Set(p.wantsWith || []);
-  if (p.familyId) all('passenger', (q) => q.familyId === p.familyId).forEach((q) => rel.add(q.id));
+  if (p.familyId) all('passenger', live((q) => q.familyId === p.familyId)).forEach((q) => rel.add(q.id));
   root.querySelectorAll('[data-pax]').forEach((c) => { if (c.dataset.pax === p.id) c.classList.add('sel'); else if (rel.has(c.dataset.pax)) c.classList.add('rel'); });
 }
-function family(p) { return p.familyId ? all('passenger', (q) => q.familyId === p.familyId) : [p]; }
+function family(p) { return p.familyId ? all('passenger', live((q) => q.familyId === p.familyId)) : [p]; }
 function paxItems(p) {
   return [
     { label: t('rooms.m.moveTo'), icon: 'move', hint: 'M', onClick: () => moveSheet([p]) },
@@ -383,7 +384,7 @@ function dnd(el) {
 function autoSheet() {
   if (sheetOpen()) return;
   const rooms = all('room').map((r) => ({ ...r, number: roomNo(r), floor: r.floor ?? 99 })); // no number yet → its name; floor unknown → never picked as 'ground floor'
-  const travelers = all('passenger').map((p) => ({ ...p, hotelId: get(p.groupId)?.hotelId }));
+  const travelers = all('passenger', live()).map((p) => ({ ...p, hotelId: get(p.groupId)?.hotelId }));
   const maxAge = all('rule').find((r) => r.key === 'kidsWithAdult')?.params?.maxAge ?? 12;
   const before = evaluate({ rooms, travelers, assign: new Map(travelers.map((p) => [p.id, p.roomId || null])), maxAge });
   const plans = { gentle: placeUnassigned({ rooms, travelers, options: { maxAge } }), full: assignRooms({ rooms, travelers, options: { maxAge } }) };

@@ -1,6 +1,7 @@
 // Grupe i putnici — groups (kind, hotel, contact, pickups) and their passengers with tags:
 // family, child/age, gender, "wants to be with", free tags (diet, mobility…), note.
 // Desktop: groups | passengers | passenger editor. Tablet: groups | passengers (+ sheet). Phone: list → group → sheet.
+import { live, isCancelled } from '../cancel.js';
 import { all, get, create, update, removeMany, restore, currentUser, local } from '../store.js';
 import { t, tn } from '../i18n.js';
 import { esc, icon, fullName, layout, sheet, bindMenu, toast, resizer, isTyping, fmtAgo, seg, onSeg, confirmSheet, meBtn, fmtDate } from '../ui.js';
@@ -16,13 +17,14 @@ import { ageOn } from '../docs.js';
 import { roomNo } from '../allotment.js';
 import { guideLinkSheet, guideStale } from './guideui.js';
 import { paySheet } from './payui.js';
+import { cancelSheet, restoreTraveler } from './cancelui.js';
 import { notesSheet } from './notesui.js';
 import { statusPlannerSheet, statusTagHtml } from './statusui.js';
 import { paymentIdsOf, groupStanding } from '../payments.js';
 
 const KINDS = ['school', 'seniors', 'families', 'company', 'individual'];
 const PRESET_TAGS = ['vođa grupe', 'vegetarijanac', 'alergija', 'otežano kretanje', 'dečje sedište', 'prizemlje'];
-let root, app, gid = null, pid = null, q = '', pq = '', filter = 'all', ofilter = 'all';
+let root, app, gid = null, pid = null, q = '', pq = '', filter = 'all', ofilter = 'all', cxOpenFor = null;
 
 const view = {
   id: 'grupe',
@@ -85,7 +87,7 @@ const view = {
     root.querySelector('.vh [data-act=editGroup]').hidden = !(ph && g);
     root.querySelector('[data-act=newGroup]').hidden = !!(ph && g);
     root.querySelector('[data-slot=title]').textContent = ph && g ? g.name : t('nav.groups');
-    const pax = all('passenger');
+    const pax = all('passenger', live());
     root.querySelector('[data-slot=sub]').textContent = ph && g ? `${tn('pax.count', groupPax(g.id).length)} · ${get(g.hotelId)?.name || ''}` : t('groups.sub', { g: all('group').length, p: pax.length });
     drawGroups();
     root.querySelector('[data-slot=detail]').innerHTML = g ? detailHtml(g) : overviewHtml();
@@ -225,6 +227,7 @@ function drawPax() {
   ].join('');
   if (layout() === 'phone') {
     slot.innerHTML = `<div class="list">${pax.map((p) => `<button type="button" class="prow ${p.id === pid ? 'on' : ''}" data-p="${p.id}"><span class="avatar ${p.gender}">${esc(p.firstName[0] + p.lastName[0])}</span><span class="pmain"><b>${esc(fullName(p))}</b><small>${p.age} · ${esc(t('pax.g.' + p.gender))} · ${esc(get(p.pickupId)?.city || '')}${p.roomId ? ` · ${esc(roomNo(get(p.roomId)))}` : ''}</small><span class="tags">${tagHtml(p)}</span></span>${icon('chevR', 'dim')}</button>`).join('') || `<p class="hint">${esc(t('common.noResults'))}</p>`}</div>`;
+    slot.insertAdjacentHTML('beforeend', goneHtml());
     return;
   }
   const row = (p) => `<tr data-p="${p.id}" tabindex="0" class="${p.id === pid ? 'on' : ''}"><td><span class="avatar sm ${p.gender}">${esc(p.firstName[0] + p.lastName[0])}</span><b>${esc(fullName(p))}</b></td><td class="num">${p.age}</td><td class="ell" title="${esc(get(p.pickupId)?.name || '')}">${esc(get(p.pickupId)?.city || '')}</td><td><span class="tags">${tagHtml(p)}</span></td><td>${p.roomId ? esc(roomNo(get(p.roomId))) : `<span class="tag bad">${esc(t('filter.noRoom'))}</span>`}</td><td>${p.vehicleId ? `V${(get(p.vehicleId)?.order ?? 0) + 1}` : '<span class="tag bad">—</span>'}</td></tr>`;
@@ -233,6 +236,14 @@ function drawPax() {
   slot.innerHTML = `<div class="tbl-wrap"><table class="tbl pax-tbl"><thead><tr><th>${esc(t('pax.name'))}</th><th class="num">${esc(t('pax.ageShort'))}</th><th>${esc(t('pax.pickup'))}</th><th>${esc(t('pax.tags'))}</th><th>${esc(t('pax.room'))}</th><th>${esc(t('pax.vehicleShort'))}</th></tr></thead><tbody>
     ${familyBlocks(pax).map(([fam, list]) => (fam ? famHead(fam, list) : (list.length && pax.some((p) => p.familyId) ? famHead(null, list) : '')) + list.map((p) => row(p)).join('')).join('')}
   </tbody></table></div>${pax.length ? '' : `<p class="hint">${esc(t('common.noResults'))}</p>`}`;
+  slot.insertAdjacentHTML('beforeend', goneHtml());
+}
+/** 'Otkazali (N)': travelers who dropped out — greyed, collapsed, never deleted; tap opens the editor, 'Vrati' puts them back. */
+function goneHtml() {
+  const gone = all('passenger', (p) => p.groupId === gid && isCancelled(p)).sort((a, b) => fullName(a).localeCompare(fullName(b), 'sr'));
+  if (!gone.length) return '';
+  return `<section class="cx-sec" data-cx-sec><button type="button" class="cx-h" data-act="cxToggle" aria-expanded="${cxOpenFor === gid}">${icon('chevR')}<span>${esc(t('cx.sectionN', { n: gone.length }))}</span></button>
+    <div class="cx-list" ${cxOpenFor === gid ? '' : 'hidden'}>${gone.map((p) => `<div class="cx-row" data-p="${p.id}" tabindex="0"><span class="avatar sm ${p.gender}">${esc((p.firstName || '?')[0] + (p.lastName || '')[0])}</span><span class="cx-t"><b>${esc(fullName(p))}</b><small>${esc([t('cx.row.on', { d: fmtDate(p.cancelled, { day: 'numeric', month: 'short', year: 'numeric' }) }), p.cancelNote].filter(Boolean).join(' · '))}</small></span><button type="button" class="btn small ghost" data-act="cxRestore" data-id="${p.id}">${esc(t('cx.restore'))}</button></div>`).join('')}</div></section>`;
 }
 /** Travelers grouped by family (families first, in name order), then everyone travelling alone. */
 function familyBlocks(pax) {
@@ -266,7 +277,7 @@ function drawEditor() {
 function paxForm(p, { inline = false, onDone } = {}) {
   const isNew = !p.id;
   const groupMates = groupPax(p.groupId).filter((x) => x.id !== p.id);
-  const fams = [...new Map(groupMates.filter((x) => x.familyId).map((x) => [x.familyId, x.lastName])).entries()];
+  const fams = [...new Map([...groupMates, ...(p.familyId ? [p] : [])].filter((x) => x.familyId).map((x) => [x.familyId, x.lastName])).entries()]; // the traveler's own family stays an option even when the others cancelled
   const places = all('place', (x) => (x.kind || 'pickup') === 'pickup');
   const d = { ...p, wantsWith: [...(p.wantsWith || [])], tags: [...(p.tags || [])] };
   const by = p.updatedBy === currentUser().id ? currentUser().name : p.updatedBy === 'seed' ? t('meta.import') : p.updatedBy;
@@ -286,6 +297,7 @@ function paxForm(p, { inline = false, onDone } = {}) {
     <div class="fld"><span>${esc(t('pax.tags'))}</span><div class="chips wrap" data-tags></div>
       <div class="add-tag"><input data-new-tag placeholder="${esc(t('pax.newTag'))}" autocomplete="off"><button type="button" class="btn small" data-act="addTag">${icon('plus')}</button></div></div>
     <label class="fld"><span>${esc(t('pax.note'))}</span><textarea name="note" rows="2">${esc(d.note || '')}</textarea></label>
+    ${isNew ? '' : `<button type="button" class="set-row btnrow" data-act="cancelPax"><span class="set-ic">${icon('x')}</span><span class="set-t"><b>${esc(t('cx.rowTitle'))}</b><small>${esc(isCancelled(d) ? t('cx.row.on', { d: fmtDate(d.cancelled, { day: 'numeric', month: 'short', year: 'numeric' }) }) : t('pay.cancel.rowOff'))}</small></span>${icon('chevR')}</button>`}
     <fieldset class="pax-emerg"><legend>${esc(t('pax.emerg'))}</legend>
       <div class="row2"><label class="fld"><span>${esc(t('pax.birthDate'))}</span><input name="birthDate" type="date" max="${new Date().toISOString().slice(0, 10)}" value="${esc(d.birthDate || '')}"></label>
       <label class="fld"><span>${esc(t('pax.docNo'))}</span><input name="docNo" maxlength="30" placeholder="${esc(t('pax.docNoPh'))}" value="${esc(d.docNo || '')}" autocomplete="off"></label></div>
@@ -317,6 +329,7 @@ function paxForm(p, { inline = false, onDone } = {}) {
     const tg = e.target.closest('[data-tag]'); if (tg) { const x = tg.dataset.tag; d.tags = d.tags.includes(x) ? d.tags.filter((y) => y !== x) : [...d.tags, x]; drawChips(); return; }
     if (e.target.closest('[data-act=addTag]')) { const inp = form.querySelector('[data-new-tag]'); const x = inp.value.trim(); if (x && !d.tags.includes(x)) d.tags.push(x); inp.value = ''; drawChips(); }
     if (e.target.closest('[data-act=cancel]')) { pid = null; drawEditor(); drawPax(); }
+    if (e.target.closest('[data-act=cancelPax]')) { cancelSheet(p.id); }
   });
   form.querySelector('[data-new-tag]').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); form.querySelector('[data-act=addTag]').click(); } });
   form.noValidate = true; // TOMA's own messages (schema.js, Serbian/English) instead of the browser's
@@ -453,8 +466,8 @@ async function printNotice(pkg, url) {
 
 /** Poruka-podsetnik (plan 5.5): text from the plan, editable, then copied or opened in the planner's own Viber / WhatsApp / SMS. */
 /** Deletes the group and its travelers in one step; undo brings all of them back. */
-function deleteGroup(g) {
-  const px = groupPax(g.id).map((p) => p.id), noted = [...all('note', (x) => x.groupId === g.id), ...all('task', (x) => x.groupId === g.id), ...all('comm', (x) => x.groupId === g.id)].map((x) => x.id), gone = removeMany([g.id, ...px, ...paymentIdsOf(px), ...noted]);
+export function deleteGroup(g) {
+  const px = all('passenger', (p) => p.groupId === g.id).map((p) => p.id) /* every traveler, cancelled ones too */, noted = [...all('note', (x) => x.groupId === g.id), ...all('task', (x) => x.groupId === g.id), ...all('comm', (x) => x.groupId === g.id)].map((x) => x.id), gone = removeMany([g.id, ...px, ...paymentIdsOf(px), ...noted]);
   if (gid === g.id) app.go('#/grupe');
   toast(t('groups.deleted', { name: g.name }), { action: t('common.undo'), ms: 8000, onAction: () => { restore(gone); toast(t('groups.restored')); } });
 }
@@ -463,6 +476,7 @@ function paxMenu(p) {
     { label: t('common.edit'), icon: 'edit', onClick: () => openPax(p.id) },
     { label: t('groups.m.inRooms'), icon: 'bed', onClick: () => app.go('#/sobe') },
     p.phone ? { label: t('groups.m.call'), icon: 'phone', onClick: () => { location.href = `tel:${p.phone.replace(/\s/g, '')}`; } } : null,
+    { label: isCancelled(p) ? t('cx.restore') : t('cx.menu'), icon: 'x', onClick: () => cancelSheet(p.id) },
   ];
 }
 function onClick(e) {
@@ -477,6 +491,8 @@ function onClick(e) {
   else if (b.dataset.act === 'parents') parentsSheet(get(gid));
   else if (b.dataset.act === 'guideLink') guideLinkSheet(get(gid));
   else if (b.dataset.act === 'pickGuide') { e.preventDefault(); e.stopPropagation(); guideSheet(get(b.dataset.gid || gid)); }
+  else if (b.dataset.act === 'cxToggle') { cxOpenFor = cxOpenFor === gid ? null : gid; b.setAttribute('aria-expanded', cxOpenFor === gid); b.nextElementSibling.hidden = cxOpenFor !== gid; }
+  else if (b.dataset.act === 'cxRestore') { restoreTraveler(b.dataset.id); toast(t('cx.restored')); }
   else if (b.dataset.act === 'back') app.go('#/grupe');
   else if (b.dataset.ofilter) { ofilter = b.dataset.ofilter; root.querySelector('[data-slot=detail]').innerHTML = overviewHtml(); }
   else if (b.dataset.gId) { e.preventDefault(); if (b.dataset.gId !== gid) { filter = 'all'; pq = ''; pid = null; } app.go(`#/grupe/${b.dataset.gId}`); }

@@ -1,4 +1,5 @@
 // "Optimizuj": runs the solver on the current plan, compares with what is there now, applies on request (with undo).
+import { live } from './cancel.js';
 import { all, get, create, update, updateMany, remove } from './store.js';
 import { solve, km, routeTime, startTime } from './solver.js';
 
@@ -17,7 +18,7 @@ export function pathKm(stops) {
 
 export function propose(options = {}) {
   const plan = all('plan')[0] || {};
-  const pax = all('passenger');
+  const pax = all('passenger', live());
   const travelers = pax.map((p) => ({ id: p.id, pickupId: p.pickupId, hotelId: get(p.groupId)?.hotelId, familyId: p.familyId }));
   const places = new Map([...all('place'), ...all('hotel')].map((p) => [p.id, p]));
   const routes = all('route');
@@ -75,10 +76,10 @@ export function propose(options = {}) {
 /** Writes the proposal into the plan. Returns undo(). */
 export function apply({ res }) {
   const plan = all('plan')[0];
-  const prevPax = all('passenger').map((p) => [p.id, p.vehicleId ?? null]);
+  const prevPax = all('passenger', live()).map((p) => [p.id, p.vehicleId ?? null]);
   const prevRoutes = all('route').map((r) => ({ id: r.id, vehicleId: r.vehicleId, start: r.start, stops: r.stops, order: r.order, planId: r.planId }));
   const prevOpt = plan?.optimizedAt;
-  updateMany(all('passenger').filter((p) => (res.assign.get(p.id) || null) !== (p.vehicleId || null)).map((p) => [p.id, { vehicleId: res.assign.get(p.id) || null }]));
+  updateMany(all('passenger', live()).filter((p) => (res.assign.get(p.id) || null) !== (p.vehicleId || null)).map((p) => [p.id, { vehicleId: res.assign.get(p.id) || null }]));
   const created = [];
   res.routes.forEach((r, i) => {
     const cur = all('route').find((x) => x.vehicleId === r.vehicleId);

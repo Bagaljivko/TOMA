@@ -4,6 +4,8 @@
 // Driver-hour limits (AETR / EU 561/2006) — confirmed values (user, 2026-11-28: assume the agency agrees), still a setting:
 // 4 h 30 of driving → a 45-minute break, or split as at least 15 min and later at least 30 min (in that order; pauses under
 // 15 min don't count); 9 h of driving a day, 10 h allowed twice a week.
+import { live } from './cancel.js';
+
 export const DRIVER_RULES = { maxContinuous: 270, minBreak: 45, splitFirst: 15, splitSecond: 30, maxDaily: 540, maxDailyExtended: 600 };
 
 /**
@@ -61,7 +63,7 @@ export const healthScore = (items) => Math.max(0, 100 - items.reduce((s, i) => s
 export function healthInput({ all, get, M, linkStale = () => false }) {
   const sum = M.planSummary(), occ = M.occupancy(), checks = M.roomChecks(occ);
   const pin = (x) => x && Number.isFinite(x.lat) && Number.isFinite(x.lng);
-  const pax = all('passenger');
+  const pax = all('passenger', live());
   const riders = (placeId) => pax.filter((p) => p.pickupId === placeId).length;
   const usesDocs = pax.some((p) => p.docNo), usesParents = pax.some((p) => p.guardianPhone);
   let stale = [];
