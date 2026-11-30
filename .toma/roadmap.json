@@ -1265,6 +1265,46 @@
       "status": "proposed",
       "effort": "M",
       "why": "Out of v1 on purpose (product)."
+    },
+    {
+      "id": "S1",
+      "src": "Session J Settings review 2026-11-30 (toma-agency-expert, toma-product, toma-designer)",
+      "title": "Calmer Podešavanja: grouped lists (.set-group), first screen = Drive status + Moje ime + Izgled i jezik + Pametni asistent + Podaci i privatnost + Napredno + Javi nam + O aplikaciji; language / theme / text size / navigation app behind 'Izgled i jezik'; Demo, voice, notifications, intro, shortcuts behind 'Napredno'; 'Pozovi tim / Uskoro' row hidden",
+      "status": "proposed — mockup sent, waiting for the user's OK; build only after session F's Gemini release is on main",
+      "effort": "M",
+      "why": "User: settings too busy; calm rule. About stays pinned."
+    },
+    {
+      "id": "S2",
+      "src": "Session J Settings review 2026-11-30 (toma-agency-expert, toma-product, toma-designer)",
+      "title": "Agency profile in Settings (name, logo, phone, e-mail, PIB / licence) used on manifests, parent letters, rooming lists; today the agency name is read from the first plan",
+      "status": "proposed",
+      "effort": "M",
+      "why": "Agency expert: fragile source today."
+    },
+    {
+      "id": "S3",
+      "src": "Session J Settings review 2026-11-30 (toma-agency-expert, toma-product, toma-designer)",
+      "title": "Quick 'who am I' switch on a shared device (2–3 recent names, no accounts)",
+      "status": "proposed",
+      "effort": "S",
+      "why": "Agency expert."
+    },
+    {
+      "id": "S4",
+      "src": "Session J Settings review 2026-11-30 (toma-agency-expert, toma-product, toma-designer)",
+      "title": "Persistent notice when data is only on this device (Drive not connected) + badge on the Podešavanja tab when Drive needs reconnect or an update is ready",
+      "status": "proposed",
+      "effort": "S",
+      "why": "Agency expert: the biggest data-loss risk must not be collapsed away by the calm layout."
+    },
+    {
+      "id": "S5",
+      "src": "Session J Settings review 2026-11-30 (toma-agency-expert, toma-product, toma-designer)",
+      "title": "Navigation app asked once on the first navigate tap instead of a Settings row; Demo offered on the empty Pregled",
+      "status": "proposed",
+      "effort": "S",
+      "why": "Product: does not belong in Settings."
     }
   ],
   "done_recently": [
