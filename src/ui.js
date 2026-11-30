@@ -294,7 +294,7 @@ export function initEdgeFades() {
   let raf = 0;
   const run = () => { raf = 0; document.querySelectorAll(FADE_SEL).forEach(fadeOne); };
   const later = () => { if (!raf) raf = requestAnimationFrame(run); };
-  document.addEventListener('scroll', (e) => { if (e.target instanceof Element && e.target.matches(FADE_SEL)) fadeOne(e.target); }, true);
+  document.addEventListener('scroll', (e) => { if (e.target instanceof Element && e.target.matches(FADE_SEL)) fadeOne(e.target); }, { capture: true, passive: true }); // passive: never holds up scrolling (P7)
   new MutationObserver(later).observe(document.getElementById('views') || document.body, { childList: true, subtree: true });
   addEventListener('resize', later);
   later();

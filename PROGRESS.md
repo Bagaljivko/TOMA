@@ -391,3 +391,13 @@ Tests added: importflags (+6), changes (+7), payments (+3, 1 updated), e2e: 20-p
 Proposed (roadmap E27–E39): family suggestion, what changed in 'Koga obavestiti', account number in the reminder, EUR paid in RSD, potvrda o uplati, gratis for several, paper prijavni list, document number for trips abroad, birth-date correction, US-locale dates, /a/<domain>/ links, cancelled travelers in other lists, lawyer / accountant hours.
 ## docs/OPEN-ITEMS.md (2026-11-29)
 User: keep the lawyer / accountant question lists and the requirements not dealt with yet in the repo. docs/OPEN-ITEMS.md holds: the two question lists in Serbian (ready to forward), tasks only the user can do, every requirement not built yet (approved order, proposed items, review findings not yet in the roadmap, will-not-build), what the reviews did not look at, and a Closed list. Keep it current: when an item ships, move it to Closed with the version.
+
+## v0.21.0 — Smoother rendering (P7) (2026-11-30)
+Standing rule: agents approve each step. No new screen; nothing heavier for old phones.
+- The long lists (traveler rows, stops, vehicles) are drawn only where visible (content-visibility with measured size guesses); the browser skips what is off screen. Not applied to the ticket rows (their notches stick out), nor to the short lists inside sheets (their buttons touch the row's edge).
+- The pane resizer line thickens with a transform instead of changing its width; scroll listeners (edge fades, tour) are passive.
+- Static checks (tests/smooth.test.mjs): no 'transition: all'; layout properties animate only in an allowlist (the phone sheet snap, the tour, a progress bar); no 60 Hz constants or timer-driven animation; passive scroll listeners; the long-list rule at top level and never overridden; no decoration outside a skipped row's box.
+- Browser (21-smooth.mjs): a 42-traveler list skips off-screen rows and scrolls at ≥ 55 fps on a 6× slower phone (failed before: all rows were drawn); a geometry check that no focus ring is cut by a skipped row.
+- A real 120 Hz screen cannot be emulated in a headless browser (it paints at 60 Hz): that check stays with the user (docs/OPEN-ITEMS.md).
+- Agents: designer (size guesses); toma-qa: two real visual regressions of the first version — focus ring cut on the notes / tell rows, ticket notches clipped on desktop — both fixed, and the tests made stricter after QA showed they could pass while the thing was broken.
+Tests: tests/smooth.test.mjs (7) + tests/e2e/specs/21-smooth.mjs (2).
