@@ -184,18 +184,29 @@ function insertMany(list, { by = currentUser().id } = {}) {
     if (shut.length) { readonly(f0(shut[0]), cur); return list.map((f) => ({ ...f, id: f.id || newId(f.type) })); }
   }
   const recs = list.map((f) => { const pid = cur ? tripFor(f) : ''; return stamp({ ...f, id: f.id || newId(f.type), ...(pid && !f.planId ? { planId: pid } : {}) }, by, true); });
-  recs.push(...adoptStarter(recs.filter((r) => r.type !== 'plan' && !UNSCOPED.includes(r.type)).map((r) => r.planId), by)); // the first thing put into a starter plan makes it a real plan
+  recs.push(...adoptStarter(recs.filter((r) => r.type !== 'plan' && !UNSCOPED.includes(r.type)).map((r) => r.planId))); // the first thing put into a starter plan queues it (with its oldest revision) so it travels with that
   recs.forEach((r) => put(r.id, r));
   persist(recs); emit(recs);
   return recs;
 }
 /** A refused change (archived trip) gives back the record as it is, so a caller never crashes on `undefined`. */
-/** A starter plan (see createStarter) that is now in use: stamp it as a normal record, so it is saved and uploaded with what was put into it. */
-function adoptStarter(tripIds, by) {
+/**
+ * A starter plan (see createStarter) that now holds something: it is queued for upload so the plan travels with what was put into it — but it KEEPS the
+ * oldest revision, so a plan that already exists in Drive under the same id still wins the merge, and the new records simply join it. An explicit edit of the plan
+ * itself (rename, dates, archive) stamps a normal revision: that is the planner's own newer intent.
+ */
+function adoptStarter(tripIds) {
   const out = [];
-  for (const id of new Set(tripIds)) { const p = id && cache.get(id); if (p && !p.deleted && p.rev === STARTER_REV) out.push(stamp({ ...p }, by, false)); }
+  for (const id of new Set(tripIds)) { const p = id && cache.get(id); if (p && !p.deleted && p.rev === STARTER_REV && !p.adopted) out.push({ ...p, adopted: 1 }); }
   return out;
 }
+/** Write records to this device's database only: not queued for upload, not in the 'changed here' list (a starter plan, its local tombstone). */
+function persistQuiet(recs) {
+  writing = writing.then(async () => { const db = await open(); const tx = db.transaction('records', 'readwrite'); recs.forEach((r) => tx.objectStore('records').put(r)); await done(tx); })
+    .catch((e) => { console.error('store write failed', e); events.dispatchEvent(new CustomEvent('error', { detail: e })); });
+}
+/** Deleting a starter plan nobody has put anything into stays on this device: no tombstone travels, so it can never delete a real plan with the same id. */
+const quietGone = (cur) => cur.rev === STARTER_REV && !cur.adopted;
 /**
  * The empty plan a device makes for itself when it has none ('Moj plan'). It carries the oldest possible revision and is NOT queued for upload:
  * a plan that already exists in Drive (an older revision than a fresh device's, which is what used to wipe it on the first sync) always wins the merge,
@@ -205,8 +216,7 @@ export function createStarter(fields = {}) {
   const rec = stamp({ ...fields, type: 'plan', id: fields.id || newId('plan') }, currentUser().id, true);
   rec.rev = STARTER_REV;
   put(rec.id, rec);
-  writing = writing.then(async () => { const db = await open(); const tx = db.transaction('records', 'readwrite'); tx.objectStore('records').put(rec); await done(tx); })
-    .catch((e) => { console.error('store write failed', e); events.dispatchEvent(new CustomEvent('error', { detail: e })); });
+  persistQuiet([rec]);
   emit([rec]);
   return rec;
 }
@@ -231,21 +241,25 @@ export function remove(id) {
   if (!cur) return;
   if (isShut(cur.type, cur.type === 'plan' ? cur.id : ownerId(cur), null, true)) return readonly(cur.type, ownerId(cur));
   const t = stamp({ id, type: cur.type, createdAt: cur.createdAt, createdBy: cur.createdBy, deleted: true }, currentUser().id, false);
+  if (quietGone(cur)) { t.rev = STARTER_REV; put(id, t); persistQuiet([t]); emit([t]); return; }
   put(id, t); persist([t]); emit([t]);
 }
 
 /** Delete several records as one write and one change event (a group with its travelers). Returns them for restore(). */
 export function removeMany(ids, { force = false } = {}) {
-  const by = currentUser().id, gone = [], recs = [];
+  const by = currentUser().id, gone = [], recs = [], quiet = [];
   if (!force) { const shut = ids.map((id) => cache.get(id)).find((c) => c && !c.deleted && isShut(c.type, c.type === 'plan' ? c.id : ownerId(c), null, true)); if (shut) { readonly(shut.type, ownerId(shut)); return gone; } }
   for (const id of ids) {
     const cur = cache.get(id);
     if (!cur || cur.deleted) continue;
     gone.push(cur);
     const t = stamp({ id, type: cur.type, createdAt: cur.createdAt, createdBy: cur.createdBy, deleted: true }, by, false);
-    put(id, t); recs.push(t);
+    if (quietGone(cur)) { t.rev = STARTER_REV; quiet.push(t); } else recs.push(t);
+    put(id, t);
   }
-  if (recs.length) { persist(recs); emit(recs); }
+  if (quiet.length) persistQuiet(quiet);
+  if (recs.length) persist(recs);
+  if (recs.length || quiet.length) emit([...recs, ...quiet]);
   return gone;
 }
 /** Undo for removeMany: the records come back as new versions, so the undo also wins on other devices. */

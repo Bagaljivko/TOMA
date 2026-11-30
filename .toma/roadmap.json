@@ -216,11 +216,11 @@
     },
     {
       "date": "2026-11-30",
-      "what": "N9h (session G), on the user's 'yes the fix can go in as soon as possible' (relayed by the orchestrator): a fresh device's empty starter plan ('Moj plan', id pln_main) is made by store.createStarter with the oldest possible revision (STARTER_REV) and is NOT queued for upload, so a plan already in Drive wins the first sync and nothing empty is pushed; the first record put into it (or any edit of the plan) stamps it as a normal, uploaded plan (adoptStarter in the store). An unused starter never takes the home-trip place from a real plan with another id. The sync engine and its guarded regions are unchanged. Fail-first: specs/26-firstsync.mjs reproduced the wipe (the fresh device showed 'Moj plan', the real plan was gone) before the fix; tests/starter.test.mjs documents it at engine level. Reviewed by toma-tech-privacy and toma-qa (Opus).",
+      "what": "N9h (session G), on the user's 'yes the fix can go in as soon as possible' (relayed by the orchestrator): a fresh device's empty starter plan ('Moj plan', id pln_main) is made by store.createStarter with the oldest possible revision (STARTER_REV) and is NOT queued for upload, so a plan already in Drive wins the first sync and nothing empty is pushed; the first record put into it (or any edit of the plan) stamps it as a normal, uploaded plan (adoptStarter in the store). An unused starter never takes the home-trip place from a real plan with another id. The sync engine and its guarded regions are unchanged. Fail-first: specs/26-firstsync.mjs reproduced the wipe (the fresh device showed 'Moj plan', the real plan was gone) before the fix; tests/starter.test.mjs documents it at engine level. Reviewed by toma-tech-privacy and toma-qa (Opus). Review (tech-privacy, QA Opus) found two more ways to the same wipe, both fixed with fail-first browser tests (specs/26-firstsync.mjs): deleting the unused starter wrote a normal tombstone that deleted the real plan on every device (now a local-only tombstone — nothing travels), and putting a group / traveler into the starter gave the plan a new revision that beat the real one (now the plan is queued for upload WITH the oldest revision, so a plan in Drive still wins and the new records join it). Residual, proposed as N9i: an explicit rename / dates / archive of the starter before the first sync is a normal edit.",
       "by": "session G, on the user's yes relayed by the orchestrator"
     }
   ],
-  "now": "N9h built (v0.28.0), in verify. Next: N9g (guarded SYNC_V bump — blocked until the user types the OK in this session; tests prepared and stashed), MI.3 after N9. Waiting for the user: real try of the guide list (T3).",
+  "now": "N9h built (v0.28.0), in verify. Next: N9g (guarded SYNC_V bump — blocked until the user types the OK in this session; tests prepared and stashed), MI.3 after N9.",
   "roadmap": [
     {
       "id": "F1",
@@ -1091,6 +1091,14 @@
       "status": "proposed",
       "effort": "M",
       "why": "Out of v1 on purpose (product)."
+    },
+    {
+      "id": "N9i",
+      "src": "N9h reviews 2026-11-30 (toma-tech-privacy, toma-qa)",
+      "title": "Starter plan, residual: an explicit RENAME / dates / archive of the starter 'Moj plan' before its first sync is a normal edit and, with a plan of the same id already in Drive, replaces that plan's whole record (name, agency, dates) — warn at first connect ('Drive already has a plan: use it / keep mine') or merge per field; two fresh devices that both use their starter share the fixed id pln_main",
+      "status": "proposed",
+      "effort": "M",
+      "why": "The merge keeps whole records (guarded); N9h covers the untouched, used-by-records and deleted starter. A per-field merge or a prompt would touch the guarded merge rules or the connect flow — a decision for the user."
     }
   ],
   "done_recently": [

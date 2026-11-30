@@ -54,3 +54,40 @@ await t('N9h: a starter plan that is used becomes a real one — the first edit 
   expect(await S(C.page, (s) => s.all('group').map((g) => g.name).join()) === 'Prva grupa', 'a second device sees the group in the plan');
   await B.ctx.close(); await C.ctx.close();
 });
+
+const realPlan = async (d) => {
+  const A = await device(d, 'real01'); await waitSync(A.page);
+  await S(A.page, (s) => { s.update(s.all('plan')[0].id, { name: 'Putnik Travel — Zlatibor', agency: 'Putnik Travel d.o.o.', date: '2027-02-12', returnDate: '2027-02-14' }); s.create('group', { name: 'Gimnazija 4-2' }); });
+  await waitSync(A.page);
+  return A;
+};
+const connect = async (B, dev) => {
+  await B.page.evaluate((dev) => { localStorage.setItem('toma-google', JSON.stringify({ connected: true, email: 'ana.test@example.com', name: 'Ana', userId: '1234' })); localStorage.setItem('toma-google-token', JSON.stringify({ t: 'at-' + dev, exp: Date.now() + 864e5 })); }, dev);
+  await B.page.reload(); await B.page.waitForFunction(() => window.__toma);
+  await waitSync(B.page);
+};
+
+await t('N9h (review): deleting the unused starter plan on a fresh device does not delete the agency\'s real plan everywhere', { ...DESK }, async () => {
+  const d = createFakeDrive(), A = await realPlan(d);
+  const B = await device(d, 'fresh05', { connected: false });
+  await S(B.page, (s) => { s.startTrip({ name: 'Drugo' }); const st = s.trips().find((p) => p.id === 'pln_main'); s.deleteTrip(st.id); });
+  expect(await S(B.page, (s) => s.trips().map((p) => p.name).join()) === 'Drugo', 'the starter is gone on this device');
+  await connect(B, 'fresh05'); await syncNow(A.page); await waitSync(A.page);
+  const names = (p) => S(p, (s) => s.trips().map((x) => x.name).sort().join('|'));
+  expect(await names(A.page) === 'Drugo|Putnik Travel — Zlatibor' && await names(B.page) === 'Drugo|Putnik Travel — Zlatibor', 'the real plan survives on both devices: ' + await names(A.page) + ' / ' + await names(B.page));
+  expect(await S(A.page, (s) => s.allTrips('group').filter((g) => s.tripOf(g.id)).map((g) => g.name).join()) === 'Gimnazija 4-2', 'its group is still in a trip');
+  await A.ctx.close(); await B.ctx.close();
+});
+
+await t('N9h (review): adding a group to the starter plan before connecting does not replace the real plan\'s name, agency and dates; the group lands in the real plan', { ...DESK }, async () => {
+  const d = createFakeDrive(), A = await realPlan(d);
+  const B = await device(d, 'fresh06', { connected: false });
+  await S(B.page, (s) => { s.create('group', { name: 'Moja grupa' }); });
+  await connect(B, 'fresh06'); await syncNow(A.page); await waitSync(A.page);
+  for (const [nm, p] of [['A', A.page], ['B', B.page]]) {
+    const r = await S(p, (s) => { const pl = s.all('plan')[0]; return { name: pl?.name, agency: pl?.agency, date: pl?.date, plans: s.trips().length, groups: s.all('group').map((g) => g.name).sort().join('|') }; });
+    expect(r.name === 'Putnik Travel — Zlatibor' && r.agency === 'Putnik Travel d.o.o.' && r.date === '2027-02-12' && r.plans === 1, nm + ': the real plan is intact: ' + JSON.stringify(r));
+    expect(r.groups === 'Gimnazija 4-2|Moja grupa', nm + ': both groups are in it: ' + r.groups);
+  }
+  await A.ctx.close(); await B.ctx.close();
+});
