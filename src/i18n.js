@@ -3,6 +3,8 @@
 import { local } from './store.js';
 import srIntake from './i18n-intake.sr.js'; // N5/N6 texts live in their own files (sr + en, same keys)
 import enIntake from './i18n-intake.en.js';
+import srTpl from './i18n-tpl.sr.js'; // N7 texts
+import enTpl from './i18n-tpl.en.js';
 
 const sr = {
   'html.lang': 'sr-Latn',
@@ -154,7 +156,7 @@ const sr = {
   'com.return': 'Povratak sa putovanja „{trip}“ (grupa {group}) — {day}.', 'com.returnWhen': 'Dolazak: oko {time}, {place}.', 'com.returnTbd': 'Tačno vreme i mesto povratka javljamo naknadno.', 'com.leaveHotel': 'Polazimo iz: {h}.', 'com.emergency': 'Hitno obaveštenje — putovanje „{trip}“ (grupa {group}):',
   'com.hint.emergency': 'Upiši samo šta se dogodilo i šta treba da urade. Bez imena dece i bez zdravstvenih podataka — za to zovi telefonom.', 'com.hint.parents': 'Ide u grupu roditelja (Viber / WhatsApp) — bez primaoca. Ne piši imena dece u grupu.', 'com.hint.guide': 'Otvara razgovor sa vodičem (ako ima broj telefona).',
   'com.log': 'Pripremljeno', 'com.log.none': 'Ništa još nije pripremljeno za ovu grupu.', 'com.log.row': '{kind} · {aud} · {ch}', 'com.ch.viber': 'Viber', 'com.ch.whatsapp': 'WhatsApp', 'com.ch.sms': 'SMS', 'com.ch.copy': 'kopirano', 'com.log.hint': 'Zabeleženo: otvoreno ili kopirano — ne i poslato. Tekst se ne čuva.',
-  'wn.022.comms': 'Poruke: uz podsetnik sada i potvrda, povratak i hitno obaveštenje, za roditelje ili za vodiča (direktno na njegov broj), i spisak šta je pripremljeno.',
+  'wn.023.comms': 'Poruke: uz podsetnik sada i potvrda, povratak i hitno obaveštenje, za roditelje ili za vodiča (direktno na njegov broj), i spisak šta je pripremljeno.',
   'com.regards': 'Srdačan pozdrav.', 'com.hi.guideNoName': 'Zdravo,', 'com.hint.travelers': 'Ide u grupu putnika (Viber / WhatsApp) — bez primaoca.', 'com.err.placeholder': 'U tekstu je još prazno mesto „[upiši šta se dogodilo]“ — upiši šta se dogodilo, pa pošalji.', 'com.what': 'Šta se dogodilo i šta treba da urade', 'com.noPhone': 'Vodič nema broj telefona — dodaj ga u profilu osoblja ili kopiraj tekst.',
   'wn.014.days': 'Putovanje po danima: u Rutama biraš dan — polazak, dani na odredištu, povratak',
   'wn.014.trip': 'Izlet: iz hotela do jednog ili više mesta i nazad, sa vremenima, ko ide i kojim vozilima',
@@ -577,7 +579,7 @@ const en = {
   'com.return': 'Return from the trip "{trip}" (group {group}) — {day}.', 'com.returnWhen': 'Arrival: around {time}, {place}.', 'com.returnTbd': 'We will announce the exact return time and place later.', 'com.leaveHotel': 'We leave from: {h}.', 'com.emergency': 'Urgent notice — the trip "{trip}" (group {group}):',
   'com.hint.emergency': 'Write only what happened and what they should do. No children\'s names and no health data — call by phone for that.', 'com.hint.parents': 'Goes to the parents\' group (Viber / WhatsApp) — no recipient. Do not write children\'s names in the group.', 'com.hint.guide': 'Opens a chat with the guide (if they have a phone number).',
   'com.log': 'Prepared', 'com.log.none': 'Nothing has been prepared for this group yet.', 'com.log.row': '{kind} · {aud} · {ch}', 'com.ch.viber': 'Viber', 'com.ch.whatsapp': 'WhatsApp', 'com.ch.sms': 'SMS', 'com.ch.copy': 'copied', 'com.log.hint': 'Recorded: opened or copied — not that it was sent. The text is not kept.',
-  'wn.022.comms': 'Messages: besides the reminder there are now a confirmation, a return notice and an urgent notice, for the parents or for the guide (straight to their number), and a list of what was prepared.',
+  'wn.023.comms': 'Messages: besides the reminder there are now a confirmation, a return notice and an urgent notice, for the parents or for the guide (straight to their number), and a list of what was prepared.',
   'com.regards': 'Kind regards.', 'com.hi.guideNoName': 'Hi,', 'com.hint.travelers': 'Goes to the travelers\' group (Viber / WhatsApp) — no recipient.', 'com.err.placeholder': 'The blank "[upiši šta se dogodilo]" is still in the text — write what happened, then send.', 'com.what': 'What happened and what they should do', 'com.noPhone': 'The guide has no phone number — add it in the staff profile or copy the text.',
   'wn.014.days': 'The trip day by day: in Routes you choose the day — departure, days at the destination, return',
   'wn.014.trip': 'Day trip: from the hotel to one or more places and back, with times, who goes and in which vehicles',
@@ -850,7 +852,7 @@ const en = {
   'auth.e.offline': 'No internet connection.', 'auth.e.load': 'Google sign-in did not load. Check your connection.', 'auth.e.stuck': 'Google did not respond. Try again.', 'auth.e.denied': 'Access was not granted.', 'auth.e.failed': 'Connecting to Google failed.', 'auth.e.cancelled': 'Sign-in cancelled.', 'auth.e.popup': 'The browser blocked Google\'s window — allow pop-ups.', 'auth.e.expired': 'Google Drive access expired — reconnect.',
 };
 
-Object.assign(sr, srIntake); Object.assign(en, enIntake);
+Object.assign(sr, srIntake); Object.assign(en, enIntake); Object.assign(sr, srTpl); Object.assign(en, enTpl);
 export const DICTS = { sr, en };
 let lang = 'sr';
 const listeners = new Set();

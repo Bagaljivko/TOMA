@@ -107,4 +107,5 @@ Everything below is an unknown, not a finding.
 
 ## 4. Closed (moved here when shipped)
 - 2026-11-29: 6.3 room allotments v0.13.0 · 6.4 return trip + day trips v0.14.0 · 6.6 optimizer locks v0.15.0 · 6.7 payments v0.16.0 · 6.8 who to tell v0.17.0 · N5 / N6 intake and import v0.18.0 · N8 branding v0.19.0.
-- 2026-11-30: MI.1 + MI.2 + E1 tasks and notes v0.20.0 · P7 smoother rendering v0.21.0 · N3 Poruke v0.22.0
+- 2026-11-30: MI.1 + MI.2 + E1 tasks and notes v0.20.0 · P7 smoother rendering v0.21.0
+- 2026-11-30: N7 save as template v0.22.0 (open: E43 day trips in templates, E44 template library with N9, E45 Optimizuj on a template, E46 free-text warning) · N3 Poruke v0.23.0

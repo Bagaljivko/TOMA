@@ -1458,3 +1458,5 @@ html:has(body.viewer), body.viewer { height: auto; min-height: 100%; overflow: v
 .com-sheet .sec-h { padding-inline: 0; margin-inline: 0; } .com-sheet .sheet-ttl p { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
 .com-sheet [data-share]:disabled { opacity: .45; }
 @media (max-width: 380px) { .com-sheet .seg button { font-size: calc(12px * var(--ts)); padding-inline: 4px; } }
+.tp-box { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); } .tp-box > b { display: block; margin-bottom: 2px; } .tp-box .cp-btns { margin-top: 10px; }
+.cp-list li { align-items: flex-start; } .cp-list li .ic { flex: none; margin-top: 3px; } .tp-box .switch-row, .cp-open .switch-row { min-height: 44px; } .tp-box > b { font-size: calc(15px * var(--ts)); }
