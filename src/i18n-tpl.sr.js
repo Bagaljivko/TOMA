@@ -10,7 +10,7 @@ export default {
  'tp.saved': 'Šablon sačuvan',
  'tp.openTitle': 'Otvaranje šablona',
  'tp.k.hotels': 'Hoteli',
- 'tp.replace': 'Šablon zamenjuje tvoj trenutni plan. Tvoj plan se pre toga sačuva kao rezervna kopija na ovom uređaju — „Vrati moj plan“ ga vraća.',
+ 'tp.replace': 'Šablon se otvara kao novo putovanje, pored tvojih. Tvoja putovanja se ne menjaju.',
  'tp.note': 'Proveri beleške za roditelje i spisak za pakovanje: tamo mogu da stoje datumi i iznosi iz prošle godine.',
  'tp.date': 'Datum polaska (može i kasnije)',
  'tp.date2': 'Datum povratka (može i kasnije)',

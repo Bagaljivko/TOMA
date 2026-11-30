@@ -11,6 +11,7 @@
 // passengers, rooms, plans) and every write is queued in the "outbox" for sync.js. Views never touch IndexedDB.
 import { NS } from './config.js';
 import { upgradeSeed } from './seedupgrade.js';
+import { UNSCOPED, tripsOf, nextOrder, ownerOf, refOwner, context, pickCurrent, allowedInArchive } from './trips.js';
 
 // Two spaces on each device: the demo plan (for showing TOMA to someone) and the planner's real data. They never mix:
 // switching only changes which database is open. The demo keeps the original database name (it always held the sample);
@@ -19,6 +20,18 @@ export const demoMode = () => ls.get('demo', true) !== false;
 const dbName = () => (demoMode() ? NS : `${NS}-data`);
 const DB_VERSION = 2; // 2: 'mine' — ids of records this device ever changed (sync uploads them)
 const cache = new Map();
+// ---------------- trips (N9): which trip a record belongs to — rules in trips.js, nothing is rewritten on disk ----------------
+let pref; // the trip this TAB looks at: read once from this device's choice, then only changed by setTrip (another tab switching does not move this one)
+let memo = null; // { ctx, owner: Map(id → trip id), cur, plans } — rebuilt after any change to the cache
+const put = (id, r) => { cache.set(id, r); memo = null; };
+const M = () => {
+  if (!memo) {
+    const plans = []; for (const r of cache.values()) if (r.type === 'plan') plans.push(r);
+    memo = { plans, ctx: context(plans, (id) => cache.get(id)), owner: new Map(), cur: pickCurrent(plans, (pref ??= ls.get('trip', '')))?.id || '' };
+  }
+  return memo;
+};
+const ownerId = (r) => { const m = M(); let o = m.owner.get(r.id); if (o === undefined) { o = ownerOf(r, m.ctx); m.owner.set(r.id, o); } return o; };
 export const events = new EventTarget();
 
 // ---------------- device + user ----------------
@@ -95,6 +108,17 @@ export const flushed = () => writing;
 async function getMeta(key) { const db = await open(); return reqP(db.transaction('meta').objectStore('meta').get(key)); }
 async function setMeta(key, val) { const db = await open(); const tx = db.transaction('meta', 'readwrite'); tx.objectStore('meta').put(val, key); await done(tx); }
 
+// ---------------- archive lock (one place: every write of the app comes through here) ----------------
+/** Is this write refused because the record's trip is archived? `patch` only matters for the plan itself (restore); `del` = a delete. */
+function isShut(type, tripId, patch, del = false) {
+  const p = tripId && M().ctx.live.get(tripId);
+  if (!p || !p.archived) return false;
+  if (type === 'plan') return del || !allowedInArchive('plan', patch);
+  return !allowedInArchive(type, null);
+}
+const f0 = (f) => f.type;
+function readonly(type, trip) { events.dispatchEvent(new CustomEvent('readonly', { detail: { type, trip } })); }
+
 // ---------------- public API ----------------
 /** Load everything into memory. seed() → array of { type, ...fields } used once on a fresh device. */
 let seedV = 1;
@@ -102,8 +126,8 @@ export async function initStore({ seed, seedVersion = seedV } = {}) {
   seedV = seedVersion;
   const db = await open();
   const all = await reqP(db.transaction('records').objectStore('records').getAll());
-  cache.clear();
-  for (const r of all) { cache.set(r.id, r); observe(r.rev); }
+  cache.clear(); memo = null;
+  for (const r of all) { put(r.id, r); observe(r.rev); }
   if (!demoMode()) seed = null; // real data is never mixed with the sample
   if (!all.length && seed && !(await getMeta('seeded'))) {
     await insertMany(seed(), { by: 'seed' });
@@ -117,7 +141,7 @@ export async function initStore({ seed, seedVersion = seedV } = {}) {
       ...insert.map((r) => stamp({ ...r }, 'seed', true)),
       ...patch.map(([id, add, by]) => stamp({ ...cache.get(id), ...add }, by, false)),
     ];
-    recs.forEach((r) => cache.set(r.id, r));
+    recs.forEach((r) => put(r.id, r));
     if (recs.length) { persist(recs); await writing; }
     await setMeta('seedVersion', seedVersion);
   }
@@ -136,10 +160,15 @@ function emit(recs, remote = false) {
   events.dispatchEvent(new CustomEvent('change', { detail: { ids: recs.map((r) => r.id), types: [...new Set(recs.map((r) => r.type))], remote } }));
 }
 
-export const get = (id) => { const r = cache.get(id); return r && !r.deleted ? r : null; };
+/** A record of the current trip (or an agency / device record). A record of another trip is "not found" here, so a stale link or Back never shows it. */
+export const get = (id) => { const r = cache.get(id); return r && !r.deleted && (UNSCOPED.includes(r.type) || ownerId(r) === M().cur) ? r : null; };
+/** Any record of any trip (sweeps, sync-side checks). */
+export const getAny = (id) => { const r = cache.get(id); return r && !r.deleted ? r : null; };
+/** Records of the CURRENT trip (agency / device types are shared). 'plan' answers with the current trip only, so every `all('plan')[0]` keeps meaning "this trip". */
 export function all(type, filter) {
-  const out = [];
-  for (const r of cache.values()) if (r.type === type && !r.deleted && (!filter || filter(r))) out.push(r);
+  const out = [], m = M(), shared = UNSCOPED.includes(type);
+  if (type === 'plan') { const c = m.cur && cache.get(m.cur); return c && !c.deleted && (!filter || filter(c)) ? [c] : []; }
+  for (const r of cache.values()) if (r.type === type && !r.deleted && (shared || ownerId(r) === m.cur) && (!filter || filter(r))) out.push(r);
   return out.sort((a, b) => (a.order ?? 0) - (b.order ?? 0) || String(a.id).localeCompare(String(b.id)));
 }
 
@@ -147,21 +176,31 @@ export function create(type, fields = {}) { return insertMany([{ ...fields, type
 /** Many new records as one write and one change event (opening a planner copy). Each keeps its id; the store stamps the rest. */
 export function createMany(list) { return list.length ? insertMany(list.map((r) => { const { rev, createdAt, createdBy, updatedAt, updatedBy, deleted, ...f } = r; return f; })) : []; }
 function insertMany(list, { by = currentUser().id } = {}) {
-  const recs = list.map((f) => stamp({ ...f, id: f.id || newId(f.type) }, by, true));
-  recs.forEach((r) => cache.set(r.id, r));
+  const cur = by === 'seed' ? '' : M().cur;
+  // the trip of a new record: the one it names, else its parent's (Back after a switch, a second tab), else the open one
+  const tripFor = (f) => (UNSCOPED.includes(f.type) ? '' : f.planId || refOwner(f, M().ctx) || cur);
+  if (cur) { // a refused write (archived trip) gives back unsaved copies, so a caller never crashes on a missing record
+    const shut = list.filter((f) => f.type !== 'plan' && isShut(f.type, tripFor(f), null));
+    if (shut.length) { readonly(f0(shut[0]), cur); return list.map((f) => ({ ...f, id: f.id || newId(f.type) })); }
+  }
+  const recs = list.map((f) => { const pid = cur ? tripFor(f) : ''; return stamp({ ...f, id: f.id || newId(f.type), ...(pid && !f.planId ? { planId: pid } : {}) }, by, true); });
+  recs.forEach((r) => put(r.id, r));
   persist(recs); emit(recs);
   return recs;
 }
-export function update(id, patch) { return updateMany([[id, patch]])[0]; }
+/** A refused change (archived trip) gives back the record as it is, so a caller never crashes on `undefined`. */
+export function update(id, patch) { return updateMany([[id, patch]])[0] || cache.get(id); }
 /** Several changes as one write and one change event (e.g. drag & drop that touches two rooms). */
 export function updateMany(pairs) {
   const by = currentUser().id;
   const recs = [];
+  const shut = pairs.find(([id, patch]) => { const c = cache.get(id); return c && !c.deleted && isShut(c.type, c.type === 'plan' ? c.id : ownerId(c), patch); });
+  if (shut) { readonly(cache.get(shut[0]).type, ownerId(cache.get(shut[0]))); return []; } // the whole batch, never half of a drag
   for (const [id, patch] of pairs) {
     const cur = cache.get(id);
     if (!cur) continue;
     const next = stamp({ ...cur, ...patch, id, type: cur.type }, by, false);
-    cache.set(id, next); recs.push(next);
+    put(id, next); recs.push(next);
   }
   if (recs.length) { persist(recs); emit(recs); }
   return recs;
@@ -169,19 +208,21 @@ export function updateMany(pairs) {
 export function remove(id) {
   const cur = cache.get(id);
   if (!cur) return;
+  if (isShut(cur.type, cur.type === 'plan' ? cur.id : ownerId(cur), null, true)) return readonly(cur.type, ownerId(cur));
   const t = stamp({ id, type: cur.type, createdAt: cur.createdAt, createdBy: cur.createdBy, deleted: true }, currentUser().id, false);
-  cache.set(id, t); persist([t]); emit([t]);
+  put(id, t); persist([t]); emit([t]);
 }
 
 /** Delete several records as one write and one change event (a group with its travelers). Returns them for restore(). */
-export function removeMany(ids) {
+export function removeMany(ids, { force = false } = {}) {
   const by = currentUser().id, gone = [], recs = [];
+  if (!force) { const shut = ids.map((id) => cache.get(id)).find((c) => c && !c.deleted && isShut(c.type, c.type === 'plan' ? c.id : ownerId(c), null, true)); if (shut) { readonly(shut.type, ownerId(shut)); return gone; } }
   for (const id of ids) {
     const cur = cache.get(id);
     if (!cur || cur.deleted) continue;
     gone.push(cur);
     const t = stamp({ id, type: cur.type, createdAt: cur.createdAt, createdBy: cur.createdBy, deleted: true }, by, false);
-    cache.set(id, t); recs.push(t);
+    put(id, t); recs.push(t);
   }
   if (recs.length) { persist(recs); emit(recs); }
   return gone;
@@ -189,8 +230,10 @@ export function removeMany(ids) {
 /** Undo for removeMany: the records come back as new versions, so the undo also wins on other devices. */
 export function restore(list) {
   const by = currentUser().id;
+  const shut = list.find((r) => isShut(r.type, r.type === 'plan' ? r.id : ownerOf(r, M().ctx), null, true));
+  if (shut) { readonly(shut.type, ownerOf(shut, M().ctx)); return []; }
   const recs = list.map(({ deleted, ...r }) => stamp({ ...r }, by, false));
-  recs.forEach((r) => cache.set(r.id, r));
+  recs.forEach((r) => put(r.id, r));
   if (recs.length) { persist(recs); emit(recs); }
   return recs;
 }
@@ -225,7 +268,7 @@ export async function applyRemote(recs) {
     observe(r.rev); // every rev, applied or not: the local clock never falls behind another device
     const cur = cache.get(r.id);
     if (cur && cur.rev >= r.rev) continue;
-    cache.set(r.id, r); changed.push(r);
+    put(r.id, r); changed.push(r);
   }
   if (!changed.length) return 0;
   await writing;
@@ -240,7 +283,7 @@ export async function applyRemote(recs) {
 export function touch(ids) {
   const by = currentUser().id;
   const recs = ids.map((id) => cache.get(id)).filter((r) => r && !r.deleted).map((r) => stamp({ ...r }, by, false));
-  recs.forEach((r) => cache.set(r.id, r));
+  recs.forEach((r) => put(r.id, r));
   if (recs.length) { persist(recs); emit(recs); }
   return writing;
 }
@@ -248,7 +291,7 @@ export function touch(ids) {
 export async function purge(ids) {
   await writing;
   const db = await open(), tx = db.transaction(['records', 'outbox', 'mine'], 'readwrite');
-  for (const id of ids) { if (!cache.get(id)?.deleted) continue; cache.delete(id); ['records', 'outbox', 'mine'].forEach((s) => tx.objectStore(s).delete(id)); }
+  for (const id of ids) { if (!cache.get(id)?.deleted) continue; cache.delete(id); memo = null; ['records', 'outbox', 'mine'].forEach((s) => tx.objectStore(s).delete(id)); }
   await done(tx);
 }
 /** Pick up what another tab wrote to the same database (newer revs win; one change event). */
@@ -256,7 +299,7 @@ export async function reload() {
   await writing;
   const recs = await reqP((await open()).transaction('records').objectStore('records').getAll());
   const changed = [];
-  for (const r of recs) { observe(r.rev); const cur = cache.get(r.id); if (!cur || cur.rev < r.rev) { cache.set(r.id, r); changed.push(r); } }
+  for (const r of recs) { observe(r.rev); const cur = cache.get(r.id); if (!cur || cur.rev < r.rev) { put(r.id, r); changed.push(r); } }
   if (changed.length) emit(changed, true);
   return changed.length;
 }
@@ -274,7 +317,49 @@ export async function resetAll(seed) {
   const tx = db.transaction(['records', 'outbox', 'meta', 'mine'], 'readwrite');
   ['records', 'outbox', 'meta', 'mine'].forEach((s) => tx.objectStore(s).clear());
   await done(tx);
-  cache.clear();
+  cache.clear(); memo = null;
   await initStore({ seed });
   events.dispatchEvent(new CustomEvent('change', { detail: { ids: [], types: ['*'] } }));
+}
+
+// ---------------- trips (N9) ----------------
+/** Every trip (active and archived), in order. */
+export const trips = () => tripsOf(M().plans);
+export const currentTrip = () => { const c = M().cur && cache.get(M().cur); return c && !c.deleted ? c : null; };
+export const currentTripId = () => M().cur;
+/** Records of EVERY trip (sweeps, export, analytics). Never use for what a screen shows. */
+export function allTrips(type, filter) {
+  const out = [];
+  for (const r of cache.values()) if (r.type === type && !r.deleted && (!filter || filter(r))) out.push(r);
+  return out.sort((a, b) => (a.order ?? 0) - (b.order ?? 0) || String(a.id).localeCompare(String(b.id)));
+}
+/** The trip a record belongs to ('' = none). */
+export const tripOf = (id) => { const r = cache.get(id); return r && !r.deleted ? (r.type === 'plan' ? r.id : ownerId(r)) : ''; };
+/** Switch the trip this device looks at (device-only). */
+export function setTrip(id) {
+  if (!tripsOf(M().plans).some((p) => p.id === id)) return false;
+  ls.set('trip', id); pref = id; memo = null;
+  events.dispatchEvent(new CustomEvent('change', { detail: { ids: [], types: ['*'], trip: true } }));
+  return true;
+}
+export const newTripOrder = () => nextOrder(M().plans);
+/** A new, empty trip (marked, ordered after every plan so older builds keep showing the home trip) and switch to it. */
+export function startTrip(fields = {}) {
+  const p = insertMany([{ ...fields, type: 'plan', trip: 1, order: nextOrder(M().plans) }])[0];
+  setTrip(p.id);
+  return p;
+}
+/** Archive / restore. Archived trips are read-only except money, notes, tasks and logs. */
+export function setArchived(id, on) { return update(id, { archived: !!on, archivedAt: on ? Date.now() : 0 }); }
+/** Every live record of a trip (the plan itself included). */
+export function tripRecords(id) {
+  const out = []; for (const r of cache.values()) if (!r.deleted && (r.id === id || (r.type !== 'plan' && ownerId(r) === id))) out.push(r);
+  return out;
+}
+/** Delete a trip with everything in it, for good (tombstones). Returns what was removed (for no undo: the caller confirms first). */
+export function deleteTrip(id) {
+  const ids = tripRecords(id).map((r) => r.id);
+  const gone = removeMany(ids, { force: true });
+  memo = null;
+  return gone;
 }
