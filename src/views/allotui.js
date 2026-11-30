@@ -1,6 +1,7 @@
 // Kontingent (plan 6.3) — the screens: the per-type table in the hotel card (Sobe), the sheet where the planner types how
 // many rooms of each type the hotel holds, and the sheet for room numbers once the hotel sends them.
 // The logic is in src/allotment.js. 'Pošalji upit hotelu' sends room counts only — never a traveler's name.
+import { live } from '../cancel.js';
 import { all, get, create, createMany, update, updateMany, removeMany } from '../store.js';
 import { t, tn } from '../i18n.js';
 import { esc, icon, sheet, toast, menu, fmtNum, fmtDate, seg, onSeg } from '../ui.js';
@@ -11,7 +12,7 @@ import { go } from '../nav.js';
 
 const minus = (n) => (n < 0 ? `−${Math.abs(n)}` : String(n));
 const kindName = (k) => t('roomKind.' + k);
-const guestsOf = (hotelId) => all('passenger', (p) => get(p.groupId)?.hotelId === hotelId);
+const guestsOf = (hotelId) => all('passenger', live((p) => get(p.groupId)?.hotelId === hotelId));
 const nights = () => { const p = all('plan')[0] || {}; return p.date ? Math.max(1, Math.round((new Date((p.returnDate || p.date) + 'T12:00') - new Date(p.date + 'T12:00')) / 864e5) || 1) : 0; };
 
 /** The table inside the hotel card (and inside the hotel sheet on a phone). `button`: show 'Izmeni kontingent' under it. */
@@ -117,7 +118,7 @@ export function numbersSheet(hotelId) {
   const rooms = all('room', (r) => r.hotelId === hotelId).sort((a, b) => bedsOf(a) - bedsOf(b) || (a.slot || 0) - (b.slot || 0) || (a.order ?? 0) - (b.order ?? 0));
   const pending = rooms.filter((r) => !hasNumber(r)), numbered = rooms.filter(hasNumber);
   const byRoom = new Map();
-  for (const p of all('passenger')) if (p.roomId) { if (!byRoom.has(p.roomId)) byRoom.set(p.roomId, []); byRoom.get(p.roomId).push(p); }
+  for (const p of all('passenger', live())) if (p.roomId) { if (!byRoom.has(p.roomId)) byRoom.set(p.roomId, []); byRoom.get(p.roomId).push(p); }
   const who = (r) => (byRoom.get(r.id) || []).map((p) => `${(p.firstName || '')[0] || ''}. ${p.lastName || ''}`).join(', ') || t('rooms.free');
   let showAll = !pending.length;
   const typed = new Map(); // room id → what is in its box

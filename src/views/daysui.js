@@ -1,6 +1,7 @@
 // Dani putovanja (plan 6.4) — the pieces of screen for the trip day by day: the day strip in Rute, a day without driving,
 // the return before it is made, a day trip as a list, the 'Izlet' sheet, the vehicle for the way home, and the
 // 'Program po danima' card on Pregled. The logic is in src/days.js; Rute (views/routes.js) puts the pieces in place.
+import { live } from '../cancel.js';
 import { all, get, create, createMany, update, updateMany, remove, removeMany } from '../store.js';
 import { t, tn } from '../i18n.js';
 import { esc, icon, sheet, toast, fmtNum, fmtClock, fmtDur, fmtDate, confirmSheet } from '../ui.js';
@@ -54,7 +55,7 @@ export const returnFootHtml = (ret) => `<p class="hint dy-foot">${esc(t('day.fro
 
 /** Make (or make again) the way home from the outbound routes. → how many vehicles drive home */
 export function makeReturn(start) {
-  const routes = all('route').filter((r) => all('passenger', (p) => p.vehicleId === r.vehicleId).length);
+  const routes = all('route').filter((r) => all('passenger', live((p) => p.vehicleId === r.vehicleId)).length);
   const legs = reverseRoutes(routes, start, outSig());
   if (!legs.length) return 0;
   // one leg per set of travelers, under a fixed id: two devices that both make the return end up with the same records, not doubles
@@ -124,7 +125,7 @@ export function tripSheet({ date, leg = null }) {
     : { name: '', start: '09:30', hotelId: hotels[0].id, places: [], groupIds: null, vehicleIds: null, note: '' };
   let autoVeh = !leg, found = [], msg = '', query = '';
   const groupsOf = () => all('group', (g) => g.hotelId === st.hotelId);
-  const paxOf = (ids) => all('passenger', (p) => ids.includes(p.groupId)).length;
+  const paxOf = (ids) => all('passenger', live((p) => ids.includes(p.groupId))).length;
   if (!st.groupIds) st.groupIds = groupsOf().map((g) => g.id);
   const info = () => tripInfo({ ...st, kind: 'trip', date });
   const s = sheet({

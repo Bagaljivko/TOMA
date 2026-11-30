@@ -1,6 +1,7 @@
 // Podaci → Profili: everyone and everything the agency works with — travelers, staff (guides, drivers), hotels, vehicles.
 // Cards with photos, search, and an edit sheet built from schema.js (same validation as imports and sync).
 // Travelers are edited in Grupe (their group context lives there); the card opens that editor.
+import { live } from '../cancel.js';
 import { all, get, create, update, remove } from '../store.js';
 import { t, tn } from '../i18n.js';
 import { esc, icon, sheet, toast, fullName, confirmSheet } from '../ui.js';
@@ -17,7 +18,7 @@ const avatar = (rec, name) => (rec.photo ? `<img class="pf-av" src="${esc(rec.ph
 
 export function profilesHtml(tab, q) {
   const f = (q || '').trim().toLowerCase();
-  const counts = { putnici: all('passenger').length, osoblje: all('staff').length, hoteli: all('hotel').length, vozila: all('vehicle').length, mesta: all('place', isPickup).length };
+  const counts = { putnici: all('passenger', live()).length, osoblje: all('staff').length, hoteli: all('hotel').length, vozila: all('vehicle').length, mesta: all('place', isPickup).length };
   const type = TABS.find(([k]) => k === tab)?.[1] || 'passenger';
   return `<div class="pf">
     <div class="pf-tools">
@@ -61,7 +62,7 @@ export function listHtml(type, f = '') {
   }
   if (type === 'place') {
     const rows = all('place', isPickup).filter((x) => hit(x.name, x.city, x.address)).sort((a, b) => hasLoc(a) - hasLoc(b) || String(a.city || '').localeCompare(String(b.city || '')) || a.name.localeCompare(b.name));
-    return rows.map((x) => { const n = all('passenger', (p) => p.pickupId === x.id).length; return `<button type="button" class="pf-row pf-place" data-prof="${x.id}">
+    return rows.map((x) => { const n = all('passenger', live((p) => p.pickupId === x.id)).length; return `<button type="button" class="pf-row pf-place" data-prof="${x.id}">
       <span class="pf-av ini ${hasLoc(x) ? '' : 'warn'}">${icon(hasLoc(x) ? 'pin' : 'warn')}</span>
       <span class="pf-main"><b>${esc(x.name)}</b><small>${esc([x.city, x.address].filter(Boolean).join(' · ') || '—')}</small></span>
       <span class="pf-grp">${esc(tn('pax.count', n))}</span>
@@ -118,7 +119,7 @@ export function openProfile(id, go, onSaved) {
   const type = rec?.type || id; // id may be a type name for "new"
   if (!FORMS[type]) return;
   const data = rec ? { ...rec } : NEW[type]();
-  const riders = type === 'place' && rec ? all('passenger', (p) => p.pickupId === rec.id) : [];
+  const riders = type === 'place' && rec ? all('passenger', live((p) => p.pickupId === rec.id)) : [];
   const s = sheet({
     title: rec ? (rec.name || '') : t('pf.new.' + type), sub: type === 'place' && rec ? tn('pf.boardHere', riders.length) : t('pf.type.' + type), size: 'md', className: 'pf-sheet',
     body: `<form class="pf-form" novalidate>${FORMS[type].map((f) => fieldHtml(type, data, f)).join('')}${riders.length ? `<p class="hint">${esc(t('pf.ridersHere', { names: riders.slice(0, 6).map(fullName).join(', ') + (riders.length > 6 ? ' …' : '') }))}</p>` : ''}</form>`,

@@ -103,7 +103,7 @@ await t('sync: two devices — a change travels both ways, one plan, each device
   expect(await val(A.page, gid, 'name') === 'Sinhro grupa B', 'edit came back to the desktop');
   expect(await A.page.evaluate(() => window.__toma.store.all('plan').length) === 1 && await B.page.evaluate(() => window.__toma.store.all('plan').length) === 1, 'one plan on both (the new device waited for Drive)');
   expect(d.deviceFiles().length === 2 && ownOnly(d), 'two device files, each written only by its own device');
-  expect(d.read('desk01').app === 'toma' && d.read('desk01').v === 1, 'file format');
+  expect(d.read('desk01').app === 'toma' && d.read('desk01').v === 2, 'file format: version 2 (N9g), same body shape');
   await A.page.locator('[data-sync-pill=synced]').waitFor();
   await A.page.goto(srv.base + '#/podesavanja');
   await A.page.locator('[data-sync-card][data-status=synced] .sync-devs li').nth(1).waitFor();
@@ -177,7 +177,7 @@ await t('sync: status in plain words — off, sample, error with retry, wrong ac
   expect(JSON.parse(await A.page.evaluate(() => localStorage.getItem('toma-sync-account'))).id === '1234', 'continues with this account');
   expect(d.writes.length >= before, 'wrote only after the answer');
   const fld = [...d.files.values()].find((f) => f.folder).id;
-  d.files.set('f_new', { id: 'f_new', name: 'dev-future.json.gz', parent: fld, appProperties: { app: 'toma', dev: 'future', v: '2' }, body: Buffer.from(''), modifiedTime: d.tick() });
+  d.files.set('f_new', { id: 'f_new', name: 'dev-future.json.gz', parent: fld, appProperties: { app: 'toma', dev: 'future', v: '3' }, body: Buffer.from(''), modifiedTime: d.tick() });
   await syncNow(A.page);
   await A.page.locator('[data-sync-card][data-status=update]').filter({ hasText: 'novij' }).waitFor();
   d.files.delete('f_new');
@@ -226,6 +226,7 @@ await t('update from a real older build (v0.4.0, first sync): a synced device up
   await updateTo(A, old); // the old device updates to the build under test
   await waitSync(A, 20000); await syncNow(A); await syncNow(B.page); await syncNow(A);
   expect(d.deviceFiles().filter((f) => f.appProperties.dev === 'oldA').length === 1 && d.deviceFiles().find((f) => f.appProperties.dev === 'oldA').id === fileBefore, 'the updated device keeps its own file (no duplicate)');
+  expect(d.read('oldA').v === 2 && d.deviceFiles().find((f) => f.appProperties.dev === 'oldA').appProperties.v === '2', 'the updated device rewrote its own file as version 2 (N9g)');
   expect(await A.locator('.sheet').count() === 0, 'no first-sync or mass-delete prompt after the update');
   expect(await snapshot(A) === await snapshot(B.page), 'updated device and new device hold the same data');
   expect(ownOnly(d), 'each device wrote only its own file');

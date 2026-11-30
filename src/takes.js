@@ -14,7 +14,7 @@ let trip = () => currentTripId() || null; // the trip open now (N9): a take belo
 export const _useTrip = (f) => { trip = f || (() => currentTripId() || null); };
 let L = local; // tests swap in a memory store (node has no localStorage)
 export const _useStore = (x) => { L = x || local; };
-import { buildCallRequest, parseCall, itemsOn, composeBody, buildSubject, placeholdersLeft, mailtoUrl, fold } from './followup.js';
+import { buildCallRequest, parseCall, tasksFromItems, itemsOn, composeBody, buildSubject, placeholdersLeft, mailtoUrl, fold } from './followup.js';
 import { DICTS } from './i18n.js';
 import { matchGroup, mentionsOf, findWho, MAX_TASKS } from './notes.js';
 import { GeminiError } from './gemini.js';
@@ -82,25 +82,37 @@ export function claim(id, now = Date.now()) {
   const x = getTake(id);
   if (!x || !['recorded', 'failed', 'processing'].includes(x.state)) return null;
   if (x.state === 'processing' && (x.lease || 0) > now) return null;
-  return patch(id, { state: 'processing', lease: now + LEASE_MS, err: undefined });
+  return patch(id, { state: 'processing', lease: now + LEASE_MS, err: undefined, errMsg: undefined, errAt: undefined, errModel: undefined });
 }
 
-const sigOf = (plan) => L.get(SIG, '') || [plan?.agency].filter(Boolean).join('');
+/** The sign-off: the planner's own typed signature, else "name, agency" (the name only when the planner has set one — never the demo person). */
+const sigOf = (plan, userName = '') => L.get(SIG, '') || [String(userName || '').trim(), plan?.agency].filter(Boolean).join(', ');
 
 /**
  * Process one take. deps: { generate, groups, plan, today, create, createMany, lang }.
  * → the take in its new state. Never throws: a failure leaves the take 'failed' (raw words kept); no key → it stays 'recorded' with err 'nokey'.
  */
 export async function processTake(id, deps) {
+  try { return await runTake(id, deps); }
+  catch (e) { // whatever happens, a take is never left in 'processing'
+    if (getTake(id)?.state === 'processing') return patch(id, { state: 'failed', lease: undefined, err: 'ai', errMsg: String(e?.message || e).slice(0, 120) });
+    return getTake(id);
+  }
+}
+async function runTake(id, deps) {
   const own = getTake(id);
+  if (!deps.auto && own?.held) patch(id, { held: undefined });
+  if (!deps.auto && own?.state === 'failed' && own.retries) patch(id, { retries: 0, retryAt: undefined }); // a tap starts the count again
   if (own && !mine(own)) return own; // another trip is open: nothing is written into the wrong trip; the take waits for its own
   const x = claim(id, deps.now?.());
   if (!x) return getTake(id);
   const { generate, groups = [], plan = {}, today = '', create, createMany, lang = 'sr' } = deps;
   const parent = x.parentId ? getTake(x.parentId) : null;
   if (parent && parent.state === 'ready' && parent.noteId) return processAddition(x, parent, deps);
+  if (wordCount(x.text) < MIN_WORDS) return patch(id, { state: 'failed', lease: undefined, err: 'short' }); // almost nothing was heard: nothing is sent to Gemini, the planner records again
   try {
     const { data } = await generate(buildCallRequest(x.text, { today, groups: groups.map((g) => g.name), lang }));
+    { const c0 = getTake(id); if (c0?.state === 'failed' && c0.err === 'interrupted') return c0; } // cancelled ('Prekini') while waiting: a late answer writes nothing
     const r = parseCall(data, x.text);
     // the note first, and its id written down at once: an interrupted run must not make a second note
     let cur = getTake(id);
@@ -111,20 +123,24 @@ export async function processTake(id, deps) {
     const gid = x.groupId || (who?.groupId && groups.some((g) => g.id === who.groupId) ? who.groupId : null);
     if (!noteId && r.summary.trim()) { noteId = create('note', { kind: 'call', text: r.summary.slice(0, 3000), who: who?.name || '', groupId: gid || undefined, at: Date.now() }).id; patch(id, { noteId }); }
     cur = getTake(id);
-    let taskIds = cur?.taskIds;
+    let taskIds = cur?.taskIds, madeTitles = null;
     if (!taskIds) {
-      const picked = r.tasks.filter((t) => t.on && t.title.trim()).slice(0, MAX_TASKS);
+      let picked = r.tasks.filter((t) => t.on && t.title.trim()).slice(0, MAX_TASKS);
+      if (!picked.length) picked = tasksFromItems(r.items, Math.min(3, MAX_TASKS), lang); // a next step that was said is never left as only a line in the mejl
+      madeTitles = picked.map((t) => t.title.trim());
       taskIds = picked.length ? createMany(picked.map((t) => ({ type: 'task', title: t.title.trim().slice(0, 200), due: t.due || undefined, groupId: matchGroup(t.group, groups)?.id || gid || undefined, noteId, source: 'ai' }))).map((t) => t.id) : [];
       patch(id, { taskIds });
     }
-    const letter = makeLetter(r.items, { signature: sigOf(plan), lang });
+    const letter = makeLetter(r.items, { signature: sigOf(plan, deps.userName), lang, topic: groups.find((g) => g.id === gid)?.name || '' }); // the subject names the school / group when it is known
     if (getTake(id)?.state === 'ready') return getTake(id);
-    return patch(id, { state: 'ready', text: '', lease: undefined, err: undefined, letter, summary: r.summary.slice(0, 3000), doneAt: Date.now(), nTasks: taskIds.length, who: who?.name || '', taskTitles: r.tasks.filter((t) => t.on && t.title.trim()).map((t) => t.title.trim()), items: r.items.filter((i) => i.on).map((i) => ({ kind: i.kind, text: i.text, on: true })), nOff: r.items.filter((i) => !i.on).length + r.tasks.filter((t) => !t.on).length });
+    return patch(id, { state: 'ready', text: '', lease: undefined, err: undefined, errMsg: undefined, errAt: undefined, errModel: undefined, letter, summary: r.summary.slice(0, 3000), doneAt: Date.now(), nTasks: taskIds.length, who: who?.name || '', taskTitles: madeTitles ?? cur?.taskTitles ?? r.tasks.filter((t) => t.on && t.title.trim()).map((t) => t.title.trim()), items: r.items.filter((i) => i.on).map((i) => ({ kind: i.kind, text: i.text, on: true })), nOff: r.items.filter((i) => !i.on).length + r.tasks.filter((t) => !t.on).length });
   } catch (e) {
     if (getTake(id)?.state !== 'processing') return getTake(id); // a late run must never overwrite a take that finished or was dismissed
     if (e?.code === 'nokey') return patch(id, { state: 'recorded', lease: undefined, err: 'nokey' });
     if (e?.code === 'cancelled') return patch(id, { state: 'recorded', lease: undefined });
-    return patch(id, { state: 'failed', lease: undefined, err: e instanceof GeminiError ? e.code : 'ai', errMsg: e instanceof GeminiError ? undefined : String(e?.message || e).slice(0, 120) });
+    const code = e instanceof GeminiError ? e.code : 'ai', n = (getTake(id)?.retries || 0) + 1;
+    const retryAt = TRANSIENT.includes(code) && n <= BACKOFF_MIN.length ? (deps.now?.() ?? Date.now()) + BACKOFF_MIN[n - 1] * 60_000 : undefined;
+    return patch(id, { state: 'failed', lease: undefined, retries: n, retryAt, err: code, errAt: e?.resetAt || undefined, errModel: e?.model || undefined, errMsg: e instanceof GeminiError ? undefined : String(e?.message || e).slice(0, 120) });
   }
 }
 
@@ -143,6 +159,7 @@ async function processAddition(x, parent0, deps) {
   const release = () => { if (getTake(parent0.id)?.merging === id) patch(parent0.id, { merging: undefined, mergeLease: undefined }); };
   try {
     const { data } = await generate(buildCallRequest(x.text, { today, groups: groups.map((g) => g.name), lang, before: { summary: parent0.summary, tasks: parent0.taskTitles || [] } }));
+    { const c0 = getTake(id); if (c0?.state === 'failed' && c0.err === 'interrupted') return c0; } // 'Prekini' during the wait: the late answer changes nothing
     const r = parseCall(data, x.text);
     if (!getTake(id)) return null;
     const parent = getTake(parent0.id); // read again AFTER the wait: it may have been undone, dismissed or marked sent meanwhile
@@ -161,7 +178,7 @@ async function processAddition(x, parent0, deps) {
     const fresher = getTake(parent.id) || parent; // and once more right before writing (a tap on 'Označi kao poslato' during the model call counts)
     const items = [...(fresher.items || []), ...r.items.filter((i) => i.on).map((i) => ({ kind: i.kind, text: i.text, on: true }))].slice(-60);
     const sentAny = !!(fresher.sentAny || fresher.sent), kind = sentAny ? 'dopuna' : 'replace';
-    const sig = L.get(SIG, '') || [plan?.agency].filter(Boolean).join('');
+    const sig = sigOf(plan, deps.userName);
     const from = fresher.sentUpTo ?? (fresher.items || []).length;
     const letter = kind === 'dopuna' ? makeLetter(items.slice(from), { signature: sig, lang, intro: true, subjectKind: 'dopuna' }) : makeLetter(items, { signature: sig, lang });
     letter.nCheck += r.contradicts.length;
@@ -177,7 +194,7 @@ async function processAddition(x, parent0, deps) {
     release();
     // an addition that waited behind this one goes next
     const next = read().find((c) => c.parentId === parent0.id && c.state === 'recorded' && c.queued);
-    if (next && getTake(parent0.id)?.state === 'ready') await processTake(next.id, deps);
+    if (next && getTake(parent0.id)?.state === 'ready' && (!deps.canSend || deps.canSend())) await processTake(next.id, deps);
   }
 }
 
@@ -197,6 +214,24 @@ export function undoTake(id, { removeMany }) {
   return { removed: gone, noteId: x.noteId, taskIds: x.taskIds || [], take: x };
 }
 
+export const MIN_WORDS = 5;
+/** The planner declined the health question: the safeguard and app open leave this take alone until a tap sends it. */
+export const holdTake = (id) => (getTake(id)?.state === 'recorded' ? patch(id, { held: true }) : getTake(id));
+const TRANSIENT = ['timeout', 'overload', 'server', 'minute', 'network'], BACKOFF_MIN = [1, 3, 10]; // slow / busy / offline Gemini: the app retries by itself, then leaves it to the planner
+/** 'Prekini': a running take ends at once as 'failed / interrupted' (its words are kept); a late answer is ignored. */
+export const cancelTake = (id) => (getTake(id)?.state === 'processing' ? patch(id, { state: 'failed', lease: undefined, err: 'interrupted' }) : getTake(id));
+/** 'Snimi ponovo' on a failed take: it becomes a waiting take again, so the new words are added to the old ones. */
+export function reopenTake(id) { const x = getTake(id); return x && x.state === 'failed' ? patch(id, { state: 'recorded', err: undefined, errMsg: undefined, errAt: undefined, errModel: undefined }) : x; }
+/** The i18n key and values for the reason a take failed — the real reason, in plain words (limit with its reset time, retired model, overload, bad key…). */
+export function failReason(x) {
+  const c = x?.err || '';
+  if (c === 'short') return { key: 'rc.err.short' };
+  if (c === 'ai') return { key: 'rc.err.ai' };
+  if (c === 'interrupted') return { key: 'rc.err.interrupted' };
+  if (c === 'network') return { key: 'rc.err.offline' };
+  if (['timeout', 'overload', 'server', 'minute'].includes(c)) return { key: 'rc.err.slow' };
+  return { key: DICTS.sr['gem.e.' + c] ? 'gem.e.' + c : 'gem.e.server', time: x?.errAt, model: x?.errModel };
+}
 /** The mail link for a ready take: only subject + body (no address — the planner types it in their mail app). → { url, tooLong }. */
 export const takeMail = (x) => mailtoUrl({ subject: x.letter.subject, body: x.letter.body });
 
@@ -205,12 +240,17 @@ export const takeMail = (x) => mailtoUrl({ subject: x.letter.subject, body: x.le
  * (the safeguard); otherwise only the ones older than SAFEGUARD_MS. Takes in 'processing' with an expired lease are taken again.
  * → the ids it started (processed one after another, not in parallel).
  */
-export async function resumeTakes(deps, { opened = false, now = Date.now() } = {}) {
+export async function resumeTakes(deps, { opened = false, now: at } = {}) {
   const started = [];
   for (const x of read().filter(mine)) {
+    const now = at ?? Date.now(); // each take is judged AND claimed on the real clock: a later take in a slow loop never starts with an expired lease
     const stale = x.state === 'processing' && (x.lease || 0) <= now;
-    const due = x.state === 'recorded' && (opened || now - (x.at || 0) >= SAFEGUARD_MS) && !(x.err === 'nokey' && !deps.hasKey?.());
-    if (stale || due) { started.push(x.id); await processTake(x.id, { ...deps, now: () => now }); }
+    if (deps.canSend && !deps.canSend()) break; // consent withdrawn (or the key removed) while a batch was running: nothing more is sent
+    const due = x.state === 'recorded' && !x.held && (opened || now - (x.at || 0) >= SAFEGUARD_MS) && !(x.err === 'nokey' && !deps.hasKey?.());
+    const retryDue = x.state === 'failed' && x.retryAt && (opened || x.retryAt <= now);
+    if (retryDue) { started.push(x.id); await processTake(x.id, { ...deps, auto: true, now: () => at ?? Date.now() }); continue; }
+    if (stale && !opened) { patch(x.id, { state: 'failed', lease: undefined, err: 'interrupted' }); continue; } // the app has been open the whole time: that run is gone — say so, never an endless 'Obrađujem…'
+    if (stale || due) { started.push(x.id); await processTake(x.id, { ...deps, auto: true, now: () => at ?? Date.now() }); }
   }
   return started;
 }

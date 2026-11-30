@@ -1,7 +1,7 @@
 // N9 — several trips: the pure rules (src/trips.js), with data as older builds wrote it.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { homeOf, tripsOf, nextOrder, ownerOf, refOwner, context, pickCurrent, allowedInArchive, oldDevices } from '../src/trips.js';
+import { homeOf, tripsOf, nextOrder, ownerOf, refOwner, context, pickCurrent, allowedInArchive } from '../src/trips.js';
 
 const P = (id, f = {}) => ({ id, type: 'plan', name: id, rev: '1:0:a', ...f });
 // An older build's whole database: ONE plan (pln_main), most records without planId, some with it (group, route, leg).
@@ -61,12 +61,6 @@ test('QA 2: a new record joins the trip of its parent, not the open trip (Back a
   assert.equal(refOwner({ type: 'group', name: 'new' }, c), '', 'no parent: the caller uses the open trip');
 });
 
-test('QA 6: a device file nobody has touched for a month is not an older build that blocks trips', () => {
-  const day = 864e5, now = Date.parse('2026-12-01T10:00:00Z');
-  const listed = [{ dev: 'lost', at: now - 90 * day }, { dev: 'old', at: now - 2 * day }, { dev: 'unknown' }];
-  assert.deepEqual(oldDevices(listed, [], 'me', now).map((d) => d.dev), ['old', 'unknown']);
-});
-
 test('deleted or archived home: leftovers are not adopted by the next trip', () => {
   const recs = [P('pln_main', { deleted: true }), P('pln_t2', { trip: 1, order: 1 }), { id: 'grp_1', type: 'group' }];
   const c = ctxOf(recs);
@@ -92,10 +86,3 @@ test('archive: money, notes, tasks and logs stay open; structure and the trip it
   assert.ok(!allowedInArchive('plan', { archived: false, name: 'x' }));
 });
 
-test('older devices: a Drive device file with no device record is an older build', () => {
-  const listed = [{ dev: 'me' }, { dev: 'old1' }, { dev: 'new1' }];
-  const recs = [{ id: 'dev_new1', type: 'device' }, { id: 'dev_gone', type: 'device', deleted: true }];
-  assert.deepEqual(oldDevices(listed, recs, 'me'), [{ dev: 'old1' }]);
-  assert.deepEqual(oldDevices([{ dev: 'x' }], [], 'x'), []);
-  assert.deepEqual(oldDevices(undefined, [], 'x'), []);
-});

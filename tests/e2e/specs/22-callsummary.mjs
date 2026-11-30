@@ -11,7 +11,7 @@ const MODEL = { summary: '• Razgovor sa direktorkom\n• Ponuda do petka', dis
   toConfirm: [{ text: 'Potvrdite broj učenika, ukupno 120.', quote: 'potvrdi broj učenika, ukupno 120' }],
   tasks: [{ title: 'Poslati ponudu', group: 'osnovna škola vuk karadzic', due: '2099-03-01', quote: 'poslati ponudu sa cenom' }, { title: 'Izmišljen zadatak', quote: 'ovo nije rečeno' }] };
 const gem = async (page, sent) => {
-  await page.addInitScript(() => localStorage.setItem('toma-gemini-key', '"AIza-test-key-call"'));
+  await page.addInitScript(() => { localStorage.setItem('toma-gemini-key', '"AIza-test-key-call"'); localStorage.setItem('toma-gemini-consent', '{"v":2,"at":1}'); });
   await page.route('https://generativelanguage.googleapis.com/**', (r) => {
     const req = r.request();
     if (req.method() === 'GET') return r.fulfill({ contentType: 'application/json', body: JSON.stringify({ models: [{ name: 'models/gemini-2.5-flash', supportedGenerationMethods: ['generateContent'] }] }) });
@@ -26,11 +26,14 @@ await t('call summary (MI.4): words → summary, tasks, a checked letter; an unv
   await page.evaluate(() => { window.__copied = null; Object.defineProperty(navigator, 'clipboard', { value: { writeText: async (x) => { window.__copied = x; } }, configurable: true }); });
   await page.locator('[data-nt-act=callsum]').click();
   const cs = page.locator('.cs-sheet'); await cs.waitFor();
-  expect((await cs.innerText()).includes('Poziv se ne snima'), 'says the call is not recorded');
+  expect(/Šalje se Google Gemini-ju/.test(await cs.innerText()) && await cs.locator('[data-consent]').count() === 0, 'one quiet line, no checkbox on the screen (MI.13)');
+  await page.evaluate(() => localStorage.removeItem('toma-gemini-consent')); // a key that predates the one consent
   await cs.locator('[data-raw]').fill(RAW);
   await cs.locator('[data-act=ai]').click();
-  expect(sent.length === 0, 'without the tick nothing is sent');
-  await cs.locator('[data-consent]').check(); await cs.locator('[data-act=ai]').click();
+  const gc = page.locator('.gc-sheet'); await gc.waitFor();
+  expect(sent.length === 0 && /Google/.test(await gc.innerText()) && /plaćanjem/.test(await gc.innerText()), 'without the consent nothing is sent; the sheet names Google and the free-key note');
+  await gc.locator('[data-gc-ck]').check(); await gc.getByRole('button', { name: 'Slažem se' }).click();
+  expect(JSON.parse(await page.evaluate(() => localStorage.getItem('toma-gemini-consent'))).v === 2, 'remembered once');
   await cs.locator('[data-summary]').waitFor();
   expect(sent.length === 1 && !JSON.stringify(sent[0]).includes('inline_data') && JSON.stringify(sent[0]).includes('TAJNA REČENICA'), 'only text was sent');
   expect(await page.evaluate(() => window.__toma.store.all('note').length + window.__toma.store.all('task').length) === 0, 'nothing is saved before confirming');
@@ -114,7 +117,7 @@ await t('call summary (MI.4) layout: phone dark, tablet, desktop — every step 
     await page.goto(srv.base + '#/grupe'); await page.waitForTimeout(100); await page.goto(srv.base + '#/pregled'); await page.waitForTimeout(250);
     await page.locator('[data-nt-act=callsum]').first().click();
     const cs = page.locator('.cs-sheet'); await cs.waitFor();
-    await cs.locator('[data-raw]').fill(RAW); await cs.locator('[data-consent]').check(); await cs.locator('[data-act=ai]').click(); await cs.locator('[data-summary]').waitFor();
+    await cs.locator('[data-raw]').fill(RAW); await cs.locator('[data-act=ai]').click(); await cs.locator('[data-summary]').waitFor();
     for (const step of ['review', 'letter']) {
       if (step === 'letter') { await cs.locator('[data-act=toLetter]').click(); await cs.locator('[data-body]').waitFor(); }
       const m = await cs.evaluate((s) => { const f = s.querySelector('.nt-foot'), r = f.getBoundingClientRect(); return { over: s.scrollWidth > s.clientWidth + 1 || document.documentElement.scrollWidth > innerWidth + 1, footIn: r.bottom <= innerHeight + 1 && r.top >= 0, sub: s.querySelector('.sheet-ttl p')?.textContent }; });
@@ -126,7 +129,7 @@ await t('call summary (MI.4) layout: phone dark, tablet, desktop — every step 
 
 await t('call summary (MI.4) QA: the planner\'s own edits survive steps, "Dodaj stavku" and a language switch; "Nazad" keeps the draft; a slow answer never overwrites the hand-written path; focus follows', { ...DESK }, async (page) => {
   let release; const gate = new Promise((r) => { release = r; }); let slow = false;
-  await page.addInitScript(() => localStorage.setItem('toma-gemini-key', '"AIza-test-key-call"'));
+  await page.addInitScript(() => { localStorage.setItem('toma-gemini-key', '"AIza-test-key-call"'); localStorage.setItem('toma-gemini-consent', '{"v":2,"at":1}'); });
   await page.route('https://generativelanguage.googleapis.com/**', async (r) => {
     if (r.request().method() === 'GET') return r.fulfill({ contentType: 'application/json', body: JSON.stringify({ models: [{ name: 'models/gemini-2.5-flash', supportedGenerationMethods: ['generateContent'] }] }) });
     if (slow) await gate;
@@ -135,7 +138,7 @@ await t('call summary (MI.4) QA: the planner\'s own edits survive steps, "Dodaj 
   await boot(page);
   await page.locator('[data-nt-act=callsum]').click();
   const cs = page.locator('.cs-sheet'); await cs.waitFor();
-  await cs.locator('[data-raw]').fill(RAW); await cs.locator('[data-consent]').check(); await cs.locator('[data-act=ai]').click(); await cs.locator('[data-summary]').waitFor();
+  await cs.locator('[data-raw]').fill(RAW); await cs.locator('[data-act=ai]').click(); await cs.locator('[data-summary]').waitFor();
   // edits in step 2 survive Nazad → "back to the draft"
   await cs.locator('[data-summary]').fill('MOJ IZMENJEN SAŽETAK');
   await cs.locator('[data-act=back]').click();
@@ -155,9 +158,8 @@ await t('call summary (MI.4) QA: the planner\'s own edits survive steps, "Dodaj 
   // a slow answer must not overwrite the hand-written path
   await cs.locator('[data-act=toReview]').click(); await cs.locator('[data-act=back]').click();
   slow = true;
-  await cs.locator('[data-act=ai]').click(); // consent ticked? the step was re-rendered → tick again
-  expect(await cs.locator('[data-consent]').isChecked() === false, 'the consent is asked again');
-  await cs.locator('[data-consent]').check(); await cs.locator('[data-act=ai]').click();
+  expect(await cs.locator('[data-consent]').count() === 0, 'no checkbox is asked again on any step (MI.13)');
+  await cs.locator('[data-act=ai]').click();
   expect(await cs.locator('[data-act=ai]').isDisabled(), 'a second request cannot be started while one runs');
   await cs.locator('[data-act=manual]').click();
   await cs.locator('[data-summary]').fill('RUČNO NAPISANO');

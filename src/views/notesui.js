@@ -8,6 +8,8 @@ import { esc, icon, sheet, toast, fmtDate, fmtAgo } from '../ui.js';
 import { geminiKey, generate } from '../gemini.js';
 import { buildSummaryRequest, parseSummary, sortedTasks, sortedNotes, taskState, savedText, MAX_TASKS } from '../notes.js';
 import { gemErr } from './settings.js';
+import { hasConsent } from '../consent.js';
+import { geminiConsentSheet } from './gemconsent.js';
 import { todayIso } from '../payments.js';
 import { callSummarySheet } from './callui.js';
 import { recBlockHtml, recClick } from './recui.js';
@@ -108,22 +110,17 @@ export function callNoteSheet({ groupId = null } = {}) {
     body: `<label class="fld"><span>${esc(t('nt.who'))}</span><input data-who type="text" maxlength="80" autocomplete="off" placeholder="${esc(t('nt.whoPh'))}"></label>
       <label class="fld"><span>${esc(t('nt.group'))}</span><select data-group>${groupOptions(groupId)}</select></label>
       <label class="fld"><span>${esc(t('nt.text'))}</span><textarea data-text rows="4" maxlength="3000" placeholder="${esc(t('nt.textPh'))}"></textarea></label>
-      <div class="sec-h"><h3>${esc(t('nt.follow'))}</h3></div>
-      <div class="nt-fu"><input data-fu type="text" maxlength="200" autocomplete="off" placeholder="${esc(t('nt.followPh'))}" aria-label="${esc(t('nt.follow'))}"><input data-due type="date" aria-label="${esc(t('nt.dueL'))}"></div>
-      <div class="chips scroll-x nt-quick">${[['tomorrow', 'nt.q.tomorrow'], ['friday', 'nt.q.friday'], ['nextweek', 'nt.q.nextweek']].map(([k, key]) => `<button type="button" class="chip" data-quick="${k}">${esc(t(key))}</button>`).join('')}</div>
       <p class="hint">${esc(t('nt.callHint'))}</p>`,
     actions: [{ label: t('common.cancel'), kind: 'ghost' }, { label: t('common.save'), kind: 'primary', onClick: save }],
   });
   const B = s.body;
-  B.addEventListener('click', (e) => { const q = e.target.closest('[data-quick]'); if (q) B.querySelector('[data-due]').value = quickDate(q.dataset.quick); });
   function save() {
     const text = B.querySelector('[data-text]').value.trim();
     if (text.length < 2) { B.querySelector('[data-text]').classList.add('bad'); toast(t('nt.err.text')); return false; }
-    const gid = B.querySelector('[data-group]').value || undefined, fu = B.querySelector('[data-fu]').value.trim(), due = B.querySelector('[data-due]').value;
-    if (due && !fu) { B.querySelector('[data-fu]').classList.add('bad'); toast(t('nt.err.followTitle')); return false; }
+    const gid = B.querySelector('[data-group]').value || undefined;
     const note = create('note', { kind: 'call', text: text.slice(0, 3000), who: B.querySelector('[data-who]').value.trim().slice(0, 80), groupId: gid, at: Date.now() });
-    if (fu) create('task', { title: fu.slice(0, 200), due: due || undefined, groupId: gid, noteId: note.id, source: 'note' });
-    toast(t(fu ? 'nt.savedBoth' : 'nt.saved'));
+    toast(t('nt.saved')); // next steps are not typed here — the record flow (Snimi sažetak poziva) finds them in what was said
+    void note;
   }
   return s;
 }
@@ -140,7 +137,7 @@ export function meetingSheet({ groupId = null } = {}) {
     const key = !!geminiKey();
     host.innerHTML = `<label class="fld"><span>${esc(t('nt.paste'))}</span><textarea data-raw rows="9" maxlength="30000" placeholder="${esc(t('nt.pastePh'))}"></textarea></label>
       <p class="hint">${esc(t('nt.rawNotStored'))}</p>
-      ${key ? `<label class="nt-consent"><input type="checkbox" data-consent><span>${esc(t('nt.consent'))}</span></label><p class="hint">${esc(t('nt.freeKey'))}</p>
+      ${key ? `<p class="hint">${esc(t('gc.line'))} · <a href="#/podesavanja/gemini">${esc(t('set.gem'))}</a></p>
         <button type="button" class="btn primary wide" data-act="ai">${icon('spark')}<span>${esc(t('nt.makeSummary'))}</span></button>`
         : `<p class="note">${icon('info')}<span>${esc(t('nt.noKey'))} <a href="#/podesavanja/gemini">${esc(t('gem.setUp'))}</a></span></p>`}
       <button type="button" class="btn wide" data-act="manual">${icon('edit')}<span>${esc(t('nt.manual'))}</span></button>`;
@@ -172,7 +169,7 @@ export function meetingSheet({ groupId = null } = {}) {
     if (act === 'ai') {
       const raw = host.querySelector('[data-raw]').value.trim();
       if (raw.length < 10) { host.querySelector('[data-raw]').classList.add('bad'); toast(t('nt.err.short')); return; }
-      if (!host.querySelector('[data-consent]').checked) { toast(t('nt.err.consent')); return; }
+      if (!hasConsent() && !(await geminiConsentSheet())) return; // the ONE consent (asked once for a key that predates it)
       a.disabled = true; a.querySelector('span').textContent = t('nt.making');
       try {
         const { data } = await generate(buildSummaryRequest(raw, { today: todayIso(), groups: groups.map((g) => g.name) }), { signal: ctl.signal });

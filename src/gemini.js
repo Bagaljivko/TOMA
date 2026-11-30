@@ -14,7 +14,9 @@ import { local } from './store.js';
 
 const API = 'https://generativelanguage.googleapis.com/v1beta';
 export const AUTO = 'auto';
-export const FALLBACK_MODELS = ['gemini-flash-latest', 'gemini-2.5-flash', 'gemini-flash-lite-latest', 'gemini-2.5-flash-lite'];
+export const FALLBACK_MODELS = ['gemini-3.8-flash', 'gemini-flash-latest', 'gemini-flash-lite-latest', 'gemini-2.5-flash', 'gemini-2.5-flash-lite']; // the 2.5 ones are retired for new keys: last resort only
+/** Voice calls: a long monologue with a JSON answer from a 3.x model can take 40 s+ — one attempt gets a minute, the whole read under two. */
+export const VOICE_TIMING = { attempt: 60000, total: 100000 };
 const MODELS_TTL = 24 * 3600e3, ATTEMPT_MS = 30000, TOTAL_MS = 60000, MAX_MODELS = 5;
 // One deadline for the whole read (all models and retries): the import never waits longer than this.
 // Tests on 127.0.0.1 may shorten the timings (local 'gemini-ms' = { attempt, total }).
@@ -30,6 +32,12 @@ export function setGemini(key, model = geminiModel()) {
   local.set('gemini-model', model || AUTO);
   if ((key || '') !== prev) { local.del('gemini-models'); local.del('gemini-last'); }
 }
+/** A pinned model that Google has retired: the setting goes back to Automatski and Settings says which model went away (until it is dismissed). */
+export const modelNotice = () => local.get('gemini-notice', null);
+export const clearModelNotice = () => local.del('gemini-notice');
+const thinkMemo = () => local.get('gemini-think', {});
+const famKey = (m) => (/gemini-3|-latest$/.test(m) ? 'family-3' : null); // one 3.x model refusing a level is news about its siblings too
+const thinkStart = (m, n) => Math.min(Math.max(thinkMemo()[m] || 0, thinkMemo()[famKey(m)] || 0), n - 1);
 export const setGeminiSync = (on) => local.set('gemini-sync', !!on);
 
 export class GeminiError extends Error { constructor(code, extra = {}) { super(code); this.code = code; Object.assign(this, extra); } }
@@ -66,6 +74,8 @@ function markExhausted(model, until) { local.set('gemini-exhausted', { ...exhaus
 async function candidates(key, selection, fetchFn) {
   const out = exhausted();
   if (selection && selection !== AUTO && !out[selection]) return [selection]; // a pinned model that ran out falls back to automatic until the reset
+  const known = lastModel();
+  if (known && !out[known] && !local.get('gemini-models', null)?.list?.length) return [known, ...FALLBACK_MODELS.filter((n) => n !== known && !out[n])].slice(0, MAX_MODELS); // a model has worked before: go straight to it, no list request on the way
   let list = null;
   try { list = await listModels(key, { fetchFn }); } catch (e) { if (e.code === 'key') throw e; }
   const names = list?.length ? list : FALLBACK_MODELS, last = lastModel(), order = [];
@@ -80,7 +90,7 @@ export function thinkingVariants(model) {
   const m = String(model).toLowerCase();
   if (/gemini-(1\.|2\.0)/.test(m)) return [null];
   if (/gemini-2\.5/.test(m)) return [{ thinkingBudget: /pro/.test(m) ? 128 : 0 }, null];
-  return [{ thinkingLevel: 'minimal' }, { thinkingBudget: 0 }, null];
+  return [{ thinkingLevel: 'minimal' }, { thinkingLevel: 'low' }, { thinkingBudget: 0 }, null];
 }
 
 // ---------------- errors ----------------
@@ -95,6 +105,7 @@ export function classify(status, data, model) {
   if (status === 400 && /API_KEY_INVALID|API key not valid|API key expired/i.test(msg + det)) return new GeminiError('key');
   if (status === 400 && /location is not supported|User location/i.test(msg)) return new GeminiError('region');
   if (status === 401 || status === 403) return new GeminiError(/PERMISSION_DENIED.*model|not have access to model/i.test(msg) ? 'model' : 'key', { model });
+  if (status === 400 && /thinking/i.test(msg)) return new GeminiError('thinking', { model }); // a deprecated thinking field is not a gone model
   if (status === 404 || /is not found|not supported for generateContent|no longer available|deprecated/i.test(msg)) return new GeminiError('model', { model });
   if (status === 429 || status === 503 || /RESOURCE_EXHAUSTED|overloaded|UNAVAILABLE/i.test(msg)) {
     const rd = /"retryDelay":"(\d+(?:\.\d+)?)s"/.exec(det);
@@ -118,12 +129,20 @@ const sleep = (ms, signal) => new Promise((res, rej) => { const t = setTimeout(r
 /** generateContent with automatic model choice, thinking/schema fallbacks and a short quota retry. → { data, model } */
 export async function generate(body, { key = geminiKey(), selection = geminiModel(), signal, fetchFn = fetch, timing } = {}) {
   if (!key) throw new GeminiError('nokey');
-  const models = await candidates(key, selection, fetchFn);
   const { attempt, total } = timing || timings(), end = Date.now() + total;
+  try { return await run(await candidates(key, selection, fetchFn)); }
+  catch (e) {
+    // a pinned model that is GONE (404 / "no longer available"): back to automatic, and the setting stops pinning it
+    if (e?.code !== 'model' || !selection || selection === AUTO || e.model !== selection) throw e; // only when the PINNED model itself is gone
+    const r = await run((await candidates(key, AUTO, fetchFn)).filter((n) => n !== selection));
+    local.set('gemini-model', AUTO); local.set('gemini-notice', { from: selection, at: Date.now() });
+    return r;
+  }
+  async function run(models) {
   let last = null;
   for (const model of models) {
     let variants = thinkingVariants(model), schema = true, retried = false;
-    for (let vi = 0; vi < variants.length;) {
+    for (let vi = thinkStart(model, variants.length); vi < variants.length;) {
       if (signal?.aborted) throw new GeminiError('cancelled');
       if (Date.now() >= end) throw new GeminiError('timeout');
       const gc = { ...body.generationConfig };
@@ -138,10 +157,10 @@ export async function generate(body, { key = geminiKey(), selection = geminiMode
       const data = await r.json().catch(() => null);
       logAttempt({ model, status: r.status, ms: Date.now() - t0, msg: r.ok ? '' : String(data?.error?.message || '').slice(0, 140) });
       if (r.ok && data?.candidates?.[0]?.finishReason === 'MAX_TOKENS') { countUse(); throw new GeminiError('cut', { model }); } // the answer stopped halfway
-      if (r.ok) { countUse(); local.set('gemini-last', model); return { data, model }; }
+      if (r.ok) { countUse(); local.set('gemini-last', model); if (vi) local.set('gemini-think', { ...thinkMemo(), [model]: vi }); return { data, model }; } // a thinking level the model refused is not tried again
       const e = classify(r.status, data, model);
       if (e.code === 'key' || e.code === 'region') throw e;
-      if (e.code === 'thinking') { vi++; continue; }
+      if (e.code === 'thinking') { vi++; const fk = famKey(model); if (fk) local.set('gemini-think', { ...thinkMemo(), [fk]: Math.max(thinkMemo()[fk] || 0, vi) }); continue; }
       if (e.code === 'schema' && schema) { schema = false; continue; }
       if ((e.code === 'minute' || e.code === 'overload') && !retried && e.retryMs <= 5000 && Date.now() + e.retryMs < end) { retried = true; await sleep(e.retryMs, signal); continue; }
       if (e.code === 'daily') markExhausted(model, e.resetAt);
@@ -149,6 +168,7 @@ export async function generate(body, { key = geminiKey(), selection = geminiMode
     }
   }
   throw last || new GeminiError('server');
+  }
 }
 
 const COLS = {

@@ -301,3 +301,135 @@ test('N9: a take is stamped with its trip, listed only there, and never processe
   assert.equal(takes('g1').length, 0); assert.equal(eraseCount(), 0);
 });
 function eraseCount() { return 0; }
+
+// Hotfix v0.28.1 — the failed row must say WHY; almost-nothing is never sent to Gemini
+import { failReason, reopenTake, MIN_WORDS } from '../src/takes.js';
+test('HF5: a take with almost nothing heard is not sent to Gemini — it fails with "short", and recording again adds to it', async () => {
+  const w = world(); let calls = 0; w.deps.generate = async () => { calls++; return reply(MODEL); };
+  const x = addTake({ text: 'Zvao je Petar', groupId: 'g1' });
+  assert.ok(wordCount('Zvao je Petar') < MIN_WORDS);
+  const r = await processTake(x.id, w.deps);
+  assert.equal(calls, 0); assert.equal(r.state, 'failed'); assert.equal(r.err, 'short');
+  assert.equal(failReason(r).key, 'rc.err.short');
+  assert.equal(reopenTake(x.id).state, 'recorded');
+});
+test('HF6: a failed take keeps the real reason — a retired model, a daily limit with its reset time, a plain app error — and the row can say it', async () => {
+  const mk = async (err) => { const w = world(), x = addTake({ text: SAID, groupId: 'g1' }); w.deps.generate = async () => { throw err; }; return processTake(x.id, w.deps); };
+  const { GeminiError: G } = await import('../src/gemini.js');
+  let r = await mk(new G('model', { model: 'gemini-2.5-flash' })); assert.equal(failReason(r).key, 'gem.e.model'); assert.equal(failReason(r).model, 'gemini-2.5-flash');
+  r = await mk(new G('daily', { resetAt: 1234567 })); assert.equal(failReason(r).key, 'gem.e.daily'); assert.equal(failReason(r).time, 1234567);
+  r = await mk(new TypeError('x is not a function')); assert.equal(r.err, 'ai'); assert.equal(failReason(r).key, 'rc.err.ai'); assert.match(r.errMsg, /not a function/);
+});
+
+// Hotfix v0.28.1 — "Obrađujem…" must never hang
+import { cancelTake } from '../src/takes.js';
+test('HF7: while the app is open, a run whose lease expired ends in "failed / interrupted" (never an endless "Obrađujem…"); at app open it is still picked up once', async () => {
+  const w = world(), x = addTake({ text: SAID, groupId: 'g1' });
+  const t0 = 1_000_000; claim(x.id, t0); // a run that vanished: the screen locked, the tab was frozen
+  assert.equal(getTake(x.id).state, 'processing');
+  await resumeTakes(w.deps, { opened: false, now: t0 + 30_000 }); assert.equal(getTake(x.id).state, 'processing', 'inside the lease: left alone');
+  await resumeTakes(w.deps, { opened: false, now: t0 + LEASE_MS + 1 });
+  assert.equal(getTake(x.id).state, 'failed'); assert.equal(getTake(x.id).err, 'interrupted'); assert.equal(failReason(getTake(x.id)).key, 'rc.err.interrupted');
+  const y = addTake({ text: SAID + ' još', groupId: 'g1' }); claim(y.id, t0);
+  await resumeTakes(w.deps, { opened: true, now: t0 + LEASE_MS + 1 });
+  assert.equal(getTake(y.id).state, 'ready', 'opening the app picks an interrupted run up again');
+});
+test('HF8: "Prekini" ends a running take at once, and a late answer from Gemini cannot bring it back or write notes', async () => {
+  const w = world(), x = addTake({ text: SAID, groupId: 'g1' });
+  w.deps.generate = async () => { cancelTake(x.id); return reply(MODEL); };
+  const r = await processTake(x.id, w.deps);
+  assert.equal(getTake(x.id).state, 'failed'); assert.equal(getTake(x.id).err, 'interrupted');
+  assert.equal(w.db.filter((d) => d.type === 'note').length, 0, 'no note written by the late answer');
+  assert.ok(r);
+});
+test('HF9: a throw before the work even starts still ends the take in "failed", never in "processing"', async () => {
+  const w = world(), x = addTake({ text: SAID, groupId: 'g1' });
+  let n = 0; w.deps.now = () => { if (++n > 1) throw new Error('clock broke'); return 5_000_000; };
+  await processTake(x.id, w.deps);
+  assert.notEqual(getTake(x.id).state, 'processing');
+});
+
+// QA of hotfix v0.28.1
+import { resumeTakes as resume2 } from '../src/takes.js';
+test('QA-H1: at app open every take is claimed with the REAL clock — a later take in a slow loop never starts with an already-expired lease', async () => {
+  const w = world(), a = addTake({ text: SAID }), b = addTake({ text: SAID + ' još jedan poziv' });
+  const realNow = Date.now; let clock = realNow(); Date.now = () => clock;
+  try {
+    let bLease = null;
+    w.deps.generate = async () => { const cur = [a, b].map((x) => getTake(x.id)).find((x) => x?.state === 'processing'); if (cur?.id === b.id) bLease = cur.lease; clock += 200_000; return reply(MODEL); }; // each take takes 200 s
+    await resume2(w.deps, { opened: true });
+    assert.ok(bLease !== null && bLease > clock - 200_000, 'take 2 was claimed at its own start: lease ' + (bLease - (clock - 200_000)) + ' ms after its start');
+  } finally { Date.now = realNow; }
+});
+test('QA-H3: "Prekini" also stops a "Dodaj još" addition — the late answer changes no note and the row stays "interrupted"', async () => {
+  const w = world(), a = addTake({ text: SAID }); await processTake(a.id, w.deps);
+  const child = addTake({ text: 'Još nešto: pozvaću hotel u ponedeljak ujutru da potvrdim sobe.', parentId: a.id });
+  const before = w.db.find((d) => d.type === 'note').text;
+  w.deps.generate = async () => { cancelTake(child.id); return reply({ summary: '• Hotel se zove u ponedeljak', promised: [], tasks: [] }); };
+  await processTake(child.id, w.deps);
+  assert.equal(w.db.find((d) => d.type === 'note').text, before, 'the note is untouched');
+  assert.equal(getTake(child.id)?.state, 'failed'); assert.equal(getTake(child.id)?.err, 'interrupted');
+});
+
+test('mejl: the subject names the group when it is known; one item to confirm gets a plain heading', async () => {
+  const w = world(), x = addTake({ text: SAID, groupId: 'g1' });
+  const r = await processTake(x.id, w.deps);
+  assert.match(r.letter.subject, /^Hvala na razgovoru — OŠ Vuk$/);
+  const { composeBody } = await import('../src/followup.js');
+  const one = composeBody({ toConfirm: ['Imena dece.'] }), two = composeBody({ toConfirm: ['Imena dece.', 'Broj učenika.'] });
+  assert.match(one, /Molim Vas da potvrdite sledeće:\n• Imena dece/); assert.doesNotMatch(one, /kao i naš sledeći korak/); assert.match(two, /sledeće, kao i naš sledeći korak/);
+});
+
+// v0.28.2 — slow / busy / offline Gemini: plain words, and the app retries by itself (1, 3, 10 min)
+test('H2-3: a slow, busy or offline Gemini says so in plain words (no "smaller picture"), and a transient failure is retried by the app itself with a backoff', async () => {
+  const { GeminiError: G } = await import('../src/gemini.js');
+  const run = async (code, extra = {}) => { const w = world(), x = addTake({ text: SAID, groupId: 'g1' }); w.deps.generate = async () => { throw new G(code, extra); }; const t0 = Date.now(); const r = await processTake(x.id, w.deps); return { r, w, x, t0 }; };
+  for (const c of ['timeout', 'overload', 'server', 'minute']) { const { r } = await run(c); assert.equal(failReason(r).key, 'rc.err.slow', c); assert.equal(r.retries, 1, c); assert.ok(r.retryAt > Date.now() && r.retryAt <= Date.now() + 70_000, 'first retry in about a minute'); }
+  const off = (await run('network')).r; assert.equal(failReason(off).key, 'rc.err.offline');
+  const key = (await run('key')).r; assert.equal(key.retryAt, undefined, 'a bad key is not retried by itself');
+  // the timer retries a due take, then backs off 3 and 10 minutes, then leaves it to the planner
+  _useStore(mem()); // the takes made above are not part of this part
+  const w = world(), x = addTake({ text: SAID, groupId: 'g1' }); let n = 0; w.deps.generate = async () => { n++; throw new G('timeout'); };
+  const T0 = 5_000_000_000_000; await processTake(x.id, { ...w.deps, now: () => T0 });
+  assert.equal(getTake(x.id).retryAt, T0 + 60_000);
+  await resumeTakes({ ...w.deps }, { now: T0 + 30_000 }); assert.equal(n, 1, 'not yet due');
+  await resumeTakes({ ...w.deps }, { now: T0 + 61_000 }); assert.equal(n, 2); assert.equal(getTake(x.id).retries, 2); assert.equal(getTake(x.id).retryAt, T0 + 61_000 + 3 * 60_000);
+  await resumeTakes({ ...w.deps }, { now: T0 + 61_000 + 3 * 60_000 + 1000 }); assert.equal(n, 3); assert.equal(getTake(x.id).retryAt, T0 + 61_000 + 3 * 60_000 + 1000 + 10 * 60_000);
+  await resumeTakes({ ...w.deps }, { now: T0 + 3_000_000_000 }); assert.equal(n, 4); assert.equal(getTake(x.id).retryAt, undefined, 'after three automatic retries it waits for the planner');
+  w.deps.generate = async () => reply(MODEL); await resumeTakes({ ...w.deps }, { now: T0 + 4_000_000_000 }); assert.equal(getTake(x.id).state, 'failed', 'no more automatic tries');
+  const m = await processTake(x.id, w.deps); assert.equal(m.state, 'ready', 'a tap on Pokušaj ponovo still works');
+});
+
+test('MI.13: a next step that was said becomes a task even when the model listed none (verified promises first, then things to confirm); a first take with no such item makes no task', async () => {
+  const w = world(), x = addTake({ text: SAID, groupId: 'g1' });
+  w.deps.generate = async () => reply({ ...MODEL, tasks: [] });
+  const r = await processTake(x.id, w.deps);
+  const tasks = w.db.filter((d) => d.type === 'task');
+  assert.ok(tasks.length >= 1 && /Šaljemo ponudu do petka/.test(tasks[0].title), 'the verified promise became a task: ' + JSON.stringify(tasks.map((t) => t.title)));
+  assert.ok(tasks.every((t) => t.source === 'ai' && t.noteId === r.noteId));
+  assert.equal(r.nTasks, tasks.length); assert.deepEqual(r.taskTitles, tasks.map((t) => t.title));
+  const y = addTake({ text: SAID + ' još jedan poziv', groupId: 'g1' }), w2 = world();
+  w2.deps.generate = async () => reply({ ...MODEL, tasks: [], promised: [], toConfirm: [] });
+  const r2 = await processTake(y.id, w2.deps); assert.equal(r2.nTasks, 0);
+});
+
+test('MI.13: the sign-off is "name, agency" when the planner has set a name, the agency alone otherwise, and the planner\'s own typed signature always wins', async () => {
+  const w = world(); w.deps.userName = 'Ilija Petrović';
+  const x = addTake({ text: SAID, groupId: 'g1' }); const r = await processTake(x.id, w.deps);
+  assert.match(r.letter.body, /Ilija Petrović, Agencija Primer\s*$/);
+  const w2 = world(), y = addTake({ text: SAID + ' još', groupId: 'g1' }); const r2 = await processTake(y.id, w2.deps);
+  assert.match(r2.letter.body, /Agencija Primer\s*$/); assert.doesNotMatch(r2.letter.body, /Ilija/);
+});
+
+test('QA-R2-2/3: a take the planner held back (health question declined) is never sent by the safeguard or at app open; withdrawing consent stops a running batch', async () => {
+  const { holdTake } = await import('../src/takes.js');
+  const w = world(), a = addTake({ text: SAID }), b = addTake({ text: SAID + ' još jedan poziv' });
+  holdTake(a.id); let sent = 0; w.deps.generate = async () => { sent++; return reply(MODEL); };
+  await resume2(w.deps, { opened: true }); assert.equal(getTake(a.id).state, 'recorded', 'held: not sent'); assert.equal(getTake(b.id).state, 'ready');
+  // a tap clears the hold
+  const r = await processTake(a.id, w.deps); assert.equal(r.state, 'ready');
+  // consent withdrawn while a batch runs: the next take is not sent
+  const c = addTake({ text: SAID + ' treći poziv' }), d = addTake({ text: SAID + ' četvrti poziv' }); let on = true; sent = 0;
+  w.deps.canSend = () => on; w.deps.generate = async () => { sent++; on = false; return reply(MODEL); };
+  await resume2(w.deps, { opened: true }); assert.equal(sent, 1, 'only the take that had started'); assert.equal(getTake(d.id)?.state, 'recorded');
+});

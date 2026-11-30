@@ -143,7 +143,7 @@ const mkDevice = async (d, dev, opts = {}) => {
 const waitSync = async (p) => { await p.waitForTimeout(250); await p.waitForFunction(() => { const i = window.__toma?.syncInfo(); return i && i.status === 'synced' && !i.pending && !i.busy; }, null, { timeout: 20000 }); };
 const syncNow = (p) => p.evaluate(() => window.__toma.syncNow());
 
-await t('sync: trips travel as ordinary records — the other device sees both, looks at its own, the archive reaches it; an older device blocks a new trip until it is updated', { ...DESK }, async () => {
+await t('sync: trips travel as ordinary records — the other device sees both, looks at its own, the archive reaches it; an older device in the folder does not block a new trip (N9g)', { ...DESK }, async () => {
   const d = createFakeDrive();
   const A = await mkDevice(d, 'tripA'); await waitSync(A.page);
   await S(A.page, (s) => { const g = s.create('group', { name: 'Grupa 1' }); s.startTrip({ name: 'Druga tura' }); s.create('group', { name: 'Grupa 2' }); });
@@ -155,25 +155,20 @@ await t('sync: trips travel as ordinary records — the other device sees both, 
   expect(other.length === 1, 'the other trip holds its own group: ' + other);
   expect(await S(A.page, (s) => s.all('plan')[0].name) === 'Druga tura', 'A still looks at its own trip (device-only choice)');
   const file = d.read('tripA');
-  expect(file.v === 1 && file.app === 'toma' && file.records.some((r) => r.type === 'device'), 'the file format is unchanged; the device announces its version as a record');
+  expect(file.v === 2 && file.app === 'toma' && Array.isArray(file.records), 'the file body has the same shape; only the version marker is 2');
   // archive on A reaches B
   const tid = await S(A.page, (s) => s.currentTripId());
   await S(A.page, (s, id) => s.setArchived(id, true), tid);
   await waitSync(A.page); await syncNow(B.page);
   expect(await S(B.page, (s, id) => s.get(id).archived === true, tid), 'archive arrived on B');
   expect(await S(B.page, (s, id) => { s.setTrip(id); return s.create('group', { name: 'Ne sme' }).rev === undefined; }, tid), 'on B the archived trip is read-only too');
-  // an older device in the same folder
+  // an older device (a one-trip build, version-1 file) in the same folder: nothing blocks a new trip any more — since N9g that build skips our version-2 files, so it never sees a trip
   const fid = [...d.files.values()].find((f) => f.folder)?.id;
   d.files.set('f_old', { id: 'f_old', name: 'dev-oldphone.json.gz', parent: fid, body: gzipSync(JSON.stringify({ app: 'toma', v: 1, dev: 'oldphone', at: Date.now(), records: [] })), appProperties: { app: 'toma', dev: 'oldphone', v: '1', label: 'Stari telefon' }, modifiedTime: d.tick() });
   await syncNow(A.page); await syncNow(B.page);
   await A.page.goto(srv.base + '#/putovanja'); await A.page.locator('[data-act=new]').click();
-  await A.page.locator('.sheet').filter({ hasText: 'Stari telefon' }).waitFor();
-  expect(await A.page.locator('[data-n=name]').count() === 0, 'no new trip while an older build shares the folder');
-  await A.page.keyboard.press('Escape');
-  // it updates: its device record arrives → free to go
-  const live = await S(A.page, (s) => s.create('device', { id: 'dev_oldphone', appV: '0.25.0', at: Date.now() }).id);
-  await A.page.locator('[data-act=new]').click();
   await A.page.locator('[data-n=name]').waitFor();
+  expect(await A.page.locator('.sheet').filter({ hasText: 'Stari telefon' }).count() === 0, 'no warning about the older device — it cannot see our files');
   expect(A.errs.length === 0 && B.errs.length === 0, 'no page errors: ' + A.errs.concat(B.errs).join(' | '));
   await A.ctx.close(); await B.ctx.close();
 });

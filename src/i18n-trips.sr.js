@@ -48,8 +48,6 @@ export default {
  'tr.deleteWrong': 'Naziv se ne poklapa.',
  'tr.deleteLabel': 'Obriši zauvek',
  'tr.deleted': 'Putovanje je obrisano.',
- 'tr.oldT': 'Prvo ažuriraj ostale uređaje',
- 'tr.oldText': 'Na ovim uređajima je još starija verzija TOMA, koja ne zna za više putovanja i pomešala bi ih: {list}. Ažuriraj ih (otvori TOMA na tom uređaju), sačekaj sinhronizaciju, pa pokušaj ponovo.',
  'tr.eraseArchived': 'Putovanje je u arhivi, pa se podaci putnika ne mogu brisati. Vrati putovanje iz arhive, obriši putnika, pa ga ponovo arhiviraj — brojke putovanja ostaju.',
  'tr.back': 'Putovanja',
  'tr.lastDay': 'poslednji dan {d}',

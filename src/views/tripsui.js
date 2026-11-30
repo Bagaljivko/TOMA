@@ -1,10 +1,11 @@
 // Putovanja (N9) — every trip of the agency: open one, start one, archive finished ones. The open trip is device-only.
+import { live } from '../cancel.js';
 import { all, allTrips, trips, tripOf, currentTripId, setTrip, deleteTrip, currentUser } from '../store.js';
 import { archiveTrip, restoreTrip } from '../analytics.js';
 import { t, tn } from '../i18n.js';
 import { esc, icon, sheet, toast, menu, fmtDate } from '../ui.js';
 import { buildTemplate, readCopy } from '../plancopy.js';
-import { blockedByOldDevices, openAsNewTrip, blankTrip } from '../tripnew.js';
+import { openAsNewTrip, blankTrip } from '../tripnew.js';
 
 const SUGGEST_DAYS = 14;
 let root, app;
@@ -24,7 +25,7 @@ export function stage(plan, now = today()) {
 function counts() {
   const g = new Map(), p = new Map();
   for (const r of allTrips('group')) { const id = tripOf(r.id); g.set(id, (g.get(id) || 0) + 1); }
-  for (const r of allTrips('passenger')) { const id = tripOf(r.id); p.set(id, (p.get(id) || 0) + 1); }
+  for (const r of allTrips('passenger', live())) { const id = tripOf(r.id); p.set(id, (p.get(id) || 0) + 1); }
   return { g, p };
 }
 function card(plan, c, cur) {
@@ -84,13 +85,7 @@ function openTrip(id) {
   app.go('#/pregled');
 }
 
-function oldSheet(list) {
-  sheet({ title: t('tr.oldT'), size: 'sm', body: `<p class="muted">${esc(t('tr.oldText', { list: list.map((d) => d.label).join(', ') }))}</p>`, actions: [{ label: t('common.close'), kind: 'primary' }] });
-}
-
 function newSheet() {
-  const old = blockedByOldDevices();
-  if (old.length) return oldSheet(old);
   const row = (act, ic, ttl, sub) => `<button type="button" class="set-row btnrow" data-new="${act}"><span class="set-ic">${icon(ic)}</span><span class="set-t"><b>${esc(ttl)}</b><small>${esc(sub)}</small></span></button>`;
   const s = sheet({
     title: t('tr.newTitle'), size: 'md',

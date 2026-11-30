@@ -1,8 +1,8 @@
 // Sync between the planner's devices through their own Google Drive — no server (same safety model as Gitara/MARLI).
 //
 //  • A visible "TOMA" folder in My Drive, scope drive.file (TOMA sees only files it created itself).
-//  • Each device writes ONLY its own file  dev-<deviceId>.json.gz = { app:'toma', v:1, dev, at, records }
-//    with appProperties { app:'toma', dev, v }. Two devices never write the same file, so a slow upload can never bring
+//  • Each device writes ONLY its own file  dev-<deviceId>.json.gz = { app:'toma', v:2, dev, at, records }
+//    with appProperties { app:'toma', dev, v }  (v = SYNC_V; the body has the same shape in v1 and v2). Two devices never write the same file, so a slow upload can never bring
 //    back an older version of someone else's work.
 //  • Merge: the higher rev (hybrid logical clock, store.js) wins per record; deletions are tombstones and win the same way.
 //    Unknown fields are kept as they are (an older app never strips what a newer one added).
@@ -20,7 +20,7 @@
 // the browser wiring (when to sync, one job at a time across tabs, status for the UI).
 
 // guard:sync-merge {
-export const SYNC_V = 1;
+export const SYNC_V = 2; // 2 (N9g): the Drive folder now carries several trips — a build that knows one trip (v1) skips v2 files and says "update the app" instead of showing every trip mixed
 export const FOLDER = 'TOMA';
 const DAY = 864e5, TOMB_DAYS = 60, HEARTBEAT = 7 * DAY;
 export const ownName = (dev) => `dev-${dev}.json.gz`;

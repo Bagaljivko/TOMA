@@ -60,14 +60,16 @@ test('N6 missing data: chase order, "Nema" is an answer, adults need their own p
   assert.equal(missingData(list, { groupId: 'other' }).total, 0);
 });
 
-test('N6 Gemini consent: once per channel, again when the text version changes, only version + date are kept', () => {
+test('Gemini consent (MI.13): ONE consent per device covers every Gemini feature; again only when the text version changes; only version + date are kept; withdrawing turns the AI features off', () => {
   const mem = new Map(), store = { get: (k, d) => (mem.has(k) ? mem.get(k) : d), set: (k, v) => mem.set(k, v) };
   assert.equal(hasConsent('file', store), false);
   giveConsent('file', store, 123);
-  assert.equal(hasConsent('file', store), true); assert.equal(hasConsent('paste', store), false, 'a different channel asks again');
-  assert.deepEqual(mem.get('gemini-consent-file'), { v: GEMINI_CONSENT_V, at: 123 });
-  mem.set('gemini-consent-file', { v: GEMINI_CONSENT_V - 1, at: 1 }); assert.equal(hasConsent('file', store), false, 'old text version');
-  giveConsent('file', store); withdrawConsent(store); assert.equal(hasConsent('file', store), false);
+  for (const ch of ['file', 'paste', 'voice', undefined]) assert.equal(hasConsent(ch, store), true, 'one consent covers ' + ch);
+  assert.deepEqual(mem.get('gemini-consent'), { v: GEMINI_CONSENT_V, at: 123 });
+  assert.equal(GEMINI_CONSENT_V, 2, 'the text changed (one consent, covers voice and contacts): everyone who had a key is asked once');
+  mem.set('gemini-consent', { v: GEMINI_CONSENT_V - 1, at: 1 }); assert.equal(hasConsent('file', store), false, 'old text version');
+  mem.set('gemini-consent-file', { v: 1, at: 1 }); mem.set('gemini-consent-voice', { v: 2, at: 1 }); assert.equal(hasConsent('voice', store), false, 'the old per-feature acknowledgments do not count');
+  giveConsent('file', store); withdrawConsent(store); assert.equal(hasConsent('voice', store), false);
 });
 
 test('N6 import: same name in different groups of one file is NOT a duplicate (was skipped by mistake)', () => {

@@ -22,6 +22,9 @@ export const FU_SUBJECT_MAX = 120;
 const DATE = /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/;
 const realDate = (d) => DATE.test(d) && new Date(d + 'T12:00:00Z').toISOString().slice(0, 10) === d;
 const cut = (v, n) => (typeof v === 'string' ? v.trim().slice(0, n) : '');
+/** Health words (Serbian forms, on folded text): such a line is never put in the mejl by default and is generalized by the prompt. */
+export const HEALTH = /celijak|celiac|coeliac|alerg|allerg|dijabet|diabet|insulin|epipen|intoleran|gluten|laktoz|astm|asthm|epilep|bolest|bolesn|\binvalid(?:i|a|u|sk|it)|\binvalid\s+(?:u|sa)\b|\blek(?:ovi|ova|ove|u|om)?\b|medicat|terapij|dijagnoz|disabilit|illness/;
+export const hasHealth = (x) => HEALTH.test(fold(x));
 export const fold = (x) => toLatin(String(x ?? '')).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'dj').replace(/[^a-z0-9]+/g, ' ').trim();
 
 /** Text from a model or a speech engine: Cyrillic → Latin, links removed (unless the planner typed them), no control characters. */
@@ -101,14 +104,14 @@ export function buildCallRequest(text, { today = '', groups = [], lang = 'sr', b
   const L = 'srpskom latinicom, ekavica (č ć š ž đ), bez ćirilice, bez hrvatskih i bosanskih oblika (ali imena i mesta ostaju kako su rečena)';
   const prompt = `Ovo je pričanje turističkog agenta ("planera") odmah posle poziva sa klijentom. Ne izmišljaj ništa: koristi SAMO ono što je u tekstu. Vrati JSON:
 - "summary": detaljan sažetak poziva, srpskom latinicom, u 5–12 kratkih tačaka (ko, šta je rečeno, brojevi, rokovi, otvorena pitanja).
-- "discussed": o čemu se razgovaralo (kratke stavke za pismo klijentu, ${L}).
+- "discussed": o čemu se razgovaralo (kratke stavke za mejl klijentu, ${L}).
 - "promised": šta je PLANER IZRIČITO obećao da će poslati ili uraditi klijentu (cena, ponuda, program, dokument, rok). Samo ako to piše u tekstu.
 - "toConfirm": šta od klijenta treba potvrditi ili odlučiti i koji je sledeći korak — samo ono što je u tekstu.
 - svaka stavka: "text" (jedna kratka rečenica bez pozdrava, bez „Vi“ obraćanja, bez roda govornika, bez novih brojeva) i "quote" (TAČNE reči iz teksta na kojima stavka počiva, 3–15 reči, prepisane doslovno). Ako ne možeš da navedeš citat, izostavi stavku.
 - "tasks": zadaci za planera — samo ono što je dogovoreno da se uradi: "title" (kratko, glagolom), "group" (tačan naziv jedne od grupa ako je jasno, inače prazno), "due" (YYYY-MM-DD samo ako je rok izričit; danas je ${today || 'nepoznato'}), "quote".
 Pričanje je spontano: planer preskače sa teme na temu, ponavlja se, zapliće, ispravlja se ("ne, čekaj, u utorak a ne u ponedeljak", "ne, 330 evra"), ubacuje uzvike i engleske reči. Zadrži POSLEDNJU ispravku, izostavi uzvike i ponavljanja, grupiši po temi, jedna činjenica po stavci; ono što je dopuna ili ispravka ranijeg stavi u onaj raniji podatak, ne kao novo. Ako je nešto nejasno, "možda", "oko" ili protivreči samo sebi, ostavi to kako je rečeno (citat) — program će ga označiti za proveru. Ono što planer kaže da NIJE obećao ne sme da bude u "promised".
-${before ? `Ovo je DOPUNA razgovora koji je već zabeležen. Ranije beleške: ${String(before.summary || '').slice(0, 1500)}. Zadaci koji već postoje: ${(before.tasks || []).join('; ') || '—'}. Vrati SAMO ono što je novo; u "contradicts" stavi ono što protivreči ranijim beleškama (sa citatom iz ove dopune). Ne ponavljaj ranije zadatke ni stavke.\n` : ''}Govornik može da govori srpski, hrvatski, bosanski ili crnogorski (ili meša sa engleskim): razumi sve, ne ispravljaj njegov jezik ni varijantu i ne prevodi imena ljudi, škola, hotela i mesta (Beograd, Zagreb, Sarajevo ostaju kako su rečeni). Stavke za pismo i sažetak piši uvek na srpskom (latinica, ekavica).
-Ne piši ime primaoca, pozdrav ni potpis. Ne prepisuj lične podatke dece (JMBG, brojevi dokumenata, zdravlje). Grupe u planu: ${groups.length ? groups.join('; ') : '—'}.`;
+${before ? `Ovo je DOPUNA razgovora koji je već zabeležen. Ranije beleške: ${String(before.summary || '').slice(0, 1500)}. Zadaci koji već postoje: ${(before.tasks || []).join('; ') || '—'}. Vrati SAMO ono što je novo; u "contradicts" stavi ono što protivreči ranijim beleškama (sa citatom iz ove dopune). Ne ponavljaj ranije zadatke ni stavke.\n` : ''}Govornik može da govori srpski, hrvatski, bosanski ili crnogorski (ili meša sa engleskim): razumi sve, ne ispravljaj njegov jezik ni varijantu i ne prevodi imena ljudi, škola, hotela i mesta (Beograd, Zagreb, Sarajevo ostaju kako su rečeni). Stavke za mejl i sažetak piši uvek na srpskom (latinica, ekavica).
+Ne piši ime primaoca, pozdrav ni potpis. Ne prepisuj lične podatke dece (JMBG, brojevi dokumenata). Zdravstvene podatke (alergije, bolesti, celijakija, lekovi, invaliditet) NE prepisuj: zameni ih izrazom „posebni zahtevi za ishranu“ ili „zdravstveni zahtevi“ bez detalja, i u „text“ i u „summary“; „quote“ za takvu stavku ostavi prazan. Grupe u planu: ${groups.length ? groups.join('; ') : '—'}.`;
   const list = { type: 'ARRAY', items: itemSchema };
   return {
     contents: [{ role: 'user', parts: [{ text: prompt }, { text: `Pričanje planera:\n${String(text).slice(0, 30000)}` }] }],
@@ -130,6 +133,7 @@ export function parseCall(json, notes, { maxItems = MAX_ITEMS } = {}) {
   try { data = JSON.parse(raw.replace(/^```(?:json)?\s*|\s*```$/g, '')); } catch { throw new GeminiError('empty'); }
   notes = toLatin(String(notes ?? ''));
   const judge = (text, quote) => {
+    if (hasHealth(text)) return { check: 'proveri', why: 'health', on: false }; // special-category data (a child's health): kept out of the mejl until the planner decides
     if (!quoteFound(quote, notes)) return { check: 'proveri', why: quote ? 'quote' : 'noquote', on: false };
     if (!numbersCovered(text, notes) || !numbersCovered(text, quote)) return { check: 'proveri', why: 'number', on: false };
     if (wordSupport(text, notes) < 0.6) return { check: 'proveri', why: 'words', on: false };
@@ -184,12 +188,18 @@ export function composeBody({ greeting = '', discussed = [], promised = [], toCo
   const L = [greeting.trim() || x('fu.greetingDefault'), '', intro || x('fu.thanks')];
   if (discussed.length) L.push('', x('fu.discussed'), ...bullets(discussed));
   if (promised.length) L.push('', x('fu.promised'), ...bullets(promised));
-  if (toConfirm.length) L.push('', x('fu.confirm'), ...bullets(toConfirm));
+  if (toConfirm.length) L.push('', x(toConfirm.length === 1 ? 'fu.confirm1' : 'fu.confirm'), ...bullets(toConfirm)); // one item: a plain heading
   else L.push('', x('fu.confirmGeneric'));
   L.push('', x('fu.close'));
   if (notOffer) L.push(x('fu.notOffer'));
   L.push('', x('fu.regards'), signature.trim() || x('fu.signaturePh'));
   return L.join('\n');
+}
+/** A next step the model did not list as a task but the planner SAID (a verified promise, or a thing to confirm) still becomes a task — never nothing. Promises first. */
+export function tasksFromItems(items, max = 3, lang = 'sr') {
+  const clean = (x) => String(x).replace(/\s+/g, ' ').replace(/[.!]+$/, '').trim().slice(0, 200);
+  const on = (k) => (items || []).filter((i) => i.on && i.kind === k && clean(i.text));
+  return [...on('promised').map((i) => clean(i.text)), ...on('toConfirm').map((i) => `${lang === 'en' ? 'Confirm' : 'Potvrditi'}: ${clean(i.text)}`)].slice(0, max).map((title) => ({ title, on: true }));
 }
 /** Bracketed placeholders still in a draft ([ime], [proveri …]) — the screen warns before copying. */
 export const placeholdersLeft = (body) => (String(body).match(/\[[^\]\n]{1,60}\]/g) || []);

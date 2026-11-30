@@ -7,6 +7,8 @@ import { t } from '../i18n.js';
 import { esc, icon, sheet, toast } from '../ui.js';
 import { hotelCandidates, osmFields, groundedLookup, mergeFields, commonsPhoto } from '../hotellookup.js';
 import { geminiKey, generate } from '../gemini.js';
+import { hasConsent } from '../consent.js';
+import { geminiConsentSheet } from './gemconsent.js';
 import { gemErr } from './settings.js';
 
 const ROWS = ['photo', 'address', 'location', 'stars', 'phone', 'checkInOut', 'email', 'description'];
@@ -59,7 +61,7 @@ export function hotelWeb({ name, address = '', current = {}, isNew = false, appl
     let web = [], note = '';
     const city = osm?.city || address.split(',').pop().trim();
     const [webRes, photo] = await Promise.all([
-      geminiKey() ? groundedLookup(name, city, WEB_KEYS.filter((k) => !have.has(k)), { generate }).catch((e) => { note = gemErr(e); return []; }) : Promise.resolve([]),
+      geminiKey() && (hasConsent() || await geminiConsentSheet()) ? groundedLookup(name, city, WEB_KEYS.filter((k) => !have.has(k)), { generate }).catch((e) => { note = gemErr(e); return []; }) : Promise.resolve([]),
       commonsPhoto([name, city].filter(Boolean).join(' ')),
     ]);
     web = webRes;

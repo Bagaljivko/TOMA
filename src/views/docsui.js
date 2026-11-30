@@ -1,5 +1,6 @@
 // Dokumenti i izvoz (plans 5.2 / 5.3 / 6.2) — the card on Podaci: five lists from the plan, each printed (A4, ink only)
 // or saved as a real Excel file. Rows come from src/docs.js; the .xlsx from src/xlsxw.js. Nothing leaves the device.
+import { live } from '../cancel.js';
 import { all, get } from '../store.js';
 import { t, tn } from '../i18n.js';
 import { esc, icon, menu, fmtDate } from '../ui.js';
@@ -16,13 +17,13 @@ export const DOCS = [
 ];
 const scope = {}; // doc → 'all' | vehicle id | hotel id (this session only)
 const vNo = (v) => `V${(v.order ?? 0) + 1}`;
-const vehicles = () => all('vehicle', (v) => all('passenger', (p) => p.vehicleId === v.id).length).sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
+const vehicles = () => all('vehicle', (v) => all('passenger', live((p) => p.vehicleId === v.id)).length).sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
 const hotels = () => all('hotel', (h) => all('group', (g) => g.hotelId === h.id).length).sort((a, b) => a.name.localeCompare(b.name, 'sr'));
 const items = (d) => (d.per === 'vehicle' ? vehicles() : d.per === 'hotel' ? hotels() : []);
 const chosen = (d) => { const list = items(d), s = scope[d.k]; return s && s !== 'all' ? list.filter((x) => x.id === s) : list; };
 const scopeLabel = (d) => {
   const list = chosen(d);
-  if (!d.per) return tn('pax.count', all('passenger').length);
+  if (!d.per) return tn('pax.count', all('passenger', live()).length);
   if (!list.length) return t('dx.none');
   if (d.per === 'vehicle') return list.length === 1 ? `${vNo(list[0])} · ${list[0].name}` : `${vNo(list[0])}–${vNo(list[list.length - 1])}`;
   return list.length === 1 ? list[0].name : `${t('dx.allHotels')} (${list.length})`;
@@ -33,7 +34,7 @@ export function docsCardHtml() {
   return `<section class="sec dx-card" data-docs>
     <div class="sec-h"><h2>${esc(t('dx.title'))}</h2><span class="tag">${esc(t('dx.tag'))}</span></div>
     <div class="dx-list">${DOCS.map((d) => {
-      const empty = d.per ? !items(d).length : !all('passenger').length;
+      const empty = d.per ? !items(d).length : !all('passenger', live()).length;
       return `<div class="dx-row" data-doc="${d.k}">
         <span class="dx-ic">${icon(d.ic)}</span>
         <div class="dx-t"><b>${esc(t(`dx.${d.k}`))}</b><small class="muted">${esc(t(`dx.${d.k}.d`))}</small></div>

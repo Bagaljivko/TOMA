@@ -20,4 +20,6 @@ export default {
  'tour.an.t': 'Pregled poslovanja', 'tour.an.d': 'Ugovoreno, naplaćeno, preostalo i kasne uplate za sva putovanja, posebno za dinare i evre. Excel za knjigovođu ne sadrži imena putnika.',
  'tour.demo.t': 'Primer plana', 'tour.demo.d': 'Ovo je primer za vežbanje. Isključi ga kad kreneš sa svojim pravim podacima. Oba obilaska su uvek u O aplikaciji.',
  'wn.027.tour': 'Dva obilaska kroz aplikaciju (O aplikaciji): „počni ovde“ — sedam koraka za pripremu putovanja, i „sve ostalo“ — linkovi, poruke, dokumenta, više putovanja i pregled poslovanja. Koraci koji ne važe za tvoj plan (npr. grupa bez grupa) se preskaču.',
+ 'wn.029.starter': 'Ispravka sinhronizacije: novi uređaj sa praznim početnim planom više ne može da prebriše pravi plan agencije kad se prvi put poveže na Google Drive.',
+ 'wn.030.syncv': 'Sinhronizacija: nova verzija formata fajla na Google Drive-u (2). Ažuriraj TOMA na SVIM svojim uređajima — uređaj sa starijom verzijom prestaje da čita nove fajlove i javlja „Ažuriraj aplikaciju“, pa ne može da pomeša više putovanja. Ono što je već upisano ostaje.',
 };

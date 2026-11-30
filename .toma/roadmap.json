@@ -1,7 +1,7 @@
 {
   "about": "TOMA product roadmap and decisions — the source of truth for what comes next. Every session and every agent reads this first. Never delete, reorder or rewrite items without the user's explicit OK; new ideas are appended as status 'proposed'. Human-readable detail lives in docs/PLAN.md; progress log in PROGRESS.md.",
-  "updated": "2026-11-30",
-  "version_at_update": "0.28.0",
+  "updated": "2026-11-29",
+  "version_at_update": "0.31.0",
   "rules": {
     "backlog": [
       "Preserve every existing backlog item, its order and priority. Do not delete, move, merge, rewrite or mark done unless it is actually shipped.",
@@ -261,26 +261,76 @@
     },
     {
       "date": "2026-11-30",
-      "what": "CALM RULE (user, across the whole app): \"the settings is too busy ... it should be a rule across the app to never be too busy, especially on phones; on desktop and large screens can be a bit busier but the user should never feel overwhelmed\". Never too busy: phone screens show only what is needed for the next step, with one primary action, progressive disclosure (details behind a tap), and at most a few visible choices per section. Desktop and large screens may be a little denser, but the user must never feel overwhelmed. Review criterion for toma-designer and toma-product. Podešavanja is the first screen to be redone under it (needs a mockup and the user's OK before building).",
+      "what": "Hotfix v0.28.1 after the user's first real-device test of v0.28.0 (Android, Chrome): (1) 'it didn't work' = a pinned retired Gemini model (404) — a pinned model that is gone now falls back to Automatski and the setting resets; (2) the screen stays awake while recording (wake lock); (3) no language choice when recording — always Serbian; (4) no task section in 'Beleška o pozivu'; (5) the failed row shows the real reason; (6) in Serbian UI 'pismo' becomes 'mejl'.",
+      "by": "user (relayed by the orchestrator, word for word)"
+    },
+    {
+      "date": "2026-11-30",
+      "what": "ONE consent, given once when the Gemini key is set up in Podešavanja › Gemini (one checkbox: who receives the text, where, the free-key training note, link to privacy / Podaci i privatnost; withdrawable there = AI off). Every per-use consent checkbox and repeated long notice is REMOVED from the screens that use Gemini; existing keys are asked once on first AI use. Overrides the earlier per-use consent decision. Next release after v0.28.1 (needs one toma-tech-privacy check of the text first).",
+      "by": "user (relayed by the orchestrator, word for word: 'I really don't like the check boxes on every single one')"
+    },
+    {
+      "date": "2026-11-30",
+      "what": "P7: the user checked the smoothness on a real device and found it fine (\"I think its fine\", relayed by the orchestrator). Nothing else about P7 changed; the real 120 Hz check is no longer on the user's to-do list.",
+      "by": "user (relayed by the orchestrator)"
+    },
+    {
+      "date": "2026-11-30",
+      "what": "N9h (session G), on the user's 'yes the fix can go in as soon as possible' (relayed by the orchestrator): a fresh device's empty starter plan ('Moj plan', id pln_main) is made by store.createStarter with the oldest possible revision (STARTER_REV) and is NOT queued for upload, so a plan already in Drive wins the first sync and nothing empty is pushed; the first record put into it (or any edit of the plan) stamps it as a normal, uploaded plan (adoptStarter in the store). An unused starter never takes the home-trip place from a real plan with another id. The sync engine and its guarded regions are unchanged. Fail-first: specs/26-firstsync.mjs reproduced the wipe (the fresh device showed 'Moj plan', the real plan was gone) before the fix; tests/starter.test.mjs documents it at engine level. Reviewed by toma-tech-privacy and toma-qa (Opus). Review (tech-privacy, QA Opus) found two more ways to the same wipe, both fixed with fail-first browser tests (specs/26-firstsync.mjs): deleting the unused starter wrote a normal tombstone that deleted the real plan on every device (now a local-only tombstone — nothing travels), and putting a group / traveler into the starter gave the plan a new revision that beat the real one (now the plan is queued for upload WITH the oldest revision, so a plan in Drive still wins and the new records join it). Residual, proposed as N9i: an explicit rename / dates / archive of the starter before the first sync is a normal edit.",
+      "by": "session G, on the user's yes relayed by the orchestrator"
+    },
+    {
+      "date": "2026-11-30",
+      "what": "N9g (guarded sync-merge part), on the USER'S OWN typed OK in the session: \"I approve N9g: bump SYNC_V from 1 to 2 in src/sync.js (guarded sync-merge part).\" SYNC_V is now 2; node scripts/approve-guard.mjs sync-merge --user-approved was run after the guard test tripped. The file body is unchanged ({ app, v, dev, at, label, records }), only the version marker moved 1→2, so merge rules and the sync-file region are untouched. Effect (tested against a REAL pre-change build in specs/27-syncv.mjs, failing before): a build that knows one trip (version 1) skips the new device's version-2 files and says 'update the app' (its own existing rule since v0.4.0), so it never sees a second trip; its own edits (version-1 file) still reach the new devices; new devices still read version-1 files and rewrite their own file as version 2. The refusal of a second trip while an older device shares the folder (and the per-device 'device' announcement that fed it) was removed — no longer needed. The 'update' text now tells the user to update every device. What is left of the risk: a build older than v0.4.0 (no sync) cannot matter. Review (tech-privacy, toma-qa on Opus) found nothing wrong with the guarded diff (only the SYNC_V line and comments outside the guards changed; merge rules and the file body are byte-identical) and confirmed the old build's rule against its source. They also confirmed what the bump CANNOT do, recorded as proposed N9j: a build that does not update still pushes its own (version-1) edits from a stale view and can overwrite newer records, a brand-new old-build device can still push an empty 'Moj plan' over the real plan, and a purged tombstone can be resurrected after 60 days by such a device. The update text no longer claims nothing gets mixed up; it tells the user to update every device and not to edit on a device that is not updated.",
+      "by": "user (typed OK in the session), done by session G"
+    },
+    {
+      "date": "2026-11-30",
+      "what": "Two further safeguards added to the roadmap as PLANNED, placed after the current backlog and tagged 'before the first agency beta' — the user said, relayed by the orchestrator: \"if you think it is necessary... but remember we do not have real live users yet\". N9k 'Update before sync' (check for and apply a newer version, reloading, before any Drive sync) and N9l 'Restore points' (a snapshot of the plan in the user's Drive before big syncs and daily, 'Vrati raniju verziju', ~30 days retention, erase must reach the snapshots). No code now.",
+      "by": "user (relayed by the orchestrator), recorded by session G"
+    },
+    {
+      "date": "2026-11-30",
+      "what": "Name of the record feature: \"Yeah, let's do red Hitomi\" (speech-to-text of \"Reci Tomi\"). Serbian button 'Reci Tomi' with the hint 'Ispričaj kako je prošlo — TOMA piše beleške i mejl.'; English 'Tell Toma'; the list of calls keeps the plain name 'Razgovori'.",
+      "by": "user (relayed by the orchestrator, word for word where quoted)"
+    },
+    {
+      "date": "2026-11-30",
+      "what": "'Record and leave' answers: \"1 keep free gemini key for now / 2 ok, but let's keep it to gmail until this is in beta for agency to actually try it / 3 yep / 4 yes / 5 not sure I understand.... / consent do as I want just a single tick for now but add that in privacy policy so we are covered\". Meaning: free Gemini key for now; Gmail only until an agency beta; recordings may leave the phone (to the agency's Drive and Gemini); salespeople are separate people with their own phones and Google accounts; ONE tick for consent, written into the privacy policy.",
+      "by": "user (relayed by the orchestrator, word for word where quoted)"
+    },
+    {
+      "date": "2026-11-30",
+      "what": "Transcripts: \"yes but hidden so that you do not have to reprocess the whole audio recording, it should display just the most important points\" — the cleaned transcript is KEPT on the call note (capped ~20k characters, synced like the note), hidden behind a collapsed 'Ceo transkript'; reverses the earlier 'raw text is never stored' rule (toma-tech-privacy checks it once; covered by traveler-erase, plan-copy cleanup, privacy texts). Search: \"Telma can just search the text and not listen to all those calls over and over\" — search over notes and transcripts. Recordings are kept \"just in case ... as a God forbid solution\".",
+      "by": "user (relayed by the orchestrator, word for word where quoted)"
+    },
+    {
+      "date": "2026-11-30",
+      "what": "Audio retention: \"Until the trip is archived\" — recordings in the user's Drive TOMA/Snimci are kept until the trip they belong to is archived, then moved to trash with the archive action; the archive sheet says so in one line. A recording that belongs to no trip: toma-tech-privacy proposes a rule (proposed, for the user). Replaces the earlier 30 days.",
+      "by": "user (relayed by the orchestrator, word for word where quoted)"
+    },
+    {
+      "date": "2026-11-30",
+      "what": "Economical mode for the rest of the backlog (user's choice, relayed): Sonnet builds; ONE toma-qa (Opus) review per release; a toma-tech-privacy check only where personal data changes; no other agent rounds; one verify per release.",
+      "by": "user (relayed by the orchestrator)"
+    },
+    {
+      "date": "2026-11-30",
+      "what": "CALM RULE (user, across the whole app): \"the settings is too busy ... it should be a rule across the app to never be too busy, especially on phones; on desktop and large screens can be a bit busier but the user should never feel overwhelmed\". Never too busy: phone screens show only what is needed for the next step, with one primary action, progressive disclosure (details behind a tap), and at most a few visible choices per section. Desktop and large screens may be a little denser, but the user must never feel overwhelmed. Review criterion for toma-designer and toma-product. Podešavanja is the first screen to be redone under it.",
       "by": "user"
     },
     {
       "date": "2026-11-30",
-      "what": "Premium 'pill' touch-up approved by the user ('1'): pill buttons / chips / segments / tags, tokenised radii (pill 999 · field 14 · row 18 · card 24 · sheet 30), layered card shadows, darker dark surfaces, muted text 4.9:1, floating translucent phone tab bar, 36 px pill sheet grabber. Styles only; the About page is PINNED to its current look (the user did not answer whether the guarded About may change look; About guard untouched).",
+      "what": "Premium 'pill' touch-up approved by the user ('1'): pill buttons / chips / segments / tags, tokenised radii (pill 999 · field 14 · row 18 · card 24 · sheet 30), layered card shadows, darker dark surfaces, muted text 4.9:1, floating translucent phone tab bar, 36 px pill sheet grabber. Styles only; the About page is PINNED to its current look (the user did not answer whether the guarded About may change look; About guard untouched). Deviation: phone page titles 26 px, not 28 (QA: 28 wrapped / cut headers).",
       "by": "user"
     },
     {
       "date": "2026-11-30",
-      "what": "USER ANSWERS on the Settings mockup (relayed word for word): \"a yes / b not sure I understand and what are the differences / c) napredno, make it also the step in onboarding demo tour so people know what it is and how to get rid of it / d yes\". (a) BUILD the 4-group Settings layout as drawn (real .set-group wrapper outside the About guard, About unchanged) after session F's Gemini-consent release is on main. (b) Not understood by the user, explained by the orchestrator; default = product's version: ask ONCE on the first 'navigate' tap ('Otvori u: Google Maps / Waze / Apple Maps', remembered), changeable later under Napredno, row removed from the first screen — unless the user objects. (c) 'Probni podaci' (demo) goes under Napredno AND the first-run guided tour gets a step that shows what the demo data is (a sample trip to look around) and how to turn it off (Podešavanja › Napredno › Probni podaci); stop and tell the orchestrator if a guarded region is touched. (d) 'Profil agencije' (S2) and quick 'who am I' switch (S3) appended as proposed (done).",
-      "by": "user"
-    },
-    {
-      "date": "2026-11-30",
-      "what": "USER CONFIRMED (b) in their own words (relayed by the orchestrator): \"Option 2 I agree\" — the navigation app is asked ONCE on the first 'navigate' tap (Google Maps / Waze / Apple Maps), remembered, changeable under Napredno; the row leaves the first Settings screen.",
+      "what": "USER ANSWERS on the Settings mockup (relayed word for word): \"a yes / b not sure I understand and what are the differences / c) napredno, make it also the step in onboarding demo tour so people know what it is and how to get rid of it / d yes\". (a) BUILD the 4-group Settings layout as drawn (real .set-group wrapper outside the About guard, About unchanged). (b) later confirmed in their own words: \"Option 2 I agree\" — the navigation app is asked ONCE on the first 'navigate' tap (Google Maps / Waze / Apple Maps), remembered, changeable under Napredno, row leaves the first screen. (c) 'Probni podaci' (demo) goes under Napredno AND the first-run guided tour gets a step that shows what the demo data is and how to turn it off (Podešavanja › Napredno › Probni podaci). (d) 'Profil agencije' (S2) and quick 'who am I' switch (S3) appended as proposed.",
       "by": "user"
     }
   ],
-  "now": "TOUR built (v0.27.0), in verify. Next: N9g (guarded SYNC_V bump — blocked until the user types the OK in this session; tests prepared and stashed), MI.3 after N9. Waiting for the user: real try of the guide list (T3); a real 120 Hz device check for P7.",
+  "now": "N9g built (v0.30.0): SYNC_V 2, on its own branch claude/n9g-syncv, waiting for N9h to ship first and for the flaky-aware runner. Then MI.3 after N9 is left to whoever continues.",
   "roadmap": [
     {
       "id": "F1",
@@ -599,7 +649,7 @@
       "id": "V2",
       "src": "input relayed by another session 2026-11-30 (as the user's wish; not confirmed by the user directly)",
       "title": "Keep the planner's own dictation audio (opt-in, per meeting) for reuse: re-transcribe, re-summarise, search (MI.3), attach to the meeting. A stored dictation is the planner's own voice; extending it to recording the CALL would be CR again on a different legal footing and stays NOT building. Not built; first releases keep audio NOT stored. Open questions for the user in docs/EVALUATION-VOICE.md section 9 (where it lives, size, encryption, retention, permitted purposes, who may hear it)",
-      "status": "proposed — not built; questions to the user",
+      "status": "REPLACED by VA (user's answers 2026-11-30)",
       "effort": "L",
       "depends": [
         "MI.4",
@@ -621,7 +671,7 @@
       "id": "MI.12",
       "src": "same",
       "title": "A real draft in the user's Gmail through the Gmail API (scope gmail.compose: a sensitive scope that needs Google's app verification for public use, a consent screen and a privacy policy) — mailto compose is the first version",
-      "status": "proposed — not built",
+      "status": "SUPERSEDED by VC (note: gmail.compose is a RESTRICTED Google scope — the Apps Script route avoids it)",
       "effort": "L",
       "depends": [
         "MI.11"
@@ -895,7 +945,7 @@
       "id": "E17",
       "src": "agency expert 2026-11-29",
       "title": "Payments: a 'dropped out / otkazao' status that leaves a traveler out of totals and reminders (child withdraws; refund rules per contract still to confirm with E16)",
-      "status": "proposed",
+      "status": "done (v0.31.0, session I): traveler status Otkazao — a field on the traveler (cancelled date, cancelNote, kept); left out of counts, lists, rooms, seats, optimizer, links, readiness; section Otkazali (N) in the group; undo",
       "effort": "S"
     },
     {
@@ -1074,7 +1124,7 @@
       "id": "E38",
       "src": "review of v0.16–v0.18 (QA, privacy, designer, legal, agency expert) — fix session 2026-11-29",
       "title": "Cancelled travelers (otkazao) drop out of the manifest, rooming list, bus seat count and the guide's list; a cancellation date / short reason; a 'to refund' sum on the group",
-      "status": "proposed",
+      "status": "done (v0.31.0, session I): traveler status Otkazao — a field on the traveler (cancelled date, cancelNote, kept); left out of counts, lists, rooms, seats, optimizer, links, readiness; section Otkazali (N) in the group; undo",
       "effort": "M"
     },
     {
@@ -1240,7 +1290,7 @@
       "id": "N9g",
       "src": "N9 reviews 2026-11-30 (toma-tech-privacy, toma-agency-expert)",
       "title": "HARD STOP for older builds: bump SYNC_V (guarded, sync-merge / sync-file) so an older device skips files that carry several trips instead of showing them mixed — NEEDS THE USER'S TYPED OK, then `node scripts/approve-guard.mjs <name> --user-approved`",
-      "status": "proposed",
+      "status": "done (v0.30.0)",
       "effort": "S",
       "why": "N9 ships WITHOUT touching a guarded part: a second trip is refused while a device that has not announced a version with trips shares the Drive folder (device record), and later trips sort after the home trip so an older build keeps showing the home trip. An older build that is not on Drive sync, or one that updates late, still shows every trip mixed — only a format bump blocks it fully (tech-privacy)."
     },
@@ -1248,7 +1298,7 @@
       "id": "N9h",
       "src": "toma-qa on N9 2026-11-30 (risk that existed before N9)",
       "title": "A fresh real device that makes its own empty 'Moj plan' (pln_main, new rev) before Drive is connected can overwrite the agency's older pln_main on the first sync (name, dates, agency, archive flag wiped everywhere) — give the empty plan an old rev / skip it until the first sync, plus a syncsim test",
-      "status": "proposed",
+      "status": "done (v0.29.0)",
       "effort": "S–M",
       "why": "Only when the home plan id is pln_main; today ensurePlan waits for the first sync only when already connected."
     },
@@ -1277,10 +1327,122 @@
       "why": "Out of v1 on purpose (product)."
     },
     {
+      "id": "MI.13",
+      "src": "user's word 2026-11-30 (relayed by the orchestrator)",
+      "title": "One consent at Gemini key setup replaces every per-use consent checkbox and long notice (call summary, notes, record flow ack, import, hotel lookup); existing keys asked once; withdraw = AI off",
+      "status": "BUILT in v0.32.0 (one consent at key setup, the per-use checkboxes removed, 'Reci Tomi', next steps → tasks, sign-off name + agency; health ruling per toma-tech-privacy)",
+      "effort": "M",
+      "depends": [
+        "MI.4"
+      ]
+    },
+    {
+      "id": "N9i",
+      "src": "N9h reviews 2026-11-30 (toma-tech-privacy, toma-qa)",
+      "title": "Starter plan, residual: an explicit RENAME / dates / archive of the starter 'Moj plan' before its first sync is a normal edit and, with a plan of the same id already in Drive, replaces that plan's whole record (name, agency, dates) — warn at first connect ('Drive already has a plan: use it / keep mine') or merge per field; two fresh devices that both use their starter share the fixed id pln_main",
+      "status": "proposed",
+      "effort": "M",
+      "why": "The merge keeps whole records (guarded); N9h covers the untouched, used-by-records and deleted starter. A per-field merge or a prompt would touch the guarded merge rules or the connect flow — a decision for the user."
+    },
+    {
+      "id": "N9j",
+      "src": "N9g reviews 2026-11-30 (toma-tech-privacy, toma-qa)",
+      "title": "Older builds after the version bump — what only the NEW side can still do: (1) a brand-new OLD-build device (a fresh install of a cached old copy) skips every v2 file, makes its own empty 'Moj plan' with a normal revision and uploads it in its v1 file — the new devices read v1 files and the empty plan beats the real pln_main (name, dates, agency); fix idea: when applying records from a v1 file, ignore an empty default-named plan that would replace a plan with content (store.applyRemote, outside the guarded regions); (2) an old device that is told to 'update' but keeps editing pushes stale whole-record edits (last write wins by revision; a deleted group can come back, an agency field can be blanked) and never sees deletions or mass-delete prompts; (3) after 60 days a purged tombstone can be resurrected by an old device's heartbeat; (4) 'device' records of v0.25–0.29 stay in Drive forever, harmless",
+      "status": "proposed",
+      "effort": "S–M",
+      "why": "The old build cannot be changed; the sync merge rules and the pull path are guarded, so anything beyond the store.applyRemote filter in (1) needs the user's OK. All four need an old build that does not update — the PWA updates itself on start, so this should be rare and short-lived."
+    },
+    {
+      "id": "N9k",
+      "src": "user, relayed by the orchestrator 2026-11-30 (after the N9g reviews)",
+      "title": "Update before sync (before the first agency beta): on open, TOMA checks for a newer version (service-worker update) and applies it, reloading BEFORE any Drive sync, so an outdated device can never write to the shared folder — this closes most of N9j (stale edits from a build that never updates, a fresh old device pushing an empty plan)",
+      "status": "planned",
+      "effort": "S–M",
+      "why": "The version bump (N9g) makes an old build stop reading new files but it still pushes its own stale edits; updating first removes the window. Not urgent: there are no real live users yet."
+    },
+    {
+      "id": "N9l",
+      "src": "user, relayed by the orchestrator 2026-11-30 (after the N9g reviews)",
+      "title": "Restore points (before the first agency beta): before any sync that changes many records, and at least once a day, save a snapshot of the plan to the user's own Drive; one Settings row 'Vrati raniju verziju' (yesterday / before the last big change); snapshots older than about 30 days are deleted automatically; erasing a traveler must reach the snapshots (privacy check, consent and retention texts)",
+      "status": "planned",
+      "effort": "L",
+      "why": "A safety net for every way a bad sync or a mistaken bulk change could cost data (including N9j). The user's own Drive only, drive.file scope; erase / retention must be honest about the copies."
+    },
+    {
+      "id": "MI.14",
+      "src": "user's word 2026-11-30 (relayed)",
+      "title": "Export to other systems: cleaned call notes + transcript + a link to the call (no audio), for a CRM or a spreadsheet",
+      "status": "proposed",
+      "effort": "M",
+      "depends": [
+        "MI.15"
+      ]
+    },
+    {
+      "id": "MI.15",
+      "src": "user approved the DIRECTION 2026-11-30 (relayed; the busy 'Razgovori' mockup was rejected)",
+      "title": "The simpler voice flow: auto-process right after 'Gotovo' (no 'Obradi', no word counts); one calm row per call (who · when · one-line gist) with one 'Mejl' action; on Pregled the last 3 calls + 'Svi razgovori (N)'; a short call card (Ukratko / Ključne tačke / Prepreke / Sledeći koraci → tasks / Budžet / Datumi, each only if present; Budžet always); 'Dopuni' replaces 'Dodaj još'; the cleaned transcript kept but hidden ('Ceo transkript'); the email text and sent status NOT stored; every call sits under its contact (lifts MI.10's 'no history' guard, by the user's answer); manual entries move to one menu. Follow the app-wide calm rule (never too busy, especially on phones).",
+      "status": "planned — after MI.10",
+      "effort": "L",
+      "depends": [
+        "MI.10",
+        "MI.13"
+      ]
+    },
+    {
+      "id": "MI.16",
+      "src": "user's word 2026-11-30 (relayed)",
+      "title": "'Teme razgovora': a team-level overview of what the salespeople talk about most (topics, objections, budgets mentioned) across calls, in Pregled poslovanja / analytics, from the structured fields",
+      "status": "proposed — needs a privacy check (it summarises colleagues' calls)",
+      "effort": "M",
+      "depends": [
+        "MI.15"
+      ]
+    },
+    {
+      "id": "VA",
+      "src": "user's answers 2026-11-30 (relayed)",
+      "title": "Keep the audio: MediaRecorder chunks every ~5 s into a device-only IndexedDB store inside src/store.js, recovery after interruption, resumable upload to the user's Drive 'TOMA/Snimci' (drive.file), delete the phone copy after a confirmed upload, 'Obradi ponovo iz snimka', erase reaches Snimci, guard: Snimci is never shared by link; recordings kept until the trip is archived (then trash); the consent text is extended and asked again",
+      "status": "planned — after MI.10 and MI.15 (replaces V2)",
+      "effort": "L",
+      "depends": [
+        "MI.15"
+      ]
+    },
+    {
+      "id": "VT",
+      "src": "orchestrator 2026-11-30",
+      "title": "A one-hour test the user does in their own Gmail (a ~40-line test Apps Script and steps, prepared by the orchestrator): audio formats, Serbian quality, the unverified-app screen",
+      "status": "planned — user task",
+      "effort": "S",
+      "depends": []
+    },
+    {
+      "id": "VB",
+      "src": "user's answers 2026-11-30 (relayed)",
+      "title": "Gemini reads the audio (MI.6), free key accepted by the user",
+      "status": "planned — after VA, VT",
+      "effort": "M",
+      "depends": [
+        "VA",
+        "VT"
+      ]
+    },
+    {
+      "id": "VC",
+      "src": "user's answers 2026-11-30 (relayed)",
+      "title": "The agency's own Apps Script (Gmail only until an agency beta): every 5–10 min Gemini → a GmailApp draft → a Calendar reminder, state written back to the file; never auto-send",
+      "status": "planned — after VB",
+      "effort": "L",
+      "depends": [
+        "VB"
+      ]
+    },
+    {
       "id": "S1",
       "src": "Session J Settings review 2026-11-30 (toma-agency-expert, toma-product, toma-designer)",
-      "title": "Calmer Podešavanja: grouped lists (.set-group), first screen = Drive status + Moje ime + Izgled i jezik + Pametni asistent + Podaci i privatnost + Napredno + Javi nam + O aplikaciji; language / theme / text size / navigation app behind 'Izgled i jezik'; Demo, voice, notifications, intro, shortcuts behind 'Napredno'; 'Pozovi tim / Uskoro' row hidden",
-      "status": "approved 2026-11-30 (a yes) — build after F's Gemini-consent release is on main; Demo under Napredno + a demo step in the first-run tour (c)",
+      "title": "Calmer Podešavanja: grouped lists (.set-group), first screen = Drive status + Moje ime + Izgled i jezik + Pametni asistent + Podaci i privatnost + Napredno + Javi nam + O aplikaciji; language / theme / text size behind 'Izgled i jezik'; Demo, voice, notifications, navigation app, intro, shortcuts behind 'Napredno'; 'Pozovi tim / Uskoro' row hidden",
+      "status": "approved 2026-11-30 (a yes) — build on top of v0.32.0 (F's consent is on main); Demo under Napredno + a demo step in the first-run tour (c)",
       "effort": "M",
       "why": "User: settings too busy; calm rule. About stays pinned."
     },
