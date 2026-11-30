@@ -5,6 +5,7 @@ export default {
  'fu.thanks': 'Thank you for your time and for the conversation.',
  'fu.discussed': 'In short, we talked about the following:',
  'fu.promised': 'On our side, as discussed:',
+ 'fu.confirm1': 'Please confirm the following:',
  'fu.confirm': 'Please confirm the following, and our next step:',
  'fu.confirmGeneric': 'Please confirm that this matches what we agreed, and our next step.',
  'fu.close': 'Please do not hesitate to ask if you have any questions.',

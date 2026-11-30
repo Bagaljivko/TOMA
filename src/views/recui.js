@@ -4,18 +4,20 @@
 // src/dictation.js. No audio is recorded by TOMA: the browser's own speech recognition returns text (its vendor receives the sound — the
 // permanent line beside the button and the one-time acknowledgment say so). Nothing here is synced or put in any link.
 import { all, get, create, createMany, update, removeMany, restore } from '../store.js';
-import { t, tn } from '../i18n.js';
+import { t, tn, getLang } from '../i18n.js';
 import { esc, icon, sheet, toast } from '../ui.js';
 import { geminiKey, generate } from '../gemini.js';
 import { hasConsent, giveConsent } from '../consent.js';
 import { todayIso } from '../payments.js';
 import { local } from '../store.js';
-import { createDictation, speechCtor, audioRecipient, appendSpoken, DICT_LANGS } from '../dictation.js';
-import { addTake, setTakeText, restoreTake, getTake, takes, dismissTake, processTake, undoTake, resumeTakes, markSent, takeMail, wordCount } from '../takes.js';
+import { createDictation, speechCtor, audioRecipient, appendSpoken } from '../dictation.js';
+import { createWakeLock } from '../wakelock.js';
+import { addTake, setTakeText, restoreTake, getTake, takes, dismissTake, processTake, undoTake, resumeTakes, markSent, takeMail, wordCount, failReason, reopenTake, cancelTake, LEASE_MS } from '../takes.js';
 import { callSummarySheet } from './callui.js';
 
 const who = () => t('rc.who.' + audioRecipient());
-const dictLang = () => { const l = local.get('dict-lang', 'sr-RS'); return DICT_LANGS.some(([c]) => c === l) ? l : 'sr-RS'; };
+const STUCK_S = 70; // a read is capped at 60 s: past this the row offers 'Prekini'
+const LANG = 'sr-RS'; // always Serbian — the planner is never asked (the transcript and summary are tolerant of Croatian / Bosnian speech)
 /** People the app already knows — for 'who was it with', matched on this device only (never sent to the model). */
 const people = () => [...all('group').filter((g) => g.contact).map((g) => ({ name: g.contact, groupId: g.id, kind: 'group' })), ...all('hotel').filter((h) => h.contact).map((h) => ({ name: h.contact, kind: 'hotel' })), ...all('staff').map((p) => ({ name: p.name, kind: 'staff' }))];
 const deps = () => ({ generate, people: people(), update, getNote: (id) => get(id), groups: all('group').map((g) => ({ id: g.id, name: g.name })), plan: all('plan')[0] || {}, today: todayIso(), create, createMany, lang: 'sr', hasKey: () => !!geminiKey() });
@@ -29,8 +31,12 @@ export function openMail(url) { // only ever called from a tap
 const rowHtml = (x) => {
   const act = (k, label, cls = '') => `<button type="button" class="btn small ${cls}" data-take-act="${k}" data-take="${esc(x.id)}">${esc(label)}</button>`;
   const link = (k, label) => `<button type="button" class="link" data-take-act="${k}" data-take="${esc(x.id)}">${esc(label)}</button>`;
-  if (x.state === 'processing') return `<div class="rec-row" data-take-row="${esc(x.id)}"><span class="rec-t"><b>${esc(t('rc.row.processing'))}</b></span></div>`;
-  if (x.state === 'failed') return `<div class="rec-row bad" data-take-row="${esc(x.id)}"><span class="rec-t"><b>${esc(t('rc.row.failed'))}</b></span><span class="rec-a">${act('process', t('rc.retry'), 'primary')}${act('delete', t('rc.delete'), 'ghost')}</span></div>`;
+  if (x.state === 'processing') { const s = Math.max(0, Math.round((Date.now() - ((x.lease || Date.now()) - LEASE_MS)) / 1000)); // started = lease − LEASE_MS
+    return `<div class="rec-row" data-take-row="${esc(x.id)}"><span class="rec-t"><b>${esc(t('rc.row.processing'))}</b><small data-elapsed data-since="${esc((x.lease || Date.now()) - LEASE_MS)}">${esc(t('rc.row.secs', { s }))}</small></span>${s >= STUCK_S ? `<span class="rec-a">${act('cancel', t('rc.cancel'), 'ghost')}</span>` : ''}</div>`; }
+  if (x.state === 'failed') {
+    const fr = failReason(x), why = t(fr.key, { time: fr.time ? new Date(fr.time).toLocaleTimeString(getLang() === 'en' ? 'en-GB' : 'sr-Latn', { hour: '2-digit', minute: '2-digit' }) : '', model: fr.model || '' }), short = x.err === 'short';
+    return `<div class="rec-row bad" data-take-row="${esc(x.id)}"><span class="rec-t"><b>${esc(t('rc.row.failed'))}</b><small data-why>${esc(why)}${x.errMsg ? ` (${esc(x.errMsg)})` : ''}</small></span><span class="rec-a">${short ? act('more', t('rc.again'), 'primary') : act('process', t('rc.retry'), 'primary')}${act('delete', t('rc.delete'), 'ghost')}</span></div>`; // the REAL reason, never a bare "did not work"
+  }
   if (x.state === 'ready') {
     const bits = [x.who ? t('rc.row.who', { n: x.who }) : '', x.nTasks ? tn('rc.row.tasks', x.nTasks) : '', x.letter?.nCheck ? tn('rc.row.check', x.letter.nCheck) : '', x.contra ? t('rc.row.contra') : '', x.added ? t('rc.row.added') : '', x.sent ? t('rc.row.sent') : ''].filter(Boolean);
     const head = x.letterKind === 'dopuna' ? t('rc.row.dopuna') : x.letterKind === 'replace' ? t('rc.row.replace') : t('rc.row.ready');
@@ -83,9 +89,10 @@ async function act(kind, id) {
   const x = getTake(id);
   if (!x) return;
   if (kind === 'process') { if (!(await ack())) return; processTake(id, deps()); return; }
-  if (kind === 'more') { startRecording({ groupId: x.groupId, takeId: id }); return; }
+  if (kind === 'more') { reopenTake(id); startRecording({ groupId: x.groupId, takeId: id }); return; }
   if (kind === 'moreAfter') { startRecording({ groupId: x.groupId, parentId: id }); return; } // after processing: a new take that is merged into the same notes
   if (kind === 'delete' || kind === 'dismiss') { dismissTake(id); return; }
+  if (kind === 'cancel') { cancelTake(id); return; }
   if (kind === 'sent') { markSent(id); return; }
   if (kind === 'copy') { toast((await copyText(`${x.letter.subject}\n\n${x.letter.body}`)) ? t('rc.copied') : t('rem.selectCopy')); return; }
   if (kind === 'open') {
@@ -116,18 +123,17 @@ export async function ack() {
 export async function startRecording({ groupId = null, takeId = null, parentId = null } = {}) {
   if (!speechCtor()) { toast(t('rc.noSupport'), { ms: 6000 }); callSummarySheet({ groupId }); return; }
   if (!(await ack())) return;
-  let buffer = '', interim = '', phase = 'listen', errCode = '', lang = dictLang(), d = null, id = takeId, base = takeId ? (getTake(takeId)?.text || '') : '';
+  let buffer = '', interim = '', phase = 'listen', errCode = '', d = null, wl = createWakeLock(), id = takeId, base = takeId ? (getTake(takeId)?.text || '') : '';
   const s = sheet({ title: t('rc.btn'), size: 'sm', className: 'rec-sheet', body: '<div data-rec-body></div>', actions: [] });
   s.el.querySelector('.sheet-f')?.remove();
   const host = s.body.querySelector('[data-rec-body]');
-  const langs = () => `<div class="chips" role="radiogroup" aria-label="${esc(t('rc.lang'))}">${DICT_LANGS.map(([c, l]) => `<button type="button" role="radio" aria-checked="${c === lang}" class="chip ${c === lang ? 'on' : ''}" data-lang="${c}">${esc(l)}</button>`).join('')}</div>`;
   function draw() {
-    if (phase === 'listen') host.innerHTML = `<p class="rec-state"><span class="rec-dot"></span><span class="rec-word" aria-live="polite">${esc(t('rc.listening'))}</span><span class="rec-time" data-time aria-live="off">${clock()}</span></p><div class="rec-live" data-live aria-live="off">${esc(buffer)} <i>${esc(interim)}</i></div><p class="hint">${esc(t('rc.liveHint'))}</p>${langs()}
+    if (phase === 'listen') host.innerHTML = `<p class="rec-state"><span class="rec-dot"></span><span class="rec-word" aria-live="polite">${esc(t('rc.listening'))}</span><span class="rec-time" data-time aria-live="off">${clock()}</span></p><div class="rec-live" data-live aria-live="off">${esc(buffer)} <i>${esc(interim)}</i></div><p class="hint">${esc(t('rc.liveHint'))}</p>
       <button type="button" class="btn primary rec-stop" data-stop>${esc(t('rc.stop'))}</button>`;
     else if (phase === 'saved') host.innerHTML = `<p class="rec-ok">${icon('check')}<b>${esc(t('rc.saved'))}</b></p><p class="hint">${esc(t('rc.savedHint'))}</p>
       <div class="nt-foot"><button type="button" class="btn" data-more>${esc(t('rc.more'))}</button><button type="button" class="btn primary" data-go>${esc(t('rc.process'))}</button></div><button type="button" class="link" data-closeit>${esc(t('rc.close'))}</button>`;
     else host.innerHTML = `<p class="note">${icon('info')}<span>${esc(phase === 'empty' ? t('rc.heard') : t('rc.err.' + errCode))}</span></p>
-      ${langs()}<div class="nt-foot"><button type="button" class="btn" data-type>${esc(t('rc.type'))}</button><button type="button" class="btn primary" data-again>${esc(t('rc.again'))}</button></div>`;
+      <div class="nt-foot"><button type="button" class="btn" data-type>${esc(t('rc.type'))}</button><button type="button" class="btn primary" data-again>${esc(t('rc.again'))}</button></div>`;
   }
   let t0 = Date.now(), tick = null;
   const clock = () => { const sec = Math.floor((Date.now() - t0) / 1000); return `${String(Math.floor(sec / 60)).padStart(2, '0')}:${String(sec % 60).padStart(2, '0')}`; };
@@ -140,27 +146,28 @@ export async function startRecording({ groupId = null, takeId = null, parentId =
   function begin() {
     t0 = Date.now(); clearInterval(tick); tick = setInterval(() => { const el = host.querySelector('[data-time]'); if (el) el.textContent = clock(); }, 1000);
     phase = 'listen'; interim = ''; errCode = ''; buffer = ''; base = id ? (getTake(id)?.text || '') : base; draw();
-    d = createDictation({ lang, onFinal: (x) => { buffer = appendSpoken(buffer, x); interim = ''; commit(buffer); live(); }, onInterim: (x) => { if (x) { interim = x; live(); } }, // an empty interim only means "the engine stopped": the grey words are kept
-      onError: (c) => { errCode = c; if (wordCount(appendSpoken(buffer, interim)) >= 2) { finish(); toast(t('rc.err.' + (c === 'max' ? 'max' : 'failed'))); } else { clearInterval(tick); phase = 'error'; draw(); } } });
-    d.start();
+    d = createDictation({ lang: LANG, onFinal: (x) => { buffer = appendSpoken(buffer, x); interim = ''; commit(buffer); live(); }, onInterim: (x) => { if (x) { interim = x; live(); } }, // an empty interim only means "the engine stopped": the grey words are kept
+      onError: (c) => { errCode = c; if (wordCount(appendSpoken(buffer, interim)) >= 2) { finish(); toast(t('rc.err.' + (c === 'max' ? 'max' : 'failed'))); } else { clearInterval(tick); wl.release(); phase = 'error'; draw(); } } });
+    d.start(); wl.acquire(); // the screen stays on while listening (the phone's timeout would stop the recognition)
   }
   const live = () => { const el = host.querySelector('[data-live]'); if (el) { el.innerHTML = `${esc(buffer)} <i>${esc(interim)}</i>`; el.scrollTop = el.scrollHeight; } };
   function finish() { // stop → everything said, grey words included, is on the device (read BEFORE the engine is stopped)
-    const spoken = appendSpoken(buffer, interim); clearInterval(tick); d?.stop();
+    const spoken = appendSpoken(buffer, interim); clearInterval(tick); d?.stop(); wl.release();
     if (wordCount(spoken) < 2) { phase = 'empty'; draw(); return; }
     commit(spoken); buffer = ''; interim = ''; phase = 'saved'; draw();
   }
   host.addEventListener('click', async (e) => {
     if (e.target.closest('[data-stop]')) { finish(); return; }
-    const l = e.target.closest('[data-lang]'); if (l) { const spoken = appendSpoken(buffer, interim); d?.abort(); commit(spoken); base = id && getTake(id) ? getTake(id).text : ''; lang = l.dataset.lang; local.set('dict-lang', lang); begin(); return; }
     if (e.target.closest('[data-more]')) { begin(); return; }
     if (e.target.closest('[data-again]')) { begin(); return; }
     if (e.target.closest('[data-type]')) { s.close(); callSummarySheet({ groupId }); return; }
     if (e.target.closest('[data-closeit]')) { s.close(); return; }
     if (e.target.closest('[data-go]')) { const tid = id; s.close(); if (tid) processTake(tid, deps()); }
   });
-  s.result.then(() => { if (phase === 'listen') { try { finish(); } catch { /* sheet already gone */ } } clearInterval(tick); d?.abort(); removeEventListener('pagehide', hide); }); // closing while listening keeps what was said
-  const hide = () => { if (phase === 'listen') { try { commit(appendSpoken(buffer, interim)); } catch { /* leaving */ } } d?.abort(); };
+  s.result.then(() => { if (phase === 'listen') { try { finish(); } catch { /* sheet already gone */ } } clearInterval(tick); d?.abort(); wl.release(); document.removeEventListener('visibilitychange', away); removeEventListener('pagehide', hide); }); // closing while listening keeps what was said
+  const hide = () => { if (phase === 'listen') { try { commit(appendSpoken(buffer, interim)); } catch { /* leaving */ } } d?.abort(); wl.release(); };
+  const away = () => { if (document.hidden && phase === 'listen') { try { commit(appendSpoken(buffer, interim)); } catch { /* leaving */ } } }; // the app went to the background mid-take: what was said so far is on the device
+  document.addEventListener('visibilitychange', away);
   addEventListener('pagehide', hide, { once: true });
   begin();
 }
@@ -171,6 +178,11 @@ const MINUTE_MS = 60000;
 export function startTakes() {
   const run = (opened) => { if (hasConsent('voice') && geminiKey()) resumeTakes(deps(), { opened }); };
   setTimeout(() => run(true), 2500);
-  document.addEventListener('visibilitychange', () => { if (!document.hidden) run(false); });
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) { run(false); redraw(); } }); // a run that finished while the page was hidden shows its end state at once
+  setInterval(() => { // elapsed seconds on a processing row; the 'Prekini' link appears by itself
+    let stuck = false;
+    for (const el of document.querySelectorAll('[data-elapsed]')) { const s = Math.round((Date.now() - Number(el.dataset.since)) / 1000); el.textContent = t('rc.row.secs', { s }); if (s >= STUCK_S && !el.closest('.rec-row')?.querySelector('[data-take-act=cancel]')) stuck = true; }
+    if (stuck) redraw();
+  }, 1000);
   setInterval(() => run(false), MINUTE_MS);
 }

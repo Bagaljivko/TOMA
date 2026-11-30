@@ -16,14 +16,15 @@ await t('notes (E1/MI.2) on a phone: a call note with a follow-up task → the t
   const gid = await page.evaluate(() => window.__toma.store.all('group')[0].id);
   await cs.locator('[data-who]').fill('nastavnica Jelena');
   await cs.locator('[data-group]').selectOption(gid);
-  await cs.locator('[data-fu]').fill('Poslati spisak autobusa');
-  await cs.locator('[data-due]').fill('2020-01-01');
+  expect(await cs.locator('[data-fu], [data-due], [data-quick]').count() === 0 && !/posle poziva/i.test(await cs.innerText()), 'the call note has no task section (hotfix v0.28.1: next steps are never typed here)');
   await cs.locator('.sheet-f .btn.primary').tap(); // no text yet
   expect(await page.evaluate(() => window.__toma.store.all('note').length) === 0, 'a note needs some text');
   await cs.locator('[data-text]').fill('Šalje spisak do petka, treba još 2 sobe.');
   await cs.locator('.sheet-f .btn.primary').tap(); await cs.waitFor({ state: 'detached' });
-  const notes = await recs(page, 'note'), tasks = await recs(page, 'task');
-  expect(notes.length === 1 && notes[0].kind === 'call' && notes[0].groupId === gid && tasks.length === 1 && tasks[0].noteId === notes[0].id && tasks[0].source === 'note', 'one note, one linked task: ' + JSON.stringify([notes, tasks]));
+  let notes = await recs(page, 'note'), tasks = await recs(page, 'task');
+  expect(notes.length === 1 && notes[0].kind === 'call' && notes[0].groupId === gid && tasks.length === 0, 'one note and no task is made from it: ' + JSON.stringify([notes, tasks]));
+  await page.evaluate((n) => { window.__toma.store.create('task', { title: 'Poslati spisak autobusa', due: '2020-01-01', noteId: n, source: 'note' }); }, notes[0].id); // a task from elsewhere keeps the rest of this flow
+  await page.waitForTimeout(150);
   expect((await card.innerText()).includes('Poslati spisak autobusa') && await card.locator('.nt-over').count() === 1, 'the task is on Pregled, overdue after its due date');
   await card.locator('[data-nt-done]').tap();
   await page.waitForFunction(() => window.__toma.store.all('task')[0].doneAt > 0);
@@ -124,10 +125,11 @@ await t('notes fixes from the reads: a double tap saves once, the add box keeps 
   // double tap on Save → one note
   await page.locator('[data-nt-act=call]').click();
   const cs = page.locator('.nt-form'); await cs.waitFor();
-  await cs.locator('[data-text]').fill('Dvaput kliknuto'); await cs.locator('[data-fu]').fill('Zadatak jednom');
+  await cs.locator('[data-text]').fill('Dvaput kliknuto');
   await cs.locator('.sheet-f .btn.primary').dblclick();
   await page.waitForTimeout(400);
-  expect((await recs(page, 'note')).length === 1 && (await recs(page, 'task')).length === 1, 'one note and one task after a double tap: ' + (await recs(page, 'note')).length + '/' + (await recs(page, 'task')).length);
+  expect((await recs(page, 'note')).length === 1, 'one note after a double tap: ' + (await recs(page, 'note')).length);
+  await page.evaluate(() => { window.__toma.store.create('task', { title: 'Zadatak jednom', source: 'note' }); }); await page.waitForTimeout(150);
   // the add box keeps what is typed while another task changes
   await page.locator('[data-nt-act=all]').click();
   const ns = page.locator('.nt-sheet').first(); await ns.waitFor();

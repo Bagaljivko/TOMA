@@ -133,7 +133,7 @@ test('daily limit: the used-up model is skipped (no wasted request) until the re
 test('every model used up: the message says when it resets, without calling Google again', async () => {
   mem.clear(); setGemini('AIza-test', 'gemini-2.5-flash');
   const until = Date.now() + 3600e3;
-  localStorage.setItem('toma-gemini-exhausted', JSON.stringify(Object.fromEntries(['gemini-2.5-flash', 'gemini-flash-latest', 'gemini-flash-lite-latest', 'gemini-2.5-flash-lite'].map((m) => [m, until]))));
+  localStorage.setItem('toma-gemini-exhausted', JSON.stringify(Object.fromEntries([...(await import('../src/gemini.js')).FALLBACK_MODELS, 'gemini-2.5-flash'].map((m) => [m, until]))));
   const g = fakeGoogle({ list: [{ status: 500 }] });
   await assert.rejects(generate(buildRequest('passengers', { text: 'x' }), { fetchFn: g.fetchFn }), (e) => e.code === 'daily' && e.resetAt === until);
   assert.equal(g.calls.filter((c) => c.model !== 'list').length, 0);
@@ -152,4 +152,66 @@ test('an answer that stopped halfway (MAX_TOKENS) is reported as cut, not read a
   const models = { models: [{ name: 'models/gemini-2.5-flash', supportedGenerationMethods: ['generateContent'] }] };
   const fetchFn = async (url, o = {}) => new Response(JSON.stringify(o.method === 'POST' ? { candidates: [{ content: { parts: [{ text: '{"rows":[["Ana","Pe' }] }, finishReason: 'MAX_TOKENS' }] } : models));
   await assert.rejects(generate({ contents: [], generationConfig: {} }, { key: 'AIza-cut-maxtokens-88', selection: 'auto', fetchFn, timing: { attempt: 500, total: 1000 } }), (e) => (e.code === 'cut') || assert.fail('got ' + e.code));
+});
+
+// Hotfix v0.28.1 — the user's real phone: a pinned model (gemini-2.5-flash) was "no longer available to new users" (404) and nothing ever fell back
+const { FALLBACK_MODELS, geminiModel, modelNotice } = await import('../src/gemini.js');
+const GONE = { status: 404, json: { error: { message: 'This model models/gemini-2.5-flash is no longer available to new users. Please update your code to use models/gemini-3.8-flash for the latest' } } };
+const listOf = (...n) => ({ status: 200, json: { models: n.map((x) => ({ name: 'models/' + x, supportedGenerationMethods: ['generateContent'] })) } });
+test('HF1: a pinned model that is GONE falls back to automatic at once; the setting goes back to Automatski and a notice names the old model', async () => {
+  mem.clear(); setGemini('AIza-hf1-key-xxxxxxxxxxxxxxxxxxxx', 'gemini-2.5-flash');
+  const g = fakeGoogle({ list: [listOf('gemini-3.8-flash', 'gemini-2.5-flash')], 'gemini-2.5-flash': [GONE], 'gemini-3.8-flash': [OK] });
+  const r = await generate(buildRequest('passengers', { text: 'x' }), { fetchFn: g.fetchFn });
+  assert.equal(r.model, 'gemini-3.8-flash');
+  assert.equal(geminiModel(), AUTO, 'the stored setting no longer pins a dead model');
+  assert.equal(modelNotice()?.from, 'gemini-2.5-flash', 'Settings can say which model went away');
+});
+test('HF2: the built-in fallback list starts with models that exist now, not the retired 2.5 ones', () => {
+  assert.ok(FALLBACK_MODELS.slice(0, 3).every((m) => !/2\.5/.test(m)), FALLBACK_MODELS.join());
+  assert.ok(FALLBACK_MODELS.includes('gemini-3.8-flash') || FALLBACK_MODELS.includes('gemini-flash-latest'));
+});
+test('HF3: a thinking level a model refuses is learned — the next call goes straight to the setting that worked', async () => {
+  mem.clear(); setGemini('AIza-hf3-key-xxxxxxxxxxxxxxxxxxxx', 'gemini-3.8-flash');
+  const T = { status: 400, json: { error: { message: 'Thinking level MINIMAL is not supported for this model. Please retry with other thinking level.' } } };
+  const g = fakeGoogle({ 'gemini-3.8-flash': [T, T, OK, OK] });
+  await generate(buildRequest('passengers', { text: 'x' }), { fetchFn: g.fetchFn });
+  const first = g.calls.length;
+  await generate(buildRequest('passengers', { text: 'x' }), { fetchFn: g.fetchFn });
+  assert.equal(g.calls.length - first, 1, 'one request, not three');
+  assert.equal(g.calls.at(-1).body.generationConfig.thinkingConfig, undefined, 'the working variant (no setting) was reused');
+});
+test('HF4: one slow model cannot eat the whole deadline — the next model answers', async () => {
+  mem.clear(); setGemini('AIza-hf4-key-xxxxxxxxxxxxxxxxxxxx', AUTO);
+  const calls = [];
+  const fetchFn = (url, o = {}) => {
+    if (o.method !== 'POST') return Promise.resolve(new Response(JSON.stringify(listOf('gemini-3.8-flash', 'gemini-flash-latest').json)));
+    calls.push(/models\/([^:]+)/.exec(url)[1]);
+    if (calls.length === 1) return new Promise((_, rej) => o.signal?.addEventListener('abort', () => rej(Object.assign(new Error('aborted'), { name: 'AbortError' }))));
+    return Promise.resolve(new Response(JSON.stringify(OK.json)));
+  };
+  const r = await generate({ contents: [], generationConfig: {} }, { fetchFn, timing: { attempt: 60, total: 600 } });
+  assert.equal(calls.length, 2); assert.notEqual(r.model, calls[0]);
+});
+
+test('QA-H2: a pinned model that is only out of daily quota is NOT wiped as "gone" when a different automatic model 404s; a thinking-field "deprecated" 400 is not "model gone"', async () => {
+  mem.clear(); setGemini('AIza-qah2-key-xxxxxxxxxxxxxxxxxxx', 'gemini-3.8-pro');
+  localStorage.setItem('toma-gemini-exhausted', JSON.stringify({ 'gemini-3.8-pro': Date.now() + 3600e3 }));
+  const g = fakeGoogle({ list: [listOf('gemini-3.8-pro', 'gemini-old-preview')], 'gemini-old-preview': [{ status: 404, json: { error: { message: 'models/gemini-old-preview is not found' } } }] });
+  await assert.rejects(generate(buildRequest('passengers', { text: 'x' }), { fetchFn: g.fetchFn }));
+  assert.equal(geminiModel(), 'gemini-3.8-pro', 'the pin is kept: it only ran out of quota'); assert.equal(modelNotice(), null);
+  assert.equal(classify(400, { error: { message: 'thinking_config.thinking_budget is deprecated for this model' } }, 'm').code, 'thinking');
+});
+
+test('HF-speed: once a model has worked, the next call goes to it at once — no model-list request, no refused-thinking retries; before/after request counts', async () => {
+  mem.clear(); setGemini('AIza-speed-key-xxxxxxxxxxxxxxxxxxx', AUTO);
+  const T = { status: 400, json: { error: { message: 'Thinking level MINIMAL is not supported for this model.' } } };
+  const g = fakeGoogle({ list: [listOf('gemini-3.8-flash', 'gemini-flash-latest')], 'gemini-3.8-flash': [T, T, OK, OK, OK] });
+  await generate(buildRequest('passengers', { text: 'x' }), { fetchFn: g.fetchFn });
+  const first = g.calls.length; // list + 3 attempts on a fresh install
+  localStorage.removeItem('toma-gemini-models'); // even with the 24 h list cache gone
+  await generate(buildRequest('passengers', { text: 'x' }), { fetchFn: g.fetchFn });
+  const second = g.calls.length - first;
+  assert.equal(first, 5, 'first call: list + one failed model + minimal(400) + budget0(400) + none(200)');
+  assert.equal(second, 1, 'next call: ONE request (was 5 before the memory + last-good shortcut)');
+  assert.ok(g.calls.slice(first).every((c) => c.model !== 'list'));
 });
