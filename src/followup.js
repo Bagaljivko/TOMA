@@ -97,7 +97,7 @@ const KINDS = ['discussed', 'promised', 'toConfirm'];
 const itemSchema = { type: 'OBJECT', properties: { text: { type: 'STRING' }, quote: { type: 'STRING' } }, required: ['text', 'quote'] };
 
 /** Request for generateContent. Text only. lang: 'sr' | 'en' — the language of the items (the notes' language). */
-export function buildCallRequest(text, { today = '', groups = [], lang = 'sr' } = {}) {
+export function buildCallRequest(text, { today = '', groups = [], lang = 'sr', before = null } = {}) {
   const L = lang === 'en' ? 'English' : 'srpskom latinicom, ekavica (č ć š ž đ), bez ćirilice, bez hrvatskih i bosanskih oblika';
   const prompt = `Ovo je pričanje turističkog agenta ("planera") odmah posle poziva sa klijentom. Ne izmišljaj ništa: koristi SAMO ono što je u tekstu. Vrati JSON:
 - "summary": detaljan sažetak poziva, ${lang === 'en' ? 'in English' : 'srpskom latinicom'}, u 5–12 kratkih tačaka (ko, šta je rečeno, brojevi, rokovi, otvorena pitanja).
@@ -107,12 +107,12 @@ export function buildCallRequest(text, { today = '', groups = [], lang = 'sr' } 
 - svaka stavka: "text" (jedna kratka rečenica bez pozdrava, bez „Vi“ obraćanja, bez roda govornika, bez novih brojeva) i "quote" (TAČNE reči iz teksta na kojima stavka počiva, 3–15 reči, prepisane doslovno). Ako ne možeš da navedeš citat, izostavi stavku.
 - "tasks": zadaci za planera — samo ono što je dogovoreno da se uradi: "title" (kratko, glagolom), "group" (tačan naziv jedne od grupa ako je jasno, inače prazno), "due" (YYYY-MM-DD samo ako je rok izričit; danas je ${today || 'nepoznato'}), "quote".
 Pričanje je spontano: planer preskače sa teme na temu, ponavlja se, zapliće, ispravlja se ("ne, čekaj, u utorak a ne u ponedeljak", "ne, 330 evra"), ubacuje uzvike i engleske reči. Zadrži POSLEDNJU ispravku, izostavi uzvike i ponavljanja, grupiši po temi, jedna činjenica po stavci; ono što je dopuna ili ispravka ranijeg stavi u onaj raniji podatak, ne kao novo. Ako je nešto nejasno, "možda", "oko" ili protivreči samo sebi, ostavi to kako je rečeno (citat) — program će ga označiti za proveru. Ono što planer kaže da NIJE obećao ne sme da bude u "promised".
-Ne piši ime primaoca, pozdrav ni potpis. Ne prepisuj lične podatke dece (JMBG, brojevi dokumenata, zdravlje). Grupe u planu: ${groups.length ? groups.join('; ') : '—'}.`;
+${before ? `Ovo je DOPUNA razgovora koji je već zabeležen. Ranije beleške: ${String(before.summary || '').slice(0, 1500)}. Zadaci koji već postoje: ${(before.tasks || []).join('; ') || '—'}. Vrati SAMO ono što je novo; u "contradicts" stavi ono što protivreči ranijim beleškama (sa citatom iz ove dopune). Ne ponavljaj ranije zadatke ni stavke.\n` : ''}Ne piši ime primaoca, pozdrav ni potpis. Ne prepisuj lične podatke dece (JMBG, brojevi dokumenata, zdravlje). Grupe u planu: ${groups.length ? groups.join('; ') : '—'}.`;
   const list = { type: 'ARRAY', items: itemSchema };
   return {
     contents: [{ role: 'user', parts: [{ text: prompt }, { text: `Pričanje planera:\n${String(text).slice(0, 30000)}` }] }],
     generationConfig: { temperature: 0, maxOutputTokens: 4096, responseMimeType: 'application/json',
-      responseSchema: { type: 'OBJECT', properties: { summary: { type: 'STRING' }, discussed: list, promised: list, toConfirm: list,
+      responseSchema: { type: 'OBJECT', properties: { summary: { type: 'STRING' }, discussed: list, promised: list, toConfirm: list, ...(before ? { contradicts: list } : {}),
         tasks: { type: 'ARRAY', items: { type: 'OBJECT', properties: { title: { type: 'STRING' }, group: { type: 'STRING' }, due: { type: 'STRING' }, quote: { type: 'STRING' } }, required: ['title'] } } }, required: ['summary'] } },
   };
 }
@@ -153,11 +153,12 @@ export function parseCall(json, notes, { maxItems = MAX_ITEMS } = {}) {
     const literal = ok && (notes.includes(due) || notes.includes(due.split('-').reverse().join('.')));
     return { title, group: cut(x?.group, 120), quote, due: ok ? due : '', ...(ok && !literal ? { dueCheck: true } : {}), ...judge(title, quote) };
   }).filter((x) => x.title).slice(0, 20);
+  const contradicts = (Array.isArray(data?.contradicts) ? data.contradicts : []).map((x) => ({ text: cleanText(cut(x?.text, 240), notes).replace(/\s+/g, ' '), quote: cut(x?.quote, 300) })).filter((x) => x.text && quoteFound(x.quote, notes)).slice(0, 6);
   const summary = cleanText(cut(data?.summary, 3000), notes);
   // per kind cap, keeping the verified ones first
   const capped = KINDS.flatMap((k) => items.filter((i) => i.kind === k).sort((a, b) => (b.on ? 1 : 0) - (a.on ? 1 : 0)).slice(0, maxItems));
-  if (!summary && !capped.length && !tasks.length) throw new GeminiError('empty');
-  return { summary, items: capped, tasks };
+  if (!summary && !capped.length && !tasks.length && !contradicts.length) throw new GeminiError('empty');
+  return { summary, items: capped, tasks, contradicts };
 }
 
 // ---------------- the letter ----------------
@@ -167,8 +168,8 @@ export const itemsOn = (items, kind) => items.filter((x) => x.kind === kind && x
 export const GREETINGS = { sr: ['Poštovani,', 'Poštovana,', 'Poštovani kolege,'], en: ['Dear Sir or Madam,'] };
 
 /** Subject: "Hvala na razgovoru — <trip or group>" — one line, no control characters, never from the model. */
-export function buildSubject(topic = '', lang = 'sr') {
-  const base = T('fu.subject', lang);
+export function buildSubject(topic = '', lang = 'sr', kind = '') {
+  const base = T(kind === 'dopuna' ? 'fu.dopuna.subject' : 'fu.subject', lang);
   const top = String(topic || '').replace(/[\r\n]+/g, ' ').trim();
   return (top ? `${base} — ${top}` : base).slice(0, FU_SUBJECT_MAX);
 }
@@ -177,9 +178,9 @@ export function buildSubject(topic = '', lang = 'sr') {
  * The draft body from the verified pieces. `items` are the ones switched on; the frame text is fixed. Unfilled parts stay out — nothing is guessed.
  * greeting / signature are what the planner typed ('' → a neutral default / a visible "[ime]" placeholder so a blank is never sent unnoticed).
  */
-export function composeBody({ greeting = '', discussed = [], promised = [], toConfirm = [], signature = '', notOffer = true } = {}, lang = 'sr') {
+export function composeBody({ greeting = '', discussed = [], promised = [], toConfirm = [], signature = '', notOffer = true, intro = '' } = {}, lang = 'sr') {
   const x = (k) => T(k, lang), bullets = (l) => l.map((i) => `• ${i}`);
-  const L = [greeting.trim() || x('fu.greetingDefault'), '', x('fu.thanks')];
+  const L = [greeting.trim() || x('fu.greetingDefault'), '', intro || x('fu.thanks')];
   if (discussed.length) L.push('', x('fu.discussed'), ...bullets(discussed));
   if (promised.length) L.push('', x('fu.promised'), ...bullets(promised));
   if (toConfirm.length) L.push('', x('fu.confirm'), ...bullets(toConfirm));

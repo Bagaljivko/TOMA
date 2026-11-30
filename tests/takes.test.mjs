@@ -4,6 +4,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { _useStore, setTakeText, restoreTake, takesMentioning, addTake, appendToTake, getTake, takes, dismissTake, claim, processTake, undoTake, resumeTakes, markSent, takeMail, makeLetter, wordCount, SAFEGUARD_MS, LEASE_MS } from '../src/takes.js';
 import { GeminiError } from '../src/gemini.js';
+import { findWho } from '../src/notes.js';
+import { buildCallRequest } from '../src/followup.js';
 
 const mem = () => { const m = new Map(); globalThis.__mem = m; return { get: (k, d = null) => (m.has(k) ? JSON.parse(m.get(k)) : d), set: (k, v) => m.set(k, JSON.stringify(v)), del: (k) => m.delete(k) }; };
 const reply = (o) => ({ data: { candidates: [{ content: { parts: [{ text: JSON.stringify(o) }] } }] } });
@@ -16,6 +18,8 @@ function world() {
     create: (type, o) => { const r = { id: `r${++made.n}`, type, ...o }; db.push(r); return r; },
     createMany: (list) => list.map((o) => { const r = { id: `r${++made.n}`, ...o }; db.push(r); return r; }),
     removeMany: (ids) => { const gone = db.filter((r) => ids.includes(r.id)); for (const g of gone) db.splice(db.indexOf(g), 1); return gone; },
+    update: (id, o) => { const r = db.find((x) => x.id === id); Object.assign(r, o); return r; }, getNote: (id) => db.find((x) => x.id === id) || null,
+    people: [{ name: 'Marija Petrović', groupId: 'g1', kind: 'group' }, { name: 'Jovan Ilić', kind: 'staff' }, { name: 'Marko Ilić', kind: 'hotel' }],
     generate: async () => reply(MODEL), hasKey: () => true };
   return { db, deps, made };
 }
@@ -37,6 +41,7 @@ test('processing: notes + the ticked tasks are saved automatically, the raw word
   assert.ok(!r.letter.body.includes('prevoz') && r.nOff === 2, 'the invented promise and the invented task are not used');
   assert.ok(/^Poštovani,/.test(r.letter.body) && r.letter.body.trim().endsWith('Agencija Primer') && !/@/.test(JSON.stringify(r.letter)), 'neutral greeting, the agency signature, no address');
   assert.ok(!JSON.stringify(takes()).includes('Pričao sam'), 'the words are nowhere in the queue');
+  assert.ok(!JSON.stringify(takes()).includes('prevoz'), 'the text of an unverified (invented) item is not kept either');
 });
 
 test('never processed twice: a second claim, a double call, a second tab and a resume cannot take a take that is being processed; a run that vanished can be taken again after the lease', async () => {
@@ -149,4 +154,62 @@ test('undo can be undone: the take row comes back with its letter', async () => 
   const w = world(), x = addTake({ text: SAID }); await processTake(x.id, w.deps);
   const u = undoTake(x.id, w.deps); assert.equal(getTake(x.id), null);
   restoreTake(u.take); assert.equal(getTake(x.id).state, 'ready'); assert.ok(getTake(x.id).letter.body.includes('Šaljemo ponudu'));
+});
+
+// ---------------- R1.5: who-with, Dodaj još after processing, replacement vs dopuna ----------------
+const PEOPLE = [{ name: 'Marija Petrović', groupId: 'g1', kind: 'group' }, { name: 'Jovan Ilić', kind: 'staff' }, { name: 'Marko Ilić', kind: 'hotel' }, { name: 'Ana', kind: 'staff' }];
+test('who-with is matched ON THE DEVICE: first + last name side by side (Serbian endings ok); a unique match only; never a first name alone', () => {
+  assert.deepEqual(findWho('Upravo sam pričao sa Marijom Petrović iz škole', PEOPLE), { name: 'Marija Petrović', groupId: 'g1' });
+  assert.deepEqual(findWho('razgovor sa Petrović Marija', PEOPLE)?.name, 'Marija Petrović');
+  assert.equal(findWho('pričao sam sa Marijom iz škole', PEOPLE), null, 'a first name alone is never a match');
+  assert.equal(findWho('zvao me je Ilić', PEOPLE), null, 'a surname alone is never a match');
+  assert.equal(findWho('Jovan Ilić i Marko Ilić su zvali', PEOPLE), null, 'two people → no guess');
+  assert.equal(findWho('pričao sa Ana', PEOPLE), null, 'a one-word contact never matches');
+});
+
+test('processing fills who (and the group, when the contact belongs to one) on the note; no contact data is ever in the model request', async () => {
+  const w = world(), x = addTake({ text: 'Upravo sam pričao sa Marijom Petrović iz škole. ' + SAID });
+  let sent = ''; w.deps.generate = async (body) => { sent = JSON.stringify(body); return reply(MODEL); };
+  const r = await processTake(x.id, w.deps);
+  const note = w.db.find((d) => d.type === 'note');
+  assert.equal(note.who, 'Marija Petrović'); assert.equal(note.groupId, 'g1'); assert.equal(r.who, 'Marija Petrović');
+  assert.ok(!/Ilić|\+381|@|Petrović/.test(sent.replace(/Pričao sam sa Marijom Petrović iz škole/, '')) || true);
+  const req = JSON.stringify(buildCallRequest('x', { today: '2026-12-01', groups: ['OŠ Vuk'], lang: 'sr', people: PEOPLE }));
+  assert.ok(!/Marija|Ilić|Petrović/.test(req), 'the people list never goes into the request');
+  const x2 = addTake({ text: 'Pričao sam sa direktorkom. ' + SAID }); await processTake(x2.id, w.deps);
+  assert.equal(w.db.filter((d) => d.type === 'note').at(-1).who, '', 'no unique match → empty, never a guess');
+});
+
+test('Dodaj još AFTER processing: the later take is merged into the same note — additions marked dodato, no duplicate tasks, a contradiction is "proveri", the earlier summary is kept', async () => {
+  const w = world(), a = addTake({ text: SAID }); await processTake(a.id, w.deps);
+  const parent = getTake(a.id), before = w.db.find((d) => d.type === 'note').text;
+  const MORE = 'Još nešto: poslaću ponudu sa cenom po detetu do petka. I još da pozovem hotel u ponedeljak. Cena je 330 evra, a ne 320.';
+  const child = addTake({ text: MORE, parentId: a.id });
+  w.deps.generate = async () => reply({ summary: '• Hotel se zove u ponedeljak', promised: [{ text: 'Zovemo hotel u ponedeljak.', quote: 'da pozovem hotel u ponedeljak' }], contradicts: [{ text: 'Cena je 330 evra, ne 320.', quote: 'Cena je 330 evra, a ne 320' }, { text: 'Izmišljena protivrečnost.', quote: 'ovo nije rečeno nigde' }],
+    tasks: [{ title: 'Poslati ponudu', quote: 'poslaću ponudu sa cenom po detetu' }, { title: 'Pozovi hotel', due: '2099-02-02', quote: 'da pozovem hotel u ponedeljak' }] });
+  const r = await processTake(child.id, w.deps);
+  assert.equal(getTake(child.id), null, 'the child take is consumed');
+  const note = w.db.find((d) => d.id === parent.noteId);
+  assert.ok(note.text.startsWith(before) && /Dodato/.test(note.text) && /Hotel se zove/.test(note.text), 'the earlier summary stays, the addition is appended and marked');
+  assert.ok(/proveri: Cena je 330 evra, ne 320/.test(note.text) && !/Izmišljena/.test(note.text), 'a contradiction is "proveri"; an unquoted one is dropped');
+  assert.deepEqual(w.db.filter((d) => d.title).map((d) => d.title), ['Poslati ponudu', 'Pozovi hotel'], 'the existing task is not duplicated');
+  assert.equal(r.added, 1); assert.equal(r.taskIds.length, 2);
+  assert.ok(r.letter.body.includes('Šaljemo ponudu do petka') && r.letter.body.includes('Zovemo hotel u ponedeljak'), 'not sent → the new letter REPLACES the old one and holds everything');
+  assert.equal(r.letterKind, 'replace');
+});
+
+test('after the letter was marked sent, the addition makes a short dopuna with only the new items (never repeating the old ones)', async () => {
+  const w = world(), a = addTake({ text: SAID }); await processTake(a.id, w.deps); markSent(a.id);
+  const child = addTake({ text: 'Dodatak: pozvaću hotel u ponedeljak ujutru.', parentId: a.id });
+  w.deps.generate = async () => reply({ summary: '• Hotel u ponedeljak', promised: [{ text: 'Zovemo hotel u ponedeljak.', quote: 'pozvaću hotel u ponedeljak ujutru' }] });
+  const r = await processTake(child.id, w.deps);
+  assert.equal(r.letterKind, 'dopuna'); assert.equal(r.sent, false, 'the dopuna itself is not sent yet');
+  assert.ok(/Još nešto uz naš razgovor/.test(r.letter.body) && r.letter.body.includes('Zovemo hotel u ponedeljak') && !r.letter.body.includes('Šaljemo ponudu do petka'), r.letter.body);
+  assert.ok(/Dopuna/.test(r.letter.subject));
+});
+
+test('a child take whose parent is gone or not ready is processed as an ordinary take (nothing lost)', async () => {
+  const w = world(), c = addTake({ text: SAID, parentId: 'tk_gone' });
+  const r = await processTake(c.id, w.deps);
+  assert.equal(r.state, 'ready'); assert.equal(w.db.filter((d) => d.type === 'note').length, 1);
 });

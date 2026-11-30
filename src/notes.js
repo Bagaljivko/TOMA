@@ -100,6 +100,23 @@ export function mentionsOf(p, db = { all, get }) {
   return [...db.all('note').filter((n) => has(`${n.text} ${n.who}`)), ...db.all('task').filter((x) => has(x.title))].map((x) => x.id);
 }
 
+/**
+ * "Who was it with", from what the planner said — matched ON THE DEVICE against people the app already knows ({ name, groupId?, kind }): first and last name
+ * side by side (either order, Serbian endings ok). Only a unique person counts; a first name or a surname alone never does; two people → null. Nothing is sent anywhere.
+ */
+export function findWho(text, people = []) {
+  const ws = fold(text).split(/[^a-z0-9]+/).filter(Boolean), found = new Map();
+  for (const p of people) {
+    const parts = fold(p.name).split(/\s+/).filter(Boolean);
+    if (parts.length < 2) continue;
+    const first = parts[0], last = parts.at(-1);
+    if (ws.some((w, i) => (caseForm(w, first) && caseForm(ws[i + 1], last)) || (caseForm(w, last) && caseForm(ws[i + 1], first)))) found.set(fold(p.name), p);
+  }
+  if (found.size !== 1) return null;
+  const p = [...found.values()][0];
+  return { name: p.name, ...(p.groupId ? { groupId: p.groupId } : {}) };
+}
+
 /** A whole word that is the name or the name in a Serbian case ('Ana' → Ane, Ani, Anu, Ano; 'Marić' → Marića, Mariću, Marićem). Never a longer name that merely starts with it. */
 function caseForm(word, name) {
   if (!word) return false;

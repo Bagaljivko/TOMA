@@ -12,8 +12,9 @@
 import { local } from './store.js';
 let L = local; // tests swap in a memory store (node has no localStorage)
 export const _useStore = (x) => { L = x || local; };
-import { buildCallRequest, parseCall, itemsOn, composeBody, buildSubject, placeholdersLeft, mailtoUrl } from './followup.js';
-import { matchGroup, mentionsOf, MAX_TASKS } from './notes.js';
+import { buildCallRequest, parseCall, itemsOn, composeBody, buildSubject, placeholdersLeft, mailtoUrl, fold } from './followup.js';
+import { DICTS } from './i18n.js';
+import { matchGroup, mentionsOf, findWho, MAX_TASKS } from './notes.js';
 import { GeminiError } from './gemini.js';
 
 export const SAFEGUARD_MS = 10 * 60 * 1000; // a take nobody tapped 'Obradi' for is processed after this (or when the app is next opened)
@@ -38,10 +39,10 @@ export const getTake = (id) => read().find((x) => x.id === id) || null;
 export const wordCount = (x) => String(x || '').trim().split(/\s+/).filter(Boolean).length;
 
 /** A new take from what was said — written to the device at once. Empty speech makes no take. */
-export function addTake({ text, groupId = null, now = Date.now() }) {
+export function addTake({ text, groupId = null, parentId = null, now = Date.now() }) {
   const t = String(text || '').replace(/\s+/g, ' ').trim();
   if (wordCount(t) < 2) return null;
-  const take = { id: uid(), state: 'recorded', text: t.slice(0, 30000), groupId: groupId || null, at: now };
+  const take = { id: uid(), state: 'recorded', text: t.slice(0, 30000), groupId: groupId || null, ...(parentId ? { parentId } : {}), at: now };
   write([...read(), take]);
   return take;
 }
@@ -86,6 +87,8 @@ export async function processTake(id, deps) {
   const x = claim(id, deps.now?.());
   if (!x) return getTake(id);
   const { generate, groups = [], plan = {}, today = '', create, createMany, lang = 'sr' } = deps;
+  const parent = x.parentId ? getTake(x.parentId) : null;
+  if (parent && parent.state === 'ready' && parent.noteId) return processAddition(x, parent, deps);
   try {
     const { data } = await generate(buildCallRequest(x.text, { today, groups: groups.map((g) => g.name), lang }));
     const r = parseCall(data, x.text);
@@ -94,17 +97,19 @@ export async function processTake(id, deps) {
     if (!cur) return null; // dismissed meanwhile
     if (cur.state === 'ready') return cur; // another run finished it first
     let noteId = cur.noteId;
-    if (!noteId && r.summary.trim()) { noteId = create('note', { kind: 'call', text: r.summary.slice(0, 3000), who: '', groupId: x.groupId || undefined, at: Date.now() }).id; patch(id, { noteId }); }
+    const who = findWho(x.text, deps.people || []); // matched on the device; never sent anywhere
+    const gid = x.groupId || (who?.groupId && groups.some((g) => g.id === who.groupId) ? who.groupId : null);
+    if (!noteId && r.summary.trim()) { noteId = create('note', { kind: 'call', text: r.summary.slice(0, 3000), who: who?.name || '', groupId: gid || undefined, at: Date.now() }).id; patch(id, { noteId }); }
     cur = getTake(id);
     let taskIds = cur?.taskIds;
     if (!taskIds) {
       const picked = r.tasks.filter((t) => t.on && t.title.trim()).slice(0, MAX_TASKS);
-      taskIds = picked.length ? createMany(picked.map((t) => ({ type: 'task', title: t.title.trim().slice(0, 200), due: t.due || undefined, groupId: matchGroup(t.group, groups)?.id || x.groupId || undefined, noteId, source: 'ai' }))).map((t) => t.id) : [];
+      taskIds = picked.length ? createMany(picked.map((t) => ({ type: 'task', title: t.title.trim().slice(0, 200), due: t.due || undefined, groupId: matchGroup(t.group, groups)?.id || gid || undefined, noteId, source: 'ai' }))).map((t) => t.id) : [];
       patch(id, { taskIds });
     }
     const letter = makeLetter(r.items, { signature: sigOf(plan), lang });
     if (getTake(id)?.state === 'ready') return getTake(id);
-    return patch(id, { state: 'ready', text: '', lease: undefined, err: undefined, letter, summary: r.summary.slice(0, 3000), doneAt: Date.now(), nTasks: taskIds.length, nOff: r.items.filter((i) => !i.on).length + r.tasks.filter((t) => !t.on).length });
+    return patch(id, { state: 'ready', text: '', lease: undefined, err: undefined, letter, summary: r.summary.slice(0, 3000), doneAt: Date.now(), nTasks: taskIds.length, who: who?.name || '', taskTitles: r.tasks.filter((t) => t.on && t.title.trim()).map((t) => t.title.trim()), items: r.items.filter((i) => i.on).map((i) => ({ kind: i.kind, text: i.text, on: true })), nOff: r.items.filter((i) => !i.on).length + r.tasks.filter((t) => !t.on).length });
   } catch (e) {
     if (getTake(id)?.state !== 'processing') return getTake(id); // a late run must never overwrite a take that finished or was dismissed
     if (e?.code === 'nokey') return patch(id, { state: 'recorded', lease: undefined, err: 'nokey' });
@@ -113,10 +118,45 @@ export async function processTake(id, deps) {
   }
 }
 
+/**
+ * 'Dodaj još' AFTER processing: the later take is merged into the same note. The model gets the earlier summary and task titles and returns only what is
+ * NEW or CONTRADICTS; the device checks quotes, drops tasks that already exist (folded title), appends the addition to the note marked 'Dodato', and
+ * marks a contradiction 'proveri'. The earlier summary is never deleted. Letter: not sent yet → a NEW letter with everything REPLACES the old draft;
+ * already marked sent → a short 'dopuna' with only the new items.
+ */
+async function processAddition(x, parent, deps) {
+  const { generate, groups = [], today = '', createMany, update, getNote, plan = {}, lang = 'sr' } = deps, id = x.id;
+  try {
+    const { data } = await generate(buildCallRequest(x.text, { today, groups: groups.map((g) => g.name), lang, before: { summary: parent.summary, tasks: parent.taskTitles || [] } }));
+    const r = parseCall(data, x.text);
+    if (!getTake(id)) return null;
+    const have = new Set((parent.taskTitles || []).map((t) => fold(t)));
+    const fresh = r.tasks.filter((t) => t.on && t.title.trim() && !have.has(fold(t.title)));
+    const lines = [...r.summary.split('\n').map((l) => l.trim()).filter(Boolean), ...r.contradicts.map((c) => `• proveri: ${c.text}`)];
+    const note = getNote?.(parent.noteId);
+    if (note && lines.length && !(parent.mergedFrom || []).includes(id)) update(parent.noteId, { text: `${note.text}\n\n— ${DICTS.sr['rc.added']} ${today || ''}:\n${lines.join('\n')}`.slice(0, 3000) });
+    const made = fresh.length ? createMany(fresh.map((t) => ({ type: 'task', title: t.title.trim().slice(0, 200), due: t.due || undefined, groupId: matchGroup(t.group, groups)?.id || x.groupId || undefined, noteId: parent.noteId, source: 'ai' }))).map((t) => t.id) : [];
+    const items = [...(parent.items || []), ...r.items.filter((i) => i.on).map((i) => ({ kind: i.kind, text: i.text, on: true }))];
+    const kind = parent.sent ? 'dopuna' : 'replace';
+    const sig = L.get(SIG, '') || [plan?.agency].filter(Boolean).join('');
+    const letter = kind === 'dopuna'
+      ? makeLetter(r.items.map((i) => ({ ...i })), { signature: sig, lang, intro: true, subjectKind: 'dopuna' })
+      : makeLetter(items, { signature: sig, lang });
+    const out = patch(parent.id, { summary: String(note?.text || parent.summary || '').slice(0, 3000), taskIds: [...(parent.taskIds || []), ...made], taskTitles: [...(parent.taskTitles || []), ...fresh.map((t) => t.title.trim())], items, letter, letterKind: kind, sent: false, added: (parent.added || 0) + 1, nTasks: (parent.taskIds || []).length + made.length, mergedFrom: [...(parent.mergedFrom || []), id] });
+    dismissTake(id);
+    return out;
+  } catch (e) {
+    if (getTake(id)?.state !== 'processing') return getTake(id);
+    if (e?.code === 'nokey') return patch(id, { state: 'recorded', lease: undefined, err: 'nokey' });
+    if (e?.code === 'cancelled') return patch(id, { state: 'recorded', lease: undefined });
+    return patch(id, { state: 'failed', lease: undefined, err: e instanceof GeminiError ? e.code : 'ai' });
+  }
+}
+
 /** The letter from the verified items only. Greeting stays neutral (no guessed vocative); the address is never part of it. */
-export function makeLetter(items, { signature = '', lang = 'sr', greeting = '', notOffer = true, topic = '' } = {}) {
-  const body = composeBody({ greeting, discussed: itemsOn(items, 'discussed'), promised: itemsOn(items, 'promised'), toConfirm: itemsOn(items, 'toConfirm'), signature, notOffer }, lang);
-  return { subject: buildSubject(topic, lang), body, lang, nCheck: items.filter((i) => !i.on).length, left: placeholdersLeft(body).length };
+export function makeLetter(items, { signature = '', lang = 'sr', greeting = '', notOffer = true, topic = '', intro = false, subjectKind = '' } = {}) {
+  const body = composeBody({ greeting, discussed: itemsOn(items, 'discussed'), promised: itemsOn(items, 'promised'), toConfirm: itemsOn(items, 'toConfirm'), signature, notOffer, intro: intro ? (DICTS[lang]?.['fu.dopuna.intro'] || DICTS.sr['fu.dopuna.intro']) : '' }, lang);
+  return { subject: buildSubject(topic, lang, subjectKind), body, lang, nCheck: items.filter((i) => !i.on).length, left: placeholdersLeft(body).length };
 }
 
 /** Undo: remove exactly the note and tasks this take made. → { removed } or null. The row goes with it. */

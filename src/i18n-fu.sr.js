@@ -70,4 +70,6 @@ export default {
  'cs.why.corrected': 'Broj je ispravljen u govoru — proveri koji važi',
  'cs.why.approx': 'Rečeno kao „oko“ — proveri tačan broj',
  'cs.why.hedge': 'Rečeno sa „možda“ ili sličnim — proveri',
+ 'fu.dopuna.subject': 'Dopuna uz naš razgovor',
+ 'fu.dopuna.intro': 'Još nešto uz naš razgovor:',
 };

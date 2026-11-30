@@ -71,7 +71,7 @@ await t('record button (MI.11), phone: acknowledgment once → talk → stop →
   expect(q[0].state === 'ready' && q[0].text === '' && !/Upravo|Dodatak/.test(JSON.stringify(q)), 'the words are deleted when the result exists');
   expect(!/Besplatan|prevoz/.test(JSON.stringify(q)) && /Šaljemo ponudu do petka/.test(q[0].letter.body) && !/@/.test(q[0].letter.body), 'no invented promise in the letter, no address');
   const row = page.locator('[data-take-row].ready');
-  expect(await row.locator('.rec-main .btn').count() === 2 && await row.locator('.rec-quiet .link').count() === 3 && /1 zadatak/.test(await row.innerText()) && /stavk\w+ za proveru u pismu/.test(await row.innerText()), 'one primary + Kopiraj, the rest quiet; plain counts: ' + (await row.innerText()).replace(/\n/g, ' | '));
+  expect(await row.locator('.rec-main .btn').count() === 2 && await row.locator('.rec-quiet .link').count() === 4 && /1 zadatak/.test(await row.innerText()) && /stavk\w+ za proveru u pismu/.test(await row.innerText()), 'one primary + Kopiraj, the rest quiet; plain counts: ' + (await row.innerText()).replace(/\n/g, ' | '));
   expect(/za proveru/.test(await row.innerText()), 'the row says how many items are to check');
   expect(await page.evaluate(() => window.__lastMailto) == null, 'the mail app did NOT open by itself');
   await row.locator('[data-take-act=open]').tap();
@@ -212,4 +212,50 @@ await t('record button (MI.11) QA: nothing said is lost — grey words on Stop, 
   await page.locator('[data-seg=voiceack] [data-v=on]').click();
   await page.locator('.gc-sheet').waitFor(); await page.locator('.gc-sheet .sheet-f .btn').first().click(); await page.waitForTimeout(500);
   expect(await page.locator('[data-seg=voiceack] .on').getAttribute('data-v') === 'off', 'after Cancel the switch shows off, as stored');
+});
+
+await t('record button (MI.11) R1.5: who it was with (matched on the device, a unique person), Dodaj još AFTER processing merges into the same notes — replacement letter, then a dopuna once marked sent; the optional notification only when allowed and never with names', { ...DESK }, async (page) => {
+  let nth = 0;
+  const log = await setup(page, { ack: true });
+  await page.unroute('https://generativelanguage.googleapis.com/**');
+  const ADD = { summary: '• Hotel se zove u ponedeljak', promised: [{ text: 'Zovemo hotel u ponedeljak.', quote: 'da pozovem hotel u ponedeljak' }], contradicts: [{ text: 'Cena je 330 evra, ne 320.', quote: 'Cena je 330 evra, a ne 320' }], tasks: [{ title: 'Poslati ponudu', quote: 'poslaću ponudu sa cenom po detetu' }, { title: 'Pozovi hotel', quote: 'da pozovem hotel u ponedeljak' }] };
+  await page.route('https://generativelanguage.googleapis.com/**', (r) => {
+    if (r.request().method() === 'GET') return r.fulfill({ contentType: 'application/json', body: JSON.stringify({ models: [{ name: 'models/gemini-2.5-flash', supportedGenerationMethods: ['generateContent'] }] }) });
+    log.bodies = (log.bodies || []).concat(r.request().postData());
+    return r.fulfill({ contentType: 'application/json', body: JSON.stringify({ candidates: [{ content: { parts: [{ text: JSON.stringify(nth++ === 0 ? MODEL : ADD) }] } }] }) });
+  });
+  await boot(page);
+  const who = await page.evaluate(() => { const g = window.__toma.store.all('group')[0]; window.__toma.store.update(g.id, { contact: 'Marija Petrović' }); return g.id; });
+  const open = async (sel) => { await page.locator(sel).first().click(); const rs = page.locator('.rec-sheet'); await rs.locator('[data-stop]').waitFor(); return rs; };
+  let rs = await open('[data-notes-card] [data-rec]');
+  await say(page, [['Upravo sam pričao sa Marijom Petrović iz škole. ' + SAID, true]]); await rs.locator('[data-stop]').click(); await rs.locator('[data-go]').click();
+  await page.waitForFunction(() => document.querySelector('[data-take-row].ready'), null, { timeout: 8000 });
+  const note = (await recs(page, 'note'))[0];
+  expect(note.who === 'Marija Petrović' && note.groupId === who, 'who it was with is on the note, and the group follows (matched on the device): ' + JSON.stringify([note.who, note.groupId]));
+  expect(!/Petrović|Marija/.test(log.bodies[0].replace(/Upravo sam pričao sa Marijom Petrović iz škole\./, '')), 'the contact list is not in the request');
+  expect(/Sa: Marija Petrović/.test(await page.locator('[data-take-row].ready').innerText()), 'the row says who');
+  // Dodaj još after processing → merged, replacement letter
+  await page.locator('[data-take-act=moreAfter]').click(); rs = page.locator('.rec-sheet'); await rs.locator('[data-stop]').waitFor();
+  await say(page, [['Još nešto: poslaću ponudu sa cenom po detetu do petka. I još da pozovem hotel u ponedeljak. Cena je 330 evra, a ne 320.', true]]); await rs.locator('[data-stop]').click(); await rs.locator('[data-go]').click();
+  await page.waitForFunction(() => /zamenjuje prethodni nacrt/.test(document.querySelector('[data-take-row].ready')?.innerText || ''), null, { timeout: 8000 });
+  const n2 = (await recs(page, 'note'))[0], tasks = await recs(page, 'task');
+  expect(/Dodato/.test(n2.text) && /Hotel se zove/.test(n2.text) && /proveri: Cena je 330 evra/.test(n2.text) && n2.text.startsWith(note.text), 'the notes were extended, the earlier summary kept, the contradiction is proveri');
+  expect(tasks.map((x) => x.title).sort().join('|') === 'Poslati ponudu|Pozovi hotel', 'no duplicate task: ' + JSON.stringify(tasks.map((x) => x.title)));
+  expect((await queue(page)).length === 1, 'one row, the child take is gone');
+  // marked sent → the next addition is a dopuna with only the new items
+  await page.locator('[data-take-act=sent]').click();
+  expect(/označeno kao poslato/.test(await page.locator('[data-take-row].ready').innerText()), 'Označeno kao poslato');
+  nth = 1;
+  await page.locator('[data-take-act=moreAfter]').click(); rs = page.locator('.rec-sheet'); await rs.locator('[data-stop]').waitFor();
+  await say(page, [['Još samo: poslaću ponudu sa cenom po detetu do petka. I još da pozovem hotel u ponedeljak.', true]]); await rs.locator('[data-stop]').click(); await rs.locator('[data-go]').click();
+  await page.waitForFunction(() => /dopuna uz poslato pismo/.test(document.querySelector('[data-take-row].ready')?.innerText || ''), null, { timeout: 8000 });
+  await page.locator('[data-take-act=open]').click();
+  const url = decodeURIComponent(await page.evaluate(() => window.__lastMailto));
+  expect(/subject=Dopuna uz naš razgovor/.test(url) && /Još nešto uz naš razgovor/.test(url) && /Zovemo hotel u ponedeljak/.test(url) && !/Šaljemo ponudu do petka/.test(url), 'the dopuna carries only the new item: ' + url.slice(0, 160));
+  // notification: off by default; when granted and the page is hidden it carries no names
+  await page.addInitScript(() => { window.__notes = []; window.Notification = class { constructor(t, o) { window.__notes.push([t, o]); } static get permission() { return 'granted'; } static requestPermission() { return Promise.resolve('granted'); } }; });
+  await page.goto(srv.base + '#/podesavanja/gemini'); await page.reload(); await page.waitForFunction(() => window.__toma?.store.all('group').length); await page.waitForTimeout(400); // the fake Notification applies after a reload
+  expect(await page.locator('[data-seg=notify] .on').getAttribute('data-v') === 'off', 'notifications are off by default');
+  await page.locator('[data-seg=notify] [data-v=on]').click(); await page.waitForTimeout(500);
+  expect(await page.evaluate(() => localStorage.getItem('toma-notify')) === 'true', 'switched on (permission asked on that tap)');
 });

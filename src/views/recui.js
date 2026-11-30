@@ -3,7 +3,7 @@
 // letter waits in a 'Spremno' row; the mail app opens only on a TAP; TOMA never sends anything. Logic and rules: src/takes.js, src/followup.js,
 // src/dictation.js. No audio is recorded by TOMA: the browser's own speech recognition returns text (its vendor receives the sound — the
 // permanent line beside the button and the one-time acknowledgment say so). Nothing here is synced or put in any link.
-import { all, create, createMany, removeMany, restore } from '../store.js';
+import { all, get, create, createMany, update, removeMany, restore } from '../store.js';
 import { t, tn, getLang } from '../i18n.js';
 import { esc, icon, sheet, toast } from '../ui.js';
 import { geminiKey, generate } from '../gemini.js';
@@ -16,7 +16,9 @@ import { callSummarySheet } from './callui.js';
 
 const who = () => t('rc.who.' + audioRecipient());
 const dictLang = () => { const l = local.get('dict-lang', 'sr-RS'); return DICT_LANGS.some(([c]) => c === l) ? l : 'sr-RS'; };
-const deps = () => ({ generate, groups: all('group').map((g) => ({ id: g.id, name: g.name })), plan: all('plan')[0] || {}, today: todayIso(), create, createMany, lang: getLang() === 'en' ? 'en' : 'sr', hasKey: () => !!geminiKey() });
+/** People the app already knows — for 'who was it with', matched on this device only (never sent to the model). */
+const people = () => [...all('group').filter((g) => g.contact).map((g) => ({ name: g.contact, groupId: g.id, kind: 'group' })), ...all('hotel').filter((h) => h.contact).map((h) => ({ name: h.contact, kind: 'hotel' })), ...all('staff').map((p) => ({ name: p.name, kind: 'staff' }))];
+const deps = () => ({ generate, people: people(), update, getNote: (id) => get(id), groups: all('group').map((g) => ({ id: g.id, name: g.name })), plan: all('plan')[0] || {}, today: todayIso(), create, createMany, lang: getLang() === 'en' ? 'en' : 'sr', hasKey: () => !!geminiKey() });
 const copyText = async (x) => { try { await navigator.clipboard.writeText(x); return true; } catch { return false; } };
 export function openMail(url) { // only ever called from a tap
   if (location.hostname === '127.0.0.1') window.__lastMailto = url; // tests only
@@ -30,10 +32,11 @@ const rowHtml = (x) => {
   if (x.state === 'processing') return `<div class="rec-row" data-take-row="${esc(x.id)}"><span class="rec-t"><b>${esc(t('rc.row.processing'))}</b></span></div>`;
   if (x.state === 'failed') return `<div class="rec-row bad" data-take-row="${esc(x.id)}"><span class="rec-t"><b>${esc(t('rc.row.failed'))}</b></span><span class="rec-a">${act('process', t('rc.retry'), 'primary')}${act('delete', t('rc.delete'), 'ghost')}</span></div>`;
   if (x.state === 'ready') {
-    const bits = [x.nTasks ? tn('rc.row.tasks', x.nTasks) : '', x.letter?.nCheck ? tn('rc.row.check', x.letter.nCheck) : '', x.sent ? t('rc.row.sent') : ''].filter(Boolean);
-    return `<div class="rec-row ready" data-take-row="${esc(x.id)}"><span class="rec-t"><b>${esc(t('rc.row.ready'))}</b>${bits.length ? `<small>${esc(bits.join(' · '))}</small>` : ''}</span>
+    const bits = [x.who ? t('rc.row.who', { n: x.who }) : '', x.nTasks ? tn('rc.row.tasks', x.nTasks) : '', x.letter?.nCheck ? tn('rc.row.check', x.letter.nCheck) : '', x.added ? t('rc.row.added') : '', x.sent ? t('rc.row.sent') : ''].filter(Boolean);
+    const head = x.letterKind === 'dopuna' ? t('rc.row.dopuna') : x.letterKind === 'replace' ? t('rc.row.replace') : t('rc.row.ready');
+    return `<div class="rec-row ready" data-take-row="${esc(x.id)}"><span class="rec-t"><b>${esc(head)}</b>${bits.length ? `<small>${esc(bits.join(' · '))}</small>` : ''}</span>
       <span class="rec-a rec-main">${act('open', t('rc.open'), 'primary')}${act('copy', t('rc.copy'))}</span>
-      <span class="rec-a rec-quiet">${x.sent ? '' : link('sent', t('rc.sent'))}${link('undo', t('rc.undo'))}${link('dismiss', t('rc.dismiss'))}</span></div>`;
+      <span class="rec-a rec-quiet">${x.sent ? '' : link('sent', t('rc.sent'))}${link('moreAfter', t('rc.more'))}${link('undo', t('rc.undo'))}${link('dismiss', t('rc.dismiss'))}</span></div>`;
   }
   return `<div class="rec-row" data-take-row="${esc(x.id)}"><span class="rec-t"><b>${esc(t('rc.row.recorded', { n: wordCount(x.text) }))}</b>${x.err === 'nokey' ? `<small>${esc(t('rc.row.nokey'))} <a href="#/podesavanja/gemini">${esc(t('rc.key'))}</a></small>` : ''}</span><span class="rec-a">${act('more', t('rc.more'))}${act('process', t('rc.process'), 'primary')}${act('delete', t('rc.delete'), 'ghost')}</span></div>`;
 };
@@ -46,11 +49,21 @@ export function recBlockHtml({ groupId = null } = {}) {
   </div>`;
 }
 const redraw = () => { for (const el of document.querySelectorAll('[data-rec-block]')) { const n = document.createElement('div'); n.innerHTML = recBlockHtml({ groupId: el.dataset.recGroup || null }); el.replaceWith(n.firstElementChild); } };
+/** A local notification — only if the planner allowed it, only while the page is hidden but alive, never with names. (No push server: nothing arrives when the app is closed.) */
+export const notifyOn = () => local.get('notify', false) === true && typeof Notification !== 'undefined' && Notification.permission === 'granted';
+function notifyReady() { if (document.hidden && notifyOn()) { try { new Notification(t('rc.readyToast'), { tag: 'toma-take' }); } catch { /* not allowed here */ } } }
+export async function setNotify(on) {
+  if (!on) { local.set('notify', false); return false; }
+  if (typeof Notification === 'undefined') { toast(t('rc.notify.none')); return false; }
+  const p = Notification.permission === 'granted' ? 'granted' : await Notification.requestPermission();
+  local.set('notify', p === 'granted'); if (p !== 'granted') toast(t('rc.notify.denied'));
+  return p === 'granted';
+}
 const seen = new Set(takes().filter((x) => x.state === 'ready').map((x) => x.id)); // a take that was already ready when the app opened is not announced again
 addEventListener('storage', (e) => { if (e.key === 'toma-takes') redraw(); }); // another tab changed the queue
 addEventListener('toma-takes', () => {
   redraw();
-  for (const x of takes()) if (x.state === 'ready' && !seen.has(x.id)) { seen.add(x.id); toast(t('rc.readyToast'), { action: t('rc.open'), ms: 9000, onAction: () => act('open', x.id) }); }
+  for (const x of takes()) if (x.state === 'ready' && !seen.has(x.id)) { seen.add(x.id); notifyReady(); toast(t('rc.readyToast'), { action: t('rc.open'), ms: 9000, onAction: () => act('open', x.id) }); }
 });
 
 /** Clicks inside a block (called by Pregled and the group's notes). → true when handled. */
@@ -66,6 +79,7 @@ async function act(kind, id) {
   if (!x) return;
   if (kind === 'process') { if (!(await ack())) return; processTake(id, deps()); return; }
   if (kind === 'more') { startRecording({ groupId: x.groupId, takeId: id }); return; }
+  if (kind === 'moreAfter') { startRecording({ groupId: x.groupId, parentId: id }); return; } // after processing: a new take that is merged into the same notes
   if (kind === 'delete' || kind === 'dismiss') { dismissTake(id); return; }
   if (kind === 'sent') { markSent(id); return; }
   if (kind === 'copy') { toast((await copyText(`${x.letter.subject}\n\n${x.letter.body}`)) ? t('rc.copied') : t('rem.selectCopy')); return; }
@@ -94,7 +108,7 @@ export async function ack() {
 }
 
 // ---------------- recording ----------------
-export async function startRecording({ groupId = null, takeId = null } = {}) {
+export async function startRecording({ groupId = null, takeId = null, parentId = null } = {}) {
   if (!speechCtor()) { toast(t('rc.noSupport'), { ms: 6000 }); callSummarySheet({ groupId }); return; }
   if (!(await ack())) return;
   let buffer = '', interim = '', phase = 'listen', errCode = '', lang = dictLang(), d = null, id = takeId, base = takeId ? (getTake(takeId)?.text || '') : '';
@@ -116,7 +130,7 @@ export async function startRecording({ groupId = null, takeId = null } = {}) {
   function commit(spoken) {
     if (wordCount(spoken) < 2) return;
     if (id && getTake(id)?.state === 'recorded') { setTakeText(id, appendSpoken(base, spoken)); return; }
-    id = addTake({ text: spoken, groupId })?.id; base = '';
+    id = addTake({ text: spoken, groupId, parentId })?.id; base = '';
   }
   function begin() {
     t0 = Date.now(); clearInterval(tick); tick = setInterval(() => { const el = host.querySelector('[data-time]'); if (el) el.textContent = clock(); }, 1000);
