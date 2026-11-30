@@ -1399,6 +1399,32 @@ html:has(body.viewer), body.viewer { height: auto; min-height: 100%; overflow: v
 .mi-list .btn, .in-links .btn { min-width: 44px; min-height: 44px; } .mi-all { margin: 10px 0 0; }
 .in-step h3 { font-weight: 600; font-size: calc(16px * var(--ts)); } .in-step.dim { opacity: .55; } .in-connect { width: 100%; margin-top: 8px; }
 @media (min-width: 760px) { .in-connect { width: auto; } }
+
+/* ---- Zadaci i beleške (plan E1 / MI): calm, 44 px checks, one accent only for "overdue" ---- */
+.nt-sheet .sheet-b { display: flex; flex-direction: column; gap: 10px; } .nt-sheet .sheet-b > * { flex-shrink: 0; } [data-nt] { display: flex; flex-direction: column; gap: 10px; }
+.nt-add { display: flex; gap: 8px; } .nt-add input { flex: 1; min-width: 0; min-height: 44px; padding: 0 12px; border: 1px solid var(--line-strong); border-radius: 10px; background: var(--surface); color: var(--text); font: inherit; outline: 0; } .nt-add input:focus { border-color: var(--brand); box-shadow: 0 0 0 3px var(--brand-soft); } .nt-add .btn { min-height: 44px; flex: none; }
+.nt-list, .nt-mini { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.nt-row, .nt-mini li { display: flex; align-items: center; gap: 10px; min-height: 56px; border-top: 1px solid var(--line); } .nt-list .nt-row:first-child, .nt-mini li:first-child { border-top: 0; }
+.nt-check { flex: none; width: 44px; height: 44px; border: 0; background: transparent; display: grid; place-items: center; cursor: pointer; border-radius: 50%; }
+.nt-check::before { content: ''; width: 22px; height: 22px; border-radius: 50%; border: 2px solid var(--line-strong); background: var(--surface); box-sizing: border-box; } .nt-check.on::before { background: var(--text); border-color: var(--text); } .nt-check .ic { position: absolute; width: 14px; height: 14px; color: var(--bg); }
+.nt-t { min-width: 0; flex: 1; display: flex; flex-direction: column; gap: 1px; } .nt-t b { font-weight: 600; font-size: calc(14.5px * var(--ts)); overflow-wrap: anywhere; } .nt-t small { color: var(--muted); font-size: calc(12.5px * var(--ts)); } .nt-row.done .nt-t b { color: var(--muted); text-decoration: line-through; }
+.nt-over { color: var(--warn); font-weight: 600; }
+.nt-note { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 56px; padding: 6px 0; border: 0; border-top: 1px solid var(--line); background: transparent; color: var(--text); text-align: left; cursor: pointer; font: inherit; } .nt-list li:first-child .nt-note { border-top: 0; } .nt-note .ic.dim { color: var(--faint); flex: none; }
+.nt-doneT { align-self: flex-start; min-height: 44px; display: inline-flex; align-items: center; gap: 4px; color: var(--text-2); }
+.nt-text { white-space: pre-wrap; overflow-wrap: anywhere; margin: 0; font-size: calc(15px * var(--ts)); line-height: 1.5; }
+.nt-fu { display: grid; grid-template-columns: minmax(0, 1fr) 150px; gap: 8px; } .nt-fu input, .nt-prop input[type=text], .nt-prop select, .nt-prop input[type=date], .nt-form textarea.bad, .nt-form textarea { min-height: 44px; padding: 0 10px; border: 1px solid var(--line-strong); border-radius: 10px; background: var(--surface); color: var(--text); font: inherit; min-width: 0; width: 100%; outline: 0; } .nt-form textarea { padding: 10px 12px; } .nt-form textarea.bad { border-color: var(--bad); }
+.nt-consent { display: flex; gap: 12px; align-items: flex-start; min-height: 44px; font-size: calc(13.5px * var(--ts)); color: var(--text-2); } .nt-consent input { width: 22px; height: 22px; margin-top: 1px; flex: none; accent-color: var(--text); }
+.nt-prop { display: grid; grid-template-columns: 44px minmax(0, 1fr); gap: 6px 8px; align-items: center; padding: 8px 0; border-top: 1px solid var(--line); } .nt-prop .nt-inc { grid-row: 1 / span 3; display: grid; place-items: center; min-height: 44px; } .nt-prop .nt-inc input { width: 22px; height: 22px; accent-color: var(--text); }
+.nt-foot { display: flex; justify-content: space-between; gap: 8px; } .nt-foot .btn { min-height: 44px; }
+.nt-acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; } .nt-acts .btn { min-height: 44px; }
+.dash-notes .nt-mini li { min-height: 52px; }
+@media (min-width: 560px) { .nt-prop { grid-template-columns: 44px minmax(0, 1fr) 150px 140px; } .nt-prop .nt-inc { grid-row: auto; } }
+.nt-sheet .icon-btn { min-width: 44px; min-height: 44px; }
+.nt-overN { color: var(--warn); font-size: calc(12px * var(--ts)); font-weight: 600; } .nt-allLink { margin-left: auto; min-height: 44px; display: inline-flex; align-items: center; padding: 0 4px; color: var(--text-2); }
+.nt-row, .nt-mini li { align-items: flex-start; padding: 6px 0; } .nt-row .icon-btn { align-self: center; }
+.nt-check::before { border-color: var(--text-2); } .nt-check { position: relative; } .nt-check .ic { inset: 0; margin: auto; }
+.nt-prop .nt-inc { align-self: start; grid-row: 1 / span 3; } .nt-sheet .sec-h { margin-top: 14px; margin-bottom: 2px; }
+.nt-quick .chip { min-height: 44px; }
 /* Branding (N8): the agency's tile + name in the top strip, its colour on the page's main button. The colour only comes in through --b-fill / --b-on (a fixed, contrast-checked set). */
 .vw-top.brand { text-transform: none; letter-spacing: 0; font-family: var(--font); gap: 10px; }
 .vw-logo { flex: none; width: 36px; height: 36px; border-radius: var(--radius-xs); background: #fff; border: 1px solid var(--line-strong); display: grid; place-items: center; overflow: hidden; }

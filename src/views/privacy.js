@@ -3,7 +3,8 @@
 // carries to Drive and every team device so an old copy can't bring the traveler back.
 import { all, get, update, removeMany, local } from '../store.js';
 import { paymentIdsOf } from '../payments.js';
-import { t } from '../i18n.js';
+import { mentionsOf } from '../notes.js';
+import { t, tn } from '../i18n.js';
 import { esc, icon, toast, confirmSheet, fmtDate } from '../ui.js';
 import { guideLinkSheet } from './guideui.js';
 
@@ -21,7 +22,7 @@ const ul = (keys) => `<ul>${keys.map((k) => `<li>${esc(t(k))}</li>`).join('')}</
 
 export function privacyBody() {
   return `<div class="pv" data-privacy>
-    ${card(t('pv.where'), ul(['pv.where.device', 'pv.where.drive', 'pv.where.gemini', 'pv.where.osm', 'pv.where.commons', 'pv.where.guide', 'pv.where.pay']))}
+    ${card(t('pv.where'), ul(['pv.where.device', 'pv.where.drive', 'pv.where.gemini', 'pv.where.osm', 'pv.where.commons', 'pv.where.guide', 'pv.where.pay', 'pv.where.notes']))}
     ${card(t('pv.links'), ul(['pv.links.driver', 'pv.links.parents', 'pv.links.guide', 'pv.links.expire']))}
     ${card(t('pv.consentT'), `<p class="muted">${esc(t('pv.consentHint'))}</p><pre class="pv-consent">${esc(consentText())}</pre><button type="button" class="btn" data-act="copyConsent">${icon('file')}<span>${esc(t('pv.copy'))}</span></button>`)}
     ${card(t('pv.erase'), `<p class="muted">${esc(t('pv.eraseHint'))}</p><label class="fld"><span>${esc(t('pv.find'))}</span><input data-erase-q type="search" autocomplete="off" placeholder="${esc(t('pv.findPh'))}" value="${esc(q)}"></label><div class="pv-hits" data-erase-hits>${hits()}</div>`)}
@@ -51,11 +52,12 @@ export function privacyWire(root, rerender) {
     if (!p) return;
     const plan = all('plan')[0] || {};
     const until = plan.returnDate || plan.date;
-    const ok = await confirmSheet({ title: t('pv.confirmT', { name: full(p) }), text: `${t('pv.confirm', { until: until ? fmtDate(new Date(new Date(until + 'T12:00').getTime() + 3 * 864e5), { day: 'numeric', month: 'long' }) : '—' })} ${t('pv.erase.reach')}`, ok: t('pv.eraseBtn'), danger: true });
+    const said = mentionsOf(p); // notes / tasks that name this traveler in free text go with them (plan MI)
+    const ok = await confirmSheet({ title: t('pv.confirmT', { name: full(p) }), text: t('pv.confirm', { until: until ? fmtDate(new Date(new Date(until + 'T12:00').getTime() + 3 * 864e5), { day: 'numeric', month: 'long' }) : '—' }) + ' ' + t('pv.erase.reach') + (said.length ? ' ' + tn('pv.confirmNotes', said.length) + ' ' + said.slice(0, 4).map((id) => '„' + String(get(id)?.text || get(id)?.title || '').slice(0, 50) + '“').join(' · ') : ''), ok: t('pv.eraseBtn'), danger: true });
     if (!ok) return;
     for (const o of all('passenger', (x) => (x.wantsWith || []).includes(p.id))) update(o.id, { wantsWith: o.wantsWith.filter((id) => id !== p.id) });
     const grp = get(p.groupId);
-    removeMany([p.id, ...paymentIdsOf([p.id])]);
+    removeMany([p.id, ...paymentIdsOf([p.id]), ...said]);
     local.del('copy-backup'); // the 'before I opened a planner copy' backup holds the whole plan — health data and payments included — so it goes with the traveler
     q = '';
     toast(t('pv.erased', { name: full(p) }), grp?.guideLink ? { action: t('pv.erase.guide'), ms: 12000, onAction: () => guideLinkSheet(get(grp.id)) } : undefined); // the guide's list is a live link: offer to refresh or revoke it

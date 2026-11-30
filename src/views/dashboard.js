@@ -9,6 +9,7 @@ import { geminiKey } from '../gemini.js';
 import { tripSheet, tripIncomplete } from './trip.js';
 import { overdueSummary, money } from '../payments.js';
 import { tellTip, tellSheet } from './tellui.js';
+import { notesCardHtml, notesCardClick } from './notesui.js';
 import { healthInput, healthItems, healthScore } from '../health.js';
 import * as M from '../model.js';
 import { linkStale } from './groups.js';
@@ -20,6 +21,7 @@ const view = {
   mount(el, ctx) {
     root = el; app = ctx;
     el.addEventListener('click', (e) => {
+      if (notesCardClick(e)) return;
       if (e.target.closest('[data-act=trip]')) { tripSheet(); return; }
       const b = e.target.closest('[data-go]');
       if (b) { e.preventDefault(); app.go(b.dataset.go); }
@@ -81,6 +83,7 @@ const view = {
         <div class="dash-grid">
           ${readinessHtml(hx, items, score, tips)}
           ${programHtml()}
+          ${notesCardHtml()}
 
           <section class="dash-card dash-deps">
             <header><h2>${esc(t('dash.departures'))}</h2><span class="dash-n">${deps.length}</span></header>

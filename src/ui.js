@@ -151,7 +151,8 @@ export function sheet({ title = '', sub = '', body = '', actions = [], size = 'm
   const foot = panel.querySelector('.sheet-f');
   actions.forEach((a) => {
     const b = h(`<button type="button" class="btn ${a.kind || ''}" ${a.disabled ? 'disabled' : ''}>${a.icon ? icon(a.icon) : ''}<span>${esc(a.label)}</span></button>`);
-    b.addEventListener('click', async () => { const keep = a.onClick ? await a.onClick(api) : undefined; if (keep !== false) api.close(a.value ?? a.label); });
+    // one click at a time: while the sheet is closing (200 ms) or the action is running, a second tap does nothing (a double tap on Save made two records)
+    b.addEventListener('click', async () => { if (b.dataset.busy) return; b.dataset.busy = '1'; let keep; try { keep = a.onClick ? await a.onClick(api) : undefined; } catch (err) { delete b.dataset.busy; throw err; } if (keep === false) delete b.dataset.busy; else api.close(a.value ?? a.label); });
     foot.append(b);
   });
   back.addEventListener('pointerdown', (e) => { if (e.target === back) back.dataset.down = '1'; });

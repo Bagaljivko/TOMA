@@ -1,7 +1,7 @@
 {
   "about": "TOMA product roadmap and decisions — the source of truth for what comes next. Every session and every agent reads this first. Never delete, reorder or rewrite items without the user's explicit OK; new ideas are appended as status 'proposed'. Human-readable detail lives in docs/PLAN.md; progress log in PROGRESS.md.",
   "updated": "2026-11-29",
-  "version_at_update": "0.18.0",
+  "version_at_update": "0.20.0",
   "rules": {
     "backlog": [
       "Preserve every existing backlog item, its order and priority. Do not delete, move, merge, rewrite or mark done unless it is actually shipped.",
@@ -143,9 +143,14 @@
       "date": "2026-11-29",
       "what": "Fix session (parallel to A and C): v0.19.1+ fix the confirmed bugs and the privacy / wording items from the reviews of payments, 'Koga obavestiti' and import / intake. Standing rule applies: agents approve, guarded parts (sync format + merge rules, intro, About layout, translation parity) are left for the user's OK. Decisions where agents differed: a replaced driver is tracked as a LIST of former holders (sentOld) so none is forgotten (QA) rather than one flag; a cancelled traveler (otkazao) counts in 'Preostalo' only for what is still owed of the kept amount (agency expert), never as late; the later row of a child sent twice wins (agency expert) over keep-first; erasing a traveler deletes the planner-copy backup instead of rebuilding it (privacy: a backup that must be rebuilt per erase is itself a copy). Legal wording is pointers drafted by toma-integrations-legal; the article numbers are unverified — a lawyer checks them.",
       "by": "agents (standing rule)"
+    },
+    {
+      "date": "2026-11-29",
+      "what": "MI.1/MI.2/E1 agent approvals (standing rule): toma-designer 'small follow-ups' (check circles, row spacing, card header, review rows — applied); toma-agency-expert 'right scope, light enough' (quick dates, undo on tick, overdue count, callHint → health data goes on the traveler — applied; 'with whom' chips etc. → E26); toma-tech-privacy 'no blocker' (erase matching, consent — applied); toma-integrations-legal 'feasible; consent wording is a UX confirmation, not a legal consent' (fixed warning next to the tick, unticked each time — applied; lawyer hour → E27); toma-qa four confirmed bugs + three smaller, all fixed with tests that failed before. Disagreement: tech-privacy accepts notes in the planner copy, QA flags it as a product risk — took the safer option: they stay in the copy (a colleague planner takes over the trip) and E26 asks for a visible note on the copy sheet. The task record needed NO guarded change: sync is generic (a new record type does not change the sync file format).",
+      "by": "agents (standing rule)"
     }
   ],
-  "now": "MI.1/MI.2 + E1 next (text only), then P7, TOUR, N3, N4, N7, N9, N10 in the approved order (N5, N6, N8 belong to parallel sessions — skipped). Waiting for the user: real try of the guide list (T3).",
+  "now": "P7 next, then TOUR, N3, N4, N7, N9, N10 in the approved order (N5, N6, N8 are done by parallel sessions). Waiting for the user: real try of the guide list (T3).",
   "roadmap": [
     {
       "id": "F1",
@@ -348,7 +353,7 @@
       "id": "MI",
       "src": "user proposal (future pipeline)",
       "title": "AI Meeting Intelligence — FUTURE PROPOSALS — NOT IMPLEMENTED — AWAITING EVALUATION",
-      "status": "approved (2026-11-29), text only: MI.1 + MI.2 as notes → summary → tasks, no audio; MI.3 waits for N9",
+      "status": "MI.1 + MI.2 done (v0.20.0, text only): meeting notes typed or pasted → summary + proposed tasks (Gemini with the planner's own key, consent ticked every time, or by hand), reviewed and confirmed before anything is saved, raw text never stored; MI.3 waits for N9",
       "parts": [
         "MI.1 Summaries of client and agency meetings",
         "MI.2 Action items attached to the right trip or group",
@@ -365,7 +370,7 @@
       "id": "E1",
       "src": "FA/MI/CR evaluation 2026-11-29 (toma-agency-expert)",
       "title": "Beleška o pozivu: a 10-second note after a call, attached to the trip or group (no recording); pairs with MI.2 tasks",
-      "status": "approved (2026-11-29), with MI",
+      "status": "done (v0.20.0): Beleška o pozivu — who, group, what was agreed, optional follow-up task with quick dates; no recording",
       "effort": "S–M",
       "moved": "approved 2026-11-29 (after the remaining Phase 6 items)"
     },
@@ -701,6 +706,20 @@
       "title": "Intake follow-ups: second form answer for the same child shown as old → new per field; 'Odgovor nije stigao' list per group; check the Gemini key is on a billing-enabled project (paid terms); a 'withdraw Gemini consent' switch in Podaci i privatnost; delete-the-form-answers reminder after the trip; document number only for foreign trips (not through a form); company groups = Excel from HR, no form",
       "status": "proposed",
       "effort": "S–M"
+    },
+    {
+      "id": "E26",
+      "src": "agency expert + tech-privacy 2026-11-29",
+      "title": "Zadaci i beleške: 'with whom' chips on a call note (škola / hotel / vozač), 'poslednji kontakt pre N dana' on a group, Pregled filter for tasks due today / this week, hide the Zadaci card when unused, tasks from payment due dates (opt-in), copy tasks as text; the planner-copy sheet should say notes and tasks travel in it",
+      "status": "proposed",
+      "effort": "S"
+    },
+    {
+      "id": "E27",
+      "src": "legal pointer 2026-11-29",
+      "title": "Gemini free vs paid key: TOMA cannot tell the tier; the consent text warns fixed. A lawyer hour (with CR.2) for the notice text, the data-processing terms and retention of notes; Google's EEA-only paid-tier data terms may not cover Serbia — to confirm",
+      "status": "proposed",
+      "effort": "S"
     },
     {
       "id": "N8b",

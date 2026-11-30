@@ -1,5 +1,6 @@
 // "What's new" — newest first. Each line is an i18n key (sr + en in i18n.js).
 export const WHATS_NEW = [
+  { v: '0.20', items: ['wn.020.notes'] },
   { v: '0.19', items: ['wn.019.brand', 'wn.019.driver'] },
   { v: '0.18', items: ['wn.018.flags', 'wn.018.dupes', 'wn.018.missing', 'wn.018.form'] },
   { v: '0.17', items: ['wn.017.tell'] },
