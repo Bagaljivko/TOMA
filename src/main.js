@@ -29,6 +29,7 @@ import { startTakes } from './views/recui.js';
 import tripsView from './views/tripsui.js';
 import analyticsView from './views/analyticsui.js';
 import reciView from './views/reci.js';
+import { armSampleGuard } from './samplewarn.js';
 import { refreshSummaries, restoreTrip } from './analytics.js';
 
 const NAV = [ // the tab bar / sidebar (keys 1–5)
@@ -263,6 +264,7 @@ async function boot() {
   registerSW();
   const idle = window.requestIdleCallback || ((f) => setTimeout(f, 800));
   idle(() => { initAuth(); persistStorage(); initFeedback(); startSync({ onApplied: () => { ensurePlan(); renderNav(); } }); startRecs({ acct: () => { const a = authState(); return a.userId || a.email || ''; }, makeDrive: () => createDrive({ token: (force) => getToken({ force, silent: true }) }), ready: () => { const a = authState(); return a.connected && !a.needsReconnect && !demoMode() && navigator.onLine !== false; } }); });
+  armSampleGuard(); // the first traveler or call recorded in the sample plan asks once (the PRIMER badge is gone)
   startTakes(); // MI.11: what was recorded and not yet processed is processed now (the safeguard) — never lost
   if (location.hostname === '127.0.0.1') window.__toma = { store: storeApi, syncNow, syncInfo }; // tests only
   let lastSync = '';

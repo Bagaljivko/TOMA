@@ -1,5 +1,9 @@
 // Settings (calm layout, S1) texts — same keys in i18n-set.sr.js / .en.js.
 export default {
+ 'sw.title': 'This is a sample trip',
+ 'sw.text': 'This is a sample trip — for real travelers, make a new trip.',
+ 'sw.stay': 'Carry on in the sample',
+ 'sw.new': 'Make a new trip',
  'rt.sign': 'Toma',
  'rt.asked': 'Sent?',
  'rt.yes': 'Yes',

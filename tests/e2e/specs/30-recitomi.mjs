@@ -112,3 +112,26 @@ await t('Reci Tomi (phone): after the mail app opened, a soft "Poslato? Da / Jo�
   await card.locator('[data-rt=sentNo]').tap(); await page.waitForTimeout(300);
   expect(!/Poslato\?/.test(await page.locator(`[data-take-row="${id}"]`).innerText()), 'Još ne: nothing asks again');
 });
+
+await t('sample plan (safety): the first traveler added or call recorded while the sample is on asks ONCE — "Ovo je primer putovanja" — and never again; with the sample off nothing asks', { ...DESK }, async (page) => {
+  await page.addInitScript(() => localStorage.setItem('toma-sampletest', '1'));
+  await boot(page, '#/pregled'); await page.waitForTimeout(3300);
+  expect(await page.locator('.sample-sheet').count() === 0, 'nothing asks on its own');
+  await page.evaluate(() => { const S = window.__toma.store; S.create('passenger', { firstName: 'Nova', lastName: 'Osoba', groupId: S.all('group')[0].id, age: 30 }); });
+  await page.locator('.sample-sheet').waitFor();
+  const txt = await page.locator('.sample-sheet').innerText();
+  expect(/Ovo je primer putovanja/.test(txt) && /Napravi novo putovanje/.test(txt) && /Nastavi u primeru/.test(txt), 'the calm sheet: ' + txt.replace(/\n/g, ' | '));
+  await page.locator('.sample-sheet').getByRole('button', { name: 'Nastavi u primeru' }).click(); await page.locator('.sample-sheet').waitFor({ state: 'detached' });
+  await page.evaluate(() => { const S = window.__toma.store; S.create('passenger', { firstName: 'Druga', lastName: 'Osoba', groupId: S.all('group')[0].id, age: 31 }); });
+  await page.waitForTimeout(500);
+  expect(await page.locator('.sample-sheet').count() === 0, 'asked once, never again');
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('toma-sample-warned'))) === true, 'remembered on this device');
+});
+await t('sample plan (safety): recording a call asks first; "Nastavi u primeru" carries on to the recording', { ...DESK }, async (page) => {
+  await page.addInitScript(() => localStorage.setItem('toma-sampletest', '1'));
+  await boot(page, '#/reci-tomi'); await page.waitForTimeout(3300);
+  await page.locator('.v-reci-tomi [data-rec]:visible').click();
+  await page.locator('.sample-sheet').waitFor();
+  await page.locator('.sample-sheet').getByRole('button', { name: 'Nastavi u primeru' }).click();
+  await page.locator('.rec-sheet, .sheet:not(.sample-sheet)').first().waitFor({ timeout: 8000 });
+});

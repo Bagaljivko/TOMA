@@ -1,5 +1,9 @@
 // Settings (calm layout, S1) texts — same keys in i18n-set.sr.js / .en.js.
 export default {
+ 'sw.title': 'Ovo je primer putovanja',
+ 'sw.text': 'Ovo je primer putovanja — za prave putnike napravite novo putovanje.',
+ 'sw.stay': 'Nastavi u primeru',
+ 'sw.new': 'Napravi novo putovanje',
  'rt.sign': 'Toma',
  'rt.asked': 'Poslato?',
  'rt.yes': 'Da',
