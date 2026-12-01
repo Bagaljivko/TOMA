@@ -106,8 +106,8 @@ export function recClick(e) {
   return true;
 }
 /** The short call card: Ukratko / Ključne tačke / Prepreke / Sledeći koraci / Budžet / Datumi — each only when present (Budžet always) — one primary action, the rest under "Više". */
-function openCard(id) {
-  const x = getTake(id); if (!x || x.state !== 'ready') return;
+/** The pieces of the call card — the sheet (phone, tablet) and the middle pane of Reci Tomi (wide desktop) draw the SAME card from these. */
+export function cardParts(x) {
   const w = whoState(x), who = w.kind === 'matched' || w.kind === 'chosen' ? w.contact.name : x.spoken?.name || x.who || t('rc.row.call');
   const c = x.card || {}, { brief, points } = cardLines(x); // never a health line, never an unchecked figure
   const checks = [x.contra ? t('rc.row.contra') : '', x.letterKind === 'dopuna' ? t('rc.row.dopuna') : x.letterKind === 'replace' ? t('rc.row.replace') : '', x.sent ? t('rc.row.sent') : ''].filter(Boolean);
@@ -117,8 +117,15 @@ function openCard(id) {
   const m = (k, label) => `<button type="button" class="link" data-card-act="${k}">${esc(label)}</button>`;
   const more = `<div class="rc-more rc-more-l" data-more hidden>${m('copy', t('rc.copy'))}${m('moreAfter', t('rc.more'))}${x.kept ? m('reprocess', t('rc.reprocess')) : ''}${w.kind === 'matched' || w.kind === 'chosen' ? m('who', t('rc.notHim')) : m('who', t('rc.pick'))}${w.kind === 'none' || w.kind === 'several' ? m('noContact', t('rc.noContact')) : ''}${x.sent ? '' : m('sent', t('rc.sent'))}${m('undo', t('rc.undo'))}${m('dismiss', t('rc.dismiss'))}</div>`;
   const main = mainKind(x);
-  const s = sheet({ title: who, sub: x.doneAt ? fmtAgo(x.doneAt) : '', size: 'md', className: 'rec-card', body: body + more,
-    actions: [{ label: t('rc.card.moreMenu'), icon: 'more', kind: 'ghost', onClick: (api) => { const p = s.body.querySelector('[data-more]'); p.hidden = !p.hidden; s.el.querySelector('.sheet-f .btn')?.setAttribute('aria-expanded', String(!p.hidden)); if (!p.hidden) p.scrollIntoView({ block: 'nearest' }); return false; } }, { label: main === 'open' ? t('rc.open') : main === 'who' ? t('rc.pick') : t('rc.mail'), kind: 'primary', onClick: () => { setTimeout(() => act(main, id), 0); } }] });
+  return { who, sub: x.doneAt ? fmtAgo(x.doneAt) : '', body, more, main, mainLabel: main === 'open' ? t('rc.open') : main === 'who' ? t('rc.pick') : t('rc.mail'), paneLabel: main === 'who' ? t('rc.pick') : t('rc.mail') };
+}
+/** An action of a take by name (the pane's buttons use the same actions as the sheet's). */
+export const takeAct = (kind, id) => act(kind, id);
+function openCard(id) {
+  const x = getTake(id); if (!x || x.state !== 'ready') return;
+  const { who, sub, body, more, main, mainLabel } = cardParts(x);
+  const s = sheet({ title: who, sub, size: 'md', className: 'rec-card', body: body + more,
+    actions: [{ label: t('rc.card.moreMenu'), icon: 'more', kind: 'ghost', onClick: (api) => { const p = s.body.querySelector('[data-more]'); p.hidden = !p.hidden; s.el.querySelector('.sheet-f .btn')?.setAttribute('aria-expanded', String(!p.hidden)); if (!p.hidden) p.scrollIntoView({ block: 'nearest' }); return false; } }, { label: mainLabel, kind: 'primary', onClick: () => { setTimeout(() => act(main, id), 0); } }] });
   { const mb = s.el.querySelector('.sheet-f .btn'); mb?.setAttribute('aria-expanded', 'false'); mb?.setAttribute('aria-controls', 'rc-more-panel'); s.body.querySelector('[data-more]')?.setAttribute('id', 'rc-more-panel'); }
   s.body.addEventListener('click', (e) => { const b = e.target.closest('[data-card-act]'); if (!b) return; s.close(); setTimeout(() => act(b.dataset.cardAct, id), 0); });
   // MI.15 r3: the cleaned text of the call, kept on this phone only, collapsed — one quiet line, never on a list

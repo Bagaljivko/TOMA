@@ -103,6 +103,7 @@ const view = {
       if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && e.key.toLowerCase() === 'a') { root.querySelectorAll('.pax-tbl tbody tr[data-p]').forEach((r) => selIds.add(r.dataset.p)); drawPax(); return true; }
       if (e.key === 'Escape' && selIds.size) { selIds.clear(); drawPax(); return true; }
       if ((e.key === 'Delete' || e.key === 'Backspace') && selIds.size && !e.ctrlKey && !e.metaKey) { bulkDel(); return true; }
+      if ((e.key === 'm' || e.key === 'M') && selIds.size && !e.ctrlKey && !e.metaKey && !e.altKey) { bulkMove(); return true; }
     }
     if (isTyping(e) || e.metaKey || e.ctrlKey || e.altKey) return false;
     if (e.key === 'n' || e.key === 'N') { groupSheet(); return true; }
@@ -251,7 +252,7 @@ function drawPax() {
 /** The bar over the table while travelers are ticked: how many, move to a group, delete (with undo), clear. Desktop only; nothing shows with no tick. */
 function bulkBar() {
   if (!selIds.size) return '';
-  return `<div class="bulk" role="toolbar" aria-label="${esc(t('bulk.bar'))}"><b>${esc(tn('bulk.n', selIds.size))}</b><span class="bulk-a"><button type="button" class="btn" data-act="bulkMove">${icon('users')}<span>${esc(t('bulk.move'))}</span></button><button type="button" class="btn" data-act="bulkDel">${icon('trash')}<span>${esc(t('bulk.del'))}</span></button><button type="button" class="btn ghost" data-act="bulkClear">${esc(t('bulk.clear'))}</button></span></div>`;
+  return `<div class="bulk" role="toolbar" aria-label="${esc(t('bulk.bar'))}"><b>${esc(tn('bulk.n', selIds.size))}</b><span class="bulk-a"><button type="button" class="btn" data-act="bulkMove">${icon('users')}<span>${esc(t('bulk.move'))}</span><kbd>M</kbd></button><button type="button" class="btn" data-act="bulkDel">${icon('trash')}<span>${esc(t('bulk.del'))}</span><kbd>Del</kbd></button><button type="button" class="btn ghost" data-act="bulkClear">${esc(t('bulk.clear'))}<kbd>Esc</kbd></button></span></div>`;
 }
 function toggleSel(id, range = false) {
   const ids = [...root.querySelectorAll('.pax-tbl tbody tr[data-p]')].map((r) => r.dataset.p);
@@ -261,7 +262,7 @@ function toggleSel(id, range = false) {
 }
 function bulkMove(e) {
   const to = all('group').filter((x) => x.id !== gid);
-  const r = e?.target?.closest?.('button')?.getBoundingClientRect();
+  const r = (e?.target?.closest?.('button') || root.querySelector('[data-act=bulkMove]'))?.getBoundingClientRect();
   menu(to.map((x) => ({ label: x.name, icon: 'users', onClick: () => {
     const ids = [...selIds], prev = ids.map((id) => ({ id, p: get(id) })).filter((x) => x.p);
     updateMany(ids.map((id) => [id, { groupId: x.id, roomId: null, vehicleId: null }])); // a room and a seat belong to the old group

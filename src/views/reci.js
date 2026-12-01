@@ -7,7 +7,7 @@ import { t, tn, getLang } from '../i18n.js';
 import { esc, icon, menu, meBtn, layout, fmtDate, fullName, sheet, isTyping } from '../ui.js';
 import { takes, cardLines, markOpened, markSent, getTake, wordCount } from '../takes.js';
 import { whoState } from './whoui.js';
-import { recClick, startRecording, takeRowHtml, pasteTake } from './recui.js';
+import { recClick, startRecording, takeRowHtml, pasteTake, cardParts, takeAct } from './recui.js';
 import { sortedTasks, taskState } from '../notes.js';
 import { todayIso } from '../payments.js';
 import { callNoteSheet, meetingSheet } from './notesui.js';
@@ -102,6 +102,21 @@ function enhance() {
 document.addEventListener('visibilitychange', () => root?.classList.toggle('rt-hidden', document.hidden));
 const fab = () => `<div class="rt-fabwrap"><button type="button" class="rt-fab" data-rec data-rec-label="${esc(t('rt.btn'))}" aria-label="${esc(t('rt.btn'))}">${icon('mic')}<span>${esc(t('rt.btn'))}</span></button></div>`;
 
+// ---- wide desktop (>= 1440): list | the selected call | Danas — the call is the SAME card as the phone's sheet (cardParts), here as a pane
+let selId = null; // the call open in the middle pane (this visit only)
+const wide = () => layout() === 'desktop' && matchMedia('(min-width: 1440px)').matches;
+const readyIds = () => [...(root?.querySelectorAll('.rt-card[data-take-row]') || [])].map((c) => c.dataset.takeRow);
+function callPaneHtml() {
+  const x = selId && wide() ? getTake(selId) : null;
+  if (!x || x.state !== 'ready') { selId = null; return ''; }
+  const p = cardParts(x), w = whoState(x), contact = w.kind === 'matched' || w.kind === 'chosen' ? w.contact : null, name = p.who;
+  return `<section class="rt-call rec-card" aria-label="${esc(name)}" data-call="${esc(x.id)}">
+    <header><span class="rt-av" aria-hidden="true">${initials(name) ? esc(initials(name)) : icon('user')}</span><div class="rt-call-t"><h3>${esc(name)}</h3><small>${esc([contact?.org, p.sub].filter(Boolean).join(' · '))}</small></div><button type="button" class="icon-btn" data-rt="callClose" aria-label="${esc(t('common.close'))}">${icon('x')}</button></header>
+    <div class="rt-call-body">${p.body}<div class="rt-slot" data-slot="nudge"></div></div>
+    <footer><button type="button" class="btn primary" data-take-act="${esc(p.main)}" data-take="${esc(x.id)}">${esc(p.paneLabel)}<kbd>E</kbd></button><button type="button" class="btn ghost" data-rt="callMore" aria-expanded="false">${esc(t('rc.card.moreMenu'))}</button></footer>
+    ${p.more.replace(' hidden', ' hidden id="rt-call-more"')}
+  </section>`;
+}
 /** Desktop: type or paste the notes of a call (an e-mail, a message, a document) — it becomes a take like a recording and goes through the same steps. */
 function pasteSheet(initial) {
   const s = sheet({ title: t('rt.pasteTitle'), size: 'md', className: 'rt-paste', body: `<p class="muted">${esc(t('rt.pasteHint'))}</p><textarea data-paste rows="10" maxlength="30000" placeholder="${esc(t('rt.pastePh'))}"></textarea>`,
@@ -115,12 +130,16 @@ const view = {
     root = el; app = ctx;
     el.addEventListener('click', (e) => {
       if (e.target.closest('[data-rec]')) morphNext();
+      const nm = e.target.closest('[data-take-act=card]'); if (nm && wide()) { e.preventDefault(); selId = nm.dataset.take; this.render(true); root.querySelector('.rt-call .btn.primary')?.focus({ preventScroll: true }); return; } // a call opens in the middle pane, not in a sheet
+      const ca = e.target.closest('.rt-call [data-card-act]'); if (ca) { takeAct(ca.dataset.cardAct, selId); return; }
       if (recClick(e)) return;
       const tk = e.target.closest('[data-tick]'); if (tk) { tickTask(tk.dataset.tick); return; }
       const b = e.target.closest('[data-rt]'); if (!b) return;
       const k = b.dataset.rt;
       if (k === 'due') danasSheet();
       else if (k === 'paste') pasteSheet('');
+      else if (k === 'callClose') { selId = null; this.render(true); }
+      else if (k === 'callMore') { const m = root.querySelector('#rt-call-more'); if (m) { m.hidden = !m.hidden; b.setAttribute('aria-expanded', String(!m.hidden)); } }
       else if (k === 'dayOff') { hideTvojDan(); this.render(true); }
       else if (k === 'sentYes') markSent(b.dataset.take);
       else if (k === 'sentNo') markOpened(b.dataset.take, false);
@@ -137,7 +156,13 @@ const view = {
   },
   show() { this.render(); },
   layoutChanged() { this.render(true); },
-  keys(e) { if (!e.ctrlKey && !e.metaKey && !e.altKey && (e.key === 'r' || e.key === 'R') && layout() === 'desktop' && !document.activeElement?.matches?.('input, textarea, select')) { root?.querySelector('.rt-quiet[data-rec]')?.click(); return true; } return false; },
+  keys(e) {
+    if (wide() && !e.ctrlKey && !e.metaKey && !e.altKey && !document.activeElement?.matches?.('input, textarea, select')) {
+      if (e.key === 'Escape' && selId) { selId = null; this.render(true); return true; }
+      if ((e.key === 'e' || e.key === 'E') && selId) { root.querySelector('.rt-call .btn.primary')?.click(); return true; }
+      if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && readyIds().length) { const ids = readyIds(), i = ids.indexOf(selId), n = e.key === 'ArrowDown' ? Math.min(ids.length - 1, i + 1) : Math.max(0, i < 0 ? ids.length - 1 : i - 1); selId = ids[n]; this.render(true); root.querySelector('.rt-card.sel')?.scrollIntoView({ block: 'nearest' }); return true; }
+    }
+    if (!e.ctrlKey && !e.metaKey && !e.altKey && (e.key === 'r' || e.key === 'R') && layout() === 'desktop' && !document.activeElement?.matches?.('input, textarea, select')) { root?.querySelector('.rt-quiet[data-rec]')?.click(); return true; } return false; },
   render(keepScroll = false) {
     if (!root) return;
     const sc = root.querySelector('.rt-feed'), at = sc ? sc.scrollTop : 0, nearEnd = !sc || sc.scrollHeight - sc.scrollTop - sc.clientHeight < 120;
@@ -147,9 +172,11 @@ const view = {
         <button type="button" class="btn rt-quiet" data-rec>${icon('mic')}<span>${esc(t('rt.btn'))}</span></button>
         <button type="button" class="icon-btn" data-rt="search" aria-label="${esc(t('rt.search'))}">${icon('search')}</button>
         <button type="button" class="icon-btn" data-rt="more" aria-label="${esc(t('common.actions'))}">${icon('more')}</button>${meBtn()}</div></header>
-      <div class="rt-cols"><div class="pane-scroll rt-feed" data-rec-host>${chipHtml()}<div class="rt-list">${feedHtml()}</div></div>
-      <aside class="rt-side pane-scroll" aria-label="${esc(t('rt.dueHead'))}"><h3>${esc(t('rt.dueHead'))}</h3><div data-danas>${danasBody()}</div></aside></div>
+      <div class="rt-cols ${selId && wide() ? 'has-call' : ''}"><div class="pane-scroll rt-feed" data-rec-host>${chipHtml()}<div class="rt-list">${feedHtml()}</div></div>
+      ${callPaneHtml()}
+      <aside class="rt-side pane-scroll" aria-label="${esc(t('rt.dueHead'))}"><h3>${esc(t('rt.dueHead'))}</h3><div data-danas>${danasBody()}</div><button type="button" class="rt-rail-btn" data-rt="due" aria-label="${esc(t('rt.dueHead'))}"><span>${esc(t('rt.dueHead'))}</span><b>${chipNumbers().tasks + chipNumbers().promises}</b></button></aside></div>
       ${fab()}`;
+    root.querySelector(`.rt-card[data-take-row="${selId}"]`)?.classList.add('sel');
     const f = root.querySelector('.rt-feed');
     if (keepScroll && !nearEnd) f.scrollTop = at; else f.scrollTop = f.scrollHeight;
     enhance();
