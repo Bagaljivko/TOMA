@@ -1497,11 +1497,12 @@
       "id": "VC",
       "src": "user's answers 2026-11-30 (relayed)",
       "title": "The agency's own Apps Script (Gmail only until an agency beta): every 5–10 min Gemini → a GmailApp draft → a Calendar reminder, state written back to the file; never auto-send",
-      "status": "planned — after VB",
+      "status": "DESIGN DONE (docs/DESIGN-VC.md, reviewed by tech-privacy, integrations-legal and UX 2026-12-01) — waiting for the user's 4 decisions and the VT test; no code",
       "effort": "L",
       "depends": [
         "VB"
-      ]
+      ],
+      "design": "docs/DESIGN-VC.md"
     },
     {
       "id": "S1",
