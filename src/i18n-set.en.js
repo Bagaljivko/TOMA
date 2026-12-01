@@ -13,6 +13,7 @@ export default {
  'rt.cal': 'Calendar',
  'wn.051.gear': 'The Settings gear is in the same place on every phone screen.',
  'wn.051.save': 'The browser no longer offers to save a password, address or name: the Gemini key is a masked field and entry fields carry no names the browser recognises.',
+ 'wn.052.fix': 'After recording: a call is no longer split in two while you are still talking, a slow but successful answer is kept, an offline take is retried as soon as the internet is back, and error messages only promise what really happens.',
  'wn.049.day': 'New in Tell Toma: “Your day” each morning (up to three things by name, last week too on Mondays) and a “Today” sheet with deadlines and promises.',
  'wn.049.desk': 'For the desk: Ctrl+Z / Ctrl+Shift+Z everywhere, multi-select travelers with a bulk bar, screen commands in Ctrl+K, pasting rows from Excel, dragging a traveler onto a vehicle, Alt+↑/↓ for stops and “Paste text” in Tell Toma.',
  'wn.047.rt': 'Tell Toma: “Toma is working…” while a call is processed, the recording panel grows out of the button, “×” deletes a recording with an Undo, a “Sent?” question after the e-mail and a Calendar chip on the card. The sample trip warns you once before your first real traveler.',

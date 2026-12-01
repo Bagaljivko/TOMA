@@ -257,6 +257,7 @@ const sr = {
   'wn.048.text': 'Ceo tekst razgovora može da se čuva samo na tvom telefonu, skriven iza „Ceo transkript“ na kartici razgovora. Isključuje se u Podešavanja → Napredno, a briše se i na stranici Podaci i privatnost.',
   'rc.card.tx': 'Ceo transkript',
   'wn.050.reprocess': 'Sačuvan snimak razgovora možeš da obradiš ponovo (na kartici razgovora, pod „Više“); novi razgovor zamenjuje stari tek kad je gotov. U Podešavanjima se vidi koliko snimaka čeka na slanje na Drive.',
+  'wn.052.fix': 'Posle snimanja: poziv se više ne deli na dva dok još govoriš, spor ali uspešan odgovor se ne odbacuje, ponovni pokušaj čim se vrati internet, a poruke o greškama obećavaju samo ono što se zaista dešava.',
   'wn.048.upd': 'Kad postoji nova verzija aplikacije, TOMA se prvo sama ažurira pa tek onda sinhronizuje, da stara verzija nikad ne piše u zajednički folder.',
   'rc.reprocess': 'Obradi ponovo iz snimka', 'rc.reprocessT': 'Obraditi ponovo?', 'rc.reprocessText': 'Beleška, zadaci i dopune ovog razgovora biće zamenjeni novim, napravljenim iz snimka — i ono što si sam izmenio ili završio. Ako obrada ne uspe, ostaje ovo što imaš.', 'rc.reprocessNone': 'Snimak nije dostupan (nema ga na telefonu ni na Drive-u).',
   'set.keepRecN': 'Čeka na slanje na Drive: {n}.',
