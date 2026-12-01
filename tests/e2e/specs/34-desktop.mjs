@@ -195,7 +195,7 @@ await t('Reci Tomi (1440): a call opens in the middle pane (the same card as the
   const second = await page.evaluate(() => document.querySelector('.rt-call')?.dataset.call);
   await page.keyboard.press('ArrowUp'); await page.waitForTimeout(200);
   expect(await page.evaluate(() => document.querySelector('.rt-call')?.dataset.call) !== second, '↑ / ↓ move the selection');
-  await page.keyboard.press('e'); await page.locator('.sheet').first().waitFor({ timeout: 3000 }); // the call has no contact yet: the same questions as on the phone
+  await page.keyboard.press('e'); await page.locator('[data-askbox]').first().waitFor({ timeout: 3000 }); // the call has no contact yet: the same inline question as on the card (OP1.3)
   await page.keyboard.press('Escape'); await page.waitForTimeout(400);
   await page.keyboard.press('Escape'); await page.waitForTimeout(300);
   expect(await page.locator('.rt-call').count() === 0, 'Esc closes the pane');
