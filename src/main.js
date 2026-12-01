@@ -29,7 +29,7 @@ import groupsView from './views/groups.js';
 import routesView from './views/routes.js';
 import roomsView from './views/rooms.js';
 import settingsView, { installFlow } from './views/settings.js';
-import { startTakes } from './views/recui.js';
+import { startTakes, reapplyRtDot } from './views/recui.js';
 import tripsView from './views/tripsui.js';
 import analyticsView from './views/analyticsui.js';
 import reciView from './views/reci.js';
@@ -83,6 +83,7 @@ function navTrip() { // desktop sidebar: the open trip as a photo card + who is 
 // desktop sidebar: Podaci with its two parts underneath
 const navSub = () => `<div class="nav-sub"><a href="#/podaci" data-sub="uvoz">${esc(t('data.mode.import'))}</a><a href="#/podaci/profili/putnici" data-sub="profili">${esc(t('data.mode.profiles'))}</a></div>`;
 function markNav() {
+  reapplyRtDot();
   const prof = /^#\/podaci\/profili/.test(location.hash);
   navEl.querySelectorAll('[data-sub]').forEach((a) => a.classList.toggle('on', active === 'podaci' && (a.dataset.sub === 'profili') === prof));
   document.body.dataset.sync = syncStatus(); navEl.querySelectorAll('[data-nav]').forEach((a) => { const on = a.dataset.nav === active; a.classList.toggle('on', on); a.setAttribute('aria-selected', String(on)); if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); }); }

@@ -86,7 +86,7 @@ export function setContact(id, contact, { update, getNote, none = false } = {}) 
 export function restoreTake(x) { if (x && !getTake(x.id)) write([...read(), x]); return x ? getTake(x.id) : null; }
 /** Takes whose waiting words, summary or letter name this traveler (first + last name side by side) — erased with the traveler. */
 export function takesMentioning(p) {
-  const asNotes = read().filter(mine).map((x) => ({ id: x.id, text: `${x.text || ''} ${x.summary || ''} ${x.letter?.body || ''} ${(x.important || []).map((p) => p.text).join(' ')} ${x.card ? [x.card.brief, ...(x.card.obstacles || []), x.card.budget, ...(x.card.dates || [])].join(' ') : ''}`, who: '' }));
+  const asNotes = read().filter(mine).map((x) => ({ id: x.id, text: `${x.text || ''} ${x.summary || ''} ${x.letter?.body || ''} ${(x.important || []).map((p) => p.text).join(' ')} ${(x.checkItems || []).map((p) => p.text).join(' ')} ${x.card ? [x.card.brief, ...(x.card.obstacles || []), x.card.budget, ...(x.card.dates || [])].join(' ') : ''}`, who: '' }));
   return mentionsOf(p, { all: (type) => (type === 'note' ? asNotes : []) });
 }
 export const eraseTakesOf = (p) => { const ids = new Set(takesMentioning(p)); if (ids.size) { const clips = read().filter((x) => ids.has(x.id)).flatMap(clipsOf); write(read().filter((x) => !ids.has(x.id))); clips.forEach((k) => delClip(k)); ids.forEach((tk) => eraseRec({ take: tk })); } return ids.size; };

@@ -146,8 +146,9 @@ addEventListener('popstate', () => {
   if (navIgnore) { navIgnore--; return; }
   if (navEntries) navEntries--;
   const top = stack[stack.length - 1]; if (top) { top.viaBack = true; top.close(); }
+  if (!stack.length && navEntries) navSettle(); // entries left behind by a sheet that opened from a sheet are given back too
 });
-export function sheet({ title = '', sub = '', body = '', actions = [], size = 'md', onClose, className = '' } = {}) {
+export function sheet({ title = '', sub = '', body = '', actions = [], size = 'md', onClose, className = '', noBack = false } = {}) { // noBack: a sheet that rewrites the address itself (the traveler link ?p=) keeps the old Back behaviour
   const back = h(`<div class="sheet-back"><section class="sheet sheet-${size} ${className}" role="dialog" aria-modal="true" aria-label="${esc(title)}">
     <div class="sheet-grab" aria-hidden="true"></div>
     <header class="sheet-h"><div class="sheet-ttl"><h2>${esc(title)}</h2>${sub ? `<p>${esc(sub)}</p>` : ''}</div><button type="button" class="icon-btn" data-close aria-label="${esc(t('common.close'))}">${icon('x')}</button></header>
@@ -162,7 +163,7 @@ export function sheet({ title = '', sub = '', body = '', actions = [], size = 'm
   const api = { el: panel, body: bodyEl, result, close: (v) => {
     if (closed) return; closed = true;
     const i = stack.indexOf(api); if (i >= 0) stack.splice(i, 1);
-    if (!api.viaBack) navSettle();
+    if (!api.viaBack && !noBack) navSettle();
     if (panel.contains(document.activeElement)) document.activeElement.blur(); // don't leave keys going into a closing sheet
     back.classList.add('out');
     setTimeout(() => back.remove(), parseFloat(getComputedStyle(back).getPropertyValue('--out-ms')) || 200); // a sheet may ask for a longer exit (the recording panel collapses back into its pill)
@@ -192,7 +193,7 @@ export function sheet({ title = '', sub = '', body = '', actions = [], size = 'm
     else if (!e.shiftKey && document.activeElement === last) { first.focus(); e.preventDefault(); }
   });
   document.body.append(back);
-  stack.push(api); navPush();
+  stack.push(api); if (!noBack) navPush();
   requestAnimationFrame(() => { if (closed) return; back.classList.add('in'); if (!coarse() && !panel.contains(document.activeElement)) (panel.querySelector('[autofocus]') || panel.querySelector('.sheet-b input, .sheet-b select, .sheet-b textarea') || panel)?.focus?.({ preventScroll: true }); });
   panel.tabIndex = -1;
   return api;

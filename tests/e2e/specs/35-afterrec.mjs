@@ -1,5 +1,5 @@
 // After-recording flow (QA round 2026-12-01): each test failed on the old code first.
-import { t, expect, srv, DESK } from '../lib.mjs';
+import { t, expect, srv, DESK, PHONE } from '../lib.mjs';
 
 const boot = async (page, h, { key = true } = {}) => {
   await page.addInitScript((k) => { localStorage.setItem('toma-gemini-consent', JSON.stringify({ v: 4, at: 1 })); if (k) localStorage.setItem('toma-gemini-key', '"AIza-test-key-ar"'); }, key);
@@ -113,4 +113,33 @@ await t('after recording (Option 1): no ready toast anywhere; a quiet dot on the
   expect(await page.locator('.nav-it.rt-dot').count() === 0, 'the dot goes away on Reci Tomi');
   await ready('tk_b', 'Milan Petrović'); await page.waitForTimeout(500);
   expect(await page.locator('.nav-it.rt-dot').count() === 0 && await page.locator('.toast').count() === 0, 'a call that becomes ready on Reci Tomi: no dot, no toast');
+});
+
+await t('Back (QA of AR.back): a sheet that closes by itself and rewrites the address does not come back with Back; a sheet opened from a sheet leaves no entry behind; the dot on the tab survives a nav rebuild; "Više" says aria-expanded', { ...DESK }, async (page) => {
+  await boot(page, '#/pregled');
+  await page.evaluate(() => { location.hash = '#/grupe'; }); await page.waitForTimeout(400);
+  // sheet → closed by code → next sheet, then Back twice: no entry may be left behind
+  await page.evaluate(async () => { const u = await import('./src/ui.js'); const a = u.sheet({ title: 'A', body: '<p>a</p>', actions: [{ label: 'x' }] }); a.close(); await new Promise((r) => setTimeout(r, 20)); u.sheet({ title: 'N', body: '<p>n</p>', actions: [{ label: 'x' }] }); });
+  await page.waitForSelector('.sheet-back:not(.out)'); await page.goBack(); await page.waitForTimeout(500);
+  expect(await page.locator('.sheet-back:not(.out)').count() === 0, 'Back closed the open sheet');
+  await page.waitForTimeout(300);
+  expect(await page.evaluate(() => !history.state?.tomaSheet), 'no entry left behind: ' + await page.evaluate(() => JSON.stringify(history.state)));
+  // the dot survives a nav rebuild
+  await page.evaluate(() => { const l = []; l.push({ id: 'tk_d', state: 'ready', text: '', summary: '• A', spoken: { name: 'Ana Marković' }, letter: { subject: 'S', body: 'B' }, card: { brief: 'A', obstacles: [], budget: '', dates: [] }, doneAt: Date.now(), at: Date.now(), tripId: null }); localStorage.setItem('toma-takes', JSON.stringify(l)); dispatchEvent(new Event('toma-takes')); });
+  await page.waitForTimeout(300);
+  await page.evaluate(() => { const S = window.__toma.store; S.update(S.all('plan')[0].id, { name: 'Izmenjeno ime plana' }); }); await page.waitForTimeout(800);
+  expect(await page.locator('.nav-it[data-nav=reci-tomi].rt-dot').count() >= 1, 'the dot is still on the tab after the nav was rebuilt');
+  // Više: aria-expanded
+  await page.evaluate(() => { location.hash = '#/reci-tomi'; }); await page.waitForSelector('.rt-card'); await page.locator('.rt-name').click(); const c = page.locator('.rec-card'); await c.waitFor();
+  const btn = c.locator('.sheet-f .btn', { hasText: 'Više' });
+  expect(await btn.getAttribute('aria-expanded') === 'false', 'folded: aria-expanded=false'); await btn.click(); expect(await btn.getAttribute('aria-expanded') === 'true', 'opened: aria-expanded=true');
+});
+await t('Back (QA of AR.back): the traveler sheet opened from a link (?p=) does not reopen with Back after it was closed', { ...PHONE }, async (page) => {
+  await boot(page, '#/pregled');
+  const gid = await page.evaluate(() => { const S = window.__toma.store; return (S.all('group')[0] || S.create('group', { name: 'Grupa B' })).id; });
+  const pid = await page.evaluate((g) => { const S = window.__toma.store; return (S.all('passenger')[0] || S.create('passenger', { firstName: 'Pera', lastName: 'Perić', groupId: g })).id; }, gid);
+  await page.evaluate(([g, p]) => { location.hash = `#/grupe/${g}?p=${p}`; }, [gid, pid]); await page.waitForSelector('.sheet-back:not(.out)', { timeout: 8000 });
+  await page.keyboard.press('Escape'); await page.waitForTimeout(500);
+  await page.goBack(); await page.waitForTimeout(700);
+  expect(await page.locator('.sheet-back:not(.out)').count() === 0 && /#\/pregled/.test(page.url()), 'Back leaves for Pregled, the sheet does not reopen: ' + page.url());
 });

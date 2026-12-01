@@ -22,7 +22,7 @@ import { live } from '../cancel.js';
 import { authState } from '../auth.js';
 import { demoMode } from '../store.js';
 import { whoState, candidates, pickSheet, contactSheet } from './whoui.js';
-import { markOpened, trashTake, sweepTrashed, addTake, setTakeText, setContact, restoreTake, getTake, takes, dismissTake, processTake, undoTake, resumeTakes, markSent, takeMail, wordCount, failReason, reopenTake, cancelTake, cardLines, attachAudio, sweepClips, showLiveHint, LEASE_MS } from '../takes.js';
+import { markOpened, sweepTrashed, addTake, setTakeText, setContact, restoreTake, getTake, takes, dismissTake, processTake, undoTake, resumeTakes, markSent, takeMail, wordCount, failReason, reopenTake, cancelTake, cardLines, attachAudio, sweepClips, showLiveHint, LEASE_MS } from '../takes.js';
 import { callSummarySheet } from './callui.js';
 
 const SLOW_S = 25; // after this the row says 'a little longer than usual' (calm: nothing about mejl or sending)
@@ -85,7 +85,9 @@ export async function setNotify(on) {
 const seenKey = (x) => `${x.id}:${x.added || 0}`; // an addition to a ready take is announced too
 const seen = new Set(takes().filter((x) => x.state === 'ready').map(seenKey)); // a take that was already ready when the app opened is not announced again
 addEventListener('storage', (e) => { if (e.key === 'toma-takes') redraw(); }); // another tab changed the queue
-const rtDot = (on) => { for (const el of document.querySelectorAll('.nav-it[data-nav=reci-tomi]')) el.classList.toggle('rt-dot', on); };
+let rtDotOn = false; // kept in module state: the nav is rebuilt on every sync / trip change and re-applies it
+const rtDot = (on) => { rtDotOn = on; for (const el of document.querySelectorAll('.nav-it[data-nav=reci-tomi]')) el.classList.toggle('rt-dot', on); };
+export const reapplyRtDot = () => rtDot(rtDotOn);
 addEventListener('hashchange', () => { if (/^#\/reci-tomi/.test(location.hash)) rtDot(false); });
 addEventListener('toma-takes', () => {
   redraw();
@@ -116,7 +118,8 @@ function openCard(id) {
   const more = `<div class="rc-more rc-more-l" data-more hidden>${m('copy', t('rc.copy'))}${m('moreAfter', t('rc.more'))}${x.kept ? m('reprocess', t('rc.reprocess')) : ''}${w.kind === 'matched' || w.kind === 'chosen' ? m('who', t('rc.notHim')) : m('who', t('rc.pick'))}${w.kind === 'none' || w.kind === 'several' ? m('noContact', t('rc.noContact')) : ''}${x.sent ? '' : m('sent', t('rc.sent'))}${m('undo', t('rc.undo'))}${m('dismiss', t('rc.dismiss'))}</div>`;
   const main = mainKind(x);
   const s = sheet({ title: who, sub: x.doneAt ? fmtAgo(x.doneAt) : '', size: 'md', className: 'rec-card', body: body + more,
-    actions: [{ label: t('rc.card.moreMenu'), icon: 'more', kind: 'ghost', onClick: () => { const p = s.body.querySelector('[data-more]'); p.hidden = !p.hidden; if (!p.hidden) p.scrollIntoView({ block: 'nearest' }); return false; } }, { label: main === 'open' ? t('rc.open') : main === 'who' ? t('rc.pick') : t('rc.mail'), kind: 'primary', onClick: () => { setTimeout(() => act(main, id), 0); } }] });
+    actions: [{ label: t('rc.card.moreMenu'), icon: 'more', kind: 'ghost', onClick: (api) => { const p = s.body.querySelector('[data-more]'); p.hidden = !p.hidden; s.el.querySelector('.sheet-f .btn')?.setAttribute('aria-expanded', String(!p.hidden)); if (!p.hidden) p.scrollIntoView({ block: 'nearest' }); return false; } }, { label: main === 'open' ? t('rc.open') : main === 'who' ? t('rc.pick') : t('rc.mail'), kind: 'primary', onClick: () => { setTimeout(() => act(main, id), 0); } }] });
+  { const mb = s.el.querySelector('.sheet-f .btn'); mb?.setAttribute('aria-expanded', 'false'); mb?.setAttribute('aria-controls', 'rc-more-panel'); s.body.querySelector('[data-more]')?.setAttribute('id', 'rc-more-panel'); }
   s.body.addEventListener('click', (e) => { const b = e.target.closest('[data-card-act]'); if (!b) return; s.close(); setTimeout(() => act(b.dataset.cardAct, id), 0); });
   // MI.15 r3: the cleaned text of the call, kept on this phone only, collapsed — one quiet line, never on a list
   if (x.noteId) transcriptOf(x.noteId).then((txt) => { if (!txt || !s.body.isConnected) return; const d = document.createElement('details'); d.className = 'rc-more rc-tx'; d.innerHTML = `<summary>${esc(t('rc.card.tx'))}</summary><p class="rc-txt">${esc(txt)}</p>`; s.body.append(d); }).catch(() => {});
@@ -242,7 +245,7 @@ export async function startRecording({ groupId = null, takeId = null, parentId =
   });
   if (takeId) liveRec.add(takeId);
   s.result.then(async () => { if (phase === 'listen') { try { await finish(); } catch { /* sheet already gone */ } if (id && getTake(id)?.state === 'recorded' && hasConsent() && geminiKey()) processAsked(id); /* closed by a swipe / Back: the words are processed now, not after 10 minutes */ } else if (phase !== 'done' && phase !== 'closing') rec?.abort(); clearInterval(tick); if (id) liveRec.delete(id); if (takeId) liveRec.delete(takeId); d?.abort(); wl.release(); document.removeEventListener('visibilitychange', away); removeEventListener('pagehide', hide); }); // closing while listening keeps what was said
-  const hide = () => { if (phase === 'listen') { try { commit(appendSpoken(buffer, interim)); } catch { /* leaving */ } } d?.abort(); rec?.suspend?.(); wl.release(); }; // leaving the page: the recording stops but is kept for recovery (closing the sheet on purpose still discards it)
+  const hide = () => { if (phase === 'listen') { try { commit(appendSpoken(buffer, interim)); } catch { /* leaving */ } } d?.abort(); rec?.suspend?.(); wl.release(); }; // leaving the page: the recording stops but is kept for recovery (closing the sheet keeps it too)
   const away = () => { if (document.hidden && phase === 'listen') { try { commit(appendSpoken(buffer, interim)); } catch { /* leaving */ } } }; // the app went to the background mid-take: what was said so far is on the device
   document.addEventListener('visibilitychange', away);
   addEventListener('pagehide', hide, { once: true });

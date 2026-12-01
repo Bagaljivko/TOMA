@@ -405,7 +405,7 @@ function editSheet(p) {
   const form = paxForm(p);
   sheet({ title: p.id ? fullName(p) : t('groups.newPax'), sub: get(p.groupId)?.name, size: 'md', body: form,
     actions: [{ label: t('common.cancel'), kind: 'ghost' }, { label: t('common.save'), kind: 'primary', onClick: () => (form.save() ? undefined : false) }],
-    onClose: () => { if (pid && layout() !== 'desktop') { pid = null; const to = `#/grupe/${gid}`; if (location.hash !== to) history.replaceState(null, '', to); } } }); // no URL change when there is none to make (the browser reads one after typing as a submission)
+    onClose: () => { if (pid && layout() !== 'desktop') { pid = null; const to = `#/grupe/${gid}`; if (location.hash !== to) history.replaceState(null, '', to); } }, noBack: !!pid }); // no URL change when there is none to make (the browser reads one after typing as a submission)
 }
 function openPax(id) {
   pid = id;

@@ -775,3 +775,8 @@ test('the summary and the card say "e-mail", never the model\'s "mejl" (user rul
   const w = world(), x = addTake({ text: SAID, groupId: 'g1' }); w.deps.generate = async () => reply({ ...MODEL, summary: '• Planer je poslao mejl direktorki\n• Ponuda do petka', brief: 'Mejl o ponudi' });
   const r = await processTake(x.id, w.deps); assert.doesNotMatch(w.db.find((d) => d.id === r.noteId).text, /mejl/i); assert.doesNotMatch(JSON.stringify(cardLines(r)), /mejl/i);
 });
+
+test('QA-V54-3: erasing a traveler also finds a name that appears only in the held-back items (checkItems)', () => {
+  restoreTake({ id: 'tk1', state: 'ready', at: 1, summary: '• Razgovor', checkItems: [{ kind: 'promised', text: 'Marko Petrović dobija popust' }] });
+  assert.deepEqual(takesMentioning({ firstName: 'Marko', lastName: 'Petrović' }), ['tk1']);
+});
