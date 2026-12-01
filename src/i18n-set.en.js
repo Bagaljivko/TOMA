@@ -27,7 +27,7 @@ export default {
  'bulk.clear': 'Clear selection',
  'bulk.moved': ['Moved {n} traveler to {g}.', 'Moved {n} travelers to {g}.'],
  'bulk.delAsk': ['Delete {n} traveler?', 'Delete {n} travelers?'],
- 'bulk.delBody': 'You can bring them back right after (Ctrl+Z).',
+ 'bulk.delBody': 'You can bring them back right after ({k}).',
  'bulk.deleted': ['Deleted {n} traveler.', 'Deleted {n} travelers.'],
  'pal.s.here': 'On this screen',
  'data.pasted': 'Pasted from Excel',

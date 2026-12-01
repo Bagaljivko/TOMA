@@ -128,7 +128,7 @@ storeEvents.addEventListener('change', (e) => {
   if (sweeping || !(e.detail?.remote || e.detail?.types?.includes('passenger') || e.detail?.types?.includes('group') || e.detail?.types?.includes('vehicle'))) return;
   const every = { all: allTrips, get: getAny }, orphans = [...orphanPayments(every), ...orphanComms(every), ...orphanStatuses(every)]; // across every trip: a payment of another trip is not an orphan here // money records and the message log never outlive their traveler / group
   if (!orphans.length) return;
-  sweeping = true; try { storeApi.removeMany(orphans.map((x) => x.id)); } finally { sweeping = false; }
+  sweeping = true; try { storeApi.quiet(() => storeApi.removeMany(orphans.map((x) => x.id))); } finally { sweeping = false; } // not the planner's own change: never an undo step
 });
 storeEvents.addEventListener('change', () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(() => { ROUTES.find(([id]) => id === active)?.[3].render(); }); });
 onLang(() => {

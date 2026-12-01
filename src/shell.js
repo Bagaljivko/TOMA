@@ -44,7 +44,7 @@ export function openPalette(go) {
     /^#\/sobe/.test(hash) && { ic: 'spark', label: t('rooms.auto'), run: press('.v-sobe [data-act=auto]') },
     /^#\/grupe\/[^/]+/.test(hash) && { ic: 'plus', label: t('groups.newPax'), run: press('.v-grupe [data-act=newPax]') },
     /^#\/grupe/.test(hash) && { ic: 'plus', label: t('groups.new'), run: press('.v-grupe [data-act=newGroup]') },
-    /^#\/reci-tomi/.test(hash) && { ic: 'mic', label: t('rt.btn'), run: press('.v-reci-tomi .rt-quiet') },
+    /^#\/reci-tomi/.test(hash) && { ic: 'mic', label: t('rt.btn'), run: press('.v-reci-tomi .rt-quiet[data-rec]') },
     undoDepth() > 0 && { ic: 'undo', label: t('kbd.undoAll').split(' / ')[0], run: () => { if (undoStep()) toast(t('undo.undone')); } },
   ].filter(Boolean).map((a) => ({ ...a, sub: t('pal.action'), sec: t('pal.s.here') }));
   const s = sheet({ title: t('pal.title'), size: 'palette', className: 'palette', body: `<label class="search big">${icon('search')}<input data-pal placeholder="${esc(t('pal.ph'))}" autocomplete="off" autofocus></label><div class="pal-list" role="listbox"></div>` });

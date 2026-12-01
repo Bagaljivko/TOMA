@@ -27,7 +27,7 @@ export default {
  'bulk.clear': 'Poništi izbor',
  'bulk.moved': ['Premešten {n} putnik u grupu {g}.', 'Premeštena {n} putnika u grupu {g}.', 'Premešteno {n} putnika u grupu {g}.'],
  'bulk.delAsk': ['Obrisati {n} putnika?', 'Obrisati {n} putnika?', 'Obrisati {n} putnika?'],
- 'bulk.delBody': 'Mogu se vratiti odmah posle brisanja (Ctrl+Z).',
+ 'bulk.delBody': 'Mogu se vratiti odmah posle brisanja ({k}).',
  'bulk.deleted': ['Obrisan {n} putnik.', 'Obrisana {n} putnika.', 'Obrisano {n} putnika.'],
  'pal.s.here': 'Na ovom ekranu',
  'data.pasted': 'Nalepljeno iz Excela',

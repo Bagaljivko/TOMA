@@ -1758,3 +1758,4 @@ body.is-demo .vh h1::after, .dh-demo { display: none !important; } /* the PRIMER
 @media (min-width: 1440px) { .rt-side { display: block; flex: none; width: 340px; padding: 16px 20px; border-left: 1px solid var(--line); } .rt-side h3 { margin: 0 0 8px; font-size: calc(18px * var(--ts)); } .rt-cols .rt-chip { display: none; } .rt-cols .rt-list { max-width: 720px; } }
 .rt-paste textarea { width: 100%; min-height: 220px; padding: 12px 14px; border: 1px solid var(--line-strong); border-radius: var(--r-field); background: var(--surface); resize: vertical; margin-top: 8px; }
 .rt-paste textarea:focus { outline: 2px solid var(--o-1); outline-offset: 1px; }
+@media (min-width: 1440px) { .rt-cols .rt-day-card .rt-link { display: none; } } /* the column beside the feed already shows Danas */

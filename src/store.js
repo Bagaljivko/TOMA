@@ -138,7 +138,7 @@ function readonly(type, trip) { events.dispatchEvent(new CustomEvent('readonly',
 /** Load everything into memory. seed() → array of { type, ...fields } used once on a fresh device. */
 let seedV = 1;
 export async function initStore({ seed, seedVersion = seedV } = {}) {
-  seedV = seedVersion;
+  seedV = seedVersion; JR.steps.length = 0; JR.redo.length = 0; JR.open = null; // a new store (first start, a reset) has nothing to undo
   const db = await open();
   const all = await reqP(db.transaction('records').objectStore('records').getAll());
   cache.clear(); memo = null;
@@ -184,12 +184,16 @@ function replayStep(step, into) {
   JR.replay = true;
   try {
     const inverse = [];
-    for (const { id, prev } of [...step.list].reverse()) {
+    for (const { id, prev, keys } of [...step.list].reverse()) {
       const cur = cache.get(id), live = cur && !cur.deleted ? cur : null;
-      inverse.push({ id, prev: live });
+      inverse.push({ id, prev: live, keys });
       if (!prev) { if (live) remove(id); }
       else if (!live) restore([prev]);
-      else { const patch = { ...prev }; for (const k of Object.keys(live)) if (!(k in prev)) patch[k] = undefined; updateMany([[id, patch]]); }
+      else { // only what this step changed goes back: a field that arrived from another device meanwhile stays
+        const ks = keys || [...new Set([...Object.keys(prev), ...Object.keys(live)])], patch = {};
+        for (const k of ks) patch[k] = k in prev ? prev[k] : undefined;
+        updateMany([[id, patch]]);
+      }
     }
     into.push({ trip: step.trip, list: inverse.reverse() });
   } finally { JR.replay = false; }
@@ -198,6 +202,10 @@ function replayStep(step, into) {
 export function undoStep() { const s = JR.steps.pop(); if (!s) return false; if (s.trip !== M().cur) { JR.steps.length = 0; return false; } JR.open = null; replayStep(s, JR.redo); return true; }
 export function redoStep() { const s = JR.redo.pop(); if (!s || s.trip !== M().cur) return false; JR.open = null; replayStep(s, JR.steps); return true; }
 export const undoDepth = () => JR.steps.length;
+/** Run changes that are not the planner's own (the orphan sweep after a remote change): they never become an undo step. */
+export function quiet(fn) { const was = JR.replay; JR.replay = true; try { return fn(); } finally { JR.replay = was; } }
+/** A toast's 'Poništi' for an action that was just made: takes the journal step back when it is the last one (so Ctrl+Z does not redo it), else returns false and the caller undoes by hand. */
+export function undoTop(ids) { const s = JR.steps.at(-1); if (!s || !ids.every((id) => s.list.some((x) => x.id === id))) return false; return undoStep(); }
 function emit(recs, remote = false) {
   events.dispatchEvent(new CustomEvent('change', { detail: { ids: recs.map((r) => r.id), types: [...new Set(recs.map((r) => r.type))], remote } }));
 }
@@ -228,7 +236,7 @@ function insertMany(list, { by = currentUser().id } = {}) {
   const recs = list.map((f) => { const pid = cur ? tripFor(f) : ''; return stamp({ ...f, id: f.id || newId(f.type), ...(pid && !f.planId ? { planId: pid } : {}) }, by, true); });
   recs.push(...adoptStarter(recs.filter((r) => r.type !== 'plan' && !UNSCOPED.includes(r.type)).map((r) => r.planId))); // the first thing put into a starter plan queues it (with its oldest revision) so it travels with that
   recs.forEach((r) => put(r.id, r));
-  persist(recs); emit(recs); jot(recs.map((r) => ({ id: r.id, prev: null })));
+  persist(recs); emit(recs); if (by !== 'seed') jot(recs.map((r) => ({ id: r.id, prev: null }))); // the sample plan is not the planner's edit
   return recs;
 }
 /** A refused change (archived trip) gives back the record as it is, so a caller never crashes on `undefined`. */
@@ -273,7 +281,7 @@ export function updateMany(pairs) {
     const cur = cache.get(id);
     if (!cur) continue;
     const next = stamp({ ...cur, ...patch, id, type: cur.type }, by, false);
-    put(id, next); recs.push(next); before.push({ id, prev: cur });
+    put(id, next); recs.push(next); before.push({ id, prev: cur, keys: Object.keys(patch) });
   }
   if (recs.length) { persist(recs); emit(recs); jot(before); }
   return recs;

@@ -127,7 +127,7 @@ function fromSample(kind, source, file = '', imageUrl = '') {
 }
 function parseCsv(text, forced = '') {
   const first = text.split(/\r?\n/)[0] || '';
-  const delim = forced || (first.match(/;/g) || []).length > (first.match(/,/g) || []).length ? ';' : first.includes('\t') ? '\t' : ',';
+  const delim = forced || ((first.match(/;/g) || []).length > (first.match(/,/g) || []).length ? ';' : first.includes('\t') ? '\t' : ',');
   const rows = []; let row = [], cell = '', q = false;
   for (let i = 0; i < text.length; i++) {
     const c = text[i];

@@ -1,7 +1,7 @@
 // Sobe — hotels, room types and the room board (who sleeps where). Drag & drop passengers between rooms
 // (mouse: drag; touch: press and hold, then drag), undo, live rule warnings and the editable "Pravila" panel.
 import { live } from '../cancel.js';
-import { all, get, update, updateMany, local } from '../store.js';
+import { all, get, update, updateMany, undoStep, undoDepth, local } from '../store.js';
 import { t, tn } from '../i18n.js';
 import { assignRooms, placeUnassigned, evaluate } from '../rooming.js';
 import { esc, icon, fmtNum, fullName, layout, sheet, menu, toast, resizer, isTyping, haptic, coarse, seg, onSeg, modKey, sheetOpen, meBtn } from '../ui.js';
@@ -12,7 +12,6 @@ import { occupancy, roomChecks, worst, groupColor } from '../model.js';
 
 let root, app, hotelId = local.get('rm-hotel', 'htl_vrh'), side = 'issues', groupFilter = '', onlyIssues = false, selPax = null, hlRooms = new Set();
 let occ = null, checks = null;
-const undoStack = [];
 
 const view = {
   id: 'sobe',
@@ -70,7 +69,7 @@ const view = {
     const used = rooms.reduce((s, r) => s + (occ.byRoom.get(r.id)?.length || 0), 0), beds = rooms.reduce((s, r) => s + r.beds, 0);
     root.querySelector('[data-slot=sub]').textContent = t('rooms.sub', { used, beds, rooms: rooms.length });
     root.querySelector('[data-slot=hotels]').innerHTML = seg('hotel', hotels.map((h) => [h.id, h.name.replace(/^Hotel\s+/, ''), 'hotel']), hotelId);
-    root.querySelector('[data-act=undo]').disabled = !undoStack.length;
+    root.querySelector('[data-act=undo]').disabled = !undoDepth();
     const n = { error: 0, warn: 0, info: 0 };
     checks.issues.forEach((i) => n[i.severity]++);
     root.querySelector('[data-slot=strip]').innerHTML = `${layout() === 'phone' ? `<button type="button" class="pill" data-act="hotelInfo">${icon('hotel')}<span>${esc(t('rooms.hotelInfo'))}</span></button>` : ''}
@@ -90,7 +89,6 @@ const view = {
     markRelated();
   },
   keys(e) {
-    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z' && !isTyping(e)) { undo(); return true; }
     if (isTyping(e) || e.metaKey || e.ctrlKey || e.altKey) return false;
     if ((e.key === 'a' || e.key === 'A') && !e.ctrlKey && !e.metaKey) { autoSheet(); return true; }
     if (e.key === 'h' || e.key === 'H') { const hs = all('hotel'); setHotel(hs[(hs.findIndex((x) => x.id === hotelId) + 1) % hs.length].id); return true; }
@@ -186,17 +184,13 @@ function setHotel(id) { hotelId = id; local.set('rm-hotel', id); hlRooms.clear()
 function move(people, roomId, { silent = false } = {}) {
   const changes = people.filter((p) => (p.roomId || null) !== (roomId || null));
   if (!changes.length) return;
-  undoStack.push(changes.map((p) => [p.id, { roomId: p.roomId || null }]));
-  if (undoStack.length > 50) undoStack.shift();
   updateMany(changes.map((p) => [p.id, { roomId: roomId || null }]));
   if (roomId && get(roomId).hotelId !== hotelId) setHotel(get(roomId).hotelId);
   const label = changes.length > 1 ? tn('pax.count', changes.length) : fullName(changes[0]);
   if (!silent) toast(roomId ? t('rooms.moved', { who: label, room: roomNo(get(roomId)) }) : t('rooms.unassigned', { who: label }), { action: t('common.undo'), onAction: undo });
 }
-function undo() {
-  const last = undoStack.pop();
-  if (!last) { toast(t('rooms.nothingToUndo')); return; }
-  updateMany(last); toast(t('rooms.undone'));
+function undo() { // the app-wide undo stack (store.js): the same Ctrl+Z as every other screen
+  if (undoStep()) toast(t('rooms.undone')); else toast(t('rooms.nothingToUndo'));
 }
 function selectPax(id) { selPax = id; markRelated(); }
 function markRelated() {
@@ -408,8 +402,6 @@ function autoSheet() {
     actions: [{ label: t('common.cancel') }, { label: t('opt.apply'), kind: 'primary', onClick: () => {
       const res = plans[mode], changes = changesOf(res);
       if (!changes.length) return;
-      undoStack.push(changes.map((p) => [p.id, { roomId: p.roomId || null }]));
-      if (undoStack.length > 50) undoStack.shift();
       updateMany(changes.map((p) => [p.id, { roomId: res.assign.get(p.id) || null }]));
       toast(t('auto.applied'), { action: t('common.undo'), onAction: () => undo(), ms: 8000 });
     } }],

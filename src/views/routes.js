@@ -1,6 +1,6 @@
 // Rute — map with one colour per vehicle, numbered stops, stop list with ETAs and load, plan summary.
 // Desktop: vehicles + stops | map | groups + unserved (resizable). Tablet: list | map. Phone: map + draggable sheet.
-import { all, get, update, local } from '../store.js';
+import { all, get, update, undoTop, local } from '../store.js';
 import { t, tn } from '../i18n.js';
 import { esc, icon, fmtNum, fmtClock, fmtDur, fmtDate, fullName, layout, sheet, menu, bindMenu, toast, resizer, isTyping, haptic, sheetOpen, meBtn } from '../ui.js';
 import { planSummary, vehicleColor, groupColor, unservedReason } from '../model.js';
@@ -330,7 +330,7 @@ function assignTo(p, vehicleId) {
   if (!r || !r.route.stops.some((s) => s.ref === p.pickupId)) { toast(t('routes.notAtPickup', { v: get(vehicleId)?.name || '' }), { kind: 'bad' }); return; }
   const prev = p.vehicleId;
   update(p.id, { vehicleId });
-  toast(t('routes.assigned', { name: fullName(p), v: get(vehicleId).name }), { action: t('common.undo'), onAction: () => update(p.id, { vehicleId: prev }) });
+  toast(t('routes.assigned', { name: fullName(p), v: get(vehicleId).name }), { action: t('common.undo'), onAction: () => { if (!undoTop([p.id])) update(p.id, { vehicleId: prev }); } });
 }
 
 // Real optimisation: the solver runs in a few milliseconds, so there is no waiting screen — straight to the proposal.

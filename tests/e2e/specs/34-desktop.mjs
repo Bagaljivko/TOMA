@@ -128,3 +128,49 @@ await t('desktop Reci Tomi: "Nalepi tekst" (button, or Ctrl+V on the screen) tur
   const q = await page.evaluate(() => JSON.parse(localStorage.getItem('toma-takes') || '[]'));
   expect(q.length === 1 && /direktorka/.test(q[0].text), 'a take was made from the pasted text: ' + JSON.stringify(q.map((x) => x.state)));
 });
+
+// ---- QA round on v0.48.0 (2026-12-01): each of these failed on the first build
+await t('QA undo: the sample plan is not an undo step (first Ctrl+Z deletes nothing); a toast "Poništi" and Ctrl+Z do not redo each other; changes from another device stay; Sobe uses the same stack incl. Ctrl+Shift+Z', { ...DESK }, async (page) => {
+  await boot(page, '#/grupe');
+  const n0 = await page.evaluate(() => window.__toma.store.all('group').length + window.__toma.store.all('passenger').length);
+  expect(await page.evaluate(() => window.__toma.store.undoDepth()) === 0, 'nothing to undo right after the first start');
+  await page.keyboard.press('Control+z'); await page.waitForTimeout(200);
+  expect(await page.evaluate(() => window.__toma.store.all('group').length + window.__toma.store.all('passenger').length) === n0, 'the first Ctrl+Z leaves the sample plan alone');
+  // changes that arrive from elsewhere are kept by an undo of an older edit
+  const gid = await page.evaluate(() => window.__toma.store.all('group')[0].id);
+  await page.evaluate((id) => { const s = window.__toma.store; s.update(id, { name: 'Prvo ime' }); }, gid); await page.waitForTimeout(50);
+  await page.evaluate((id) => { const s = window.__toma.store; s.quiet(() => s.update(id, { remoteNote: 'stiglo sa drugog uređaja' })); }, gid);
+  await page.keyboard.press('Control+z'); await page.waitForTimeout(200);
+  expect(await page.evaluate((id) => { const g = window.__toma.store.get(id); return g.name !== 'Prvo ime' && g.remoteNote === 'stiglo sa drugog uređaja'; }, gid), 'Ctrl+Z took back the rename only');
+  expect(await page.evaluate(() => { const s = window.__toma.store, d = s.undoDepth(); s.quiet(() => s.update(s.all('group')[0].id, { remoteNote: 'x' })); return s.undoDepth() === d; }), 'quiet changes (the orphan sweep) are never undo steps');
+  // Sobe: Ctrl+Shift+Z is the redo of the same stack
+  await boot(page, '#/sobe');
+  await page.evaluate((id) => { window.__toma.store.update(id, { name: 'Sobe ime' }); }, gid); await page.waitForTimeout(60);
+  await page.keyboard.press('Control+z'); await page.waitForTimeout(200);
+  await page.keyboard.press('Control+Shift+z'); await page.waitForTimeout(200);
+  expect(await page.evaluate((id) => window.__toma.store.get(id).name, gid) === 'Sobe ime', 'Ctrl+Shift+Z on Sobe redoes through the app-wide stack');
+});
+await t('QA bulk: the toast "Poništi" after a move takes it back once — a following Ctrl+Z does not move them again', { ...DESK }, async (page) => {
+  await boot(page, '#/grupe');
+  const g1 = await page.evaluate(() => { const s = window.__toma.store; return s.all('group').map((g) => [g.id, s.all('passenger').filter((p) => p.groupId === g.id).length]).sort((a, b) => b[1] - a[1])[0][0]; });
+  await page.goto(srv.base + '#/grupe/' + g1); await page.waitForFunction(() => document.querySelectorAll('.pax-tbl tbody tr[data-p]').length >= 2); await page.waitForTimeout(300);
+  const rows = page.locator('.pax-tbl tbody tr[data-p]');
+  await rows.nth(0).locator('.pax-sel').click();
+  const id = await page.evaluate(() => document.querySelector('.pax-tbl tr.sel').dataset.p);
+  await page.locator('.bulk [data-act=bulkMove]').click(); await page.locator('.ctx-row, .menu-row').first().click(); await page.waitForTimeout(300);
+  await page.locator('.toast .toast-act').click(); await page.waitForTimeout(300);
+  expect(await page.evaluate((id) => window.__toma.store.get(id).groupId, id) === g1, 'Poništi put it back');
+  await page.keyboard.press('Control+z'); await page.waitForTimeout(300);
+  expect(await page.evaluate((id) => window.__toma.store.get(id).groupId, id) === g1, 'and Ctrl+Z afterwards does not redo the move');
+});
+await t('QA: R and the Ctrl+K "Reci Tomi" action open the recorder, never the paste sheet; the Excel paste puts values in separate columns (Ime / Prezime), not one', { ...DESK }, async (page) => {
+  await page.addInitScript(() => { localStorage.setItem('toma-sample-warned', 'true'); });
+  await boot(page, '#/reci-tomi'); await page.keyboard.press('r'); await page.waitForTimeout(600);
+  expect(await page.locator('.rt-paste').count() === 0, 'R does not open the paste sheet');
+  await page.keyboard.press('Escape'); await page.waitForTimeout(500);
+  await boot(page, '#/podaci');
+  await page.evaluate(() => { const dt = new DataTransfer(); dt.setData('text/plain', 'Ime\tPrezime\tGodine\tGrupa\nMarko\tJović\t12\tA\nAna\tPetrović\t11\tA\n'); document.body.dispatchEvent(new ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true })); });
+  await page.waitForFunction(() => /#\/podaci\/pregled\/passengers/.test(location.hash)); await page.waitForTimeout(400);
+  const cells = await page.evaluate(() => [...document.querySelectorAll('.v-podaci .tbl tbody tr:first-child td, .v-podaci .tbl tbody tr:first-child td input')].map((c) => (c.value ?? c.textContent).trim()).filter(Boolean));
+  expect(cells.includes('Marko') && cells.includes('Jović'), 'Marko and Jović are in separate cells: ' + JSON.stringify(cells));
+});

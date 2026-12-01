@@ -2,9 +2,9 @@
 // family, child/age, gender, "wants to be with", free tags (diet, mobility…), note.
 // Desktop: groups | passengers | passenger editor. Tablet: groups | passengers (+ sheet). Phone: list → group → sheet.
 import { live, isCancelled } from '../cancel.js';
-import { all, get, create, update, updateMany, removeMany, restore, currentUser, local } from '../store.js';
+import { all, get, create, update, updateMany, removeMany, restore, undoTop, currentUser, local } from '../store.js';
 import { t, tn } from '../i18n.js';
-import { esc, icon, fullName, layout, sheet, bindMenu, menu, toast, resizer, isTyping, fmtAgo, seg, onSeg, confirmSheet, meBtn, fmtDate } from '../ui.js';
+import { esc, icon, fullName, layout, sheet, bindMenu, menu, toast, modKey, resizer, isTyping, fmtAgo, seg, onSeg, confirmSheet, meBtn, fmtDate } from '../ui.js';
 import { groupColor, groupPax, groupStatus, vehicleColor, hhmm, dateRange, planSummary } from '../model.js';
 import { validate } from '../schema.js';
 import { openProfile } from './profiles.js';
@@ -264,14 +264,14 @@ function bulkMove(e) {
   menu(to.map((x) => ({ label: x.name, icon: 'users', onClick: () => {
     const ids = [...selIds], prev = ids.map((id) => ({ id, p: get(id) })).filter((x) => x.p);
     updateMany(ids.map((id) => [id, { groupId: x.id, roomId: null, vehicleId: null }])); // a room and a seat belong to the old group
-    selIds.clear(); toast(tn('bulk.moved', ids.length, { g: x.name }), { action: t('common.undo'), ms: 6000, onAction: () => updateMany(prev.map(({ id, p }) => [id, { groupId: p.groupId, roomId: p.roomId ?? null, vehicleId: p.vehicleId ?? null }])) });
+    selIds.clear(); toast(tn('bulk.moved', ids.length, { g: x.name }), { action: t('common.undo'), ms: 6000, onAction: () => { if (!undoTop(ids)) updateMany(prev.map(({ id, p }) => [id, { groupId: p.groupId, roomId: p.roomId ?? null, vehicleId: p.vehicleId ?? null }])); } });
   } })), { x: r ? r.left : 400, y: r ? r.bottom + 4 : 300, title: t('bulk.move') });
 }
 async function bulkDel() {
   const ids = [...selIds]; if (!ids.length) return;
-  if (!(await confirmSheet({ title: tn('bulk.delAsk', ids.length), text: t('bulk.delBody'), ok: t('bulk.del'), danger: true }))) return;
+  if (!(await confirmSheet({ title: tn('bulk.delAsk', ids.length), text: t('bulk.delBody', { k: modKey() + '+Z' }), ok: t('bulk.del'), danger: true }))) return;
   const gone = removeMany(ids); selIds.clear(); drawPax();
-  toast(tn('bulk.deleted', gone.length), { action: t('common.undo'), ms: 8000, onAction: () => restore(gone) });
+  toast(tn('bulk.deleted', gone.length), { action: t('common.undo'), ms: 8000, onAction: () => { if (!undoTop(gone.map((x) => x.id))) restore(gone); } });
 }
 /** 'Otkazali (N)': travelers who dropped out — greyed, collapsed, never deleted; tap opens the editor, 'Vrati' puts them back. */
 function goneHtml() {
