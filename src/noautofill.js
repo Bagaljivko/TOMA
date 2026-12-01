@@ -20,10 +20,13 @@ function enterIsNotASubmit(e) {
   if (e.key !== 'Enter' || e.isComposing || e.defaultPrevented) return;
   const el = e.target, form = el?.closest?.('form');
   if (!form || form.closest('[data-own]') || !el.matches('input') || ['button', 'submit', 'checkbox', 'radio'].includes(el.type)) return;
+  // the browser's own rule for implicit submission: only when the form has a submit button, or exactly one single-line field — never otherwise
+  const hasSubmit = !!form.querySelector('button:not([type]), button[type=submit], input[type=submit]'), singles = form.querySelectorAll('input:not([type=checkbox]):not([type=radio]):not([type=button]):not([type=submit]):not([type=hidden]):not([type=file])').length;
+  if (!hasSubmit && singles !== 1) return;
   e.preventDefault(); form.dispatchEvent(new Event('submit', { cancelable: true, bubbles: true })); // the handlers already preventDefault; nothing is really submitted
 }
 export function startNoAutofill() {
-  document.addEventListener('keydown', enterIsNotASubmit, true);
+  document.addEventListener('keydown', enterIsNotASubmit); // bubble phase: a field's own Enter handler (add a tag, search an address) runs first and its preventDefault is respected
   noAutofill(document.body);
   new MutationObserver((list) => { for (const m of list) for (const n of m.addedNodes) if (n.nodeType === 1) noAutofill(n); }).observe(document.body, { childList: true, subtree: true });
 }

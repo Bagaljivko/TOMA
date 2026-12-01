@@ -11,7 +11,7 @@ const audit = (page) => page.evaluate(() => {
 
 await t('no autofill: no password field; the traveler sheet, the contact sheet, the Gemini key form and every screen have all fields and forms opted out; submitting a record sheet never navigates', { ...DESK }, async (page) => {
   await page.addInitScript(() => localStorage.setItem('toma-sample-warned', 'true'));
-  for (const h of ['#/pregled', '#/grupe', '#/rute', '#/sobe', '#/reci-tomi', '#/podaci', '#/podesavanja', '#/podesavanja/napredno']) {
+  for (const h of ['#/pregled', '#/grupe', '#/rute', '#/sobe', '#/reci-tomi', '#/podaci', '#/podesavanja', '#/podesavanja/napredno', '#/podesavanja/gemini']) {
     await boot(page, h); const a = await audit(page);
     expect(a.pw === 0 && a.bad.length === 0, `${h}: ${JSON.stringify(a)}`);
   }
@@ -52,8 +52,8 @@ await t('no autofill (v.html): the traveler page starts the same observer — a 
 
 await t('no autofill: a typed Gemini key does not linger when the route changes; Enter in the inline traveler editor and the name sheet is never a native (trusted) submit; no tel / email fields outside the planner\'s own data', { ...DESK }, async (page) => {
   await page.addInitScript(() => localStorage.setItem('toma-sample-warned', 'true'));
-  await boot(page, '#/podesavanja/napredno');
-  const key = page.locator('[data-gem-form] [data-key]'); if (await key.count()) {
+  await boot(page, '#/podesavanja/gemini');
+  const key = page.locator('[data-gem-form] [data-key]'); expect(await key.count() === 1, 'the key field is on the Gemini page'); {
     await key.fill('AIzaSyTYPEDSECRET1234567890'); await page.evaluate(() => { location.hash = '#/pregled'; }); await page.waitForTimeout(400);
     const held = await page.evaluate(() => [...document.querySelectorAll('[data-key]')].map((i) => i.value).filter((v) => /TYPEDSECRET/.test(v)));
     expect(held.length === 0, 'no input still holds the typed key after leaving: ' + JSON.stringify(held));
@@ -67,4 +67,27 @@ await t('no autofill: a typed Gemini key does not linger when the route changes;
   expect(await page.evaluate(() => window.__trusted) === 0, 'no trusted submit from Enter in the inline editor');
   const bad = await page.evaluate(() => [...document.querySelectorAll('input[type=tel], input[type=email]')].filter((e) => !e.closest('[data-own]')).length);
   expect(bad === 0, 'no tel / email inputs: ' + bad);
+});
+
+// ---- QA round (2026-12-01): the Enter handler must act like the browser's own implicit submission, never more
+await t('Enter in a new-traveler sheet (no submit button) creates nothing; Enter in the tag field adds a tag, not a traveler; Enter in the address search of a profile does not save and close it', { ...PHONE }, async (page) => {
+  await page.addInitScript(() => localStorage.setItem('toma-sample-warned', 'true'));
+  const g = await (async () => { await boot(page, '#/grupe'); return page.evaluate(() => window.__toma.store.all('group')[0].id); })();
+  await boot(page, '#/grupe/' + g);
+  const n0 = await page.evaluate(() => window.__toma.store.all('passenger').length);
+  await page.locator('[data-act=newPax]').first().click(); await page.locator('.sheet [data-f=firstName]').waitFor();
+  await page.locator('.sheet [data-f=firstName]').fill('Test'); await page.locator('.sheet [data-f=lastName]').fill('Osoba'); await page.locator('.sheet [data-f=age]').fill('30');
+  await page.locator('.sheet [data-f=lastName]').press('Enter'); await page.waitForTimeout(300);
+  expect(await page.evaluate(() => window.__toma.store.all('passenger').length) === n0 && await page.locator('.sheet [data-f=firstName]').count() === 1, 'Enter in a sheet without a submit button saves nothing and keeps it open');
+  const tag = page.locator('.sheet [data-new-tag]'); if (await tag.count()) { await tag.fill('vegetarijanac'); await tag.press('Enter'); await page.waitForTimeout(300); expect(await page.evaluate(() => window.__toma.store.all('passenger').length) === n0, 'Enter in the tag field adds a tag, not a traveler'); }
+  await page.locator('.sheet').getByRole('button', { name: /Sačuvaj|Dodaj/ }).last().click(); await page.waitForTimeout(400);
+  expect(await page.evaluate(() => window.__toma.store.all('passenger').length) === n0 + 1, 'one traveler after Sačuvaj (not two)');
+});
+await t('Enter in the address search of a place profile runs the search and keeps the profile open', { ...DESK }, async (page) => {
+  await boot(page, '#/podaci/profili/mesta');
+  const card = page.locator('.pf-card').first(); await card.waitFor().catch(() => {});
+  if (await card.count()) {
+    await card.click(); await page.locator('.pf-form').waitFor();
+    const q = page.locator('[data-geo-q]'); if (await q.count()) { await q.fill('Novi Sad'); await q.press('Enter'); await page.waitForTimeout(500); expect(await page.locator('.pf-form').count() === 1, 'the profile stays open'); }
+  }
 });
