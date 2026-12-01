@@ -1804,7 +1804,7 @@ body.is-demo .vh h1::after, .dh-demo { display: none !important; } /* the PRIMER
 /* Reci Tomi on a wide desktop: list | the selected call | Danas (a slim rail while a call is open, unless there is room for all three) */
 .rt-call, .rt-rail-btn { display: none; }
 .rt-card.sel { outline: 2px solid var(--o-1); outline-offset: -1px; }
-.btn kbd { margin-left: 8px; padding: 0 6px; border: 1px solid currentColor; border-radius: var(--r-xs); font: inherit; font-size: .8em; opacity: .75; }
+.btn kbd { margin-left: 8px; padding: 0 6px; background: transparent; color: inherit; border: 1px solid currentColor; border-radius: var(--r-xs); font: inherit; font-size: .8em; opacity: .75; }
 @media (min-width: 1440px) {
   .rt-call { display: flex; flex-direction: column; flex: none; width: 440px; min-height: 0; border-left: 1px solid var(--line); background: var(--surface); }
   .rt-call > header { display: flex; align-items: center; gap: 12px; padding: 14px 16px 10px; } .rt-call .rt-call-t { flex: 1; min-width: 0; } .rt-call h3 { margin: 0; font-size: calc(18px * var(--ts)); overflow-wrap: anywhere; } .rt-call small { color: var(--muted); }

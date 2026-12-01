@@ -160,11 +160,13 @@ const view = {
     if (wide() && !e.ctrlKey && !e.metaKey && !e.altKey && !document.activeElement?.matches?.('input, textarea, select')) {
       if (e.key === 'Escape' && selId) { selId = null; this.render(true); return true; }
       if ((e.key === 'e' || e.key === 'E') && selId) { root.querySelector('.rt-call .btn.primary')?.click(); return true; }
-      if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && readyIds().length) { const ids = readyIds(), i = ids.indexOf(selId), n = e.key === 'ArrowDown' ? Math.min(ids.length - 1, i + 1) : Math.max(0, i < 0 ? ids.length - 1 : i - 1); selId = ids[n]; this.render(true); root.querySelector('.rt-card.sel')?.scrollIntoView({ block: 'nearest' }); return true; }
+      if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && selId && !document.activeElement?.closest?.('.rt-call-body') && readyIds().length) { /* only with a call open; otherwise the arrows scroll the feed */ const ids = readyIds(), i = ids.indexOf(selId), n = e.key === 'ArrowDown' ? Math.min(ids.length - 1, i + 1) : Math.max(0, i < 0 ? ids.length - 1 : i - 1); selId = ids[n]; this.render(true); root.querySelector('.rt-card.sel')?.scrollIntoView({ block: 'nearest' }); return true; }
     }
     if (!e.ctrlKey && !e.metaKey && !e.altKey && (e.key === 'r' || e.key === 'R') && layout() === 'desktop' && !document.activeElement?.matches?.('input, textarea, select')) { root?.querySelector('.rt-quiet[data-rec]')?.click(); return true; } return false; },
   render(keepScroll = false) {
     if (!root) return;
+    const keepFocus = !!selId && !!root.contains(document.activeElement) && !!document.activeElement?.closest?.('.rt-call, .rt-feed');
+    const pane = callPaneHtml(); // first: it forgets a call that is gone or a screen that is no longer wide
     const sc = root.querySelector('.rt-feed'), at = sc ? sc.scrollTop : 0, nearEnd = !sc || sc.scrollHeight - sc.scrollTop - sc.clientHeight < 120;
     root.innerHTML = `
       <header class="vh"><div class="vh-t"><h1>${esc(t('rt.title'))}</h1></div><div class="vh-a">
@@ -172,11 +174,12 @@ const view = {
         <button type="button" class="btn rt-quiet" data-rec>${icon('mic')}<span>${esc(t('rt.btn'))}</span></button>
         <button type="button" class="icon-btn" data-rt="search" aria-label="${esc(t('rt.search'))}">${icon('search')}</button>
         <button type="button" class="icon-btn" data-rt="more" aria-label="${esc(t('common.actions'))}">${icon('more')}</button>${meBtn()}</div></header>
-      <div class="rt-cols ${selId && wide() ? 'has-call' : ''}"><div class="pane-scroll rt-feed" data-rec-host>${chipHtml()}<div class="rt-list">${feedHtml()}</div></div>
-      ${callPaneHtml()}
+      <div class="rt-cols ${pane ? 'has-call' : ''}"><div class="pane-scroll rt-feed" data-rec-host>${chipHtml()}<div class="rt-list">${feedHtml()}</div></div>
+      ${pane}
       <aside class="rt-side pane-scroll" aria-label="${esc(t('rt.dueHead'))}"><h3>${esc(t('rt.dueHead'))}</h3><div data-danas>${danasBody()}</div><button type="button" class="rt-rail-btn" data-rt="due" aria-label="${esc(t('rt.dueHead'))}"><span>${esc(t('rt.dueHead'))}</span><b>${chipNumbers().tasks + chipNumbers().promises}</b></button></aside></div>
       ${fab()}`;
-    root.querySelector(`.rt-card[data-take-row="${selId}"]`)?.classList.add('sel');
+    if (pane) root.querySelector(`.rt-card[data-take-row="${selId}"]`)?.classList.add('sel');
+    if (pane && keepFocus) root.querySelector('.rt-call .btn.primary')?.focus({ preventScroll: true }); // a redraw never drops the keyboard back to the page
     const f = root.querySelector('.rt-feed');
     if (keepScroll && !nearEnd) f.scrollTop = at; else f.scrollTop = f.scrollHeight;
     enhance();

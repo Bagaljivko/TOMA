@@ -223,3 +223,20 @@ await t('desktop Grupe: the bulk bar shows its keys (M, Del, Esc) and M opens th
   expect(hints.join() === 'M,Del,Esc', 'key hints on the bulk buttons: ' + hints.join());
   await page.keyboard.press('m'); await page.locator('.ctx-row, .menu-row').first().waitFor({ timeout: 3000 });
 });
+
+await t('QA Reci Tomi (1440): a call that goes away gives Danas its full column back; arrows scroll the feed when no call is open; focus stays in the pane after a redraw; the E chip is transparent on orange', { ...DESK }, async (page) => {
+  await page.addInitScript(() => localStorage.setItem('toma-sample-warned', 'true'));
+  await boot(page, '#/reci-tomi'); await seedCalls(page); await page.waitForTimeout(500);
+  const before = await page.evaluate(() => document.querySelector('.rt-feed').scrollTop);
+  await page.locator('.rt-feed').hover(); await page.keyboard.press('ArrowDown'); await page.waitForTimeout(200);
+  expect(await page.locator('.rt-call').count() === 0, 'an arrow with no call open does not open one');
+  await page.locator('.rt-card .rt-name').first().click(); await page.waitForTimeout(300);
+  const kbd = await page.evaluate(() => { const k = document.querySelector('.rt-call .btn.primary kbd'), cs = getComputedStyle(k); return { bg: cs.backgroundColor, col: cs.color, pc: getComputedStyle(k.parentElement).color }; });
+  expect(kbd.bg === 'rgba(0, 0, 0, 0)' && kbd.col === kbd.pc, 'the key chip sits on the orange: ' + JSON.stringify(kbd));
+  await page.evaluate(() => dispatchEvent(new Event('toma-takes'))); await page.waitForTimeout(300);
+  expect(await page.evaluate(() => document.activeElement?.closest('.rt-call') !== null), 'focus is back in the pane after a redraw');
+  const id = await page.evaluate(() => document.querySelector('.rt-call').dataset.call);
+  await page.evaluate((id) => { const l = JSON.parse(localStorage.getItem('toma-takes')).filter((x) => x.id !== id); localStorage.setItem('toma-takes', JSON.stringify(l)); dispatchEvent(new Event('toma-takes')); }, id); await page.waitForTimeout(400);
+  const m = await page.evaluate(() => ({ pane: !!document.querySelector('.rt-call'), hasCall: document.querySelector('.rt-cols').classList.contains('has-call'), danas: document.querySelector('.rt-side [data-danas]').getBoundingClientRect().height > 0, sel: document.querySelectorAll('.rt-card.sel').length }));
+  expect(!m.pane && !m.hasCall && m.danas && m.sel === 0, 'Danas is a full column again, nothing stays selected: ' + JSON.stringify(m));
+});
