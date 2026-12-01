@@ -1580,6 +1580,16 @@
       "status": "v0.43.0 — built on the passenger page (guide page can reuse src/weather.js)",
       "effort": "M",
       "depends": []
+    },
+    {
+      "id": "SG",
+      "src": "orchestrator, 2026-12-01 (after the v0.44.0 privacy review: an older build can erase shared contacts)",
+      "title": "Sync minimum-version gate: a device on an older build than the oldest the data may be written by does not sync (shows \"Ažuriraj aplikaciju\") — done together with N9k (update-before-sync), before the beta. Closes the mixed-build window of shared contacts (an older build assigns a contact without a trip id to its home trip and would tombstone it with that trip)",
+      "status": "proposed — before-beta group, next to N9k; no gate now (no real users yet, the what's-new line asks to update every device)",
+      "effort": "M",
+      "depends": [
+        "N9k"
+      ]
     }
   ],
   "done_recently": [
