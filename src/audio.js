@@ -41,7 +41,7 @@ export function createRecorder({ nav = globalThis.navigator, MR = globalThis.Med
       const rec = mr; mr = null;
       done = new Promise((res) => {
         let fin_ = false;
-        const fin = () => { if (fin_) return; fin_ = true; release(); const blob = chunks.length ? new Blob(chunks, { type: rec.mimeType || mime || 'audio/webm' }) : null; const s = sid; live(false); if (!blob) { drop(); return res(null); } try { persist?.end?.(s); } catch { /* ignore */ } sid = ''; res({ blob, mime: blob.type, ms: now() - t0, discard: () => { try { return persist?.discard?.(s); } catch { /* ignore */ } } }); }; // the parts wait until the caller has stored the clip (discard) — or ten minutes (recovery.js)
+        const fin = () => { if (fin_) return; fin_ = true; release(); const blob = chunks.length ? new Blob(chunks, { type: rec.mimeType || mime || 'audio/webm' }) : null; const s = sid; live(false); if (!blob) { drop(); return res(null); } try { persist?.end?.(s); } catch { /* ignore */ } sid = ''; res({ blob, mime: blob.type, ms: now() - t0, discard: () => { try { return persist?.discard?.(s); } catch { /* ignore */ } }, failed: () => { try { return persist?.unend?.(s); } catch { /* ignore */ } } }); }; // failed(): the caller could not store the clip — the parts become recoverable again // the parts wait until the caller has stored the clip (discard) — or ten minutes (recovery.js)
         rec.onstop = fin;
         if (rec.state === 'inactive') return fin(); // it already stopped by itself (the track ended): no onstop will come
         setTimeout(fin, stopTimeout); // a stop that never answers must never hang "Gotovo"
@@ -49,6 +49,10 @@ export function createRecorder({ nav = globalThis.navigator, MR = globalThis.Med
       });
       return done.then((x) => { done = null; return x; });
     },
+    /** The page is going away (pagehide): stop recording and let go of the microphone but KEEP the parts and the marker — the next launch recovers the call. */
+    suspend() { aborted = true; const rec = mr; mr = null; try { rec?.stop(); } catch { /* ignore */ } release(); chunks = []; live(false); sid = ''; },
+    /** Remember which take / group / trip this call belongs to, so a recovery joins the audio to the words already saved. */
+    link(patch) { try { if (sid) persist?.link?.(sid, patch); } catch { /* ignore */ } },
     abort() { aborted = true; const rec = mr; mr = null; try { rec?.stop(); } catch { /* ignore */ } release(); chunks = []; drop(); }, // closed on purpose: nothing is kept
   };
 }

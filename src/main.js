@@ -16,7 +16,7 @@ import { startSync } from './syncwire.js';
 import { migratePacking } from './packing.js';
 import { startRecs } from './recs.js';
 import { recoverRecording } from './recovery.js';
-import { addTake } from './takes.js';
+import { addTake, attachAudio } from './takes.js';
 import { createDrive } from './drive.js';
 import { offerTour } from './tour.js';
 import { initFeedback } from './feedback.js';
@@ -262,7 +262,7 @@ async function boot() {
   updateOnline();
   registerSW();
   const idle = window.requestIdleCallback || ((f) => setTimeout(f, 800));
-  idle(() => { initAuth(); persistStorage(); initFeedback(); startSync({ onApplied: () => { ensurePlan(); renderNav(); } }); const recoverCall = () => recoverRecording({ isLive: (sid) => !!globalThis.__tomaRecLive?.has(sid), addTake }).then((r) => { if (r) toast(t('rc.recovered')); }).catch(() => {}); recoverCall(); setTimeout(recoverCall, 20000); document.addEventListener('visibilitychange', () => { if (!document.hidden) recoverCall(); }); startRecs({ acct: () => { const a = authState(); return a.userId || a.email || ''; }, makeDrive: () => createDrive({ token: (force) => getToken({ force, silent: true }) }), ready: () => { const a = authState(); return a.connected && !a.needsReconnect && !demoMode() && navigator.onLine !== false; } }); });
+  idle(() => { initAuth(); persistStorage(); initFeedback(); startSync({ onApplied: () => { ensurePlan(); renderNav(); } }); const recoverCall = () => recoverRecording({ isLive: (sid) => !!globalThis.__tomaRecLive?.has(sid), addTake, attach: attachAudio }).then((r) => { if (r) toast(t('rc.recovered')); }).catch(() => {}); recoverCall(); setTimeout(recoverCall, 20000); document.addEventListener('visibilitychange', () => { if (!document.hidden) recoverCall(); }); startRecs({ acct: () => { const a = authState(); return a.userId || a.email || ''; }, makeDrive: () => createDrive({ token: (force) => getToken({ force, silent: true }) }), ready: () => { const a = authState(); return a.connected && !a.needsReconnect && !demoMode() && navigator.onLine !== false; } }); });
   startTakes(); // MI.11: what was recorded and not yet processed is processed now (the safeguard) — never lost
   if (location.hostname === '127.0.0.1') window.__toma = { store: storeApi, syncNow, syncInfo }; // tests only
   let lastSync = '';

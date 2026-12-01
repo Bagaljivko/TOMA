@@ -420,10 +420,11 @@ await t('VA2: a call interrupted mid-recording (the page is killed, no Gotovo) i
   await say(page, [[SAID, true]]);
   await page.waitForFunction(async () => (await (await import('./src/store.js')).audioKeys()).some((k) => k.startsWith('rcv_')), null, { timeout: 8000 });
   expect(await page.evaluate(() => !!JSON.parse(localStorage.getItem('toma-rec-live') || 'null')), 'a marker says a recording is running');
+  await page.evaluate(() => dispatchEvent(new PageTransitionEvent('pagehide'))); await page.waitForTimeout(400); // the page is going away: the recorder stops but must NOT delete what it kept
   await page.reload(); // the phone killed the page
   await page.waitForFunction(() => JSON.parse(localStorage.getItem('toma-takes') || '[]').some((x) => (x.audioIds || []).length), null, { timeout: 10000 });
   const q = await queue(page), tk = q.find((x) => (x.audioIds || []).length);
-  expect(tk && tk.state === 'recorded' && !tk.text, 'a recorded call made from the audio alone: ' + JSON.stringify(q.map((x) => [x.state, x.text, x.audioIds])));
+  expect(q.length === 1 && tk && tk.state === 'recorded' && /direktorkom/.test(tk.text), 'ONE take: the audio joined the words that were already saved (no second take, no double notes): ' + JSON.stringify(q.map((x) => [x.state, x.text, x.audioIds])));
   const keys = await clips(page);
   expect(keys.length === 1 && keys[0].startsWith('clip_') && !keys.some((k) => k.startsWith('rcv_')), 'one clip, no parts left: ' + JSON.stringify(keys));
   expect(await page.evaluate(() => localStorage.getItem('toma-rec-live')) === null && log.posts === 0, 'marker gone; nothing was sent anywhere');

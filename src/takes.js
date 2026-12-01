@@ -47,10 +47,10 @@ export const wordCount = (x) => String(x || '').trim().split(/\s+/).filter(Boole
 let eraseRec = eraseRecs; export const _useEraseRecs = (f) => { eraseRec = f || eraseRecs; };
 let delClip = audioDel; export const _useAudioDel = (f) => { delClip = f || audioDel; };
 const clipsOf = (x) => x?.audioIds || (x?.audioId ? [x.audioId] : []); // a take may hold several recordings, in order
-export function addTake({ text, groupId = null, parentId = null, audioId = null, now = Date.now() }) {
+export function addTake({ text, groupId = null, parentId = null, audioId = null, tripId = null, now = Date.now() }) {
   const t = String(text || '').replace(/\s+/g, ' ').trim();
   if (wordCount(t) < 2 && !audioId) return null; // a take with a recording is real even when the live dictation heard nothing
-  const take = { id: uid(), state: 'recorded', text: t.slice(0, 30000), groupId: groupId || null, ...(parentId ? { parentId } : {}), ...(audioId ? { audioIds: [audioId] } : {}), tripId: trip(), at: now };
+  const take = { id: uid(), state: 'recorded', text: t.slice(0, 30000), groupId: groupId || null, ...(parentId ? { parentId } : {}), ...(audioId ? { audioIds: [audioId] } : {}), tripId: tripId || trip(), at: now };
   write([...read(), take]);
   return take;
 }

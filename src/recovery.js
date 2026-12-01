@@ -15,6 +15,8 @@ export const realPersist = {
     try { await audioPut(PART(sid, n), blob); const m = local.get(MARK, null); if (m?.sid === sid) local.set(MARK, { ...m, n: n + 1, at: Date.now() }); } catch { /* the recording itself goes on */ }
   },
   end(sid) { try { const m = local.get(MARK, null); if (m?.sid === sid) local.set(MARK, { ...m, ended: Date.now() }); } catch { /* ignore */ } },
+  link(sid, patch) { try { const m = local.get(MARK, null); if (m?.sid === sid) local.set(MARK, { ...m, ...(patch.take ? { take: patch.take } : {}), ...(patch.group != null ? { group: patch.group } : {}), ...(patch.trip ? { tripId: patch.trip } : {}) }); } catch { /* ignore */ } },
+  unend(sid) { try { const m = local.get(MARK, null); if (m?.sid === sid) { const { ended, ...rest } = m; local.set(MARK, rest); } } catch { /* ignore */ } },
   async discard(sid) { await dropParts(sid); try { const m = local.get(MARK, null); if (!m || m.sid === sid) local.del(MARK); } catch { /* ignore */ } },
 };
 async function dropParts(sid, keys = audioKeys, del = audioDel) {
@@ -25,7 +27,13 @@ async function dropParts(sid, keys = audioKeys, del = audioDel) {
  * At launch (and again a little later): turn a dead session into a take. deps: { store, isLive(sid), addTake, now, put, get, del, keys }.
  * → { takeId, ms? } when something was recovered, else null. Sessions marked ended (the clip was handed over) are only cleaned up.
  */
+let inflight = false;
 export async function recoverRecording(deps = {}) {
+  if (inflight) return null; // one recovery at a time (launch, +20 s and every return to the app can overlap)
+  inflight = true;
+  try { return await recoverOnce(deps); } finally { inflight = false; }
+}
+async function recoverOnce(deps) {
   const store = deps.store || local, now = deps.now ? deps.now() : Date.now(), keys = deps.keys || audioKeys, get = deps.get || audioGet, put = deps.put || audioPut, del = deps.del || audioDel;
   const m = store.get(MARK, null);
   try { // stray parts of sessions that have no marker any more (older than an hour) are never kept
@@ -41,7 +49,9 @@ export async function recoverRecording(deps = {}) {
   if (!parts.length || size < MIN_BYTES) { await dropParts(m.sid, keys, del); store.del(MARK); return null; } // nothing worth keeping
   const blob = new Blob(parts, { type: m.mime || 'audio/webm' }), key = `clip_${now.toString(36)}${Math.random().toString(36).slice(2, 7)}`;
   if (!(await put(key, blob))) return null; // could not store it: leave the parts for the next launch
-  const take = deps.addTake ? deps.addTake({ text: '', audioId: key, now: m.startedAt || now }) : null;
+  // the dictated words were already saved as a take while recording: the audio joins THAT take (one call = one take); else a new take in the call's own trip and group
+  const joined = m.take && deps.attach ? deps.attach(m.take, key) : null;
+  const take = joined ? { id: m.take } : deps.addTake ? deps.addTake({ text: '', audioId: key, groupId: m.group || null, tripId: m.tripId || undefined, now: m.startedAt || now }) : null;
   await dropParts(m.sid, keys, del); store.del(MARK);
   return { takeId: take?.id || null, key, bytes: size, at: m.startedAt || now };
 }

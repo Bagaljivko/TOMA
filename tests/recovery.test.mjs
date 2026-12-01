@@ -11,6 +11,8 @@ const persistTo = (store) => ({
   begin: ({ sid, mime }) => store.set('rec-live', { sid, mime, startedAt: 1000, at: 1000, n: 0 }),
   chunk: async (sid, n, b) => { blobs.set(`rcv_${sid}_${String(n).padStart(5, '0')}`, b); const m = store.get('rec-live'); store.set('rec-live', { ...m, n: n + 1, at: 1000 + n * 5000 }); },
   end: (sid) => store.set('rec-live', { ...store.get('rec-live'), ended: 99999 }),
+  link: (sid, patch) => store.set('rec-live', { ...store.get('rec-live'), ...(patch.take ? { take: patch.take } : {}), ...(patch.group != null ? { group: patch.group } : {}), ...(patch.trip ? { tripId: patch.trip } : {}) }),
+  unend: (sid) => { const m = { ...store.get('rec-live') }; delete m.ended; store.set('rec-live', m); },
   discard: async (sid) => { for (const k of [...blobs.keys()]) if (k.startsWith(`rcv_${sid}_`)) blobs.delete(k); store.del('rec-live'); },
 });
 class FakeMR {
@@ -69,4 +71,36 @@ test('stray parts nobody owns (no marker, older than an hour) are deleted at lau
   blobs.set(`rcv_${old}_00000`, new Blob(['x'])); blobs.set(`rcv_${young}_00000`, new Blob(['y']));
   await recoverRecording({ store, ...io, now: () => Date.now(), isLive: () => false, addTake: () => assert.fail('none') });
   assert.deepEqual([...blobs.keys()], [`rcv_${young}_00000`]);
+});
+
+test('QA-VA2-1: leaving the page (pagehide) STOPS the recorder but keeps the parts and the marker — the next launch recovers it', async () => {
+  const store = mem(), r = createRecorder({ nav, MR: FakeMR, persist: persistTo(store) });
+  await r.start(); FakeMR.last.emit(5000); FakeMR.last.emit(5000); await new Promise((x) => setTimeout(x, 5));
+  r.suspend(); await new Promise((x) => setTimeout(x, 10));
+  assert.equal([...blobs.keys()].length, 2, 'parts kept'); assert.ok(store.get('rec-live') && !store.get('rec-live').ended, 'marker kept, not marked ended'); assert.ok(!globalThis.__tomaRecLive?.has(store.get('rec-live').sid), 'no longer live in this tab');
+  const res = await recoverRecording({ store, ...io, now: () => 1e9, isLive: () => false, addTake: () => ({ id: 'tk' }) }); assert.equal(res.takeId, 'tk'); assert.equal(res.bytes, 10000);
+});
+test('QA-VA2-2: two recovery runs at once make ONE take from one call', async () => {
+  const store = mem(), r = createRecorder({ nav, MR: FakeMR, persist: persistTo(store) });
+  await r.start(); FakeMR.last.emit(5000); await new Promise((x) => setTimeout(x, 5));
+  let made = 0; const slow = { ...io, put: async (k, b) => { await new Promise((x) => setTimeout(x, 20)); return io.put(k, b); } };
+  const run = () => recoverRecording({ store, ...slow, now: () => 1e9, isLive: () => false, addTake: () => { made++; return { id: 'tk' + made }; } });
+  await Promise.all([run(), run()]); assert.equal(made, 1);
+});
+test('QA-VA2-3: the audio joins the take the dictated words were already saved as (one call = one take); the take and the trip of the call are used, not whatever is open at launch', async () => {
+  const store = mem(), r = createRecorder({ nav, MR: FakeMR, persist: persistTo(store) });
+  await r.start(); r.link({ take: 'tkX', group: 'g1', trip: 'trA' }); FakeMR.last.emit(5000); await new Promise((x) => setTimeout(x, 5));
+  const att = []; const res = await recoverRecording({ store, ...io, now: () => 1e9, isLive: () => false, attach: (id, key) => { att.push(id); return { id }; }, addTake: () => assert.fail('the words already have a take') });
+  assert.deepEqual(att, ['tkX']); assert.equal(res.takeId, 'tkX');
+  // the take is gone (the planner deleted the words): a new one in the call's own trip and group
+  const r2 = createRecorder({ nav, MR: FakeMR, persist: persistTo(store) }); await r2.start(); r2.link({ take: 'tkGone', group: 'g2', trip: 'trB' }); FakeMR.last.emit(5000); await new Promise((x) => setTimeout(x, 5));
+  const made = []; await recoverRecording({ store, ...io, now: () => 2e9, isLive: () => false, attach: () => null, addTake: (o) => { made.push(o); return { id: 'new' }; } });
+  assert.equal(made[0].groupId, 'g2'); assert.equal(made[0].tripId, 'trB');
+});
+test('QA-VA2-4: a clip that could not be stored is not thrown away after ten minutes — failed() makes the session recoverable again', async () => {
+  const store = mem(), r = createRecorder({ nav, MR: FakeMR, persist: persistTo(store) });
+  await r.start(); FakeMR.last.emit(5000); await new Promise((x) => setTimeout(x, 5));
+  const out = await r.stop(); out.failed(); // the caller could not store the clip
+  const res = await recoverRecording({ store, ...io, now: () => 99999 + ENDED_KEEP_MS + 1, isLive: () => false, addTake: () => ({ id: 'tk' }) });
+  assert.equal(res?.takeId, 'tk', 'recovered instead of cleaned up');
 });
