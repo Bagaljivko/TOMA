@@ -3,14 +3,23 @@
 // Started from Settings → O aplikaciji, the palette, or a one-time offer on the first launch. Esc / Preskoči end it.
 import { t } from './i18n.js';
 import { esc, icon, layout, closeTopSheet, sheetOpen } from './ui.js';
-import { local, all, demoMode } from './store.js';
+import { local, all, demoMode, setTrip, currentTripId } from './store.js';
 import { whoToTell } from './views/tellui.js';
 
 // Two tours: 'first' (7 steps — prepare a trip: people, money, transport, rooms, where the data lives; offered once on the first launch)
 // and 'more' (8 steps — telling people, documents, several trips, analytics; started from About / the palette, never offered by itself).
 // sel: first visible match wins (phone and desktop layouts differ). hash may be a function (a step on a group's own page).
 const firstGroup = () => { const g = all('group')[0]; return g ? `#/grupe/${g.id}` : '#/grupe'; };
+// 'primer': a walk over the sample agency (Isprobaj TOMA) — each step opens a real screen of one of its trips (`trip`), free wandering stays possible, Esc / the top bar leave.
 const TOURS = {
+  primer: [
+    { hash: '#/pregled', sel: ['.dash-hero'], key: 'p1', trip: 'pln_zlatibor' },
+    { hash: '#/rute', sel: ['.v-rute .vh [data-act=optimize]'], key: 'p2', trip: 'pln_lipa' },
+    { hash: '#/reci-tomi', sel: ['.v-reci-tomi', '.v-reci'], key: 'p3' },
+    { hash: '#/grupe/grp_lipa', sel: ['.v-grupe .gd-acts [data-act=remind]'], key: 'p4', trip: 'pln_lipa' },
+    { hash: '#/grupe/grp_jelovac', sel: ['.v-grupe .gd-acts [data-act=pay]'], key: 'p5', trip: 'pln_jelovac' },
+    { hash: '#/grupe/grp_lipa', sel: ['.v-grupe .gd-acts [data-act=parents]'], key: 'p6', trip: 'pln_lipa' },
+  ],
   first: [
     { hash: '#/pregled', sel: ['.dash-hero'], key: 'trip' },
     { hash: '#/pregled', sel: ['.dash-att', '.dash-ready'], key: 'attention' },
@@ -32,7 +41,7 @@ const TOURS = {
   ],
 };
 /** A step that needs something this plan does not have is left out (a group's page without a group, the sample switch once the sample is off, 'Koga obavestiti' when nothing is out of date), so the counter never skips a number. */
-const stepsFor = (id) => TOURS[id].filter((s) => (s.needs === 'group' ? all('group').length > 0 : s.needs === 'demo' ? demoMode() : s.needs === 'tell' ? whoToTell().some((i) => i.kind !== 'parents') : true));
+const stepsFor = (id) => TOURS[id].filter((s) => (s.trip ? true : s.needs === 'group' ? all('group').length > 0 : s.needs === 'demo' ? demoMode() : s.needs === 'tell' ? whoToTell().some((i) => i.kind !== 'parents') : true));
 const stepsOf = () => state.steps;
 const hashOf = (step) => (typeof step.hash === 'function' ? step.hash() : step.hash);
 
@@ -72,6 +81,7 @@ async function show(i) {
   state.i = i; state.busy = true; // Dalje / Nazad / arrows do nothing until this step is drawn (a second tap used to skip a step)
   const step = stepsOf()[i], want = hashOf(step);
   while (sheetOpen()) closeTopSheet();
+  if (step.trip && currentTripId() !== step.trip) { setTrip(step.trip); await new Promise((r) => setTimeout(r, 120)); } // the walk follows the sample's own trips
   if (location.hash.split('?')[0] !== want) state.go(want);
   const card = state.root.querySelector('.tour-card');
   card.classList.add('busy');
@@ -94,8 +104,9 @@ export function endTour(done = false) {
   state = null;
   removeEventListener('keydown', onKey, true); removeEventListener('resize', place); removeEventListener('scroll', place, true);
   root.classList.add('out'); setTimeout(() => root.remove(), 200);
-  if (id !== 'more') local.set('tour-offered', true); // the second tour never uses up the first launch's offer
-  if (done) local.set(id === 'more' ? 'tour-more-done' : 'tour-done', true);
+  if (id === 'primer' && currentTripId() !== 'pln_zlatibor') setTrip('pln_zlatibor'); // the walk ends where the sample starts
+  if (id !== 'more' && id !== 'primer') local.set('tour-offered', true); // the second tour never uses up the first launch's offer
+  if (done && id !== 'primer') local.set(id === 'more' ? 'tour-more-done' : 'tour-done', true);
 }
 
 /** Start a tour: 'first' (the first launch / About) or 'more'. go: the app's navigate(hash). */
@@ -103,8 +114,8 @@ export function startTour(go, id = 'first') {
   if (state) return;
   document.querySelector('.tour-offer')?.remove();
   const root = document.createElement('div');
-  root.className = 'tour'; root.setAttribute('role', 'dialog'); root.setAttribute('aria-modal', 'true'); root.setAttribute('aria-label', t(id === 'more' ? 'tour.moreTitle' : 'tour.title'));
-  root.innerHTML = '<div class="tour-hole"></div><div class="tour-card"></div>';
+  root.className = 'tour'; root.setAttribute('role', 'dialog'); root.setAttribute('aria-modal', 'true'); root.setAttribute('aria-label', t(id === 'more' ? 'tour.moreTitle' : id === 'primer' ? 'tour.pTitle' : 'tour.title'));
+  root.innerHTML = `${id === 'primer' ? `<div class="tour-primer"><span>${esc(t('ex.pill').toUpperCase())}</span><button type="button" data-tour="leave">${esc(t('ex.back'))}</button></div>` : ''}<div class="tour-hole"></div><div class="tour-card"></div>`;
   document.body.append(root);
   const onKey = (e) => {
     if (!state) return;
@@ -116,7 +127,7 @@ export function startTour(go, id = 'first') {
   root.addEventListener('click', (e) => {
     const b = e.target.closest('[data-tour]'); if (!b) return;
     const a = b.dataset.tour;
-    if (a === 'next') { if (!state.busy) next(); } else if (a === 'back') { if (!state.busy) show(state.i - 1); } else if (a === 'more') { if (!state.busy) { const g = state.go; endTour(true); startTour(g, 'more'); } } else endTour();
+    if (a === 'next') { if (!state.busy) next(); } else if (a === 'back') { if (!state.busy) show(state.i - 1); } else if (a === 'leave') { endTour(); import('./primer.js').then((m) => m.leavePrimer()); } else if (a === 'more') { if (!state.busy) { const g = state.go; endTour(true); startTour(g, 'more'); } } else endTour();
   });
   const tid = TOURS[id] ? id : 'first';
   state = { root, go, id: tid, steps: stepsFor(tid), i: 0, busy: false, el: null, onKey };

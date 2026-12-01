@@ -4,6 +4,7 @@ import { demoMode, setDemo, local } from './store.js';
 import { t } from './i18n.js';
 import { confirmSheet, esc } from './ui.js';
 import { seedAll } from './demo.js';
+import { startTour } from './tour.js';
 
 const SINCE = 'primer-since', LATER = 'primer-later', DAY = 864e5;
 const go = () => { location.hash = '#/pregled'; location.reload(); };
@@ -11,6 +12,12 @@ const go = () => { location.hash = '#/pregled'; location.reload(); };
 export async function resetPrimer() {
   if (!(await confirmSheet({ title: t('ex.resetT'), text: t('ex.resetText'), ok: t('ex.resetOk') }))) return;
   await setDemo(true, seedAll); local.set(SINCE, Date.now()); local.set(LATER, 0); go();
+}
+/** 'Isprobaj TOMA' (About, Pregled, Ctrl+K): in the sample → the walkthrough; in real work → switch to the sample first (real data lives in its own database and is never touched), then the walkthrough starts. */
+export async function tryPrimer(goTo = (h) => { location.hash = h; }) {
+  if (demoMode()) { goTo('#/pregled'); startTour(goTo, 'primer'); return; }
+  await setDemo(true, seedAll); local.set(SINCE, Date.now()); local.set(LATER, 0); local.set('primer-tour', 1);
+  location.hash = '#/pregled'; location.reload();
 }
 /** Leave the sample for real work: an empty trip, the real data space. The sample can be brought back in Podešavanja → Napredno. */
 export async function leavePrimer() {
@@ -33,5 +40,6 @@ function banner() {
 export function startPrimer() {
   if (!demoMode()) { local.del(SINCE); local.del(LATER); return; } // the 24 h count starts again whenever the sample is switched on
   if (!document.querySelector('.primer-pill')) { const p = document.createElement('span'); p.className = 'primer-pill'; p.textContent = t('ex.pill'); p.title = t('ex.pillHint'); document.body.append(p); }
+  if (local.get('primer-tour', 0)) { local.del('primer-tour'); setTimeout(() => startTour((h) => { location.hash = h; }, 'primer'), 700); } // right after 'Isprobaj TOMA' switched the sample on
   banner(); document.addEventListener('visibilitychange', () => { if (!document.hidden) banner(); }); // back to the app after a day: the banner appears (no timer needed)
 }

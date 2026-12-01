@@ -20,6 +20,7 @@ const modelList = () => ls.get('gemini-models', null)?.list || FALLBACK_MODELS; 
 export const gemErr = (e) => t('gem.e.' + (e?.code || 'server'), { time: e?.resetAt ? new Date(e.resetAt).toLocaleTimeString(getLang() === 'en' ? 'en-GB' : 'sr-Latn', { hour: '2-digit', minute: '2-digit' }) : '' });
 import { playIntro, acronymHTML } from '../intro.js';
 import { startTour } from '../tour.js';
+import { tryPrimer } from '../primer.js';
 import { STEPS, STEP_KEYS, textSize, setTextSize } from '../textsize.js';
 import { WHATS_NEW } from '../whatsnew.js';
 import { privacyBody, privacyWire } from './privacy.js';
@@ -271,6 +272,7 @@ function aboutPage() {
           <button type="button" class="set-row btnrow" data-act="tour"><span class="set-ic">${icon('play')}</span><div class="set-t"><b>${esc(t('tour.title'))}</b><small>${esc(t('tour.offerSub'))}</small></div>${icon('chevR', 'dim')}</button>
           <button type="button" class="set-row btnrow" data-act="whatsnew"><span class="set-ic">${icon('spark')}</span><div class="set-t"><b>${esc(t('about.wn', { v: WHATS_NEW[0].v }))}</b><small>${esc(t(WHATS_NEW[0].items[0]))}…</small></div>${icon('chevR', 'dim')}</button>
         </section>
+        <section class="set-sec"><div class="set-group"><button type="button" class="set-row btnrow" data-act="primer"><span class="set-ic">${icon('star')}</span><div class="set-t"><b>${esc(t('ex.try'))}</b><small>${esc(t('ex.trySub'))}</small></div>${icon('chevR', 'dim')}</button></div></section>
 
         <section class="set-sec"><h2>${esc(t('set.app'))}</h2>
           ${isStandalone() ? `<div class="set-row"><span class="set-ic">${icon('check')}</span><div class="set-t"><b>${esc(t('set.installed'))}</b><small>${esc(t('set.installedHint'))}</small></div></div>`
@@ -331,6 +333,7 @@ async function onClick(e) {
   else if (act === 'gemRemove') { setGemini('', geminiModel()); dispatchEvent(new Event('toma-gemini')); toast(t('set.gemRemoved')); view.render(); }
   else if (act === 'keys') showShortcuts();
   else if (act === 'intro') playIntro();
+  else if (act === 'primer') tryPrimer((h) => { location.hash = h; });
   else if (act === 'tour') startTour((h) => { location.hash = h; });
   else if (act === 'whatsnew') sheet({ title: t('wn.title'), size: 'sm', body: `<div class="wn">${WHATS_NEW.map((r) => `<section><h3><span class="about-ver">v${esc(r.v)}</span></h3><ul>${r.items.map((k) => `<li>${esc(t(k))}</li>`).join('')}</ul></section>`).join('')}</div>`, actions: [{ label: t('common.close'), kind: 'primary' }] });
 }

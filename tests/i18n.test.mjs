@@ -43,3 +43,10 @@ test('QA: no key is defined twice inside one language (the later one silently wi
   const { t, setLang } = await import('../src/i18n.js'); setLang('sr');
   assert.equal(t('trv.stale'), 'Link je zastareo'); assert.ok(!/\{t\}/.test(t('trv.staleVer', { t: '06:00' })) && /06:00/.test(t('trv.staleVer', { t: '06:00' })));
 });
+
+test('Reci Tomi wording (user decision): "Snimi razgovor" / "Snimi prvi razgovor" / "Snimi poziv" never appear in the app texts', async () => {
+  const fs = await import('node:fs'), path = await import('node:path');
+  const dir = path.join(path.dirname(new URL(import.meta.url).pathname), '..', 'src');
+  const hits = fs.readdirSync(dir).filter((f) => /^i18n.*\.js$/.test(f)).filter((f) => /Snimi (prvi )?(razgovor|poziv)/i.test(fs.readFileSync(path.join(dir, f), 'utf8')));
+  assert.deepEqual(hits, []);
+});
