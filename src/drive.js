@@ -100,10 +100,10 @@ export function createDrive({ token, fetchFn = (...a) => fetch(...a), timeout = 
     async findRecs(key, value) {
       const out = []; let page = '';
       do {
-        const r = await json(`${API}/files?q=${q(`appProperties has { key='app' and value='toma-rec' } and appProperties has { key='${esc(key)}' and value='${esc(value)}' } and mimeType!='${FOLDER_MIME}' and trashed=false`)}&fields=nextPageToken,files(id)&spaces=drive&pageSize=200${page ? `&pageToken=${q(page)}` : ''}`);
+        const r = await json(`${API}/files?q=${q(`appProperties has { key='app' and value='toma-rec' } and appProperties has { key='${esc(key)}' and value='${esc(value)}' } and mimeType!='${FOLDER_MIME}' and trashed=false`)}&fields=nextPageToken,files(id,name)&spaces=drive&pageSize=200${page ? `&pageToken=${q(page)}` : ''}`);
         out.push(...(r.files || [])); page = r.nextPageToken || '';
       } while (page);
-      return out.map((f) => f.id);
+      return out.sort((a, b) => String(a.name || '').localeCompare(String(b.name || ''), 'en', { numeric: true })).map((f) => f.id); // the clips of one call in the order they were made (the name starts with the time, ends with the clip number)
     },
     /** To the Drive trash (the user can still bring it back for a while). A file that is already gone counts as done. */
     async trash(id) { try { await req(`${API}/files/${q(id)}?fields=id`, { method: 'PATCH', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ trashed: true }) }); } catch (e) { if (e.status !== 404) throw e; } },

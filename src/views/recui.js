@@ -17,7 +17,7 @@ import { local, audioPut, audioGet, audioDel, currentTripId } from '../store.js'
 import { createDictation, speechCtor, appendSpoken } from '../dictation.js';
 import { createRecorder, audioSupported, betterSpeechOn, blobToBase64, toWav16k } from '../audio.js';
 import { createWakeLock } from '../wakelock.js';
-import { keepClips, nudgeRecs } from '../recs.js';
+import { keepClips, nudgeRecs, fetchRecording } from '../recs.js';
 import { keepTranscript, keepFullText, transcriptOf } from '../transcripts.js';
 import { live } from '../cancel.js';
 import { authState } from '../auth.js';
@@ -31,7 +31,7 @@ const STUCK_S = 70; // a read is capped at 60 s: past this the row offers 'Preki
 const LANG = 'sr-RS'; // always Serbian — the planner is never asked (the transcript and summary are tolerant of Croatian / Bosnian speech)
 /** People the app already knows — for 'who was it with', matched on this device only (never sent to the model). */
 const people = () => [...all('group').filter((g) => g.contact).map((g) => ({ name: g.contact, groupId: g.id, kind: 'group' })), ...all('hotel').filter((h) => h.contact).map((h) => ({ name: h.contact, kind: 'hotel' })), ...all('staff').map((p) => ({ name: p.name, kind: 'staff' }))];
-const deps = () => ({ text: { on: keepFullText, keep: (noteId, text, o) => keepTranscript(noteId, text, { ...o, people: all('passenger', live(() => true)).map((p) => ({ firstName: p.firstName, lastName: p.lastName })) }) }, audio: { on: betterSpeechOn, get: audioGet, del: audioDel, keep: (keys, o) => { if (!authState().connected || demoMode()) return 0; const n = keepClips(keys, o); if (n) nudgeRecs(); return n; }, b64: blobToBase64, wav: toWav16k, log: logRoute }, glossary: glossaryOf({ groups: all('group'), hotels: all('hotel'), places: all('place'), agency: all('plan')[0]?.agency }), canSend: () => hasConsent() && !!geminiKey(), userName: local.get('user', null)?.name || '', generate, people: people(), update, getNote: (id) => get(id), groups: all('group').map((g) => ({ id: g.id, name: g.name })), plan: all('plan')[0] || {}, today: todayIso(), create, createMany, lang: 'sr', hasKey: () => !!geminiKey() });
+const deps = () => ({ removeMany, text: { on: keepFullText, keep: (noteId, text, o) => keepTranscript(noteId, text, { ...o, people: all('passenger', live(() => true)).map((p) => ({ firstName: p.firstName, lastName: p.lastName })) }) }, audio: { on: betterSpeechOn, get: audioGet, del: audioDel, keep: (keys, o) => { if (!authState().connected || demoMode()) return 0; const n = keepClips(keys, o); if (n) nudgeRecs(); return n; }, b64: blobToBase64, wav: toWav16k, log: logRoute }, glossary: glossaryOf({ groups: all('group'), hotels: all('hotel'), places: all('place'), agency: all('plan')[0]?.agency }), canSend: () => hasConsent() && !!geminiKey(), userName: local.get('user', null)?.name || '', generate, people: people(), update, getNote: (id) => get(id), groups: all('group').map((g) => ({ id: g.id, name: g.name })), plan: all('plan')[0] || {}, today: todayIso(), create, createMany, lang: 'sr', hasKey: () => !!geminiKey() });
 const copyText = async (x) => { try { await navigator.clipboard.writeText(x); return true; } catch { return false; } };
 export function openMail(url) { // only ever called from a tap
   if (location.hostname === '127.0.0.1') window.__lastMailto = url; // tests only
@@ -109,7 +109,7 @@ function openCard(id) {
   const sec = (k, html) => (html ? `<section class="rc-sec"><h4>${esc(t(k))}</h4>${html}</section>` : '');
   const body = `${sec('rc.card.check', checks.length ? ul(checks) : '')}${sec('rc.card.brief', brief ? `<p>${esc(brief)}</p>` : '')}${sec('rc.card.points', points.length ? ul(points) : '')}${sec('rc.card.obst', (c.obstacles || []).length ? ul(c.obstacles) : '')}${sec('rc.card.next', (x.taskTitles || []).length ? ul(x.taskTitles) : '')}${sec('rc.card.budget', `<p>${esc(c.budget ? t('rc.card.budgetYes', { b: c.budget }) : t('rc.card.budgetNo'))}</p>`)}${sec('rc.card.dates', (c.dates || []).length ? ul(c.dates) : '')}`;
   const m = (k, label) => `<button type="button" class="link" data-card-act="${k}">${esc(label)}</button>`;
-  const more = `<details class="rc-more"><summary>${esc(t('rc.card.moreMenu'))}</summary><div class="rc-more-l">${m('copy', t('rc.copy'))}${m('moreAfter', t('rc.more'))}${w.kind === 'matched' || w.kind === 'chosen' ? m('who', t('rc.notHim')) : m('who', t('rc.pick'))}${w.kind === 'none' || w.kind === 'several' ? m('noContact', t('rc.noContact')) : ''}${x.sent ? '' : m('sent', t('rc.sent'))}${m('undo', t('rc.undo'))}${m('dismiss', t('rc.dismiss'))}</div></details>`;
+  const more = `<details class="rc-more"><summary>${esc(t('rc.card.moreMenu'))}</summary><div class="rc-more-l">${m('copy', t('rc.copy'))}${m('moreAfter', t('rc.more'))}${x.kept ? m('reprocess', t('rc.reprocess')) : ''}${w.kind === 'matched' || w.kind === 'chosen' ? m('who', t('rc.notHim')) : m('who', t('rc.pick'))}${w.kind === 'none' || w.kind === 'several' ? m('noContact', t('rc.noContact')) : ''}${x.sent ? '' : m('sent', t('rc.sent'))}${m('undo', t('rc.undo'))}${m('dismiss', t('rc.dismiss'))}</div></details>`;
   const main = mainKind(x);
   const s = sheet({ title: who, sub: x.doneAt ? fmtAgo(x.doneAt) : '', size: 'md', className: 'rec-card', body: body + more,
     actions: [{ label: t('common.close'), kind: 'ghost' }, { label: main === 'open' ? t('rc.open') : main === 'who' ? t('rc.pick') : t('rc.mail'), kind: 'primary', onClick: () => { setTimeout(() => act(main, id), 0); } }] });
@@ -117,12 +117,28 @@ function openCard(id) {
   // MI.15 r3: the cleaned text of the call, kept on this phone only, collapsed — one quiet line, never on a list
   if (x.noteId) transcriptOf(x.noteId).then((txt) => { if (!txt || !s.body.isConnected) return; const d = document.createElement('details'); d.className = 'rc-more rc-tx'; d.innerHTML = `<summary>${esc(t('rc.card.tx'))}</summary><p class="rc-txt">${esc(txt)}</p>`; s.body.append(d); }).catch(() => {});
 }
+/** "Obradi ponovo iz snimka": the recording (still on this phone, else from the planner's own Drive) becomes a NEW take that replaces this call when it is ready; if it fails the old call stays. */
+async function reprocess(id) {
+  const x = getTake(id); if (!x) return;
+  if (takes().some((y) => y.replaces === id)) return; // already being redone: a second tap makes no second call
+  if (!(await confirmSheet({ title: t('rc.reprocessT'), text: t('rc.reprocessText'), ok: t('rc.reprocess') }))) return;
+  const blobs = await fetchRecording(id); let nid = null;
+  if (takes().some((y) => y.replaces === id)) return; // (a second tap during the download)
+  for (const b of blobs) {
+    const k = `clip_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}`;
+    if (!(await audioPut(k, b))) continue;
+    if (!nid) nid = addTake({ text: '', groupId: x.groupId, tripId: x.tripId, audioId: k, replaces: id })?.id; else attachAudio(nid, k);
+  }
+  if (!nid) { toast(t('rc.reprocessNone'), { kind: 'bad' }); return; }
+  processAsked(nid);
+}
 async function act(kind, id) {
   const x = getTake(id);
   if (!x) return;
   if (kind === 'card') { openCard(id); return; }
   if (kind === 'process') { processAsked(id); return; }
   if (kind === 'more') { reopenTake(id); startRecording({ groupId: x.groupId, takeId: id }); return; }
+  if (kind === 'reprocess') { reprocess(id); return; } // VA2: the notes again from the kept recording — the new call replaces this one once it is ready
   if (kind === 'moreAfter') { startRecording({ groupId: x.groupId, parentId: id }); return; } // after processing: a new take that is merged into the same notes
   if (kind === 'delete' || kind === 'dismiss') { dismissTake(id); return; }
   if (kind === 'cancel') { cancelTake(id); return; }
