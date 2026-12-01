@@ -6,6 +6,7 @@ import { esc, icon, sheet, fmtDate } from '../ui.js';
 import { allCalls } from '../notes.js';
 
 const fold = (x) => String(x).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'dj');
+const fold2 = (x) => String(x).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd'); // "dorde" finds "Đorđe" as well as "djordje"
 const SHOWN = 40;
 
 export const callsCount = () => allCalls().length;
@@ -20,7 +21,7 @@ export function allCallsSheet() {
   });
   const B = s.body, list = B.querySelector('[data-list]'), more = B.querySelector('[data-more]');
   function draw(q = '') {
-    const f = fold(q.trim()), hit = calls.filter((c) => !f || fold(`${c.who} ${c.trip} ${c.text}`).includes(f));
+    const f = fold(q.trim()), f2 = fold2(q.trim()), hit = calls.filter((c) => { if (!f) return true; const h = `${c.who} ${c.trip} ${c.text}`; return fold(h).includes(f) || fold2(h).includes(f2); });
     list.innerHTML = hit.length ? hit.slice(0, SHOWN).map(row).join('') : `<li class="hint">${esc(t(calls.length ? 'cl.noHit' : 'cl.none'))}</li>`;
     more.hidden = hit.length <= SHOWN; more.textContent = t('cl.more', { n: hit.length - SHOWN });
   }

@@ -93,11 +93,14 @@ await t('who-with (MI.10): "Nije on?" re-chooses; a contact can be deleted from 
   // erase all on the privacy page; the notes stay
   await page.goto(srv.base + '#/podesavanja/podaci-i-privatnost'); await page.waitForTimeout(400);
   expect(/Sačuvanih kontakata: 2/.test(await page.locator('[data-contacts-n]').innerText()), 'the count is shown (no list)');
+  await page.evaluate(() => { const S = window.__toma.store, c = S.all('contact')[0]; S.create('task', { title: 'Poslati ponudu', source: 'promise', contactId: c.id, who: c.name }); S.all('note').filter((n) => n.contactId).forEach((n) => S.update(n.id, { who: c.name })); });
   await page.locator('[data-act=eraseContacts]').click();
   await page.locator('.sheet .btn.primary, .sheet .btn.danger').last().click();
   await page.waitForFunction(() => window.__toma.store.all('contact').length === 0, null, { timeout: 5000 });
   const notes = await recs(page, 'note');
   expect(notes.length === 3 && notes.every((x) => !x.contactId), 'the notes stay, the link to the person is gone');
+  const tasks = await recs(page, 'task');
+  expect(tasks.every((x) => !x.contactId) && !tasks.some((x) => /Petrović/.test(x.who || '')) && !notes.some((x) => /Petrović/.test(x.who || '')), 'tasks too: no link, and the name spoken for the person is gone from notes and tasks');
   expect(/Nema sačuvanih kontakata/.test(await page.locator('[data-contacts-n]').innerText()), 'the page says none are left');
 });
 

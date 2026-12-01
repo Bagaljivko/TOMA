@@ -92,7 +92,7 @@ export default {
  'rc.c.badEmail': 'E-mail nije ispravna.',
  'rc.c.needName': 'Upiši ime.',
  'pv.contacts': 'Kontakti iz poziva',
- 'pv.contactsHint': 'Ime, firma, e-mail i telefon osoba sa kojima si razgovarao/la. Nema liste ni pretrage: kontakt se bira samo kad pišeš e-mail.',
+ 'pv.contactsHint': 'Ime, firma, e-mail i telefon osoba sa kojima si razgovarao/la. Važe za sva putovanja i ostaju kad putovanje obrišeš ili arhiviraš, dok ih sam ne obrišeš. Nema liste kontakata; razgovori se vide u „Svi razgovori“.',
  'pv.contactsN': 'Sačuvanih kontakata: {n}',
  'pv.contactsNone': 'Nema sačuvanih kontakata.',
  'pv.contactsAll': 'Obriši sve kontakte',

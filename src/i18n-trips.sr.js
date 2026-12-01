@@ -43,7 +43,7 @@ export default {
  'tr.fromFileSub': 'Kopija ili šablon koji ti je poslao kolega.',
  'tr.created': 'Novo putovanje: {name}',
  'tr.deleteT': 'Obrisati putovanje „{name}“?',
- 'tr.deleteText': 'Briše se putovanje sa svim grupama, putnicima, uplatama i beleškama, na svim tvojim uređajima (ostali uređaji mogu da traže potvrdu pre brisanja). Ovo se ne može poništiti. Za potvrdu upiši naziv putovanja. Već poslati linkovi (vozač, vodič, roditelji) i fajlovi vodiča na Google Drive-u se ne brišu sami; arhiviranje je bezbednija opcija.',
+ 'tr.deleteText': 'Briše se putovanje sa svim grupama, putnicima, uplatama i beleškama, na svim tvojim uređajima (ostali uređaji mogu da traže potvrdu pre brisanja). Osobe iz razgovora ostaju u tvom adresaru (brišu se na stranici Podaci i privatnost). Ovo se ne može poništiti. Za potvrdu upiši naziv putovanja. Već poslati linkovi (vozač, vodič, roditelji) i fajlovi vodiča na Google Drive-u se ne brišu sami; arhiviranje je bezbednija opcija.',
  'tr.deleteType': 'Naziv putovanja',
  'tr.deleteWrong': 'Naziv se ne poklapa.',
  'tr.deleteLabel': 'Obriši zauvek',
