@@ -4,7 +4,7 @@ export default {
  'rc.hint': 'Tell how it went — TOMA writes the notes and the e-mail.',
  'rc.try': 'trial',
  'rc.audioOnly': 'No internet for the live text — still recording; it is processed when the network is back.', 'rc.listening': 'Listening…',
- 'rc.stop': 'Done',
+ 'rc.stop': 'Finish',
  'rc.liveHint': 'Talk freely — even if you jump between topics or correct yourself.',
  'rc.heard': 'I heard nothing. Try again.',
  'rc.err.short': 'I did not hear enough — record again. Nothing was sent.', 'rc.err.ai': 'Something went wrong inside the app — try again.',

@@ -4,7 +4,7 @@ export default {
  'rc.hint': 'Ispričaj kako je prošlo — TOMA piše beleške i e-mail.',
  'rc.try': 'isprobaj',
  'rc.audioOnly': 'Nema interneta za prikaz teksta — snimam dalje, obrada čim se mreža vrati.', 'rc.listening': 'Slušam…',
- 'rc.stop': 'Gotovo',
+ 'rc.stop': 'Završi',
  'rc.liveHint': 'Priča slobodno — i ako preskačeš sa teme na temu ili se ispravljaš.',
  'rc.heard': 'Nisam ništa čuo. Pokušaj ponovo.',
  'rc.err.short': 'Nisam čuo dovoljno — snimi ponovo. Ništa nije poslato.', 'rc.err.ai': 'Nešto je pošlo naopako u aplikaciji — pokušaj ponovo.',

@@ -202,7 +202,7 @@ export async function startRecording({ groupId = null, takeId = null, parentId =
   const host = s.body.querySelector('[data-rec-body]');
   function draw() {
     if (phase === 'listen') host.innerHTML = `<p class="rec-state"><span class="rec-dot"></span><span class="rec-word" aria-live="polite">${esc(t('rc.listening'))}</span><span class="rec-time" data-time aria-live="off">${clock()}</span></p><div class="rec-live" data-live aria-live="off">${esc(buffer)} <i>${esc(interim)}</i></div><p class="hint">${esc(t('rc.liveHint'))}</p>
-      <button type="button" class="btn primary rec-stop" data-stop>${esc(t('rc.stop'))}</button>`;
+      <button type="button" class="btn primary rec-stop" data-stop><span class="rec-sq" aria-hidden="true"></span>${esc(t('rc.stop'))}</button>`;
     else host.innerHTML = `<p class="note">${icon('info')}<span>${esc(phase === 'empty' ? t('rc.heard') : t('rc.err.' + errCode))}</span></p>
       <div class="nt-foot"><button type="button" class="btn" data-type>${esc(t('rc.type'))}</button><button type="button" class="btn primary" data-again>${esc(t('rc.again'))}</button></div>`;
   }
