@@ -9,7 +9,8 @@ import { whoState } from './whoui.js';
 import { recClick, startRecording, takeRowHtml } from './recui.js';
 import { sortedTasks, taskState } from '../notes.js';
 import { todayIso } from '../payments.js';
-import { notesSheet, callNoteSheet, meetingSheet } from './notesui.js';
+import { callNoteSheet, meetingSheet } from './notesui.js';
+import { tvojDanHtml, hideTvojDan, danasSheet, chipNumbers } from './danas.js';
 import { callSummarySheet } from './callui.js';
 import { openPalette } from '../shell.js';
 import { allCallsSheet, callsCount } from './callsui.js';
@@ -32,8 +33,8 @@ export function dueNumbers() {
   return { tasks, mails };
 }
 function chipHtml() {
-  const { tasks, mails } = dueNumbers();
-  const text = !tasks && !mails ? t('rt.dueNone') : `${t('rt.dueHead')}: ${[tasks ? tn('rt.tasksN', tasks) : '', mails ? tn('rt.mailsN', mails) : ''].filter(Boolean).join(' · ')}`; // only the part that is not zero
+  const { tasks, promises } = chipNumbers();
+  const text = !tasks && !promises ? t('rt.dueNone') : `${t('rt.dueHead')}: ${[tasks ? tn('rt.tasksN', tasks) : '', promises ? tn('rt.promisesN', promises) : ''].filter(Boolean).join(' · ')}`; // only the part that is not zero
   return `<button type="button" class="rt-chip" data-rt="due">${esc(text)}${icon('chevR', 'dim')}</button>`;
 }
 function cardHtml(x) {
@@ -54,13 +55,15 @@ function cardHtml(x) {
 }
 function feedHtml() {
   const list = takes().slice().sort((a, b) => (a.doneAt || a.at || 0) - (b.doneAt || b.at || 0));
-  if (!list.length) return `<div class="rt-empty"><span class="rt-empty-ic">${icon('rt')}</span><h2>${esc(t('rt.emptyT'))}</h2><p>${esc(t('rt.emptyD'))}</p></div>`;
+  const dayCard = tvojDanHtml(), todayK = dayKey(Date.now());
+  if (!list.length) return (dayCard ? `<div class="rt-day">${esc(t('rt.today'))}</div>${dayCard}` : '') + `<div class="rt-empty"><span class="rt-empty-ic">${icon('rt')}</span><h2>${esc(t('rt.emptyT'))}</h2><p>${esc(t('rt.emptyD'))}</p></div>`;
   let day = '', out = '';
   for (const x of list) {
     const at = x.doneAt || x.at || Date.now(), k = dayKey(at);
-    if (k !== day) { day = k; out += `<div class="rt-day">${esc(dayLabel(at))}</div>`; }
+    if (k !== day) { day = k; out += `<div class="rt-day">${esc(dayLabel(at))}</div>${k === todayK ? dayCard : ''}`; }
     out += x.state === 'ready' ? cardHtml(x) : x.state === 'processing' ? `<div class="rt-row rt-bubble"><span class="rt-sign">${esc(t('rt.sign'))}</span>${takeRowHtml(x)}</div>` : `<div class="rt-row">${takeRowHtml(x)}</div>`;
   }
+  if (day !== todayK && dayCard) out += `<div class="rt-day">${esc(t('rt.today'))}</div>${dayCard}`; // nothing recorded yet today: the day still starts with Tomi
   return out;
 }
 /** 'Toma radi…' (variant B, the one-line board): the words flip in place letter by letter, three skeleton rows flip in once, then only a soft shimmer moves.
@@ -108,7 +111,8 @@ const view = {
       if (recClick(e)) return;
       const b = e.target.closest('[data-rt]'); if (!b) return;
       const k = b.dataset.rt;
-      if (k === 'due') notesSheet({});
+      if (k === 'due') danasSheet();
+      else if (k === 'dayOff') { hideTvojDan(); this.render(true); }
       else if (k === 'sentYes') markSent(b.dataset.take);
       else if (k === 'sentNo') markOpened(b.dataset.take, false);
       else if (k === 'cal') { const k2 = get(b.dataset.task); if (k2) addToCalendar({ uid: 'toma-task-' + k2.id, date: k2.due, startMin: 9 * 60, endMin: 9 * 60 + 30, title: k2.title, lines: [] }); }

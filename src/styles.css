@@ -1730,3 +1730,18 @@ body.is-demo .vh h1::after, .dh-demo { display: none !important; } /* the PRIMER
 .is-dark .rt-from-pill .rec-stop { color: #1A0905; }
 .rt-from-pill .rec-stop:active { transform: scale(1.04, .93); }
 @media (prefers-reduced-motion: reduce) { .sheet-back.in .sheet.rec-sheet.rt-from-pill, .sheet-back.out .sheet.rec-sheet.rt-from-pill { animation: none; } .rt-from-pill .rec-dot::before, .rt-from-pill .rec-dot::after { animation: none; opacity: .3; } .sheet-back.rt-from-pill-back { --out-ms: 150; transition-duration: .15s; } }
+
+/* Tvoj dan (the morning bubble) and the Danas sheet */
+.rt-day-card { position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 4px; padding: 12px 52px 8px 16px; background: var(--surface-2); border-radius: var(--r-card); border-top-left-radius: var(--r-xs); }
+.rt-day-card .rt-dh { font-size: calc(16px * var(--ts)); }
+.rt-day-card ul { margin: 2px 0 0; padding: 0; list-style: none; display: grid; gap: 4px; }
+.rt-day-card li { position: relative; padding-left: 14px; } .rt-day-card li::before { content: ''; position: absolute; left: 0; top: .6em; width: 6px; height: 6px; border-radius: var(--r-pill); background: var(--o-1); }
+.rt-day-card small { color: var(--muted); font-size: calc(13px * var(--ts)); }
+.rt-x { position: absolute; top: 0; right: 0; width: 44px; height: 44px; display: grid; place-items: center; color: var(--muted); border-radius: var(--r-pill); } .rt-x .ic { width: 18px; height: 18px; }
+.rt-link { min-height: 44px; padding: 0 2px; margin-left: -2px; color: var(--o-ink); font-weight: 650; text-decoration: underline; text-decoration-color: color-mix(in srgb, var(--o-ink) 40%, transparent); text-underline-offset: 3px; }
+.rt-danas h4 { margin: 16px 0 6px; font-size: calc(13px * var(--ts)); letter-spacing: .04em; text-transform: uppercase; color: var(--muted); } .rt-danas h4:first-child { margin-top: 0; }
+.rt-tks { margin: 0; padding: 0; list-style: none; }
+.rt-tk { display: flex; align-items: center; gap: 12px; min-height: 48px; border-bottom: 1px solid var(--line); } .rt-tk:last-child { border-bottom: 0; }
+.rt-tk span { display: grid; min-width: 0; overflow-wrap: anywhere; } .rt-tk small { color: var(--muted); font-size: calc(13px * var(--ts)); }
+.rt-wk { margin: 0; display: grid; gap: 6px; } .rt-wk div { display: flex; justify-content: space-between; gap: 12px; } .rt-wk dt { color: var(--muted); } .rt-wk dd { margin: 0; font-weight: 600; text-align: right; }
+@media (max-width: 480px) { .rt-wk div { flex-direction: column; gap: 0; } .rt-wk dd { text-align: left; } } /* the label above its numbers on a phone */
