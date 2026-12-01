@@ -120,8 +120,10 @@ function openCard(id) {
 /** "Obradi ponovo iz snimka": the recording (still on this phone, else from the planner's own Drive) becomes a NEW take that replaces this call when it is ready; if it fails the old call stays. */
 async function reprocess(id) {
   const x = getTake(id); if (!x) return;
+  if (takes().some((y) => y.replaces === id)) return; // already being redone: a second tap makes no second call
   if (!(await confirmSheet({ title: t('rc.reprocessT'), text: t('rc.reprocessText'), ok: t('rc.reprocess') }))) return;
   const blobs = await fetchRecording(id); let nid = null;
+  if (takes().some((y) => y.replaces === id)) return; // (a second tap during the download)
   for (const b of blobs) {
     const k = `clip_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}`;
     if (!(await audioPut(k, b))) continue;

@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { keepClips as keep0, uploadPending, eraseRecs, runTrash, keepOn, setKeep, queued } from '../src/recs.js';
+import { recordingFor, keepClips as keep0, uploadPending, eraseRecs, runTrash, keepOn, setKeep, queued } from '../src/recs.js';
 import { createDrive } from '../src/drive.js';
 
 const keepClips = (keys, o = {}) => keep0(keys, { done: () => false, ...o });
@@ -124,7 +124,6 @@ test('PRIV-VA-4: nothing is kept for a trip that is archived or deleted — a la
   assert.deepEqual(w.store.get('rec-trash').map((j) => [j.key, j.value]), [['trip', 't1']]);
 });
 
-import { recordingFor } from '../src/recs.js';
 test('VA2b: the recording of a take — the clips still on the phone first (in order), else the copies in Drive (in order), else nothing', async () => {
   const w = world(); keepClips(['a', 'b'], { tripId: 't1', takeId: 'k1', store: w.store });
   let r = await recordingFor('k1', { store: w.store, get: w.get }); assert.equal(r.length, 2); assert.equal(await r[0].text(), 'a'); assert.equal(await r[1].text(), 'b');
@@ -134,4 +133,19 @@ test('VA2b: the recording of a take — the clips still on the phone first (in o
   assert.deepEqual(await recordingFor('k1', { store: w.store, get: w.get, ready: () => false, drive }), [], 'not connected: nothing to offer');
   assert.deepEqual(await recordingFor('kX', { store: w.store, get: w.get, ready: () => true, drive }), [], 'no copies');
   assert.deepEqual(await recordingFor('k1', { store: w.store, get: w.get, ready: () => true, drive: { findRecs: async () => { throw new Error('net'); } } }), [], 'a failing Drive never throws');
+});
+
+// VA2b review fixes — a half-uploaded call is never rebuilt from a part
+test('VA2b: recordingFor joins the clips already on Drive with the ones still waiting (in order); Drive unreachable + earlier clips gone → nothing', async () => {
+  const store = mem(); keepClips(['a', 'b'], { tripId: 't1', takeId: 'k1', store });
+  store.set('rec-queue', store.get('rec-queue').filter((x) => x.id !== 'a')); // a was uploaded
+  const drive = { findRecs: async () => ['fa'], download: async (id) => new Blob([`d-${id}`]) };
+  const r = await recordingFor('k1', { store, get: async (k) => (k === 'b' ? new Blob(['b']) : null), ready: () => true, drive });
+  assert.deepEqual(await Promise.all(r.map((b) => b.text())), ['d-fa', 'b']);
+  assert.deepEqual(await recordingFor('k1', { store, get: async () => new Blob(['b']), ready: () => false }), [], 'part of a call is not offered');
+});
+test('VA2b: the Drive clips of one call sort numerically (10 after 9)', async () => {
+  const names = Array.from({ length: 11 }, (_, i) => ({ id: `i${i + 1}`, name: `2026-12-01_101010_${i + 1}.audio` })).reverse();
+  const d = createDrive({ token: async () => 'tk', fetchFn: async () => ({ ok: true, status: 200, headers: { get: () => null }, json: async () => ({ files: names }) }) });
+  assert.deepEqual(await d.findRecs('take', 'k'), Array.from({ length: 11 }, (_, i) => `i${i + 1}`));
 });

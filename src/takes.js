@@ -151,7 +151,7 @@ async function runTake(id, deps) {
   const { generate, groups = [], plan = {}, today = '', create, createMany, lang = 'sr' } = deps;
   const parent = x.parentId ? getTake(x.parentId) : null;
   if (parent && parent.state === 'ready' && parent.noteId && !clipsOf(x).length) return processAddition(x, parent, deps); // a 'Dopuni' with a recording is processed as its own call (the clip is used)
-  const hasClips = clipsOf(x).length > 0, useAudio = !!(hasClips && deps.audio?.on?.());
+  const hasClips = clipsOf(x).length > 0, useAudio = !!(hasClips && (deps.audio?.on?.() || x.replaces)); // a reprocess has no live words: it always uses the recording
   if (!useAudio && wordCount(x.text) < MIN_WORDS) return patch(id, { state: 'failed', lease: undefined, err: 'short' }); // almost nothing was heard: nothing is sent to Gemini, the planner records again
   try {
     // VB: first the recording (Gemini hears it); if that fails for any reason but "no key" / cancelled, the live dictation text is used at once
@@ -201,7 +201,13 @@ async function runTake(id, deps) {
     else patch(id, { kept: true }); // the recording is kept in the planner's Drive: "Obradi ponovo iz snimka" is offered
     // "Obradi ponovo iz snimka": this take REPLACES an earlier call — only now that the new one is ready do the old note, its tasks, the old take and its recording go
     const old = x.replaces ? getTake(x.replaces) : null;
-    if (old && old.state === 'ready') { const gone = [old.noteId, ...(old.taskIds || [])].filter(Boolean); if (gone.length) deps.removeMany?.(gone); dismissTake(old.id); }
+    if (old && old.state === 'ready') {
+      const oldNote = old.noteId ? deps.getNote?.(old.noteId) : null, gone = [old.noteId, ...(old.taskIds || [])].filter(Boolean); if (gone.length) deps.removeMany?.(gone);
+      const carry = { ...(old.contactId ? { contactId: old.contactId } : {}), ...(old.noContact ? { noContact: true } : {}), ...(old.sentAny ? { sent: old.sent, sentAny: true, sentUpTo: old.sentUpTo } : {}) }; // who it was with and what already went out stay known
+      const nid = getTake(id)?.noteId; if (old.contactId && nid) deps.update?.(nid, { contactId: old.contactId, who: String(oldNote?.who || old.who || '').slice(0, 80) });
+      if (Object.keys(carry).length) patch(id, { ...carry, ...(old.who && !getTake(id)?.who ? { who: old.who } : {}) });
+      if (getTake(id)?.kept) dismissTake(old.id); else write(read().filter((y) => y.id !== old.id)); // the old recording goes only when the new one is kept; else it stays (it may be the only copy)
+    }
     return getTake(id) || done;
   } catch (e) {
     if (getTake(id)?.state !== 'processing') return getTake(id); // a late run must never overwrite a take that finished or was dismissed

@@ -107,11 +107,12 @@ export async function runTrash(deps = {}) {
 const withLock = (fn) => (globalThis.navigator?.locks ? globalThis.navigator.locks.request('toma-recs', { ifAvailable: true }, (l) => (l ? fn() : null)) : fn()); // another tab already uploads: skip
 /** The recording(s) of a take, for "Obradi ponovo iz snimka": the clips still waiting on this phone, else the copies in the planner's own Drive (found by their take id), in order. → [Blob…] (empty when there is none). */
 export async function recordingFor(takeId, deps = {}) {
-  const store = deps.store || local, get = deps.get || audioGet, out = [];
-  for (const e of read(Q, store).filter((x) => x.takeId === takeId).sort((a, b) => (a.n || 0) - (b.n || 0))) { try { const b = await get(e.id); if (b) out.push(b); } catch { /* next */ } }
-  if (out.length || !deps.ready?.() || !deps.drive) return out;
-  try { for (const id of await deps.drive.findRecs('take', takeId)) out.push(await deps.drive.download(id)); } catch { return []; } // offline / signed out: no recording to offer right now
-  return out;
+  const store = deps.store || local, get = deps.get || audioGet, queuedOf = read(Q, store).filter((x) => x.takeId === takeId).sort((a, b) => (a.n || 0) - (b.n || 0)), waiting = [], sent = [];
+  for (const e of queuedOf) { try { const b = await get(e.id); if (b) waiting.push(b); } catch { /* next */ } }
+  const live = !!(deps.ready?.() && deps.drive);
+  if (live) { try { for (const id of await deps.drive.findRecs('take', takeId)) sent.push(await deps.drive.download(id)); } catch { return []; } } // the clips already sent come first, then the ones still waiting: a half-uploaded call is never rebuilt from a part
+  else if (queuedOf.length && (queuedOf[0].n || 1) > 1) return []; // clips before these have gone to Drive and cannot be read now: not a part of the call
+  return [...sent, ...waiting];
 }
 
 /** Wire the real thing: called once from main.js. Runs now, when the network returns, when the planner signs in, and after a clip is queued. */

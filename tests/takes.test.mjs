@@ -650,7 +650,7 @@ test('MI.15 r3: after the notes exist the audio route hands the transcript to de
 
 // VA2 (the rest) — "Obradi ponovo iz snimka": a new take REPLACES the old call once it is ready; a failure leaves the old one alone
 test('VA2b: a take that replaces another removes the old note, its tasks, the old take and (through dismissTake) its recording only when the NEW one is ready; a failed run leaves the old call untouched', async () => {
-  const w = audioWorld(), erased = []; _useEraseRecs((o) => { erased.push(o.take); return Promise.resolve(); });
+  const w = audioWorld(), erased = []; w.deps.audio.keep = (k) => k.length; _useEraseRecs((o) => { erased.push(o.take); return Promise.resolve(); });
   try {
     const old = addTake({ text: SAID, groupId: 'g1', audioId: 'au1' }); await processTake(old.id, w.deps);
     const o = getTake(old.id); assert.equal(o.state, 'ready'); const before = w.db.length;
@@ -667,4 +667,26 @@ test('VA2b: a take whose clips were handed to the Drive keeper is marked kept (t
   const w = audioWorld(); w.deps.audio.keep = (keys) => keys.length;
   const x = addTake({ text: SAID, groupId: 'g1', audioId: 'au1' }); const r = await processTake(x.id, w.deps); assert.equal(r.state, 'ready'); assert.equal(r.kept, true);
   const w2 = audioWorld(); w2.deps.audio.keep = () => 0; const y = addTake({ text: SAID, groupId: 'g1', audioId: 'au2' }); assert.equal((await processTake(y.id, w2.deps)).kept, undefined);
+});
+
+// VA2b review fixes
+test('VA2b: the old recording is NOT erased when the new take could not be kept (it may be the only copy); the old note and tasks still go', async () => {
+  const w = audioWorld(), erased = []; _useEraseRecs((o) => { erased.push(o.take); return Promise.resolve(); });
+  try {
+    const old = addTake({ text: SAID, groupId: 'g1', audioId: 'au1' }); await processTake(old.id, w.deps);
+    const bad = addTake({ text: '', groupId: 'g1', audioId: 'au2', replaces: old.id }); const r = await processTake(bad.id, w.deps); // audio.keep missing: nothing kept
+    assert.equal(r.state, 'ready'); assert.equal(getTake(old.id), null); assert.deepEqual(erased, [], 'the old recording is left alone');
+  } finally { _useEraseRecs(null); }
+});
+test('VA2b: a reprocess works with "Bolji govor" off (it has no live words, so it always uses the recording)', async () => {
+  const w = audioWorld(); w.deps.audio.on = () => false;
+  const old = addTake({ text: SAID, groupId: 'g1' }); await processTake(old.id, w.deps);
+  const x = addTake({ text: '', groupId: 'g1', audioId: 'au2', replaces: old.id }); const r = await processTake(x.id, w.deps);
+  assert.equal(r.state, 'ready'); assert.deepEqual(w.calls.slice(-1), ['audio/webm']);
+});
+test('VA2b: the contact and the "sent" state of the old call carry over to the new one (note too)', async () => {
+  const w = audioWorld(); const old = addTake({ text: SAID, groupId: 'g1', audioId: 'au1' }); await processTake(old.id, w.deps);
+  setContact(old.id, { id: 'c9', name: 'Marija Petrović' }, { update: w.deps.update, getNote: w.deps.getNote }); markSent(old.id);
+  const x = addTake({ text: '', groupId: 'g1', audioId: 'au2', replaces: old.id }); const r = await processTake(x.id, w.deps);
+  assert.equal(r.contactId, 'c9'); assert.equal(r.sentAny, true); assert.equal(w.db.find((d) => d.id === r.noteId).contactId, 'c9');
 });
