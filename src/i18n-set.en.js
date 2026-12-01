@@ -136,4 +136,6 @@ export default {
  'pv.stripGuide': 'SAMPLE · THIS IS WHAT THE GUIDE SEES',
  'pv.stripGuideReal': 'PREVIEW · THIS IS WHAT THE GUIDE SEES',
  'pv.menuGuide': 'See it as the guide',
+ 'wn.060.sample': "Try TOMA: a sample agency with four trips, real hotels and invented bookings — everything works as in real use. “Reset the sample” puts it all back.",
+ 'wn.060.preview': "“See it as a parent”: you see exactly what a parent sees after scanning the QR — and a warning when you change the departure.",
 };

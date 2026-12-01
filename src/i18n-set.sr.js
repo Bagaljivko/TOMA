@@ -128,4 +128,6 @@ export default {
  'pv.stripGuide': 'PRIMER · OVO VIDI VODIČ',
  'pv.stripGuideReal': 'PREGLED · OVO VIDI VODIČ',
  'pv.menuGuide': 'Pogledaj kao vodič',
+ 'wn.060.sample': "Isprobaj TOMA: primer agencije sa četiri putovanja, pravim hotelima i izmišljenim rezervacijama — sve radi kao u pravom radu. „Vrati primer“ vraća sve na početak.",
+ 'wn.060.preview': "„Pogledaj kao roditelj“: vidiš tačno ono što roditelj vidi kad skenira QR — i upozorenje kad promeniš polazak.",
 };
