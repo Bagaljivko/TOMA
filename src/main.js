@@ -190,12 +190,12 @@ let regResolve = () => {}, swApply = null; const regP = new Promise((r) => { reg
 function registerSW() {
   if (!('serviceWorker' in navigator)) { regResolve(null); return; }
   let updating = false, reg = null;
-  const hadCtl = !!navigator.serviceWorker.controller; // first install claims the page too — that is not an update
+  let hadCtl = !!navigator.serviceWorker.controller; // first install claims the page too — that is not an update
   const typing = () => { const a = document.activeElement; return !!a && (/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) || a.isContentEditable); };
   navigator.serviceWorker.addEventListener('controllerchange', () => {
     if (updating) return location.reload();
     // ANOTHER tab switched to a newer version (e.g. its start-up gate): this page still runs the old code and must not keep syncing with it — reload now when that loses nothing, else the bar takes over
-    if (!hadCtl) return;
+    if (!hadCtl) { hadCtl = true; return; } // the first claim of a page that had no worker yet is not an update — but every change after it is
     if (document.hidden || (!sheetOpen() && !typing() && !(Date.now() - (globalThis.__tomaSigningIn || 0) < 180000))) { updating = true; location.reload(); } else offer();
   });
   // Always ask the registration for the version waiting *now*: after several quick releases the one first offered may already

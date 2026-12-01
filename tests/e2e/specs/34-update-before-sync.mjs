@@ -54,3 +54,20 @@ await t('update before sync: a second tab that switches to the newer version mak
     expect(true, 'the first tab reloaded');
   } finally { await ctx.close(); app.close(); }
 });
+
+await t('update before sync: a tab that was FIRST loaded without a worker (the first claim is not an update) still reloads when another tab later switches to a newer version', { ...DESK }, async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'toma-ubs3-')); cpSync(APP_DIR, dir, { recursive: true });
+  const app = await serve(dir), d = createFakeDrive();
+  const ctx = await browser.newContext({ ...DESK, serviceWorkers: 'allow' });
+  try {
+    await ctx.route('https://tiles.openfreemap.org/**', (r) => r.fulfill({ status: 204 })); await ctx.route('https://script.google.com/**', (r) => r.abort());
+    await installDrive(ctx, d, 'ubs3'); await ctx.addInitScript(deviceInit('ubs3'));
+    const A = await ctx.newPage(); await A.goto(app.base + '#/pregled'); await A.waitForFunction(() => window.__toma && navigator.serviceWorker.controller, null, { timeout: 60000 });
+    await A.evaluate(() => { window.__oldTab = 1; });
+    const sw = readFileSync(join(dir, 'sw.js'), 'utf8'); writeFileSync(join(dir, 'sw.js'), sw.replace(/const CACHE = "toma-v(\d+)"/, (m, n) => `const CACHE = "toma-v${+n + 1}"`) + '\n// next release\n');
+    const B = await ctx.newPage(); await B.goto(app.base + '#/pregled'); // opening a second tab: its gate switches to the new version
+    await B.waitForFunction(() => JSON.parse(sessionStorage.getItem('toma-gate-log') || '[]').some(([, r]) => r === true), null, { timeout: 60000 });
+    await A.waitForFunction(() => !window.__oldTab && !!window.__toma, null, { timeout: 60000 }); // the old tab reloaded into the new version
+    expect(true, 'the first tab reloaded');
+  } finally { await ctx.close(); app.close(); }
+});

@@ -215,7 +215,7 @@ self.addEventListener("fetch", (e) => {
   if (url.origin !== self.location.origin) return; // tiles, Google APIs → network
   const scope = new URL(self.registration.scope).pathname;
   if (!url.pathname.startsWith(scope)) return; // another app on the same origin
-  if (!cleaning) e.waitUntil(new Promise((r) => setTimeout(r, 3000)).then(cleanup));
+  if (!cleaning) setTimeout(cleanup, 3000); // best effort, NOT held open with waitUntil: a worker with a pending event delays the next version taking over (it re-runs after every restart)
   e.respondWith((async () => {
     const cache = await caches.open(CACHE);
     const isPage = e.request.mode === "navigate" && !/\/(privacy|v)\.html$/.test(url.pathname); // the policy and the driver's sheet are their own pages
