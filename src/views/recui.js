@@ -3,6 +3,8 @@
 // src/followup.js, src/dictation.js, src/audio.js. While the planner talks, the browser's speech recognition makes the live text AND (setting 'Bolje prepoznavanje govora')
 // the planner's own voice is recorded on this phone; on 'Gotovo' the recording goes to Gemini (one consent, given at key setup), the live text is the automatic fallback,
 // and the clip is deleted once the notes exist. Nothing here is synced or put in any link.
+import { openAsk } from './askui.js';
+import { nudgeHtml, nudgeClick } from './nudgeui.js';
 import { all, get, create, createMany, update, removeMany, restore } from '../store.js';
 import { t, tn, getLang } from '../i18n.js';
 import { esc, icon, sheet, toast, confirmSheet, fmtAgo } from '../ui.js';
@@ -119,15 +121,26 @@ export function cardParts(x) {
   const main = mainKind(x);
   return { who, sub: x.doneAt ? fmtAgo(x.doneAt) : '', body, more, main, mainLabel: main === 'open' ? t('rc.open') : main === 'who' ? t('rc.pick') : t('rc.mail'), paneLabel: main === 'who' ? t('rc.pick') : t('rc.mail') };
 }
+/** OP1.3: who / new contact / an address for a contact without one are asked ON the call's card in the feed (askui.js), whichever screen the tap came from. → true when the card took the question (no feed card on this screen: the old sheets still serve). */
+function askOnCard(kind, x) {
+  const card = document.querySelector(`.rt-card[data-take-row="${CSS.escape(x.id)}"]`); if (!card) return false;
+  const w = whoState(x), c = w.kind === 'matched' || w.kind === 'chosen' ? w.contact : null;
+  if (kind === 'who') openAsk(x.id, 'who'); else if (kind === 'newContact' || (kind === 'open' && c && !c.email)) openAsk(x.id, 'email'); else return false;
+  window.dispatchEvent(new Event('toma-takes'));
+  setTimeout(() => { const b = document.querySelector(`.rt-card[data-take-row="${CSS.escape(x.id)}"] [data-askbox]`); b?.scrollIntoView({ block: 'nearest' }); (b?.querySelector('[data-ask-email]') || b?.querySelector('[data-rt=askPick]'))?.focus(); }, 80);
+  return true;
+}
 /** An action of a take by name (the pane's buttons use the same actions as the sheet's). */
 export const takeAct = (kind, id) => act(kind, id);
 function openCard(id) {
   const x = getTake(id); if (!x || x.state !== 'ready') return;
   const { who, sub, body, more, main, mainLabel } = cardParts(x);
-  const s = sheet({ title: who, sub, size: 'md', className: 'rec-card', body: body + more,
+  const s = sheet({ title: who, sub, size: 'md', className: 'rec-card', body: body + `<div data-nudge-slot>${nudgeHtml(x)}</div>` + more,
     actions: [{ label: t('rc.card.moreMenu'), icon: 'more', kind: 'ghost', onClick: (api) => { const p = s.body.querySelector('[data-more]'); p.hidden = !p.hidden; s.el.querySelector('.sheet-f .btn')?.setAttribute('aria-expanded', String(!p.hidden)); if (!p.hidden) p.scrollIntoView({ block: 'nearest' }); return false; } }, { label: mainLabel, kind: 'primary', onClick: () => { setTimeout(() => act(main, id), 0); } }] });
   { const mb = s.el.querySelector('.sheet-f .btn'); mb?.setAttribute('aria-expanded', 'false'); mb?.setAttribute('aria-controls', 'rc-more-panel'); s.body.querySelector('[data-more]')?.setAttribute('id', 'rc-more-panel'); }
-  s.body.addEventListener('click', (e) => { const b = e.target.closest('[data-card-act]'); if (!b) return; s.close(); setTimeout(() => act(b.dataset.cardAct, id), 0); });
+  s.body.addEventListener('click', (e) => { // OP1.3: the chat nudge works in the sheet too (same buttons as on the card)
+    const n = e.target.closest('[data-rt^=nudge], [data-rt^=reply]'); if (n) { nudgeClick(n.dataset.rt, n).then(() => { const slot = s.body.querySelector('[data-nudge-slot]'); if (slot) slot.innerHTML = nudgeHtml(getTake(id) || x); }); return; }
+    const b = e.target.closest('[data-card-act]'); if (!b) return; s.close(); setTimeout(() => act(b.dataset.cardAct, id), 0); });
   // MI.15 r3: the cleaned text of the call, kept on this phone only, collapsed — one quiet line, never on a list
   if (x.noteId) transcriptOf(x.noteId).then((txt) => { if (!txt || !s.body.isConnected) return; const d = document.createElement('details'); d.className = 'rc-more rc-tx'; d.innerHTML = `<summary>${esc(t('rc.card.tx'))}</summary><p class="rc-txt">${esc(txt)}</p>`; s.body.append(d); }).catch(() => {});
 }
@@ -159,6 +172,7 @@ async function act(kind, id) {
   if (kind === 'cancel') { cancelTake(id); return; }
   if (kind === 'sent') { markSent(id); return; }
   if (kind === 'copy') { toast((await copyText(`${x.letter.subject}\n\n${x.letter.body}`)) ? t('rc.copied') : t('rem.selectCopy')); return; }
+  if (askOnCard(kind, x)) return; // OP1.3: the same inline questions everywhere (sheet, pane, E key) — the feed card shows them
   if (kind === 'open') { const w = whoState(x); if (w.kind === 'matched') setContact(id, w.contact, { update, getNote: (i) => get(i) }); openFor(x, w.contact); return; } // a unique match is remembered on the take and the note when the letter is opened
   if (kind === 'noContact') { setContact(id, null, { update, none: true }); return; }
   if (kind === 'newContact') { contactSheet({ spoken: x.spoken, onSave: (c) => chosen(id, c, true) }); return; }

@@ -69,3 +69,29 @@ await t('OP1.2 (QA): "Otvori bez adrese" keeps the contact the rep chose; a redr
   const chipAfter = await page.evaluate(() => { const c = document.querySelector('.rt-chip').getBoundingClientRect(), cards = [...document.querySelectorAll('.rt-card')].map((x) => x.getBoundingClientRect().bottom); return c.top >= Math.max(...cards) - 1; });
   expect(chipAfter, 'the Danas chip is after the newest call, not pinned over the feed');
 });
+
+await t('OP1.3 (phone): the notes sheet asks the address ON the feed card too — no contact sheet; and the chat nudge works inside the sheet', { ...PHONE }, async (page) => {
+  await page.addInitScript(() => { window.__shared = []; navigator.share = async (d) => { window.__shared.push(d.text); }; window.__tomaNavSpy = (u) => { (window.__nav ||= []).push(u); }; });
+  await boot(page);
+  const cid = await page.evaluate(() => window.__toma.store.create('contact', { name: 'Ivana Kovač', org: 'Gimnazija' }).id);
+  await put(page, [ready('tk_s1', { contactId: cid })]);
+  await page.waitForSelector('.rt-card'); await page.locator('.rt-name').tap(); const c = page.locator('.rec-card'); await c.waitFor();
+  await c.locator('.sheet-f .btn.primary').tap(); await page.waitForTimeout(500);
+  expect(await page.locator('.rc-contact, .rc-pick').count() === 0 && await page.locator('.rt-card [data-askbox]').count() === 1 && await page.locator('.rec-card').count() === 0, 'the sheet closed and the card asks for the address; no old sheet');
+  // nudge in the sheet (sent take, a phone)
+  const c2 = await page.evaluate(() => window.__toma.store.create('contact', { name: 'Ana Marković', email: 'a@b.rs', phone: '064 123 4567' }).id);
+  await put(page, [ready('tk_s2', { contactId: c2, sent: true, sentAny: true, sentAt: Date.now() - 60000 })]);
+  await page.waitForSelector('.rt-card'); await page.locator('.rt-name').tap(); const s2 = page.locator('.rec-card'); await s2.waitFor();
+  expect(await s2.locator('.rt-open').count() === 1, 'the nudge is in the notes sheet');
+  await s2.locator('.rt-open').tap(); await page.waitForTimeout(500);
+  expect(/otvoreno u/.test(await s2.locator('.rt-out.solid small').innerText()), 'after the tap the sheet says "otvoreno u …"');
+});
+
+await t('OP1.3 (desktop pane): the pane\'s E-mail button asks on the feed card too — no contact sheet', { ...DESK }, async (page) => {
+  await boot(page);
+  const cid = await page.evaluate(() => window.__toma.store.create('contact', { name: 'Ivana Kovač', org: 'Gimnazija' }).id);
+  await put(page, [ready('tk_pn', { contactId: cid })]);
+  await page.waitForSelector('.rt-card'); await page.locator('.rt-name').click(); await page.waitForSelector('.rt-call');
+  await page.locator('.rt-call footer .btn.primary').click(); await page.waitForTimeout(500);
+  expect(await page.locator('.rc-contact, .rc-pick').count() === 0 && await page.locator('.rt-card [data-askbox]').count() === 1, 'the question is on the card');
+});
