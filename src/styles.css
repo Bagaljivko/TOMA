@@ -1768,3 +1768,6 @@ body.is-demo .vh h1::after, .dh-demo { display: none !important; } /* the PRIMER
   .dash-top:has(.me-btn) > div { padding-right: 50px; min-width: 0; }
   .vh:has(.me-btn) .vh-t { padding-right: 54px; }
 }
+
+/* the Gemini key is a masked TEXT field, so the browser never offers to save it as a password */
+.secret { -webkit-text-security: disc; text-security: disc; }

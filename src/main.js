@@ -34,6 +34,7 @@ import tripsView from './views/tripsui.js';
 import analyticsView from './views/analyticsui.js';
 import reciView from './views/reci.js';
 import { armSampleGuard, sampleNudge } from './samplewarn.js';
+import { startNoAutofill } from './noautofill.js';
 import { refreshSummaries, restoreTrip } from './analytics.js';
 
 const NAV = [ // the tab bar / sidebar (keys 1–5)
@@ -281,6 +282,7 @@ async function boot() {
   if (window.__tomaBoot?.hide) window.__tomaBoot.hide(); else document.getElementById('boot')?.remove();
   updateOnline();
   registerSW();
+  startNoAutofill(); // the browser never offers to save a password, address or name from TOMA
   const idle = window.requestIdleCallback || ((f) => setTimeout(f, 800));
   // N9k: ask for a newer version FIRST and switch to it before anything is written to the shared Drive folder (an outdated device must never sync)
   const ss = (k, v) => { try { return v === undefined ? sessionStorage.getItem(k) : sessionStorage.setItem(k, v); } catch { return null; } };
