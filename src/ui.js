@@ -22,7 +22,8 @@ const I = {
   users: '<circle cx="9" cy="8" r="3.4"/><path d="M2.8 20c.3-3.5 2.9-5.8 6.2-5.8s5.9 2.3 6.2 5.8"/><path d="M15.5 4.8a3.3 3.3 0 0 1 0 6.4M17.6 14.4c2 .7 3.3 2.7 3.6 5.6"/>',
   route: '<circle cx="6" cy="18.5" r="2.3"/><circle cx="18" cy="5.5" r="2.3"/><path d="M8.3 18.5h7.9a3.3 3.3 0 0 0 0-6.6H7.8a3.3 3.3 0 0 1 0-6.4h7.9"/>',
   bed: '<path d="M3 19V6.5M3 15h18v4M21 15v-3.2A2.8 2.8 0 0 0 18.2 9H11v6"/><circle cx="7" cy="11.2" r="1.9"/>',
-  settings: '<path d="M4 6.5h9M17 6.5h3M4 12h3M11 12h9M4 17.5h11M19 17.5h1"/><circle cx="15" cy="6.5" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="17.5" r="2"/>',
+  settings: '<path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/>', // a gear (phone and desktop match)
+  sliders: '<path d="M4 6.5h9M17 6.5h3M4 12h3M11 12h9M4 17.5h11M19 17.5h1"/><circle cx="15" cy="6.5" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="17.5" r="2"/>',
   search: '<circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/>',
   plus: '<path d="M12 5v14M5 12h14"/>',
   x: '<path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/>',
@@ -305,12 +306,10 @@ export function initEdgeFades() {
   later();
 }
 
-// ---------------- phone: Settings from your photo (top right of every main screen) ----------------
+// ---------------- phone: Settings from the gear (top right of every main screen); the amber dot shows only when something needs attention ----------------
 /** The sync dot follows body[data-sync] (main.js), so headers never need re-rendering for it. */
 export function meBtn() {
-  const me = currentUser(), g = local.get('google', null);
-  const pic = g?.picture || me.photo;
-  return `<a class="me-btn only-phone" href="#/podesavanja" aria-label="${esc(t('nav.settings'))}">${pic ? `<img src="${esc(pic)}" alt="" width="34" height="34" referrerpolicy="no-referrer">` : `<span class="avatar">${esc(me.name.split(' ').map((x) => x[0]).join('').slice(0, 2))}</span>`}<i class="me-dot"></i></a>`;
+  return `<a class="me-btn only-phone" href="#/podesavanja" aria-label="${esc(t('nav.settings'))}">${icon('settings')}<i class="me-dot"></i></a>`;
 }
 
 // ---------------- pickers: custom on desktop (fine pointer), the phone's own picker elsewhere (restyled in CSS) ----------------

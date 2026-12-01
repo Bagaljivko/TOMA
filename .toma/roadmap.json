@@ -363,6 +363,36 @@
       "date": "2026-11-30",
       "what": "Calendar rule (user, relayed): \"if they click to add to calendar it downloads a file… it should open their calendar app Google calendar or whatever apple is using. And that should be the rule across the app.\" Option A chosen: on Android the button opens the Google Calendar link/app and the phone's default reminder applies there (our two reminders — the evening before and 1 hour before — cannot travel in that link); both reminders stay in the .ics / Apple path. Updates decision 5 for the Google path. Also: medicines out of the packing checklist (\"it asks them to bring meds in the check list… I don't like that\"), replaced by one line to tell the agency; no link / #fragment / names / phones in any calendar output.",
       "by": "user (relayed by the orchestrator)"
+    },
+    {
+      "date": "2026-11-30",
+      "what": "FLOATING GLASS TAB BAR (user: \"Go for it all\"): phone bar fixed over the content (12 px side margins + safe area, 14 px lift, z 800), thin glass tint with a low blur, rim light, press squish; a 50 % fade under it; every scroll area pads past it (--tab-clear); toast / update / install / tour bars above it; the bar steps aside while a field has focus. Reverses the v0.35.0 'bar stays in the page flow' decision at the user's request. Optional Chromium-only lens from the handoff NOT built (smoothness first).",
+      "by": "user"
+    },
+    {
+      "date": "2026-11-30",
+      "what": "ORANGE SYSTEM + LIQUID GLASS approved by the owner (overrides 'orange only for people not accounted for'): primary buttons a soft orange gradient (#D6421F → #C33A1B, white text 4.5:1; dark #FF7F62 → #F4623F with ink text), the active tab icon orange on a warm tint, an orange focus ring; chips / seg stay neutral, warnings stay amber with an icon, a sheet's confirm button stays ink, the driver / guide / parents pages keep ink. Reference files: docs/design-handoff on claude/brave-rubin-74v1t2 (mockup code, rebuilt with app tokens).",
+      "by": "user"
+    },
+    {
+      "date": "2026-11-30",
+      "what": "SETTINGS ENTRY (queued after the glass bar): the profile-photo button becomes a 44 px round GEAR icon button next to search on every tab; the shared 'settings' icon becomes a gear; the amber attention dot (sync etc.) sits on the gear only when needed; name and photo appear at the top of Podešavanja (also answers the open question about the removed Tim block).",
+      "by": "user"
+    },
+    {
+      "date": "2026-11-30",
+      "what": "RECI TOMI TAB approved (\"1 yes\" / \"Go for it all\"), concept C3, voice only: tab bar Pregled · Grupe · Rute · Sobe · Reci Tomi (RT monogram), Podaci leaves the phone bar (stays reachable from Pregled, the palette, a Settings row and the desktop sidebar); feed of call cards, pinned neutral 'Danas' chip, orange liquid-glass pill bottom-right, 'Slušam…' with the live words, × after speech = 'Snimak obrisan · Vrati' 5 s. Wording (user): processing says only 'Toma radi…' / 'Toma is working…' (slow: '… malo duže nego obično'), never implies sending; the assistant signs 'Toma' (the button and tab stay 'Reci Tomi'); no 'Google' / 'Gemini' under the button or in the recording panel (disclosure once in the consent and on the privacy page); Serbian 'E-mail', never 'mejl' / 'e-pošta'. Processing animation: variant B, the ONE-LINE BOARD (transform / opacity only, paused off-screen, fps check ≥ 55 on the 6× slower phone); the dark split-flap board is dropped. Pregled loses its record block and the three manual buttons ('Upiši ručno' in the RT header menu).",
+      "by": "user"
+    },
+    {
+      "date": "2026-11-30",
+      "what": "RECI TOMI on desktop (user): no prominent orange button; a normal sidebar item (RT icon, count), inside the screen a quiet secondary 'Reci Tomi' button + the R key, 'ili nalepi tekst' + Ctrl/⌘+V on the feed (desktop only; the phone stays voice only); layout per the designer's desktop reference (3 panes at ≥ 1440, 2 at 1180–1439); keys 1–5 follow the sidebar order, 6 = Podaci, R, Space stops, Esc stops and KEEPS the recording; glass only where content scrolls under it. DEVICE RULE added to CLAUDE.md: phone touch / voice first, desktop mouse / keyboard first.",
+      "by": "user"
+    },
+    {
+      "date": "2026-11-30",
+      "what": "'TVOJ DAN' + 'DANAS' + weekly recap approved (UX spec): Tomi's first bubble each morning with at most 3 named items, the pinned chip opens the Danas sheet (Rok danas · Obećao sam from tasks with source 'promise' · week numbers), calm rule: no new tab, no filters. DESKTOP release queued after Reci Tomi: fix Alt+↑/↓ stop moving (the menu shows it, keys() ignores it), then multi-select travelers + bulk bar, every action as a context-aware Ctrl+K command, Ctrl+V of Excel rows into the import review (parsed on the device), drag a traveler onto a vehicle, one Ctrl+Z / Ctrl+Shift+Z undo stack; later ideas go in as proposed.",
+      "by": "user"
     }
   ],
   "now": "N9g built (v0.30.0): SYNC_V 2, on its own branch claude/n9g-syncv, waiting for N9h to ship first and for the flaky-aware runner. Then MI.3 after N9 is left to whoever continues.",
@@ -1547,7 +1577,7 @@
       "id": "VW",
       "src": "user idea via orchestrator, 2026-11-30",
       "title": "Weather card on the passenger page: MET Norway Locationforecast 2.0 (CC BY 4.0, no Open-Meteo — non-commercial), only within 9 days of departure, loaded on a tap, destination rounded to 2 decimals, cached until Expires, at most 2 advice lines (umbrella / waterproof shoes / dress warm / cap-water-sun cream), credit linked, privacy line; pure src/weather.js reusable by the guide page",
-      "status": "v0.42.0 — built on the passenger page (guide page can reuse src/weather.js)",
+      "status": "v0.43.0 — built on the passenger page (guide page can reuse src/weather.js)",
       "effort": "M",
       "depends": []
     }

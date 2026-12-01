@@ -10,7 +10,7 @@ await t('calm settings (phone): the first screen is four grouped lists — no sw
   expect(m.rows <= 8, `at most eight rows on the first screen: ${JSON.stringify(m)}`);
   expect(m.controls === 0, `no inline controls on the first screen: ${JSON.stringify(m)}`);
   expect(m.primary <= 1, `one primary action: ${JSON.stringify(m)}`);
-  expect(!m.soon && m.hints <= 1, `no "Uskoro" placeholder, hints only where they prevent a mistake: ${JSON.stringify(m)}`);
+  expect(!m.soon && m.hints <= 2, `no "Uskoro" placeholder, hints only where they prevent a mistake: ${JSON.stringify(m)}`);
 });
 
 await t('calm settings: Izgled i jezik holds language, theme and text size; Napredno holds the sample plan and the navigation app; the name is one tap away', { ...PHONE }, async (page) => {
@@ -27,7 +27,7 @@ await t('calm settings: Izgled i jezik holds language, theme and text size; Napr
   await page.locator('[data-act=myname]').tap();
   const sh = page.locator('.sheet'); await sh.waitFor();
   await sh.locator('[data-myname-in]').fill('Marija Test'); await sh.locator('.btn.primary').tap(); await sh.waitFor({ state: 'detached' });
-  expect((await page.locator('[data-act=myname] .set-v').innerText()) === 'Marija Test', 'the new name shows on the row');
+  expect((await page.locator('[data-act=myname] b').innerText()) === 'Marija Test', 'the new name shows on the row');
 });
 
 await t('calm settings: not connected → one "Poveži" button and a plain line that data is only on this device; the connection details live on their own page', { ...DESK }, async (page) => {
@@ -60,7 +60,22 @@ await t('calm settings (QA): the name sheet keeps an empty name out (stays open)
   await sh.locator('[data-myname-in]').fill('   '); await sh.locator('.btn.primary').click();
   expect(await sh.count() === 1, 'an empty name does not close the sheet');
   await sh.locator('[data-myname-in]').fill('Jelena Test'); await page.keyboard.press('Enter'); await sh.waitFor({ state: 'detached' });
-  expect((await page.locator('[data-act=myname] .set-v').innerText()) === 'Jelena Test', 'Enter saved the name');
+  expect((await page.locator('[data-act=myname] b').innerText()) === 'Jelena Test', 'Enter saved the name');
   const { readFileSync } = await import('node:fs');
   expect(/showDemo'\), go: '#\/podesavanja\/napredno'/.test(readFileSync(new URL('../../../src/views/dashboard.js', import.meta.url), 'utf8')), 'Pregled › Primer opens Napredno, where the switch is');
+});
+
+await t('settings entry (phone): a 44 px round GEAR button (not the photo) opens Podešavanja from every main screen; the amber dot shows only when something needs attention; name, role and photo sit at the top of Podešavanja', { ...PHONE }, async (page) => {
+  for (const r of ['pregled', 'grupe', 'rute', 'sobe', 'podaci']) {
+    await boot(page, '#/' + r.replace(/^#\//, ''));
+    const m = await page.evaluate(() => { const b = [...document.querySelectorAll('.me-btn')].find((x) => x.getBoundingClientRect().width > 0); if (!b) return null; const r = b.getBoundingClientRect(), cs = getComputedStyle(b), dot = getComputedStyle(b.querySelector('.me-dot')); return { w: Math.round(r.width), h: Math.round(r.height), rad: parseFloat(cs.borderTopLeftRadius), gear: !!b.querySelector('svg circle'), img: !!b.querySelector('img'), dot: dot.display }; });
+    expect(m && m.w === 44 && m.h === 44 && m.rad >= 22 && m.gear && !m.img, `${r}: a 44 px round gear, no photo: ${JSON.stringify(m)}`);
+    expect(m.dot === 'none', `${r}: no dot while everything is fine: ${m.dot}`);
+  }
+  await page.evaluate(() => { document.body.dataset.sync = 'reconnect'; });
+  expect(await page.evaluate(() => { const b = [...document.querySelectorAll('.me-btn')].find((x) => x.getBoundingClientRect().width > 0); return getComputedStyle(b.querySelector('.me-dot')).display; }) === 'block', 'the amber dot shows when Drive needs attention');
+  await page.locator('.me-btn:visible').first().tap(); await hash(page, /podesavanja$/);
+  await page.locator('.v-podesavanja .set-me').waitFor();
+  const top = await page.evaluate(() => { const r = document.querySelector('.v-podesavanja .set-me'); return r ? { first: r === document.querySelector('.v-podesavanja .set-group .set-row'), avatar: !!r.querySelector('.avatar, .me-photo'), name: r.querySelector('b')?.textContent, small: r.querySelector('small')?.textContent } : null; });
+  expect(top && top.avatar && top.name && top.small, `name, role and photo at the top of Podešavanja: ${JSON.stringify(top)}`);
 });

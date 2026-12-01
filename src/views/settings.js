@@ -97,6 +97,11 @@ function driveRow(a, s) {
   const value = t('sync.' + s);
   return setRow({ href: '#/podesavanja/google-drive', ic: icon('drive'), label: t('set.drive'), value, hint: a.email || a.name || '', cls: 'drive-row' });
 }
+function profileRow(me) {
+  const pic = me.photo, initials = me.name.split(' ').map((x) => x[0]).join('').slice(0, 2);
+  const agency = all('plan')[0]?.agency || '';
+  return `<button type="button" class="set-row btnrow set-me" data-act="myname">${pic ? `<img class="avatar lg me-photo" src="${esc(pic)}" alt="" width="52" height="52">` : `<span class="avatar lg me">${esc(initials)}</span>`}<div class="set-t"><b>${esc(me.name)}</b><small>${esc([t('role.' + me.role), agency].filter(Boolean).join(' · '))}</small></div>${chev()}</button>`;
+}
 function mainPage(a, s, me) {
   const st = syncInfo().status;
   return `
@@ -105,13 +110,13 @@ function mainPage(a, s, me) {
         ${a.connected && needsAttention(a, st) ? `<section class="set-sec">${syncCard()}</section>` : ''}
         <section class="set-sec"><div class="set-group">${driveRow(a, st)}</div></section>
         <section class="set-sec"><div class="set-group">
-          ${setRow({ act: 'myname', ic: icon('users'), label: t('set.myNameShort'), value: me.name })}
+          ${profileRow(me)}
           ${setRow({ href: '#/podesavanja/izgled-i-jezik', ic: icon('sun'), label: t('set.lookRow'), value: `${getLang() === 'en' ? 'English' : 'Srpski'} · ${t('set.theme.' + local.get('theme', 'system'))}` })}
         </div></section>
         <section class="set-sec"><div class="set-group">
           ${setRow({ href: '#/podesavanja/gemini', ic: icon('spark'), sub: 'gemini', label: t('set.assistant'), value: geminiKey() ? t('set.assistantOn') : t('set.assistantOff') })}
           ${setRow({ href: '#/podesavanja/podaci-i-privatnost', ic: icon('shield'), sub: 'privacy', label: t('pv.title') })}
-          ${setRow({ href: '#/podesavanja/napredno', ic: icon('settings'), label: t('set.advRow') })}
+          ${setRow({ href: '#/podesavanja/napredno', ic: icon('sliders'), label: t('set.advRow') })}
         </div></section>
         <section class="set-sec"><div class="set-group">
           ${setRow({ href: '#/podesavanja/povratne-informacije', ic: icon('chat'), sub: 'feedback', label: t('set.fbRow'), extra: pending() ? `<span class="tag warn">${esc(tn('fb.waiting', pending()))}</span>` : '' })}

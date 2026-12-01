@@ -421,7 +421,8 @@ function setSnap(s) { snap = s; root.querySelector('.psheet').dataset.snap = s; 
 function phoneSheet(el) {
   const head = el.querySelector('.psheet-h');
   let y0 = 0, h0 = 0, active = false, moved = false;
-  const heights = () => ({ peek: 150, half: innerHeight * 0.52, full: innerHeight * 0.86 });
+  const clear = () => { const p = document.createElement('div'); p.style.cssText = 'position:absolute;visibility:hidden;height:var(--tab-clear)'; document.body.append(p); const c = p.getBoundingClientRect().height; p.remove(); return c; }; // the floating bar covers the foot of the sheet
+  const heights = () => ({ peek: 162 + clear(), half: innerHeight * 0.52, full: innerHeight * 0.86 });
   head.addEventListener('pointerdown', (e) => { if (e.target.closest('button')) return; active = true; moved = false; y0 = e.clientY; h0 = el.getBoundingClientRect().height; el.style.transition = 'none'; head.setPointerCapture(e.pointerId); });
   head.addEventListener('pointermove', (e) => { if (!active) return; const dy = y0 - e.clientY; if (Math.abs(dy) > 4) moved = true; el.style.height = `${Math.max(110, Math.min(innerHeight * 0.92, h0 + dy))}px`; });
   const up = () => {
