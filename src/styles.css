@@ -1840,3 +1840,22 @@ body.is-demo .vh h1::after, .dh-demo { display: none !important; } /* the PRIMER
 .rt-ch svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
 .rt-ch[data-ch="viber"] svg { color: #7360F2; } .rt-ch[data-ch="whatsapp"] svg { color: #25D366; } .rt-ch[data-ch="sms"] svg { color: var(--text-2); }
 .rt-ch:not(.on) svg { opacity: .55; }
+
+/* OP1.2 — the questions on the card (no popups), the calm error bubble, the saved line, the Danas chip no longer pinned over the feed */
+.rt-askbox { margin-top: 10px; padding: 12px; border-radius: var(--r-row); background: var(--surface-2); display: grid; gap: 8px; position: relative; z-index: 1; }
+.rt-askbox h4 { margin: 0; font-size: calc(15px * var(--ts)); }
+.rt-askrows { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.rt-askrows button { width: 100%; min-height: 48px; padding: 6px 12px; border-radius: var(--r-field); background: var(--surface); text-align: left; display: grid; gap: 1px; align-content: center; }
+.rt-askrows button b { font-weight: 650; } .rt-askrows button small { color: var(--muted); font-size: calc(12.5px * var(--ts)); }
+.rt-askrows .other { color: var(--text-2); font-weight: 600; }
+.rt-askbox input[data-ask-email], .rt-askbox .fld input { width: 100%; min-height: 48px; padding: 0 12px; border-radius: var(--r-field); border: 1px solid var(--line-strong); background: var(--surface); font-size: 16px; }
+.rt-askbox input.bad { border-color: var(--bad); }
+.rt-askedit summary { min-height: 44px; display: flex; align-items: center; color: var(--text-2); cursor: pointer; }
+.rt-askgo { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; }
+.rt-asklink { min-height: 44px; padding: 0 8px; color: var(--text-2); text-decoration: underline; text-underline-offset: 3px; }
+.rt-askpriv { margin: 0; color: var(--muted); font-size: calc(12.5px * var(--ts)); } .rt-askpriv a { color: var(--text-2); }
+.v-reci-tomi:has([data-askbox] input:focus) .rt-fabwrap { display: none; } /* the keyboard is up: the pill folds away so it never covers the address field */
+.rc-saved { display: block; color: var(--muted); }
+.rc-det summary { min-height: 32px; display: inline-flex; align-items: center; color: var(--muted); font-size: calc(12.5px * var(--ts)); cursor: pointer; }
+.rec-row.bad .rc-det { margin-top: 2px; }
+.rt-chip { position: static; } /* the Danas chip scrolls with the feed: it never sits over a call */

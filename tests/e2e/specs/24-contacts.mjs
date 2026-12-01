@@ -38,27 +38,28 @@ await t('who-with (MI.10): matched · several · none — the row says it, the m
   expect(url.startsWith('mailto:marko@vuk.rs?subject='), 'the address is filled in: ' + url.slice(0, 50));
   const nm = (await recs(page, 'note')).find((x) => x.text === 'nota m');
   expect(nm.who === 'Marko Petrović' && !!nm.contactId, 'the note remembers who: ' + JSON.stringify([nm.who, nm.contactId]));
-  // several → pick sheet: only the Marko's, newest first → choose the second → Izaberi i otvori e-mail
+  // several → "Koja Marko?" rows ON the card: only the Marko's, newest first → tap the second → the e-mail opens to him
   await row('tk_s').locator('[data-take-act=who]').tap();
-  const ps = page.locator('.rc-pick'); await ps.waitFor();
-  const names = await ps.locator('.rc-pick-t b').allInnerTexts();
-  expect(names.join('|') === 'Marko Ilić|Marko Petrović', 'matching names only, newest first: ' + names.join('|'));
-  await ps.locator('input[value]').nth(1).check();
-  await ps.locator('.sheet-f .btn.primary').tap(); await ps.waitFor({ state: 'detached' });
+  const ps = page.locator('[data-askbox]'); await ps.waitFor();
+  const names = await ps.locator('.rt-askrows li:not(:last-child) b').allInnerTexts();
+  expect(names.join('|') === 'Marko Ilić|Marko Petrović' && /Koja Marko\?/.test(await ps.innerText()) && /Neko drugi/.test(await ps.innerText()), 'matching names only, newest first: ' + names.join('|'));
+  expect(await page.locator('.sheet-back').count() === 0, 'no popup');
+  await ps.locator('[data-rt=askPick]').nth(1).tap(); await page.waitForTimeout(300);
   url = await page.evaluate(() => window.__lastMailto);
   expect(url.startsWith('mailto:marko@vuk.rs?subject='), 'the chosen one: ' + url.slice(0, 40));
-  // none → new contact: prefilled from the call, only the e-mail is typed
+  // none → "Kome ide e-mail?" ON the card: ONE field; name and school behind "Izmeni", prefilled from the call
   await row('tk_n').locator('[data-take-act=newContact]').tap();
-  const cs = page.locator('.rc-contact'); await cs.waitFor();
-  expect(await cs.locator('[data-name]').inputValue() === 'Ivana Kovač' && await cs.locator('[data-org]').inputValue() === 'Gimnazija', 'name and school are prefilled from what was said');
-  expect(/četiri podatka/.test(await cs.innerText()) && await cs.locator('input').count() === 4, 'four fields and the privacy line');
-  await cs.locator('[data-email]').fill('nije-adresa'); await cs.locator('.sheet-f .btn.primary').tap();
-  expect((await recs(page, 'contact')).length === 2 && await cs.locator('[data-email].bad').count() === 1, 'a bad e-mail is refused');
-  await cs.locator('[data-email]').fill('ivana@gim.rs'); await cs.locator('.sheet-f .btn.primary').tap(); await cs.waitFor({ state: 'detached' });
+  const cs = page.locator('[data-askbox]'); await cs.waitFor();
+  expect(/Kome ide e-mail\?/.test(await cs.innerText()) && await cs.locator('> input').count() === 1 && /Otvori bez adrese/.test(await cs.innerText()) && /ostaje samo na ovom telefonu/.test(await cs.innerText()), 'one field, "Otvori bez adrese" and the privacy line');
+  await cs.locator('.rt-askedit summary').click();
+  expect(await cs.locator('[data-ask-name]').inputValue() === 'Ivana Kovač' && await cs.locator('[data-ask-org]').inputValue() === 'Gimnazija', 'name and school are prefilled from what was said');
+  await cs.locator('[data-ask-email]').fill('nije-adresa'); await cs.locator('[data-rt=askSend]').tap();
+  expect((await recs(page, 'contact')).length === 2 && await cs.locator('[data-ask-email].bad').count() === 1, 'a bad e-mail is refused');
+  await cs.locator('[data-ask-email]').fill('ivana@gim.rs'); await cs.locator('[data-rt=askSend]').tap(); await page.waitForTimeout(300);
   url = await page.evaluate(() => window.__lastMailto);
   const cn = (await recs(page, 'contact')).find((x) => x.name === 'Ivana Kovač');
-  expect(url.startsWith('mailto:ivana@gim.rs?subject=') && cn.org === 'Gimnazija' && cn.email === 'ivana@gim.rs' && !cn.phone, 'saved with four fields and the mail opened to her');
-  expect(JSON.stringify(Object.entries(cn).filter(([k, v]) => v != null && v !== '').map(([k]) => k).filter((k) => !['id', 'type', 'rev', 'createdAt', 'createdBy', 'updatedAt', 'updatedBy', 'planId'].includes(k)).sort()) === JSON.stringify(['email', 'name', 'org']), 'nothing but the contact fields: ' + JSON.stringify(Object.keys(cn)));
+  expect(url.startsWith('mailto:ivana@gim.rs?subject=') && cn.org === 'Gimnazija' && cn.email === 'ivana@gim.rs' && !cn.phone, 'saved with the fields and the mail opened to her');
+  expect(JSON.stringify(Object.entries(cn).filter(([k, v]) => v != null && v !== '').map(([k]) => k).filter((k) => !['id', 'type', 'rev', 'createdAt', 'createdBy', 'updatedAt', 'updatedBy', 'planId'].includes(k)).sort()) === JSON.stringify(['email', 'name', 'org']), 'nothing but the contact fields');
   // a "Bez kontakta" take opens with no address
   await page.evaluate(() => { const l = JSON.parse(localStorage.getItem('toma-takes')); l.push({ id: 'tk_b', state: 'ready', text: '', letter: { subject: 'S', body: 'B', lang: 'sr', nCheck: 0 }, spoken: { name: 'Neko Nepoznat' }, at: Date.now() }); localStorage.setItem('toma-takes', JSON.stringify(l)); window.dispatchEvent(new Event('toma-takes')); });
   await cardAct(page, 'noContact', 'tk_b');
@@ -68,9 +69,9 @@ await t('who-with (MI.10): matched · several · none — the row says it, the m
   // QA: a new contact saved WITHOUT an e-mail never traps the mail button — the mejl opens without an address, no second question
   await page.evaluate(() => { const l = JSON.parse(localStorage.getItem('toma-takes')); l.push({ id: 'tk_x', state: 'ready', text: '', letter: { subject: 'S', body: 'B', lang: 'sr', nCheck: 0 }, spoken: { name: 'Petra Nova', org: 'Hotel' }, summary: '• x', doneAt: Date.now(), at: Date.now() }); localStorage.setItem('toma-takes', JSON.stringify(l)); window.dispatchEvent(new Event('toma-takes')); });
   await row('tk_x').locator('[data-take-act=newContact]').tap();
-  const cx = page.locator('.rc-contact'); await cx.waitFor(); await page.evaluate(() => { window.__lastMailto = null; });
-  await cx.locator('.sheet-f .btn.primary').tap(); await cx.waitFor({ state: 'detached' }); await page.waitForTimeout(300);
-  expect((await page.evaluate(() => window.__lastMailto) || '').startsWith('mailto:?subject=') && await page.locator('.rc-contact').count() === 0, 'no e-mail: the mejl opens without an address and nothing asks twice');
+  const cx = page.locator('[data-askbox]'); await cx.waitFor(); await page.evaluate(() => { window.__lastMailto = null; });
+  await cx.locator('[data-rt=askNoAddr]').tap(); await page.waitForTimeout(400);
+  expect((await page.evaluate(() => window.__lastMailto) || '').startsWith('mailto:?subject=') && await page.locator('[data-askbox]').count() === 0, '"Otvori bez adrese": the e-mail opens without an address and nothing asks twice');
   const small = await page.locator('.v-reci-tomi .rt-feed').evaluate((c) => [...c.querySelectorAll('.rec-a .btn, .rt-name')].map((x) => [x.textContent.trim(), Math.round(x.getBoundingClientRect().height)]).filter((r) => r[1] < 43.5));
   expect(small.length === 0, 'targets under 44 px: ' + JSON.stringify(small));
 });
@@ -104,7 +105,7 @@ await t('who-with (MI.10): "Nije on?" re-chooses; a contact can be deleted from 
   expect(/Nema sačuvanih kontakata/.test(await page.locator('[data-contacts-n]').innerText()), 'the page says none are left');
 });
 
-await t('who-with (MI.10) layout: the three row states and both sheets fit phone dark, tablet and desktop', { ...DESK, viewport: { width: 1280, height: 800 } }, async (page) => {
+await t('who-with (MI.10) layout: the three row states and both inline questions fit phone dark, tablet and desktop', { ...DESK, viewport: { width: 1280, height: 800 } }, async (page) => {
   await seed(page);
   for (const [w, h, dark] of [[390, 844, true], [1024, 768, false], [1440, 900, true]]) {
     await page.setViewportSize({ width: w, height: h });
@@ -113,10 +114,10 @@ await t('who-with (MI.10) layout: the three row states and both sheets fit phone
     const over = await page.locator('.v-reci-tomi .rt-feed').evaluate((c) => { const r = c.getBoundingClientRect().right; return [...c.querySelectorAll('.rec-row')].filter((x) => x.getBoundingClientRect().right > r + 1).length + (c.scrollWidth > c.clientWidth + 1 ? 1 : 0); });
     expect(over === 0, `${w}×${h}: the rows stay inside the card`);
     for (const open of [() => page.locator('[data-take-row=tk_s] [data-take-act=who]').click(), () => page.locator('[data-take-row=tk_n] [data-take-act=newContact]').click()]) {
-      await open(); const sh = page.locator('.rc-pick, .rc-contact').last(); await sh.waitFor(); await page.waitForTimeout(500);
-      const m = await sh.evaluate((s) => ({ over: s.scrollWidth > s.clientWidth + 1 || document.documentElement.scrollWidth > innerWidth + 1, foot: s.querySelector('.sheet-f')?.getBoundingClientRect().bottom <= innerHeight + 1, small: [...s.querySelectorAll('input:not([type=radio]), .sheet-f .btn, .btn.wide, .icon-btn[data-del]')].filter((x) => x.offsetParent && x.getBoundingClientRect().height < 43.5).map((x) => [x.className || x.tagName, Math.round(x.getBoundingClientRect().height)]) }));
-      expect(!m.over && m.foot && m.small.length === 0, `${w}×${h} ${dark ? 'dark' : 'light'} sheet: ${JSON.stringify(m)}`);
-      await page.keyboard.press('Escape'); await sh.waitFor({ state: 'detached' });
+      await open(); const sh = page.locator('[data-askbox]').last(); await sh.waitFor(); await page.waitForTimeout(300);
+      const m = await sh.evaluate((s) => ({ over: s.scrollWidth > s.clientWidth + 1 || document.documentElement.scrollWidth > innerWidth + 1, small: [...s.querySelectorAll('input:not([type=radio]), button, summary')].filter((x) => x.offsetParent && x.getBoundingClientRect().height < 43.5).map((x) => x.className || x.tagName) }));
+      expect(!m.over && m.small.length === 0, `${w}×${h} ${dark ? 'dark' : 'light'} question box: ${JSON.stringify(m)}`);
+      await page.goto(srv.base + '#/grupe'); await page.waitForTimeout(100); await page.goto(srv.base + '#/reci-tomi'); await page.waitForTimeout(300); // the box is closed by leaving
     }
   }
 });

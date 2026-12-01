@@ -8,6 +8,7 @@ import { esc, icon, menu, meBtn, layout, fmtDate, fullName, sheet, isTyping } fr
 import { takes, cardLines, markOpened, markSent, getTake, wordCount } from '../takes.js';
 import { whoState } from './whoui.js';
 import { nudgeHtml, nudgeClick, nudgeKey, askEmailState } from './nudgeui.js';
+import { askHtml, askClick, openAsk, closeAsk } from './askui.js';
 import { recClick, startRecording, takeRowHtml, pasteTake, cardParts, takeAct } from './recui.js';
 import { sortedTasks, taskState } from '../notes.js';
 import { todayIso } from '../payments.js';
@@ -53,6 +54,7 @@ function cardHtml(x) {
       ${gist ? `<p class="rt-gist">${esc(gist)}</p>` : ''}
       ${needs || check || due || asked ? `<footer>${check ? `<span class="rt-check">${esc(check)}</span>` : ''}${tags.length ? `<span class="rt-tags" aria-hidden="true">${tags.map((g) => `<span class="rt-tag">${esc(g)}</span>`).join('')}</span>` : ''}${needs ? `<button type="button" class="rt-act${needs[0] === 'who' ? '' : ' rt-mail'}" data-take-act="${needs[0]}" data-take="${esc(x.id)}">${needs[0] === 'who' ? '' : icon('mail')}<span>${esc(needs[1])}</span></button>` : ''}${asked ? `<span class="rt-ask">${esc(t('rt.asked'))}<button type="button" data-rt="sentYes" data-take="${esc(x.id)}">${esc(t('rt.yes'))}</button><button type="button" data-rt="sentNo" data-take="${esc(x.id)}">${esc(t('rt.notYet'))}</button></span>` : ''}${due ? `<button type="button" class="rt-act" data-rt="cal" data-task="${esc(due.id)}">${esc(t('rt.cal'))}</button>` : ''}</footer>` : ''}
       ${wide() && selId === x.id ? '' : nudgeHtml(x)}
+      ${askHtml(x)}
     </div>
   </article>`;
 }
@@ -136,6 +138,9 @@ const view = {
       if (e.target.closest('[data-rec]')) morphNext();
       const nm = e.target.closest('[data-take-act=card]'); if (nm && wide()) { e.preventDefault(); selId = nm.dataset.take; this.render(true); root.querySelector('.rt-call .btn.primary')?.focus({ preventScroll: true }); return; } // a call opens in the middle pane, not in a sheet
       const ca = e.target.closest('.rt-call [data-card-act]'); if (ca) { takeAct(ca.dataset.cardAct, selId); return; }
+      { const ta = e.target.closest('.rt-card [data-take-act]'), x0 = ta && getTake(ta.dataset.take); // OP1.2: the two questions are asked ON the card, not in popups
+        if (x0) { const k0 = ta.dataset.takeAct, w0 = whoState(x0), c0 = w0.kind === 'matched' || w0.kind === 'chosen' ? w0.contact : null;
+          if (k0 === 'who' || k0 === 'newContact' || (k0 === 'open' && c0 && !c0.email)) { openAsk(x0.id, k0 === 'who' ? 'who' : 'email'); this.render(true); setTimeout(() => root?.querySelector('[data-ask-email]')?.focus(), 60); return; } } }
       if (recClick(e)) return;
       const tk = e.target.closest('[data-tick]'); if (tk) { tickTask(tk.dataset.tick); return; }
       const b = e.target.closest('[data-rt]'); if (!b) return;
@@ -145,6 +150,7 @@ const view = {
       else if (k === 'callClose') { selId = null; this.render(true); }
       else if (k === 'callMore') { const m = root.querySelector('#rt-call-more'); if (m) { m.hidden = !m.hidden; b.setAttribute('aria-expanded', String(!m.hidden)); } }
       else if (k === 'dayOff') { hideTvojDan(); this.render(true); }
+      else if (k === 'askPick' || k === 'askOther' || k === 'askSend' || k === 'askNoAddr') { if (askClick(k, b, root, () => takeAct('open', b.dataset.take))) { document.activeElement?.blur?.(); this.render(true); if (k === 'askOther') setTimeout(() => root?.querySelector('[data-ask-email]')?.focus(), 60); } }
       else if (k === 'nudgeCh' || k === 'nudgeOpen' || k === 'replyYes' || k === 'replyNo') { nudgeClick(k, b).then((ok) => { if (ok) this.render(true); }); }
       else if (k === 'sentYes') markSent(b.dataset.take);
       else if (k === 'sentNo') markOpened(b.dataset.take, false);
@@ -169,6 +175,7 @@ const view = {
     }
     if (!e.ctrlKey && !e.metaKey && !e.altKey && (e.key === 'r' || e.key === 'R') && layout() === 'desktop' && !document.activeElement?.matches?.('input, textarea, select')) { root?.querySelector('.rt-quiet[data-rec]')?.click(); return true; } return false; },
   render(keepScroll = false) {
+    if (keepScroll && document.activeElement?.matches?.('input, textarea') && document.activeElement.closest('[data-askbox]')) return; // never redraw under the finger that is typing the address
     if (!root) return;
     const keepFocus = !!selId && !!root.contains(document.activeElement) && !!document.activeElement?.closest?.('.rt-call, .rt-feed');
     const pane = callPaneHtml(); // first: it forgets a call that is gone or a screen that is no longer wide

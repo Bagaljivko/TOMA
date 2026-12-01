@@ -29,7 +29,7 @@ export default {
  'rc.row.recorded': 'Saved',
  'rc.row.slow': 'Toma is working… a little longer than usual',
  'rc.row.processing': 'Toma is working…',
- 'rc.row.failed': 'Did not work — try again. Nothing is lost.',
+ 'rc.row.details': 'Details', 'rc.row.saved': '✓ Saved — you can lock the phone', 'rc.row.failed': 'Toma could not finish. The recording is saved.',
  'rc.row.nokey': 'Saved. Toma is not set up yet.',
  'rc.row.ready': 'Ready: notes and a draft e-mail',
  'rc.row.check': ['{n} item to check', '{n} items to check'], 'rc.card.checkBox': 'Check before sending — Toma did not put this in the e-mail', 'rc.row.checkN': 'Check {n}',

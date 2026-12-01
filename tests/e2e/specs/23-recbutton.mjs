@@ -102,7 +102,7 @@ await t('record button (MI.11): never lost — a failure keeps the words and ret
   await page.evaluate(() => localStorage.setItem('toma-gemini-key', '"AIza-test-key-rec"'));
   await page.reload(); await page.waitForFunction(() => window.__toma?.store.all('group').length);
   await page.waitForFunction(() => (JSON.parse(localStorage.getItem('toma-takes') || '[]')[0] || {}).state === 'failed', null, { timeout: 15000 });
-  expect(/Ništa nije izgubljeno/.test(await page.locator('[data-take-row].bad').innerText()) && /Upravo/.test((await queue(page))[0].text), 'a failed run keeps the words: Nije uspelo — pokušaj ponovo');
+  expect(/Toma nije uspeo\. Snimak je sačuvan/.test(await page.locator('[data-take-row].bad').innerText()) && /Upravo/.test((await queue(page))[0].text), 'a failed run keeps the words: Nije uspelo — pokušaj ponovo');
   expect(log.posts >= 1, 'the app tried when it was opened with a key (the safeguard)');
   // retry succeeds
   await page.unroute('https://generativelanguage.googleapis.com/**');
@@ -306,6 +306,7 @@ await t('record button hotfix v0.28.1: a failed row says WHY (retired model, lim
     { id: 'tk_d', state: 'failed', err: 'daily', errAt: new Date('2026-12-01T09:00:00').getTime(), text: 'Pričao sam sa direktorkom škole o ponudi za maj.', at: Date.now() },
     { id: 'tk_s', state: 'failed', err: 'short', text: 'Zvao je Petar', at: Date.now() }]);
   await page.waitForSelector('[data-take-row=tk_m]');
+  await page.evaluate(() => document.querySelectorAll('.rc-det').forEach((d) => { d.open = true; })); // the reason is behind "Detalji"
   const why = async (id) => (await page.locator(`[data-take-row=${id}] [data-why]`).innerText());
   expect(/nije dostupan/.test(await why('tk_m')), 'retired model named: ' + await why('tk_m'));
   expect(/Dnevni besplatni limit/.test(await why('tk_d')) && /\d{1,2}[:.]\d{2}/.test(await why('tk_d')), 'daily limit with the reset time: ' + await why('tk_d'));
@@ -318,7 +319,7 @@ await t('record button hotfix v0.28.1: a failed row says WHY (retired model, lim
   await put([{ id: 'tk_p', state: 'processing', lease: now - 75_000 + LEASE, text: 'Pričao sam sa direktorkom škole o ponudi za maj.', at: now - 75_000 }]);
   await page.locator('[data-take-row=tk_p] [data-take-act=cancel]').waitFor();
   await page.locator('[data-take-row=tk_p] [data-take-act=cancel]').click();
-  await page.waitForSelector('[data-take-row=tk_p] [data-why]');
+  await page.waitForSelector('[data-take-row=tk_p] [data-why]', { state: 'attached' }); await page.evaluate(() => document.querySelectorAll('.rc-det').forEach((d) => { d.open = true; }));
   expect(/Prekinuto/.test(await why('tk_p')) && (await queue(page)).find((x) => x.id === 'tk_p').text.length > 5, 'Prekini ends it as interrupted and keeps the words');
   // the timer: a run whose lease is gone ends by itself while the app is open
   await put([{ id: 'tk_x', state: 'processing', lease: Date.now() - 1000, text: 'Pričao sam sa direktorkom škole o ponudi za maj.', at: Date.now() - LEASE - 5000 }]);

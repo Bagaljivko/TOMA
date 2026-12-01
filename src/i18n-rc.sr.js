@@ -29,7 +29,7 @@ export default {
  'rc.row.recorded': 'Zabeleženo',
  'rc.row.slow': 'Toma radi… malo duže nego obično',
  'rc.row.processing': 'Toma radi…',
- 'rc.row.failed': 'Nije uspelo — pokušaj ponovo. Ništa nije izgubljeno.',
+ 'rc.row.failed': 'Toma nije uspeo. Snimak je sačuvan.', 'rc.row.details': 'Detalji', 'rc.row.saved': '✓ Sačuvano — možete da zaključate telefon',
  'rc.row.nokey': 'Zapisano. Toma još nije podešen.',
  'rc.row.ready': 'Spremno: beleške i nacrt e-maila',
  'rc.row.check': ['{n} stavka za proveru', '{n} stavke za proveru', '{n} stavki za proveru'], 'rc.card.checkBox': 'Proveri pre slanja — Toma ovo nije stavio u e-mail', 'rc.row.checkN': 'Proveri {n}',
