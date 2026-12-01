@@ -67,3 +67,14 @@ Audio storage, any speech-to-text on a server, Gemini on the guide page, automat
 1. Is "buttons and typing first, dictation only after the real-recording test" the right shape for V1?
 2. Is the planner's side by paste (as FA.2) acceptable for notes, knowing it is manual?
 3. Does a note named "Sa terena" in the group's notes suit the agency's words?
+
+## 10. Changes after the toma-tech-privacy review (2026-12-01)
+
+Confirmed by the review: no guarded region is touched (guards are sync-merge, sync-file, intro, intro-style, about, about-name); a `field` kind on the existing `note` type needs no sync-format change. Changes to the design:
+
+1. `wipe(key)` (src/viewer.js:66) deletes only six hard-coded keys; `view-notes-` is added with a fail-first expiry test. The wipe runs only when the page is next opened, so notes can outlive the plan on a phone that is never reopened; the text no longer claims otherwise.
+2. Planner side: the pasted body is untrusted. Cap 600 characters, strip control and bidi characters, render only through `esc`, show the full body and a "nalepljeno, neproveren tekst" marker in the confirm sheet before anything is saved. A forged tag can name any group; the confirm tap plus `isDuplicate` stay the guard (same trust level as FA.2, now with text).
+3. Erase: `mentionsOf` finds a `field` note only when the text holds a first and last name side by side. Add an explicit path: `field` notes are found by group, and tests prove that "erase everywhere", per-group delete and trip delete remove them. Decision for the owner: do `field` notes expire with the plan (proposed: yes, with the trip archive)?
+4. Section 5 is corrected: note text goes into a chat on two phones (and those apps' backups) and, once saved, into the planner's synced Drive plan and every team device.
+5. The `zdravlje` incident chip has no free-text field, only "pozovi kancelariju". Free text exists for kvar, kašnjenje, saobraćajna, drugo and for notes.
+6. The dictation tick on the guide page writes no consent record (nothing in `consent.js`); it is shown every time. Checked at build: `dictation.js` is in the service-worker shell and the viewer can import it without planner modules.
