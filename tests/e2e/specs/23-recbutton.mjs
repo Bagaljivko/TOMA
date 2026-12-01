@@ -416,7 +416,7 @@ await t('VA2: a call interrupted mid-recording (the page is killed, no Gotovo) i
   const log = await setup(page, { ack: true, gem: 'audio', audio: true });
   await page.addInitScript(() => { window.__tomaRecStale = 0; }); // (the real wait is 15 s without a new chunk)
   await boot(page);
-  await page.locator('[data-notes-card] [data-rec]').first().click(); await page.locator('.rec-sheet [data-stop]').waitFor();
+  await page.locator('.v-reci-tomi [data-rec]:visible').first().click(); await page.locator('.rec-sheet [data-stop]').waitFor();
   await say(page, [[SAID, true]]);
   await page.waitForFunction(async () => (await (await import('./src/store.js')).audioKeys()).some((k) => k.startsWith('rcv_')), null, { timeout: 8000 });
   expect(await page.evaluate(() => !!JSON.parse(localStorage.getItem('toma-rec-live') || 'null')), 'a marker says a recording is running');
