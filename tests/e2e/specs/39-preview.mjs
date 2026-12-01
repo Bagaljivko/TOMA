@@ -87,3 +87,12 @@ await t('QA: a sample link then a real link in one tab — the real sheet is kep
   await page.evaluate((h) => { location.hash = 'd=' + h; }, real); await page.waitForTimeout(400);
   expect(await page.locator('.vw-moved').count() === 0, 'a "was" from the previous link does not leak into the next one');
 });
+await t('Pogledaj kao vozač: the send sheet has the button; the panel shows the driver\'s real page (stops, route button) with the strip "OVO VIDI VOZAČ"', { ...DESK }, async (page) => {
+  await boot(page, '#/rute');
+  await page.locator('[data-send]').first().click(); await page.locator('.send-sheet [data-act=preview]').click();
+  const pv = page.locator('.pv-panel'); await pv.waitFor();
+  expect(/OVO VIDI VOZAČ/.test(await pv.locator('.pv-strip').innerText()), 'the strip: ' + await pv.locator('.pv-strip').innerText());
+  const fr = page.frameLocator('.pv-panel iframe'); await fr.locator('.vw-stops').waitFor();
+  expect(await fr.locator('.vw-stop').count() >= 2 && await fr.locator('[data-act=route]').count() === 1, 'the real driver page: stops and the route button');
+  expect(await kept(page) === 0, 'nothing kept on this device');
+});
