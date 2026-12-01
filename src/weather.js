@@ -20,19 +20,20 @@ const diffDays = (a, b) => Math.round((new Date(a + 'T12:00:00Z') - new Date(b +
 /** 'later' (more than 9 days before departure: one quiet line), 'now' (the card may be offered), 'over' (the trip is over / no date). */
 export function windowState(date, returnDate, today) {
   if (!date) return 'over';
-  if (today > (returnDate || date)) return 'over';
+  if (today > (returnDate && returnDate >= date ? returnDate : date)) return 'over'; // a return before the departure is bad data: the departure day counts
   return diffDays(date, today) > WINDOW_DAYS ? 'later' : 'now';
 }
 
-const SEVERITY = ['clearsky', 'fair', 'partlycloudy', 'cloudy', 'fog', 'lightrain', 'rain', 'heavyrain', 'lightsleet', 'sleet', 'heavysleet', 'lightsnow', 'snow', 'heavysnow'];
-const base = (c) => String(c || '').replace(/(showers)?(_(day|night|polartwilight))?$/, '').replace(/andthunder$/, '').replace(/showers/, '');
+const base = (c) => String(c || '').replace(/_(day|night|polartwilight)$/, '');
 /** What a symbol means for us: 'clear' | 'part' | 'cloud' | 'fog' | 'rain' | 'sleet' | 'snow'. */
 export function kindOf(code) {
   const c = base(code);
   if (/snow/.test(c)) return 'snow'; if (/sleet/.test(c)) return 'sleet'; if (/rain/.test(c)) return 'rain'; if (/fog/.test(c)) return 'fog';
   if (c === 'clearsky' || c === 'fair') return 'clear'; if (c === 'partlycloudy') return 'part'; return 'cloud';
 }
-const rank = (code) => Math.max(0, SEVERITY.indexOf(base(code)));
+const KIND_RANK = { clear: 0, part: 1, cloud: 2, fog: 3, rain: 4, sleet: 5, snow: 6 };
+/** How bad a symbol is: its kind first (the source spells some codes "lightssnow…"), then heavy > plain > light, thunder a little more. */
+const rank = (code) => (code ? KIND_RANK[kindOf(code)] * 10 + (/heavy/.test(code) ? 2 : /^lights?[a-z]/.test(code) ? 0 : 1) + (/thunder/.test(code) ? 3 : 0) : -1);
 
 /**
  * The compact answer → [{ date, min, max, rain (mm), kind }] per local day. Rain = the sum of the 6-hour amounts (else the 1-hour ones) of that day;
@@ -45,13 +46,14 @@ export function daysOf(json) {
     const day = ymd(new Date(e.time)), d = days.get(day) || { date: day, temps: [], rain6: 0, rain1: 0, has6: false, has1: false, code: '' };
     const t = e.data?.instant?.details?.air_temperature; if (Number.isFinite(t)) d.temps.push(t);
     const n6 = e.data?.next_6_hours, n1 = e.data?.next_1_hours;
-    if (n6?.details && Number.isFinite(n6.details.precipitation_amount)) { d.rain6 += n6.details.precipitation_amount; d.has6 = true; }
-    else if (n1?.details && Number.isFinite(n1.details.precipitation_amount)) { d.rain1 += n1.details.precipitation_amount; d.has1 = true; }
+    // the first days come hourly and every hourly entry also holds an OVERLAPPING 6-hour window: count the hour where there is one, the 6-hour window only where there is none
+    if (n1?.details && Number.isFinite(n1.details.precipitation_amount)) { d.rain1 += n1.details.precipitation_amount; d.has1 = true; }
+    else if (n6?.details && Number.isFinite(n6.details.precipitation_amount)) { d.rain6 += n6.details.precipitation_amount; d.has6 = true; }
     const code = n6?.summary?.symbol_code || e.data?.next_12_hours?.summary?.symbol_code || n1?.summary?.symbol_code;
     if (code && rank(code) >= rank(d.code)) d.code = code;
     days.set(day, d);
   }
-  return [...days.values()].filter((d) => d.temps.length).map((d) => ({ date: d.date, min: Math.round(Math.min(...d.temps)), max: Math.round(Math.max(...d.temps)), rain: Math.round((d.has6 ? d.rain6 : d.rain1) * 10) / 10, kind: kindOf(d.code), code: d.code }));
+  return [...days.values()].filter((d) => d.temps.length).map((d) => ({ date: d.date, min: Math.round(Math.min(...d.temps)), max: Math.round(Math.max(...d.temps)), rain: Math.round((d.rain1 + d.rain6) * 10) / 10, kind: kindOf(d.code), code: d.code }));
 }
 
 /** The days of the trip only (departure to return, or the departure day), from what the source gave. */
@@ -92,4 +94,9 @@ export async function loadForecast({ lat, lng, fetchFn = (...a) => fetch(...a), 
     const old = store.get(KEY(lat, lng), null);
     return old?.days ? { days: old.days, at: old.at, old: true } : { days: [], at: 0, error: e.status ? 'server' : 'network' };
   }
+}
+
+/** Kept forecasts do not outlive the trip: answers a day past their expiry go; with no kept page left, all go (no destination stays on the phone). */
+export function sweepForecasts(store, now = Date.now(), pagesKept = true) {
+  for (const k of store.keys('wx-')) { const c = store.get(k, null); if (!pagesKept || !c || !(c.exp > now - 864e5)) store.del(k); }
 }

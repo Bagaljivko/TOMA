@@ -62,3 +62,14 @@ await t('weather card layout: phone dark and desktop — rows are comfortable, n
   const m = await page.evaluate(() => ({ over: document.documentElement.scrollWidth > innerWidth, rows: [...document.querySelectorAll('.vw-wx-days li')].map((l) => Math.round(l.getBoundingClientRect().height)), clip: [...document.querySelectorAll('.vw-wx-days li > *')].some((e) => e.scrollWidth > e.clientWidth + 1) }));
   expect(!m.over && !m.clip && m.rows.every((h) => h >= 34), 'no overflow, rows >= 34 px: ' + JSON.stringify(m));
 });
+
+await t('weather card: an answer that arrives after another trip was opened never paints over it', { ...PHONE }, async (page) => {
+  let release; const gate = new Promise((r) => { release = r; });
+  await page.route('https://api.met.no/**', async (r) => { await gate; return r.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(answer(iso(0))) }); });
+  await open(page, pkgOf(iso(2), iso(4), { trip: 'Putovanje A' }));
+  await page.locator('[data-act=wx]').click();
+  const b = await page.evaluate(async (p) => (await import('./src/share.js')).encodePkg(p), pkgOf(iso(2), iso(4), { id: 'grp_2.pln_main', trip: 'Putovanje B' }));
+  await page.evaluate((x) => { location.hash = '#d=' + x; }, b); await page.waitForFunction(() => /Putovanje B/.test(document.querySelector('#vw').innerText));
+  release(); await page.waitForTimeout(600);
+  expect(/Putovanje B/.test(await page.locator('#vw').innerText()) && !/Putovanje A/.test(await page.locator('#vw').innerText()), 'trip B is still what is shown');
+});

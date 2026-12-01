@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { forecastUrl, round2, windowState, kindOf, daysOf, tripDays, adviceKeys, cached, loadForecast, API } from '../src/weather.js';
+import { forecastUrl, round2, windowState, kindOf, daysOf, tripDays, adviceKeys, cached, loadForecast, sweepForecasts, API } from '../src/weather.js';
 import { DICTS } from '../src/i18n.js';
 
 const mem = () => { const m = new Map(); return { get: (k, d = null) => (m.has(k) ? JSON.parse(m.get(k)) : d), set: (k, v) => m.set(k, JSON.stringify(v)), del: (k) => m.delete(k), m }; };
@@ -61,4 +61,25 @@ test('naming and privacy: no "Yr" anywhere in what we show, the credit and licen
   const html = readFileSync(new URL('../privacy.html', import.meta.url), 'utf8'); assert.ok(/MET Norway/.test(html) && (html.match(/MET Norway/g) || []).length >= 2, 'both language sections');
   const v = readFileSync(new URL('../v.html', import.meta.url), 'utf8'); assert.ok(/connect-src[^;]*https:\/\/api\.met\.no/.test(v), 'v.html may talk to api.met.no (and only the viewer: index.html does not)');
   assert.ok(!/api\.met\.no/.test(readFileSync(new URL('../index.html', import.meta.url), 'utf8')));
+});
+
+test('QA-VW-1: the first days come hourly with overlapping 6-hour windows — the same rain is never added again and again', () => {
+  const hours = Array.from({ length: 23 }, (_, h) => ({ time: `2026-12-11T${String(h).padStart(2, '0')}:00:00Z`, data: { instant: { details: { air_temperature: 8 } }, next_1_hours: { summary: { symbol_code: 'cloudy' }, details: { precipitation_amount: h === 10 ? 0.2 : 0 } }, next_6_hours: { summary: { symbol_code: 'cloudy' }, details: { precipitation_amount: h >= 5 && h <= 10 ? 0.2 : 0 } } } }));
+  const d = daysOf({ properties: { timeseries: hours } });
+  assert.equal(d.length, 1); assert.equal(d[0].rain, 0.2); assert.deepEqual(adviceKeys(d), []);
+});
+test('QA-VW-2: the source spells some codes "lightssnow…" / "lightssleet…" — they still count as snow / sleet and beat "cloudy"', () => {
+  assert.equal(kindOf('lightssnowshowersandthunder_day'), 'snow'); assert.equal(kindOf('lightssleetshowersandthunder_night'), 'sleet');
+  const at = (h, code) => ({ time: `2026-12-11T${h}:00:00Z`, data: { instant: { details: { air_temperature: 3 } }, next_6_hours: { summary: { symbol_code: code }, details: { precipitation_amount: 0 } } } });
+  const d = daysOf({ properties: { timeseries: [at('05', 'cloudy'), at('11', 'lightssnowshowersandthunder_day')] } });
+  assert.equal(d[0].kind, 'snow'); assert.ok(adviceKeys(d).includes('wx.a.snow'));
+});
+test('QA-VW-5: a return date before the departure (bad data) never hides the card before the trip', () => {
+  assert.equal(windowState('2026-12-10', '2026-12-05', '2026-12-06'), 'now'); assert.equal(windowState('2026-12-10', '2026-12-05', '2026-12-11'), 'over');
+});
+test('QA-VW-3: kept forecasts do not outlive the trip — answers a day past their expiry go, and all go when no page is kept', () => {
+  const m = new Map(), store = { get: (k, d = null) => (m.has(k) ? JSON.parse(m.get(k)) : d), set: (k, v) => m.set(k, JSON.stringify(v)), del: (k) => m.delete(k), keys: (p) => [...m.keys()].filter((k) => k.startsWith(p)) };
+  const now = 1e12; store.set('wx-43.72,19.70', { days: [], at: now - 90e6, exp: now - 87e6 }); store.set('wx-44.00,20.00', { days: [], at: now, exp: now + 3600e3 });
+  sweepForecasts(store, now, true); assert.deepEqual(store.keys('wx-'), ['wx-44.00,20.00'], 'the old one went, the valid one stays while a page is kept');
+  sweepForecasts(store, now, false); assert.deepEqual(store.keys('wx-'), [], 'no page kept: no destination left on the phone');
 });
