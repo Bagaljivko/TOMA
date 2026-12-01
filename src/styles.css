@@ -1731,3 +1731,32 @@ body.is-demo .vh h1::after, .dh-demo { display: none !important; } /* the PRIMER
 .is-dark .rt-from-pill .rec-stop { color: #1A0905; }
 .rt-from-pill .rec-stop:active { transform: scale(1.04, .93); }
 @media (prefers-reduced-motion: reduce) { .sheet-back.in .sheet.rec-sheet.rt-from-pill, .sheet-back.out .sheet.rec-sheet.rt-from-pill { animation: none; } .rt-from-pill .rec-dot::before, .rt-from-pill .rec-dot::after { animation: none; opacity: .3; } .sheet-back.rt-from-pill-back { --out-ms: 150; transition-duration: .15s; } }
+
+/* Tvoj dan (the morning bubble) and the Danas sheet */
+.rt-day-card { position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 4px; padding: 12px 52px 8px 16px; background: var(--surface-2); border-radius: var(--r-card); border-top-left-radius: var(--r-xs); }
+.rt-day-card .rt-dh { font-size: calc(16px * var(--ts)); }
+.rt-day-card ul { margin: 2px 0 0; padding: 0; list-style: none; display: grid; gap: 4px; }
+.rt-day-card li { position: relative; padding-left: 14px; } .rt-day-card li::before { content: ''; position: absolute; left: 0; top: .6em; width: 6px; height: 6px; border-radius: var(--r-pill); background: var(--o-1); }
+.rt-day-card small { color: var(--muted); font-size: calc(13px * var(--ts)); }
+.rt-x { position: absolute; top: 0; right: 0; width: 44px; height: 44px; display: grid; place-items: center; color: var(--muted); border-radius: var(--r-pill); } .rt-x .ic { width: 18px; height: 18px; }
+.rt-link { min-height: 44px; padding: 0 2px; margin-left: -2px; color: var(--o-ink); font-weight: 650; text-decoration: underline; text-decoration-color: color-mix(in srgb, var(--o-ink) 40%, transparent); text-underline-offset: 3px; }
+.rt-danas h4 { margin: 16px 0 6px; font-size: calc(13px * var(--ts)); letter-spacing: .04em; text-transform: uppercase; color: var(--muted); } .rt-danas h4:first-child { margin-top: 0; }
+.rt-tks { margin: 0; padding: 0; list-style: none; }
+.rt-tk { display: flex; align-items: center; gap: 12px; min-height: 48px; border-bottom: 1px solid var(--line); } .rt-tk:last-child { border-bottom: 0; }
+.rt-tk span { display: grid; min-width: 0; overflow-wrap: anywhere; } .rt-tk small { color: var(--muted); font-size: calc(13px * var(--ts)); }
+.rt-wk { margin: 0; display: grid; gap: 6px; } .rt-wk div { display: flex; justify-content: space-between; gap: 12px; } .rt-wk dt { color: var(--muted); } .rt-wk dd { margin: 0; font-weight: 600; text-align: right; }
+@media (max-width: 480px) { .rt-wk div { flex-direction: column; gap: 0; } .rt-wk dd { text-align: left; } } /* the label above its numbers on a phone */
+
+/* Grupe, desktop: ticked travelers and the bulk bar */
+.pax-sel { width: 16px; height: 16px; margin: 0 10px 0 0; vertical-align: -3px; accent-color: var(--o-1); opacity: 0; cursor: pointer; } .pax-tbl tbody tr:hover .pax-sel, .pax-tbl tbody tr:focus-within .pax-sel, .pax-tbl tr.sel .pax-sel, .pax-tbl:has(.pax-sel:checked) .pax-sel { opacity: 1; }
+.pax-tbl tr.sel td { background: var(--o-tint); } :root.is-dark .pax-tbl tr.sel td { background: color-mix(in srgb, var(--o-1) 18%, var(--surface)); }
+.bulk { position: sticky; top: 0; z-index: 6; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 12px; margin-bottom: 8px; background: var(--surface); border: 1px solid var(--line-strong); border-radius: var(--r-row); box-shadow: var(--shadow-2); }
+.bulk-a { display: flex; gap: 8px; flex-wrap: wrap; }
+.vcard.drop { outline: 2px solid var(--o-1); outline-offset: -2px; } .dragging-pax .prow[draggable] { cursor: grabbing; }
+
+/* Reci Tomi on a wide desktop: the feed and, beside it, Danas (no chip, no sheet) */
+.rt-cols { flex: 1; min-height: 0; display: flex; } .rt-cols .rt-feed { flex: 1; min-width: 0; } .rt-side { display: none; }
+@media (min-width: 1440px) { .rt-side { display: block; flex: none; width: 340px; padding: 16px 20px; border-left: 1px solid var(--line); } .rt-side h3 { margin: 0 0 8px; font-size: calc(18px * var(--ts)); } .rt-cols .rt-chip { display: none; } .rt-cols .rt-list { max-width: 720px; } }
+.rt-paste textarea { width: 100%; min-height: 220px; padding: 12px 14px; border: 1px solid var(--line-strong); border-radius: var(--r-field); background: var(--surface); resize: vertical; margin-top: 8px; }
+.rt-paste textarea:focus { outline: 2px solid var(--o-1); outline-offset: 1px; }
+@media (min-width: 1440px) { .rt-cols .rt-day-card .rt-link { display: none; } } /* the column beside the feed already shows Danas */

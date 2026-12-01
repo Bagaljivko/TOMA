@@ -1,7 +1,7 @@
 // Shell helpers shared by main.js and the views: theme, keyboard shortcuts sheet, command palette, install banner.
-import { all, local } from './store.js';
+import { all, local, undoStep, redoStep, undoDepth } from './store.js';
 import { t, setLang, getLang } from './i18n.js';
-import { esc, icon, sheet, layout, modKey, fullName } from './ui.js';
+import { esc, icon, sheet, layout, modKey, fullName, toast } from './ui.js';
 import { isStandalone, inAppBrowser } from './install.js';
 import { startTour } from './tour.js';
 
@@ -18,10 +18,10 @@ matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', applyThe
 export function showShortcuts() {
   const k = (s) => s.split('+').map((x) => `<kbd>${esc(x)}</kbd>`).join('<span>+</span>');
   const groups = [
-    [t('kbd.general'), [['1 … 6', t('kbd.screens')], ['R', t('rt.btn')], [`${modKey()}+K`, t('kbd.palette')], ['?', t('kbd.help')], ['Esc', t('kbd.esc')], [`${modKey()}+ +  −  0`, t('set.ts')]]],
-    [t('nav.routes'), [['[  ]', t('kbd.vehicle')], ['F', t('kbd.fit')], ['O', t('kbd.optimize')]]],
+    [t('kbd.general'), [['1 … 6', t('kbd.screens')], ['R', t('rt.btn')], [`${modKey()}+K`, t('kbd.palette')], ['?', t('kbd.help')], ['Esc', t('kbd.esc')], [`${modKey()}+Z  /  ${modKey()}+Shift+Z`, t('kbd.undoAll')], [`${modKey()}+ +  −  0`, t('set.ts')]]],
+    [t('nav.routes'), [['[  ]', t('kbd.vehicle')], ['F', t('kbd.fit')], ['O', t('kbd.optimize')], ['Alt+↑ / Alt+↓', t('kbd.moveStop')]]],
     [t('nav.rooms'), [['H', t('kbd.hotel')], ['M', t('kbd.move')], ['Del', t('kbd.unassign')], [`${modKey()}+Z`, t('kbd.undo')], [t('kbd.rightClick'), t('kbd.menu')]]],
-    [t('nav.groups'), [['N', t('kbd.newGroup')], ['/', t('kbd.search')], ['↑ ↓  Enter', t('kbd.rows')]]],
+    [t('nav.groups'), [['N', t('kbd.newGroup')], ['/', t('kbd.search')], ['↑ ↓  Enter', t('kbd.rows')], [`${modKey()}+A`, t('kbd.selectAll')], ['Del', t('kbd.deleteSel')]]],
     [t('nav.data'), [[`${modKey()}+Enter`, t('kbd.import')]]],
   ];
   sheet({ title: t('set.shortcuts'), size: 'md', body: `<div class="kbd-grid">${groups.map(([title, rows]) => `<section><h3>${esc(title)}</h3>${rows.map(([key, d]) => `<div class="kbd-row"><span>${esc(d)}</span><span class="keys">${key.includes('+') ? k(key) : `<kbd>${esc(key)}</kbd>`}</span></div>`).join('')}</section>`).join('')}</div>` });
@@ -37,6 +37,16 @@ export function openPalette(go) {
     { ic: 'play', label: t('tour.title'), run: () => startTour(go) },
     { ic: 'play', label: t('tour.moreTitle'), run: () => startTour(go, 'more') },
   ];
+  // actions of the screen you are on (desktop, Ctrl+K): they press the very buttons of that screen, so a command never does something the screen cannot
+  const hash = location.hash, press = (sel) => () => setTimeout(() => document.querySelector(sel)?.click(), 60);
+  const here = [
+    /^#\/rute/.test(hash) && { ic: 'spark', label: t('routes.optimize'), run: press('.v-rute [data-act=optimize]') },
+    /^#\/sobe/.test(hash) && { ic: 'spark', label: t('rooms.auto'), run: press('.v-sobe [data-act=auto]') },
+    /^#\/grupe\/[^/]+/.test(hash) && { ic: 'plus', label: t('groups.newPax'), run: press('.v-grupe [data-act=newPax]') },
+    /^#\/grupe/.test(hash) && { ic: 'plus', label: t('groups.new'), run: press('.v-grupe [data-act=newGroup]') },
+    /^#\/reci-tomi/.test(hash) && { ic: 'mic', label: t('rt.btn'), run: press('.v-reci-tomi .rt-quiet[data-rec]') },
+    undoDepth() > 0 && { ic: 'undo', label: t('kbd.undoAll').split(' / ')[0], run: () => { if (undoStep()) toast(t('undo.undone')); } },
+  ].filter(Boolean).map((a) => ({ ...a, sub: t('pal.action'), sec: t('pal.s.here') }));
   const s = sheet({ title: t('pal.title'), size: 'palette', className: 'palette', body: `<label class="search big">${icon('search')}<input data-pal placeholder="${esc(t('pal.ph'))}" autocomplete="off" autofocus></label><div class="pal-list" role="listbox"></div>` });
   const input = s.body.querySelector('[data-pal]'), list = s.body.querySelector('.pal-list');
   let items = [], idx = 0;
@@ -44,6 +54,7 @@ export function openPalette(go) {
     const q = input.value.trim().toLowerCase();
     const m = (x) => !q || x.toLowerCase().includes(q);
     items = [
+      ...here.filter((a) => m(a.label)),
       ...screens.filter(([, , l]) => m(l)).map(([href, ic, l]) => ({ ic, label: l, sub: t('pal.screen'), sec: t('pal.s.screens'), run: () => go(href) })),
       ...all('group').filter((g) => m(g.name)).slice(0, 5).map((g) => ({ ic: 'users', label: g.name, sub: t('pal.group'), sec: t('pal.s.groups'), run: () => go(`#/grupe/${g.id}`) })),
       ...(q.length > 1 ? all('passenger').filter((p) => m(fullName(p))).slice(0, 8).map((p) => ({ ic: 'user', label: fullName(p), sub: all('group').find((g) => g.id === p.groupId)?.name || '', sec: t('pal.s.pax'), run: () => go(`#/grupe/${p.groupId}?p=${p.id}`) })) : []),

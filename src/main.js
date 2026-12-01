@@ -130,7 +130,7 @@ storeEvents.addEventListener('change', (e) => {
   if (sweeping || !(e.detail?.remote || e.detail?.types?.includes('passenger') || e.detail?.types?.includes('group') || e.detail?.types?.includes('vehicle'))) return;
   const every = { all: allTrips, get: getAny }, orphans = [...orphanPayments(every), ...orphanComms(every), ...orphanStatuses(every)]; // across every trip: a payment of another trip is not an orphan here // money records and the message log never outlive their traveler / group
   if (!orphans.length) return;
-  sweeping = true; try { storeApi.removeMany(orphans.map((x) => x.id)); } finally { sweeping = false; }
+  sweeping = true; try { storeApi.quiet(() => storeApi.removeMany(orphans.map((x) => x.id))); } finally { sweeping = false; } // not the planner's own change: never an undo step
 });
 storeEvents.addEventListener('change', () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(() => { ROUTES.find(([id]) => id === active)?.[3].render(); }); });
 onLang(() => {
@@ -168,6 +168,12 @@ addEventListener('keydown', (e) => {
   if (sheetOpen()) return;
   const v = ROUTES.find(([id]) => id === active)?.[3];
   if (v?.keys?.(e)) { e.preventDefault(); return; }
+  if ((e.ctrlKey || e.metaKey) && !e.altKey && e.key.toLowerCase() === 'z' && !isTyping(e)) { // one undo stack for the whole app (the rooms screen keeps its own handling above)
+    const did = e.shiftKey ? storeApi.redoStep() : storeApi.undoStep();
+    if (did) toast(t(e.shiftKey ? 'undo.redone' : 'undo.undone')); else toast(t('undo.none'));
+    e.preventDefault(); return;
+  }
+  if ((e.ctrlKey || e.metaKey) && !e.altKey && e.key.toLowerCase() === 'y' && !isTyping(e)) { toast(t(storeApi.redoStep() ? 'undo.redone' : 'undo.none')); e.preventDefault(); return; }
   if (isTyping(e) || e.ctrlKey || e.metaKey || e.altKey) return;
   if (/^[1-6]$/.test(e.key)) { go(`#/${NAV[+e.key - 1][0]}`); e.preventDefault(); }
   else if (e.key === '?') { showShortcuts(); e.preventDefault(); }

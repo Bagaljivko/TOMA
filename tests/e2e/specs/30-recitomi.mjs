@@ -26,7 +26,7 @@ await t('Reci Tomi (phone): empty state, then a feed with day dividers, cards (n
   await seed(page); await page.waitForTimeout(400);
   const m = await page.evaluate(() => { const q = (s) => document.querySelector('.v-reci-tomi ' + s), r = (e) => e.getBoundingClientRect(), fab = q('.rt-fab'), nav = document.querySelector('.nav'); return { days: [...document.querySelectorAll('.v-reci-tomi .rt-day')].map((x) => x.textContent), cards: document.querySelectorAll('.v-reci-tomi .rt-card').length, chip: q('.rt-chip').textContent.trim(), fab: { right: innerWidth - r(fab).right, bottom: r(nav).top - r(fab).bottom, h: r(fab).height, label: fab.getAttribute('aria-label'), bg: getComputedStyle(fab).backgroundImage.slice(0, 20) }, order: [...document.querySelectorAll('.v-reci-tomi .rt-card time')].map((x) => x.textContent) }; });
   expect(m.days.join() === 'Juče,Danas' || m.days.length === 2, 'day dividers: ' + m.days.join());
-  expect(m.cards === 2 && /2 e-maila čekaju|2 e-mail/.test(m.chip), `two cards and the chip counts the waiting e-mails: ${JSON.stringify(m)}`);
+  expect(m.cards === 2 && /Danas: ništa ne čeka/.test(m.chip), `two cards and the chip says nothing is due: ${JSON.stringify(m)}`);
   expect(m.fab.right >= 12 && m.fab.right <= 24 && m.fab.bottom >= 8 && m.fab.h >= 56 && m.fab.label === 'Reci Tomi' && /radial/.test(m.fab.bg), `the pill sits bottom-right above the bar: ${JSON.stringify(m.fab)}`);
   expect((await page.locator('.v-reci-tomi .rt-card .rt-act').first().evaluate((e) => e.getBoundingClientRect().height)) >= 43.5, 'the E-mail action is a 44 px target');
   await page.locator('.v-reci-tomi [data-rt=more]').tap();
@@ -37,7 +37,7 @@ await t('Reci Tomi (desktop): a normal sidebar item, Podaci below it, a quiet he
   await boot(page, '#/reci-tomi');
   const nav = await page.evaluate(() => [...document.querySelectorAll('.nav-it[data-nav]')].map((x) => x.dataset.nav));
   expect(nav.join() === 'pregled,grupe,rute,sobe,reci-tomi,podaci', 'sidebar order: ' + nav.join());
-  expect(await page.locator('.v-reci-tomi .rt-fab').isVisible() === false && await page.locator('.v-reci-tomi .rt-quiet').isVisible(), 'no floating pill on desktop, a quiet button in the header');
+  expect(await page.locator('.v-reci-tomi .rt-fab').isVisible() === false && await page.locator('.v-reci-tomi .rt-quiet[data-rec]').isVisible(), 'no floating pill on desktop, a quiet button in the header');
   await page.keyboard.press('5'); await hash(page, /reci-tomi/);
   await page.keyboard.press('r'); await page.locator('.sheet').first().waitFor();
   await page.keyboard.press('Escape');
@@ -60,7 +60,7 @@ await t('Reci Tomi (QA, phone): the pill opens with its label even with many cal
   const days = await page.locator('.v-reci-tomi .rt-day').allInnerTexts();
   expect(days.length === 2 && /Juče/.test(days[0]) && /Danas/.test(days[1]), 'two day dividers by local date: ' + days.join(' | '));
   const chip = await page.locator('.v-reci-tomi .rt-chip').innerText();
-  expect(!/^Danas: 0/.test(chip) && !/ 0 /.test(chip) && /e-mail/.test(chip), 'the chip leaves out the zero part: ' + chip);
+  expect(!/ 0 /.test(chip) && /ništa ne čeka/.test(chip), 'the chip leaves out a zero (nothing due: one calm line): ' + chip);
   await page.keyboard.press('Control+k'); await page.locator('[data-pal]').fill('reci');
   expect(await page.locator('.pal-it').count() >= 1, 'the palette finds Reci Tomi');
 });
@@ -178,4 +178,45 @@ await t('QA: the "Snimak obrisan · Vrati" toast sits above the pill; the R key 
   await page.evaluate(async () => { (await import('./src/ui.js')).toast('Snimak obrisan', { ms: 4000, action: 'Vrati', onAction() {} }); }); await page.waitForTimeout(400);
   const m = await page.evaluate(() => { const a = document.querySelector('.toast').getBoundingClientRect(), b = document.querySelector('.rt-fab').getBoundingClientRect(); return { toastBottom: Math.round(a.bottom), pillTop: Math.round(b.top) }; });
   expect(m.toastBottom <= m.pillTop, 'toast clears the pill: ' + JSON.stringify(m));
+});
+
+// ---- Tvoj dan / Danas / Obećao sam / weekly numbers (UX spec, 2026-11-30)
+const seedDay = (page) => page.evaluate(() => {
+  const S = window.__toma.store, today = new Date(); const iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  S.create('task', { title: 'Poslati ponudu školi', due: iso(today), source: 'note' });
+  S.create('task', { title: 'Zvati hotel za avans', due: iso(new Date(today.getTime() - 864e5)), source: 'note' });
+  for (const [ttl, who] of [['Poslati program putovanja', 'Ana Marković'], ['Javiti cenu autobusa', 'Milan Petrović'], ['Poslati spisak dece', ''], ['Potvrditi smeštaj', 'Hotel']]) S.create('task', { title: ttl, who, source: 'promise' });
+});
+await t('Tvoj dan + Danas (phone): the chip counts tasks and promises; the first bubble under Danas names at most 3 items; × hides it until tomorrow; the sheet has Rok danas · Obećao sam · the week; a tick finishes a task with an undo', { ...PHONE }, async (page) => {
+  await boot(page, '#/pregled'); await seed(page); await seedDay(page);
+  await boot(page, '#/reci-tomi'); await page.waitForTimeout(500);
+  const chip = await page.locator('.rt-chip').innerText();
+  expect(/Danas: 2 zadatka · 4 obećanja/.test(chip), 'the chip: ' + chip);
+  const card = page.locator('[data-rt-day]');
+  const m = await card.evaluate((c) => ({ items: c.querySelectorAll('li').length, txt: c.innerText.replace(/\n/g, ' | '), first: !!c.previousElementSibling?.classList.contains('rt-day'), h: c.getBoundingClientRect().height }));
+  expect(m.items === 3 && /Tvoj dan/.test(m.txt) && /i još 3/.test(m.txt) && m.first, 'at most 3 named items, right under the Danas divider: ' + m.txt);
+  expect(await card.locator('.rt-x').evaluate((b) => b.getBoundingClientRect().width >= 44 && b.getBoundingClientRect().height >= 44), 'the × is a 44 px target');
+  await card.getByRole('button', { name: 'Otvori Danas' }).tap(); await page.locator('.rt-danas').waitFor();
+  const sh = await page.locator('.rt-danas').innerText();
+  expect(/rok danas/i.test(sh) && /obećao sam/i.test(sh) && /Ana Marković/.test(sh) && /nedelja u brojkama/i.test(sh) && /Ova nedelja/.test(sh) && /Prošla nedelja/.test(sh), 'the sheet: ' + sh.replace(/\n/g, ' | '));
+  const before = await page.locator('.rt-danas .rt-tk').count();
+  await page.locator('.rt-danas [data-tick]').first().tap(); await page.waitForTimeout(300);
+  expect(await page.locator('.rt-danas .rt-tk').count() === before - 1 && await page.locator('.toast', { hasText: 'Zadatak je urađen' }).count() === 1, 'a tick finishes the task and offers an undo');
+  await page.keyboard.press('Escape'); await page.waitForTimeout(400);
+  await page.locator('[data-rt-day] .rt-x').tap(); await page.waitForTimeout(300);
+  expect(await page.locator('[data-rt-day]').count() === 0, '× hides it');
+  await boot(page, '#/reci-tomi');
+  expect(await page.locator('[data-rt-day]').count() === 0, 'and it stays hidden after a reload (until tomorrow)');
+});
+await t('Tvoj dan: nothing to say → no bubble; Monday adds last week; the numbers count calls and finished tasks per week', { ...PHONE }, async (page) => {
+  await boot(page, '#/reci-tomi');
+  expect(await page.locator('[data-rt-day]').count() === 0, 'a quiet day shows no bubble');
+  const r = await page.evaluate(async () => {
+    const S = window.__toma.store, D = await import('./src/views/danas.js'), T = await import('./src/takes.js');
+    const mon = new Date(2026, 11, 7, 9, 0), lastTue = new Date(2026, 11, 1, 12, 0).getTime();
+    const x = T.addTake({ text: 'Razgovor prošle nedelje o hotelu i autobusu', now: lastTue }); const l = JSON.parse(localStorage.getItem('toma-takes')); l[l.findIndex((y) => y.id === x.id)] = { ...l[l.findIndex((y) => y.id === x.id)], state: 'ready', doneAt: lastTue }; localStorage.setItem('toma-takes', JSON.stringify(l));
+    S.create('task', { title: 'Staro', doneAt: lastTue, source: 'note' });
+    const d = D.dayData(mon); return { monday: d.monday, last: d.last, week: d.week, html: /Prošla nedelja: 1 razgovor · 1 zadatak urađen/.test(D.tvojDanHtml(mon)) };
+  });
+  expect(r.monday && r.last.calls === 1 && r.last.done === 1 && r.week.calls === 0 && r.html, 'Monday: ' + JSON.stringify(r));
 });
