@@ -11,4 +11,5 @@ export default {
  'fn.hintSend': 'Poruka se otvara u vašoj aplikaciji; ništa se ne šalje samo.',
  'fn.badCount': 'Proverite brojeve: prisutnih ne može biti više od ukupnog broja.', 'fn.needText': 'Upišite bar nekoliko reči.',
  'fn.countText': 'Prisutno {n} od {of}', 'fn.m.incident': 'Incident: {what}.',
+ 'nt.k.field': 'Sa terena', 'fn.p.found': 'Beleška sa terena', 'fn.p.unchecked': 'Nalepljen tekst, nije proveren. Pročitajte ga pre čuvanja.', 'fn.p.save': 'Sačuvaj kao belešku', 'fn.p.saved': 'Beleška sa terena je sačuvana', 'fn.p.unmatched': 'Nema grupe sa imenom „{who}“. Beleška nije sačuvana.',
 };

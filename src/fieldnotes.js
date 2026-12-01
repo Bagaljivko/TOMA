@@ -61,3 +61,31 @@ export function buildNoteMessage(x, { grp = '', trip = '' } = {}) {
   const body = x.kind === 'incident' ? t('fn.m.incident', { what: t('st.p.' + x.why) }) + (x.text ? ` ${x.text}` : '') : x.kind === 'count' ? noteLine(x) : x.text;
   return [head ? `${head}:` : '', body, '', tag].filter((l, i) => l !== '' || i > 0).join('\n').replace(/^\n+/, '');
 }
+
+/**
+ * V1b — the planner pastes the guide's message. → { kind, who, at, n, of, why, text } or null (anything that is not a valid note tag).
+ * The TAG is checked field by field; the words are the guide's and untrusted: brackets, control and bidi characters out, capped. For a count the text is made
+ * here from the numbers, never taken from the pasted words. The planner still sees everything and confirms before a note is made.
+ */
+export function parseFieldNote(text) {
+  const raw = String(text ?? '').replace(/[\u00a0\u2007\u202f]/g, ' ');
+  const m = /\[TOMA\/1\s+note((?:\s+[a-z]+=[^\s\]]*)*)\s*\]/.exec(raw);
+  if (!m) return null;
+  const f = Object.fromEntries([...m[1].matchAll(/\s([a-z]+)=([^\s\]]*)/g)].map((x) => [x[1], x[2]]));
+  if (!NOTE_KINDS.includes(f.kind)) return null;
+  const who = clean(f.who, 30); if (!who) return null;
+  const out = { kind: f.kind, who, at: TIME.test(f.at || '') ? f.at : '', n: null, of: null, why: '', text: '' };
+  const lines = raw.slice(0, m.index).split('\n').map((l) => l.trim()).filter(Boolean);
+  const hd = lines.findIndex((l) => / · .*:$|^[^:]{1,80}:$/.test(l)); if (lines.length > 1 && hd >= 0) lines.splice(hd, 1); // the 'group · trip:' line (a forwarder may put a word before it)
+  let body = cleanText(lines.join(' '));
+  if (f.kind === 'count') {
+    const a = /^\d{1,3}$/.test(f.n || '') ? Number(f.n) : null, b = /^\d{1,3}$/.test(f.of || '') ? Number(f.of) : null;
+    if (a == null || b == null || b < 1 || a > b) return null;
+    Object.assign(out, { n: a, of: b, text: t('fn.countText', { n: a, of: b }) });
+  } else if (f.kind === 'incident') {
+    if (!TROUBLES.includes(f.why)) return null;
+    out.why = f.why; const mm = /Incident:[^.]*\.\s*/i.exec(body); if (mm) body = body.slice(mm.index + mm[0].length); // what follows the builder's own line
+    out.text = [t('st.p.' + f.why), body].filter(Boolean).join(': ');
+  } else { if (!body) return null; out.text = body; }
+  return out;
+}

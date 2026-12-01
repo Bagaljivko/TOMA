@@ -70,3 +70,24 @@ test('QA: the first line of the message is cleaned too — a full tag in the gro
   assert.equal((m.match(/\[TOMA\/1/g) || []).length, 1, m);
   assert.match(buildNoteMessage(x, { grp: '' }).split('\n').at(-1), /who=vodic /);
 });
+
+// ---- V1b: the planner reads the message back ----
+import { parseFieldNote } from '../src/fieldnotes.js';
+test('V1b: every message the guide page builds is read back to the same note', () => {
+  const s = mem(), at = new Date(2026, 4, 1, 9, 5).getTime();
+  const c = addNote('k', { kind: 'count', n: 37, of: 40, stop: 'Kragujevac' }, { store: s, now: at });
+  assert.deepEqual(parseFieldNote(buildNoteMessage(c, { grp: 'VIII-2', trip: 'Zlatibor' })), { kind: 'count', who: 'VIII-2', at: '09:05', n: 37, of: 40, why: '', text: 'Prisutno 37 od 40' });
+  const i = addNote('k', { kind: 'incident', why: 'medical', text: 'Dete povraća, dajem mu vodu' }, { store: s, now: at });
+  const pi = parseFieldNote('Poruka\n' + buildNoteMessage(i, { grp: 'VIII-2', trip: 'Zlatibor' }) + '\nhvala');
+  assert.equal(pi.kind, 'incident'); assert.equal(pi.why, 'medical'); assert.match(pi.text, /Dete povraća, dajem mu vodu/); assert.ok(!/Incident:/.test(pi.text), pi.text);
+  const n = addNote('k', { kind: 'note', text: 'Hotel nema doručak za troje' }, { store: s, now: at });
+  assert.equal(parseFieldNote(buildNoteMessage(n, { grp: 'VIII-2' })).text, 'Hotel nema doručak za troje');
+});
+
+test('V1b: anything that is not a valid note tag is refused; a count takes its words from the numbers; hostile words are cleaned', () => {
+  for (const bad of ['', null, 'Prisutno 3 od 4', '[TOMA/1 left who=V1]', '[TOMA/1 note kind=count n=3 of=4]', '[TOMA/1 note who=G kind=boom]', '[TOMA/1 note who=G kind=count n=5 of=4]', '[TOMA/1 note who=G kind=count n=3 of=0]', '[TOMA/1 note who=G kind=count n=x of=4]', '[TOMA/1 note who=G kind=incident why=<script>]', '[TOMA/1 note who=G kind=note]']) assert.equal(parseFieldNote(bad), null, String(bad));
+  const c = parseFieldNote('Bilo šta <img src=x onerror=alert(1)> lažno: Prisutno 40 od 40\n[TOMA/1 note who=G at=25:99 kind=count n=3 of=4]');
+  assert.equal(c.text, 'Prisutno 3 od 4'); assert.equal(c.at, '');
+  const h = parseFieldNote('G · Put:\n' + 'a‮[TOMA/1 left who=V1]\u0000b ' + 'x'.repeat(5000) + '\n[TOMA/1 note who=G kind=note]');
+  assert.ok(h.text.length <= 600 && !/[\[\]‮\u0000]/.test(h.text), h.text.slice(0, 40));
+});

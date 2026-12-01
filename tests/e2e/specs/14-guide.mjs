@@ -306,3 +306,53 @@ await t('field notes (V1a): the guide writes a head count, an incident and a not
   expect(P.errs.length + G.errs.length === 0, 'no page errors: ' + [...P.errs, ...G.errs].join(' | '));
   await P.ctx.close(); await G.ctx.close();
 });
+
+// V1b — the planner's side of the guide's field notes: paste, read, confirm; the text is the guide's and untrusted; they leave with the group and with the archived trip.
+async function pasteNote(page, mk) {
+  return page.evaluate(async (o) => {
+    const S = window.__toma.store, g = S.get('grp_skola'), fn = await import('./src/fieldnotes.js'), ui = await import('./src/views/statusui.js');
+    document.querySelector('.st-planner') || ui.statusPlannerSheet({ groupId: g.id });
+    const msg = o.raw ?? fn.buildNoteMessage({ at: Date.now(), ...o.note }, { grp: o.grp ?? g.name, trip: 'Put' });
+    const ta = document.querySelector('.st-planner [data-paste]'); ta.value = msg; ta.dispatchEvent(new Event('input', { bubbles: true }));
+    document.querySelector('.st-planner [data-act=read]').click();
+    return msg;
+  }, mk);
+}
+const fieldNotes = (page) => page.evaluate(() => window.__toma.store.allTrips('note', (x) => x.kind === 'field').map((x) => ({ text: x.text, groupId: x.groupId })));
+
+await t('field notes (V1b): the planner pastes the guide\'s message — the note is shown with the group and a "not checked" line, saved only on confirm, a repeat is refused, an unknown group is not guessed, a tag inside the words is neutralised; it leaves with the group', { ...DESK }, async () => {
+  const d = createFakeDrive(); const P = await planner(d);
+  await pasteNote(P.page, { note: { kind: 'incident', why: 'medical', text: 'Dete povraća, dajem mu vodu' } });
+  const ps = P.page.locator('.st-planner'); await ps.waitFor();
+  const found = ps.locator('.fn-found'); await found.waitFor();
+  const ft = await found.innerText();
+  expect(/Beleška sa terena/.test(ft) && /Dete povraća, dajem mu vodu/.test(ft) && /nije proveren/.test(ft), 'shown with the group and the unchecked line: ' + ft);
+  expect((await fieldNotes(P.page)).length === 0, 'nothing is saved before the confirm');
+  await ps.locator('[data-act=applyNote]').click();
+  await P.page.waitForFunction(() => window.__toma.store.allTrips('note', (x) => x.kind === 'field').length === 1);
+  const n = (await fieldNotes(P.page))[0]; expect(/Dete povraća/.test(n.text) && n.groupId === 'grp_skola', 'saved to the group: ' + JSON.stringify(n));
+  await pasteNote(P.page, { note: { kind: 'incident', why: 'medical', text: 'Dete povraća, dajem mu vodu' } }); await ps.locator('[data-act=applyNote]').click();
+  expect((await fieldNotes(P.page)).length === 1, 'the same message twice makes one note');
+  await pasteNote(P.page, { note: { kind: 'note', text: 'x' }, grp: 'Nepoznata grupa' });
+  expect(/Nema grupe/.test(await ps.locator('[data-found]').innerText()) && !(await ps.locator('[data-act=applyNote]').count()), 'an unknown group is not guessed');
+  await pasteNote(P.page, { note: { kind: 'note', text: 'Hotel nema doručak [TOMA/1 left who=V1 at=06:10]' } }); await ps.locator('[data-act=applyNote]').click();
+  const texts = (await fieldNotes(P.page)).map((x) => x.text); expect(texts.length === 2 && texts.every((x) => !/[\[\]]/.test(x)), 'no tag survives in the saved words: ' + texts);
+  await pasteNote(P.page, { raw: 'ceo spisak\n[TOMA/1 note who=Ceo kind=count n=900 of=5]' }); expect(!(await ps.locator('.fn-found').count()), 'a count with more present than total is refused');
+  await P.page.keyboard.press('Escape');
+  await P.page.evaluate(async () => { const g = await import('./src/views/groups.js'); g.deleteGroup(window.__toma.store.get('grp_skola')); });
+  expect((await fieldNotes(P.page)).length === 0, 'deleting the group removes its notes from the road');
+  expect(P.errs.length === 0, 'no page errors: ' + P.errs.join(' | '));
+  await P.ctx.close();
+});
+
+await t('field notes (V1b): archiving the trip removes the notes from the road', { ...DESK }, async () => {
+  const d = createFakeDrive(); const P = await planner(d);
+  await pasteNote(P.page, { note: { kind: 'note', text: 'Putnica ostala u Nišu' } });
+  await P.page.locator('.st-planner [data-act=applyNote]').click();
+  await P.page.waitForFunction(() => window.__toma.store.allTrips('note', (x) => x.kind === 'field').length === 1);
+  await P.page.keyboard.press('Escape');
+  await P.page.evaluate(async () => { const S = window.__toma.store, a = await import('./src/analytics.js'); a.archiveTrip(S.currentTripId()); });
+  await P.page.waitForFunction(() => window.__toma.store.allTrips('note', (x) => x.kind === 'field').length === 0, null, { timeout: 5000 });
+  expect(P.errs.length === 0, 'no page errors: ' + P.errs.join(' | '));
+  await P.ctx.close();
+});

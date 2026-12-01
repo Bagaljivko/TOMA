@@ -11,4 +11,5 @@ export default {
  'fn.hintSend': 'The message opens in your app; nothing is sent by itself.',
  'fn.badCount': 'Check the numbers: present cannot be more than the total.', 'fn.needText': 'Write at least a few words.',
  'fn.countText': 'Present {n} of {of}', 'fn.m.incident': 'Incident: {what}.',
+ 'nt.k.field': 'From the road', 'fn.p.found': 'Note from the road', 'fn.p.unchecked': 'Pasted text, not checked. Read it before saving.', 'fn.p.save': 'Save as a note', 'fn.p.saved': 'Note from the road saved', 'fn.p.unmatched': 'No group is named "{who}". The note was not saved.',
 };
