@@ -11,6 +11,7 @@ export default {
  'rt.yes': 'Yes',
  'rt.notYet': 'Not yet',
  'rt.cal': 'Calendar',
+ 'wn.047.rt': 'Reci Tomi: “Toma is working…” while a call is processed, the recording panel grows out of the button, “×” deletes a recording with an Undo, a “Sent?” question after the e-mail and a Calendar chip on the card. The sample trip warns you once before your first real traveler.',
  'wn.045.rt': 'A new “Tell Toma” tab: calls like messages, one orange glass button to talk, and a “Today” chip. Data now lives under Overview and Settings.',
  'rt.dueHead': 'Today',
  'set.dataRow': 'Data and documents',

@@ -13,7 +13,7 @@ const generate = (body, o = {}) => gemGenerate(body, { timing: VOICE_TIMING, ...
 import { hasConsent } from '../consent.js';
 import { geminiConsentSheet } from './gemconsent.js';
 import { todayIso } from '../payments.js';
-import { local, audioPut, audioGet, audioDel } from '../store.js';
+import { local, audioPut, audioGet, audioDel, currentTripId } from '../store.js';
 import { createDictation, speechCtor, appendSpoken } from '../dictation.js';
 import { createRecorder, audioSupported, betterSpeechOn, blobToBase64, toWav16k } from '../audio.js';
 import { createWakeLock } from '../wakelock.js';
@@ -183,6 +183,7 @@ export async function startRecording({ groupId = null, takeId = null, parentId =
     if (wordCount(spoken) < 2) return;
     if (id && getTake(id)?.state === 'recorded') { setTakeText(id, appendSpoken(base, spoken)); return; }
     id = addTake({ text: spoken, groupId, parentId })?.id; base = '';
+    if (id) rec?.link?.({ take: id, group: groupId || '', trip: currentTripId() }); // a recovery joins the audio to these words
   }
   function begin() {
     t0 = Date.now(); clearInterval(tick); tick = setInterval(() => { const el = host.querySelector('[data-time]'); if (el) el.textContent = clock(); }, 1000);
@@ -197,7 +198,7 @@ export async function startRecording({ groupId = null, takeId = null, parentId =
     const spoken = appendSpoken(buffer, interim); clearInterval(tick); d?.stop(); wl.release(); phase = 'closing';
     const clip = rec ? await rec.stop() : null, words = wordCount(spoken) >= 2;
     let key = null;
-    if (clip && clip.ms >= 1500 && clip.blob.size > 2000) { const k = `clip_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}`; if (await audioPut(k, clip.blob)) key = k; }
+    if (clip && clip.ms >= 1500 && clip.blob.size > 2000) { const k = `clip_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}`; if (await audioPut(k, clip.blob)) { key = k; try { clip.discard?.(); } catch { /* the parts are cleaned up later */ } } else { try { clip.failed?.(); } catch { /* ignore */ } } }
     if (!words && !key) { phase = errCode ? 'error' : 'empty'; recStarted = false; draw(); return; } // nothing usable: the error / 'I heard nothing' screen, and 'again' may start the recorder again
     if (words) commit(spoken);
     if (key) { if (id && getTake(id)?.state === 'recorded') attachAudio(id, key); else id = addTake({ text: words ? spoken : '', groupId, parentId, audioId: key })?.id; }
@@ -210,7 +211,7 @@ export async function startRecording({ groupId = null, takeId = null, parentId =
     if (e.target.closest('[data-type]')) { s.close(); callSummarySheet({ groupId }); return; }
   });
   s.result.then(async () => { if (phase === 'listen') { try { await finish(); } catch { /* sheet already gone */ } if (discard && id) { const tid = id; trashTake(tid); toast(t('rt.discarded'), { ms: 5000, action: t('rt.undoDiscard'), onAction: () => { trashTake(tid, false); window.dispatchEvent(new Event('toma-takes')); } }); setTimeout(() => { if (getTake(tid)?.trashed) dismissTake(tid); }, 5200); } } else if (phase !== 'done' && phase !== 'closing') rec?.abort(); clearInterval(tick); d?.abort(); wl.release(); document.removeEventListener('visibilitychange', away); removeEventListener('pagehide', hide); }); // closing while listening keeps what was said
-  const hide = () => { if (phase === 'listen') { try { commit(appendSpoken(buffer, interim)); } catch { /* leaving */ } } d?.abort(); rec?.abort(); wl.release(); };
+  const hide = () => { if (phase === 'listen') { try { commit(appendSpoken(buffer, interim)); } catch { /* leaving */ } } d?.abort(); rec?.suspend?.(); wl.release(); }; // leaving the page: the recording stops but is kept for recovery (closing the sheet on purpose still discards it)
   const away = () => { if (document.hidden && phase === 'listen') { try { commit(appendSpoken(buffer, interim)); } catch { /* leaving */ } } }; // the app went to the background mid-take: what was said so far is on the device
   document.addEventListener('visibilitychange', away);
   addEventListener('pagehide', hide, { once: true });

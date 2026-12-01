@@ -457,3 +457,22 @@ await t('Reci Tomi (phone): the × of the recording panel deletes with 5 s to ta
   await page.waitForTimeout(300); await page.keyboard.press('Escape'); await page.waitForTimeout(500);
   expect((await queue(page)).filter((x) => !x.trashed).length === 2, 'Esc closes and KEEPS the words: ' + (await queue(page)).length);
 });
+
+await t('VA2: a call interrupted mid-recording (the page is killed, no Gotovo) is recovered at the next launch as a recorded call — the parts are joined into one clip, nothing is sent, nothing is lost', { ...PHONE }, async (page) => {
+  const log = await setup(page, { ack: true, gem: 'audio', audio: true });
+  await page.addInitScript(() => { window.__tomaRecStale = 0; }); // (the real wait is 15 s without a new chunk)
+  await boot(page);
+  await page.locator('.v-reci-tomi [data-rec]:visible').first().click(); await page.locator('.rec-sheet [data-stop]').waitFor();
+  await say(page, [[SAID, true]]);
+  await page.waitForFunction(async () => (await (await import('./src/store.js')).audioKeys()).some((k) => k.startsWith('rcv_')), null, { timeout: 8000 });
+  expect(await page.evaluate(() => !!JSON.parse(localStorage.getItem('toma-rec-live') || 'null')), 'a marker says a recording is running');
+  await page.evaluate(() => dispatchEvent(new PageTransitionEvent('pagehide'))); await page.waitForTimeout(400); // the page is going away: the recorder stops but must NOT delete what it kept
+  await page.reload(); // the phone killed the page
+  await page.waitForFunction(() => JSON.parse(localStorage.getItem('toma-takes') || '[]').some((x) => (x.audioIds || []).length), null, { timeout: 10000 });
+  const q = await queue(page), tk = q.find((x) => (x.audioIds || []).length);
+  expect(q.length === 1 && tk && tk.state === 'recorded' && /direktorkom/.test(tk.text), 'ONE take: the audio joined the words that were already saved (no second take, no double notes): ' + JSON.stringify(q.map((x) => [x.state, x.text, x.audioIds])));
+  const keys = await clips(page);
+  expect(keys.length === 1 && keys[0].startsWith('clip_') && !keys.some((k) => k.startsWith('rcv_')), 'one clip, no parts left: ' + JSON.stringify(keys));
+  expect(await page.evaluate(() => localStorage.getItem('toma-rec-live')) === null && log.posts === 0, 'marker gone; nothing was sent anywhere');
+  await page.locator('.toast').filter({ hasText: 'Prekinut snimak' }).first().waitFor({ timeout: 3000 }).catch(() => {});
+});

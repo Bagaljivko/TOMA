@@ -133,11 +133,11 @@ export const savedText = (hasSummary, nTasks) => (nTasks ? (hasSummary ? 'nt.sav
  * Every call of every trip, newest first (MI.15): who it was with (the saved contact's name, else the name spoken), the trip it belongs to, the first line of the
  * summary. The contacts are shared by all trips, so one person's calls from several trips sit together. Meetings are not calls.
  */
-export function allCalls({ db = { allTrips, getAny, tripOf, trips: allPlans } } = {}) {
+export function allCalls({ db = { allTrips, getAny, tripOf, trips: allPlans }, kinds = ['call'] } = {}) {
   const plans = new Map(db.trips().map((p) => [p.id, p]));
-  return db.allTrips('note', (x) => x.kind === 'call').map((n) => ({ n, tripId: db.tripOf(n.id) })).filter((x) => x.tripId).map(({ n, tripId }) => { // the trip comes from the store (older builds saved no planId); a call whose trip is gone or has not arrived is not listed
+  return db.allTrips('note', (x) => kinds.includes(x.kind)).map((n) => ({ n, tripId: db.tripOf(n.id) })).filter((x) => x.tripId).map(({ n, tripId }) => { // the trip comes from the store (older builds saved no planId); a call whose trip is gone or has not arrived is not listed
     const c = n.contactId ? db.getAny(n.contactId) : null, line = String(n.text || '').split('\n').map((l) => l.replace(/^[•\-\s]+/, '').trim()).find(Boolean) || '';
     const plan = plans.get(tripId);
-    return { id: n.id, at: n.at || n.createdAt || 0, who: (c && !c.deleted ? c.name : '') || n.who || '', contactId: c && !c.deleted ? c.id : '', tripId, trip: plan?.name || '', archived: !!plan?.archived, gist: line.length > 110 ? line.slice(0, 109) + '…' : line, text: String(n.text || '') };
+    return { id: n.id, kind: n.kind, at: n.at || n.createdAt || 0, who: (c && !c.deleted ? c.name : '') || n.who || '', contactId: c && !c.deleted ? c.id : '', tripId, trip: plan?.name || '', archived: !!plan?.archived, gist: line.length > 110 ? line.slice(0, 109) + '…' : line, text: String(n.text || '') };
   }).sort((a, b) => b.at - a.at);
 }

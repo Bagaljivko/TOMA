@@ -11,6 +11,7 @@ export default {
  'rt.yes': 'Da',
  'rt.notYet': 'Još ne',
  'rt.cal': 'Kalendar',
+ 'wn.047.rt': 'Reci Tomi: „Toma radi…“ dok se razgovor obrađuje, panel za snimanje izrasta iz dugmeta, „×“ briše snimak uz „Vrati“, pitanje „Poslato?“ posle e-maila i Kalendar na kartici. Primer putovanja vas jednom upozori pre prvog pravog putnika.',
  'wn.045.rt': 'Novi tab „Reci Tomi“: razgovori kao poruke, jedno narandžasto staklo dugme za govor i „Danas“ traka. Podaci su sada u Pregledu i Podešavanjima.',
  'rt.dueHead': 'Danas',
  'set.dataRow': 'Podaci i dokumenti',
