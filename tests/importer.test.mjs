@@ -70,3 +70,9 @@ test('passengers: one new place per unknown pickup text (same text in several ro
   assert.equal(pax[0].pickupId, places[0].ref); assert.equal(pax[1].pickupId, places[0].ref);
   assert.equal(pax[2].pickupId, null, 'no pickup text → no place');
 });
+
+test('QA: the sample rooming list (the photo a visitor can import) still matches the sample hotel — rows are updated, none skipped for an unknown hotel', () => {
+  const s = sampleExtraction('rooming'), out = planImport('rooming', FIELDS.rooming, s.rows, ctx);
+  assert.ok(out.updates.length > 0, 'rooms get their guests: ' + out.updates.length);
+  assert.ok(!out.skipped.some((x) => x.reasons.includes('hotel/ref')), 'no row is skipped for an unknown hotel');
+});

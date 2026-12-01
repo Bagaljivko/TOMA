@@ -20,9 +20,9 @@ import { statusRowHtml, statusSheet } from './views/statusui.js';
 
 // Preview (the planner looking at what parents / the driver see): nothing is kept on this device — an in-memory copy stands in for the
 // phone's storage, so a preview never replaces a real sheet. A package made from the sample (demo) is treated the same way.
-const H = location.hash, PV = /[#&]pv=1\b/.test(H), BACK = /[#&]back=1\b/.test(H), WAS = (/[#&]was=(\d+)\b/.exec(H) || [])[1];
+const PV = () => /[#&]pv=1\b/.test(location.hash), BACK = () => /[#&]back=1\b/.test(location.hash), WAS = () => (/[#&]was=(\d+)\b/.exec(location.hash) || [])[1]; // read at each load: the hash can change under an open page
 const IN_FRAME = (() => { try { return window.top !== window; } catch { return true; } })();
-let volatile = PV;
+let volatile = PV();
 const memo = new Map();
 const local = {
   get: (k, d) => (volatile ? (memo.has(k) ? memo.get(k) : d) : real.get(k, d)),
@@ -58,6 +58,9 @@ let wxNow = {}; // the forecast answer of this visit (loaded on a tap)
 let staleNow = null; // the newer package kept on this phone while an older link is shown
 let movedNow = null; // [old, new] first departure minute, when the link brings a changed time (a newer link, or the planner's preview)
 const firstMin = (p) => (p.k === 'trv' ? p.s?.[0]?.[5] : p.s?.[0]?.[6]);
+/** The first stop whose time changed between two versions of the same page (stops matched by name) → [old, new], else null. */
+const timeOf = (p, x) => (p.k === 'trv' ? x[5] : x[6]), nameOf = (p, x) => (p.k === 'trv' ? x[0] : x[1]);
+function movedOf(a, b) { for (const x of b.s || []) { const y = (a.s || []).find((z) => nameOf(a, z) === nameOf(b, x)); if (y && Number.isFinite(timeOf(a, y)) && Number.isFinite(timeOf(b, x)) && timeOf(a, y) !== timeOf(b, x)) return [timeOf(a, y), timeOf(b, x)]; } return null; }
 function banner() {
   if (movedNow) {
     const m = document.createElement('div'); m.className = 'vw-stale vw-moved'; m.setAttribute('role', 'status');
@@ -84,6 +87,7 @@ async function sweep() {
 function wipe(key) { local.del('view-pkg-' + key); local.del('view-count-' + key); local.del('view-pack-' + key); local.del('view-chk-' + key); local.del('view-cal-' + key); local.del('view-stop-' + key); if (local.get('view-last', '') === key) local.del('view-last'); }
 
 async function load() {
+  volatile = PV(); // a preview or a sample link keeps nothing; a real link after it keeps as usual
   await sweep();
   const gh = parseGuideHash(location.hash);
   if (gh) return loadGuide(gh);
@@ -93,10 +97,10 @@ async function load() {
     try { pkg = await decodePkg(m[1]); } catch (e) { return fail(t(e.code === 'newer' ? 'vw.newer' : 'vw.bad')); }
     if (pkg.demo) volatile = true; // a sample link keeps nothing on this device
     if (expired(pkg)) { wipe(keyOf(pkg)); return fail(t('vw.expired')); } // an old link never replaces a valid sheet
-    movedNow = null; { const was = WAS !== undefined ? +WAS : null, now = firstMin(pkg); if (was !== null && Number.isFinite(now) && was !== now) movedNow = [was, now]; }
+    movedNow = null; { const wv = WAS(), was = wv !== undefined ? +wv : null, now = firstMin(pkg); if (was !== null && Number.isFinite(now) && was !== now) movedNow = [was, now]; }
     const have = local.get('view-pkg-' + keyOf(pkg), null); let newer = null;
     if (have && !have.g) { try { const cur = await decodePkg(typeof have === 'string' ? have : have.p); if ((cur.at || 0) > (pkg.at || 0)) newer = cur; } catch { /* the kept copy is unreadable: the link wins */ } }
-    if (!newer && have && !have.g && !volatile) { try { const cur = await decodePkg(typeof have === 'string' ? have : have.p); const a = firstMin(cur), b = firstMin(pkg); if (cur.k === pkg.k && (pkg.at || 0) > (cur.at || 0) && Number.isFinite(a) && Number.isFinite(b) && a !== b) movedNow = [a, b]; } catch { /* unreadable kept copy */ } }
+    if (!newer && have && !have.g && !volatile) { try { const cur = await decodePkg(typeof have === 'string' ? have : have.p); if (cur.k === pkg.k && (pkg.at || 0) > (cur.at || 0)) movedNow = movedOf(cur, pkg); } catch { /* unreadable kept copy */ } }
     if (newer) { staleNow = newer; return render(pkg); } // an OLDER link never overwrites the newer page kept on this phone: it is shown with a notice and a way to the latest
     staleNow = null;
     local.set('view-pkg-' + keyOf(pkg), { p: m[1], at: Date.now() }); local.set('view-last', keyOf(pkg));
@@ -133,7 +137,7 @@ async function loadGuide({ id, key }) {
 function fail(msg) { el.innerHTML = `<div class="vw-empty">${icon('warn')}<p>${esc(msg)}</p></div>`; }
 
 function backBar(pkg) {
-  if (IN_FRAME || !(BACK || pkg.demo)) return;
+  if (IN_FRAME || !(BACK() || pkg.demo)) return;
   const b = document.createElement('div'); b.className = 'vw-backbar';
   b.innerHTML = `<a href="./" data-back>${icon('chevL')}<span>${esc(t(pkg.demo ? 'pv.bar' : 'pv.barReal'))}</span></a>`;
   b.querySelector('a').onclick = (e) => { e.preventDefault(); if (history.length > 1 && document.referrer) history.back(); else location.href = './'; };
@@ -404,7 +408,7 @@ function renderTrv(pkg) {
 }
 
 addEventListener('hashchange', load);
-addEventListener('keydown', (e) => { if (e.key === 'Escape' && closeTopSheet()) e.preventDefault(); }); // on a laptop: Esc closes the open sheet, as in the app
+addEventListener('keydown', (e) => { if (e.key === 'Escape') { if (closeTopSheet()) e.preventDefault(); else if (IN_FRAME) { try { parent.postMessage({ tomaPv: 'close' }, location.origin); } catch {} } } }); // on a laptop: Esc closes the open sheet, as in the app
 // A photo that cannot load (a deleted sample photo, a web photo while offline) is hidden — never a broken-image mark.
 document.addEventListener('error', (e) => { if (e.target?.tagName === 'IMG') e.target.style.display = 'none'; }, true);
 startNoAutofill(); // the traveler / driver / guide page never invites the browser to save anything either

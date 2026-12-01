@@ -181,7 +181,7 @@ export function seedData() {
   put(V(211), nf.slice(6, 9));
   fill([209, 210].map(V), [nm[0], nm[1], nm[2], nm[3]]);
   put(V(212), nm.slice(4, 7)); put(V(214), nm.slice(7, 9));
-  // Borova Kosa
+  // Hotel Olimp
   put(K(101), teachers.filter((p) => p.gender === 'f')); put(K(102), teachers.filter((p) => p.gender === 'm'));
   fill([301, 302, 303, 201, 202].map(K), boys.slice(0, 18)); // boys[18] has no room yet
   fill([304, 305, 306, 204, 205].map(K), girls.slice(0, 18)); put(K(206), [girls[18]]);
@@ -218,7 +218,7 @@ export function seedData() {
   // ---------------- import history ----------------
   add('import', { id: 'imp_1', kind: 'fleet', file: 'Vozni park — decembar 2026.csv', rows: 6, accepted: 6, at: Date.UTC(2026, 10, 24, 9, 12), order: 0 });
   add('import', { id: 'imp_2', kind: 'passengers', file: 'Spisak putnika Zlatibor.xlsx', rows: 121, accepted: 120, at: Date.UTC(2026, 10, 25, 13, 5), order: 1 });
-  add('import', { id: 'imp_3', kind: 'rooming', file: 'rooming-borova-kosa.jpg', rows: 26, accepted: 24, at: Date.UTC(2026, 10, 26, 10, 48), order: 2 });
+  add('import', { id: 'imp_3', kind: 'rooming', file: 'rooming-hotel-olimp.jpg', rows: 26, accepted: 24, at: Date.UTC(2026, 10, 26, 10, 48), order: 2 });
 
   return out;
 }
@@ -241,14 +241,14 @@ export function sampleExtraction(kind) {
   if (kind === 'rooming') return {
     columns: ['hotel', 'room', 'roomType', 'guest1', 'guest2', 'guest3', 'guest4'],
     rows: [
-      ['Borova Kosa', '301', '4-krevetna', 'Luka Petrović', 'Stefan Ilić', 'Aleksa Simić', 'Vuk Tomić'],
-      ['Borova Kosa', '302', '4-krevetna', 'Marko Lazić', 'Uroš Savić', 'Filip Babić', 'Pavle Gajić'],
-      ['Borova Kosa', '201', '3-krevetna', 'Milica Kostić', 'Sara Ristić', 'Dunja Matić', 'Lena Pešić'],
-      ['Borova Kosa', '204', '3-krevetna', 'Teodora Vasić', 'Iva Antić', 'Mila Radić', ''],
-      ['Borova Kosa', '101', '2-krevetna', 'Gordana Ilić', 'Jelena Lukić', '', ''],
-      ['Borova Kosa', '102', '2-krevetna', 'Goran Đukić', 'Dejan Janković', '', ''],
-      ['Borova Kosa', '11O', '2-krevetna', 'Nina Cvetković', 'Pera Cvetković', '', ''],
-      ['Borova Kosa', '206', '3-krevetna', 'Sofija Milenković', '', '', ''],
+      ['Hotel Olimp', '301', '4-krevetna', 'Luka Petrović', 'Stefan Ilić', 'Aleksa Simić', 'Vuk Tomić'],
+      ['Hotel Olimp', '302', '4-krevetna', 'Marko Lazić', 'Uroš Savić', 'Filip Babić', 'Pavle Gajić'],
+      ['Hotel Olimp', '201', '3-krevetna', 'Milica Kostić', 'Sara Ristić', 'Dunja Matić', 'Lena Pešić'],
+      ['Hotel Olimp', '204', '3-krevetna', 'Teodora Vasić', 'Iva Antić', 'Mila Radić', ''],
+      ['Hotel Olimp', '101', '2-krevetna', 'Gordana Ilić', 'Jelena Lukić', '', ''],
+      ['Hotel Olimp', '102', '2-krevetna', 'Goran Đukić', 'Dejan Janković', '', ''],
+      ['Hotel Olimp', '11O', '2-krevetna', 'Nina Cvetković', 'Pera Cvetković', '', ''],
+      ['Hotel Olimp', '206', '3-krevetna', 'Sofija Milenković', '', '', ''],
     ],
     issues: { 2: [['guest4', 'overCapacity']], 6: [['room', 'ocrNumber'], ['guest2', 'unknownGuest']] },
   };

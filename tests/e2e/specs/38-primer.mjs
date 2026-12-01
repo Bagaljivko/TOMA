@@ -70,3 +70,11 @@ await t('Isprobaj TOMA: the hotels are real names only — no phones, e-mails or
   await boot(page, '#/podesavanja/napredno');
   expect(/Hoteli su stvarni, rezervacije su izmišljene/.test(await page.locator('.demo-row').innerText()), 'the sample says the hotels are real and the bookings invented');
 });
+await t('Isprobaj TOMA (QA): leaving the sample forgets the 24 h count — switching it on again later never shows the banner at once', { ...DESK }, async (page) => {
+  await FULL(page); await boot(page);
+  await page.evaluate(() => localStorage.setItem('toma-primer-since', String(Date.now() - 3 * 864e5)));
+  await page.evaluate(() => localStorage.setItem('toma-demo', 'false')); await page.reload(); await page.waitForFunction(() => window.__toma); await page.waitForTimeout(400);
+  expect(await page.evaluate(() => localStorage.getItem('toma-primer-since')) === null, 'the old count is gone once the sample is off');
+  await page.evaluate(() => localStorage.setItem('toma-demo', 'true')); await page.reload(); await page.waitForFunction(() => window.__toma); await page.waitForTimeout(500);
+  expect(await page.locator('.primer-bar').count() === 0, 'a fresh sample: no banner');
+});

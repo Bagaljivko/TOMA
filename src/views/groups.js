@@ -12,7 +12,7 @@ import { openProfile } from './profiles.js';
 import { commsSheet } from './commsui.js';
 import { travelerPackage, encodePkg, viewerUrl, pkgSig, sameSig } from '../share.js';
 import { qrSvg } from '../feedback.js';
-import { openPreview, previewLinks, firstMinOf } from '../preview.js';
+import { openPreview, closePreview, previewLinks, firstMinOf } from '../preview.js';
 import { packingTemplate } from './trip.js';
 import { go } from '../nav.js';
 import { ageOn } from '../docs.js';
@@ -462,7 +462,7 @@ export function previewGroup(g) {
   return openPreview({ pkg, kind: g.kind === 'school' ? 'parent' : 'adult', was: Number.isFinite(g.parentsLinkMin) ? g.parentsLinkMin : null,
     onSend: async (how) => {
       const { link } = await previewLinks(pkg), msg = encodeURIComponent(t('trv.msgChange', { grp: g.name, trip: pkg.trip, url: link }));
-      markParentsSent(g); go(how === 'viber' ? `viber://forward?text=${msg}` : `https://wa.me/?text=${msg}`);
+      markParentsSent(g); closePreview(); go(how === 'viber' ? `viber://forward?text=${msg}` : `https://wa.me/?text=${msg}`);
     } });
 }
 export async function parentsSheet(g) {

@@ -31,7 +31,7 @@ function banner() {
 }
 /** Call once after the app has started. */
 export function startPrimer() {
-  if (!demoMode()) return;
+  if (!demoMode()) { local.del(SINCE); local.del(LATER); return; } // the 24 h count starts again whenever the sample is switched on
   if (!document.querySelector('.primer-pill')) { const p = document.createElement('span'); p.className = 'primer-pill'; p.textContent = t('ex.pill'); p.title = t('ex.pillHint'); document.body.append(p); }
   banner(); document.addEventListener('visibilitychange', () => { if (!document.hidden) banner(); }); // back to the app after a day: the banner appears (no timer needed)
 }

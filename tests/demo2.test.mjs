@@ -53,3 +53,13 @@ test('the app starts with the Zlatibor sample AND the three trips; unit fixtures
   assert.equal(seedAll().filter((r) => r.type === 'plan').length, 4);
   assert.equal(seedData().filter((r) => r.type === 'plan').length, 1);
 });
+
+test('QA: real hotels carry names only — no contact, note or task joins a real hotel name with a phone number or a price', () => {
+  const hotels = rec.filter((r) => r.type === 'hotel').map((h) => h.name);
+  const bad = [];
+  for (const r of rec.filter((x) => ['contact', 'note', 'task'].includes(x.type))) {
+    const text = [r.org, r.text, r.title].filter(Boolean).join(' ');
+    if (hotels.some((h) => text.includes(h.replace(/^Hotel /, ''))) && (r.phone || /€|RSD|din/i.test(text))) bad.push(r.id);
+  }
+  assert.deepEqual(bad, []);
+});

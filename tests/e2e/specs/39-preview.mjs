@@ -56,3 +56,34 @@ await t('the page shows "Polazak je pomeren" when a newer link of the same trip 
   await page.evaluate((h) => { location.hash = 'd=' + h; }, c); await page.waitForTimeout(500);
   expect(await page.locator('.vw-moved').count() === 0 && await page.locator('#vw h1').count() === 1, 'the same time again: no notice');
 });
+await t('QA: the panel closes with its screen (route change) and with Esc pressed inside the frame; below 1440 wide a preview opens full screen, never squeezing the app', { ...DESK }, async (page) => {
+  await boot(page, '#/grupe/grp_skola');
+  await page.locator('[data-act=parents]').click(); await page.locator('.trv-sheet [data-act=preview]').click(); await page.locator('.pv-panel').waitFor();
+  await page.frameLocator('.pv-panel iframe').locator('#vw h1').waitFor();
+  await page.frameLocator('.pv-panel iframe').locator('#vw h1').click(); await page.keyboard.press('Escape'); await page.waitForTimeout(300);
+  expect(await page.locator('.pv-panel').count() === 0, 'Esc inside the frame closes the panel');
+  await page.locator('[data-act=parents]').click(); await page.locator('.trv-sheet [data-act=preview]').click(); await page.locator('.pv-panel').waitFor();
+  await page.evaluate(() => { location.hash = '#/rute'; }); await page.waitForTimeout(300);
+  expect(await page.locator('.pv-panel').count() === 0, 'the panel leaves with its screen');
+  await page.setViewportSize({ width: 1280, height: 800 }); await boot(page, '#/grupe/grp_skola');
+  await page.locator('[data-act=parents]').click(); await page.locator('.trv-sheet [data-act=preview]').click();
+  await page.waitForURL(/v\.html#d=/); expect(await page.locator('.pv-panel').count() === 0 && await page.locator('.vw-backbar').count() === 1, 'at 1280 the real page opens full screen with its back bar');
+});
+await t('QA: a sample link then a real link in one tab — the real sheet is kept as usual; "was" and the flags belong to their own link; the notice follows the stop that moved', { ...PHONE }, async (page) => {
+  await boot(page, '#/grupe/grp_skola');
+  const [demo, real, was, moved] = await page.evaluate(async () => {
+    const sh = await import('./src/share.js'), g = window.__toma.store.get('grp_skola'), p = sh.travelerPackage(g.id), two = { ...p, s: [...p.s, ['Druga stanica', 'Beograd', '', 44.8, 20.4, p.s.at(-1)[5] + 20]] };
+    const shift = (pkg, name, d) => ({ ...pkg, at: pkg.at + 5000, s: pkg.s.map((x) => (x[0] === name ? [...x.slice(0, 5), x[5] + d] : x)) });
+    return [await sh.encodePkg(sh.demoPkg(p)), await sh.encodePkg(p), await sh.encodePkg({ ...two, at: 1000 }), await sh.encodePkg(shift({ ...two, at: 1000 }, 'Druga stanica', 15))];
+  });
+  await page.goto(srv.base + 'v.html#d=' + demo + '&pv=1'); await page.locator('#vw h1').waitFor();
+  await page.evaluate((h) => { location.hash = 'd=' + h; }, real); await page.waitForTimeout(500);
+  expect(await page.evaluate(() => Object.keys(localStorage).filter((k) => /view-pkg-/.test(k)).length) === 1, 'the real link after a sample link is kept for offline');
+  await page.evaluate(() => Object.keys(localStorage).filter((k) => /view-/.test(k)).forEach((k) => localStorage.removeItem(k)));
+  await page.goto(srv.base + 'v.html#d=' + was); await page.locator('#vw h1').waitFor();
+  await page.evaluate((h) => { location.hash = 'd=' + h; }, moved); await page.locator('.vw-moved').waitFor();
+  expect(/Polazak je pomeren/.test(await page.locator('.vw-moved').innerText()), 'only the second stop moved — the notice still appears');
+  await page.goto(srv.base + 'v.html#d=' + real + '&pv=1&was=1'); await page.locator('#vw h1').waitFor();
+  await page.evaluate((h) => { location.hash = 'd=' + h; }, real); await page.waitForTimeout(400);
+  expect(await page.locator('.vw-moved').count() === 0, 'a "was" from the previous link does not leak into the next one');
+});

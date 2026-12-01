@@ -113,16 +113,16 @@ export function demoTrips(now = new Date()) {
 
   // ===================================================== earlier calls, contacts, promises (sample data, labelled as earlier calls — never a fake live recording)
   const C = { dir: 'ctc_lipa', hotel: 'ctc_jelovac', rep: 'ctc_roditelji', club: 'ctc_klub', lake: 'ctc_talas', bus: 'ctc_autoprevoz' };
-  [[C.dir, 'Dragana Lukić', 'OŠ „Lipa“, direktorka', 'direktorka@lipa-primer.example', phone()], [C.hotel, 'Nenad Savić', 'Hotel Grand Kopaonik, recepcija', '', phone()], [C.rep, 'Milica Vukašinović', 'Savet roditelja, VII razred', '', phone()], [C.club, 'Radmila Perišić', 'Penzionerski klub „Zvezdara“', '', phone()], [C.lake, 'Ivana Radić', 'Hotel Danubia Park', '', phone()], [C.bus, 'Dragan Milić', 'Autoprevoz Lipa', '', phone()]]
-    .forEach(([id, name, org, email, ph], i) => add('contact', { id, name, org, ...(email ? { email } : {}), phone: ph, order: i }));
+  [[C.dir, 'Dragana Lukić', 'OŠ „Lipa“, direktorka', 'direktorka@lipa-primer.example', phone()], [C.hotel, 'Nenad Savić', 'Hotel Grand Kopaonik, recepcija', '', ''], [C.rep, 'Milica Vukašinović', 'Savet roditelja, VII razred', '', phone()], [C.club, 'Radmila Perišić', 'Penzionerski klub „Zvezdara“', '', phone()], [C.lake, 'Ivana Radić', 'Hotel Danubia Park', '', ''], [C.bus, 'Dragan Milić', 'Autoprevoz Lipa', '', phone()]]
+    .forEach(([id, name, org, email, ph], i) => add('contact', { id, name, org, ...(email ? { email } : {}), ...(ph ? { phone: ph } : {}), order: i }));
   const notes = [
     ['note_lipa', 'Raniji razgovor (primer): direktorka Dragana Lukić — polazak je pomeren na 06:30; dve kasne prijave (dva deteta bez mesta u autobusu).', 'Dragana Lukić', C.dir, 'grp_lipa', 30],
-    ['note_jelovac', 'Raniji razgovor (primer): Hotel Grand Kopaonik — dodatni ležaj košta 15 € po noći; za porodicu od petoro treba veći apartman.', 'Nenad Savić', C.hotel, 'grp_jelovac', 52],
+    ['note_jelovac', 'Raniji razgovor (primer): Hotel Grand Kopaonik — tražili smo dodatni ležaj; za porodicu od petoro treba veći apartman.', 'Nenad Savić', C.hotel, 'grp_jelovac', 52],
     ['note_roditelji', 'Raniji razgovor (primer): predstavnica roditelja Milica Vukašinović — rate do 20. u mesecu; dete ima alergiju na orašaste plodove.', 'Milica Vukašinović', C.rep, 'grp_lipa', 76],
     ['note_klub', 'Raniji razgovor (primer): predsednica kluba Radmila Perišić — gospođa Vera ne može uz stepenice, treba joj soba u prizemlju.', 'Radmila Perišić', C.club, 'grp_soko', 100],
   ];
   notes.forEach(([id, text, who, contactId, groupId, h], i) => add('note', { id, kind: 'call', text, who, contactId, groupId, at: hoursAgo(h), order: i }));
-  [['tsk_1', 'Poslati spisak dece direktorki', day(1), 'grp_lipa', 'note_lipa', C.dir, 'Dragana Lukić'], ['tsk_2', 'Potvrditi veći apartman za porodicu od petoro (ležaj 15 €)', day(2), 'grp_jelovac', 'note_jelovac', C.hotel, 'Nenad Savić'], ['tsk_3', 'Javiti roditeljima rate do 20.', day(3), 'grp_lipa', 'note_roditelji', C.rep, 'Milica Vukašinović'], ['tsk_4', 'Premestiti gospođu Veru u prizemlje', day(4), 'grp_soko', 'note_klub', C.club, 'Radmila Perišić']]
+  [['tsk_1', 'Poslati spisak dece direktorki', day(1), 'grp_lipa', 'note_lipa', C.dir, 'Dragana Lukić'], ['tsk_2', 'Potvrditi veći apartman za porodicu od petoro (i dodatni ležaj)', day(2), 'grp_jelovac', 'note_jelovac', C.hotel, 'Nenad Savić'], ['tsk_3', 'Javiti roditeljima rate do 20.', day(3), 'grp_lipa', 'note_roditelji', C.rep, 'Milica Vukašinović'], ['tsk_4', 'Premestiti gospođu Veru u prizemlje', day(4), 'grp_soko', 'note_klub', C.club, 'Radmila Perišić']]
     .forEach(([id, title, due, groupId, noteId, contactId, who], i) => add('task', { id, title, due, groupId, noteId, contactId, who, source: 'promise', order: i }));
   return out;
 }

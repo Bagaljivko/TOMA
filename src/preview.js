@@ -13,7 +13,7 @@ import { hhmm } from './model.js';
 
 export const firstMinOf = (pkg) => (pkg?.k === 'trv' ? pkg.s?.[0]?.[5] : pkg?.s?.[0]?.[6]);
 const KEY = { parent: ['pv.strip', 'pv.stripReal'], adult: ['pv.stripAdult', 'pv.stripAdultReal'], driver: ['pv.stripDrv', 'pv.stripDrvReal'], guide: ['pv.stripGuide', 'pv.stripGuideReal'] };
-export const previewWide = () => matchMedia('(min-width: 1100px) and (hover: hover) and (pointer: fine)').matches;
+export const previewWide = () => matchMedia('(min-width: 1440px) and (hover: hover) and (pointer: fine)').matches;
 
 /** The link of a preview: `link` = what a parent would scan (no preview flags), `frame` = the same page for the frame (nothing kept, optional "was"). */
 export async function previewLinks(pkg, { was = null, back = false } = {}) {
@@ -52,4 +52,7 @@ export async function openPreview({ pkg, kind = 'parent', was = null, onSend = n
   panel.querySelector('[data-pv=close]').focus?.();
   return panel;
 }
-addEventListener('keydown', (e) => { if (e.key === 'Escape' && panel && !document.querySelector('.sheet-back, .sheet')) { closePreview(); } });
+// the panel goes away with the screen it belongs to; Esc closes it (also when the key is pressed inside the frame)
+addEventListener('hashchange', closePreview);
+addEventListener('keydown', (e) => { if (e.key === 'Escape' && panel && !e.defaultPrevented && !document.querySelector('.sheet-back, .sheet, .menu')) closePreview(); });
+addEventListener('message', (e) => { if (e.origin === location.origin && e.data?.tomaPv === 'close') closePreview(); });
