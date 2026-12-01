@@ -86,7 +86,7 @@ export function setContact(id, contact, { update, getNote, none = false } = {}) 
 export function restoreTake(x) { if (x && !getTake(x.id)) write([...read(), x]); return x ? getTake(x.id) : null; }
 /** Takes whose waiting words, summary or letter name this traveler (first + last name side by side) — erased with the traveler. */
 export function takesMentioning(p) {
-  const asNotes = read().filter(mine).map((x) => ({ id: x.id, text: `${x.text || ''} ${x.summary || ''} ${x.letter?.body || ''} ${x.card ? [x.card.brief, ...(x.card.obstacles || []), x.card.budget, ...(x.card.dates || [])].join(' ') : ''}`, who: '' }));
+  const asNotes = read().filter(mine).map((x) => ({ id: x.id, text: `${x.text || ''} ${x.summary || ''} ${x.letter?.body || ''} ${(x.important || []).map((p) => p.text).join(' ')} ${x.card ? [x.card.brief, ...(x.card.obstacles || []), x.card.budget, ...(x.card.dates || [])].join(' ') : ''}`, who: '' }));
   return mentionsOf(p, { all: (type) => (type === 'note' ? asNotes : []) });
 }
 export const eraseTakesOf = (p) => { const ids = new Set(takesMentioning(p)); if (ids.size) { const clips = read().filter((x) => ids.has(x.id)).flatMap(clipsOf); write(read().filter((x) => !ids.has(x.id))); clips.forEach((k) => delClip(k)); ids.forEach((tk) => eraseRec({ take: tk })); } return ids.size; };
@@ -178,7 +178,7 @@ async function runTake(id, deps) {
     let noteId = cur.noteId;
     const who = findWho(x.text, deps.people || []); // matched on the device; never sent anywhere
     const gid = x.groupId || (who?.groupId && groups.some((g) => g.id === who.groupId) ? who.groupId : null);
-    if (!noteId && r.summary.trim()) { noteId = create('note', { kind: 'call', text: r.summary.slice(0, 3000), who: who?.name || '', groupId: gid || undefined, at: Date.now(), ...(importantOf(r.items).length ? { important: importantOf(r.items) } : {}) }).id; patch(id, { noteId }); }
+    if (!noteId && (r.summary.trim() || importantOf(r.items).length)) { noteId = create('note', { kind: 'call', text: (r.summary.trim() || importantOf(r.items).map((p) => `• ${p.text}`).join('\n')).slice(0, 3000), who: who?.name || '', groupId: gid || undefined, at: Date.now(), ...(importantOf(r.items).length ? { important: importantOf(r.items) } : {}) }).id; patch(id, { noteId }); }
     cur = getTake(id);
     let taskIds = cur?.taskIds, madeTitles = null;
     if (!taskIds) {
@@ -250,6 +250,9 @@ async function processAddition(x, parent0, deps) {
       const block = `\n\n— ${T['rc.added']} ${today || ''}:\n${lines.join('\n')}`.slice(0, 1500), base = note.text.length > 3000 - block.length ? `${note.text.slice(0, 3000 - block.length - 1)}…` : note.text;
       update(parent.noteId, { text: base + block });
     }
+    const newImp = importantOf(r.items), oldImp = note.important || []; // the addition's important points join the note's and the take's
+    const mergedImp = [...oldImp, ...newImp.filter((p) => !oldImp.some((q) => fold(q.text) === fold(p.text)))];
+    if (newImp.length) update(parent.noteId, { important: mergedImp });
     const made = fresh.length ? createMany(fresh.map((t) => ({ type: 'task', title: t.title.trim().slice(0, 200), due: t.due || undefined, groupId: matchGroup(t.group, groups)?.id || x.groupId || undefined, noteId: parent.noteId, source: 'ai' }))).map((t) => t.id) : [];
     const fresher = getTake(parent.id) || parent; // and once more right before writing (a tap on 'Označi kao poslato' during the model call counts)
     const items = [...(fresher.items || []), ...r.items.filter((i) => i.on).map((i) => ({ kind: i.kind, text: i.text, on: true }))].slice(-60);
@@ -258,7 +261,7 @@ async function processAddition(x, parent0, deps) {
     const from = fresher.sentUpTo ?? (fresher.items || []).length;
     const letter = kind === 'dopuna' ? makeLetter(items.slice(from), { signature: sig, lang, intro: true, subjectKind: 'dopuna' }) : makeLetter(items, { signature: sig, lang });
     letter.nCheck += r.contradicts.length;
-    const out = patch(parent.id, { summary: String(getNote(parent.noteId)?.text || parent.summary || '').slice(0, 3000), taskIds: [...(fresher.taskIds || []), ...made], taskTitles: [...(fresher.taskTitles || []), ...fresh.map((t) => t.title.trim())], items, letter, letterKind: kind, sent: false, sentAny, sentUpTo: sentAny ? from : undefined, added: (fresher.added || 0) + 1, contra: (fresher.contra || 0) + r.contradicts.length, nTasks: (fresher.taskIds || []).length + made.length, mergedFrom: [...(fresher.mergedFrom || []), id], who: fresher.who });
+    const out = patch(parent.id, { summary: String(getNote(parent.noteId)?.text || parent.summary || '').slice(0, 3000), taskIds: [...(fresher.taskIds || []), ...made], taskTitles: [...(fresher.taskTitles || []), ...fresh.map((t) => t.title.trim())], items, letter, letterKind: kind, ...(newImp.length ? { important: mergedImp } : {}), sent: false, sentAny, sentUpTo: sentAny ? from : undefined, added: (fresher.added || 0) + 1, contra: (fresher.contra || 0) + r.contradicts.length, nTasks: (fresher.taskIds || []).length + made.length, mergedFrom: [...(fresher.mergedFrom || []), id], who: fresher.who });
     dismissTake(id);
     return out;
   } catch (e) {

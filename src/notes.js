@@ -99,7 +99,7 @@ export function namesPerson(text, p) { // does this free text name the person (f
 }
 export function mentionsOf(p, db = { all, get }) {
   const has = (text) => namesPerson(text, p);
-  return [...db.all('note').filter((n) => has(`${n.text} ${n.who}`)), ...db.all('task').filter((x) => has(x.title))].map((x) => x.id);
+  return [...db.all('note').filter((n) => has(`${n.text} ${n.who} ${(n.important || []).map((p) => p.text).join(' ')}`)), ...db.all('task').filter((x) => has(x.title))].map((x) => x.id);
 }
 
 /**

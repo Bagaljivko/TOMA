@@ -740,3 +740,31 @@ test('AR6b: after the timed retries ran out, coming back online still retries a 
   w.deps.generate = async () => reply(MODEL);
   assert.deepEqual(await resumeTakes(w.deps, { online: true }), [x.id]); assert.equal(getTake(x.id).state, 'ready');
 });
+
+// QA of v0.53.0 — important points
+const impReply = (summary, important, extra = {}) => reply({ ...MODEL, summary, important, ...extra });
+test('QA-V53-2/4: an unverified important point is kept but flagged (never in the e-mail); a reply with only important points still makes a note', async () => {
+  const w = world(), x = addTake({ text: SAID + ' Petoro dece je bez glutena.', groupId: 'g1' });
+  w.deps.generate = async () => impReply('', [{ text: 'Celijakija kod jednog deteta.', quote: 'nije rečeno', sub: 'allergy' }, { text: 'Petoro dece je bez glutena.', quote: 'Petoro dece je bez glutena', sub: 'diet' }], { discussed: [], promised: [], toConfirm: [], tasks: [] });
+  const r = await processTake(x.id, w.deps); assert.equal(r.state, 'ready'); assert.ok(r.noteId, 'a note exists although the summary was empty');
+  const note = w.db.find((d) => d.id === r.noteId);
+  assert.deepEqual(note.important.map((p) => !!p.check), [false, true]); // verified first assert.doesNotMatch(r.letter.body, /Celijakija/); assert.match(r.letter.body, /glutena/);
+});
+test('QA-V53-3: a "Dopuna" with important points adds them to the note and the take', async () => {
+  const w = world(), x = addTake({ text: SAID, groupId: 'g1' }); w.deps.generate = async () => impReply('• Prvo', [{ text: 'Alergija na kikiriki.', quote: 'alergija na kikiriki', sub: 'allergy' }]);
+  const first = addTake({ text: SAID + ' Alergija na kikiriki.', groupId: 'g1' }); const r1 = await processTake(first.id, w.deps); assert.equal(r1.state, 'ready');
+  const add = addTake({ text: 'Još jedna stvar: petoro dece je bez glutena i ide dodatni autobus.', groupId: 'g1', parentId: first.id });
+  w.deps.generate = async () => impReply('• Dopuna', [{ text: 'Petoro dece je bez glutena.', quote: 'petoro dece je bez glutena', sub: 'diet' }]);
+  await processTake(add.id, w.deps); void x;
+  const t1 = getTake(first.id); assert.deepEqual(t1.important.map((p) => p.kind), ['allergy', 'diet']); assert.deepEqual(w.db.find((d) => d.id === r1.noteId).important.map((p) => p.kind), ['allergy', 'diet']);
+});
+test('QA-V53-5/7: erasing a traveler finds a name that appears only in an important point; importantPoints filters by planId too', async () => {
+  const { mentionsOf } = await import('../src/notes.js'); const { importantPoints } = await import('../src/important.js');
+  const db = { all: (t) => (t === 'note' ? [{ id: 'n1', text: '• Ishrana', who: '', important: [{ kind: 'diet', text: 'Marko Petrović ne jede svinjetinu.' }] }] : []), get: () => null };
+  assert.deepEqual(mentionsOf({ firstName: 'Marko', lastName: 'Petrović' }, db), ['n1']);
+  assert.equal(importantPoints([{ id: 'n', important: [{ kind: 'diet', text: 'x' }], planId: 'p1' }], { tripId: 'p1' }).length, 1);
+});
+test('QA-V53-6: the typed call sheet keeps the important kind (source guard)', async () => {
+  const { readFileSync } = await import('node:fs'); const src = readFileSync(new URL('../src/views/callui.js', import.meta.url), 'utf8');
+  assert.match(src, /const KINDS = \[[^\]]*'important'/); assert.match(src, /important: on\('important'\)/); assert.match(src, /important: importantOf\(draft\.items\)/);
+});

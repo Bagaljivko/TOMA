@@ -7,6 +7,7 @@ import { t, tn } from '../i18n.js';
 import { esc, icon, sheet, toast } from '../ui.js';
 import { geminiKey, generate } from '../gemini.js';
 import { matchGroup, savedText, MAX_TASKS } from '../notes.js';
+import { importantOf } from '../important.js';
 import { buildCallRequest, parseCall, itemsOn, composeBody, buildSubject, placeholdersLeft, mailtoUrl, validEmail, GREETINGS, MAX_ITEMS } from '../followup.js';
 import { gemErr } from './settings.js';
 import { hasConsent } from '../consent.js';
@@ -14,7 +15,7 @@ import { geminiConsentSheet } from './gemconsent.js';
 import { todayIso } from '../payments.js';
 import { local } from '../store.js';
 
-const KINDS = ['discussed', 'promised', 'toConfirm'];
+const KINDS = ['discussed', 'promised', 'toConfirm', 'important'];
 const groupOptions = (sel) => `<option value="">${esc(t('nt.wholeTrip'))}</option>${all('group').map((g) => `<option value="${esc(g.id)}" ${g.id === sel ? 'selected' : ''}>${esc(g.name)}</option>`).join('')}`;
 const SIG = 'call-signature'; // the planner's signature — device-only convenience, never synced
 
@@ -69,7 +70,7 @@ export function callSummarySheet({ groupId = null } = {}) {
   const on = (k) => itemsOn(draft.items, k);
   function compose() {
     letter.subject = letter.subjectEdited ? letter.subject : buildSubject(groups.find((g) => g.id === groupId)?.name || '', lang);
-    if (!letter.edited) letter.body = composeBody({ greeting: letter.greeting, discussed: on('discussed'), promised: on('promised'), toConfirm: on('toConfirm'), signature: letter.signature, notOffer: letter.notOffer }, lang);
+    if (!letter.edited) letter.body = composeBody({ greeting: letter.greeting, discussed: on('discussed'), promised: on('promised'), toConfirm: on('toConfirm'), important: on('important'), signature: letter.signature, notOffer: letter.notOffer }, lang);
   }
   const itemRow = (x, i) => `<div class="cs-item ${x.check === 'proveri' && !x.on ? 'off' : ''}" data-ii="${i}"><label class="nt-inc"><input type="checkbox" data-iinc ${x.on ? 'checked' : ''} aria-label="${esc(t('cs.item'))}"></label>
     <input data-itext type="text" maxlength="240" value="${esc(x.text)}" placeholder="${esc(t('cs.itemPh'))}" aria-label="${esc(t('cs.item'))}">${x.check === 'proveri' ? `<small class="cs-why" data-why><b>${esc(t('cs.proveri'))}</b> · ${esc(t('cs.why.' + x.why))}</small>` : ''}</div>`;
@@ -185,7 +186,7 @@ export function callSummarySheet({ groupId = null } = {}) {
     saving = true;
     if (letter.signature.trim()) local.set(SIG, letter.signature.trim().slice(0, 120));
     let noteId;
-    if (summary) noteId = create('note', { kind: 'call', text: summary.slice(0, 3000), who: '', groupId: groupId || undefined, at: Date.now() }).id;
+    if (summary) noteId = create('note', { kind: 'call', text: summary.slice(0, 3000), who: '', groupId: groupId || undefined, at: Date.now(), ...(importantOf(draft.items).length ? { important: importantOf(draft.items) } : {}) }).id;
     if (tasks.length) createMany(tasks.map((x) => ({ type: 'task', title: x.title.trim().slice(0, 200), due: x.due || undefined, groupId: x.groupId || undefined, noteId, source: draft.ai ? 'ai' : 'note' })));
     toast(tasks.length ? tn(savedText(!!summary, tasks.length), tasks.length) : t(savedText(!!summary, 0)));
     s.close();

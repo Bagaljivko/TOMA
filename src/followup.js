@@ -49,9 +49,10 @@ export function numbersCovered(text, notes) {
 }
 const NEG = /\b(nisam|nisi|nije|nismo|niste|nisu|neću|nećemo|nema|nemam|nemamo|ne|bez|odustali|odbio|odbila)\b/;
 /** The notes sentence holding the quote has a negation ("nisam obećao …") — the item may say the opposite. */
-function negated(quote, notes) {
+const NEG_IMP = /\b(nisam|nisi|nije|nismo|niste|nisu|nema|nemam|nemamo|ne)\b/; // for important points: "bez glutena" is a diet, but "nije alergičan" says the opposite
+function negated(quote, notes, neg = NEG) {
   const q = fold(quote);
-  for (const sentence of String(notes).split(/(?<=[.!?\n])/)) if (` ${fold(sentence)} `.includes(` ${q} `)) return NEG.test(fold(sentence));
+  for (const sentence of String(notes).split(/(?<=[.!?\n])/)) if (` ${fold(sentence)} `.includes(` ${q} `)) return neg.test(fold(sentence));
   return false;
 }
 /** Share of the item's longer words (5-letter stems) that the notes also use. Invented content ("besplatnim prevozom") has none in the notes. */
@@ -157,7 +158,7 @@ export function parseCall(json, notes, { maxItems = MAX_ITEMS, fromAudio = false
     if (corrected(text, notes)) return { check: 'proveri', why: 'corrected', on: false };
     const sen = sentenceOf(quote, notes);
     if (approx(text, notes)) return { check: 'proveri', why: 'approx', on: false };
-    if (kind !== 'important' && negated(quote, notes)) return { check: 'proveri', why: 'negation', on: false };
+    if (negated(quote, notes, kind === 'important' ? NEG_IMP : NEG)) return { check: 'proveri', why: 'negation', on: false };
     if (HEDGE.test(sen)) return { check: 'proveri', why: 'hedge', on: false };
     return { check: 'ok', on: true };
   };

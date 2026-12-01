@@ -31,7 +31,7 @@ export default {
  'cs.letter': 'Draft e-mail',
  'cs.k.discussed': 'What we discussed',
  'cs.k.promised': 'On our side (promised)',
- 'cs.k.toConfirm': 'Please confirm',
+ 'cs.k.toConfirm': 'Please confirm', 'cs.k.important': 'Important (diet, allergies…)',
  'cs.item': 'Item in the e-mail',
  'cs.itemPh': 'One short sentence…',
  'cs.addItem': 'Add an item',

@@ -245,3 +245,11 @@ test('QA-VB-3: on the audio route a promise is checked against the LIVE text too
   const textRoute = parse2({ candidates: [{ content: { parts: [{ text: JSON.stringify({ summary: 'x', discussed: [], promised: [{ text: 'Poslaćemo ponudu od 330 evra po detetu.', quote: 'poslati ponudu od 330 evra po detetu' }], toConfirm: [], tasks: [] }) }] } }] }, transcript);
   assert.equal(textRoute.items[0].on, true, 'the text route is unchanged');
 });
+
+test('important points: a negated allergy is not switched on ("nije alergičan" says the opposite), but "bez glutena" is a diet and stays on', () => {
+  const mk = (notes, imp) => parse2({ candidates: [{ content: { parts: [{ text: JSON.stringify({ summary: '• x', discussed: [], promised: [], toConfirm: [], tasks: [], important: imp }) }] } }] }, notes).items;
+  const a = mk('Razgovarali smo. Marko nije alergičan na kikiriki. Šaljemo ponudu.', [{ text: 'Marko je alergičan na kikiriki.', quote: 'alergičan na kikiriki', sub: 'allergy' }]);
+  assert.equal(a[0].on, false); assert.equal(a[0].why, 'negation');
+  const b = mk('Razgovarali smo. Petoro dece je bez glutena. Šaljemo ponudu.', [{ text: 'Petoro dece je bez glutena.', quote: 'Petoro dece je bez glutena', sub: 'diet' }]);
+  assert.equal(b[0].on, true);
+});

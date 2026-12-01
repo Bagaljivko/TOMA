@@ -32,7 +32,7 @@ export default {
  'cs.letter': 'Nacrt e-maila',
  'cs.k.discussed': 'O čemu smo razgovarali',
  'cs.k.promised': 'Sa naše strane (obećano)',
- 'cs.k.toConfirm': 'Molimo da potvrde',
+ 'cs.k.toConfirm': 'Molimo da potvrde', 'cs.k.important': 'Važno (ishrana, alergije…)',
  'cs.item': 'Stavka u e-mailu',
  'cs.itemPh': 'Jedna kratka rečenica…',
  'cs.addItem': 'Dodaj stavku',
