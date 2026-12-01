@@ -11,6 +11,7 @@ export default {
  'rt.yes': 'Yes',
  'rt.notYet': 'Not yet',
  'rt.cal': 'Calendar',
+ 'wn.053.pill': 'The “Reci Tomi” button is now a plain solid-orange pill, no glass and no glow, lined up with the RT tab.',
  'wn.051.gear': 'The Settings gear is in the same place on every phone screen.',
  'wn.051.save': 'The browser no longer offers to save a password, address or name: the Gemini key is a masked field and entry fields carry no names the browser recognises.',
  'wn.054.health': 'Allergies and diet mentioned in a call are kept as "Important" on the call card and go into the e-mail as their own point. The health question is gone: whatever you say goes into the notes.',

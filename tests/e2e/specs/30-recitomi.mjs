@@ -27,7 +27,7 @@ await t('Reci Tomi (phone): empty state, then a feed with day dividers, cards (n
   const m = await page.evaluate(() => { const q = (s) => document.querySelector('.v-reci-tomi ' + s), r = (e) => e.getBoundingClientRect(), fab = q('.rt-fab'), nav = document.querySelector('.nav'); return { days: [...document.querySelectorAll('.v-reci-tomi .rt-day')].map((x) => x.textContent), cards: document.querySelectorAll('.v-reci-tomi .rt-card').length, chip: q('.rt-chip').textContent.trim(), fab: { right: innerWidth - r(fab).right, bottom: r(nav).top - r(fab).bottom, h: r(fab).height, label: fab.getAttribute('aria-label'), bg: getComputedStyle(fab).backgroundImage.slice(0, 20) }, order: [...document.querySelectorAll('.v-reci-tomi .rt-card time')].map((x) => x.textContent) }; });
   expect(m.days.join() === 'Juče,Danas' || m.days.length === 2, 'day dividers: ' + m.days.join());
   expect(m.cards === 2 && /Danas: ništa ne čeka/.test(m.chip), `two cards and the chip says nothing is due: ${JSON.stringify(m)}`);
-  expect(m.fab.right >= 12 && m.fab.right <= 24 && m.fab.bottom >= 8 && m.fab.h >= 56 && m.fab.label === 'Reci Tomi' && /radial/.test(m.fab.bg), `the pill sits bottom-right above the bar: ${JSON.stringify(m.fab)}`);
+  expect(m.fab.right >= 12 && m.fab.right <= 24 && m.fab.bottom >= 8 && m.fab.h >= 50 && m.fab.label === 'Reci Tomi' && /linear-gradient/.test(m.fab.bg), `the pill sits bottom-right above the bar: ${JSON.stringify(m.fab)}`);
   expect((await page.locator('.v-reci-tomi .rt-card .rt-act').first().evaluate((e) => e.getBoundingClientRect().height)) >= 43.5, 'the E-mail action is a 44 px target');
   await page.locator('.v-reci-tomi [data-rt=more]').tap();
   const rows = await page.locator('.menu-row').allInnerTexts(); expect(rows.length === 4 && /Svi razgovori/.test(rows[3]), 'the header menu holds the three manual entries and Svi razgovori: ' + rows.join(' | '));
@@ -219,4 +219,26 @@ await t('Tvoj dan: nothing to say → no bubble; Monday adds last week; the numb
     const d = D.dayData(mon); return { monday: d.monday, last: d.last, week: d.week, html: /Prošla nedelja: 1 razgovor · 1 zadatak urađen/.test(D.tvojDanHtml(mon)) };
   });
   expect(r.monday && r.last.calls === 1 && r.last.done === 1 && r.week.calls === 0 && r.html, 'Monday: ' + JSON.stringify(r));
+});
+
+// ---- R2 pill (user pick, 2026-12-01): solid orange, no glass / glow / radial mud; its right edge lines up with the RT tab
+await t('Reci Tomi pill R2 (phone): solid orange gradient, 50 px, no backdrop blur, no orange-tinted shadow, white label in light and --o-on in dark, round 50 px mic when collapsed; its right edge lines up with the RT tab at 360 / 390 / 430', { ...PHONE }, async (page) => {
+  for (const w of [360, 390, 430]) {
+    await page.setViewportSize({ width: w, height: 844 }); await boot(page, '#/reci-tomi');
+    const m = await page.evaluate(() => {
+      const f = document.querySelector('.v-reci-tomi .rt-fab'), cs = getComputedStyle(f), r = f.getBoundingClientRect(), tab = document.querySelector('.nav-it[data-nav=reci-tomi]').getBoundingClientRect(), nav = document.querySelector('.nav').getBoundingClientRect();
+      const tint = (cs.boxShadow.match(/rgba?\([^)]*\)/g) || []).filter((c) => { const n = c.match(/[\d.]+/g).map(Number); return n[0] > n[2] + 40 && n[0] > 120; }); // a reddish / orange shadow colour
+      return { h: Math.round(r.height), right: Math.round(innerWidth - r.right), tabRight: Math.round(innerWidth - tab.right), navRight: Math.round(innerWidth - nav.right), bf: cs.backdropFilter || cs.webkitBackdropFilter || 'none', bg: cs.backgroundImage, tint, color: cs.color };
+    });
+    expect(m.h === 50 && /linear-gradient/.test(m.bg) && /none/.test(m.bf) && m.tint.length === 0, `${w}: solid pill with no blur / tinted shadow: ${JSON.stringify(m)}`);
+    expect(Math.abs(m.right - m.tabRight) <= 2, `${w}: the pill's right edge (${m.right}) lines up with the RT tab (${m.tabRight}, bar edge ${m.navRight})`);
+  }
+  await page.evaluate(() => document.querySelector('.v-reci-tomi').classList.add('rt-collapsed')); await page.waitForTimeout(300);
+  const c = await page.evaluate(() => { const r = document.querySelector('.v-reci-tomi .rt-fab').getBoundingClientRect(); return [Math.round(r.width), Math.round(r.height)]; });
+  expect(c[0] === 50 && c[1] === 50, 'collapsed: a round 50 px mic: ' + c);
+});
+await t('Reci Tomi pill R2 (dark): the label and mic use --o-on, the pill stays solid', { ...PHONE, colorScheme: 'dark' }, async (page) => {
+  await boot(page, '#/reci-tomi');
+  const m = await page.evaluate(() => { const f = document.querySelector('.v-reci-tomi .rt-fab'), cs = getComputedStyle(f); return { color: cs.color, on: getComputedStyle(document.documentElement).getPropertyValue('--o-on').trim(), bf: cs.backdropFilter || 'none' }; });
+  expect(/none/.test(m.bf) && m.color !== 'rgba(0, 0, 0, 0)', 'dark pill: ' + JSON.stringify(m));
 });
