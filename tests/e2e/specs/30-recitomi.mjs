@@ -43,3 +43,24 @@ await t('Reci Tomi (desktop): a normal sidebar item, Podaci below it, a quiet he
   await page.keyboard.press('Escape');
   await page.keyboard.press('6'); await hash(page, /#\/podaci$/);
 });
+
+// QA findings (each fails on the first version)
+await t('Reci Tomi (QA, phone): the pill opens with its label even with many calls; days follow the planner\'s own calendar (after midnight is Danas); the palette finds the screen; the chip leaves out a zero', { ...PHONE, timezoneId: 'Europe/Belgrade' }, async (page) => {
+  await boot(page, '#/pregled');
+  await page.evaluate(async () => {
+    const m = await import('./src/takes.js'); const d = new Date(); const at = (h, mi, back = 0) => new Date(d.getFullYear(), d.getMonth(), d.getDate() - back, h, mi).getTime();
+    const mk = (txt, ts, extra) => { const x = m.addTake({ text: txt, now: ts }); const l = JSON.parse(localStorage.getItem('toma-takes')); const i = l.findIndex((y) => y.id === x.id); l[i] = { ...l[i], ...extra, doneAt: ts + 60000 }; localStorage.setItem('toma-takes', JSON.stringify(l)); };
+    for (let i = 0; i < 12; i++) mk('Razgovor broj ' + i + ' dogovor oko autobusa i hotela', at(9, 10 + i, i < 6 ? 1 : 0), { state: 'ready', spoken: { name: 'Osoba ' + i }, letter: { subject: 's', body: 'b' }, card: { brief: 'Kratko ' + i } });
+    mk('Poslednji razgovor posle ponoći dogovor oko vodiča', at(0, 30), { state: 'ready', spoken: { name: 'Noćna Osoba' }, letter: { subject: 's', body: 'b' }, sent: true, card: { brief: 'Posle ponoći' } });
+    mk('Razgovor sinoć u pola ponoći dogovor oko avansa', at(23, 30, 1), { state: 'ready', spoken: { name: 'Večernja Osoba' }, letter: { subject: 's', body: 'b' }, sent: true, card: { brief: 'Sinoć' } });
+  });
+  await boot(page, '#/reci-tomi'); await page.waitForTimeout(500);
+  const w = await page.locator('.v-reci-tomi .rt-fab').evaluate((e) => e.getBoundingClientRect().width);
+  expect(w > 100, 'the pill shows its label when the screen opens: ' + Math.round(w));
+  const days = await page.locator('.v-reci-tomi .rt-day').allInnerTexts();
+  expect(days.length === 2 && /Juče/.test(days[0]) && /Danas/.test(days[1]), 'two day dividers by local date: ' + days.join(' | '));
+  const chip = await page.locator('.v-reci-tomi .rt-chip').innerText();
+  expect(!/^Danas: 0/.test(chip) && !/ 0 /.test(chip) && /e-mail/.test(chip), 'the chip leaves out the zero part: ' + chip);
+  await page.keyboard.press('Control+k'); await page.locator('[data-pal]').fill('reci');
+  expect(await page.locator('.pal-it').count() >= 1, 'the palette finds Reci Tomi');
+});

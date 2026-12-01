@@ -1,5 +1,6 @@
 // Settings (calm layout, S1) texts — same keys in i18n-set.sr.js / .en.js.
 export default {
+ 'rt.dueHead': 'Danas',
  'set.dataRow': 'Podaci i dokumenti',
  'nav.rt': 'Reci Tomi',
  'rt.title': 'Reci Tomi',

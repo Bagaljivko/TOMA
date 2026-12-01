@@ -15,7 +15,7 @@ import { openPalette } from '../shell.js';
 
 let root, app;
 const clock = (ms) => new Date(ms).toLocaleTimeString(getLang() === 'en' ? 'en-GB' : 'sr-Latn', { hour: '2-digit', minute: '2-digit' });
-const dayKey = (ms) => new Date(ms).toISOString().slice(0, 10);
+const dayKey = (ms) => { const d = new Date(ms); return `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`; }; // the planner's own calendar day, not UTC
 const dayLabel = (ms) => {
   const d = new Date(ms), now = new Date(), diff = Math.round((new Date(now.getFullYear(), now.getMonth(), now.getDate()) - new Date(d.getFullYear(), d.getMonth(), d.getDate())) / 864e5);
   return diff <= 0 ? t('rt.today') : diff === 1 ? t('rt.yesterday') : d.toLocaleDateString(getLang() === 'en' ? 'en-GB' : 'sr-Latn', { weekday: 'long' }).replace(/^./, (c) => c.toUpperCase()) + (diff > 6 ? ' · ' + fmtDate(d.toISOString().slice(0, 10) + 'T12:00', { day: 'numeric', month: 'short' }) : '');
@@ -31,7 +31,7 @@ export function dueNumbers() {
 }
 function chipHtml() {
   const { tasks, mails } = dueNumbers();
-  const text = !tasks && !mails ? t('rt.dueNone') : t('rt.dueLine', { tasks: tn('rt.tasksN', tasks), mails: tn('rt.mailsN', mails) });
+  const text = !tasks && !mails ? t('rt.dueNone') : `${t('rt.dueHead')}: ${[tasks ? tn('rt.tasksN', tasks) : '', mails ? tn('rt.mailsN', mails) : ''].filter(Boolean).join(' · ')}`; // only the part that is not zero
   return `<button type="button" class="rt-chip" data-rt="due">${esc(text)}${icon('chevR', 'dim')}</button>`;
 }
 function cardHtml(x) {
@@ -93,6 +93,7 @@ const view = {
       ${fab()}`;
     const f = root.querySelector('.rt-feed');
     if (keepScroll && !nearEnd) f.scrollTop = at; else f.scrollTop = f.scrollHeight;
+    f._y = f.scrollTop; root.classList.remove('rt-collapsed'); // jumping to the newest call is not the planner scrolling: the pill opens with its label
   },
 };
 export default view;
