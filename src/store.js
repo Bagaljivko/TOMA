@@ -171,6 +171,33 @@ function stamp(rec, by, isNew) {
   rec.updatedAt = now; rec.updatedBy = by; rec.rev = tick(now);
   return rec;
 }
+// ---- one undo stack for the whole app (desktop Ctrl+Z / Ctrl+Shift+Z): the planner's own edits of the open trip, grouped per turn of the event loop
+const JR = { steps: [], redo: [], open: null, replay: false };
+function jot(before) {
+  if (JR.replay || !before.length) return;
+  const trip = M().cur, mine = before.filter((b) => { const r = b.prev || cache.get(b.id); return r && r.type !== 'plan' && !UNSCOPED.includes(r.type); });
+  if (!mine.length) return;
+  if (!JR.open) { JR.open = { trip, list: [] }; JR.steps.push(JR.open); JR.redo.length = 0; if (JR.steps.length > 60) JR.steps.shift(); setTimeout(() => { JR.open = null; }, 0); }
+  JR.open.list.push(...mine);
+}
+function replayStep(step, into) {
+  JR.replay = true;
+  try {
+    const inverse = [];
+    for (const { id, prev } of [...step.list].reverse()) {
+      const cur = cache.get(id), live = cur && !cur.deleted ? cur : null;
+      inverse.push({ id, prev: live });
+      if (!prev) { if (live) remove(id); }
+      else if (!live) restore([prev]);
+      else { const patch = { ...prev }; for (const k of Object.keys(live)) if (!(k in prev)) patch[k] = undefined; updateMany([[id, patch]]); }
+    }
+    into.push({ trip: step.trip, list: inverse.reverse() });
+  } finally { JR.replay = false; }
+}
+/** Undo / redo the last change of the open trip. Returns false when there is nothing to do. */
+export function undoStep() { const s = JR.steps.pop(); if (!s) return false; if (s.trip !== M().cur) { JR.steps.length = 0; return false; } JR.open = null; replayStep(s, JR.redo); return true; }
+export function redoStep() { const s = JR.redo.pop(); if (!s || s.trip !== M().cur) return false; JR.open = null; replayStep(s, JR.steps); return true; }
+export const undoDepth = () => JR.steps.length;
 function emit(recs, remote = false) {
   events.dispatchEvent(new CustomEvent('change', { detail: { ids: recs.map((r) => r.id), types: [...new Set(recs.map((r) => r.type))], remote } }));
 }
@@ -201,7 +228,7 @@ function insertMany(list, { by = currentUser().id } = {}) {
   const recs = list.map((f) => { const pid = cur ? tripFor(f) : ''; return stamp({ ...f, id: f.id || newId(f.type), ...(pid && !f.planId ? { planId: pid } : {}) }, by, true); });
   recs.push(...adoptStarter(recs.filter((r) => r.type !== 'plan' && !UNSCOPED.includes(r.type)).map((r) => r.planId))); // the first thing put into a starter plan queues it (with its oldest revision) so it travels with that
   recs.forEach((r) => put(r.id, r));
-  persist(recs); emit(recs);
+  persist(recs); emit(recs); jot(recs.map((r) => ({ id: r.id, prev: null })));
   return recs;
 }
 /** A refused change (archived trip) gives back the record as it is, so a caller never crashes on `undefined`. */
@@ -239,16 +266,16 @@ export function update(id, patch) { return updateMany([[id, patch]])[0] || cache
 /** Several changes as one write and one change event (e.g. drag & drop that touches two rooms). */
 export function updateMany(pairs) {
   const by = currentUser().id;
-  const recs = [];
+  const recs = [], before = [];
   const shut = pairs.find(([id, patch]) => { const c = cache.get(id); return c && !c.deleted && isShut(c.type, c.type === 'plan' ? c.id : ownerId(c), patch); });
   if (shut) { readonly(cache.get(shut[0]).type, ownerId(cache.get(shut[0]))); return []; } // the whole batch, never half of a drag
   for (const [id, patch] of pairs) {
     const cur = cache.get(id);
     if (!cur) continue;
     const next = stamp({ ...cur, ...patch, id, type: cur.type }, by, false);
-    put(id, next); recs.push(next);
+    put(id, next); recs.push(next); before.push({ id, prev: cur });
   }
-  if (recs.length) { persist(recs); emit(recs); }
+  if (recs.length) { persist(recs); emit(recs); jot(before); }
   return recs;
 }
 export function remove(id) {
@@ -257,7 +284,7 @@ export function remove(id) {
   if (isShut(cur.type, cur.type === 'plan' ? cur.id : ownerId(cur), null, true)) return readonly(cur.type, ownerId(cur));
   const t = stamp({ id, type: cur.type, createdAt: cur.createdAt, createdBy: cur.createdBy, deleted: true }, currentUser().id, false);
   if (quietGone(cur)) { t.rev = STARTER_REV; put(id, t); persistQuiet([t]); emit([t]); return; }
-  put(id, t); persist([t]); emit([t]);
+  put(id, t); persist([t]); emit([t]); jot([{ id, prev: cur }]);
 }
 
 /** Delete several records as one write and one change event (a group with its travelers). Returns them for restore(). */
@@ -274,7 +301,7 @@ export function removeMany(ids, { force = false } = {}) {
   }
   if (quiet.length) persistQuiet(quiet);
   if (recs.length) persist(recs);
-  if (recs.length || quiet.length) emit([...recs, ...quiet]);
+  if (recs.length || quiet.length) { emit([...recs, ...quiet]); jot(gone.map((g) => ({ id: g.id, prev: g }))); }
   return gone;
 }
 /** Undo for removeMany: the records come back as new versions, so the undo also wins on other devices. */

@@ -166,6 +166,12 @@ addEventListener('keydown', (e) => {
   if (sheetOpen()) return;
   const v = ROUTES.find(([id]) => id === active)?.[3];
   if (v?.keys?.(e)) { e.preventDefault(); return; }
+  if ((e.ctrlKey || e.metaKey) && !e.altKey && e.key.toLowerCase() === 'z' && !isTyping(e)) { // one undo stack for the whole app (the rooms screen keeps its own handling above)
+    const did = e.shiftKey ? storeApi.redoStep() : storeApi.undoStep();
+    if (did) toast(t(e.shiftKey ? 'undo.redone' : 'undo.undone')); else toast(t('undo.none'));
+    e.preventDefault(); return;
+  }
+  if ((e.ctrlKey || e.metaKey) && !e.altKey && e.key.toLowerCase() === 'y' && !isTyping(e)) { toast(t(storeApi.redoStep() ? 'undo.redone' : 'undo.none')); e.preventDefault(); return; }
   if (isTyping(e) || e.ctrlKey || e.metaKey || e.altKey) return;
   if (/^[1-6]$/.test(e.key)) { go(`#/${NAV[+e.key - 1][0]}`); e.preventDefault(); }
   else if (e.key === '?') { showShortcuts(); e.preventDefault(); }

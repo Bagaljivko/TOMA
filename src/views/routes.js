@@ -19,6 +19,7 @@ import { daysHtml, daySub, freeHtml, returnEmptyHtml, returnNotesHtml, returnFoo
 /** A hotel or place without its map pin yet (plan 1.3/1.4) is listed but never drawn — Leaflet refuses an empty location. */
 const hasLoc = (p) => !!p && Number.isFinite(p.lat) && Number.isFinite(p.lng);
 
+let dragPax = null;
 let hooked = false, root, app, map = null, layers = null, sel = local.get('rt-sel', null), tab = 'vehicles', snap = 'peek', sum = null, focusStop = null;
 // the trip day by day (plan 6.4): which day is on screen and what it holds
 let dayI = 0, days = [], day = null, mode = 'out', trip = null, ret = null, fitKey = '';
@@ -59,6 +60,11 @@ const view = {
     el.addEventListener('click', onClick);
     el.addEventListener('change', (e) => { if (e.target.matches('[data-ret-restart]')) { if (!setReturnStart(e.target.value)) { e.target.classList.add('bad'); toast(t('day.badTime')); } } });
     el.addEventListener('input', (e) => { if (e.target.matches('[data-ret-start], [data-ret-restart]')) e.target.classList.remove('bad'); });
+    // desktop: drag an unserved traveler onto a vehicle card (the same rule as the "assign" menu: the vehicle must stop at the traveler's pickup)
+    el.addEventListener('dragstart', (e) => { const n = e.target.closest?.('[data-pax][draggable]'); if (!n) return; e.dataTransfer.setData('text/plain', n.dataset.pax); e.dataTransfer.effectAllowed = 'move'; dragPax = n.dataset.pax; el.classList.add('dragging-pax'); });
+    el.addEventListener('dragend', () => { dragPax = null; el.classList.remove('dragging-pax'); el.querySelectorAll('.vcard.drop').forEach((x) => x.classList.remove('drop')); });
+    el.addEventListener('dragover', (e) => { const v = dragPax && e.target.closest?.('.vcard[data-veh]'); if (!v) return; e.preventDefault(); e.dataTransfer.dropEffect = 'move'; el.querySelectorAll('.vcard.drop').forEach((x) => x !== v && x.classList.remove('drop')); v.classList.add('drop'); });
+    el.addEventListener('drop', (e) => { const v = dragPax && e.target.closest?.('.vcard[data-veh]'); if (!v) return; e.preventDefault(); const p = get(dragPax); dragPax = null; el.classList.remove('dragging-pax'); v.classList.remove('drop'); if (p) assignTo(p, v.dataset.veh); });
     bindMenu(el, '[data-veh]', vehicleMenu, (n) => get(n.dataset.veh)?.name);
     bindMenu(el, '[data-stop]', stopMenu, (n) => stopOf(n)?.place?.name);
     bindMenu(el, '[data-pax]', paxMenu, (n) => fullName(get(n.dataset.pax) || {}));
@@ -114,7 +120,14 @@ const view = {
   },
   layoutChanged() { this.render(); requestAnimationFrame(() => map?.invalidateSize()); },
   keys(e) {
-    if (isTyping(e) || e.metaKey || e.ctrlKey || e.altKey) return false;
+    if (isTyping(e) || e.metaKey || e.ctrlKey) return false;
+    if (e.altKey) { // Alt ↑ / Alt ↓ move the selected stop (the menu shows these keys)
+      if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return false;
+      const node = root.querySelector('.stop.focus') || document.activeElement?.closest?.('[data-stop]'); if (!node) return false;
+      const it = stopMenu(node).find((x) => x.hint === (e.key === 'ArrowUp' ? 'Alt ↑' : 'Alt ↓'));
+      if (it && !it.disabled) it.onClick();
+      return true;
+    }
     const ids = sum?.routes.map((r) => r.vehicle.id) || [];
     if (e.key === ']') { select(ids[(ids.indexOf(sel) + 1) % ids.length]); return true; }
     if (e.key === '[') { select(ids[(ids.indexOf(sel) - 1 + ids.length) % ids.length] || ids.at(-1)); return true; }
@@ -193,7 +206,7 @@ function groupsHtml() {
   const groups = all('group');
   return `${sum.unserved.length ? `<div class="sec"><div class="sec-h"><h2 class="bad">${icon('warn')}${esc(t('routes.unservedTitle'))}</h2><span class="muted">${sum.unserved.length}</span></div>
     <p class="hint">${esc(t('routes.unservedHint'))}</p>
-    <div class="list">${sum.unserved.map((p) => `<button type="button" class="prow" data-pax="${p.id}"><span class="avatar">${esc(p.firstName[0] + p.lastName[0])}</span><span class="pmain"><b>${esc(fullName(p))}</b><small><em class="why" data-why="${unservedReason(p)}">${esc(t('routes.why.' + unservedReason(p)))}</em> · ${esc(get(p.groupId)?.name || '')}</small></span>${icon('chevR', 'dim')}</button>`).join('')}</div></div>` : ''}
+    <div class="list">${sum.unserved.map((p) => `<button type="button" class="prow" data-pax="${p.id}" ${layout() === 'desktop' ? 'draggable="true"' : ''}><span class="avatar">${esc(p.firstName[0] + p.lastName[0])}</span><span class="pmain"><b>${esc(fullName(p))}</b><small><em class="why" data-why="${unservedReason(p)}">${esc(t('routes.why.' + unservedReason(p)))}</em> · ${esc(get(p.groupId)?.name || '')}</small></span>${icon('chevR', 'dim')}</button>`).join('')}</div></div>` : ''}
     <div class="sec"><div class="sec-h"><h2>${esc(t('routes.groups'))}</h2></div><div class="list">${groups.map((g) => {
       const pax = sum.pax.filter((p) => p.groupId === g.id);
       const vs = [...new Set(pax.map((p) => p.vehicleId).filter(Boolean))].map(get).filter(Boolean);
@@ -308,10 +321,16 @@ function assignSheet(p) {
   const s = sheet({ title: t('routes.assignTitle', { name: fullName(p) }), size: 'sm', body: options.length ? `<div class="list">${options.map((r) => `<button type="button" class="vcard" data-to="${r.vehicle.id}" style="--c:${vehicleColor(r.vehicle)}"><span class="vbadge">${esc(shortName(r.vehicle))}</span><span class="vmain"><b>${esc(r.vehicle.name)}</b><small>${esc(t('routes.freeSeats', { n: r.vehicle.seats - r.maxLoad }))}</small></span>${r.vehicle.seats - r.maxLoad <= 0 ? `<span class="tag bad">${esc(t('routes.full'))}</span>` : ''}</button>`).join('')}</div><p class="hint">${esc(t('routes.assignHint'))}</p>` : `<p class="muted">${esc(t('routes.noRouteHere'))}</p>` });
   s.body.addEventListener('click', (e) => {
     const b = e.target.closest('[data-to]'); if (!b) return;
-    const prev = p.vehicleId;
-    update(p.id, { vehicleId: b.dataset.to }); s.close();
-    toast(t('routes.assigned', { name: fullName(p), v: get(b.dataset.to).name }), { action: t('common.undo'), onAction: () => update(p.id, { vehicleId: prev }) });
+    s.close(); assignTo(p, b.dataset.to);
   });
+}
+/** Put a traveler in a vehicle (menu or drag and drop): only a vehicle that stops at the traveler's pickup; one undo. */
+function assignTo(p, vehicleId) {
+  const r = sum.routes.find((x) => x.vehicle.id === vehicleId);
+  if (!r || !r.route.stops.some((s) => s.ref === p.pickupId)) { toast(t('routes.notAtPickup', { v: get(vehicleId)?.name || '' }), { kind: 'bad' }); return; }
+  const prev = p.vehicleId;
+  update(p.id, { vehicleId });
+  toast(t('routes.assigned', { name: fullName(p), v: get(vehicleId).name }), { action: t('common.undo'), onAction: () => update(p.id, { vehicleId: prev }) });
 }
 
 // Real optimisation: the solver runs in a few milliseconds, so there is no waiting screen — straight to the proposal.

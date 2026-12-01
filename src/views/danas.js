@@ -43,21 +43,19 @@ export const hideTvojDan = () => local.set(KEY, dayId());
 /** The chip's numbers: tasks that are due and promises that are open. */
 export function chipNumbers() { const d = dayData(); return { tasks: d.tasks.length, promises: d.promises.length }; }
 
-/** Danas: Rok danas (tick to finish, 5 s to take it back), Obećao sam, and the week. */
+const tkRow = (x) => `<li class="rt-tk"><button type="button" class="rt-tick nt-check" data-tick="${esc(x.id)}" aria-label="${esc(t('nt.markDone'))}"></button><span>${esc(x.title)}${x.who ? `<small>${esc(x.who)}</small>` : ''}</span></li>`;
+/** The body of Danas: Rok danas · Obećao sam · the week (a quiet week shows no zeros). Used by the sheet and by the side column on a wide desktop. */
+export function danasBody() {
+  const d = dayData(), sec = (h, list) => list.length ? `<h4>${esc(h)}</h4><ul class="rt-tks">${list.slice(0, 6).map(tkRow).join('')}</ul>${list.length > 6 ? `<small>${esc(tn('rt.dayMore', list.length - 6))}</small>` : ''}` : '';
+  const body = sec(t('rt.dueToday'), d.tasks) + sec(t('rt.promised'), d.promises) || `<p class="muted">${esc(t('rt.nothingDue'))}</p>`;
+  if (!d.week.calls && !d.week.done && !d.last.calls && !d.last.done) return body;
+  return `${body}<h4>${esc(t('rt.week'))}</h4><dl class="rt-wk"><div><dt>${esc(t('rt.thisWeek'))}</dt><dd>${esc(weekLine(d.week))}</dd></div><div><dt>${esc(t('rt.lastWeek'))}</dt><dd>${esc(weekLine(d.last))}</dd></div></dl>`;
+}
+/** A tick finishes a task; 6 s to take it back. */
+export function tickTask(id) { update(id, { doneAt: Date.now() }); toast(t('nt.doneToast'), { action: t('common.undo'), ms: 6000, onAction: () => update(id, { doneAt: null }) }); }
+/** Danas as a sheet (the pinned chip). */
 export function danasSheet() {
-  const row = (x) => `<li class="rt-tk"><button type="button" class="rt-tick nt-check" data-tick="${esc(x.id)}" aria-label="${esc(t('nt.markDone'))}"></button><span>${esc(x.title)}${x.who ? `<small>${esc(x.who)}</small>` : ''}</span></li>`;
-  const draw = () => {
-    const d = dayData(), sec = (h, list) => list.length ? `<h4>${esc(h)}</h4><ul class="rt-tks">${list.slice(0, 6).map(row).join('')}</ul>${list.length > 6 ? `<small>${esc(tn('rt.dayMore', list.length - 6))}</small>` : ''}` : '';
-    const body = sec(t('rt.dueToday'), d.tasks) + sec(t('rt.promised'), d.promises) || `<p class="muted">${esc(t('rt.nothingDue'))}</p>`;
-    if (!d.week.calls && !d.week.done && !d.last.calls && !d.last.done) return body; // a quiet week shows no zeros
-    return `${body}<h4>${esc(t('rt.week'))}</h4><dl class="rt-wk"><div><dt>${esc(t('rt.thisWeek'))}</dt><dd>${esc(weekLine(d.week))}</dd></div><div><dt>${esc(t('rt.lastWeek'))}</dt><dd>${esc(weekLine(d.last))}</dd></div></dl>`;
-  };
-  const s = sheet({ title: t('rt.dueHead'), size: 'md', className: 'rt-danas', body: `<div data-danas>${draw()}</div>`, actions: [{ label: t('rt.allTasks'), onClick: () => { notesSheet({}); return false; } }] });
-  s.el.addEventListener('click', (e) => {
-    const b = e.target.closest('[data-tick]'); if (!b) return;
-    const id = b.dataset.tick; update(id, { doneAt: Date.now() });
-    s.el.querySelector('[data-danas]').innerHTML = draw();
-    toast(t('nt.doneToast'), { action: t('common.undo'), ms: 6000, onAction: () => update(id, { doneAt: null }) });
-  });
+  const s = sheet({ title: t('rt.dueHead'), size: 'md', className: 'rt-danas', body: `<div data-danas>${danasBody()}</div>`, actions: [{ label: t('rt.allTasks'), onClick: () => { notesSheet({}); return false; } }] });
+  s.el.addEventListener('click', (e) => { const b = e.target.closest('[data-tick]'); if (!b) return; tickTask(b.dataset.tick); s.el.querySelector('[data-danas]').innerHTML = danasBody(); });
   return s;
 }

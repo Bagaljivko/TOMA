@@ -42,6 +42,16 @@ const view = {
     el.addEventListener('dragleave', (e) => { e.target.closest('[data-zone]')?.classList.remove('over'); });
     el.addEventListener('drop', (e) => { const z = e.target.closest('[data-zone]'); if (!z) return; e.preventDefault(); z.classList.remove('over'); const f = e.dataTransfer.files?.[0]; if (f) readFile(z.dataset.zone, f); });
     onSeg(el, 'show', (v) => { show = v; drawTable(); });
+    // desktop: rows copied from Excel (tab-separated) pasted anywhere on the import screen become a review — parsed here on the device, nothing is sent
+    document.addEventListener('paste', (e) => {
+      if (!root || root.hidden || this.mode !== 'home' || isTyping(e)) return;
+      const text = e.clipboardData?.getData('text/plain') || ''; if (!text.includes('\t') || !/\n/.test(text.trim())) return;
+      const rows = parseCsv(text.replace(/\s+$/, ''), '\t'); if (rows.length < 2) return;
+      e.preventDefault();
+      const kind = guessKind(rows[0]), r = fromRows(kind, t('data.pasted'), rows, 'xlsx');
+      if (!r) { toast(t('data.readFailed'), { kind: 'bad' }); return; }
+      review = r; show = 'all'; toast(tn('data.pastedToast', rows.length - 1)); app.go(`#/podaci/pregled/${kind}`);
+    });
   },
   show(params, query) {
     const sub = params[0];
@@ -115,9 +125,9 @@ function fromSample(kind, source, file = '', imageUrl = '') {
   const s = sampleExtraction(kind);
   return { kind, source, sample: true, file: file || t(`data.sampleFile.${kind}`), imageUrl, columns: [...s.columns], rows: s.rows.map((r) => [...r]), issues: structuredClone(s.issues || {}), off: new Set() };
 }
-function parseCsv(text) {
+function parseCsv(text, forced = '') {
   const first = text.split(/\r?\n/)[0] || '';
-  const delim = (first.match(/;/g) || []).length > (first.match(/,/g) || []).length ? ';' : first.includes('\t') ? '\t' : ',';
+  const delim = forced || (first.match(/;/g) || []).length > (first.match(/,/g) || []).length ? ';' : first.includes('\t') ? '\t' : ',';
   const rows = []; let row = [], cell = '', q = false;
   for (let i = 0; i < text.length; i++) {
     const c = text[i];
@@ -137,6 +147,12 @@ const GUESS = {
   birthDate: /(datum ro|rodjen|rođen|birth)/i, guardianName: /(roditelj|staratelj|guardian|parent)/i, guardianPhone: /(tel.*(roditelj|staratelj|kontakt)|(parent|guardian|contact).*phone)/i, health: /(zdravl|alergij|ishran|health|diet)/i,
   hotel: /hotel/i, room: /^(soba|room|br)/i, roomType: /(tip sobe|room ?type|tip)/i, guest1: /(gost|guest).*1|^gost$/i, guest2: /(gost|guest).*2/i, guest3: /(gost|guest).*3/i, guest4: /(gost|guest).*4/i,
 };
+/** Which list a pasted table is: the kind whose columns the header names match best (passengers when unsure). */
+function guessKind(head) {
+  let best = 'passengers', n = 0;
+  for (const k of Object.keys(FIELDS)) { const c = FIELDS[k].filter((f) => GUESS[f] && head.some((h) => GUESS[f].test(String(h)))).length; if (c > n) { n = c; best = k; } }
+  return best;
+}
 function fromCsv(kind, file, text) { return fromRows(kind, file.name, parseCsv(text), 'csv'); }
 /** Table rows (first row = header) → review. Columns are guessed from the header. With `ordered`, rows are already in FIELDS order (Gemini). */
 function fromRows(kind, name, rows, source, ordered = false) {

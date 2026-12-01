@@ -266,3 +266,16 @@ await t('QA (6.4 review): day trips follow the trip when its dates move; a day t
   await page.locator('.toast', { hasText: 'van datuma' }).getByRole('button', { name: 'Poništi' }).click();
   expect((await legs(page, 'trip')).length === 1, 'undo brings it back');
 });
+
+await t('desktop: Alt+↑ / Alt+↓ move the selected stop (the menu shows these keys — the old code ignored them)', { ...DESK }, async (page) => {
+  await page.goto(srv.base + '#/rute'); await page.waitForFunction(() => window.__toma); await page.waitForTimeout(500);
+  const left = page.locator('.v-rute [data-slot=left]');
+  await left.locator('.vcard[data-veh=veh_1]').click();
+  await page.waitForFunction(() => document.querySelectorAll('.v-rute [data-slot=left] .stops .stop').length >= 3);
+  const kinds = () => page.evaluate(() => window.__toma.store.all('route').find((x) => x.vehicleId === 'veh_1').stops.map((s) => s.kind).join());
+  const before = await kinds();
+  await left.locator('.stops .stop.rest').click(); await page.waitForTimeout(200);
+  await page.keyboard.press('Alt+ArrowUp'); await page.waitForTimeout(400);
+  const after = await kinds();
+  expect(before !== after && /pickup,rest,/.test(after.replace('pickup,pickup,rest', 'pickup,rest')), `the rest stop moved up: ${before} -> ${after}`);
+});

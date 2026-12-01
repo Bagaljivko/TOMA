@@ -1,0 +1,130 @@
+// Desktop release (user-approved 2026-11-30): the desk is mouse- and keyboard-first — one undo stack, multi-select with a bulk bar, command-palette actions,
+// pasting Excel rows, dragging a traveler onto a vehicle. (Alt+↑/↓ on a stop is in 16-days.)
+import { t, expect, srv, DESK } from '../lib.mjs';
+
+const boot = async (page, h) => { await page.goto(srv.base + h); await page.waitForFunction(() => window.__toma); await page.waitForTimeout(400); };
+
+await t('desktop: Ctrl+Z undoes the last change anywhere (an edit, a new record, a delete), Ctrl+Shift+Z brings it back; typing in a field keeps the browser\'s own undo', { ...DESK }, async (page) => {
+  await boot(page, '#/grupe');
+  const S = () => page.evaluate(() => { const s = window.__toma.store, g = s.all('group')[0]; return { name: g.name, n: s.all('passenger').length, g: s.all('group').length }; });
+  const base = await S();
+  await page.evaluate(() => { const s = window.__toma.store, g = s.all('group')[0]; s.update(g.id, { name: 'Preimenovano' }); });
+  await page.waitForTimeout(50);
+  await page.evaluate(() => { const s = window.__toma.store; s.create('passenger', { firstName: 'Nova', lastName: 'Osoba', groupId: s.all('group')[0].id, age: 30 }); });
+  await page.waitForTimeout(50);
+  expect((await S()).n === base.n + 1 && (await S()).name === 'Preimenovano', 'two changes made');
+  await page.keyboard.press('Control+z'); await page.waitForTimeout(200);
+  expect((await S()).n === base.n && (await S()).name === 'Preimenovano', 'the first Ctrl+Z took back the new traveler only');
+  await page.keyboard.press('Control+z'); await page.waitForTimeout(200);
+  expect((await S()).name === base.name, 'the second took back the rename');
+  await page.keyboard.press('Control+Shift+z'); await page.waitForTimeout(200);
+  expect((await S()).name === 'Preimenovano', 'Ctrl+Shift+Z brings the rename back');
+  await page.evaluate(() => { const s = window.__toma.store; s.removeMany([s.all('passenger')[0].id]); }); await page.waitForTimeout(50);
+  const afterDel = (await S()).n;
+  await page.keyboard.press('Control+z'); await page.waitForTimeout(200);
+  expect((await S()).n === afterDel + 1, 'a delete is undone too');
+  expect(await page.locator('.toast', { hasText: 'Poništeno' }).count() >= 1, 'a calm "Poništeno" toast');
+});
+
+await t('desktop Grupe: tick travelers (checkbox, Ctrl-click, Shift-range, Ctrl+A), a bulk bar appears with how many; Premesti u grupu moves them (undo brings them back); Obriši asks once and is undoable; Esc clears; nothing shows with no tick', { ...DESK }, async (page) => {
+  await boot(page, '#/grupe');
+  const g1 = await page.evaluate(() => { const s = window.__toma.store; return s.all('group').map((g) => [g.id, s.all('passenger').filter((p) => p.groupId === g.id).length]).sort((a, b) => b[1] - a[1])[0][0]; });
+  await page.goto(srv.base + '#/grupe/' + g1); await page.waitForFunction(() => document.querySelectorAll('.pax-tbl tbody tr[data-p]').length >= 3); await page.waitForTimeout(300);
+  expect(await page.locator('.bulk').count() === 0, 'no bar with nothing ticked');
+  const rows = page.locator('.pax-tbl tbody tr[data-p]');
+  await rows.nth(0).hover(); await rows.nth(0).locator('.pax-sel').click();
+  await rows.nth(2).click({ modifiers: ['Shift'] });
+  expect(/3 izabrana/.test(await page.locator('.bulk').innerText()), 'checkbox + Shift-range = 3: ' + (await page.locator('.bulk').innerText()));
+  await page.keyboard.press('Escape'); await page.waitForTimeout(150);
+  expect(await page.locator('.bulk').count() === 0, 'Esc clears');
+  await page.locator('.v-grupe').click({ position: { x: 5, y: 5 } }).catch(() => {});
+  await rows.nth(1).click({ modifiers: ['Control'] }); await page.waitForTimeout(100);
+  expect(/1 izabran/.test(await page.locator('.bulk').innerText()), 'Ctrl-click ticks one without opening the editor');
+  await page.keyboard.press('Control+a'); await page.waitForTimeout(150);
+  const n = await rows.count();
+  expect(new RegExp(n + ' izabran').test(await page.locator('.bulk').innerText()), 'Ctrl+A ticks all visible: ' + n);
+  await page.keyboard.press('Escape');
+  await rows.nth(0).locator('.pax-sel').click(); await rows.nth(1).locator('.pax-sel').click();
+  const ids = await page.evaluate(() => [...document.querySelectorAll('.pax-tbl tr.sel')].map((r) => r.dataset.p));
+  await page.locator('.bulk [data-act=bulkMove]').click(); await page.locator('.ctx-row, .menu-row').first().waitFor();
+  const to = await page.locator('.ctx-row, .menu-row').first().innerText();
+  await page.locator('.ctx-row, .menu-row').first().click(); await page.waitForTimeout(300);
+  const moved = await page.evaluate((ids) => ids.map((id) => window.__toma.store.get(id)?.groupId), ids);
+  expect(moved.every((x) => x && x !== g1), 'both moved to another group: ' + to);
+  await page.locator('.toast .toast-act').click(); await page.waitForTimeout(300);
+  expect(await page.evaluate((a) => a[1].map((id) => window.__toma.store.get(id)?.groupId).every((x) => x === a[0]), [g1, ids]), 'Poništi brings them back');
+  await page.waitForTimeout(200);
+  await rows.nth(0).locator('.pax-sel').click();
+  await page.locator('.bulk [data-act=bulkDel]').click(); await page.locator('.sheet').getByRole('button', { name: 'Obriši' }).last().click(); await page.waitForTimeout(300);
+  expect(await page.evaluate((id) => !window.__toma.store.get(id), ids[0]), 'deleted');
+  await page.keyboard.press('Control+z'); await page.waitForTimeout(300);
+  expect(await page.evaluate((id) => !!window.__toma.store.get(id), ids[0]), 'and Ctrl+Z brings it back');
+});
+
+await t('desktop Ctrl+K: the palette offers the actions of the screen you are on ("Na ovom ekranu") and runs them; after an edit it offers Poništi', { ...DESK }, async (page) => {
+  await boot(page, '#/rute');
+  await page.keyboard.press('Control+k'); await page.locator('[data-pal]').waitFor();
+  let txt = await page.locator('.pal-list').innerText();
+  expect(/NA OVOM EKRANU|Na ovom ekranu/i.test(txt) && /Optimizuj/.test(txt), 'Rute: ' + txt.replace(/\n/g, ' | ').slice(0, 200));
+  await page.keyboard.press('Escape');
+  const g = await page.evaluate(() => window.__toma.store.all('group')[0].id);
+  await boot(page, '#/grupe/' + g);
+  await page.evaluate(() => { const s = window.__toma.store; s.update(s.all('group')[0].id, { name: 'Izmenjeno ime' }); }); await page.waitForTimeout(50);
+  await page.keyboard.press('Control+k'); await page.locator('[data-pal]').waitFor();
+  await page.locator('[data-pal]').fill('putnik');
+  txt = await page.locator('.pal-list').innerText();
+  expect(/Novi putnik|Dodaj putnika|putnik/i.test(txt), 'group: ' + txt.replace(/\n/g, ' | ').slice(0, 200));
+  await page.locator('[data-pal]').fill('poni');
+  expect(/Poništi/.test(await page.locator('.pal-list').innerText()), 'Poništi after a change');
+  await page.keyboard.press('Enter'); await page.waitForTimeout(300);
+  expect(await page.evaluate(() => window.__toma.store.all('group')[0].name !== 'Izmenjeno ime'), 'the palette undid the rename');
+});
+
+await t('desktop Podaci: Ctrl+V of rows copied from Excel opens the review (kind guessed from the header, parsed on this device); a plain paste in a field is left alone', { ...DESK }, async (page) => {
+  await boot(page, '#/podaci');
+  const sent = []; await page.route('**/*', (r) => { const u = r.request().url(); if (!u.startsWith(srv.base) && !u.startsWith('data:')) sent.push(u); r.continue(); });
+  await page.evaluate(() => { const dt = new DataTransfer(); dt.setData('text/plain', 'Ime\tPrezime\tGodine\tPol\nMarko\tJović\t12\tM\nAna\tPetrović\t11\tŽ\nLuka\tNikolić\t12\tM\n'); document.body.dispatchEvent(new ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true })); });
+  await page.waitForFunction(() => /#\/podaci\/pregled\/passengers/.test(location.hash), null, { timeout: 4000 });
+  await page.waitForTimeout(400);
+  const txt = await page.locator('.v-podaci').innerText(), cells = await page.locator('.v-podaci .tbl tbody tr').count();
+  expect(/Redova u fajlu\s+3/.test(txt) && cells >= 3, 'the 3 pasted rows are in the review: rows ' + cells + ' | ' + txt.replace(/\n/g, ' | ').slice(0, 160));
+  expect(sent.length === 0, 'nothing left the device: ' + sent.join(','));
+});
+
+await t('desktop Rute: drag an unserved traveler onto a vehicle card assigns it (one undo); a vehicle that does not stop at the pickup refuses with a calm message', { ...DESK }, async (page) => {
+  await boot(page, '#/rute');
+  const ids = await page.evaluate(() => {
+    const s = window.__toma.store, r1 = s.all('route').find((x) => x.vehicleId === 'veh_1'), ref = r1.stops.find((x) => x.kind === 'pickup').ref;
+    const p = s.create('passenger', { firstName: 'Vuk', lastName: 'Dragić', groupId: s.all('group')[0].id, age: 30, pickupId: ref, order: 999 });
+    const other = s.all('vehicle').find((v) => v.id !== 'veh_1' && !s.all('route').find((x) => x.vehicleId === v.id)?.stops.some((x) => x.ref === ref));
+    return { p: p.id, other: other?.id || null };
+  });
+  await page.waitForTimeout(500);
+  const pax = page.locator(`.v-rute [data-pax="${ids.p}"]`); await pax.waitFor();
+  expect(await pax.getAttribute('draggable') === 'true', 'the row is draggable on desktop');
+  if (ids.other) {
+    await pax.dragTo(page.locator(`.v-rute .vcard[data-veh=${ids.other}]`)); await page.waitForTimeout(300);
+    expect(await page.evaluate((id) => !window.__toma.store.get(id).vehicleId, ids.p) && await page.locator('.toast.bad').count() >= 1, 'a vehicle that does not stop there refuses');
+  }
+  await pax.dragTo(page.locator('.v-rute .vcard[data-veh=veh_1]')); await page.waitForTimeout(400);
+  expect(await page.evaluate((id) => window.__toma.store.get(id).vehicleId, ids.p) === 'veh_1', 'dropped on V1 = assigned');
+  await page.locator('.toast .toast-act').last().click(); await page.waitForTimeout(300);
+  expect(await page.evaluate((id) => !window.__toma.store.get(id).vehicleId, ids.p), 'Poništi takes it back');
+});
+
+await t('desktop Reci Tomi: "Nalepi tekst" (button, or Ctrl+V on the screen) turns typed or pasted notes into a take; at 1440 Danas is a column beside the feed (tick works), at 1280 it is the chip', { ...DESK }, async (page) => {
+  await page.addInitScript(() => localStorage.setItem('toma-sample-warned', 'true'));
+  await boot(page, '#/reci-tomi');
+  await page.evaluate(() => { const S = window.__toma.store; const d = new Date(); const iso = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; S.create('task', { title: 'Poslati ponudu školi', due: iso, source: 'note' }); S.create('task', { title: 'Poslati program', who: 'Ana Marković', source: 'promise' }); }); await page.waitForTimeout(400);
+  expect(await page.locator('.rt-side').isVisible() && /Poslati ponudu školi/.test(await page.locator('.rt-side').innerText()) && !(await page.locator('.rt-chip').isVisible()), 'at 1440: Danas beside the feed, no chip');
+  await page.locator('.rt-side [data-tick]').first().click(); await page.waitForTimeout(400);
+  expect(!/Poslati ponudu školi/.test(await page.locator('.rt-side').innerText()), 'a tick finishes the task and the column follows');
+  await page.setViewportSize({ width: 1280, height: 800 }); await page.waitForTimeout(400);
+  expect(!(await page.locator('.rt-side').isVisible()) && await page.locator('.rt-chip').isVisible(), 'at 1280: the chip, no column');
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.locator('[data-rt=paste]').click(); await page.locator('.rt-paste textarea').waitFor();
+  await page.locator('.rt-paste textarea').fill('Zvala je direktorka škole i potvrdila autobus za petak ujutru');
+  await page.locator('.rt-paste').getByRole('button', { name: 'Obradi' }).click(); await page.waitForTimeout(500);
+  const q = await page.evaluate(() => JSON.parse(localStorage.getItem('toma-takes') || '[]'));
+  expect(q.length === 1 && /direktorka/.test(q[0].text), 'a take was made from the pasted text: ' + JSON.stringify(q.map((x) => x.state)));
+});

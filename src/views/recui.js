@@ -160,6 +160,11 @@ function chosen(id, contact, asked = false) { const x = setContact(id, contact, 
 export async function ack() { return hasConsent() || geminiConsentSheet(); }
 
 // ---------------- recording ----------------
+/** Desktop: text typed or pasted on the Reci Tomi screen becomes a take like a recording (same consent, same steps). */
+export async function pasteTake(text, { groupId = null } = {}) {
+  const x = addTake({ text, groupId }); if (!x) return null;
+  window.dispatchEvent(new Event('toma-takes')); await processAsked(x.id); return x;
+}
 export async function startRecording({ groupId = null, takeId = null, parentId = null } = {}) {
   if (!speechCtor()) { toast(t('rc.noSupport'), { ms: 6000 }); callSummarySheet({ groupId }); return; }
   if (!(await ack())) return;

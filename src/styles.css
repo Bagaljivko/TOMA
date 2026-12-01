@@ -1745,3 +1745,16 @@ body.is-demo .vh h1::after, .dh-demo { display: none !important; } /* the PRIMER
 .rt-tk span { display: grid; min-width: 0; overflow-wrap: anywhere; } .rt-tk small { color: var(--muted); font-size: calc(13px * var(--ts)); }
 .rt-wk { margin: 0; display: grid; gap: 6px; } .rt-wk div { display: flex; justify-content: space-between; gap: 12px; } .rt-wk dt { color: var(--muted); } .rt-wk dd { margin: 0; font-weight: 600; text-align: right; }
 @media (max-width: 480px) { .rt-wk div { flex-direction: column; gap: 0; } .rt-wk dd { text-align: left; } } /* the label above its numbers on a phone */
+
+/* Grupe, desktop: ticked travelers and the bulk bar */
+.pax-sel { width: 16px; height: 16px; margin: 0 10px 0 0; vertical-align: -3px; accent-color: var(--o-1); opacity: 0; cursor: pointer; } .pax-tbl tbody tr:hover .pax-sel, .pax-tbl tbody tr:focus-within .pax-sel, .pax-tbl tr.sel .pax-sel, .pax-tbl:has(.pax-sel:checked) .pax-sel { opacity: 1; }
+.pax-tbl tr.sel td { background: var(--o-tint); } :root.is-dark .pax-tbl tr.sel td { background: color-mix(in srgb, var(--o-1) 18%, var(--surface)); }
+.bulk { position: sticky; top: 0; z-index: 6; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 12px; margin-bottom: 8px; background: var(--surface); border: 1px solid var(--line-strong); border-radius: var(--r-row); box-shadow: var(--shadow-2); }
+.bulk-a { display: flex; gap: 8px; flex-wrap: wrap; }
+.vcard.drop { outline: 2px solid var(--o-1); outline-offset: -2px; } .dragging-pax .prow[draggable] { cursor: grabbing; }
+
+/* Reci Tomi on a wide desktop: the feed and, beside it, Danas (no chip, no sheet) */
+.rt-cols { flex: 1; min-height: 0; display: flex; } .rt-cols .rt-feed { flex: 1; min-width: 0; } .rt-side { display: none; }
+@media (min-width: 1440px) { .rt-side { display: block; flex: none; width: 340px; padding: 16px 20px; border-left: 1px solid var(--line); } .rt-side h3 { margin: 0 0 8px; font-size: calc(18px * var(--ts)); } .rt-cols .rt-chip { display: none; } .rt-cols .rt-list { max-width: 720px; } }
+.rt-paste textarea { width: 100%; min-height: 220px; padding: 12px 14px; border: 1px solid var(--line-strong); border-radius: var(--r-field); background: var(--surface); resize: vertical; margin-top: 8px; }
+.rt-paste textarea:focus { outline: 2px solid var(--o-1); outline-offset: 1px; }

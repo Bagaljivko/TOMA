@@ -2,9 +2,9 @@
 // family, child/age, gender, "wants to be with", free tags (diet, mobility…), note.
 // Desktop: groups | passengers | passenger editor. Tablet: groups | passengers (+ sheet). Phone: list → group → sheet.
 import { live, isCancelled } from '../cancel.js';
-import { all, get, create, update, removeMany, restore, currentUser, local } from '../store.js';
+import { all, get, create, update, updateMany, removeMany, restore, currentUser, local } from '../store.js';
 import { t, tn } from '../i18n.js';
-import { esc, icon, fullName, layout, sheet, bindMenu, toast, resizer, isTyping, fmtAgo, seg, onSeg, confirmSheet, meBtn, fmtDate } from '../ui.js';
+import { esc, icon, fullName, layout, sheet, bindMenu, menu, toast, resizer, isTyping, fmtAgo, seg, onSeg, confirmSheet, meBtn, fmtDate } from '../ui.js';
 import { groupColor, groupPax, groupStatus, vehicleColor, hhmm, dateRange, planSummary } from '../model.js';
 import { validate } from '../schema.js';
 import { openProfile } from './profiles.js';
@@ -25,6 +25,7 @@ import { paymentIdsOf, groupStanding } from '../payments.js';
 
 const KINDS = ['school', 'seniors', 'families', 'company', 'individual'];
 const PRESET_TAGS = ['vođa grupe', 'vegetarijanac', 'alergija', 'otežano kretanje', 'dečje sedište', 'prizemlje'];
+const selIds = new Set(); let lastSel = null; // desktop: travelers ticked for a bulk action
 let root, app, gid = null, pid = null, q = '', pq = '', filter = 'all', ofilter = 'all', cxOpenFor = null;
 
 const view = {
@@ -67,6 +68,7 @@ const view = {
     bindMenu(el, '[data-p]', (n) => paxMenu(get(n.dataset.p)), (n) => fullName(get(n.dataset.p) || {}));
   },
   show(params, query) {
+    if ((params[0] || null) !== gid) { selIds.clear(); lastSel = null; }
     gid = params[0] && get(params[0]) ? params[0] : null; // no group → the trip overview (all layouts)
     pid = query.get('p') || (gid && pid && get(pid)?.groupId === gid ? pid : null);
     this.render();
@@ -96,6 +98,11 @@ const view = {
     drawEditor();
   },
   keys(e) {
+    if (!isTyping(e) && gid && layout() === 'desktop') {
+      if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && e.key.toLowerCase() === 'a') { root.querySelectorAll('.pax-tbl tbody tr[data-p]').forEach((r) => selIds.add(r.dataset.p)); drawPax(); return true; }
+      if (e.key === 'Escape' && selIds.size) { selIds.clear(); drawPax(); return true; }
+      if ((e.key === 'Delete' || e.key === 'Backspace') && selIds.size && !e.ctrlKey && !e.metaKey) { bulkDel(); return true; }
+    }
     if (isTyping(e) || e.metaKey || e.ctrlKey || e.altKey) return false;
     if (e.key === 'n' || e.key === 'N') { groupSheet(); return true; }
     if (e.key === '/') { root.querySelector(gid ? '[data-pq]' : '[data-q]')?.focus(); return true; }
@@ -231,13 +238,40 @@ function drawPax() {
     slot.insertAdjacentHTML('beforeend', goneHtml());
     return;
   }
-  const row = (p) => `<tr data-p="${p.id}" tabindex="0" class="${p.id === pid ? 'on' : ''}"><td><span class="avatar sm ${p.gender}">${esc(p.firstName[0] + p.lastName[0])}</span><b>${esc(fullName(p))}</b></td><td class="num">${p.age}</td><td class="ell" title="${esc(get(p.pickupId)?.name || '')}">${esc(get(p.pickupId)?.city || '')}</td><td><span class="tags">${tagHtml(p)}</span></td><td>${p.roomId ? esc(roomNo(get(p.roomId))) : `<span class="tag bad">${esc(t('filter.noRoom'))}</span>`}</td><td>${p.vehicleId ? `V${(get(p.vehicleId)?.order ?? 0) + 1}` : '<span class="tag bad">—</span>'}</td></tr>`;
+  const row = (p) => `<tr data-p="${p.id}" tabindex="0" class="${p.id === pid ? 'on' : ''} ${selIds.has(p.id) ? 'sel' : ''}"><td><input type="checkbox" class="pax-sel" data-sel="${p.id}" aria-label="${esc(t('bulk.select'))}" ${selIds.has(p.id) ? 'checked' : ''}><span class="avatar sm ${p.gender}">${esc(p.firstName[0] + p.lastName[0])}</span><b>${esc(fullName(p))}</b></td><td class="num">${p.age}</td><td class="ell" title="${esc(get(p.pickupId)?.name || '')}">${esc(get(p.pickupId)?.city || '')}</td><td><span class="tags">${tagHtml(p)}</span></td><td>${p.roomId ? esc(roomNo(get(p.roomId))) : `<span class="tag bad">${esc(t('filter.noRoom'))}</span>`}</td><td>${p.vehicleId ? `V${(get(p.vehicleId)?.order ?? 0) + 1}` : '<span class="tag bad">—</span>'}</td></tr>`;
   const cols = 6;
   const famHead = (fam, list) => `<tr class="fam-h"><td colspan="${cols}">${fam ? `${icon('family')}<b>${esc(t('groups.family', { name: famName.get(fam) || '' }))}</b> <span>· ${esc(tn('groups.persons', list.length))}${[...new Set(list.map((p) => roomNo(get(p.roomId))).filter(Boolean))].length ? ` · ${esc(t('pax.room').toLowerCase())} ${esc([...new Set(list.map((p) => roomNo(get(p.roomId))).filter(Boolean))].join(', '))}` : ''}</span>` : `<b>${esc(t('groups.noFamily'))}</b> <span>· ${esc(tn('groups.persons', list.length))}</span>`}</td></tr>`;
-  slot.innerHTML = `<div class="tbl-wrap"><table class="tbl pax-tbl"><thead><tr><th>${esc(t('pax.name'))}</th><th class="num">${esc(t('pax.ageShort'))}</th><th>${esc(t('pax.pickup'))}</th><th>${esc(t('pax.tags'))}</th><th>${esc(t('pax.room'))}</th><th>${esc(t('pax.vehicleShort'))}</th></tr></thead><tbody>
+  for (const id of [...selIds]) if (!pax.some((p) => p.id === id)) selIds.delete(id); // a filter or another group never keeps hidden rows ticked
+  slot.innerHTML = bulkBar() + `<div class="tbl-wrap"><table class="tbl pax-tbl"><thead><tr><th>${esc(t('pax.name'))}</th><th class="num">${esc(t('pax.ageShort'))}</th><th>${esc(t('pax.pickup'))}</th><th>${esc(t('pax.tags'))}</th><th>${esc(t('pax.room'))}</th><th>${esc(t('pax.vehicleShort'))}</th></tr></thead><tbody>
     ${familyBlocks(pax).map(([fam, list]) => (fam ? famHead(fam, list) : (list.length && pax.some((p) => p.familyId) ? famHead(null, list) : '')) + list.map((p) => row(p)).join('')).join('')}
   </tbody></table></div>${pax.length ? '' : `<p class="hint">${esc(t('common.noResults'))}</p>`}`;
   slot.insertAdjacentHTML('beforeend', goneHtml());
+}
+/** The bar over the table while travelers are ticked: how many, move to a group, delete (with undo), clear. Desktop only; nothing shows with no tick. */
+function bulkBar() {
+  if (!selIds.size) return '';
+  return `<div class="bulk" role="toolbar" aria-label="${esc(t('bulk.bar'))}"><b>${esc(tn('bulk.n', selIds.size))}</b><span class="bulk-a"><button type="button" class="btn" data-act="bulkMove">${icon('users')}<span>${esc(t('bulk.move'))}</span></button><button type="button" class="btn" data-act="bulkDel">${icon('trash')}<span>${esc(t('bulk.del'))}</span></button><button type="button" class="btn ghost" data-act="bulkClear">${esc(t('bulk.clear'))}</button></span></div>`;
+}
+function toggleSel(id, range = false) {
+  const ids = [...root.querySelectorAll('.pax-tbl tbody tr[data-p]')].map((r) => r.dataset.p);
+  if (range && lastSel && ids.includes(lastSel)) { const a = ids.indexOf(lastSel), b = ids.indexOf(id); for (const x of ids.slice(Math.min(a, b), Math.max(a, b) + 1)) selIds.add(x); }
+  else if (selIds.has(id)) selIds.delete(id); else selIds.add(id);
+  lastSel = id; drawPax();
+}
+function bulkMove(e) {
+  const to = all('group').filter((x) => x.id !== gid);
+  const r = e?.target?.closest?.('button')?.getBoundingClientRect();
+  menu(to.map((x) => ({ label: x.name, icon: 'users', onClick: () => {
+    const ids = [...selIds], prev = ids.map((id) => ({ id, p: get(id) })).filter((x) => x.p);
+    updateMany(ids.map((id) => [id, { groupId: x.id, roomId: null, vehicleId: null }])); // a room and a seat belong to the old group
+    selIds.clear(); toast(tn('bulk.moved', ids.length, { g: x.name }), { action: t('common.undo'), ms: 6000, onAction: () => updateMany(prev.map(({ id, p }) => [id, { groupId: p.groupId, roomId: p.roomId ?? null, vehicleId: p.vehicleId ?? null }])) });
+  } })), { x: r ? r.left : 400, y: r ? r.bottom + 4 : 300, title: t('bulk.move') });
+}
+async function bulkDel() {
+  const ids = [...selIds]; if (!ids.length) return;
+  if (!(await confirmSheet({ title: tn('bulk.delAsk', ids.length), text: t('bulk.delBody'), ok: t('bulk.del'), danger: true }))) return;
+  const gone = removeMany(ids); selIds.clear(); drawPax();
+  toast(tn('bulk.deleted', gone.length), { action: t('common.undo'), ms: 8000, onAction: () => restore(gone) });
 }
 /** 'Otkazali (N)': travelers who dropped out — greyed, collapsed, never deleted; tap opens the editor, 'Vrati' puts them back. */
 function goneHtml() {
@@ -483,6 +517,8 @@ function paxMenu(p) {
   ];
 }
 function onClick(e) {
+  const sc = e.target.closest('[data-sel]'); if (sc) { toggleSel(sc.dataset.sel, e.shiftKey); return; } // the tick of a row
+  const trow = e.target.closest('.pax-tbl tr[data-p]'); if (trow && layout() === 'desktop' && (e.ctrlKey || e.metaKey || e.shiftKey)) { e.preventDefault(); toggleSel(trow.dataset.p, e.shiftKey); return; } // Ctrl-click ticks, Shift-click ticks a range
   const b = e.target.closest('[data-act],[data-g-id],[data-filter],[data-ofilter],[data-p]');
   if (!b || b.closest('form')) return;
   if (b.dataset.act === 'newGroup') groupSheet();
@@ -494,6 +530,9 @@ function onClick(e) {
   else if (b.dataset.act === 'parents') parentsSheet(get(gid));
   else if (b.dataset.act === 'guideLink') guideLinkSheet(get(gid));
   else if (b.dataset.act === 'pickGuide') { e.preventDefault(); e.stopPropagation(); guideSheet(get(b.dataset.gid || gid)); }
+  else if (b.dataset.act === 'bulkMove') bulkMove(e);
+  else if (b.dataset.act === 'bulkDel') bulkDel();
+  else if (b.dataset.act === 'bulkClear') { selIds.clear(); drawPax(); }
   else if (b.dataset.act === 'cxToggle') { cxOpenFor = cxOpenFor === gid ? null : gid; b.setAttribute('aria-expanded', cxOpenFor === gid); b.nextElementSibling.hidden = cxOpenFor !== gid; }
   else if (b.dataset.act === 'cxRestore') { restoreTraveler(b.dataset.id); toast(t('cx.restored')); }
   else if (b.dataset.act === 'back') app.go('#/grupe');
