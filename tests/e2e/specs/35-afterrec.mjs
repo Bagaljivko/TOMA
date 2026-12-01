@@ -80,3 +80,19 @@ await t('Android Back (AR.back): Back closes the open sheet and stays on the scr
   await page.goBack(); await page.waitForTimeout(500);
   expect(/#\/pregled/.test(page.url()), 'the entry was given back: Back leaves Grupe as before: ' + page.url());
 });
+
+await t('call card: no dead area — every point of the card opens the notes or is a labelled control; the avatar is never a control', { ...DESK }, async (page) => {
+  await boot(page, '#/reci-tomi');
+  await page.evaluate(() => { localStorage.setItem('toma-takes', JSON.stringify([{ id: 'tk_g', state: 'ready', text: '', summary: '• Autobus potvrđen', spoken: { name: 'Ivana i Slađa' }, letter: { subject: 'S', body: 'B', nCheck: 1 }, card: { brief: 'Autobus potvrđen za petak', obstacles: [], budget: '', dates: [] }, doneAt: Date.now() - 60000, at: Date.now() - 60000, tripId: null }])); dispatchEvent(new Event('toma-takes')); });
+  await page.waitForSelector('.rt-card');
+  const r = await page.evaluate(() => {
+    const c = document.querySelector('.rt-card'), b = c.getBoundingClientRect(), dead = [];
+    for (let i = 1; i <= 7; i++) for (let j = 1; j <= 4; j++) {
+      const x = b.left + (b.width * i) / 8, y = b.top + (b.height * j) / 5, el = document.elementFromPoint(x, y), hit = el?.closest('[data-take-act]');
+      if (!hit || !c.contains(hit)) dead.push([Math.round(x - b.left), Math.round(y - b.top), el?.className?.toString().slice(0, 30)]);
+    }
+    return { dead, av: c.querySelector('.rt-av').textContent.trim(), label: c.querySelector('.rt-name').getAttribute('aria-label') };
+  });
+  expect(r.dead.length === 0, 'dead points on the card: ' + JSON.stringify(r.dead));
+  expect(r.av === 'IS' && /beleške/.test(r.label), 'avatar IS, labelled: ' + JSON.stringify(r));
+});

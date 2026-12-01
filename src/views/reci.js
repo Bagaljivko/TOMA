@@ -1,6 +1,7 @@
 // Reci Tomi — the voice tab (concept C3, user-approved 2026-11-30): a feed of calls like messages, a pinned 'Danas' chip, one orange glass pill to talk.
 // The recording itself, the processing rows and the call card are F's (recui.js); this screen only lays them out. Voice only on the phone;
 // on desktop the same screen has a quiet 'Reci Tomi' button in the header and the R key. Nothing here is synced; takes live on this device.
+import { initials } from '../initials.js';
 import { all, get, events as storeEvents } from '../store.js';
 import { t, tn, getLang } from '../i18n.js';
 import { esc, icon, menu, meBtn, layout, fmtDate, fullName, sheet, isTyping } from '../ui.js';
@@ -23,7 +24,6 @@ const dayLabel = (ms) => {
   const d = new Date(ms), now = new Date(), diff = Math.round((new Date(now.getFullYear(), now.getMonth(), now.getDate()) - new Date(d.getFullYear(), d.getMonth(), d.getDate())) / 864e5);
   return diff <= 0 ? t('rt.today') : diff === 1 ? t('rt.yesterday') : d.toLocaleDateString(getLang() === 'en' ? 'en-GB' : 'sr-Latn', { weekday: 'long' }).replace(/^./, (c) => c.toUpperCase()) + (diff > 6 ? ' · ' + fmtDate(d.toISOString().slice(0, 10) + 'T12:00', { day: 'numeric', month: 'short' }) : '');
 };
-const initials = (s) => String(s || '').split(/\s+/).filter(Boolean).map((x) => x[0]).join('').slice(0, 2).toUpperCase() || '·';
 
 /** What is open for today: tasks due today or earlier, and calls whose e-mail still waits. Counted from what is on this device. */
 export function dueNumbers() {
@@ -39,15 +39,15 @@ function chipHtml() {
 }
 function cardHtml(x) {
   const w = whoState(x), contact = w.kind === 'matched' || w.kind === 'chosen' ? w.contact : null;
-  const name = contact?.name || x.spoken?.name || x.who || t('rc.row.call'), org = contact?.org || '';
+  const named = contact?.name || x.spoken?.name || x.who || '', name = named || t('rc.row.call'), org = contact?.org || '';
   const gist = cardLines(x).brief || '', when = clock(x.doneAt || x.at || Date.now()), check = x.letter?.nCheck || x.contra ? t('rc.row.checkShort') : '';
   const due = (x.taskIds || []).map((id) => get(id)).filter((k) => k && !k.doneAt && /^\d{4}-\d{2}-\d{2}$/.test(k.due || '')).sort((a, b) => a.due.localeCompare(b.due))[0];
   const asked = x.openedAt && !x.sent; // the mail app was opened but nobody said it went
   const needs = x.letter && !x.sent && !asked ? (w.kind === 'several' ? ['who', t('rc.pick')] : w.kind === 'none' ? ['newContact', t('rc.mail')] : ['open', t('rc.mail')]) : null;
   return `<article class="rt-card ready" data-take-row="${esc(x.id)}">
-    <span class="rt-av" aria-hidden="true">${esc(initials(name))}</span>
+    <span class="rt-av" aria-hidden="true">${named && initials(named) ? esc(initials(named)) : icon('user')}</span>
     <div class="rt-body">
-      <header><button type="button" class="rt-name" data-take-act="card" data-take="${esc(x.id)}">${esc(name)}</button>${org ? `<span class="rt-org">${esc(org)}</span>` : ''}<time>${esc(when)}</time></header>
+      <header><button type="button" class="rt-name" data-take-act="card" data-take="${esc(x.id)}" aria-label="${esc(t('rt.cardLabel', { n: name }))}">${esc(name)}</button>${org ? `<span class="rt-org">${esc(org)}</span>` : ''}<time>${esc(when)}</time><span class="rt-go" aria-hidden="true">${icon('chevR', 'dim')}</span></header>
       ${gist ? `<p class="rt-gist">${esc(gist)}</p>` : ''}
       ${needs || x.sent || check || due || asked ? `<footer>${check ? `<span class="rt-check">${esc(check)}</span>` : ''}${needs ? `<button type="button" class="rt-act" data-take-act="${needs[0]}" data-take="${esc(x.id)}">${esc(needs[1])}</button>` : x.sent ? `<span class="rt-done">${esc(t('rt.sent'))}</span>` : ''}${asked ? `<span class="rt-ask">${esc(t('rt.asked'))}<button type="button" data-rt="sentYes" data-take="${esc(x.id)}">${esc(t('rt.yes'))}</button><button type="button" data-rt="sentNo" data-take="${esc(x.id)}">${esc(t('rt.notYet'))}</button></span>` : ''}${due ? `<button type="button" class="rt-act" data-rt="cal" data-task="${esc(due.id)}">${esc(t('rt.cal'))}</button>` : ''}</footer>` : ''}
     </div>

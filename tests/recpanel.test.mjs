@@ -20,3 +20,9 @@ test('the "Pričaj slobodno" hint: right text, shown for the first 10 recordings
   const src = readFileSync(new URL('../src/views/recui.js', import.meta.url), 'utf8');
   assert.match(src, /hintOn \? `<p class="hint">/); assert.match(src, /local\.set\('rec-count'/);
 });
+
+test('card avatar initials: joining words are skipped ("Ivana i Slađa" → IS, never "II"), two letters at most, nothing for no name', async () => {
+  const { initials } = await import('../src/initials.js');
+  assert.equal(initials('Ivana i Slađa'), 'IS'); assert.equal(initials('Ana Marković'), 'AM'); assert.equal(initials('Marko & Jelena Ilić'), 'MJ'); assert.equal(initials('Škola sa Zlatibora'), 'ŠZ');
+  assert.equal(initials('Nada'), 'N'); assert.equal(initials(''), ''); assert.equal(initials(undefined), ''); assert.equal(initials('i'), '');
+});

@@ -67,7 +67,7 @@ export default {
  'rt.btn': 'Tell Toma',
  'rt.search': 'Search people',
  'rt.manual': 'Enter by hand',
- 'rt.today': 'Today',
+ 'rt.today': 'Today', 'rt.cardLabel': '{n}, notes',
  'rt.yesterday': 'Yesterday',
  'rt.sent': 'E-mail sent',
  'rt.dueNone': 'Today: nothing waiting',

@@ -64,7 +64,7 @@ export default {
  'rt.btn': 'Reci Tomi',
  'rt.search': 'Pretraga ljudi',
  'rt.manual': 'Upiši ručno',
- 'rt.today': 'Danas',
+ 'rt.today': 'Danas', 'rt.cardLabel': '{n}, beleške',
  'rt.yesterday': 'Juče',
  'rt.sent': 'E-mail poslat',
  'rt.dueNone': 'Danas: ništa ne čeka',
