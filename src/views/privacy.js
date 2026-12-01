@@ -3,7 +3,9 @@
 // carries to Drive and every team device so an old copy can't bring the traveler back.
 import { all, allTrips, get, update, updateMany, removeMany, local } from '../store.js';
 import { paymentIdsOf } from '../payments.js';
-import { mentionsOf } from '../notes.js';
+import { mentionsOf, namesPerson } from '../notes.js';
+import { dropWhere, sweepTranscripts } from '../transcripts.js';
+import { textAll, textDel } from '../store.js';
 import { eraseTakesOf, eraseTakeContacts } from '../takes.js';
 import { t, tn } from '../i18n.js';
 import { esc, icon, toast, confirmSheet, fmtDate } from '../ui.js';
@@ -27,6 +29,7 @@ export function privacyBody() {
     ${card(t('pv.links'), ul(['pv.links.driver', 'pv.links.parents', 'pv.links.guide', 'pv.links.expire']))}
     ${card(t('pv.consentT'), `<p class="muted">${esc(t('pv.consentHint'))}</p><pre class="pv-consent">${esc(consentText())}</pre><button type="button" class="btn" data-act="copyConsent">${icon('file')}<span>${esc(t('pv.copy'))}</span></button>`)}
     ${card(t('pv.contacts'), `<p class="muted">${esc(t('pv.contactsHint'))}</p><p data-contacts-n>${esc(allTrips('contact').length ? t('pv.contactsN', { n: allTrips('contact').length }) : t('pv.contactsNone'))}</p><button type="button" class="btn danger" data-act="eraseContacts" ${all('contact').length ? '' : 'disabled'}>${icon('trash')}<span>${esc(t('pv.contactsAll'))}</span></button>`)}
+    ${card(t('pv.texts'), `<p class="muted">${esc(t('pv.textsHint'))}</p><button type="button" class="btn danger" data-act="eraseTexts">${icon('trash')}<span>${esc(t('pv.textsAll'))}</span></button>`)}
     ${card(t('pv.erase'), `<p class="muted">${esc(t('pv.eraseHint'))}</p><label class="fld"><span>${esc(t('pv.find'))}</span><input data-erase-q type="search" autocomplete="off" placeholder="${esc(t('pv.findPh'))}" value="${esc(q)}"></label><div class="pv-hits" data-erase-hits>${hits()}</div>`)}
   </div>`;
 }
@@ -48,10 +51,16 @@ export function privacyWire(root, rerender) {
       try { await navigator.clipboard.writeText(consentText()); toast(t('pv.copied')); } catch { toast(t('rem.selectCopy')); }
       return;
     }
+    if (e.target.closest('[data-act=eraseTexts]')) {
+      if (!(await confirmSheet({ title: t('pv.texts'), text: t('pv.textsConfirm'), ok: t('pv.textsAll'), danger: true }))) return;
+      for (const x of await textAll()) await textDel(x.id);
+      toast(t('pv.textsGone')); return;
+    }
     if (e.target.closest('[data-act=eraseContacts]')) {
       const ids = allTrips('contact').map((c) => c.id); // every trip, archived ones too
       if (!ids.length || !(await confirmSheet({ title: t('pv.contacts'), text: t('pv.contactsConfirm'), ok: t('pv.contactsAll'), danger: true }))) return;
       const gone = new Set(ids), mine = (x) => gone.has(x.contactId);
+      const linkedNotes = new Set(allTrips('note', mine).map((n) => n.id)); dropWhere((x) => linkedNotes.has(x.id)); // the kept full text of those calls names the person: it goes too
       updateMany([...allTrips('note', mine), ...allTrips('task', mine)].map((n) => [n.id, { contactId: '', who: '' }])); // the notes and tasks stay; the link to the person and the name spoken for them go
       eraseTakeContacts(); removeMany(ids, { force: true }); toast(t('pv.contactsGone')); rerender(); return;
     }
@@ -68,6 +77,7 @@ export function privacyWire(root, rerender) {
     for (const o of all('passenger', (x) => (x.wantsWith || []).includes(p.id))) update(o.id, { wantsWith: o.wantsWith.filter((id) => id !== p.id) });
     const grp = get(p.groupId);
     removeMany([p.id, ...paymentIdsOf([p.id]), ...said]);
+    dropWhere((x) => namesPerson(x.t || '', p)).then(() => sweepTranscripts()).catch(() => {}); // kept call texts that name the traveler (or belong to the notes just removed)
     eraseTakesOf(p); // takes waiting on this phone (raw words, summary, letter) that name the traveler go too (MI.11)
     for (const k of local.keys('view-')) local.del(k); // pages this planner opened from a link on this device keep the whole list (names, health notes) — gone too; they come back when the link is opened again
     local.del('copy-backup'); // the 'before I opened a planner copy' backup holds the whole plan — health data and payments included — so it goes with the traveler

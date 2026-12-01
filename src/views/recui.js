@@ -18,6 +18,8 @@ import { createDictation, speechCtor, appendSpoken } from '../dictation.js';
 import { createRecorder, audioSupported, betterSpeechOn, blobToBase64, toWav16k } from '../audio.js';
 import { createWakeLock } from '../wakelock.js';
 import { keepClips, nudgeRecs } from '../recs.js';
+import { keepTranscript, keepFullText, transcriptOf } from '../transcripts.js';
+import { live } from '../cancel.js';
 import { authState } from '../auth.js';
 import { demoMode } from '../store.js';
 import { whoState, candidates, pickSheet, contactSheet } from './whoui.js';
@@ -29,7 +31,7 @@ const STUCK_S = 70; // a read is capped at 60 s: past this the row offers 'Preki
 const LANG = 'sr-RS'; // always Serbian — the planner is never asked (the transcript and summary are tolerant of Croatian / Bosnian speech)
 /** People the app already knows — for 'who was it with', matched on this device only (never sent to the model). */
 const people = () => [...all('group').filter((g) => g.contact).map((g) => ({ name: g.contact, groupId: g.id, kind: 'group' })), ...all('hotel').filter((h) => h.contact).map((h) => ({ name: h.contact, kind: 'hotel' })), ...all('staff').map((p) => ({ name: p.name, kind: 'staff' }))];
-const deps = () => ({ audio: { on: betterSpeechOn, get: audioGet, del: audioDel, keep: (keys, o) => { if (!authState().connected || demoMode()) return 0; const n = keepClips(keys, o); if (n) nudgeRecs(); return n; }, b64: blobToBase64, wav: toWav16k, log: logRoute }, glossary: glossaryOf({ groups: all('group'), hotels: all('hotel'), places: all('place'), agency: all('plan')[0]?.agency }), canSend: () => hasConsent() && !!geminiKey(), userName: local.get('user', null)?.name || '', generate, people: people(), update, getNote: (id) => get(id), groups: all('group').map((g) => ({ id: g.id, name: g.name })), plan: all('plan')[0] || {}, today: todayIso(), create, createMany, lang: 'sr', hasKey: () => !!geminiKey() });
+const deps = () => ({ text: { on: keepFullText, keep: (noteId, text, o) => keepTranscript(noteId, text, { ...o, people: all('passenger', live(() => true)).map((p) => ({ firstName: p.firstName, lastName: p.lastName })) }) }, audio: { on: betterSpeechOn, get: audioGet, del: audioDel, keep: (keys, o) => { if (!authState().connected || demoMode()) return 0; const n = keepClips(keys, o); if (n) nudgeRecs(); return n; }, b64: blobToBase64, wav: toWav16k, log: logRoute }, glossary: glossaryOf({ groups: all('group'), hotels: all('hotel'), places: all('place'), agency: all('plan')[0]?.agency }), canSend: () => hasConsent() && !!geminiKey(), userName: local.get('user', null)?.name || '', generate, people: people(), update, getNote: (id) => get(id), groups: all('group').map((g) => ({ id: g.id, name: g.name })), plan: all('plan')[0] || {}, today: todayIso(), create, createMany, lang: 'sr', hasKey: () => !!geminiKey() });
 const copyText = async (x) => { try { await navigator.clipboard.writeText(x); return true; } catch { return false; } };
 export function openMail(url) { // only ever called from a tap
   if (location.hostname === '127.0.0.1') window.__lastMailto = url; // tests only
@@ -112,6 +114,8 @@ function openCard(id) {
   const s = sheet({ title: who, sub: x.doneAt ? fmtAgo(x.doneAt) : '', size: 'md', className: 'rec-card', body: body + more,
     actions: [{ label: t('common.close'), kind: 'ghost' }, { label: main === 'open' ? t('rc.open') : main === 'who' ? t('rc.pick') : t('rc.mail'), kind: 'primary', onClick: () => { setTimeout(() => act(main, id), 0); } }] });
   s.body.addEventListener('click', (e) => { const b = e.target.closest('[data-card-act]'); if (!b) return; s.close(); setTimeout(() => act(b.dataset.cardAct, id), 0); });
+  // MI.15 r3: the cleaned text of the call, kept on this phone only, collapsed — one quiet line, never on a list
+  if (x.noteId) transcriptOf(x.noteId).then((txt) => { if (!txt || !s.body.isConnected) return; const d = document.createElement('details'); d.className = 'rc-more rc-tx'; d.innerHTML = `<summary>${esc(t('rc.card.tx'))}</summary><p class="rc-txt">${esc(txt)}</p>`; s.body.append(d); }).catch(() => {});
 }
 async function act(kind, id) {
   const x = getTake(id);

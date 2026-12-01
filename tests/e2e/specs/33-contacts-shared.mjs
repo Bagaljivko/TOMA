@@ -62,3 +62,21 @@ await t('MI.3 search across past meetings: meetings of every trip sit under "Sas
   expect(r.length === 2 && r.every((x) => /hotel/i.test(x)), 'the word is found across both kinds: ' + JSON.stringify(r));
   await page.locator('[data-q]').fill('Zlatibor'); expect(await page.locator('.cl-row').count() >= 1, 'a trip name finds its notes');
 });
+
+await t('MI.15 r3: erasing all contacts also deletes the kept call texts of the notes linked to them; "Obriši sve tekstove razgovora" deletes every kept call text (notes stay)', { ...DESK }, async (page) => {
+  await boot(page);
+  await page.evaluate(async () => {
+    const S = window.__toma.store, st = await import('./src/store.js'), c = S.create('contact', { name: 'Marko Petrović', email: 'marko@vuk.rs' });
+    const n1 = S.create('note', { kind: 'call', text: 'Poziv 1', who: 'Marko', contactId: c.id, at: Date.now() }), n2 = S.create('note', { kind: 'call', text: 'Poziv 2', at: Date.now() });
+    await st.textPut(n1.id, { t: 'razgovor sa Markom o ceni prevoza', at: 1, trip: S.currentTripId() }); await st.textPut(n2.id, { t: 'razgovor bez osobe o terminu', at: 2, trip: S.currentTripId() });
+  });
+  const texts = () => page.evaluate(async () => (await import('./src/store.js')).textAll());
+  expect((await texts()).length === 2, 'two kept texts');
+  await page.goto(srv.base + '#/podesavanja/podaci-i-privatnost'); await page.locator('[data-act=eraseContacts]').waitFor();
+  await page.locator('[data-act=eraseContacts]').click(); await page.locator('.sheet .btn.primary, .sheet .btn.danger').last().click();
+  await page.waitForFunction(async () => (await (await import('./src/store.js')).textAll()).length === 1, null, { timeout: 5000 });
+  expect(/bez osobe/.test((await texts())[0].t), 'only the text of the linked note went');
+  await page.locator('[data-act=eraseTexts]').click(); await page.locator('.sheet .btn.primary, .sheet .btn.danger').last().click();
+  await page.waitForFunction(async () => (await (await import('./src/store.js')).textAll()).length === 0, null, { timeout: 5000 });
+  expect((await page.evaluate(() => window.__toma.store.all('note').length)) === 2, 'the notes stay');
+});

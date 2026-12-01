@@ -636,3 +636,14 @@ test('PRIV-VA-2: deleting or undoing a finished call (and erasing a traveler) al
     eraseTakesOf({ firstName: 'Marko', lastName: 'Petrović' }); assert.deepEqual(seen, [b.id]);
   } finally { _useEraseRecs(null); }
 });
+
+// MI.15 release 3 — the cleaned text of an audio-route call goes to the phone-only store (policy in transcripts.js)
+test('MI.15 r3: after the notes exist the audio route hands the transcript to deps.text (with the note id and trip); the live-text route and the switch off hand over nothing', async () => {
+  const w = audioWorld(), got = []; w.deps.text = { on: () => true, keep: async (noteId, text, o) => { got.push([noteId, text.slice(0, 20), o.trip]); return true; } };
+  const x = addTake({ text: SAID, groupId: 'g1', audioId: 'au1' }); const r = await processTake(x.id, w.deps);
+  assert.equal(r.state, 'ready'); assert.equal(got.length, 1); assert.equal(got[0][0], r.noteId); assert.ok(/^Upravo sam pričao/.test(got[0][1]) || got[0][1].length > 5);
+  const w2 = world(); const got2 = []; w2.deps.text = { on: () => true, keep: async (...a) => { got2.push(a); } };
+  const y = addTake({ text: SAID, groupId: 'g1' }); await processTake(y.id, w2.deps); assert.equal(got2.length, 0, 'the live-text route stores no transcript');
+  const w3 = audioWorld(), got3 = []; w3.deps.text = { on: () => false, keep: async (...a) => { got3.push(a); } };
+  const z = addTake({ text: SAID, groupId: 'g1', audioId: 'au3' }); await processTake(z.id, w3.deps); assert.equal(got3.length, 0, 'switch off: nothing');
+});

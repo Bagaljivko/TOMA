@@ -91,13 +91,14 @@ export const sortedNotes = ({ groupId = null, db = { all, get } } = {}) => db.al
  * typed into a note would survive. Whole words only (ignoring case, diacritics and Serbian case endings), first and last name side by side;
  * a first or last name alone is not a match. The planner sees what is found before anything is deleted — a nickname or a typo is not found.
  */
-export function mentionsOf(p, db = { all, get }) {
+export function namesPerson(text, p) { // does this free text name the person (first and last side by side, either order, Serbian endings)?
   const first = fold(p.firstName).replace(/\s+/g, ''), last = fold(p.lastName).replace(/\s+/g, '');
-  if (!first || !last || first.length + last.length < 5) return [];
-  const has = (text) => {
-    const ws = fold(text).split(/[^a-z0-9]+/).filter(Boolean);
-    return ws.some((w, i) => (caseForm(w, first) && caseForm(ws[i + 1], last)) || (caseForm(w, last) && caseForm(ws[i + 1], first))); // the two names side by side, either order
-  };
+  if (!first || !last || first.length + last.length < 5) return false;
+  const ws = fold(text).split(/[^a-z0-9]+/).filter(Boolean);
+  return ws.some((w, i) => (caseForm(w, first) && caseForm(ws[i + 1], last)) || (caseForm(w, last) && caseForm(ws[i + 1], first)));
+}
+export function mentionsOf(p, db = { all, get }) {
+  const has = (text) => namesPerson(text, p);
   return [...db.all('note').filter((n) => has(`${n.text} ${n.who}`)), ...db.all('task').filter((x) => has(x.title))].map((x) => x.id);
 }
 
