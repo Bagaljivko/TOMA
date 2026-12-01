@@ -7,7 +7,7 @@ import { t, tn, getLang } from '../i18n.js';
 import { esc, icon, menu, meBtn, layout, fmtDate, fullName, sheet, isTyping } from '../ui.js';
 import { takes, cardLines, markOpened, markSent, getTake, wordCount } from '../takes.js';
 import { whoState } from './whoui.js';
-import { nudgeHtml, nudgeClick, askEmailState } from './nudgeui.js';
+import { nudgeHtml, nudgeClick, nudgeKey, askEmailState } from './nudgeui.js';
 import { recClick, startRecording, takeRowHtml, pasteTake } from './recui.js';
 import { sortedTasks, taskState } from '../notes.js';
 import { todayIso } from '../payments.js';
@@ -51,7 +51,7 @@ function cardHtml(x) {
     <div class="rt-body">
       <header><button type="button" class="rt-name" data-take-act="card" data-take="${esc(x.id)}" aria-label="${esc(t('rt.cardLabel', { n: name }))}">${esc(name)}</button>${org ? `<span class="rt-org">${esc(org)}</span>` : ''}<time>${esc(when)}</time><span class="rt-go" aria-hidden="true">${icon('chevR', 'dim')}</span></header>
       ${gist ? `<p class="rt-gist">${esc(gist)}</p>` : ''}
-      ${needs || x.sent || check || due || asked ? `<footer>${check ? `<span class="rt-check">${esc(check)}</span>` : ''}${tags.length ? `<span class="rt-tags" aria-hidden="true">${tags.map((g) => `<span class="rt-tag">${esc(g)}</span>`).join('')}</span>` : ''}${needs ? `<button type="button" class="rt-act${needs[0] === 'who' ? '' : ' rt-mail'}" data-take-act="${needs[0]}" data-take="${esc(x.id)}">${needs[0] === 'who' ? '' : icon('mail')}<span>${esc(needs[1])}</span></button>` : x.sent ? `<span class="rt-done">${esc(t('rt.sent'))}</span>` : ''}${asked ? `<span class="rt-ask">${esc(t('rt.asked'))}<button type="button" data-rt="sentYes" data-take="${esc(x.id)}">${esc(t('rt.yes'))}</button><button type="button" data-rt="sentNo" data-take="${esc(x.id)}">${esc(t('rt.notYet'))}</button></span>` : ''}${due ? `<button type="button" class="rt-act" data-rt="cal" data-task="${esc(due.id)}">${esc(t('rt.cal'))}</button>` : ''}</footer>` : ''}
+      ${needs || check || due || asked ? `<footer>${check ? `<span class="rt-check">${esc(check)}</span>` : ''}${tags.length ? `<span class="rt-tags" aria-hidden="true">${tags.map((g) => `<span class="rt-tag">${esc(g)}</span>`).join('')}</span>` : ''}${needs ? `<button type="button" class="rt-act${needs[0] === 'who' ? '' : ' rt-mail'}" data-take-act="${needs[0]}" data-take="${esc(x.id)}">${needs[0] === 'who' ? '' : icon('mail')}<span>${esc(needs[1])}</span></button>` : ''}${asked ? `<span class="rt-ask">${esc(t('rt.asked'))}<button type="button" data-rt="sentYes" data-take="${esc(x.id)}">${esc(t('rt.yes'))}</button><button type="button" data-rt="sentNo" data-take="${esc(x.id)}">${esc(t('rt.notYet'))}</button></span>` : ''}${due ? `<button type="button" class="rt-act" data-rt="cal" data-task="${esc(due.id)}">${esc(t('rt.cal'))}</button>` : ''}</footer>` : ''}
       ${nudgeHtml(x)}
     </div>
   </article>`;
@@ -116,6 +116,7 @@ const view = {
   id: 'reci-tomi',
   mount(el, ctx) {
     root = el; app = ctx;
+    el.addEventListener('keydown', nudgeKey);
     el.addEventListener('click', (e) => {
       if (e.target.closest('[data-rec]')) morphNext();
       if (recClick(e)) return;

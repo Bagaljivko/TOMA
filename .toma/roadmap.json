@@ -1657,7 +1657,7 @@
     {
       "id": "MI.5b",
       "src": "user 2026-12-01 (MI.5 design E)",
-      "title": "MI.5 follow-ups: desktop keys V / W / S + Enter for the nudge; a gentle task in Tvoj dan 'Pozovi — nema odgovora na e-mail' when no written reply 3 days after the e-mail (coordinate with J); brand icons for Viber / WhatsApp / SMS in the channel switch (text labels for now)",
+      "title": "MI.5 follow-ups: desktop keys V / W / S + Enter for the nudge; a gentle task in Tvoj dan 'Pozovi — nema odgovora na e-mail' when no written reply 3 days after the e-mail (coordinate with J); brand icons for Viber / WhatsApp / SMS in the channel switch (text labels for now); the nudge and 'Pitaj za e-mail' in the notes sheet too (now only on the feed card); a channel switch for 'Pitaj za e-mail'",
       "status": "proposed",
       "effort": "M",
       "depends": [

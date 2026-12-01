@@ -27,12 +27,12 @@ export function nudgeHtml(x, now = Date.now()) {
   const steps = (m, r) => `<p class="rt-steps" data-steps>${esc(t('mi5.s.email'))} ✓ · ${esc(t('mi5.s.msg'))}${m ? ' ✓' : ''} · ${esc(t('mi5.s.reply'))}${r === 'yes' ? ' ✓' : r === 'no' ? ' –' : '?'}</p>`;
   if (st.step === 'done') return `<div class="rt-nudge" data-nudge="${id}">${steps(!!x.nudge, x.replied === true ? 'yes' : 'no')}</div>`;
   if (st.step === 'reply') {
-    return `<div class="rt-nudge" data-nudge="${id}">${steps(true)}<div class="rt-out solid"><small>${esc(t('mi5.opened', { ch: LABEL[x.nudge.ch] || '', t: clock(x.nudge.at) }))}</small></div>
+    return `<div class="rt-nudge" data-nudge="${id}">${steps(true)}<div class="rt-out solid"><small>${esc(t('mi5.opened.' + x.nudge.ch, { t: clock(x.nudge.at) }))}</small></div>
       <p class="rt-ask">${esc(t('mi5.replyQ'))}<button type="button" data-rt="replyYes" data-take="${id}">${esc(t('rt.yes'))}</button><button type="button" data-rt="replyNo" data-take="${id}">${esc(t('rt.notYet'))}</button></p></div>`;
   }
-  const head = `<p class="rt-steps" data-steps>${esc(t('mi5.sentAt', { t: clock(x.sentAt || x.doneAt || now) }))}</p>`;
+  const head = `<p class="rt-steps" data-steps>${esc(x.sentAt ? t(st.canNudge ? 'mi5.sentAt' : 'mi5.sentPlain', { t: clock(x.sentAt) }) : t('mi5.sentNoTime'))}</p>`; // "čeka odgovor" only while a message can still follow; an older take has no time
   if (!st.canNudge) return `<div class="rt-nudge" data-nudge="${id}">${head}</div>`;
-  const sw = NUDGE_CHANNELS.map((c) => `<button type="button" role="radio" aria-checked="${c === ch}" class="rt-ch${c === ch ? ' on' : ''}" data-rt="nudgeCh" data-ch="${c}" data-take="${id}">${esc(LABEL[c])}</button>`).join('');
+  const sw = NUDGE_CHANNELS.map((c) => `<button type="button" role="radio" tabindex="${c === ch ? 0 : -1}" aria-checked="${c === ch}" aria-label="${esc(LABEL[c])}" title="${esc(LABEL[c])}" class="rt-ch${c === ch ? ' on' : ''}" data-rt="nudgeCh" data-ch="${c}" data-take="${id}">${icon(c)}</button>`).join('');
   return `<div class="rt-nudge" data-nudge="${id}">${head}<div class="rt-out"><small>${esc(t('mi5.draft'))}</small><p>${esc(nudgeBody(x))}</p></div>
     <div class="rt-nudge-row"><div class="rt-chs" role="radiogroup" aria-label="${esc(t('mi5.via'))}">${sw}</div><button type="button" class="rt-open" data-rt="nudgeOpen" data-take="${id}">${esc(t('mi5.open', { ch: LABEL[ch] }))}</button></div>
     ${quietHint(now) ? `<p class="rt-late">${esc(t('mi5.late'))}</p>` : ''}</div>`;
@@ -41,25 +41,32 @@ export function nudgeHtml(x, now = Date.now()) {
 /** The "Pitaj za e-mail" state: a phone but no address (before the e-mail goes). → { label } or null. */
 export function askEmailState(x, now = Date.now()) { const c = contactOf(x); return c && !x.sent && nudgeState(x, c, now).askEmail ? { contact: c } : null; }
 
+/** → true when the chat app was opened / the text shared or copied (a cancelled share or a failed copy is NOT "opened"). */
 async function handoff(x, contact, text, ch) {
   const os = platform();
   if (handoffMode(os) === 'share') { // a desktop: the share sheet, else copy
-    try { if (navigator.share) { await navigator.share({ text }); return; } } catch (e) { if (e?.name === 'AbortError') return; }
-    try { await navigator.clipboard.writeText(text); toast(t('mi5.copied')); } catch { toast(t('rem.selectCopy')); }
-    return;
+    try { if (navigator.share) { await navigator.share({ text }); return true; } } catch (e) { if (e?.name === 'AbortError') return false; }
+    try { await navigator.clipboard.writeText(text); toast(t('mi5.copied')); return true; } catch { toast(t('rem.selectCopy')); return false; }
   }
   const h = nudgeHandoff(ch, text, contact?.phone || '', os);
   if (h.copy) { try { await navigator.clipboard.writeText(text); toast(t('mi5.copied'), { ms: 5000 }); } catch { /* the chat still opens */ } }
-  go(h.url);
+  go(h.url); return true;
 }
 /** Click handler for data-rt="nudgeCh | nudgeOpen | replyYes | replyNo | askEmail". → true when handled (the screen redraws). */
 export async function nudgeClick(k, b) {
   const id = b.dataset.take, x = getTake(id); if (!x) return false;
   const contact = contactOf(x);
   if (k === 'nudgeCh') { remember(contact, b.dataset.ch); return true; }
-  if (k === 'nudgeOpen') { const ch = channelFor(contact); await handoff(x, contact, nudgeBody(x), ch); remember(contact, ch); markNudge(id, ch); return true; }
-  if (k === 'askEmail') { const ch = channelFor(contact); await handoff(x, contact, askEmailText(words(x)), ch); markAskEmail(id); return true; }
+  if (k === 'nudgeOpen') { const ch = channelFor(contact); if (await handoff(x, contact, nudgeBody(x), ch)) { remember(contact, ch); markNudge(id, ch); } return true; }
+  if (k === 'askEmail') { const ch = channelFor(contact); if (await handoff(x, contact, askEmailText(words(x)), ch)) markAskEmail(id); return true; }
   if (k === 'replyYes') { markReply(id, true); return true; }
   if (k === 'replyNo') { markReply(id, false); return true; }
   return false;
+}
+
+/** Arrow keys inside the channel switch (a radio group): move the choice and the focus. Call from a keydown listener. */
+export function nudgeKey(e) {
+  const b = e.target.closest?.('.rt-ch'); if (!b || !/^Arrow(Left|Right|Up|Down)$/.test(e.key)) return false;
+  const list = [...b.parentElement.querySelectorAll('.rt-ch')], i = list.indexOf(b), n = list[(i + (/Left|Up/.test(e.key) ? -1 : 1) + list.length) % list.length];
+  e.preventDefault(); n.click(); setTimeout(() => document.querySelector(`.rt-ch[data-ch="${n.dataset.ch}"]`)?.focus(), 60); return true;
 }

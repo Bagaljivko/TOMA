@@ -99,11 +99,11 @@ export const markOpened = (id, on = true) => (getTake(id) ? patch(id, { openedAt
 export function markSent(id, sent = true) {
   const x = getTake(id);
   if (!x) return null;
-  return sent ? patch(id, { sent: true, sentAt: Date.now(), sentAny: true, sentUpTo: (x.items || []).length }) : patch(id, { sent: false });
+  return sent ? patch(id, { sent: true, sentAt: Date.now(), sentAny: true, sentUpTo: (x.items || []).length, nudge: undefined, replied: undefined }) : patch(id, { sent: false, nudge: undefined, replied: undefined }); // a new e-mail starts the three steps again
 }
 /** MI.5: the chat app was OPENED with the short nudge (never "sent" — TOMA cannot know), and how the written reply went. All device-only. */
 export const markNudge = (id, ch, at = Date.now()) => (getTake(id) ? patch(id, { nudge: { ch, at } }) : null);
-export const markReply = (id, yes) => (getTake(id) ? patch(id, { replied: yes ? true : 'no' }) : null);
+export const markReply = (id, yes) => (getTake(id) ? patch(id, { replied: yes ? true : 'no', ...(yes ? {} : { replyNoAt: Date.now() }) }) : null);
 export const markAskEmail = (id, at = Date.now()) => (getTake(id) ? patch(id, { askedEmailAt: at }) : null);
 
 /** The one who may process it: recorded / failed (retry) / a processing take with an expired lease. Returns the take or null. Atomic per tab (synchronous storage). */
@@ -265,7 +265,7 @@ async function processAddition(x, parent0, deps) {
     const from = fresher.sentUpTo ?? (fresher.items || []).length;
     const letter = kind === 'dopuna' ? makeLetter(items.slice(from), { signature: sig, lang, intro: true, subjectKind: 'dopuna' }) : makeLetter(items, { signature: sig, lang });
     letter.nCheck += r.contradicts.length;
-    const out = patch(parent.id, { summary: String(getNote(parent.noteId)?.text || parent.summary || '').slice(0, 3000), taskIds: [...(fresher.taskIds || []), ...made], taskTitles: [...(fresher.taskTitles || []), ...fresh.map((t) => t.title.trim())], items, letter, letterKind: kind, ...(newImp.length ? { important: mergedImp } : {}), sent: false, sentAny, sentUpTo: sentAny ? from : undefined, added: (fresher.added || 0) + 1, contra: (fresher.contra || 0) + r.contradicts.length, nTasks: (fresher.taskIds || []).length + made.length, mergedFrom: [...(fresher.mergedFrom || []), id], who: fresher.who });
+    const out = patch(parent.id, { summary: String(getNote(parent.noteId)?.text || parent.summary || '').slice(0, 3000), taskIds: [...(fresher.taskIds || []), ...made], taskTitles: [...(fresher.taskTitles || []), ...fresh.map((t) => t.title.trim())], items, letter, letterKind: kind, ...(newImp.length ? { important: mergedImp } : {}), sent: false, nudge: undefined, replied: undefined, sentAny, sentUpTo: sentAny ? from : undefined, added: (fresher.added || 0) + 1, contra: (fresher.contra || 0) + r.contradicts.length, nTasks: (fresher.taskIds || []).length + made.length, mergedFrom: [...(fresher.mergedFrom || []), id], who: fresher.who });
     dismissTake(id);
     return out;
   } catch (e) {

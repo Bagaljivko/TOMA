@@ -50,3 +50,11 @@ test('wording (user): the card button says "E-mail", never "Otvori e-mail"; "E-m
   assert.equal(DICTS.sr['rc.open'], 'E-mail'); assert.equal(DICTS.en['rc.open'], 'E-mail'); assert.equal(DICTS.sr['rc.c.badEmail'], 'E-mail nije ispravan.');
   for (const lang of ['sr', 'en']) for (const [k, v] of Object.entries(DICTS[lang])) assert.doesNotMatch(String(v), /Otvori e-mail|Open the e-mail/, lang + ' ' + k);
 });
+
+test('QA of MI.5: "Još ne" keeps the reply question open; only "Da" ends it', () => {
+  const now = new Date(2026, 11, 1, 19, 0).getTime(), sentAt = now - 3600e3, c = { email: 'a@b.rs', phone: '064 123 4567' };
+  assert.equal(nudgeState({ sent: true, sentAt, nudge: { ch: 'viber', at: now }, replied: 'no' }, c, now).step, 'reply'); assert.equal(nudgeState({ sent: true, sentAt, nudge: { ch: 'viber', at: now }, replied: true }, c, now).step, 'done');
+});
+test('QA of MI.5: Serbian says "otvoreno u Viberu / WhatsAppu / kao SMS" (locative per channel)', () => {
+  assert.equal(DICTS.sr['mi5.opened.viber'], 'otvoreno u Viberu · {t}'); assert.equal(DICTS.sr['mi5.opened.whatsapp'], 'otvoreno u WhatsAppu · {t}'); assert.equal(DICTS.sr['mi5.opened.sms'], 'otvoreno kao SMS · {t}'); assert.equal(DICTS.sr['mi5.opened'], undefined);
+});

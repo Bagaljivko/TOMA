@@ -29,6 +29,10 @@ const I = {
   plus: '<path d="M12 5v14M5 12h14"/>',
   x: '<path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/>',
   chevR: '<path d="m9.5 6 6 6-6 6"/>',
+  // simplified chat marks drawn for TOMA (not logo files): a phone in a speech bubble (Viber), a phone in a round bubble (WhatsApp), a plain speech bubble (SMS)
+  viber: '<path d="M12 3.5c4.4 0 7.5 2.7 7.5 6.6s-3.1 6.6-7.5 6.6c-.8 0-1.5-.1-2.2-.3L6 19v-3.6c-1.5-1.2-1.5-2.9-1.5-5.3C4.5 6.2 7.6 3.5 12 3.5z"/><path d="M9.6 8.4c.2-.4.7-.5 1-.2l.8 1c.2.3.2.6 0 .9l-.4.5c.4.8 1 1.4 1.8 1.8l.5-.4c.3-.2.6-.2.9 0l1 .8c.3.3.2.8-.2 1-.7.6-1.6.6-2.6.1-1.5-.7-2.7-1.9-3.4-3.4-.4-1-.3-1.9.6-2.1z"/>',
+  whatsapp: '<path d="M12 3.5a8.5 8.5 0 0 0-7.3 12.9L3.5 20.5l4.2-1.1A8.5 8.5 0 1 0 12 3.5z"/><path d="M9.6 8.4c.2-.4.7-.5 1-.2l.8 1c.2.3.2.6 0 .9l-.4.5c.4.8 1 1.4 1.8 1.8l.5-.4c.3-.2.6-.2.9 0l1 .8c.3.3.2.8-.2 1-.7.6-1.6.6-2.6.1-1.5-.7-2.7-1.9-3.4-3.4-.4-1-.3-1.9.6-2.1z"/>',
+  sms: '<path d="M5 5.5h14a1.5 1.5 0 0 1 1.5 1.5v8a1.5 1.5 0 0 1-1.5 1.5H11l-4.5 3.5V16.5H5A1.5 1.5 0 0 1 3.5 15V7A1.5 1.5 0 0 1 5 5.5z"/><path d="M8 10h8M8 12.8h5"/>',
   chevL: '<path d="m14.5 6-6 6 6 6"/>',
   chevD: '<path d="m6 9.5 6 6 6-6"/>',
   more: '<circle cx="5.5" cy="12" r="1.2" fill="currentColor"/><circle cx="12" cy="12" r="1.2" fill="currentColor"/><circle cx="18.5" cy="12" r="1.2" fill="currentColor"/>',

@@ -788,3 +788,10 @@ test('MI.5: markSent remembers when; markNudge / markReply / markAskEmail are de
   markReply(x.id, false); assert.equal(getTake(x.id).replied, 'no'); markReply(x.id, true); assert.equal(getTake(x.id).replied, true);
   markAskEmail(x.id, 55); assert.equal(getTake(x.id).askedEmailAt, 55);
 });
+
+test('QA of MI.5: a new e-mail (markSent again, or undoing "sent") starts the three steps again — an old nudge / reply never stays', () => {
+  const x = addTake({ text: SAID, groupId: 'g1' }); restoreTake({ ...getTake(x.id), state: 'ready', letter: { subject: 's', body: 'b' }, items: [] });
+  markSent(x.id); markNudge(x.id, 'viber', 5); markReply(x.id, true);
+  markSent(x.id, false); assert.equal(getTake(x.id).nudge, undefined); assert.equal(getTake(x.id).replied, undefined);
+  markSent(x.id); markNudge(x.id, 'sms', 6); markSent(x.id); assert.equal(getTake(x.id).nudge, undefined, 'marking sent again resets');
+});

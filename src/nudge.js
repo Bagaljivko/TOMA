@@ -53,7 +53,7 @@ export function quietHint(now = Date.now()) { const d = new Date(now), h = d.get
 export function nudgeState(take, contact, now = Date.now()) {
   const phone = !!chatNumber(contact?.phone), hasMail = !!String(contact?.email || '').trim();
   if (!take?.sent) return { step: 'email', canNudge: false, askEmail: phone && !hasMail };
-  if (take.replied === true || take.replied === 'no') return { step: 'done', canNudge: false, askEmail: false };
+  if (take.replied === true) return { step: 'done', canNudge: false, askEmail: false }; // "Još ne" keeps the question open
   if (take.nudge) return { step: 'reply', canNudge: false, askEmail: false };
   return { step: 'message', canNudge: phone && offerValid(take.sentAt, now), askEmail: false };
 }
