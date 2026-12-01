@@ -5,7 +5,7 @@ export default {
  'rc.try': 'isprobaj',
  'rc.audioOnly': 'Nema interneta za prikaz teksta — snimam dalje, obrada čim se mreža vrati.', 'rc.listening': 'Slušam…',
  'rc.stop': 'Završi',
- 'rc.liveHint': 'Priča slobodno — i ako preskačeš sa teme na temu ili se ispravljaš.',
+ 'rc.liveHint': 'Pričaj slobodno — i ako preskačeš sa teme na temu ili se ispravljaš.',
  'rc.heard': 'Nisam ništa čuo. Pokušaj ponovo.',
  'rc.err.short': 'Nisam čuo dovoljno — snimi ponovo. Ništa nije poslato.', 'rc.err.ai': 'Nešto je pošlo naopako u aplikaciji — pokušaj ponovo.',
  'rc.err.slow': 'Toma je zauzet — pokušaće ponovo sam.', 'rc.err.slowEnd': 'Toma je i dalje zauzet — pokušaj ponovo malo kasnije.', 'rc.err.offline': 'Nema internet veze — Toma će pokušati ponovo čim se vrati.',

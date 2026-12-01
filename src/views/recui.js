@@ -22,7 +22,7 @@ import { live } from '../cancel.js';
 import { authState } from '../auth.js';
 import { demoMode } from '../store.js';
 import { whoState, candidates, pickSheet, contactSheet } from './whoui.js';
-import { markOpened, trashTake, sweepTrashed, addTake, setTakeText, setContact, restoreTake, getTake, takes, dismissTake, processTake, undoTake, resumeTakes, markSent, takeMail, wordCount, failReason, reopenTake, cancelTake, cardLines, attachAudio, sweepClips, LEASE_MS } from '../takes.js';
+import { markOpened, trashTake, sweepTrashed, addTake, setTakeText, setContact, restoreTake, getTake, takes, dismissTake, processTake, undoTake, resumeTakes, markSent, takeMail, wordCount, failReason, reopenTake, cancelTake, cardLines, attachAudio, sweepClips, showLiveHint, LEASE_MS } from '../takes.js';
 import { callSummarySheet } from './callui.js';
 
 const SLOW_S = 25; // after this the row says 'a little longer than usual' (calm: nothing about mejl or sending)
@@ -199,9 +199,9 @@ export async function startRecording({ groupId = null, takeId = null, parentId =
   s.el.querySelector('.sheet-f')?.remove();
   let discard = false; // the '×' discards (with 5 s to take it back); Esc, the backdrop and a swipe only close and KEEP the words
   s.el.querySelector('[data-close]')?.addEventListener('click', () => { if (phase === 'listen' && !takeId && s.el.classList.contains('rt-from-pill')) discard = true; }, true);
-  const host = s.body.querySelector('[data-rec-body]');
+  const host = s.body.querySelector('[data-rec-body]'), hintOn = showLiveHint(local.get('rec-count', 0)); // the hint is for the first 10 recordings only
   function draw() {
-    if (phase === 'listen') host.innerHTML = `<p class="rec-state"><span class="rec-dot"></span><span class="rec-word" aria-live="polite">${esc(t('rc.listening'))}</span><span class="rec-time" data-time aria-live="off">${clock()}</span></p><div class="rec-live" data-live aria-live="off">${esc(buffer)} <i>${esc(interim)}</i></div><p class="hint">${esc(t('rc.liveHint'))}</p>
+    if (phase === 'listen') host.innerHTML = `<p class="rec-state"><span class="rec-dot"></span><span class="rec-word" aria-live="polite">${esc(t('rc.listening'))}</span><span class="rec-time" data-time aria-live="off">${clock()}</span></p><div class="rec-live" data-live aria-live="off">${esc(buffer)} <i>${esc(interim)}</i></div>${hintOn ? `<p class="hint">${esc(t('rc.liveHint'))}</p>` : ''}
       <button type="button" class="btn primary rec-stop" data-stop><span class="rec-sq" aria-hidden="true"></span>${esc(t('rc.stop'))}</button>`;
     else host.innerHTML = `<p class="note">${icon('info')}<span>${esc(phase === 'empty' ? t('rc.heard') : t('rc.err.' + errCode))}</span></p>
       <div class="nt-foot"><button type="button" class="btn" data-type>${esc(t('rc.type'))}</button><button type="button" class="btn primary" data-again>${esc(t('rc.again'))}</button></div>`;
@@ -230,6 +230,7 @@ export async function startRecording({ groupId = null, takeId = null, parentId =
     let key = null;
     if (clip && clip.ms >= 1500 && clip.blob.size > 2000) { const k = `clip_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}`; if (await audioPut(k, clip.blob)) { key = k; try { clip.discard?.(); } catch { /* the parts are cleaned up later */ } } else { try { clip.failed?.(); } catch { /* ignore */ } } }
     if (!words && !key) { phase = errCode ? 'error' : 'empty'; recStarted = false; draw(); return; } // nothing usable: the error / 'I heard nothing' screen, and 'again' may start the recorder again
+    local.set('rec-count', (Number(local.get('rec-count', 0)) || 0) + 1); // a finished recording counts toward the 10 that show the hint
     if (words) commit(spoken);
     if (key) { if (id && getTake(id)?.state === 'recorded') attachAudio(id, key); else id = addTake({ text: words ? spoken : '', groupId, parentId, audioId: key })?.id; }
     buffer = ''; interim = ''; phase = 'done';

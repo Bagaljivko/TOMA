@@ -294,6 +294,9 @@ export function undoTake(id, { removeMany }) {
 }
 
 export const MIN_WORDS = 5;
+/** The "talk freely" hint of the recording panel is shown for the first 10 recordings of this device only (user decision 2026-12-01), then hidden. n = finished recordings so far. */
+export const HINT_RECORDINGS = 10;
+export const showLiveHint = (n) => (Number(n) || 0) < HINT_RECORDINGS;
 /** 'Obriši sve kontakte': what was said about the people (name, firm) and the chosen contact leave the device-only takes queue too. The mejl and the summary stay. */
 export function eraseTakeContacts() { const l = read(); if (l.some((x) => x.spoken || x.contactId || x.noContact)) write(l.map((x) => ({ ...x, spoken: undefined, contactId: undefined, noContact: undefined }))); }
 const TRANSIENT = ['timeout', 'overload', 'server', 'minute', 'network'], BACKOFF_MIN = [1, 3, 10]; // slow / busy / offline Gemini: the app retries by itself, then leaves it to the planner

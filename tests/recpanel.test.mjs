@@ -10,3 +10,13 @@ test('rc.stop is "Završi" / "Finish" and the panel button carries the stop squa
   assert.match(src, /class="btn primary rec-stop" data-stop><span class="rec-sq" aria-hidden="true"><\/span>\$\{esc\(t\('rc\.stop'\)\)\}/);
   assert.match(readFileSync(new URL('../src/styles.css', import.meta.url), 'utf8'), /\.rec-sq \{[^}]*border-radius: var\(--r-xs\)/);
 });
+
+test('the "Pričaj slobodno" hint: right text, shown for the first 10 recordings (0–9), hidden from the 10th on', async () => {
+  const { showLiveHint, HINT_RECORDINGS } = await import('../src/takes.js');
+  assert.match(DICTS.sr['rc.liveHint'], /^Pričaj slobodno — i ako preskačeš sa teme na temu ili se ispravljaš\.$/);
+  assert.equal(HINT_RECORDINGS, 10);
+  for (const n of [0, 1, 9, undefined, null]) assert.equal(showLiveHint(n), true, 'shown at ' + n);
+  for (const n of [10, 11, 50]) assert.equal(showLiveHint(n), false, 'hidden at ' + n);
+  const src = readFileSync(new URL('../src/views/recui.js', import.meta.url), 'utf8');
+  assert.match(src, /hintOn \? `<p class="hint">/); assert.match(src, /local\.set\('rec-count'/);
+});
