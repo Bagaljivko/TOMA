@@ -1,5 +1,6 @@
 // V1 texts (guide's field notes) — same keys as i18n-fn.en.js. Serbian Latin, ekavica.
 export default {
+ 'wn.059.field': 'Vodič na putu može da zabeleži broj putnika, incident ili belešku na svom telefonu i jednim dodirom pripremi poruku za kancelariju; u Javljanja sa puta je nalepite i sačuvate kao belešku sa terena.',
  'fn.title': 'Beleške sa puta', 'fn.empty': 'Broj putnika, incident ili beleška', 'fn.untold': 'Nije javljeno kancelariji: {n}', 'fn.allTold': 'Sve je javljeno',
  'fn.new.count': 'Broj putnika', 'fn.new.incident': 'Incident', 'fn.new.note': 'Beleška',
  'fn.kind.count': 'Broj putnika', 'fn.kind.incident': 'Incident', 'fn.kind.note': 'Beleška',

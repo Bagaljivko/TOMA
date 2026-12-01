@@ -1,5 +1,6 @@
 // V1 texts (guide's field notes) — same keys as i18n-fn.sr.js.
 export default {
+ 'wn.059.field': 'A guide on the road can note a head count, an incident or a note on their phone and prepare a message for the office with one tap; paste it into "Updates from the road" and save it as a note from the road.',
  'fn.title': 'Notes from the road', 'fn.empty': 'Head count, an incident or a note', 'fn.untold': 'Not yet told to the office: {n}', 'fn.allTold': 'Everything is reported',
  'fn.new.count': 'Head count', 'fn.new.incident': 'Incident', 'fn.new.note': 'Note',
  'fn.kind.count': 'Head count', 'fn.kind.incident': 'Incident', 'fn.kind.note': 'Note',
