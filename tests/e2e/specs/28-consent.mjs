@@ -37,14 +37,14 @@ await t('one Gemini consent (MI.13) layout: the sheet and the Settings form fit 
   }
 });
 
-await t('health words in a dictated take: one calm question before it goes to Google; Cancel sends nothing (toma-tech-privacy ruling, MI.13)', { ...DESK }, async (page) => {
+await t('health words in a dictated take (decision 2026-12-01): no question — "Obradi" goes straight to the model, like any other take', { ...DESK }, async (page) => {
   let hits = 0; await page.route('https://generativelanguage.googleapis.com/**', (r) => { hits++; r.abort(); });
   await page.addInitScript(() => { localStorage.setItem('toma-gemini-key', '"AIza-health-test-key"'); localStorage.setItem('toma-gemini-consent', '{"v":4,"at":1}');
     localStorage.setItem('toma-takes', JSON.stringify([{ id: 'tk_h', state: 'recorded', text: 'Razgovarao sam sa direktorkom. Jedna devojčica ima celijakiju pa treba posebna hrana na putovanju.', at: Date.now() }])); });
   await page.goto(srv.base + '#/reci-tomi'); await page.waitForFunction(() => window.__toma?.store.all('group').length); await page.waitForTimeout(400);
   await page.locator('[data-take-row=tk_h] [data-take-act=process]').click();
-  const sh = page.locator('.sheet').last(); await sh.waitFor();
-  expect(/Zdravstveni podaci u tekstu/.test(await sh.innerText()) && hits === 0, 'the question appears before anything is sent');
-  await sh.getByRole('button', { name: /Otkaži|Odustani/ }).click(); await page.waitForTimeout(300);
-  expect(hits === 0 && JSON.parse(await page.evaluate(() => localStorage.getItem('toma-takes')))[0].state === 'recorded', 'Cancel: nothing sent, the words stay');
+  await page.waitForFunction(() => document.querySelectorAll('.sheet-back').length === 0, null, { timeout: 3000 });
+  await page.waitForFunction(() => 1, null);
+  for (let i = 0; i < 40 && hits === 0; i++) await page.waitForTimeout(100);
+  expect(hits >= 1, 'it was sent (no question stopped it): ' + hits);
 });

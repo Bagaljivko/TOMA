@@ -16,7 +16,8 @@ let trip = () => currentTripId() || null; // the trip open now (N9): a take belo
 export const _useTrip = (f) => { trip = f || (() => currentTripId() || null); };
 let L = local; // tests swap in a memory store (node has no localStorage)
 export const _useStore = (x) => { L = x || local; };
-import { buildCallRequest, parseCall, tasksFromItems, similarTitle, hasHealth, itemsOn, composeBody, buildSubject, placeholdersLeft, mailtoUrl, fold } from './followup.js';
+import { importantOf } from './important.js';
+import { buildCallRequest, parseCall, tasksFromItems, similarTitle, itemsOn, composeBody, buildSubject, placeholdersLeft, mailtoUrl, fold } from './followup.js';
 import { DICTS } from './i18n.js';
 import { matchGroup, mentionsOf, findWho, MAX_TASKS } from './notes.js';
 import { GeminiError } from './gemini.js';
@@ -177,7 +178,7 @@ async function runTake(id, deps) {
     let noteId = cur.noteId;
     const who = findWho(x.text, deps.people || []); // matched on the device; never sent anywhere
     const gid = x.groupId || (who?.groupId && groups.some((g) => g.id === who.groupId) ? who.groupId : null);
-    if (!noteId && r.summary.trim()) { noteId = create('note', { kind: 'call', text: r.summary.slice(0, 3000), who: who?.name || '', groupId: gid || undefined, at: Date.now() }).id; patch(id, { noteId }); }
+    if (!noteId && r.summary.trim()) { noteId = create('note', { kind: 'call', text: r.summary.slice(0, 3000), who: who?.name || '', groupId: gid || undefined, at: Date.now(), ...(importantOf(r.items).length ? { important: importantOf(r.items) } : {}) }).id; patch(id, { noteId }); }
     cur = getTake(id);
     let taskIds = cur?.taskIds, madeTitles = null;
     if (!taskIds) {
@@ -194,7 +195,7 @@ async function runTake(id, deps) {
     }
     const letter = makeLetter(r.items, { signature: sigOf(plan, deps.userName), lang, topic: groups.find((g) => g.id === gid)?.name || '' }); // the subject names the school / group when it is known
     if (getTake(id)?.state === 'ready') return getTake(id);
-    const done = patch(id, { replaces: undefined, run: undefined, dead: undefined, state: 'ready', audioIds: undefined, audioId: undefined, text: '', lease: undefined, err: undefined, errMsg: undefined, errAt: undefined, errModel: undefined, letter, summary: r.summary.slice(0, 3000), doneAt: Date.now(), nTasks: taskIds.length, who: who?.name || '', spoken: r.spoken?.name ? r.spoken : undefined, card: { brief: r.brief, obstacles: r.obstacles, budget: r.budget, dates: r.dates }, taskTitles: madeTitles ?? cur?.taskTitles ?? r.tasks.filter((t) => t.on && t.title.trim()).map((t) => t.title.trim()), items: r.items.filter((i) => i.on).map((i) => ({ kind: i.kind, text: i.text, on: true })), nOff: r.items.filter((i) => !i.on).length + r.tasks.filter((t) => !t.on).length });
+    const done = patch(id, { replaces: undefined, run: undefined, dead: undefined, state: 'ready', audioIds: undefined, audioId: undefined, text: '', lease: undefined, err: undefined, errMsg: undefined, errAt: undefined, errModel: undefined, letter, summary: r.summary.slice(0, 3000), doneAt: Date.now(), nTasks: taskIds.length, ...(importantOf(r.items).length ? { important: importantOf(r.items) } : {}), who: who?.name || '', spoken: r.spoken?.name ? r.spoken : undefined, card: { brief: r.brief, obstacles: r.obstacles, budget: r.budget, dates: r.dates }, taskTitles: madeTitles ?? cur?.taskTitles ?? r.tasks.filter((t) => t.on && t.title.trim()).map((t) => t.title.trim()), items: r.items.filter((i) => i.on).map((i) => ({ kind: i.kind, text: i.text, on: true })), nOff: r.items.filter((i) => !i.on).length + r.tasks.filter((t) => !t.on).length });
     if (noteId && r.transcript && deps.text?.on?.()) Promise.resolve(deps.text.keep(noteId, r.transcript, { trip: x.tripId })).catch(() => {}); // MI.15 r3: the cleaned text of the call, on this phone only (audio route only; policy in transcripts.js)
     const clips = clipsOf(x); // the notes exist: the clips go to the planner's own Drive (VA) when that is on and connected, else they are no longer needed on this device
     if (!clips.length || !deps.audio?.keep?.(clips, { tripId: x.tripId, takeId: x.id })) clips.forEach((k) => deps.audio?.del?.(k));
@@ -275,7 +276,7 @@ async function processAddition(x, parent0, deps) {
 
 /** The letter from the verified items only. Greeting stays neutral (no guessed vocative); the address is never part of it. */
 export function makeLetter(items, { signature = '', lang = 'sr', greeting = '', notOffer = true, topic = '', intro = false, subjectKind = '' } = {}) {
-  const body = composeBody({ greeting, discussed: itemsOn(items, 'discussed'), promised: itemsOn(items, 'promised'), toConfirm: itemsOn(items, 'toConfirm'), signature, notOffer, intro: intro ? (DICTS[lang]?.['fu.dopuna.intro'] || DICTS.sr['fu.dopuna.intro']) : '' }, lang);
+  const body = composeBody({ greeting, discussed: itemsOn(items, 'discussed'), promised: itemsOn(items, 'promised'), toConfirm: itemsOn(items, 'toConfirm'), important: itemsOn(items, 'important'), signature, notOffer, intro: intro ? (DICTS[lang]?.['fu.dopuna.intro'] || DICTS.sr['fu.dopuna.intro']) : '' }, lang);
   return { subject: buildSubject(topic, lang, subjectKind), body, lang, nCheck: items.filter((i) => !i.on).length, left: placeholdersLeft(body).length };
 }
 
@@ -292,8 +293,6 @@ export function undoTake(id, { removeMany }) {
 export const MIN_WORDS = 5;
 /** 'Obriši sve kontakte': what was said about the people (name, firm) and the chosen contact leave the device-only takes queue too. The mejl and the summary stay. */
 export function eraseTakeContacts() { const l = read(); if (l.some((x) => x.spoken || x.contactId || x.noContact)) write(l.map((x) => ({ ...x, spoken: undefined, contactId: undefined, noContact: undefined }))); }
-/** The planner declined the health question: the safeguard and app open leave this take alone until a tap sends it. */
-export const holdTake = (id) => (getTake(id)?.state === 'recorded' ? patch(id, { held: true }) : getTake(id));
 const TRANSIENT = ['timeout', 'overload', 'server', 'minute', 'network'], BACKOFF_MIN = [1, 3, 10]; // slow / busy / offline Gemini: the app retries by itself, then leaves it to the planner
 /** At app start: a clip no take points to (older than an hour — the gap between storing the clip and making the take) is deleted; a take unprocessed for a week gives its clip up (its words stay). */
 export async function sweepClips(keys = audioKeys, now = Date.now(), queue = queued) {
@@ -304,9 +303,9 @@ export async function sweepClips(keys = audioKeys, now = Date.now(), queue = que
 }
 /** What the card and the row may show: the brief and the key points, never a health line (the summary is unchecked text). */
 export function cardLines(x) {
-  const lines = String(x?.summary || '').split('\n').map((l) => l.replace(/^[•\-\s]+/, '').trim()).filter((l) => l && !hasHealth(l));
-  const c = x?.card || {}, brief = c.brief && !hasHealth(c.brief) ? c.brief : lines[0] || '';
-  return { brief, points: c.brief && !hasHealth(c.brief) ? lines : lines.slice(1) };
+  const lines = String(x?.summary || '').split('\n').map((l) => l.replace(/^[•\-\s]+/, '').trim()).filter(Boolean);
+  const c = x?.card || {}, brief = c.brief ? c.brief : lines[0] || '';
+  return { brief, points: c.brief ? lines : lines.slice(1) };
 }
 /** 'Prekini': a running take ends at once as 'failed / interrupted' (its words are kept); a late answer is ignored. */
 export const cancelTake = (id) => (getTake(id)?.state === 'processing' ? patch(id, { state: 'failed', lease: undefined, err: 'interrupted', dead: [...(getTake(id).dead || []), getTake(id).run].filter(Boolean) }) : getTake(id));

@@ -25,7 +25,7 @@ export function allCallsSheet({ kind = 'call' } = {}) {
   });
   const B = s.body, list = B.querySelector('[data-list]'), more = B.querySelector('[data-more]'), kinds = B.querySelector('[data-kinds]');
   function draw() {
-    const base = rows(), f = fold(q.trim()), f2 = fold2(q.trim()), hit = base.filter((c) => { if (!f) return true; const h = `${c.who} ${c.trip} ${c.text}`; return fold(h).includes(f) || fold2(h).includes(f2); });
+    const base = rows(), f = fold(q.trim()), f2 = fold2(q.trim()), hit = base.filter((c) => { if (!f) return true; const h = `${c.who} ${c.trip} ${c.text} ${(c.important || []).join(' ')}`; return fold(h).includes(f) || fold2(h).includes(f2); });
     if (kinds) { kinds.innerHTML = seg('clkind', [['call', t('cl.k.call')], ['meeting', t('cl.k.meeting')], ['all', t('cl.k.all')]], mode); onSeg(kinds, 'clkind', (v) => { mode = v; draw(); }); }
     B.querySelector('[data-n]').textContent = tn('cl.count', base.length);
     list.innerHTML = hit.length ? hit.slice(0, SHOWN).map(row).join('') : `<li class="hint">${esc(t(base.length ? 'cl.noHit' : 'cl.none'))}</li>`;

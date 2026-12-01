@@ -1,15 +1,15 @@
-// MI.15 release 3 — the cleaned transcript of a call, kept ON THIS PHONE ONLY, hidden behind "Ceo transkript" on the call card (decided: phone-only, on by default
-// with the Settings switch "Čuvaj ceo tekst razgovora", kept until the trip is archived and deleted with the note; never synced, never in a copy / link / export / search).
-// Safeguards (tech-privacy): stored only from the audio route, never when a health word is found or when it names a traveler of the trip, long digit runs
-// (phones, ID numbers) are scrubbed first; at most 100 per trip; leaves with the note, the trip's archive, an erased contact or an erased traveler.
+// MI.15 release 3 — the cleaned text of a recording (the rep's own spoken recap after a call), kept ON THIS PHONE ONLY, hidden behind "Ceo tekst snimka" on the call card.
+// Always kept (user decision 2026-12-01: not a setting), until the trip is archived; deleted with the note; never synced, never in a copy / link / export.
+// Safeguards (tech-privacy): stored only from the audio route, never when it names a traveler of the trip, long digit runs (phones, ID numbers) are scrubbed first;
+// at most 100 per trip; leaves with the note, the trip's archive, an erased contact or an erased traveler. (Health words no longer matter — user decision 2026-12-01.)
 import { local, textPut, textGet, textDel, textAll, getAny, demoMode, textDbName } from './store.js';
 export { textDbName };
-import { hasHealth } from './followup.js';
 import { namesPerson } from './notes.js';
 
 export const MAX_PER_TRIP = 100, MAX_CHARS = 20000;
-export const keepFullText = (store = local) => store.get('keep-text', true) !== false; // ON by default
-export const setKeepFullText = (on, store = local) => store.set('keep-text', !!on);
+/** The full text is always kept (user decision 2026-12-01: "why would that be a settings?"). The old on/off flag is forgotten. */
+export const keepFullText = () => true;
+export const forgetKeepSwitch = (store = local) => { try { store.del?.('keep-text'); store.set('keep-text', true); } catch { /* no storage */ } };
 
 /** Phone numbers and ID numbers become "…": an international number (+381 …), a domestic one (0xx / 06x … in groups), any run of 9+ digits (JMBG, cards). Dates, years and amounts ("12 000 000", "2026-12-15") stay — they are what a planner comes back for. */
 export const scrubDigits = (s) => String(s)
@@ -17,11 +17,10 @@ export const scrubDigits = (s) => String(s)
   .replace(/(?<![\d.])0\d{1,2}[ \/\-]?\d{3}[ \-]?\d{3,4}(?!\d)/g, '…')
   .replace(/\d{9,}/g, '…');
 
-/** The text to store, or null when nothing may be stored (health word, a named traveler, too short). people: [{ firstName, lastName }] of the trip's travelers. */
+/** The text to store, or null when nothing may be stored (a named traveler, too short). people: [{ firstName, lastName }] of the trip's travelers. */
 export function prepare(text, { people = [] } = {}) {
   const t = String(text || '').replace(/\s+/g, ' ').trim();
   if (t.split(' ').length < 3) return null;
-  if (hasHealth(t)) return null;
   if (people.some((p) => namesPerson(t, p))) return null;
   return scrubDigits(t).slice(0, MAX_CHARS);
 }

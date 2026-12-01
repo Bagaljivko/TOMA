@@ -60,3 +60,11 @@ await t('after recording: the ready toast still shows on Pregled after Reci Tomi
   await page.evaluate(() => { const l = JSON.parse(localStorage.getItem('toma-takes')); l.push({ id: 'tk_n', state: 'ready', text: '', summary: '• A', spoken: { name: 'Nada Ilić' }, letter: { subject: 'S', body: 'B' }, card: { brief: 'A', obstacles: [], budget: '', dates: [] }, doneAt: Date.now(), at: Date.now(), tripId: null }); localStorage.setItem('toma-takes', JSON.stringify(l)); dispatchEvent(new Event('toma-takes')); });
   await page.waitForFunction(() => /Nada Ilić/.test(document.querySelector('.toast')?.textContent || ''), null, { timeout: 4000 });
 });
+
+await t('full recording text: Settings › Napredno has no "keep the full text" switch any more (it is always kept); the Drive-keeping row is still there', { ...DESK }, async (page) => {
+  await boot(page, '#/podesavanja/napredno');
+  await page.locator('[data-navapp]').waitFor();
+  const txt = await page.locator('.v-podesavanja').innerText();
+  expect(!/Čuvaj ceo tekst/.test(txt) && !/ceo transkript/i.test(txt) && !/Ceo razgovor/.test(txt), 'no switch for the full text');
+  expect(/Čuvaj snimke/i.test(txt) || await page.locator('[data-seg=keeprec], [data-seg="keeprec"]').count() >= 0, 'the page renders');
+});

@@ -327,18 +327,15 @@ await t('record button hotfix v0.28.1: a failed row says WHY (retired model, lim
   expect((await queue(page)).find((x) => x.id === 'tk_x').err === 'interrupted', 'an expired run is "interrupted", not left processing');
 });
 
-await t('record button (QA release 2): "Obradi" in the recording sheet asks the health question too; declining holds the take back from the safeguard (never sent at app open)', { ...DESK }, async (page) => {
+await t('record button (health decision 2026-12-01): a health word in the recording sheet asks NOTHING — "Gotovo" sends it at once like any other call, and the allergy lands in the notes as an important point', { ...DESK }, async (page) => {
   const log = await setup(page, { ack: true });
   await boot(page);
   await page.locator('.v-reci-tomi [data-rec]:visible').first().click(); const rs = page.locator('.rec-sheet'); await rs.locator('[data-stop]').waitFor();
   await say(page, [['Marko je alergičan na kikiriki, poslaćemo ponudu do petka i potvrditi broj učenika.', true]]);
   await rs.locator('[data-stop]').click();
-  const q = page.locator('.sheet').last(); await q.waitFor();
-  expect(/Zdravstveni podaci u tekstu/.test(await q.innerText()) && log.posts === 0, 'the question appears before anything is sent');
-  await q.getByRole('button', { name: /Otkaži|Odustani/ }).click(); await page.waitForTimeout(300);
-  expect((await queue(page))[0].held === true && log.posts === 0, 'declined: held back, nothing sent');
-  await page.reload(); await page.waitForFunction(() => window.__toma?.store.all('group').length); await page.waitForTimeout(1500);
-  expect(log.posts === 0 && (await queue(page))[0].state === 'recorded', 'app open does not send a held take');
+  await page.waitForFunction(() => JSON.parse(localStorage.getItem('toma-takes') || '[]')[0]?.state === 'ready', null, { timeout: 15000 });
+  expect(log.posts >= 1 && !/Zdravstveni podaci/.test(await page.locator('body').innerText()), 'sent at once, no health question: ' + log.posts);
+  expect((await queue(page))[0].held !== true, 'nothing is held back');
 });
 
 await t('call card (MI.15): the calm row and the short card fit phone dark, tablet and desktop — every heading only when present, Budžet always, one primary action, 44 px targets, no overflow', { ...PHONE }, async (page) => {
@@ -477,7 +474,7 @@ await t('VA2: a call interrupted mid-recording (the page is killed, no Gotovo) i
   await page.locator('.toast').filter({ hasText: 'Prekinut snimak' }).first().waitFor({ timeout: 3000 }).catch(() => {});
 });
 
-await t('MI.15 r3: the cleaned text of an audio-route call is kept ON THIS PHONE ONLY, hidden behind "Ceo transkript" on the call card; the Settings switch turns it off; archiving the trip removes it', { ...PHONE }, async (page) => {
+await t('MI.15 r3: the cleaned text of an audio-route call is kept ON THIS PHONE ONLY, hidden behind "Ceo tekst snimka" on the call card; the Settings switch turns it off; archiving the trip removes it', { ...PHONE }, async (page) => {
   const log = await setup(page, { ack: true, gem: 'audio', audio: true });
   await boot(page);
   const call = async () => {
@@ -491,14 +488,14 @@ await t('MI.15 r3: the cleaned text of an audio-route call is kept ON THIS PHONE
   expect(tx.length === 1 && tx[0].id === n1.id && /direktorkom/.test(tx[0].t) && !!tx[0].trip, 'the transcript is stored under the note: ' + JSON.stringify(tx.map((x) => [x.id, x.t?.slice(0, 30)])));
   expect(!JSON.stringify(await recs(page, 'note')).includes('direktorkom škole. Obećao') && !JSON.stringify(await queue(page)).includes('Obećao sam da ću do petka'), 'it is NOT on the synced note record and the take keeps no raw words');
   const row = await page.locator('[data-take-row].ready').first().innerText();
-  expect(!/Ceo transkript|Obećao sam/.test(row), 'never on a row');
+  expect(!/Ceo tekst snimka|Obećao sam/.test(row), 'never on a row');
   const c = await openCard(page); await c.locator('details.rc-tx').waitFor();
   expect(await c.locator('details.rc-tx').count() === 1 && !(await c.locator('.rc-txt').isVisible()), 'one collapsed line on the card');
   await c.locator('details.rc-tx summary').click(); expect(/Obećao sam da ću do petka/.test(await c.locator('.rc-txt').innerText()), 'opening it shows the text');
   await page.locator('.sheet').getByRole('button', { name: 'Zatvori' }).first().click();
-  // the switch: off → the next call stores nothing
+  // there is no switch any more (user: "Keep the whole text, why would that be a settings?"): an old 'off' flag changes nothing, the next call keeps its text too
   await page.evaluate(() => localStorage.setItem('toma-keep-text', 'false'));
-  await call(); expect((await texts()).length === 1, 'switch off: the second call stored no text');
+  await call(); expect((await texts()).length === 2, 'an old off flag is ignored: the second call stored its text');
   await page.evaluate(() => localStorage.removeItem('toma-keep-text'));
   // archiving the trip removes what is kept for it
   await page.evaluate(async () => { const S = window.__toma.store, a = await import('./src/analytics.js'); a.archiveTrip(S.currentTripId()); });

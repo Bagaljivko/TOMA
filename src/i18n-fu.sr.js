@@ -4,7 +4,7 @@ export default {
  'fu.subject': 'Hvala na razgovoru',
  'fu.greetingDefault': 'Poštovani,',
  'fu.thanks': 'Hvala Vam na izdvojenom vremenu i razgovoru.',
- 'fu.discussed': 'Ukratko, razgovarali smo o sledećem:',
+ 'fu.discussed': 'Ukratko, razgovarali smo o sledećem:', 'fu.important': 'Posebni zahtevi koje smo zabeležili (ishrana, alergije i slično):',
  'fu.promised': 'Sa naše strane, prema razgovoru:',
  'fu.confirm1': 'Molim Vas da potvrdite sledeće:',
  'fu.confirm': 'Molim Vas da potvrdite sledeće, kao i naš sledeći korak:',

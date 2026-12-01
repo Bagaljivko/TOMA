@@ -22,9 +22,6 @@ export const FU_SUBJECT_MAX = 120;
 const DATE = /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/;
 const realDate = (d) => DATE.test(d) && new Date(d + 'T12:00:00Z').toISOString().slice(0, 10) === d;
 const cut = (v, n) => (typeof v === 'string' ? v.trim().slice(0, n) : '');
-/** Health words (Serbian forms, on folded text): such a line is never put in the mejl by default and is generalized by the prompt. */
-export const HEALTH = /celijak|celiac|coeliac|alerg|allerg|dijabet|diabet|insulin|epipen|intoleran|gluten|laktoz|astm|asthm|epilep|bolest|bolesn|\binvalid(?:i|a|u|sk|it)|\binvalid\s+(?:u|sa)\b|\blek(?:ovi|ova|ove|u|om)?\b|medicat|terapij|dijagnoz|disabilit|illness|\bkolic[aeiu]|\bpelen|autiz|psihijat|tegob|vegetarij|\bhalal\b|\bne jede\b|invaliditet|invalidnost/;
-export const hasHealth = (x) => HEALTH.test(fold(x));
 export const fold = (x) => toLatin(String(x ?? '')).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'dj').replace(/[^a-z0-9]+/g, ' ').trim();
 
 /** Text from a model or a speech engine: Cyrillic → Latin, links removed (unless the planner typed them), no control characters. */
@@ -96,7 +93,7 @@ export function quoteFound(quote, notes) {
   return ` ${fold(notes)} `.includes(` ${q} `);
 }
 
-const KINDS = ['discussed', 'promised', 'toConfirm'];
+const KINDS = ['discussed', 'promised', 'toConfirm', 'important'];
 const wordCountOf = (x) => String(x || '').trim().split(/\s+/).filter(Boolean).length;
 const itemSchema = { type: 'OBJECT', properties: { text: { type: 'STRING' }, quote: { type: 'STRING' } }, required: ['text', 'quote'] };
 
@@ -114,7 +111,7 @@ export function buildCallRequest(text, { today = '', groups = [], lang = 'sr', b
   const clips = audio ? [].concat(audio) : [];
   const L = 'srpskom latinicom, ekavica (č ć š ž đ), bez ćirilice, bez hrvatskih i bosanskih oblika (ali imena i mesta ostaju kako su rečena)';
   const hear = audio ? 'Pričanje je u ZVUČNOM zapisu (govori planer odmah posle poziva, na srpskom, hrvatskom ili bosanskom). Prvo ga DOSLOVNO prepiši u "transcript" (srpska latinica, ekavica, tačno ono što se čuje, ništa ne dodaj, ne popravljaj i ne izmišljaj); sve ostalo (summary, stavke, citati, zadaci) izvedi ISKLJUČIVO iz tog prepisa, a svaki "quote" mora da bude doslovno iz "transcript".\n' : '';
-  const prompt = `${hear}Ovo je pričanje turističkog agenta ("planera") odmah posle poziva sa klijentom. Ne izmišljaj ništa: koristi SAMO ono što je u tekstu. Vrati JSON:
+  const prompt = `${hear}Ovo je pričanje turističkog agenta ("planera") odmah posle poziva sa klijentom. Beleške piši bezlično ili u prvom licu (nikad „planer je bio…“), bez roda govornika, i uvek „e-mail“ (nikad „mejl“). Ne izmišljaj ništa: koristi SAMO ono što je u tekstu. Vrati JSON:
 - "summary": detaljan sažetak poziva, srpskom latinicom, u 5–12 kratkih tačaka (ko, šta je rečeno, brojevi, rokovi, otvorena pitanja).
 - "brief": jedna kratka rečenica o čemu je bio razgovor.
 - "obstacles": prepreke, problemi i prigovori koje je klijent pomenuo (kratke stavke; prazno ako ih nije bilo).
@@ -122,6 +119,7 @@ export function buildCallRequest(text, { today = '', groups = [], lang = 'sr', b
 - "dates": datumi i rokovi koji su pomenuti (kratke stavke, tačno kako su rečeni).
 - "discussed": o čemu se razgovaralo (kratke stavke za e-mail klijentu, ${L}).
 - "promised": šta je PLANER IZRIČITO obećao da će poslati ili uraditi klijentu (cena, ponuda, program, dokument, rok). Samo ako to piše u tekstu.
+- "important": ono što je klijent pomenuo a mora da se zna pri smeštaju i organizaciji: alergije, ishrana (bez glutena, vegetarijanci…), zdravstveni ili pristupni zahtevi, posebne želje. Svaka stavka kao ostale, i još "sub": "diet", "allergy" ili "other". Samo ako je u tekstu.
 - "toConfirm": šta od klijenta treba potvrditi ili odlučiti i koji je sledeći korak — samo ono što je u tekstu.
 - svaka stavka: "text" (jedna kratka rečenica bez pozdrava, bez „Vi“ obraćanja, bez roda govornika, bez novih brojeva) i "quote" (TAČNE reči iz teksta na kojima stavka počiva, 3–15 reči, prepisane doslovno). Ako ne možeš da navedeš citat, izostavi stavku.
 - "who": s kim je planer razgovarao, SAMO onako kako je izgovoreno u tekstu: "name" (ime i prezime ako su rečeni) i "org" (škola, firma ili hotel ako su rečeni). Ako nije rečeno, ostavi prazno.
@@ -129,12 +127,12 @@ export function buildCallRequest(text, { today = '', groups = [], lang = 'sr', b
 Pričanje je spontano: planer preskače sa teme na temu, ponavlja se, zapliće, ispravlja se ("ne, čekaj, u utorak a ne u ponedeljak", "ne, 330 evra"), ubacuje uzvike i engleske reči. Zadrži POSLEDNJU ispravku, izostavi uzvike i ponavljanja, grupiši po temi, jedna činjenica po stavci; ono što je dopuna ili ispravka ranijeg stavi u onaj raniji podatak, ne kao novo. Ako je nešto nejasno, "možda", "oko" ili protivreči samo sebi, ostavi to kako je rečeno (citat) — program će ga označiti za proveru. Ono što planer kaže da NIJE obećao ne sme da bude u "promised".
 ${before ? `Ovo je DOPUNA razgovora koji je već zabeležen. Ranije beleške: ${String(before.summary || '').slice(0, 1500)}. Zadaci koji već postoje: ${(before.tasks || []).join('; ') || '—'}. Vrati SAMO ono što je novo; u "contradicts" stavi ono što protivreči ranijim beleškama (sa citatom iz ove dopune). Ne ponavljaj ranije zadatke ni stavke.\n` : ''}Govornik može da govori srpski, hrvatski, bosanski ili crnogorski (ili meša sa engleskim): razumi sve, ne ispravljaj njegov jezik ni varijantu i ne prevodi imena ljudi, škola, hotela i mesta (Beograd, Zagreb, Sarajevo ostaju kako su rečeni). Stavke za e-mail i sažetak piši uvek na srpskom (latinica, ekavica).
 Tekst je izgovoren i zapisao ga je govorni prepoznavač, pa može da sadrži pogrešno čuvene reči: ispravi ih iz konteksta, ali ništa ne dodaj što nije rečeno.${glossary.length ? ` Reči koje su bitne (piši ih tačno ovako): ${glossary.join('; ')}.` : ''}
-Ne piši ime primaoca, pozdrav ni potpis. Ne prepisuj lične podatke dece (JMBG, brojevi dokumenata). Zdravstvene podatke (alergije, bolesti, celijakija, lekovi, invaliditet) NE prepisuj: zameni ih izrazom „posebni zahtevi za ishranu“ ili „zdravstveni zahtevi“ bez detalja, i u „text“ i u „summary“; „quote“ za takvu stavku ostavi prazan. Grupe u planu: ${groups.length ? groups.join('; ') : '—'}.`;
+Ne piši ime primaoca, pozdrav ni potpis. Ne prepisuj lične podatke dece (JMBG, brojevi dokumenata). Alergije, ishrana i slični zahtevi koje je klijent pomenuo su VAŽNI: ne izostavljaj ih i ne generalizuj, stavi ih u „important“ i u „summary“ onako kako su rečeni. Grupe u planu: ${groups.length ? groups.join('; ') : '—'}.`;
   const list = { type: 'ARRAY', items: itemSchema };
   return {
     contents: [{ role: 'user', parts: [{ text: prompt }, ...(audio ? clips.map((c) => ({ inline_data: { mime_type: c.mime, data: c.base64 } })) : [{ text: `Pričanje planera:\n${String(text).slice(0, 30000)}` }]) ] }],
     generationConfig: { temperature: 0, maxOutputTokens: 4096, responseMimeType: 'application/json',
-      responseSchema: { type: 'OBJECT', properties: { ...(audio ? { transcript: { type: 'STRING' } } : {}), summary: { type: 'STRING' }, brief: { type: 'STRING' }, obstacles: { type: 'ARRAY', items: { type: 'STRING' } }, budget: { type: 'STRING' }, dates: { type: 'ARRAY', items: { type: 'STRING' } }, who: { type: 'OBJECT', properties: { name: { type: 'STRING' }, org: { type: 'STRING' } } }, discussed: list, promised: list, toConfirm: list, ...(before ? { contradicts: list } : {}),
+      responseSchema: { type: 'OBJECT', properties: { ...(audio ? { transcript: { type: 'STRING' } } : {}), summary: { type: 'STRING' }, brief: { type: 'STRING' }, obstacles: { type: 'ARRAY', items: { type: 'STRING' } }, budget: { type: 'STRING' }, dates: { type: 'ARRAY', items: { type: 'STRING' } }, who: { type: 'OBJECT', properties: { name: { type: 'STRING' }, org: { type: 'STRING' } } }, discussed: list, promised: list, toConfirm: list, important: { type: 'ARRAY', items: { type: 'OBJECT', properties: { text: { type: 'STRING' }, quote: { type: 'STRING' }, sub: { type: 'STRING' } }, required: ['text', 'quote'] } }, ...(before ? { contradicts: list } : {}),
         tasks: { type: 'ARRAY', items: { type: 'OBJECT', properties: { title: { type: 'STRING' }, group: { type: 'STRING' }, due: { type: 'STRING' }, quote: { type: 'STRING' } }, required: ['title'] } } }, required: audio ? ['transcript', 'summary'] : ['summary'] } },
   };
 }
@@ -152,15 +150,14 @@ export function parseCall(json, notes, { maxItems = MAX_ITEMS, fromAudio = false
   const transcript = fromAudio ? toLatin(String(data?.transcript ?? '')).replace(/\s+/g, ' ').trim().slice(0, 20000) : '';
   if (fromAudio && wordCountOf(transcript) < 3) throw new GeminiError('empty'); // audio route: no transcript, nothing to check the quotes against
   notes = fromAudio ? transcript : toLatin(String(notes ?? ''));
-  const judge = (text, quote) => {
-    if (hasHealth(text)) return { check: 'proveri', why: 'health', on: false }; // special-category data (a child's health): kept out of the mejl until the planner decides
+  const judge = (text, quote, kind = '') => {
     if (!quoteFound(quote, notes)) return { check: 'proveri', why: quote ? 'quote' : 'noquote', on: false };
     if (!numbersCovered(text, notes) || !numbersCovered(text, quote)) return { check: 'proveri', why: 'number', on: false };
     if (wordSupport(text, notes) < 0.6) return { check: 'proveri', why: 'words', on: false };
     if (corrected(text, notes)) return { check: 'proveri', why: 'corrected', on: false };
     const sen = sentenceOf(quote, notes);
     if (approx(text, notes)) return { check: 'proveri', why: 'approx', on: false };
-    if (negated(quote, notes)) return { check: 'proveri', why: 'negation', on: false };
+    if (kind !== 'important' && negated(quote, notes)) return { check: 'proveri', why: 'negation', on: false };
     if (HEDGE.test(sen)) return { check: 'proveri', why: 'hedge', on: false };
     return { check: 'ok', on: true };
   };
@@ -172,7 +169,7 @@ export function parseCall(json, notes, { maxItems = MAX_ITEMS, fromAudio = false
   for (const kind of KINDS) {
     for (const x of Array.isArray(data?.[kind]) ? data[kind] : []) {
       const text = cleanText(cut(x?.text, 240), notes).replace(/\s+/g, ' '), quote = cut(x?.quote, 300);
-      if (text) items.push({ kind, text, quote, ...(kind === 'promised' ? liveCheck(text, judge(text, quote)) : judge(text, quote)) });
+      if (text) items.push({ kind, text, quote, ...(kind === 'important' ? { sub: ['diet', 'allergy', 'other'].includes(x?.sub) ? x.sub : 'other' } : {}), ...(kind === 'promised' ? liveCheck(text, judge(text, quote)) : judge(text, quote, kind)) });
     }
   }
   const tasks = (Array.isArray(data?.tasks) ? data.tasks : []).map((x) => {
@@ -191,14 +188,14 @@ export function parseCall(json, notes, { maxItems = MAX_ITEMS, fromAudio = false
   // per kind cap, keeping the verified ones first
   const capped = KINDS.flatMap((k) => items.filter((i) => i.kind === k).sort((a, b) => (b.on ? 1 : 0) - (a.on ? 1 : 0)).slice(0, maxItems));
   if (!summary && !capped.length && !tasks.length && !contradicts.length) throw new GeminiError('empty');
-  // the short card (MI.15): shown to the planner only; each line must be supported by the planner's own words, and a health line never gets here
+  // the short card (MI.15): shown to the planner only; each line must be supported by the planner's own words
   const clean1 = (x, n = 160) => cleanText(cut(x, n), notes).replace(/\s+/g, ' ').trim();
-  const supported = (x) => x && !hasHealth(x) && numbersCovered(x, notes);
+  const supported = (x) => x && numbersCovered(x, notes);
   const brief = [clean1(data?.brief, 200)].filter(supported)[0] || '';
   const obstacles = (Array.isArray(data?.obstacles) ? data.obstacles : []).map((x) => clean1(x)).filter(supported).slice(0, 5);
   const cur = (x) => String(x).replace(/\b(?:eur|evra|evro|evri|evra)\b|€/gi, 'evra'); // 'EUR' and 'evra' are the same amount
   const stub = /^(?:nije|nema|nepoznat|nepomenut|skrom|bez\b|-+$)/i;
-  const budget = [clean1(data?.budget, 120)].filter((x) => x && !hasHealth(x) && !stub.test(fold(x)) && numbersCovered(cur(x), cur(notes)) && !corrected(x, notes) && !approx(x, notes))[0] || '';
+  const budget = [clean1(data?.budget, 120)].filter((x) => x && !stub.test(fold(x)) && numbersCovered(cur(x), cur(notes)) && !corrected(x, notes) && !approx(x, notes))[0] || '';
   const dates = (Array.isArray(data?.dates) ? data.dates : []).map((x) => clean1(x, 80)).filter(supported).slice(0, 6);
   return { summary, items: capped, tasks, contradicts, spoken, brief, obstacles, budget, dates, ...(fromAudio ? { transcript } : {}) };
 }
@@ -220,10 +217,11 @@ export function buildSubject(topic = '', lang = 'sr', kind = '') {
  * The draft body from the verified pieces. `items` are the ones switched on; the frame text is fixed. Unfilled parts stay out — nothing is guessed.
  * greeting / signature are what the planner typed ('' → a neutral default / a visible "[ime]" placeholder so a blank is never sent unnoticed).
  */
-export function composeBody({ greeting = '', discussed = [], promised = [], toConfirm = [], signature = '', notOffer = true, intro = '' } = {}, lang = 'sr') {
+export function composeBody({ greeting = '', discussed = [], promised = [], toConfirm = [], important = [], signature = '', notOffer = true, intro = '' } = {}, lang = 'sr') {
   const x = (k) => T(k, lang), bullets = (l) => l.map((i) => `• ${i}`);
   const L = [greeting.trim() || x('fu.greetingDefault'), '', intro || x('fu.thanks')];
   if (discussed.length) L.push('', x('fu.discussed'), ...bullets(discussed));
+  if (important.length) L.push('', x('fu.important'), ...bullets(important)); // what the client said must be known for the stay (allergies, diet…): its own point, never buried
   if (promised.length) L.push('', x('fu.promised'), ...bullets(promised));
   if (toConfirm.length) L.push('', x(toConfirm.length === 1 ? 'fu.confirm1' : 'fu.confirm'), ...bullets(toConfirm)); // one item: a plain heading
   else L.push('', x('fu.confirmGeneric'));

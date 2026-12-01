@@ -157,25 +157,23 @@ test('the speaker\'s variant is never corrected or translated, and the letter is
 });
 
 // MI.13 — toma-tech-privacy ruling: health details the planner dictates are GENERALIZED in what is kept and mailed, and flagged "proveri"
-import { buildCallRequest as buildReq2, parseCall as parse2, hasHealth } from '../src/followup.js';
-test('health details: the prompt says to generalize them; an item that still carries one is never "on" (kept out of the mejl until the planner switches it on); hasHealth sees Serbian forms', () => {
-  const req = JSON.stringify(buildReq2('Razgovarali smo. Jedna devojčica ima celijakiju.', { today: '2026-12-01', groups: [], lang: 'sr' }));
-  assert.match(req, /posebni zahtevi za ishranu/); assert.match(req, /Zdravstvene podatke/);
-  for (const w of ['Jedna devojčica ima celijakiju.', 'Dete je alergično na orahe', 'dijabetes kod jednog učenika', 'intolerancija na gluten', 'lekovi svako veče']) assert.equal(hasHealth(w), true, w);
-  assert.equal(hasHealth('Škola šalje spisak do petka.'), false);
-  const notes = 'Razgovarali smo o ekskurziji. Jedna devojčica ima celijakiju, pa treba posebna hrana. Šaljemo ponudu do petka.';
-  const json = { candidates: [{ content: { parts: [{ text: JSON.stringify({ summary: '• Ekskurzija', discussed: [{ text: 'Jedna devojčica ima celijakiju.', quote: 'Jedna devojčica ima celijakiju' }], promised: [{ text: 'Šaljemo ponudu do petka.', quote: 'Šaljemo ponudu do petka' }], toConfirm: [], tasks: [] }) }] } }] };
+import { buildCallRequest as buildReq2, parseCall as parse2, composeBody as compose2 } from '../src/followup.js';
+test('important points (user decision 2026-12-01): the prompt keeps allergies and diet as their own "important" point (no generalizing), parseCall keeps them as kind important with a sub-kind and switches them on when verified, and the e-mail states them as their own point', () => {
+  const req = buildReq2('Razgovarali smo. Jedna devojčica ima alergiju na kikiriki.', { today: '2026-12-01', groups: [], lang: 'sr' });
+  const txt = JSON.stringify(req); assert.match(txt, /"important"/); assert.doesNotMatch(txt, /NE prepisuj: zameni/); assert.ok(req.generationConfig.responseSchema.properties.important);
+  assert.doesNotMatch(txt, /„mejl“\)?[^"]*planer je bio\b(?!.*nikad)/s);
+  const notes = 'Razgovarali smo o ekskurziji. Jedna devojčica ima alergiju na kikiriki. Petoro dece je bez glutena. Šaljemo ponudu do petka.';
+  const json = { candidates: [{ content: { parts: [{ text: JSON.stringify({ summary: '• Ekskurzija\n• Alergija na kikiriki\n• Petoro dece bez glutena', discussed: [], promised: [{ text: 'Šaljemo ponudu do petka.', quote: 'Šaljemo ponudu do petka' }], toConfirm: [], tasks: [],
+    important: [{ text: 'Alergija na kikiriki kod jedne devojčice.', quote: 'Jedna devojčica ima alergiju na kikiriki', sub: 'allergy' }, { text: 'Petoro dece je bez glutena.', quote: 'Petoro dece je bez glutena', sub: 'diet' }] }) }] } }] };
   const r = parse2(json, notes);
-  const h = r.items.find((i) => /celijak/i.test(i.text)), p = r.items.find((i) => /ponudu/.test(i.text));
-  assert.equal(h.on, false); assert.equal(h.check, 'proveri'); assert.equal(h.why, 'health');
-  assert.equal(p.on, true, 'the rest of the mejl is unaffected');
+  const imp = r.items.filter((i) => i.kind === 'important');
+  assert.equal(imp.length, 2); assert.deepEqual(imp.map((i) => i.sub), ['allergy', 'diet']); assert.ok(imp.every((i) => i.on), 'verified: switched on, nothing is hidden because it is about health');
+  assert.match(r.summary, /kikiriki/); assert.match(r.summary, /glutena/);
+  const body = compose2({ important: imp.map((i) => i.text), discussed: [] }, 'sr');
+  assert.match(body, /Posebni zahtevi/); assert.match(body, /kikiriki/); assert.match(body, /glutena/);
 });
 
 // QA of release 2
-test('QA-R2-5: health detector — ordinary spa / "invalid" lines are not hidden; English and common forms are caught', () => {
-  for (const ok of ['Obilazak Vrnjačke Banje i lekovite vode', 'Lekovito blato u Rusandi', 'The ticket number was invalid', 'Škola šalje spisak do petka.', 'Zalegati se ne smeju kasniti']) assert.equal(hasHealth(ok), false, ok);
-  for (const bad of ['nut allergy in one child', 'one pupil has asthma', 'diabetic child needs insulin', 'uzima lek za pritisak', 'nosi EpiPen', 'celijakija', 'lekovi svako veče', 'invalid u kolicima', 'ima alergiju na kikiriki']) assert.equal(hasHealth(bad), true, bad);
-});
 test('QA-R2-6: a task made from a thing to confirm is prefixed in the planner\'s language', async () => {
   const { tasksFromItems } = await import('../src/followup.js');
   assert.equal(tasksFromItems([{ kind: 'toConfirm', text: 'Broj učenika.', on: true }], 3, 'sr')[0].title, 'Potvrditi: Broj učenika');
@@ -183,7 +181,7 @@ test('QA-R2-6: a task made from a thing to confirm is prefixed in the planner\'s
 });
 
 // MI.15 — the short call card: Ukratko / Prepreke / Budžet / Datumi (kept only when the planner's own words support them)
-test('MI.15: the card fields are in the request, and parseCall keeps a budget / date only when its numbers are in the planner\'s words, drops health lines, and caps lengths', () => {
+test('MI.15: the card fields are in the request, and parseCall keeps a budget / date only when its numbers are in the planner\'s words, and caps lengths', () => {
   const req = buildReq2('Razgovarali smo o ekskurziji.', { today: '2026-12-01', groups: [], lang: 'sr' });
   const props = req.generationConfig.responseSchema.properties;
   for (const k of ['brief', 'obstacles', 'budget', 'dates']) assert.ok(props[k], k);
@@ -191,7 +189,7 @@ test('MI.15: the card fields are in the request, and parseCall keeps a budget / 
   const ok = { candidates: [{ content: { parts: [{ text: JSON.stringify({ summary: '• Ekskurzija u maju', brief: 'Ekskurzija u maju za školu.', obstacles: ['Nemaju dovoljno nastavnika.', 'Jedna devojčica ima celijakiju.'], budget: '330 evra po detetu', dates: ['do 15. decembra', 'do 20. decembra'], discussed: [], promised: [], toConfirm: [], tasks: [] }) }] } }] };
   const r = parse2(ok, notes);
   assert.equal(r.brief, 'Ekskurzija u maju za školu.');
-  assert.deepEqual(r.obstacles, ['Nemaju dovoljno nastavnika.'], 'a health line never reaches the card');
+  assert.deepEqual(r.obstacles, ['Nemaju dovoljno nastavnika.', 'Jedna devojčica ima celijakiju.'], 'nothing is dropped for being about health');
   assert.equal(r.budget, '330 evra po detetu');
   assert.deepEqual(r.dates, ['do 15. decembra'], 'a date whose numbers are not in the planner\'s words is dropped');
   const wrong = JSON.parse(JSON.stringify(ok)); wrong.candidates[0].content.parts[0].text = JSON.stringify({ summary: 'x', budget: '500 evra po detetu', discussed: [], promised: [], toConfirm: [], tasks: [] });

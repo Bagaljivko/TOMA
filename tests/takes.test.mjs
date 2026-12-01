@@ -421,17 +421,11 @@ test('MI.13: the sign-off is "name, agency" when the planner has set a name, the
   assert.match(r2.letter.body, /Agencija Primer\s*$/); assert.doesNotMatch(r2.letter.body, /Ilija/);
 });
 
-test('QA-R2-2/3: a take the planner held back (health question declined) is never sent by the safeguard or at app open; withdrawing consent stops a running batch', async () => {
-  const { holdTake } = await import('../src/takes.js');
-  const w = world(), a = addTake({ text: SAID }), b = addTake({ text: SAID + ' još jedan poziv' });
-  holdTake(a.id); let sent = 0; w.deps.generate = async () => { sent++; return reply(MODEL); };
-  await resume2(w.deps, { opened: true }); assert.equal(getTake(a.id).state, 'recorded', 'held: not sent'); assert.equal(getTake(b.id).state, 'ready');
-  // a tap clears the hold
-  const r = await processTake(a.id, w.deps); assert.equal(r.state, 'ready');
-  // consent withdrawn while a batch runs: the next take is not sent
-  const c = addTake({ text: SAID + ' treći poziv' }), d = addTake({ text: SAID + ' četvrti poziv' }); let on = true; sent = 0;
+test('QA-R2-3: withdrawing consent stops a running batch (the health question and its hold are gone — user decision 2026-12-01)', async () => {
+  const w = world(); let sent = 0, on = true;
+  const c = addTake({ text: SAID + ' treći poziv' }), d = addTake({ text: SAID + ' četvrti poziv' });
   w.deps.canSend = () => on; w.deps.generate = async () => { sent++; on = false; return reply(MODEL); };
-  await resume2(w.deps, { opened: true }); assert.equal(sent, 1, 'only the take that had started'); assert.equal(getTake(d.id)?.state, 'recorded');
+  await resume2(w.deps, { opened: true }); assert.equal(sent, 1, 'only the take that had started'); assert.equal(getTake(d.id)?.state, 'recorded'); void c;
 });
 
 // ---------------- MI.10: who the call was with ----------------
@@ -476,16 +470,30 @@ test('MI.15: the call card data is kept on the take (brief, obstacles, budget, d
   assert.equal((await processTake(y.id, w2.deps)).card.budget, '');
 });
 
-test('QA-M15-2/6: the card shows no health line from the summary, and erasing a traveler also searches the card fields', async () => {
+test('QA-M15-6: the card keeps every summary line (health is no longer filtered, user decision 2026-12-01), and erasing a traveler also searches the card fields', async () => {
   const { cardLines } = await import('../src/takes.js');
   const w = world(), x = addTake({ text: SAID, groupId: 'g1' });
   w.deps.generate = async () => reply({ ...MODEL, summary: '• Dvoje dece ima celijakiju i treba posebna hrana\n• Ponuda do petka', brief: '' });
   const r = await processTake(x.id, w.deps);
-  assert.deepEqual(cardLines(r).points, [], 'the health line never reaches the card (the first clean line is the brief)');
-  assert.equal(cardLines(r).brief, 'Ponuda do petka');
+  assert.deepEqual(cardLines(r).points, ['Ponuda do petka'], 'nothing is dropped; the first line is the brief'); assert.match(cardLines(r).brief, /celijakiju/);
   const y = addTake({ text: SAID + ' još', groupId: 'g1' }), w2 = world(); w2.deps.generate = async () => reply({ ...MODEL, obstacles: ['Marko Petrović kasni sa spiskom.'], brief: 'Razgovor.' });
   await processTake(y.id, w2.deps);
   assert.equal(takesMentioning({ firstName: 'Marko', lastName: 'Petrović' }).length >= 1, true, 'a traveler named only in the card fields is found');
+});
+test('important points: a call with an allergy and a diet stores both on the note and the take, both reach the e-mail as their own point, no task is made for them, and importantPoints finds them by contact / group / trip', async () => {
+  const { importantPoints } = await import('../src/important.js');
+  const w = world(), x = addTake({ text: 'Razgovarali smo o ekskurziji. Jedna devojčica ima alergiju na kikiriki, petoro dece je bez glutena. Šaljemo ponudu do petka.', groupId: 'g1' });
+  const data = { ...MODEL, summary: '• Alergija na kikiriki\n• Petoro dece bez glutena', important: [{ text: 'Alergija na kikiriki kod jedne devojčice.', quote: 'ima alergiju na kikiriki', sub: 'allergy' }, { text: 'Petoro dece je bez glutena.', quote: 'petoro dece je bez glutena', sub: 'diet' }] };
+  w.deps.generate = async () => reply(data);
+  const nTasksBefore = w.db.filter((d) => d.title).length;
+  const r = await processTake(x.id, w.deps); assert.equal(r.state, 'ready');
+  const note = w.db.find((d) => d.id === r.noteId);
+  assert.deepEqual(note.important.map((p) => p.kind), ['allergy', 'diet']); assert.deepEqual(r.important.map((p) => p.kind), ['allergy', 'diet']);
+  assert.match(r.letter.body, /kikiriki/); assert.match(r.letter.body, /glutena/); assert.match(r.letter.body, /Posebni zahtevi/);
+  assert.ok(!w.db.filter((d) => d.title).some((d) => /kikiriki|glutena/i.test(d.title)), 'no task is made from them');
+  void nTasksBefore;
+  const found = importantPoints([{ ...note, tripId: 't1', contactId: 'c1' }], { contactId: 'c1' }); assert.equal(found.length, 2);
+  assert.equal(importantPoints([{ ...note, tripId: 't1' }], { tripId: 't2' }).length, 0); assert.equal(importantPoints([{ ...note, tripId: 't1' }], { groupId: note.groupId || '' }).length, 2);
 });
 
 test('glossary: processing passes the glossary to the model (the first take and a "Dopuni")', async () => {

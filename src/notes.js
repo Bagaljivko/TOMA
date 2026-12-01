@@ -139,6 +139,6 @@ export function allCalls({ db = { allTrips, getAny, tripOf, trips: allPlans }, k
   return db.allTrips('note', (x) => kinds.includes(x.kind)).map((n) => ({ n, tripId: db.tripOf(n.id) })).filter((x) => x.tripId).map(({ n, tripId }) => { // the trip comes from the store (older builds saved no planId); a call whose trip is gone or has not arrived is not listed
     const c = n.contactId ? db.getAny(n.contactId) : null, line = String(n.text || '').split('\n').map((l) => l.replace(/^[•\-\s]+/, '').trim()).find(Boolean) || '';
     const plan = plans.get(tripId);
-    return { id: n.id, kind: n.kind, at: n.at || n.createdAt || 0, who: (c && !c.deleted ? c.name : '') || n.who || '', contactId: c && !c.deleted ? c.id : '', tripId, trip: plan?.name || '', archived: !!plan?.archived, gist: line.length > 110 ? line.slice(0, 109) + '…' : line, text: String(n.text || '') };
+    return { id: n.id, kind: n.kind, at: n.at || n.createdAt || 0, who: (c && !c.deleted ? c.name : '') || n.who || '', contactId: c && !c.deleted ? c.id : '', tripId, trip: plan?.name || '', archived: !!plan?.archived, gist: line.length > 110 ? line.slice(0, 109) + '…' : line, text: String(n.text || ''), important: (n.important || []).map((p) => p.text) };
   }).sort((a, b) => b.at - a.at);
 }

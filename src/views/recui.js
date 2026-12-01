@@ -6,8 +6,7 @@
 import { all, get, create, createMany, update, removeMany, restore } from '../store.js';
 import { t, tn, getLang } from '../i18n.js';
 import { esc, icon, sheet, toast, confirmSheet, fmtAgo } from '../ui.js';
-import { hasHealth, glossaryOf } from '../followup.js';
-import { holdTake } from '../takes.js';
+import { glossaryOf } from '../followup.js';
 import { geminiKey, generate as gemGenerate, VOICE_TIMING, logRoute } from '../gemini.js';
 const generate = (body, o = {}) => gemGenerate(body, { timing: VOICE_TIMING, ...o });
 import { hasConsent } from '../consent.js';
@@ -112,7 +111,7 @@ function openCard(id) {
   const checks = [x.letter?.nCheck ? tn('rc.row.check', x.letter.nCheck) : '', x.contra ? t('rc.row.contra') : '', x.letterKind === 'dopuna' ? t('rc.row.dopuna') : x.letterKind === 'replace' ? t('rc.row.replace') : '', x.sent ? t('rc.row.sent') : ''].filter(Boolean);
   const ul = (a) => `<ul class="rc-list">${a.map((i) => `<li>${esc(i)}</li>`).join('')}</ul>`;
   const sec = (k, html) => (html ? `<section class="rc-sec"><h4>${esc(t(k))}</h4>${html}</section>` : '');
-  const body = `${sec('rc.card.check', checks.length ? ul(checks) : '')}${sec('rc.card.brief', brief ? `<p>${esc(brief)}</p>` : '')}${sec('rc.card.points', points.length ? ul(points) : '')}${sec('rc.card.obst', (c.obstacles || []).length ? ul(c.obstacles) : '')}${sec('rc.card.next', (x.taskTitles || []).length ? ul(x.taskTitles) : '')}${sec('rc.card.budget', `<p>${esc(c.budget ? t('rc.card.budgetYes', { b: c.budget }) : t('rc.card.budgetNo'))}</p>`)}${sec('rc.card.dates', (c.dates || []).length ? ul(c.dates) : '')}`;
+  const body = `${sec('rc.card.check', checks.length ? ul(checks) : '')}${sec('rc.card.brief', brief ? `<p>${esc(brief)}</p>` : '')}${sec('rc.card.important', (x.important || []).length ? ul(x.important.map((p) => p.text)) : '')}${sec('rc.card.points', points.length ? ul(points) : '')}${sec('rc.card.obst', (c.obstacles || []).length ? ul(c.obstacles) : '')}${sec('rc.card.next', (x.taskTitles || []).length ? ul(x.taskTitles) : '')}${sec('rc.card.budget', `<p>${esc(c.budget ? t('rc.card.budgetYes', { b: c.budget }) : t('rc.card.budgetNo'))}</p>`)}${sec('rc.card.dates', (c.dates || []).length ? ul(c.dates) : '')}`;
   const m = (k, label) => `<button type="button" class="link" data-card-act="${k}">${esc(label)}</button>`;
   const more = `<details class="rc-more"><summary>${esc(t('rc.card.moreMenu'))}</summary><div class="rc-more-l">${m('copy', t('rc.copy'))}${m('moreAfter', t('rc.more'))}${x.kept ? m('reprocess', t('rc.reprocess')) : ''}${w.kind === 'matched' || w.kind === 'chosen' ? m('who', t('rc.notHim')) : m('who', t('rc.pick'))}${w.kind === 'none' || w.kind === 'several' ? m('noContact', t('rc.noContact')) : ''}${x.sent ? '' : m('sent', t('rc.sent'))}${m('undo', t('rc.undo'))}${m('dismiss', t('rc.dismiss'))}</div></details>`;
   const main = mainKind(x);
@@ -169,7 +168,6 @@ async function processAsked(id) {
   const x = getTake(id); if (!x) return;
   if (!(await ack())) return;
   if (!geminiKey()) { toast(t('rc.nokeyLine'), { ms: 7000, action: t('rc.key'), onAction: () => { location.hash = '#/podesavanja/gemini'; } }); processTake(id, deps()); return; } // never a silent tap (the take stays waiting, marked 'no key')
-  if (hasHealth(x.text) && !(await confirmSheet({ title: t('rc.health.t'), text: t('rc.health'), ok: t('rc.health.ok') }))) { holdTake(id); return; }
   processTake(id, deps());
 }
 /** Open the letter in the planner's own mail app — only from a tap; To = the contact's address when there is one (typed by the planner, never sent anywhere). */
