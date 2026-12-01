@@ -1,7 +1,7 @@
 // v.html — the driver's sheet (plan 3a). Opened from the link the planner sends; nothing else of TOMA runs here
 // (no intro, tour, sync or sample data). The package is kept on the phone (device-only `local`), so it opens offline,
 // and wiped after its expiry (return date + 3 days).
-import { local } from './store.js';
+import { local as real } from './store.js';
 import { t, tn } from './i18n.js';
 import { esc, icon, sheet, toast, menu } from './ui.js';
 import { startNoAutofill } from './noautofill.js';
@@ -18,6 +18,18 @@ import { navigate } from './views/navui.js';
 import { brandColors, initials } from './brand.js';
 import { statusRowHtml, statusSheet } from './views/statusui.js';
 
+// Preview (the planner looking at what parents / the driver see): nothing is kept on this device — an in-memory copy stands in for the
+// phone's storage, so a preview never replaces a real sheet. A package made from the sample (demo) is treated the same way.
+const H = location.hash, PV = /[#&]pv=1\b/.test(H), BACK = /[#&]back=1\b/.test(H), WAS = (/[#&]was=(\d+)\b/.exec(H) || [])[1];
+const IN_FRAME = (() => { try { return window.top !== window; } catch { return true; } })();
+let volatile = PV;
+const memo = new Map();
+const local = {
+  get: (k, d) => (volatile ? (memo.has(k) ? memo.get(k) : d) : real.get(k, d)),
+  set: (k, v) => (volatile ? void memo.set(k, v) : real.set(k, v)),
+  del: (k) => (volatile ? void memo.delete(k) : real.del(k)),
+  keys: (pre = '') => (volatile ? [...memo.keys()].filter((k) => k.startsWith(pre)) : real.keys(pre)),
+};
 const el = document.getElementById('vw');
 const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; }; // the phone's local date (Serbia), not UTC
 const dark = () => matchMedia('(prefers-color-scheme: dark)').matches;
@@ -44,8 +56,14 @@ const KIND = { p: 'pickup', r: 'rest', d: 'drop' };
 let shownKey = ''; // the page on screen
 let wxNow = {}; // the forecast answer of this visit (loaded on a tap)
 let staleNow = null; // the newer package kept on this phone while an older link is shown
+let movedNow = null; // [old, new] first departure minute, when the link brings a changed time (a newer link, or the planner's preview)
 const firstMin = (p) => (p.k === 'trv' ? p.s?.[0]?.[5] : p.s?.[0]?.[6]);
 function banner() {
+  if (movedNow) {
+    const m = document.createElement('div'); m.className = 'vw-stale vw-moved'; m.setAttribute('role', 'status');
+    m.innerHTML = `<span>${icon('warn')} ${esc(t('trv.moved', { a: hhmm(movedNow[0]), b: hhmm(movedNow[1]) }))}</span>`;
+    el.prepend(m);
+  }
   if (!staleNow) return;
   const b = document.createElement('div'); b.className = 'vw-stale'; b.setAttribute('role', 'status');
   b.innerHTML = `<span>${icon('warn')} ${esc(t('trv.staleVer', { t: hhmm(firstMin(staleNow)) }))}</span><button type="button" class="btn small">${esc(t('trv.staleOpen'))}</button>`;
@@ -73,9 +91,12 @@ async function load() {
   let pkg = null;
   if (m) {
     try { pkg = await decodePkg(m[1]); } catch (e) { return fail(t(e.code === 'newer' ? 'vw.newer' : 'vw.bad')); }
+    if (pkg.demo) volatile = true; // a sample link keeps nothing on this device
     if (expired(pkg)) { wipe(keyOf(pkg)); return fail(t('vw.expired')); } // an old link never replaces a valid sheet
+    movedNow = null; { const was = WAS !== undefined ? +WAS : null, now = firstMin(pkg); if (was !== null && Number.isFinite(now) && was !== now) movedNow = [was, now]; }
     const have = local.get('view-pkg-' + keyOf(pkg), null); let newer = null;
     if (have && !have.g) { try { const cur = await decodePkg(typeof have === 'string' ? have : have.p); if ((cur.at || 0) > (pkg.at || 0)) newer = cur; } catch { /* the kept copy is unreadable: the link wins */ } }
+    if (!newer && have && !have.g && !volatile) { try { const cur = await decodePkg(typeof have === 'string' ? have : have.p); const a = firstMin(cur), b = firstMin(pkg); if (cur.k === pkg.k && (pkg.at || 0) > (cur.at || 0) && Number.isFinite(a) && Number.isFinite(b) && a !== b) movedNow = [a, b]; } catch { /* unreadable kept copy */ } }
     if (newer) { staleNow = newer; return render(pkg); } // an OLDER link never overwrites the newer page kept on this phone: it is shown with a notice and a way to the latest
     staleNow = null;
     local.set('view-pkg-' + keyOf(pkg), { p: m[1], at: Date.now() }); local.set('view-last', keyOf(pkg));
@@ -111,7 +132,14 @@ async function loadGuide({ id, key }) {
 }
 function fail(msg) { el.innerHTML = `<div class="vw-empty">${icon('warn')}<p>${esc(msg)}</p></div>`; }
 
-function render(pkg) { paintPkg(pkg); banner(); }
+function backBar(pkg) {
+  if (IN_FRAME || !(BACK || pkg.demo)) return;
+  const b = document.createElement('div'); b.className = 'vw-backbar';
+  b.innerHTML = `<a href="./" data-back>${icon('chevL')}<span>${esc(t(pkg.demo ? 'pv.bar' : 'pv.barReal'))}</span></a>`;
+  b.querySelector('a').onclick = (e) => { e.preventDefault(); if (history.length > 1 && document.referrer) history.back(); else location.href = './'; };
+  el.prepend(b);
+}
+function render(pkg) { paintPkg(pkg); banner(); backBar(pkg); }
 function paintPkg(pkg) {
   brandId = pkg.ac || ''; paintBrand();
   document.title = t(pkg.k === 'gd' ? 'gl.v.title' : pkg.k === 'trv' ? (pkg.gk === 'school' ? 'vw.titleParents' : 'vw.titleTravelers') : 'vw.titleDriver');

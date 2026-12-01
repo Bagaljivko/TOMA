@@ -5,13 +5,14 @@ import { live, isCancelled } from '../cancel.js';
 import { field, formData } from '../fields.js';
 import { all, get, create, update, updateMany, removeMany, restore, undoTop, currentUser, local } from '../store.js';
 import { t, tn } from '../i18n.js';
-import { esc, icon, fullName, layout, sheet, bindMenu, menu, toast, modKey, resizer, isTyping, fmtAgo, seg, onSeg, confirmSheet, meBtn, fmtDate } from '../ui.js';
+import { esc, icon, fullName, layout, sheet, bindMenu, menu, toast, modKey, resizer, isTyping, fmtAgo, seg, onSeg, confirmSheet, meBtn, fmtDate, closeTopSheet } from '../ui.js';
 import { groupColor, groupPax, groupStatus, vehicleColor, hhmm, dateRange, planSummary } from '../model.js';
 import { validate } from '../schema.js';
 import { openProfile } from './profiles.js';
 import { commsSheet } from './commsui.js';
 import { travelerPackage, encodePkg, viewerUrl, pkgSig, sameSig } from '../share.js';
 import { qrSvg } from '../feedback.js';
+import { openPreview, previewLinks, firstMinOf } from '../preview.js';
 import { packingTemplate } from './trip.js';
 import { go } from '../nav.js';
 import { ageOn } from '../docs.js';
@@ -440,6 +441,7 @@ function groupMenu(g) {
     { label: t('common.edit'), icon: 'edit', onClick: () => groupSheet(g) },
     { label: get(g.guideId) ? t('guide.change') : t('guide.assign'), icon: 'user', onClick: () => guideSheet(g) },
     { label: t(g.kind === 'school' ? 'trv.title' : 'trv.titleAdult'), icon: 'link', onClick: () => parentsSheet(g) },
+    { label: t(g.kind === 'school' ? 'pv.menu' : 'pv.menuAdult'), icon: 'mobile', onClick: () => previewGroup(g) },
     { label: t('com.title'), icon: 'chat', onClick: () => commsSheet(g) },
     { label: t('st.p.menu'), icon: 'bus', onClick: () => statusPlannerSheet({ groupId: g.id }) },
     { label: t('groups.m.addPax'), icon: 'plus', onClick: () => { gid = g.id; editSheet({ groupId: g.id, gender: 'f', pickupId: groupPax(g.id)[0]?.pickupId }); } },
@@ -450,14 +452,23 @@ function groupMenu(g) {
 // ---------------- Stranica za roditelje (plan 3b) ----------------
 const pkgFor = (g) => travelerPackage(g.id, { packingFallback: packingTemplate(g.kind === 'school').split('\n').map((x) => x.replace(/^[-•*]\s*/, '').trim()).filter(Boolean) });
 /** The planner told this group some other way (a phone call): the current version counts as sent (plan 6.8). */
-export const markParentsSent = (g) => update(g.id, { parentsLinkAt: Date.now(), parentsLinkSig: pkgSig(pkgFor(g)) });
+export const markParentsSent = (g) => { const k = pkgFor(g); update(g.id, { parentsLinkAt: Date.now(), parentsLinkSig: pkgSig(k), parentsLinkMin: firstMinOf(k) ?? null }); };
 /** The link sent to this group went out of date (times, places, dates, texts changed since). */
 export const linkStale = (g) => { try { return !!(g?.parentsLinkSig && !sameSig(pkgFor(g), g.parentsLinkSig)); } catch { return false; } };
 
+/** "Pogledaj kao roditelj": the real page of this group (side panel on a desktop, full screen on a phone). Warns when the departure changed since the last send. */
+export function previewGroup(g) {
+  const pkg = pkgFor(g);
+  return openPreview({ pkg, kind: g.kind === 'school' ? 'parent' : 'adult', was: Number.isFinite(g.parentsLinkMin) ? g.parentsLinkMin : null,
+    onSend: async (how) => {
+      const { link } = await previewLinks(pkg), msg = encodeURIComponent(t('trv.msgChange', { grp: g.name, trip: pkg.trip, url: link }));
+      markParentsSent(g); go(how === 'viber' ? `viber://forward?text=${msg}` : `https://wa.me/?text=${msg}`);
+    } });
+}
 export async function parentsSheet(g) {
   if (!g) return;
   const pkg = pkgFor(g), url = viewerUrl(await encodePkg(pkg)), adult = g.kind !== 'school';
-  const mark = () => update(g.id, { parentsLinkAt: Date.now(), parentsLinkSig: pkgSig(pkg) });
+  const mark = () => update(g.id, { parentsLinkAt: Date.now(), parentsLinkSig: pkgSig(pkg), parentsLinkMin: firstMinOf(pkg) ?? null });
   let qr = ''; try { qr = await qrSvg(url, 3); } catch {}
   const stale = linkStale(g);
   const s = sheet({
@@ -466,13 +477,15 @@ export async function parentsSheet(g) {
       <div class="trv-share"><div class="qr-tile" data-qr>${qr}</div>
       <ul class="send-list">${['trv.g.dates', 'trv.g.stops', 'trv.g.hotel', 'trv.g.phones'].map((k) => `<li>${icon('check')}<span>${esc(t(k))}</span></li>`).join('')}<li class="no">${icon('x')}<span>${esc(t(adult ? 'trv.g.noAdult' : 'trv.g.no'))}</span></li></ul></div>
       <div class="rem-apps two">${[['viber', 'Viber'], ['whatsapp', 'WhatsApp']].map(([k, l]) => `<button type="button" class="btn" data-share="${k}">${icon('chat')}<span>${l}</span></button>`).join('')}</div>
+      <button type="button" class="btn wide" data-act="preview">${icon('mobile')}<span>${esc(t(adult ? 'pv.menuAdult' : 'pv.menu'))}</span></button>
       <button type="button" class="btn wide" data-act="print">${icon('file')}<span>${esc(t('trv.print'))}</span></button>
       <p class="hint">${esc(t('trv.oneLink'))}</p>`,
     actions: [{ label: t('common.close'), kind: 'ghost' }, { label: t('drv.copy'), kind: 'primary', onClick: () => { copy(); return false; } }],
   });
   async function copy() { mark(); try { await navigator.clipboard.writeText(url); toast(t('drv.copied')); } catch { toast(url); } }
   s.body.addEventListener('click', (e) => {
-    const b = e.target.closest('[data-share],[data-act=print]'); if (!b) return;
+    const b = e.target.closest('[data-share],[data-act=print],[data-act=preview]'); if (!b) return;
+    if (b.dataset.act === 'preview') { closeTopSheet(); previewGroup(g); return; }
     if (b.dataset.act === 'print') { mark(); printNotice(pkg, url); return; }
     const msg = encodeURIComponent(t(stale ? 'trv.msgChange' : 'trv.msg', { grp: g.name, trip: pkg.trip, url }));
     mark(); go(b.dataset.share === 'viber' ? `viber://forward?text=${msg}` : `https://wa.me/?text=${msg}`);

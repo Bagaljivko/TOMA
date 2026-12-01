@@ -53,7 +53,7 @@ function clean(p) {
     veh: [str(p.veh[0], 10), str(p.veh[1], 60), str(p.veh[2], 20)], drv: str(p.drv, 80),
     g: Array.isArray(p.g) ? p.g.slice(0, 10).map((x) => (Array.isArray(x) ? [str(x[0], 80), str(x[1], 30)] : ['', ''])) : [],
     s: p.s.slice(0, 60).map((x) => (Array.isArray(x) ? [['p', 'r', 'd'].includes(x[0]) ? x[0] : 'p', str(x[1], 120), str(x[2], 60), str(x[3], 120), num(x[4]), num(x[5]), int(x[6]), strs(x[7], 120), Math.max(0, int(x[8]))] : ['p', '', '', '', NaN, NaN, 0, [], 0])),
-    ...cleanBrand(p),
+    ...cleanBrand(p), ...(p.demo ? { demo: 1 } : {}),
   };
 }
 
@@ -98,7 +98,7 @@ function cleanTrv(p, bad) {
     h: h ? [str(h[0], 80), str(h[1], 120), str(h[2], 60), num(h[3]), num(h[4]), time(h[5])] : null,
     pk: strs(p.pk, 120).slice(0, 25), nt: str(p.nt, 1500), gd: gd ? [str(gd[0], 40), str(gd[1], 30)] : null,
     ph: typeof p.ph === 'string' && /^img\/[\w./-]+\.(jpe?g|png|webp)$/.test(p.ph) ? p.ph : '',
-    ...cleanBrand(p),
+    ...cleanBrand(p), ...(p.demo ? { demo: 1 } : {}),
   };
 }
 
@@ -142,6 +142,8 @@ export function pkgSigLegacy(pkg) { const { at, ...rest } = pkg || {}; return ha
 export const sameSig = (pkg, stored) => !!stored && (pkgSig(pkg) === stored || pkgSigLegacy(pkg) === stored);
 
 /** The link the planner sends: same folder as the app, light page, package in the fragment. */
+/** A package made from the SAMPLE: marked demo, valid for one day only (the viewer shows a "Primer" strip and keeps nothing). */
+export const demoPkg = (pkg, today = new Date().toISOString().slice(0, 10)) => ({ ...pkg, demo: 1, exp: addDays(today, 1) });
 export const viewerUrl = (payload, base = location.href) => new URL('v.html', base).href.replace(/[?#].*$/, '') + '#d=' + payload;
 
 // ---------------- what the driver taps ----------------

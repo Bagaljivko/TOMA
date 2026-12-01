@@ -1868,3 +1868,18 @@ body.is-demo .vh h1::after, .dh-demo { display: none !important; } /* the PRIMER
 [data-slot=hotels] { overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; } [data-slot=hotels]::-webkit-scrollbar { display: none; }
 [data-slot=hotels] .seg button .ic { display: inline-block; } [data-slot=hotels] .seg button { white-space: nowrap; }
 .hotel-line { display: flex; align-items: center; gap: 8px; margin: 4px 0 0; color: var(--text-2); } .hotel-line .ic { width: 18px; height: 18px; color: var(--muted); } .hotel-line b { font-weight: 650; }
+
+/* "Pogledaj kao roditelj" — the real page in a phone frame (desktop side panel) and the thin bar on a phone */
+.pv-panel { position: fixed; top: 0; right: 0; bottom: 0; width: 400px; z-index: 60; display: flex; flex-direction: column; gap: 12px; padding: 14px 16px 16px; overflow-y: auto; background: var(--surface); border-left: 1px solid var(--line); box-shadow: -8px 0 24px rgba(0, 0, 0, .08); }
+.pv-h { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.pv-strip { font-size: 12px; font-weight: 600; letter-spacing: .04em; color: var(--text-2); }
+.pv-phone { align-self: center; width: 320px; height: 560px; flex: none; padding: 8px; border-radius: var(--r-sheet); background: var(--ink, #111); box-shadow: 0 0 0 1px var(--line); }
+.pv-phone iframe { display: block; width: 100%; height: 100%; border: 0; border-radius: var(--r-card); background: var(--bg); }
+.pv-qr { display: flex; gap: 14px; align-items: flex-start; }
+.pv-qr .qr-tile { width: 112px; height: 112px; }
+.pv-changed { padding: 10px 12px; border-radius: var(--r-row); background: var(--warn-bg, var(--surface-2)); font-size: 13.5px; }
+.pv-changed p { display: flex; gap: 8px; margin: 0 0 8px; } .pv-changed .ic { width: 18px; height: 18px; flex: none; }
+.pv-send { display: flex; gap: 8px; flex-wrap: wrap; }
+body.has-pv #shell { margin-right: 400px; }
+.vw-backbar { margin: 0 0 var(--s3, 12px); } .vw-backbar a { display: inline-flex; align-items: center; gap: 4px; padding: 6px 10px 6px 4px; border-radius: var(--r-pill); font-size: 13px; color: var(--text-2); text-decoration: none; } .vw-backbar .ic { width: 16px; height: 16px; }
+@media (max-width: 1099px) { .pv-panel { display: none; } }
