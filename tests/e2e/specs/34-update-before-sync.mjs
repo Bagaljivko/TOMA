@@ -57,7 +57,8 @@ await t('update before sync: a second tab that switches to the newer version mak
     const sw = readFileSync(join(dir, 'sw.js'), 'utf8'); writeFileSync(join(dir, 'sw.js'), sw.replace(/const CACHE = "toma-v(\d+)"/, (m, n) => `const CACHE = "toma-v${+n + 1}"`) + '\n// next release\n');
     const B = await ctx.newPage(); await B.goto(app.base + '#/pregled'); // opening a second tab: its gate switches to the new version
     await B.waitForFunction(() => JSON.parse(sessionStorage.getItem('toma-gate-log') || '[]').some(([, r]) => r === true), null, { timeout: 60000 });
-    await A.waitForFunction(() => !window.__oldTab && !!window.__toma, null, { timeout: 60000 }); // the old tab reloaded into the new version
+    try { await A.waitForFunction(() => !window.__oldTab && !!window.__toma, null, { timeout: 60000 }); } // the old tab reloaded into the new version
+    catch (e) { const st = await A.evaluate(async () => { const r = await navigator.serviceWorker.getRegistration(); return JSON.stringify({ active: r?.active?.state, waiting: r?.waiting?.state, installing: r?.installing?.state, ctl: navigator.serviceWorker.controller?.state, hidden: document.hidden, sheets: document.querySelectorAll('.sheet-back').length, bar: !document.getElementById('updateBar')?.hidden }); }).catch((x) => 'no state: ' + x.message); throw new Error(e.message.split('\n')[0] + ' — state of the old tab: ' + st); }
     expect(true, 'the first tab reloaded');
   } finally { await ctx.close(); app.close(); }
 });
@@ -74,7 +75,8 @@ await t('update before sync: a tab that was FIRST loaded without a worker (the f
     const sw = readFileSync(join(dir, 'sw.js'), 'utf8'); writeFileSync(join(dir, 'sw.js'), sw.replace(/const CACHE = "toma-v(\d+)"/, (m, n) => `const CACHE = "toma-v${+n + 1}"`) + '\n// next release\n');
     const B = await ctx.newPage(); await B.goto(app.base + '#/pregled'); // opening a second tab: its gate switches to the new version
     await B.waitForFunction(() => JSON.parse(sessionStorage.getItem('toma-gate-log') || '[]').some(([, r]) => r === true), null, { timeout: 60000 });
-    await A.waitForFunction(() => !window.__oldTab && !!window.__toma, null, { timeout: 60000 }); // the old tab reloaded into the new version
+    try { await A.waitForFunction(() => !window.__oldTab && !!window.__toma, null, { timeout: 60000 }); } // the old tab reloaded into the new version
+    catch (e) { const st = await A.evaluate(async () => { const r = await navigator.serviceWorker.getRegistration(); return JSON.stringify({ active: r?.active?.state, waiting: r?.waiting?.state, installing: r?.installing?.state, ctl: navigator.serviceWorker.controller?.state, hidden: document.hidden, sheets: document.querySelectorAll('.sheet-back').length, bar: !document.getElementById('updateBar')?.hidden }); }).catch((x) => 'no state: ' + x.message); throw new Error(e.message.split('\n')[0] + ' — state of the old tab: ' + st); }
     expect(true, 'the first tab reloaded');
   } finally { await ctx.close(); app.close(); }
 });
