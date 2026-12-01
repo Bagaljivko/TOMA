@@ -32,7 +32,7 @@ export default {
  'rc.row.failed': 'Did not work — try again. Nothing is lost.',
  'rc.row.nokey': 'Saved. Toma is not set up yet.',
  'rc.row.ready': 'Ready: notes and a draft e-mail',
- 'rc.row.check': ['{n} item to check in the e-mail', '{n} items to check in the e-mail'],
+ 'rc.row.check': ['{n} item to check', '{n} items to check'], 'rc.card.checkBox': 'Check before sending — Toma did not put this in the e-mail', 'rc.row.checkN': 'Check {n}',
  'rc.row.tasks': ['{n} task', '{n} tasks'],
  'rc.row.sent': 'marked as sent',
  'rc.open': 'Open the e-mail',

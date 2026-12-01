@@ -41,7 +41,7 @@ test('processing: notes + the ticked tasks are saved automatically, the raw word
   assert.ok(!r.letter.body.includes('prevoz') && r.nOff === 2, 'the invented promise and the invented task are not used');
   assert.ok(/^Poštovani,/.test(r.letter.body) && r.letter.body.trim().endsWith('Agencija Primer') && !/@/.test(JSON.stringify(r.letter)), 'neutral greeting, the agency signature, no address');
   assert.ok(!JSON.stringify(takes()).includes('Pričao sam'), 'the words are nowhere in the queue');
-  assert.ok(!JSON.stringify(takes()).includes('prevoz'), 'the text of an unverified (invented) item is not kept either');
+  const q = takes()[0]; assert.ok(!JSON.stringify({ ...q, checkItems: undefined }).includes('prevoz'), 'the text of an unverified (invented) item is in no letter, item list or note — only in checkItems (the "Proveri" box, device-only)'); assert.ok((q.checkItems || []).some((i) => /prevoz/.test(i.text)), 'the held-back text is kept in checkItems so the card can show what Toma did not put in the e-mail (user decision 2026-12-01)');
 });
 
 test('never processed twice: a second claim, a double call, a second tab and a resume cannot take a take that is being processed; a run that vanished can be taken again after the lease', async () => {

@@ -32,7 +32,7 @@ export default {
  'rc.row.failed': 'Nije uspelo — pokušaj ponovo. Ništa nije izgubljeno.',
  'rc.row.nokey': 'Zapisano. Toma još nije podešen.',
  'rc.row.ready': 'Spremno: beleške i nacrt e-maila',
- 'rc.row.check': ['{n} stavka za proveru u e-mailu', '{n} stavke za proveru u e-mailu', '{n} stavki za proveru u e-mailu'],
+ 'rc.row.check': ['{n} stavka za proveru', '{n} stavke za proveru', '{n} stavki za proveru'], 'rc.card.checkBox': 'Proveri pre slanja — Toma ovo nije stavio u e-mail', 'rc.row.checkN': 'Proveri {n}',
  'rc.row.tasks': ['{n} zadatak', '{n} zadatka', '{n} zadataka'],
  'rc.row.sent': 'označeno kao poslato',
  'rc.open': 'Otvori e-mail',

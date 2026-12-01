@@ -104,3 +104,14 @@ await t('call card: E-mail is the only filled orange button — with the mail ic
   const r = await page.evaluate(() => { const a = document.querySelector('.rt-act'), cs = getComputedStyle(a), acc = getComputedStyle(document.documentElement).getPropertyValue('--accent').trim(); const probe = document.createElement('i'); probe.style.color = acc; document.body.append(probe); const want = getComputedStyle(probe).color; probe.remove(); return { bg: cs.backgroundColor, want, h: a.getBoundingClientRect().height, icon: !!a.querySelector('svg'), text: a.textContent.trim() }; });
   expect(r.bg === r.want && r.h >= 42 && r.icon && r.text === 'E-mail', 'orange E-mail with the mail icon: ' + JSON.stringify(r));
 });
+
+await t('call card: "Proveri N" with the held-back items as small tags on the card, and a "Proveri pre slanja" box first in the notes sheet; the line never says "u e-mailu"', { ...DESK }, async (page) => {
+  await boot(page, '#/reci-tomi');
+  await page.evaluate(() => { localStorage.setItem('toma-takes', JSON.stringify([{ id: 'tk_p', state: 'ready', text: '', summary: '• A', spoken: { name: 'Ana Marković' }, letter: { subject: 'S', body: 'B', nCheck: 2 }, checkItems: [{ kind: 'promised', text: 'Besplatan prevoz za nastavnike' }, { kind: 'discussed', text: 'Termin do 14. maja' }], card: { brief: 'A', obstacles: [], budget: '', dates: [] }, doneAt: Date.now() - 60000, at: Date.now() - 60000, tripId: null }])); dispatchEvent(new Event('toma-takes')); });
+  await page.waitForSelector('.rt-card');
+  const f = await page.evaluate(() => ({ check: document.querySelector('.rt-check')?.textContent, tags: [...document.querySelectorAll('.rt-tag')].map((x) => x.textContent) }));
+  expect(f.check === 'Proveri 2' && f.tags.length === 2 && /prevoz/.test(f.tags[0]), 'on the card: ' + JSON.stringify(f));
+  await page.locator('.rt-name').click(); const c = page.locator('.rec-card'); await c.waitFor();
+  const txt = await c.innerText();
+  expect(/Proveri pre slanja/.test(txt) && /Besplatan prevoz/.test(txt) && !/u e-mailu/.test(txt), 'the sheet box: ' + txt.replace(/\n/g, ' | ').slice(0, 300));
+});
