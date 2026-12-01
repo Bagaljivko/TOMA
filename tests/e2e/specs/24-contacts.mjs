@@ -3,12 +3,12 @@
 /* eslint-disable no-unused-vars */
 import { t, expect, srv, DESK, PHONE } from '../lib.mjs';
 
-const boot = async (page) => { await page.goto(srv.base + '#/pregled'); await page.waitForFunction(() => window.__toma?.store.all('group').length); await page.waitForTimeout(300); };
+const boot = async (page) => { await page.goto(srv.base + '#/reci-tomi'); await page.waitForFunction(() => window.__toma?.store.all('group').length); await page.waitForTimeout(300); };
 const recs = (page, type) => page.evaluate((ty) => window.__toma.store.all(ty).map((r) => ({ ...r })), type);
 const queue = (page) => page.evaluate(() => JSON.parse(localStorage.getItem('toma-takes') || '[]'));
 const LETTER = { subject: 'Hvala na razgovoru', body: 'Poštovani,\n\nHvala Vam na izdvojenom vremenu i razgovoru.\n\n• Šaljemo ponudu do petka.\n\nSrdačan pozdrav,\nAna', lang: 'sr', nCheck: 0, left: 0 };
 // the call card (tap the title); the quiet actions sit under "Više"
-const openCard = async (page, id) => { await page.locator(`[data-take-row=${id}] .rec-card-open`).click(); const c = page.locator('.rec-card'); await c.waitFor(); return c; };
+const openCard = async (page, id) => { await page.locator(`[data-take-row=${id}] .rt-name`).click(); const c = page.locator('.rec-card'); await c.waitFor(); return c; };
 const cardAct = async (page, k, id) => { const c = await openCard(page, id); await c.locator('summary').click(); await c.locator(`[data-card-act=${k}]`).click(); };
 async function seed(page) {
   await page.addInitScript(() => { localStorage.setItem('toma-gemini-key', '"AIza-x"'); localStorage.setItem('toma-gemini-consent', '{"v":4,"at":1}'); });
@@ -71,7 +71,7 @@ await t('who-with (MI.10): matched · several · none — the row says it, the m
   const cx = page.locator('.rc-contact'); await cx.waitFor(); await page.evaluate(() => { window.__lastMailto = null; });
   await cx.locator('.sheet-f .btn.primary').tap(); await cx.waitFor({ state: 'detached' }); await page.waitForTimeout(300);
   expect((await page.evaluate(() => window.__lastMailto) || '').startsWith('mailto:?subject=') && await page.locator('.rc-contact').count() === 0, 'no e-mail: the mejl opens without an address and nothing asks twice');
-  const small = await page.locator('[data-notes-card]').evaluate((c) => [...c.querySelectorAll('.rec-a .btn, .rec-card-open')].map((x) => [x.textContent.trim(), Math.round(x.getBoundingClientRect().height)]).filter((r) => r[1] < 43.5));
+  const small = await page.locator('.v-reci-tomi .rt-feed').evaluate((c) => [...c.querySelectorAll('.rec-a .btn, .rt-name')].map((x) => [x.textContent.trim(), Math.round(x.getBoundingClientRect().height)]).filter((r) => r[1] < 43.5));
   expect(small.length === 0, 'targets under 44 px: ' + JSON.stringify(small));
 });
 
@@ -106,8 +106,8 @@ await t('who-with (MI.10) layout: the three row states and both sheets fit phone
   for (const [w, h, dark] of [[390, 844, true], [1024, 768, false], [1440, 900, true]]) {
     await page.setViewportSize({ width: w, height: h });
     await page.evaluate((d) => document.documentElement.setAttribute('data-theme', d ? 'dark' : 'light'), dark);
-    await page.goto(srv.base + '#/grupe'); await page.waitForTimeout(100); await page.goto(srv.base + '#/pregled'); await page.waitForTimeout(300);
-    const over = await page.locator('[data-notes-card]').evaluate((c) => { const r = c.getBoundingClientRect().right; return [...c.querySelectorAll('.rec-row')].filter((x) => x.getBoundingClientRect().right > r + 1).length + (c.scrollWidth > c.clientWidth + 1 ? 1 : 0); });
+    await page.goto(srv.base + '#/grupe'); await page.waitForTimeout(100); await page.goto(srv.base + '#/reci-tomi'); await page.waitForTimeout(300);
+    const over = await page.locator('.v-reci-tomi .rt-feed').evaluate((c) => { const r = c.getBoundingClientRect().right; return [...c.querySelectorAll('.rec-row')].filter((x) => x.getBoundingClientRect().right > r + 1).length + (c.scrollWidth > c.clientWidth + 1 ? 1 : 0); });
     expect(over === 0, `${w}×${h}: the rows stay inside the card`);
     for (const open of [() => page.locator('[data-take-row=tk_s] [data-take-act=who]').click(), () => page.locator('[data-take-row=tk_n] [data-take-act=newContact]').click()]) {
       await open(); const sh = page.locator('.rc-pick, .rc-contact').last(); await sh.waitFor(); await page.waitForTimeout(500);

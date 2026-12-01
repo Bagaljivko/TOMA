@@ -1,6 +1,6 @@
 // MI.13 — ONE consent for every Gemini feature, given when the Gemini key is saved in Settings; withdrawing it turns the AI features off.
 /* eslint-disable no-unused-vars */
-import { t, expect, srv, DESK, PHONE } from '../lib.mjs';
+import { t, expect, srv, DESK, PHONE, manual } from '../lib.mjs';
 
 await t('one Gemini consent (MI.13): saving a key needs the tick (with the privacy link); it is remembered once as version + date; withdrawing it in Settings turns the AI features off until it is given again', { ...DESK }, async (page) => {
   await page.goto(srv.base + '#/podesavanja/gemini'); await page.waitForFunction(() => window.__toma); await page.waitForTimeout(300);
@@ -20,8 +20,8 @@ await t('one Gemini consent (MI.13): saving a key needs the tick (with the priva
   expect(await page.evaluate(() => localStorage.getItem('toma-gemini-consent')) === 'null', 'withdrawn');
   expect(await page.locator('[data-seg=gemconsent] .on').getAttribute('data-v') === 'off', 'shows off');
   let hits = 0; await page.route('https://generativelanguage.googleapis.com/**', (r) => { hits++; r.abort(); });
-  await page.goto(srv.base + '#/pregled'); await page.waitForFunction(() => window.__toma?.store.all('group').length); await page.waitForTimeout(300);
-  await page.locator('[data-nt-act=callsum]').click(); const cs = page.locator('.cs-sheet'); await cs.waitFor();
+  await page.goto(srv.base + '#/reci-tomi'); await page.waitForFunction(() => window.__toma?.store.all('group').length); await page.waitForTimeout(300);
+  await manual(page, 'callsum'); const cs = page.locator('.cs-sheet'); await cs.waitFor();
   await cs.locator('[data-raw]').fill('Razgovarali smo sa direktorkom škole o ponudi za maj, treba još potvrda.');
   await cs.locator('[data-act=ai]').click();
   const gc = page.locator('.gc-sheet'); await gc.waitFor();
@@ -41,7 +41,7 @@ await t('health words in a dictated take: one calm question before it goes to Go
   let hits = 0; await page.route('https://generativelanguage.googleapis.com/**', (r) => { hits++; r.abort(); });
   await page.addInitScript(() => { localStorage.setItem('toma-gemini-key', '"AIza-health-test-key"'); localStorage.setItem('toma-gemini-consent', '{"v":4,"at":1}');
     localStorage.setItem('toma-takes', JSON.stringify([{ id: 'tk_h', state: 'recorded', text: 'Razgovarao sam sa direktorkom. Jedna devojčica ima celijakiju pa treba posebna hrana na putovanju.', at: Date.now() }])); });
-  await page.goto(srv.base + '#/pregled'); await page.waitForFunction(() => window.__toma?.store.all('group').length); await page.waitForTimeout(400);
+  await page.goto(srv.base + '#/reci-tomi'); await page.waitForFunction(() => window.__toma?.store.all('group').length); await page.waitForTimeout(400);
   await page.locator('[data-take-row=tk_h] [data-take-act=process]').click();
   const sh = page.locator('.sheet').last(); await sh.waitFor();
   expect(/Zdravstveni podaci u tekstu/.test(await sh.innerText()) && hits === 0, 'the question appears before anything is sent');

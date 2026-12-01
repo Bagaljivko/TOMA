@@ -1,5 +1,6 @@
 // Settings (calm layout, S1) texts — same keys in i18n-set.sr.js / .en.js.
 export default {
+ 'set.dataRow': 'Data and documents',
  'nav.rt': 'Tell Toma',
  'rt.title': 'Tell Toma',
  'rt.btn': 'Tell Toma',

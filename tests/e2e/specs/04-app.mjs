@@ -403,7 +403,7 @@ await t('sample switch: off → own empty plan (sample hidden), import works, on
   await page.locator('[data-seg=demo] [data-v=on]').click();
   await page.locator('.sheet .btn.primary').click();
   await page.waitForFunction(() => document.body.classList.contains('is-demo') && document.querySelector('.dash-hero h1')?.textContent.includes('Zlatibor'), null, { timeout: 8000 });
-  await page.locator('.dh-demo').waitFor();
+  expect(await page.locator('.dh-demo').count() === 0 || !(await page.locator('.dh-demo').first().isVisible()), 'the PRIMER badge is gone from the hero');
   await page.goto(srv.base + '#/podaci/profili/putnici');
   await page.locator('[data-prof-q]').fill('Pantić');
   expect(await page.locator('.pf-row').count() === 0, 'own traveler hidden in the sample');
@@ -525,12 +525,12 @@ await t('navigation D3: phone tabs end with Podaci, Settings from the photo; des
   await page.goto(srv.base + '#/pregled');
   // the bar redraws once when the sync status settles — read it when it has its five tabs
   const tabs = await page.waitForFunction(() => { const l = [...document.querySelectorAll('.nav-it[data-nav]')].filter((x) => x.getClientRects().length && getComputedStyle(x).display !== 'none').map((x) => x.dataset.nav); return l.length === 5 && l; }, null, { timeout: 5000 }).then((h) => h.jsonValue()).catch(() => []);
-  expect(tabs.join() === 'pregled,grupe,rute,sobe,podaci', 'phone tabs: ' + tabs.join());
+  expect(tabs.join() === 'pregled,grupe,rute,sobe,reci-tomi', 'phone tabs: ' + tabs.join());
   await page.locator('.me-btn').first().tap();
   await hash(page, /#\/podesavanja$/);
   await page.locator('.v-podesavanja .vh .back').tap(); // Settings has its way back
   await hash(page, /#\/pregled/);
-  await page.locator('.nav-it[data-nav=podaci]').tap();
+  await page.goto(srv.base + '#/podaci');
   await hash(page, /#\/podaci$/);
   expect(await page.locator('.v-podaci .vh .back').count() === 0, 'Podaci is top-level: no back arrow');
   const d = await ctx.browser().newContext({ viewport: { width: 1440, height: 900 }, serviceWorkers: 'block' });
@@ -542,7 +542,7 @@ await t('navigation D3: phone tabs end with Podaci, Settings from the photo; des
   expect(await p2.locator('.nav-it kbd').first().evaluate((k) => getComputedStyle(k).opacity) === '0', 'shortcut numbers hidden until hover');
   await p2.locator('.nav-set').click();
   await hash(p2, /#\/podesavanja$/);
-  await p2.keyboard.press('5');
+  await p2.keyboard.press('6');
   await hash(p2, /#\/podaci$/);
   await d.close();
 });

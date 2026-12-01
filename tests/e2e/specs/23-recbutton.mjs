@@ -7,11 +7,11 @@ const SAID = 'Upravo sam pričao sa direktorkom škole. Obećao sam da ću do pe
 const MODEL = { summary: '• Razgovor sa direktorkom\n• Ponuda do petka', discussed: [{ text: 'Pričali smo sa direktorkom škole.', quote: 'pričao sa direktorkom škole' }],
   promised: [{ text: 'Šaljemo ponudu do petka.', quote: 'poslati ponudu sa cenom po detetu' }, { text: 'Besplatan prevoz za sve.', quote: 'besplatan prevoz za sve' }], toConfirm: [{ text: 'Potvrdite broj učenika.', quote: 'Treba da potvrde broj učenika' }],
   tasks: [{ title: 'Poslati ponudu', due: '2099-01-01', quote: 'poslati ponudu sa cenom' }, { title: 'Izmišljen zadatak', quote: 'ovo nije rečeno' }] };
-const boot = async (page) => { await page.goto(srv.base + '#/pregled'); await page.waitForFunction(() => window.__toma?.store.all('group').length); await page.waitForTimeout(300); };
+const boot = async (page) => { await page.goto(srv.base + '#/reci-tomi'); await page.waitForFunction(() => window.__toma?.store.all('group').length); await page.waitForTimeout(300); };
 const recs = (page, type) => page.evaluate((ty) => window.__toma.store.all(ty).map((r) => ({ ...r })), type);
 const queue = (page) => page.evaluate(() => JSON.parse(localStorage.getItem('toma-takes') || '[]'));
 // the call card (tap the title); the quiet actions sit under "Više"
-const openCard = async (page, id) => { await page.locator(id ? `[data-take-row=${id}] .rec-card-open` : '[data-take-row].ready .rec-card-open').first().click(); const c = page.locator('.rec-card'); await c.waitFor(); return c; };
+const openCard = async (page, id) => { await page.locator(id ? `[data-take-row=${id}] .rt-name` : '[data-take-row].ready .rt-name').first().click(); const c = page.locator('.rec-card'); await c.waitFor(); return c; };
 const cardAct = async (page, k, id) => { const c = await openCard(page, id); await c.locator('summary').click(); await c.locator(`[data-card-act=${k}]`).click(); };
 async function setup(page, { key = true, ack = false, speech = true, gem = 'ok', slow = null, audio = false } = {}) {
   const log = { posts: 0, audioPosts: 0 };
@@ -47,9 +47,9 @@ const say = (page, parts) => page.evaluate((p) => window.__say(p), parts);
 await t('record button (MI.11), phone: acknowledgment once → talk → stop → Zabeleženo (nothing processed) → Dodaj još → Obradi → notes + tasks saved, words deleted, letter waits; opens on a TAP; undo', { ...PHONE }, async (page) => {
   const log = await setup(page);
   await boot(page);
-  const block = page.locator('[data-notes-card] [data-rec-block]'); await block.scrollIntoViewIfNeeded();
-  expect((await block.innerText()).includes('Reci Tomi') && /Ispričaj kako je prošlo — TOMA piše beleške i e-mail\./.test(await block.innerText()), 'the button is "Reci Tomi" with one calm line (the recipient is named in the one consent)');
-  await block.locator('[data-rec]').tap();
+  const block = page.locator('.v-reci-tomi .rt-feed'); await block.scrollIntoViewIfNeeded();
+  expect((await page.locator('.v-reci-tomi').innerText()).includes('Reci Tomi') && !/Google|Gemini/.test(await page.locator('.v-reci-tomi').innerText()), 'the button is "Reci Tomi"; no line under it names Google or Gemini (the disclosure lives once, in the consent)');
+  await page.locator('.v-reci-tomi [data-rec]:visible').tap();
   const ack = page.locator('.gc-sheet'); await ack.waitFor();
   expect(await ack.locator('.sheet-f .primary').isDisabled(), 'Počni needs the tick');
   expect(/Google/.test(await ack.innerText()) && /mikrofon čuje/.test(await ack.innerText()) && /briše/.test(await ack.innerText()), 'the one consent names the recipient and the recording of the voice');
@@ -72,7 +72,7 @@ await t('record button (MI.11), phone: acknowledgment once → talk → stop →
   expect(q[0].state === 'ready' && q[0].text === '' && !/Upravo/.test(JSON.stringify(q)), 'the words are deleted when the result exists');
   expect(!/Besplatan|prevoz/.test(JSON.stringify(q)) && /Šaljemo ponudu do petka/.test(q[0].letter.body) && !/@/.test(q[0].letter.body), 'no invented promise in the letter, no address');
   const row = page.locator('[data-take-row].ready');
-  expect(await row.locator('.rec-main .btn').count() === 1 && await row.locator('.rec-quiet').count() === 0 && /E-mail/.test(await row.innerText()), 'ONE calm action on the row: ' + (await row.innerText()).replace(/\n/g, ' | '));
+  expect(await row.locator('.rt-act').count() === 1 && await row.locator('.rec-quiet').count() === 0 && /E-mail/.test(await row.innerText()), 'ONE calm action on the row: ' + (await row.innerText()).replace(/\n/g, ' | '));
   expect(await page.evaluate(() => window.__lastMailto) == null, 'the mail app did NOT open by itself');
   await row.locator('[data-take-act=open]').tap();
   const url = await page.evaluate(() => window.__lastMailto);
@@ -84,7 +84,7 @@ await t('record button (MI.11), phone: acknowledgment once → talk → stop →
   await page.keyboard.press('Escape'); await card.waitFor({ state: 'detached' });
   await cardAct(page, 'sent');
   await page.waitForFunction(() => JSON.parse(localStorage.getItem('toma-takes') || '[]')[0]?.sent === true);
-  const small = await page.locator('[data-notes-card]').evaluate((c) => [...c.querySelectorAll('.rec-btn, .rec-a .btn, .rec-card-open')].map((x) => [x.textContent.trim().slice(0, 20), Math.round(x.getBoundingClientRect().height)]).filter((r) => r[1] < 43.5));
+  const small = await page.locator('.v-reci-tomi .rt-feed').evaluate((c) => [...c.querySelectorAll('.rec-btn, .rec-a .btn, .rt-name')].map((x) => [x.textContent.trim().slice(0, 20), Math.round(x.getBoundingClientRect().height)]).filter((r) => r[1] < 43.5));
   expect(small.length === 0, 'targets under 44 px: ' + JSON.stringify(small));
   // undo removes exactly what the take made
   await cardAct(page, 'undo');
@@ -95,7 +95,7 @@ await t('record button (MI.11), phone: acknowledgment once → talk → stop →
 await t('record button (MI.11): never lost — a failure keeps the words and retry works; no key keeps it waiting (one line, no request); reopening the app processes it once; speech unsupported → the typed path', { ...DESK }, async (page) => {
   const log = await setup(page, { key: false, ack: true, gem: 'fail' });
   await boot(page);
-  await page.locator('[data-notes-card] [data-rec]').click(); const rs = page.locator('.rec-sheet'); await rs.locator('[data-stop]').waitFor();
+  await page.locator('.v-reci-tomi [data-rec]:visible').click(); const rs = page.locator('.rec-sheet'); await rs.locator('[data-stop]').waitFor();
   await say(page, [[SAID, true]]); await rs.locator('[data-stop]').click();
   await page.waitForFunction(() => document.querySelector('[data-take-row] a[href="#/podesavanja/gemini"]'));
   expect(log.posts === 0 && (await queue(page))[0].state === 'recorded' && (await queue(page))[0].err === 'nokey', 'no key: kept, nothing sent, one line says what is needed');
@@ -122,7 +122,7 @@ await t('record button (MI.11): no speech support → the typed path opens; an i
   let release; const slow = new Promise((r) => { release = r; });
   const log = await setup(page, { ack: true, speech: false });
   await boot(page);
-  await page.locator('[data-notes-card] [data-rec]').click();
+  await page.locator('.v-reci-tomi [data-rec]:visible').click();
   await page.locator('.cs-sheet').waitFor();
   expect(await page.locator('.cs-sheet [data-raw]').count() === 1, 'the typed call summary opens when the browser cannot dictate');
   await page.keyboard.press('Escape');
@@ -144,8 +144,8 @@ await t('record button (MI.11) layout: the card and the recording sheet states f
   for (const [w, h, dark] of [[390, 844, true], [1024, 768, false], [1440, 900, true]]) {
     await page.setViewportSize({ width: w, height: h });
     await page.evaluate((d) => document.documentElement.setAttribute('data-theme', d ? 'dark' : 'light'), dark);
-    await page.goto(srv.base + '#/grupe'); await page.waitForTimeout(100); await page.goto(srv.base + '#/pregled'); await page.waitForTimeout(250);
-    await page.locator('[data-notes-card] [data-rec]').first().click();
+    await page.goto(srv.base + '#/grupe'); await page.waitForTimeout(100); await page.goto(srv.base + '#/reci-tomi'); await page.waitForTimeout(250);
+    await page.locator('.v-reci-tomi [data-rec]:visible').first().click();
     const rs = page.locator('.rec-sheet'); await rs.waitFor(); await rs.locator('[data-stop]').waitFor();
     await say(page, [[SAID, true], ['i još jedna dugačka rečenica da proveri prelom reda u polju', false]]);
     await page.waitForTimeout(500); // the sheet slides in
@@ -153,7 +153,7 @@ await t('record button (MI.11) layout: the card and the recording sheet states f
     expect(!m1.over && m1.stop >= 44 && m1.inView, `${w}×${h} listening: ${JSON.stringify(m1)}`);
     await page.keyboard.press('Escape'); await rs.waitFor({ state: 'detached' }); // closing only saves the words
     await page.evaluate(() => localStorage.setItem('toma-takes', '[]'));
-    const card = await page.locator('[data-notes-card]').evaluate((c) => c.scrollWidth > c.clientWidth + 1);
+    const card = await page.locator('.v-reci-tomi .rt-feed').evaluate((c) => c.scrollWidth > c.clientWidth + 1);
     expect(!card, `${w}×${h}: the card does not overflow`);
   }
   await page.setViewportSize({ width: 1440, height: 900 });
@@ -167,7 +167,7 @@ await t('record button (MI.11) QA: nothing said is lost — grey words on Stop, 
   let release; const slow = new Promise((r) => { release = r; }); // holds the answer, so the words stay on the device while it "processes"
   await setup(page, { ack: true, slow });
   await boot(page);
-  const open = async () => { await page.locator('[data-notes-card] [data-rec]').first().click(); const rs = page.locator('.rec-sheet'); await rs.locator('[data-stop]').waitFor(); return rs; };
+  const open = async () => { await page.locator('.v-reci-tomi [data-rec]:visible').first().click(); const rs = page.locator('.rec-sheet'); await rs.locator('[data-stop]').waitFor(); return rs; };
   // grey (interim) words are kept when Gotovo is tapped
   let rs = await open();
   await say(page, [['Prvo što je rečeno.', true], ['a ovo je još sivo', false]]);
@@ -229,7 +229,7 @@ await t('record button (MI.11) R1.5: who it was with (matched on the device, a u
   await boot(page);
   const who = await page.evaluate(() => { const g = window.__toma.store.all('group')[0]; window.__toma.store.update(g.id, { contact: 'Marija Petrović' }); return g.id; });
   const open = async (sel) => { await page.locator(sel).first().click(); const rs = page.locator('.rec-sheet'); await rs.locator('[data-stop]').waitFor(); return rs; };
-  let rs = await open('[data-notes-card] [data-rec]');
+  let rs = await open('.v-reci-tomi [data-rec]:visible');
   await say(page, [['Upravo sam pričao sa Marijom Petrović iz škole. ' + SAID, true]]); await rs.locator('[data-stop]').click();
   await page.waitForFunction(() => document.querySelector('[data-take-row].ready'), null, { timeout: 8000 });
   const note = (await recs(page, 'note'))[0];
@@ -246,7 +246,7 @@ await t('record button (MI.11) R1.5: who it was with (matched on the device, a u
   expect((await queue(page)).length === 1, 'one row, the child take is gone');
   expect(!!(await queue(page))[0].contra, 'a contradiction is remembered (shown in the card, never as noise on the row)');
   await page.evaluate(() => document.documentElement.style.setProperty('--ts', '1.3')); await page.setViewportSize({ width: 390, height: 844 }); await page.waitForTimeout(200);
-  const big = await page.locator('[data-notes-card]').evaluate((c) => { const w = c.getBoundingClientRect().right; return [...c.querySelectorAll('.rec-row')].filter((r) => r.getBoundingClientRect().right > w + 1).length; });
+  const big = await page.locator('.v-reci-tomi .rt-feed').evaluate((c) => { const w = c.getBoundingClientRect().right; return [...c.querySelectorAll('.rec-row')].filter((r) => r.getBoundingClientRect().right > w + 1).length; });
   expect(big === 0, 'large text: the rows stay inside the card');
   await page.setViewportSize({ width: 1440, height: 900 });
   // marked sent → the next addition is a dopuna with only the new items
@@ -275,7 +275,7 @@ await t('record button hotfix v0.28.1: the screen stays awake while listening �
   await setup(page, { ack: true });
   await boot(page);
   const wl = () => page.evaluate(() => ({ ...window.__wl }));
-  const open = async () => { await page.locator('[data-notes-card] [data-rec]').first().click(); const rs = page.locator('.rec-sheet'); await rs.locator('[data-stop]').waitFor(); return rs; };
+  const open = async () => { await page.locator('.v-reci-tomi [data-rec]:visible').first().click(); const rs = page.locator('.rec-sheet'); await rs.locator('[data-stop]').waitFor(); return rs; };
   let rs = await open(); await page.waitForTimeout(100);
   expect((await wl()).live === 1, 'the wake lock is held while listening: ' + JSON.stringify(await wl()));
   await say(page, [['Prvo što je rečeno pre nego što se ekran ugasi.', true]]);
@@ -330,7 +330,7 @@ await t('record button hotfix v0.28.1: a failed row says WHY (retired model, lim
 await t('record button (QA release 2): "Obradi" in the recording sheet asks the health question too; declining holds the take back from the safeguard (never sent at app open)', { ...DESK }, async (page) => {
   const log = await setup(page, { ack: true });
   await boot(page);
-  await page.locator('[data-notes-card] [data-rec]').first().click(); const rs = page.locator('.rec-sheet'); await rs.locator('[data-stop]').waitFor();
+  await page.locator('.v-reci-tomi [data-rec]:visible').first().click(); const rs = page.locator('.rec-sheet'); await rs.locator('[data-stop]').waitFor();
   await say(page, [['Marko je alergičan na kikiriki, poslaćemo ponudu do petka i potvrditi broj učenika.', true]]);
   await rs.locator('[data-stop]').click();
   const q = page.locator('.sheet').last(); await q.waitFor();
@@ -351,7 +351,7 @@ await t('call card (MI.15): the calm row and the short card fit phone dark, tabl
     await page.setViewportSize({ width: w, height: h });
     await page.evaluate((d) => document.documentElement.setAttribute('data-theme', d ? 'dark' : 'light'), dark);
     await page.waitForTimeout(250);
-    const rows = await page.locator('[data-notes-card]').evaluate((c) => { const r = c.getBoundingClientRect().right; return { over: [...c.querySelectorAll('.rec-row')].filter((x) => x.getBoundingClientRect().right > r + 1).length, small: [...c.querySelectorAll('.rec-a .btn, .rec-card-open')].filter((x) => x.getBoundingClientRect().height < 43.5).length, main: [...c.querySelectorAll('.rec-row.ready')].map((x) => x.querySelectorAll('.rec-main .btn').length) }; });
+    const rows = await page.locator('.v-reci-tomi .rt-feed').evaluate((c) => { const r = c.getBoundingClientRect().right; return { over: [...c.querySelectorAll('.rec-row')].filter((x) => x.getBoundingClientRect().right > r + 1).length, small: [...c.querySelectorAll('.rec-a .btn, .rt-name')].filter((x) => x.getBoundingClientRect().height < 43.5).length, main: [...c.querySelectorAll('.rec-row.ready')].map((x) => x.querySelectorAll('.rec-main .btn').length) }; });
     expect(rows.over === 0 && rows.small === 0 && rows.main.every((n) => n === 1) && /za proveru/.test(await page.locator('[data-take-row=tk_c]').innerText()), `${w}×${h} rows: ${JSON.stringify(rows)}`);
     const c = await openCard(page, 'tk_c'); await page.waitForTimeout(500); // the sheet slides in
     const m = await c.evaluate((s) => ({ over: s.scrollWidth > s.clientWidth + 1 || document.documentElement.scrollWidth > innerWidth + 1, small: [...s.querySelectorAll('.sheet-f .btn, summary, .rc-more-l .link')].filter((x) => x.offsetParent && x.getBoundingClientRect().height < 43.5).length, foot: s.querySelector('.sheet-f')?.getBoundingClientRect().bottom <= innerHeight + 1 }));
@@ -364,7 +364,7 @@ await t('call card (MI.15): the calm row and the short card fit phone dark, tabl
 });
 
 const talk = async (page, text = SAID) => {
-  await page.locator('[data-notes-card] [data-rec]').first().click(); const rs = page.locator('.rec-sheet'); await rs.locator('[data-stop]').waitFor();
+  await page.locator('.v-reci-tomi [data-rec]:visible').first().click(); const rs = page.locator('.rec-sheet'); await rs.locator('[data-stop]').waitFor();
   await say(page, [[text, true]]); await page.waitForTimeout(1800); // a real recording is at least ~1.5 s
   await rs.locator('[data-stop]').click(); await rs.waitFor({ state: 'detached' });
 };
@@ -374,8 +374,8 @@ const diag = (page) => page.evaluate(() => JSON.parse(localStorage.getItem('toma
 await t('Gemini listens (VB): on Gotovo the recording goes to Gemini inline with the glossary, the notes come from the transcript it returns, the clip is deleted, the route and timing are logged — no Google / Gemini wording in the recording flow', { ...PHONE }, async (page) => {
   const log = await setup(page, { ack: true, gem: 'audio', audio: true });
   await boot(page);
-  const block = page.locator('[data-notes-card] [data-rec-block]'); await block.scrollIntoViewIfNeeded();
-  await page.locator('[data-notes-card] [data-rec]').first().click(); const rs = page.locator('.rec-sheet'); await rs.locator('[data-stop]').waitFor();
+  const block = page.locator('.v-reci-tomi .rt-feed'); await block.scrollIntoViewIfNeeded();
+  await page.locator('.v-reci-tomi [data-rec]:visible').first().click(); const rs = page.locator('.rec-sheet'); await rs.locator('[data-stop]').waitFor();
   expect(!/Google|Gemini/i.test(await rs.innerText()) && !/Google|Gemini/i.test(await block.innerText()), 'nothing in the recording flow names Google or Gemini');
   await say(page, [[SAID, true]]); await page.waitForTimeout(1800); await rs.locator('[data-stop]').click(); await rs.waitFor({ state: 'detached' });
   await page.waitForFunction(() => document.querySelector('[data-take-row].ready'), null, { timeout: 8000 });
@@ -401,7 +401,7 @@ await t('Gemini listens (VB): the setting "Bolje prepoznavanje govora (probno)" 
   expect(await page.locator('[data-seg=betterspeech] .on').getAttribute('data-v') === 'on', 'on by default');
   await page.locator('[data-seg=betterspeech] [data-v=off]').click(); await page.waitForTimeout(200);
   expect(await page.evaluate(() => localStorage.getItem('toma-better-speech')) === 'false', 'stored');
-  await page.goto(srv.base + '#/pregled'); await page.waitForFunction(() => window.__toma?.store.all('group').length); await page.waitForTimeout(300);
+  await page.goto(srv.base + '#/reci-tomi'); await page.waitForFunction(() => window.__toma?.store.all('group').length); await page.waitForTimeout(300);
   await talk(page); await page.waitForFunction(() => document.querySelector('[data-take-row].ready'), null, { timeout: 8000 });
   expect(await page.evaluate(() => window.__gum) === 0 && log.audioPosts === 0 && (await diag(page)).length === 0, 'no microphone opened, no audio request, no audio log');
 });

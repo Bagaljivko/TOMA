@@ -114,6 +114,7 @@ function mainPage(a, s, me) {
           ${setRow({ href: '#/podesavanja/izgled-i-jezik', ic: icon('sun'), label: t('set.lookRow'), value: `${getLang() === 'en' ? 'English' : 'Srpski'} · ${t('set.theme.' + local.get('theme', 'system'))}` })}
         </div></section>
         <section class="set-sec"><div class="set-group">
+          ${setRow({ href: '#/podaci', ic: icon('data'), label: t('set.dataRow') })}
           ${setRow({ href: '#/podesavanja/gemini', ic: icon('spark'), sub: 'gemini', label: t('set.assistant'), value: geminiKey() ? t('set.assistantOn') : t('set.assistantOff') })}
           ${setRow({ href: '#/podesavanja/podaci-i-privatnost', ic: icon('shield'), sub: 'privacy', label: t('pv.title') })}
           ${setRow({ href: '#/podesavanja/napredno', ic: icon('sliders'), label: t('set.advRow') })}

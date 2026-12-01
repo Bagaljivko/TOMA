@@ -141,6 +141,7 @@ const SHELL = [
   "src/views/payui.js",
   "src/views/privacy.js",
   "src/views/profiles.js",
+  "src/views/reci.js",
   "src/views/recui.js",
   "src/views/rooms.js",
   "src/views/routes.js",

@@ -36,15 +36,15 @@ function chipHtml() {
 }
 function cardHtml(x) {
   const w = whoState(x), contact = w.kind === 'matched' || w.kind === 'chosen' ? w.contact : null;
-  const name = contact?.name || x.spoken?.name || t('rc.row.call'), org = contact?.org || '';
-  const gist = cardLines(x).brief || '', when = clock(x.doneAt || x.at || Date.now());
+  const name = contact?.name || x.spoken?.name || x.who || t('rc.row.call'), org = contact?.org || '';
+  const gist = cardLines(x).brief || '', when = clock(x.doneAt || x.at || Date.now()), check = x.letter?.nCheck || x.contra ? t('rc.row.checkShort') : '';
   const needs = x.letter && !x.sent ? (w.kind === 'several' ? ['who', t('rc.pick')] : w.kind === 'none' ? ['newContact', t('rc.mail')] : ['open', t('rc.mail')]) : null;
-  return `<article class="rt-card" data-take-row="${esc(x.id)}">
+  return `<article class="rt-card ready" data-take-row="${esc(x.id)}">
     <span class="rt-av" aria-hidden="true">${esc(initials(name))}</span>
     <div class="rt-body">
       <header><button type="button" class="rt-name" data-take-act="card" data-take="${esc(x.id)}">${esc(name)}</button>${org ? `<span class="rt-org">${esc(org)}</span>` : ''}<time>${esc(when)}</time></header>
       ${gist ? `<p class="rt-gist">${esc(gist)}</p>` : ''}
-      ${needs || x.sent ? `<footer>${needs ? `<button type="button" class="rt-act" data-take-act="${needs[0]}" data-take="${esc(x.id)}">${esc(needs[1])}</button>` : `<span class="rt-done">${esc(t('rt.sent'))}</span>`}</footer>` : ''}
+      ${needs || x.sent || check ? `<footer>${check ? `<span class="rt-check">${esc(check)}</span>` : ''}${needs ? `<button type="button" class="rt-act" data-take-act="${needs[0]}" data-take="${esc(x.id)}">${esc(needs[1])}</button>` : x.sent ? `<span class="rt-done">${esc(t('rt.sent'))}</span>` : ''}</footer>` : ''}
     </div>
   </article>`;
 }

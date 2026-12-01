@@ -96,3 +96,10 @@ export const settle = (page) => page.evaluate(async () => {
   let same = 0, prev = '', t0 = performance.now();
   while (same < 4 && performance.now() - t0 < 3000) { await new Promise((r) => requestAnimationFrame(r)); const s = sig(); same = s === prev ? same + 1 : 0; prev = s; }
 });
+
+/** The three manual entries (call note, meeting summary, call summary) live in the Reci Tomi header menu ("Upiši ručno"). kind: 'call' | 'meeting' | 'callsum'. */
+export const manual = async (page, kind) => {
+  if (!/reci-tomi/.test(await page.evaluate(() => location.hash))) { await page.evaluate(() => { location.hash = '#/reci-tomi'; }); }
+  const more = page.locator('.v-reci-tomi [data-rt=more]:visible'); await more.waitFor(); await more.click();
+  await page.locator('.menu-row, .ctx-row').nth({ call: 0, meeting: 1, callsum: 2 }[kind]).click();
+};
