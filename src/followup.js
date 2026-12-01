@@ -22,6 +22,8 @@ export const FU_SUBJECT_MAX = 120;
 const DATE = /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/;
 const realDate = (d) => DATE.test(d) && new Date(d + 'T12:00:00Z').toISOString().slice(0, 10) === d;
 const cut = (v, n) => (typeof v === 'string' ? v.trim().slice(0, n) : '');
+/** Serbian says "e-mail" everywhere (user rule): a model's "mejl" / "mejla" / "mejlu"… becomes "e-mail" / "e-maila" / "e-mailu"… */
+export const eMail = (x) => String(x ?? '').replace(/\bmejl/g, 'e-mail').replace(/\bMejl/g, 'E-mail');
 export const fold = (x) => toLatin(String(x ?? '')).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'dj').replace(/[^a-z0-9]+/g, ' ').trim();
 
 /** Text from a model or a speech engine: Cyrillic → Latin, links removed (unless the planner typed them), no control characters. */

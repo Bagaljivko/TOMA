@@ -768,3 +768,10 @@ test('QA-V53-6: the typed call sheet keeps the important kind (source guard)', a
   const { readFileSync } = await import('node:fs'); const src = readFileSync(new URL('../src/views/callui.js', import.meta.url), 'utf8');
   assert.match(src, /const KINDS = \[[^\]]*'important'/); assert.match(src, /important: on\('important'\)/); assert.match(src, /important: importantOf\(draft\.items\)/);
 });
+
+test('the summary and the card say "e-mail", never the model\'s "mejl" (user rule), also in the stored note', async () => {
+  const { eMail } = await import('../src/followup.js'); const { cardLines } = await import('../src/takes.js');
+  assert.equal(eMail('Poslati mejl; u mejlu piše; Mejlovi'), 'Poslati e-mail; u e-mailu piše; E-mailovi');
+  const w = world(), x = addTake({ text: SAID, groupId: 'g1' }); w.deps.generate = async () => reply({ ...MODEL, summary: '• Planer je poslao mejl direktorki\n• Ponuda do petka', brief: 'Mejl o ponudi' });
+  const r = await processTake(x.id, w.deps); assert.doesNotMatch(w.db.find((d) => d.id === r.noteId).text, /mejl/i); assert.doesNotMatch(JSON.stringify(cardLines(r)), /mejl/i);
+});

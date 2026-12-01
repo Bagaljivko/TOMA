@@ -17,7 +17,7 @@ export const _useTrip = (f) => { trip = f || (() => currentTripId() || null); };
 let L = local; // tests swap in a memory store (node has no localStorage)
 export const _useStore = (x) => { L = x || local; };
 import { importantOf } from './important.js';
-import { buildCallRequest, parseCall, tasksFromItems, similarTitle, itemsOn, composeBody, buildSubject, placeholdersLeft, mailtoUrl, fold } from './followup.js';
+import { buildCallRequest, parseCall, tasksFromItems, similarTitle, eMail, itemsOn, composeBody, buildSubject, placeholdersLeft, mailtoUrl, fold } from './followup.js';
 import { DICTS } from './i18n.js';
 import { matchGroup, mentionsOf, findWho, MAX_TASKS } from './notes.js';
 import { GeminiError } from './gemini.js';
@@ -178,7 +178,7 @@ async function runTake(id, deps) {
     let noteId = cur.noteId;
     const who = findWho(x.text, deps.people || []); // matched on the device; never sent anywhere
     const gid = x.groupId || (who?.groupId && groups.some((g) => g.id === who.groupId) ? who.groupId : null);
-    if (!noteId && (r.summary.trim() || importantOf(r.items).length)) { noteId = create('note', { kind: 'call', text: (r.summary.trim() || importantOf(r.items).map((p) => `• ${p.text}`).join('\n')).slice(0, 3000), who: who?.name || '', groupId: gid || undefined, at: Date.now(), ...(importantOf(r.items).length ? { important: importantOf(r.items) } : {}) }).id; patch(id, { noteId }); }
+    if (!noteId && (r.summary.trim() || importantOf(r.items).length)) { noteId = create('note', { kind: 'call', text: eMail(r.summary.trim() || importantOf(r.items).map((p) => `• ${p.text}`).join('\n')).slice(0, 3000), who: who?.name || '', groupId: gid || undefined, at: Date.now(), ...(importantOf(r.items).length ? { important: importantOf(r.items) } : {}) }).id; patch(id, { noteId }); }
     cur = getTake(id);
     let taskIds = cur?.taskIds, madeTitles = null;
     if (!taskIds) {
@@ -309,8 +309,8 @@ export async function sweepClips(keys = audioKeys, now = Date.now(), queue = que
 }
 /** What the card and the row may show: the brief and the key points, never a health line (the summary is unchecked text). */
 export function cardLines(x) {
-  const lines = String(x?.summary || '').split('\n').map((l) => l.replace(/^[•\-\s]+/, '').trim()).filter(Boolean);
-  const c = x?.card || {}, brief = c.brief ? c.brief : lines[0] || '';
+  const lines = eMail(String(x?.summary || '')).split('\n').map((l) => l.replace(/^[•\-\s]+/, '').trim()).filter(Boolean);
+  const c = x?.card || {}, brief = c.brief ? eMail(c.brief) : lines[0] || '';
   return { brief, points: c.brief ? lines : lines.slice(1) };
 }
 /** 'Prekini': a running take ends at once as 'failed / interrupted' (its words are kept); a late answer is ignored. */
