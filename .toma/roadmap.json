@@ -598,7 +598,7 @@
       "id": "MI",
       "src": "user proposal (future pipeline)",
       "title": "AI Meeting Intelligence — FUTURE PROPOSALS — NOT IMPLEMENTED — AWAITING EVALUATION",
-      "status": "MI.1 + MI.2 done (v0.20.0, text only): meeting notes typed or pasted → summary + proposed tasks (Gemini with the planner's own key, consent ticked every time, or by hand), reviewed and confirmed before anything is saved, raw text never stored; MI.3 waits for N9",
+      "status": "MI.1 + MI.2 done (v0.20.0, text only): meeting notes typed or pasted → summary + proposed tasks (Gemini with the planner's own key, consent ticked every time, or by hand), reviewed and confirmed before anything is saved, raw text never stored; MI.3 BUILT (searching past calls and meetings across all trips: the 'Svi razgovori' sheet has Razgovori / Sastanci / Sve and a search for a person, a trip or a word)",
       "parts": [
         "MI.1 Summaries of client and agency meetings",
         "MI.2 Action items attached to the right trip or group",

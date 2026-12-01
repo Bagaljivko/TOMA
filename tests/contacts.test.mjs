@@ -132,3 +132,11 @@ test('QA-SC-3: the same person saved once per trip (the upgrade) is one match, n
   const c = { ...a, id: 'c', email: 'drugi@vuk.rs' }; assert.equal(matchContacts({ name: 'Marko Petrović' }, [a, c]).kind, 'several', 'different e-mail = a different person');
   assert.equal(pickList([a, b, c]).length, 2, 'the pick list shows each person once');
 });
+
+test('MI.3: the same list can hold meetings too (kinds), each row says which kind it is; the default is calls only', () => {
+  const notes = [{ id: 'n1', kind: 'call', text: 'Poziv', planId: 'p1', at: 1 }, { id: 'n2', kind: 'meeting', text: '• Sastanak sa školom\n• Dogovor o ceni', planId: 'p1', at: 2 }];
+  const db = { trips: () => [{ id: 'p1', name: 'Zlatibor' }], allTrips: (type, f) => notes.filter(f), getAny: () => null, tripOf: (id) => notes.find((n) => n.id === id)?.planId || '' };
+  assert.deepEqual(allCalls({ db }).map((x) => x.id), ['n1'], 'default: calls only');
+  const both = allCalls({ db, kinds: ['call', 'meeting'] }); assert.deepEqual(both.map((x) => [x.id, x.kind]), [['n2', 'meeting'], ['n1', 'call']]); assert.equal(both[0].gist, 'Sastanak sa školom');
+  for (const k of ['cl.k.call', 'cl.k.meeting', 'cl.k.all']) assert.ok(DICTS.sr[k] && DICTS.en[k], k);
+});

@@ -43,3 +43,22 @@ await t('shared contacts: a trip copy carries no contact and no link to one; the
   await page.goto(srv.base + '#/podesavanja/podaci-i-privatnost'); await page.locator('[data-contacts-n]').waitFor();
   expect(/Sačuvanih kontakata: 1/.test(await page.locator('[data-contacts-n]').innerText()), 'counted');
 });
+
+await t('MI.3 search across past meetings: meetings of every trip sit under "Sastanci" (and "Sve"); the search finds a word, a person or a trip across trips; no filter is shown when there are no meetings', { ...PHONE }, async (page) => {
+  await boot(page);
+  await page.evaluate(() => { const S = window.__toma.store; S.create('note', { kind: 'call', text: 'Poziv o ceni prevoza', who: 'Ana Anić', at: Date.now() - 5e6 }); });
+  const open = async () => { await page.evaluate(async () => { (await import('./src/views/callsui.js')).allCallsSheet(); }); await page.locator('.cl-sheet').waitFor(); };
+  await open(); expect(await page.locator('.cl-sheet [data-seg=clkind]').count() === 0, 'only calls so far: no filter');
+  await page.locator('.cl-sheet').getByRole('button', { name: 'Zatvori' }).first().click(); await page.locator('.cl-sheet').waitFor({ state: 'detached' });
+  await page.evaluate(() => { const S = window.__toma.store; S.create('note', { kind: 'meeting', text: '• Sastanak sa direktorkom\n• Dogovor o terminu', at: Date.now() - 4e6 }); S.startTrip({ name: 'Tara — maj' }); S.create('note', { kind: 'meeting', text: '• Sastanak o smeštaju u hotelu Tara', at: Date.now() - 3e6 }); S.create('note', { kind: 'call', text: 'Hotel potvrdio sobe', who: 'Ivana', at: Date.now() - 2e6 }); for (let i = 0; i < 3; i++) S.create('note', { kind: 'call', text: 'Kratak poziv ' + i, who: 'Neko ' + i, at: Date.now() - 1e6 - i }); });
+  await open();
+  expect(await page.locator('.cl-sheet [data-seg=clkind]').count() === 1 && await page.locator('.cl-row').count() === 5, 'filter appears; the default is calls (5 across both trips)');
+  await page.locator('[data-seg=clkind] [data-v=meeting]').click();
+  const m = await page.locator('.cl-row').allInnerTexts();
+  expect(m.length === 2 && m.some((x) => /direktorkom/.test(x)) && m.some((x) => /smeštaju/.test(x)), 'meetings of both trips: ' + JSON.stringify(m));
+  await page.locator('[data-seg=clkind] [data-v=all]').click();
+  expect(await page.locator('.cl-row').count() === 7, 'all seven');
+  await page.locator('[data-q]').fill('hotel'); const r = await page.locator('.cl-row').allInnerTexts();
+  expect(r.length === 2 && r.every((x) => /hotel/i.test(x)), 'the word is found across both kinds: ' + JSON.stringify(r));
+  await page.locator('[data-q]').fill('Zlatibor'); expect(await page.locator('.cl-row').count() >= 1, 'a trip name finds its notes');
+});
