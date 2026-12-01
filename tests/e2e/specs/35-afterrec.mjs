@@ -1,0 +1,50 @@
+// After-recording flow (QA round 2026-12-01): each test failed on the old code first.
+import { t, expect, srv, DESK } from '../lib.mjs';
+
+const boot = async (page, h, { key = true } = {}) => {
+  await page.addInitScript((k) => { localStorage.setItem('toma-gemini-consent', JSON.stringify({ v: 4, at: 1 })); if (k) localStorage.setItem('toma-gemini-key', '"AIza-test-key-ar"'); }, key);
+  await page.goto(srv.base + h); await page.waitForFunction(() => window.__toma); await page.waitForTimeout(350);
+};
+
+await t('after recording: closing the sample-plan warning with × (or outside) never starts the microphone', { ...DESK }, async (page) => {
+  await page.addInitScript(() => localStorage.setItem('toma-sampletest', '1'));
+  await boot(page, '#/reci-tomi'); await page.waitForTimeout(3300);
+  await page.locator('.v-reci-tomi [data-rec]:visible').click();
+  await page.locator('.sample-sheet').waitFor();
+  await page.locator('.sample-sheet [data-close]').click();
+  await page.locator('.sample-sheet').waitFor({ state: 'detached' }); await page.waitForTimeout(800);
+  expect(await page.locator('.rec-sheet').count() === 0, 'the recording sheet did not open after ×');
+});
+
+await t('after recording: on Reci Tomi a running take shows "Prekini" by itself once it is stuck (no other event needed)', { ...DESK }, async (page) => {
+  await boot(page, '#/reci-tomi');
+  await page.evaluate(() => { const now = Date.now(); localStorage.setItem('toma-takes', JSON.stringify([{ id: 'tk_run', state: 'processing', text: 'Pričao sam sa direktorkom škole o autobusu za petak', lease: now - 66000 + 5 * 60 * 1000, at: now - 66000, tripId: null }])); dispatchEvent(new Event('toma-takes')); });
+  await page.waitForSelector('[data-take-row="tk_run"]');
+  expect(await page.locator('[data-take-act=cancel]').count() === 0, 'not yet stuck');
+  await page.waitForFunction(() => document.querySelector('[data-take-act=cancel]'), null, { timeout: 9000 });
+});
+
+await t('after recording: no "ready" toast on top of an open sheet or on the Reci Tomi feed; elsewhere one toast that names the person', { ...DESK }, async (page) => {
+  const ready = (id, name) => page.evaluate(({ id, name }) => { const l = JSON.parse(localStorage.getItem('toma-takes') || '[]'); l.push({ id, state: 'ready', text: '', summary: '• Autobus', spoken: { name }, letter: { subject: 'S', body: 'B' }, card: { brief: 'Autobus', obstacles: [], budget: '', dates: [] }, doneAt: Date.now(), at: Date.now(), tripId: null }); localStorage.setItem('toma-takes', JSON.stringify(l)); dispatchEvent(new Event('toma-takes')); }, { id, name });
+  await boot(page, '#/pregled');
+  await page.evaluate(() => { const d = document.createElement('div'); d.className = 'sheet-back'; d.id = 'fake-sheet'; document.body.append(d); });
+  await ready('tk_a', 'Ana Marković'); await page.waitForTimeout(500);
+  expect(await page.locator('.toast-act').count() === 0, 'a sheet is open: no toast with an action');
+  await page.evaluate(() => document.getElementById('fake-sheet').remove());
+  await ready('tk_b', 'Milan Petrović'); await page.waitForFunction(() => document.querySelector('.toast'));
+  const txt = await page.locator('.toast').first().innerText();
+  expect(/Milan Petrović/.test(txt) && !/e-mail/i.test(txt), 'one toast with the name: ' + txt);
+  await page.evaluate(() => { location.hash = '#/reci-tomi'; }); await page.waitForTimeout(600);
+  await ready('tk_c', 'Jovan Ilić'); await page.waitForTimeout(500);
+  expect(!(await page.locator('.toast').allInnerTexts()).some((x) => /Jovan Ilić/.test(x)), 'no toast on the Reci Tomi feed (the card is the result)');
+});
+
+await t('after recording: "Obradi" without a key says so (one calm line to Settings) and never mentions Gemini', { ...DESK }, async (page) => {
+  await boot(page, '#/reci-tomi', { key: false });
+  await page.evaluate(async () => { const m = await import('./src/takes.js'); m.addTake({ text: 'Pričao sam sa direktorkom škole o autobusu za petak' }); dispatchEvent(new Event('toma-takes')); });
+  await page.waitForSelector('[data-take-act=process]');
+  await page.locator('[data-take-act=process]').first().click();
+  await page.waitForFunction(() => document.querySelector('.toast'), null, { timeout: 4000 });
+  const txt = await page.locator('.toast').first().innerText();
+  expect(/Podešavanja/.test(txt) && !/Gemini|Google/i.test(txt), 'the line: ' + txt);
+});

@@ -1613,6 +1613,14 @@
       "depends": [
         "N9k"
       ]
+    },
+    {
+      "id": "AR.back",
+      "src": "QA after-recording round 2026-12-01",
+      "title": "Android Back should close the recording panel / a sheet instead of switching tabs (one history entry per sheet)",
+      "status": "proposed",
+      "effort": "M",
+      "depends": []
     }
   ],
   "done_recently": [

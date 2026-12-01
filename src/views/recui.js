@@ -88,7 +88,12 @@ const seen = new Set(takes().filter((x) => x.state === 'ready').map(seenKey)); /
 addEventListener('storage', (e) => { if (e.key === 'toma-takes') redraw(); }); // another tab changed the queue
 addEventListener('toma-takes', () => {
   redraw();
-  for (const x of takes()) if (x.state === 'ready' && !seen.has(seenKey(x))) { seen.add(seenKey(x)); notifyReady(); toast(t('rc.readyToast'), { action: t('rc.open'), ms: 9000, onAction: () => act(mainKind(getTake(x.id) || x), x.id) }); }
+  for (const x of takes()) if (x.state === 'ready' && !seen.has(seenKey(x))) {
+    seen.add(seenKey(x)); notifyReady();
+    if (document.querySelector('.sheet-back') || document.querySelector('.rt-feed, .rt-card')) continue; // an open sheet or the Reci Tomi feed: the card IS the result — no toast on top
+    const who = (x.who || x.spoken?.name || '').trim();
+    toast(who ? t('rc.readyToastWho', { n: who }) : t('rc.readyToast'), { ms: 9000, action: t('rc.openCard'), onAction: () => act('card', x.id) }); // one toast, names the person, opens the call card
+  }
 });
 
 /** Clicks inside a block (called by Pregled and the group's notes). → true when handled. */
@@ -150,7 +155,7 @@ async function act(kind, id) {
   if (kind === 'who') {
     const list = candidates(x), w = whoState(x);
     if (!list.length) { contactSheet({ spoken: x.spoken, onSave: (c) => chosen(id, c, true) }); return; }
-    pickSheet({ list: list.slice(), preselect: w.contact?.id, onChoose: (c) => chosen(id, c), onNew: () => contactSheet({ spoken: x.spoken, onSave: (c) => chosen(id, c, true) }) });
+    pickSheet({ list: list.slice(), preselect: w.kind === 'chosen' ? w.contact?.id : undefined, onChoose: (c) => chosen(id, c), onNew: () => contactSheet({ spoken: x.spoken, onSave: (c) => chosen(id, c, true) }) });
     return;
   }
   if (kind === 'undo') {
@@ -163,6 +168,7 @@ async function act(kind, id) {
 async function processAsked(id) {
   const x = getTake(id); if (!x) return;
   if (!(await ack())) return;
+  if (!geminiKey()) { toast(t('rc.nokeyLine'), { ms: 7000, action: t('rc.key'), onAction: () => { location.hash = '#/podesavanja/gemini'; } }); processTake(id, deps()); return; } // never a silent tap (the take stays waiting, marked 'no key')
   if (hasHealth(x.text) && !(await confirmSheet({ title: t('rc.health.t'), text: t('rc.health'), ok: t('rc.health.ok') }))) { holdTake(id); return; }
   processTake(id, deps());
 }
@@ -185,6 +191,7 @@ export async function pasteTake(text, { groupId = null } = {}) {
   const x = addTake({ text, groupId }); if (!x) return null;
   window.dispatchEvent(new Event('toma-takes')); await processAsked(x.id); return x;
 }
+const liveRec = new Set(); // takes whose recording sheet is open: the start-up safeguard never sends them mid-sentence
 export async function startRecording({ groupId = null, takeId = null, parentId = null } = {}) {
   if (!speechCtor()) { toast(t('rc.noSupport'), { ms: 6000 }); callSummarySheet({ groupId }); return; }
   if (!(await ack())) return;
@@ -207,14 +214,14 @@ export async function startRecording({ groupId = null, takeId = null, parentId =
   function commit(spoken) {
     if (wordCount(spoken) < 2) return;
     if (id && getTake(id)?.state === 'recorded') { setTakeText(id, appendSpoken(base, spoken)); return; }
-    id = addTake({ text: spoken, groupId, parentId })?.id; base = '';
+    id = addTake({ text: spoken, groupId, parentId })?.id; base = ''; if (id) liveRec.add(id);
     if (id) rec?.link?.({ take: id, group: groupId || '', trip: currentTripId() }); // a recovery joins the audio to these words
   }
   function begin() {
     t0 = Date.now(); clearInterval(tick); tick = setInterval(() => { const el = host.querySelector('[data-time]'); if (el) el.textContent = clock(); }, 1000);
     phase = 'listen'; interim = ''; errCode = ''; buffer = ''; base = id ? (getTake(id)?.text || '') : base; draw();
     d = createDictation({ lang: LANG, onFinal: (x) => { buffer = appendSpoken(buffer, x); interim = ''; commit(buffer); live(); }, onInterim: (x) => { if (x) { interim = x; live(); } }, // an empty interim only means "the engine stopped": the grey words are kept
-      onError: (c) => { errCode = c; const heard = wordCount(appendSpoken(buffer, interim)) >= 2; if (heard || (rec && recStarted)) { finish(true); /* the dictation failed but the recording may have it all */ if (heard) toast(t('rc.err.' + (c === 'max' ? 'max' : 'failed'))); } else { clearInterval(tick); wl.release(); phase = 'error'; draw(); } } });
+      onError: (c) => { if (c === 'network' && rec && recStarted && phase === 'listen') { const el = host.querySelector('[data-live]'); if (el) el.innerHTML = `<i>${esc(t('rc.audioOnly'))}</i>`; return; } /* no internet for the speech engine: the recording goes on and is processed when the network is back */ errCode = c; const heard = wordCount(appendSpoken(buffer, interim)) >= 2; if (heard || (rec && recStarted)) { finish(true); /* the dictation failed but the recording may have it all */ if (heard) toast(t('rc.err.' + (c === 'max' ? 'max' : 'failed'))); } else { clearInterval(tick); wl.release(); phase = 'error'; draw(); } } });
     d.start(); wl.acquire(); if (rec && !recStarted) { recStarted = true; rec.start(); } // the screen stays on while listening (the phone's timeout would stop the recognition)
   }
   const live = () => { const el = host.querySelector('[data-live]'); if (el) { el.innerHTML = `${esc(buffer)} <i>${esc(interim)}</i>`; el.scrollTop = el.scrollHeight; } };
@@ -235,7 +242,8 @@ export async function startRecording({ groupId = null, takeId = null, parentId =
     if (e.target.closest('[data-again]')) { begin(); return; }
     if (e.target.closest('[data-type]')) { s.close(); callSummarySheet({ groupId }); return; }
   });
-  s.result.then(async () => { if (phase === 'listen') { try { await finish(); } catch { /* sheet already gone */ } if (discard && id) { const tid = id; trashTake(tid); toast(t('rt.discarded'), { ms: 5000, action: t('rt.undoDiscard'), onAction: () => { trashTake(tid, false); window.dispatchEvent(new Event('toma-takes')); } }); setTimeout(() => { if (getTake(tid)?.trashed) dismissTake(tid); }, 5200); } } else if (phase !== 'done' && phase !== 'closing') rec?.abort(); clearInterval(tick); d?.abort(); wl.release(); document.removeEventListener('visibilitychange', away); removeEventListener('pagehide', hide); }); // closing while listening keeps what was said
+  if (takeId) liveRec.add(takeId);
+  s.result.then(async () => { if (phase === 'listen') { try { await finish(); } catch { /* sheet already gone */ } if (!discard && id && getTake(id)?.state === 'recorded' && hasConsent() && geminiKey()) processAsked(id); /* closed by a swipe / Back: the words are processed now, not after 10 minutes */ if (discard && id) { const tid = id; trashTake(tid); toast(t('rt.discarded'), { ms: 5000, action: t('rt.undoDiscard'), onAction: () => { trashTake(tid, false); window.dispatchEvent(new Event('toma-takes')); } }); setTimeout(() => { if (getTake(tid)?.trashed) dismissTake(tid); }, 5200); } } else if (phase !== 'done' && phase !== 'closing') rec?.abort(); clearInterval(tick); if (id) liveRec.delete(id); d?.abort(); wl.release(); document.removeEventListener('visibilitychange', away); removeEventListener('pagehide', hide); }); // closing while listening keeps what was said
   const hide = () => { if (phase === 'listen') { try { commit(appendSpoken(buffer, interim)); } catch { /* leaving */ } } d?.abort(); rec?.suspend?.(); wl.release(); }; // leaving the page: the recording stops but is kept for recovery (closing the sheet on purpose still discards it)
   const away = () => { if (document.hidden && phase === 'listen') { try { commit(appendSpoken(buffer, interim)); } catch { /* leaving */ } } }; // the app went to the background mid-take: what was said so far is on the device
   document.addEventListener('visibilitychange', away);
@@ -247,16 +255,17 @@ export async function startRecording({ groupId = null, takeId = null, parentId =
 /** The safeguard: what was recorded and not processed is processed when the app is opened, and again when it comes back to the front. Never loses a take. */
 const MINUTE_MS = 60000;
 export function startTakes() {
-  const run = (opened) => { if (hasConsent() && geminiKey()) resumeTakes(deps(), { opened }); };
+  const run = (opened, online = false) => { if (hasConsent() && geminiKey()) resumeTakes({ ...deps(), busy: (id) => liveRec.has(id) }, { opened, online }); };
   setTimeout(() => run(true), 2500);
   sweepTrashed(); // a discard whose 5 s ran out while the app was closed
   setTimeout(() => { sweepClips().catch(() => {}); }, 6000); // clips no take points to (and week-old unprocessed ones) are cleaned up
-  addEventListener('online', () => run(false)); // back online: due retries go now
+  addEventListener('online', () => run(false, true)); // back online: the offline ones retry at once
   document.addEventListener('visibilitychange', () => { if (!document.hidden) { run(false); redraw(); } }); // a run that finished while the page was hidden shows its end state at once
   setInterval(() => { // elapsed seconds on a processing row; the 'Prekini' link appears by itself
     let stuck = false;
-    for (const el of document.querySelectorAll('[data-elapsed]')) { const s = Math.round((Date.now() - Number(el.dataset.since)) / 1000); el.textContent = t('rc.row.secs', { s }); if (s >= STUCK_S && !el.closest('.rec-row')?.querySelector('[data-take-act=cancel]')) stuck = true; }
-    if (stuck) redraw();
+    for (const el of document.querySelectorAll('[data-elapsed]')) { const s = Math.round((Date.now() - Number(el.dataset.since)) / 1000); el.textContent = t('rc.row.secs', { s }); if (s >= STUCK_S && !el.closest('.rec-row, .rt-card')?.querySelector('[data-take-act=cancel]')) stuck = true; }
+    for (const el of document.querySelectorAll('[data-proc]')) { const sec = Math.round((Date.now() - Number(el.closest('.rec-row, .rt-card')?.querySelector('[data-elapsed]')?.dataset.since || Date.now())) / 1000); if (sec >= SLOW_S && el.textContent !== t('rc.row.slow')) stuck = true; }
+    if (stuck) { redraw(); window.dispatchEvent(new Event('toma-takes')); } // Reci Tomi draws its own feed: it redraws on the same event
   }, 1000);
   setInterval(() => run(false), MINUTE_MS);
 }

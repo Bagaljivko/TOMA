@@ -723,3 +723,15 @@ v0.45.0 verified on the merged tree (F's v0.44.0 merged): unit 486, browser 258,
 - recui.js got one small export (`pasteTake`) — F's file, noted for the next merge.
 - Not built: a third pane with the open call (the card still opens as a sheet).
 - **toma-qa (one, Opus) on this release, all fixed fail-first:** the first Ctrl+Z deleted the whole sample plan (the seed import was journaled → `by === 'seed'` is not an undo step, the store clears the journal at start); the Excel paste put every row in one column (`forced || a ? b : c` precedence in `parseCsv`); R and the Ctrl+K 'Reci Tomi' action opened the paste sheet (selector `.rt-quiet[data-rec]`); a toast 'Poništi' made a new step so Ctrl+Z redid the action (`undoTop` takes the last step back; Sobe now uses the same stack, which also fixes Ctrl+Shift+Z there); the orphan sweep after a remote change became an undo step (`quiet()`); an undo wrote back the whole old record and erased newer remote fields (steps now remember which keys they changed). Smaller: the Danas link is hidden beside the Danas column (≥1440); the delete hint shows ⌘ on a Mac. Not changed: at 360 px the pinned chip can cover the top of the bubble when the feed jumps to the newest call.
+
+## (next release) — after-recording bug fixes (QA, 8 bugs)
+Each has a test that failed on the old code (unit: tests/takes.test.mjs AR1/AR2/AR6; browser: tests/e2e/specs/35-afterrec.mjs and 23-recbutton).
+1. The start-up safeguard never resumes a take whose recording sheet is open (`busy` dep, `liveRec` in recui) — no more two notes from one call.
+2. Lease 2 → 5 min (covers audio 100 s + text fallback 100 s); a slow run that outlived its lease is no longer thrown away (only the planner's "Prekini" marks `cancelled` and drops a late answer).
+3. The ready toast never shows over an open sheet or on the Reci Tomi feed; elsewhere one toast that names the person and opens the call card.
+4. The 1-s ticker also fires `toma-takes`, so Reci Tomi shows "malo duže" and "Prekini" by itself (and the ticker no longer redraws forever on rt-cards).
+5. × or a tap outside on the sample-plan warning no longer starts the microphone.
+6. Coming back online retries the offline takes at once; error texts promise only scheduled retries (`rc.err.slowEnd` after the last), "Ništa nije izgubljeno" removed from the error texts.
+7. "Obradi" without a key shows one line (and the take is kept waiting); the voice flow no longer says Gemini/Google ("Toma još nije podešen", "Ključ nije prihvaćen", link "Podešavanja").
+8. A speech-engine 'network' error keeps the recorder going ("snimam dalje") and Gotovo processes the audio later.
+Smaller: words closed by swipe are processed at once; the pick sheet does not preselect a guess; English what's-new says "Tell Toma"/"Done". **Not done:** Android Back closes the panel (roadmap AR.back, proposed). **Not tested on a real phone:** 8 (no real speech engine offline), 1 on a real slow start.

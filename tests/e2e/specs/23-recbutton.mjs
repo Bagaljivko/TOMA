@@ -293,7 +293,7 @@ await t('record button hotfix v0.28.1: the screen stays awake while listening �
   await page.evaluate(() => { Object.defineProperty(document, 'hidden', { configurable: true, get: () => false }); });
   // an error releases it too
   rs = await open(); await page.waitForTimeout(100); expect((await wl()).live === 1, 'held again');
-  await page.evaluate(() => window.__sr.onerror({ error: 'network' })); await rs.locator('[data-again]').waitFor(); await page.waitForTimeout(100);
+  await page.evaluate(() => window.__sr.onerror({ error: 'audio-capture' })); await rs.locator('[data-again]').waitFor(); await page.waitForTimeout(100);
   expect((await wl()).live === 0, 'released on an error');
 });
 
@@ -311,7 +311,7 @@ await t('record button hotfix v0.28.1: a failed row says WHY (retired model, lim
   expect(/Dnevni besplatni limit/.test(await why('tk_d')) && /\d{1,2}[:.]\d{2}/.test(await why('tk_d')), 'daily limit with the reset time: ' + await why('tk_d'));
   expect(/Nisam čuo dovoljno/.test(await why('tk_s')) && await page.locator('[data-take-row=tk_s] [data-take-act=more]').count() === 1, 'too little heard: record again, no retry of nothing');
   // a processing row: seconds, then 'Prekini' after 70 s
-  const now = Date.now(), LEASE = 2 * 60 * 1000;
+  const now = Date.now(), LEASE = 5 * 60 * 1000;
   await put([{ id: 'tk_p', state: 'processing', lease: now - 10_000 + LEASE, text: 'Pričao sam sa direktorkom škole o ponudi za maj.', at: now - 10_000 }]);
   await page.waitForSelector('[data-take-row=tk_p] [data-elapsed]');
   expect(/\d+ s/.test(await page.locator('[data-take-row=tk_p] [data-elapsed]').innerText()) && await page.locator('[data-take-row=tk_p] [data-take-act=cancel]').count() === 0, 'seconds shown, no way out yet at 10 s');
@@ -531,4 +531,15 @@ await t('VA2: "Obradi ponovo iz snimka" — the kept recording becomes a NEW cal
   expect(notes.length === 1 && notes[0].id !== old.id, 'exactly one call note — the new one: ' + JSON.stringify(notes.map((n) => n.id)));
   expect(!oldTasks.some((id) => tasks2.includes(id)) && tasks2.length === oldTasks.length, 'the old tasks are replaced by new ones');
   expect(q2.length === 1 && q2[0].id !== oldTake.id && q2[0].state === 'ready' && log.audioPosts === posts0 + 1, 'one ready take (the new one), the old take is gone; one more audio request: ' + JSON.stringify(q2.map((x) => [x.id, x.state])));
+});
+
+await t('after recording: no internet for the speech engine while the recorder works → the panel stays open, says it keeps recording audio only, and Gotovo makes a take with the audio (processed when the network is back)', { ...DESK }, async (page) => {
+  await setup(page, { ack: true, audio: true, gem: 'fail' });
+  await boot(page);
+  await page.locator('.v-reci-tomi [data-rec]:visible').first().click();
+  const rs = page.locator('.rec-sheet'); await rs.locator('[data-stop]').waitFor(); await page.waitForTimeout(1800);
+  await page.evaluate(() => window.__sr.onerror({ error: 'network' })); await page.waitForTimeout(300);
+  expect(await rs.count() === 1 && await rs.locator('[data-again]').count() === 0 && /snimam dalje/.test(await rs.innerText()), 'the panel goes on: ' + (await rs.innerText()).replace(/\n/g, ' | '));
+  await rs.locator('[data-stop]').click(); await rs.waitFor({ state: 'detached' });
+  await page.waitForFunction(() => { const x = JSON.parse(localStorage.getItem('toma-takes') || '[]')[0]; return x && (x.audioIds?.length || x.state === 'failed'); }, null, { timeout: 8000 });
 });

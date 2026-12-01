@@ -22,7 +22,7 @@ import { matchGroup, mentionsOf, findWho, MAX_TASKS } from './notes.js';
 import { GeminiError } from './gemini.js';
 
 export const SAFEGUARD_MS = 10 * 60 * 1000; // a take nobody tapped 'Obradi' for is processed after this (or when the app is next opened)
-export const LEASE_MS = 2 * 60 * 1000;      // a 'processing' take whose run vanished (tab closed, phone asleep) can be taken again after this
+export const LEASE_MS = 5 * 60 * 1000;      // a 'processing' take whose run vanished (tab closed, phone asleep) can be taken again after this
 export const MAX_TAKES = 20;
 const KEY = 'takes';
 const SIG = 'call-signature';
@@ -106,7 +106,7 @@ export function claim(id, now = Date.now()) {
   const x = getTake(id);
   if (!x || !['recorded', 'failed', 'processing'].includes(x.state)) return null;
   if (x.state === 'processing' && (x.lease || 0) > now) return null;
-  return patch(id, { state: 'processing', lease: now + LEASE_MS, err: undefined, errMsg: undefined, errAt: undefined, errModel: undefined });
+  return patch(id, { state: 'processing', lease: now + LEASE_MS, cancelled: undefined, err: undefined, errMsg: undefined, errAt: undefined, errModel: undefined });
 }
 
 /** The sign-off: the planner's own typed signature, else "name, agency" (the name only when the planner has set one — never the demo person). */
@@ -168,7 +168,7 @@ async function runTake(id, deps) {
       const { data } = await generate(buildCallRequest(x.text, { today, groups: groups.map((g) => g.name), lang, glossary: deps.glossary || [] }));
       r = parseCall(data, x.text);
     }
-    { const c0 = getTake(id); if (c0?.state === 'failed' && c0.err === 'interrupted') return c0; } // cancelled ('Prekini') while waiting: a late answer writes nothing
+    { const c0 = getTake(id); if (c0?.state === 'failed' && c0.cancelled) return c0; } // cancelled ('Prekini') by the planner: a late answer writes nothing — but a slow run that merely outlived its lease is NOT thrown away
     if (useAudio) deps.audio.log?.({ route, fellBack: route === 'text', ...(why ? { why } : {}), ms: Date.now() - t0, bytes, ...(mime ? { mime } : {}) }); // diagnostics only — no label in the UI
     // the note first, and its id written down at once: an interrupted run must not make a second note
     let cur = getTake(id);
@@ -309,7 +309,7 @@ export function cardLines(x) {
   return { brief, points: c.brief && !hasHealth(c.brief) ? lines : lines.slice(1) };
 }
 /** 'Prekini': a running take ends at once as 'failed / interrupted' (its words are kept); a late answer is ignored. */
-export const cancelTake = (id) => (getTake(id)?.state === 'processing' ? patch(id, { state: 'failed', lease: undefined, err: 'interrupted' }) : getTake(id));
+export const cancelTake = (id) => (getTake(id)?.state === 'processing' ? patch(id, { state: 'failed', lease: undefined, err: 'interrupted', cancelled: true }) : getTake(id));
 /** 'Snimi ponovo' on a failed take: it becomes a waiting take again, so the new words are added to the old ones. */
 export function reopenTake(id) { const x = getTake(id); return x && x.state === 'failed' ? patch(id, { state: 'recorded', err: undefined, errMsg: undefined, errAt: undefined, errModel: undefined }) : x; }
 /** The i18n key and values for the reason a take failed — the real reason, in plain words (limit with its reset time, retired model, overload, bad key…). */
@@ -319,7 +319,7 @@ export function failReason(x) {
   if (c === 'ai') return { key: 'rc.err.ai' };
   if (c === 'interrupted') return { key: 'rc.err.interrupted' };
   if (c === 'network') return { key: 'rc.err.offline' };
-  if (['timeout', 'overload', 'server', 'minute'].includes(c)) return { key: 'rc.err.slow' };
+  if (['timeout', 'overload', 'server', 'minute'].includes(c)) return { key: x?.retryAt ? 'rc.err.slow' : 'rc.err.slowEnd' }; // the text only promises a retry that is really scheduled
   return { key: DICTS.sr['gem.e.' + c] ? 'gem.e.' + c : 'gem.e.server', time: x?.errAt, model: x?.errModel };
 }
 /** The mail link for a ready take: subject + body, and the address only when the planner chose a contact who has one (never from the model). → { url, tooLong }. */
@@ -330,14 +330,14 @@ export const takeMail = (x, to = '') => mailtoUrl({ to, subject: x.letter.subjec
  * (the safeguard); otherwise only the ones older than SAFEGUARD_MS. Takes in 'processing' with an expired lease are taken again.
  * → the ids it started (processed one after another, not in parallel).
  */
-export async function resumeTakes(deps, { opened = false, now: at } = {}) {
+export async function resumeTakes(deps, { opened = false, online = false, now: at } = {}) {
   const started = [];
   for (const x of read().filter(mine)) {
     const now = at ?? Date.now(); // each take is judged AND claimed on the real clock: a later take in a slow loop never starts with an expired lease
     const stale = x.state === 'processing' && (x.lease || 0) <= now;
     if (deps.canSend && !deps.canSend()) break; // consent withdrawn (or the key removed) while a batch was running: nothing more is sent
-    const due = x.state === 'recorded' && !x.held && (opened || now - (x.at || 0) >= SAFEGUARD_MS) && !(x.err === 'nokey' && !deps.hasKey?.());
-    const retryDue = x.state === 'failed' && x.retryAt && (opened || x.retryAt <= now);
+    const due = x.state === 'recorded' && !x.held && !deps.busy?.(x.id) && (opened || now - (x.at || 0) >= SAFEGUARD_MS) && !(x.err === 'nokey' && !deps.hasKey?.());
+    const retryDue = x.state === 'failed' && x.retryAt && (opened || (online && x.err === 'network') || x.retryAt <= now); // coming back online retries the offline ones at once
     if (retryDue) { started.push(x.id); await processTake(x.id, { ...deps, auto: true, now: () => at ?? Date.now() }); continue; }
     if (stale && !opened) { patch(x.id, { state: 'failed', lease: undefined, err: 'interrupted' }); continue; } // the app has been open the whole time: that run is gone — say so, never an endless 'Obrađujem…'
     if (stale || due) { started.push(x.id); await processTake(x.id, { ...deps, auto: true, now: () => at ?? Date.now() }); }

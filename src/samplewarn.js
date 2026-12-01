@@ -14,7 +14,7 @@ export function sampleSheet() {
   return new Promise((resolve) => {
     const s = sheet({ title: t('sw.title'), size: 'sm', className: 'sample-sheet', body: `<p>${t('sw.text')}</p>`,
       actions: [{ label: t('sw.stay'), onClick: () => { resolve(true); } }, { label: t('sw.new'), kind: 'primary', onClick: async () => { await setDemo(false, seedData); location.hash = '#/pregled'; location.reload(); resolve(false); } }],
-      onClose: () => { open = false; resolve(true); } });
+      onClose: () => { open = false; queueMicrotask(() => resolve(false)); } }); // × or a tap outside is NOT 'carry on': nothing starts (a button's own answer comes first)
     return s;
   });
 }
