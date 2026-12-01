@@ -1,6 +1,7 @@
 // Putovanje — the trip's own details (name, destination, dates, latest arrival, agency). One sheet, opened from the
 // Pregled header pencil or the "Dodaj podatke o putovanju" card. Saved through store.js with the same rules as imports/sync.
 import { all, get, update, updateMany, removeMany, restore } from '../store.js';
+import { packingToSave } from '../packing.js';
 import { t, tn } from '../i18n.js';
 import { esc, sheet, toast, fmtClock } from '../ui.js';
 import { returnInfo, shiftTrips } from '../days.js';
@@ -67,6 +68,7 @@ export function tripSheet() {
   function save() {
     const out = Object.fromEntries(FIELDS.map((k) => [k, form.elements[k].value.trim()]));
     out.earlyMin = out.earlyMin === '' ? 15 : Number(out.earlyMin);
+    out.packing = packingToSave(out.packing, plan.packing, packingTemplate(school)); // the untouched default is not saved: every group keeps the default for its own kind (school / adults)
     out.agencyLogo = logo; out.agencyColor = color; out.brandDriver = form.elements.brandDriver.checked ? '1' : '';
     const errs = validate('plan', out);
     if (!out.date) errs.unshift({ field: 'date', code: 'required' }); // a trip without a departure date can't be planned

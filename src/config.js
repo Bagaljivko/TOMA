@@ -43,3 +43,6 @@ export const APP_URL = 'https://bagaljivko.github.io/TOMA/';
  * tools/feedback-apps-script.gs, tools/FEEDBACK-SETUP.md). Empty = not set up yet: messages wait on the device.
  */
 export const FEEDBACK_URL = 'https://script.google.com/macros/s/AKfycbwSzSkCgbNhISr5UUTVXSkkj7wfmBOHSKLl3VsaUbnsQYHwrIi6Y_4nVFYkX7P476oI/exec'; // Apps Script web app (tools/FEEDBACK-SETUP.md) — public URL, not a secret
+
+/** The time zone of every trip (travel from Serbia): calendar entries carry it, so they land at the right hour wherever the phone is. */
+export const CAL_TZ = 'Europe/Belgrade';

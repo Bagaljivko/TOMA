@@ -51,8 +51,11 @@ export async function installDrive(ctx, d, device) {
     if (dm && m === 'DELETE') { const had = d.files.delete(dm[1]); d.writes.push({ device, op: 'delete' }); return r.fulfill({ status: had ? 204 : 404, headers: cors, body: had ? '' : JSON.stringify({ error: { message: 'not found' } }) }); }
     if (m === 'GET' && path === '/drive/v3/files') {
       let list = [...d.files.values()].filter((f) => !f.trashed);
-      if (/mimeType='application\/vnd.google-apps.folder'/.test(q)) list = list.filter((f) => f.folder && (/appProperties/.test(q) ? f.appProperties?.app === 'toma' : f.name === 'TOMA'));
-      else {
+      if (/mimeType='application\/vnd.google-apps.folder'/.test(q)) list = list.filter((f) => f.folder && (/toma-rec/.test(q) ? f.appProperties?.app === 'toma-rec' && f.parents?.[0] === /'([^']+)' in parents/.exec(q)?.[1] : /appProperties/.test(q) ? f.appProperties?.app === 'toma' : f.name === 'TOMA'));
+      else if (/toma-rec/.test(q) && !/ in parents/.test(q)) { // VA: the kept recordings of one trip / take
+        const pairs = [...q.matchAll(/key='(\w+)' and value='([^']+)'/g)].filter((x) => x[1] !== 'app');
+        list = list.filter((f) => !f.folder && f.appProperties?.app === 'toma-rec' && pairs.every(([, k, v]) => f.appProperties[k] === v));
+      } else {
         const parent = /'([^']+)' in parents/.exec(q)?.[1];
         list = list.filter((f) => !f.folder && f.parent === parent);
         const dev = /key='dev' and value='([^']+)'/.exec(q)?.[1], name = /name='([^']+)'/.exec(q)?.[1];
@@ -68,11 +71,23 @@ export async function installDrive(ctx, d, device) {
       if (url.searchParams.get('alt') === 'media') return r.fulfill({ status: 200, headers: { 'access-control-allow-origin': '*', 'content-type': 'application/gzip' }, body: f.body });
       return json(r, { id: f.id, trashed: !!f.trashed });
     }
-    if (path === '/upload/drive/v3/files' && m === 'POST') {
+    if (path === '/upload/drive/v3/files' && m === 'POST' && url.searchParams.get('uploadType') !== 'resumable') {
       const { meta, body } = multipart(req.postDataBuffer(), req.headers()['content-type']);
       const id = 'f_' + ++d.n; d.files.set(id, { id, name: meta.name, parent: meta.parents?.[0], appProperties: meta.appProperties, body, modifiedTime: d.tick() });
       d.writes.push({ device, op: 'create', dev: meta.appProperties?.dev }); return json(r, { id });
     }
+    if (path === '/upload/drive/v3/files' && m === 'POST' && url.searchParams.get('uploadType') === 'resumable') { // VA: a resumable session
+      const meta = JSON.parse(req.postData()), sid = 'sess_' + ++d.n; (d.sessions ||= new Map()).set(sid, meta);
+      return r.fulfill({ status: 200, headers: { ...cors, location: `https://www.googleapis.com/upload/session/${sid}`, 'access-control-expose-headers': 'location' }, body: '{}' });
+    }
+    const sm = /^\/upload\/session\/([^/]+)$/.exec(path);
+    if (sm && m === 'PUT') {
+      const meta = d.sessions?.get(sm[1]); if (!meta) return json(r, { error: { message: 'no session' } }, 404);
+      const id = 'rec_' + ++d.n; d.files.set(id, { id, name: meta.name, parent: meta.parents?.[0], appProperties: meta.appProperties, body: req.postDataBuffer(), modifiedTime: d.tick(), rec: true });
+      d.writes.push({ device, op: 'create-rec' }); return json(r, { id });
+    }
+    const tm = /^\/drive\/v3\/files\/([^/]+)$/.exec(path);
+    if (tm && m === 'PATCH') { const f = d.files.get(tm[1]); if (!f) return json(r, { error: { message: 'not found' } }, 404); Object.assign(f, JSON.parse(req.postData() || '{}')); d.writes.push({ device, op: 'trash' }); return json(r, { id: f.id }); }
     const um = /^\/upload\/drive\/v3\/files\/([^/]+)$/.exec(path);
     if (um && m === 'PATCH') {
       const f = d.files.get(um[1]); if (!f || f.trashed) return json(r, { error: { message: 'not found' } }, 404);

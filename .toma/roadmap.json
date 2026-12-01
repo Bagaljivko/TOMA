@@ -1,6 +1,6 @@
 {
   "about": "TOMA product roadmap and decisions — the source of truth for what comes next. Every session and every agent reads this first. Never delete, reorder or rewrite items without the user's explicit OK; new ideas are appended as status 'proposed'. Human-readable detail lives in docs/PLAN.md; progress log in PROGRESS.md.",
-  "updated": "2026-11-30",
+  "updated": "2026-11-29",
   "version_at_update": "0.31.0",
   "rules": {
     "backlog": [
@@ -352,6 +352,16 @@
     {
       "date": "2026-11-30",
       "what": "Wording (user): \"The mail in Serbian is just wrong replace it with English version e-mail even on serbian option\" → one word everywhere, in Serbian too: \"e-mail\" (E-mail at the start of a label or sentence, endings attached with a hyphen where needed); never mejl / imejl / pismo / e-pošta. Designer approved at 390 px. Locked by a test in tests/i18n.test.mjs. Ships with VB.",
+      "by": "user (relayed by the orchestrator)"
+    },
+    {
+      "date": "2026-11-30",
+      "what": "VA built (orchestrator relayed): recordings kept in the planner's own Drive TOMA/Snimci (drive.file, resumable session, marked app toma-rec so the sync never reads them), phone copy deleted only after Drive confirms, kept until the trip is archived (then Drive trash), erase of a note/traveler/trip reaches Drive, never shared by link (guard test), consent v4 asks again; setting \"Čuvaj snimke na Drive-u\" under Napredno (default on, only effective with Drive connected). Not in this release: recovery of an interrupted recording, \"Obradi ponovo iz snimka\" (VA2, proposed).",
+      "by": "orchestrator (relayed user decisions)"
+    },
+    {
+      "date": "2026-11-30",
+      "what": "Calendar rule (user, relayed): \"if they click to add to calendar it downloads a file… it should open their calendar app Google calendar or whatever apple is using. And that should be the rule across the app.\" Option A chosen: on Android the button opens the Google Calendar link/app and the phone's default reminder applies there (our two reminders — the evening before and 1 hour before — cannot travel in that link); both reminders stay in the .ics / Apple path. Updates decision 5 for the Google path. Also: medicines out of the packing checklist (\"it asks them to bring meds in the check list… I don't like that\"), replaced by one line to tell the agency; no link / #fragment / names / phones in any calendar output.",
       "by": "user (relayed by the orchestrator)"
     },
     {
@@ -1458,7 +1468,7 @@
       "id": "VA",
       "src": "user's answers 2026-11-30 (relayed)",
       "title": "Keep the audio: MediaRecorder chunks every ~5 s into a device-only IndexedDB store inside src/store.js, recovery after interruption, resumable upload to the user's Drive 'TOMA/Snimci' (drive.file), delete the phone copy after a confirmed upload, 'Obradi ponovo iz snimka', erase reaches Snimci, guard: Snimci is never shared by link; recordings kept until the trip is archived (then trash); the consent text is extended and asked again",
-      "status": "planned — NEXT after the glossary hint (user priority 2026-11-30)",
+      "status": "v0.40.0 — core built (keep + upload + trash + erase + consent v4); VA2 below for the rest",
       "effort": "L",
       "depends": [
         "MI.15"
@@ -1552,6 +1562,24 @@
       "depends": [
         "MI.4"
       ]
+    },
+    {
+      "id": "VA2",
+      "src": "F, 2026-11-30 (what VA left out)",
+      "title": "Recordings, the rest: (1) chunks of a recording in IndexedDB while it runs, so an interrupted call can be recovered; (2) \"Obradi ponovo iz snimka\" on a note (download from Snimci, run the audio route again); (3) a quiet \"snimak čeka / sačuvan\" state where the planner can see it; (4) unseen on a real phone: upload of a ~10 MB clip over mobile data",
+      "status": "proposed",
+      "effort": "M",
+      "depends": [
+        "VA"
+      ]
+    },
+    {
+      "id": "VW",
+      "src": "user idea via orchestrator, 2026-11-30",
+      "title": "Weather card on the passenger page: MET Norway Locationforecast 2.0 (CC BY 4.0, no Open-Meteo — non-commercial), only within 9 days of departure, loaded on a tap, destination rounded to 2 decimals, cached until Expires, at most 2 advice lines (umbrella / waterproof shoes / dress warm / cap-water-sun cream), credit linked, privacy line; pure src/weather.js reusable by the guide page",
+      "status": "planned — after the passenger-page fix release",
+      "effort": "M",
+      "depends": []
     }
   ],
   "done_recently": [

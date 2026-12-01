@@ -455,6 +455,7 @@ async function printNotice(pkg, url) {
     ${pkg.early ? `<p class="pd-early">${esc(t('trv.early', { n: pkg.early }))}</p>` : ''}
     ${pkg.h ? `<h2>${esc(t('trv.hotel'))}</h2><p>${esc(pkg.h[0])} — ${esc([pkg.h[1], pkg.h[2]].filter(Boolean).join(', '))}${pkg.h[5] ? ` · ${esc(t('trv.checkIn', { t: pkg.h[5] }))}` : ''}</p>` : ''}
     ${pkg.pk.length ? `<h2>${esc(t('trv.packing'))}</h2><ul class="pd-pack">${pkg.pk.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}
+    <p class="pd-med">${esc(t('trv.medNote'))}</p>
     ${pkg.nt ? `<h2>${esc(t('trv.notes'))}</h2><p class="pd-notes">${esc(pkg.nt)}</p>` : ''}
     <h2>${esc(t('trv.contacts'))}</h2><p>${pkg.gd?.[1] ? `${esc(t('trv.guide', { name: pkg.gd[0] }))}: <b>${esc(pkg.gd[1])}</b> · ` : ''}${esc(t('vw.agency'))}: <b>${esc(pkg.ap || '—')}</b></p>
     <footer class="pd-f">${esc([pkg.lic && t('trv.licence', { l: pkg.lic }), t('trv.printed', { d: fmtDate(Date.now(), { day: 'numeric', month: 'long', year: 'numeric' }) }), t('vw.until', { d: fmtDate(pkg.exp, { day: 'numeric', month: 'long' }) })].filter(Boolean).join(' · '))}</footer>`;

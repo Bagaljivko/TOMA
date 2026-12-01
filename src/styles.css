@@ -1264,6 +1264,7 @@ body.viewer { background: var(--bg); color: var(--text); margin: 0; }
   .pd-tbl { width: 100%; border-collapse: collapse; } .pd-tbl th, .pd-tbl td { text-align: left; padding: 3pt 6pt 3pt 0; border-bottom: .5pt solid #999; vertical-align: top; }
   .pd-dates th { width: 30mm; } .pd-t { font: 600 11pt var(--mono); white-space: nowrap; }
   .pd-early { font-weight: 700; margin: 6pt 0 0; }
+  .pd-med { font-size: .85em; margin: .6em 0 0; }
   .pd-pack { columns: 2; padding: 0; list-style: none; } .pd-pack li::before { content: '☐  '; }
   .dx-page + .dx-page { break-before: page; }
   .dx-side { text-align: right; font-size: 10pt; } .dx-side div:first-child { font-weight: 700; }
@@ -1626,3 +1627,12 @@ html:has(body.viewer), body.viewer { height: auto; min-height: 100%; overflow: v
 .vw.branded .btn.primary { box-shadow: none; }
 
 .set-me { min-height: 72px; } .set-group > .set-me .avatar { flex: none; }
+.vw-stale { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 0 0 var(--s3, 12px); padding: 10px 12px; border-radius: var(--r-row); background: var(--warn-bg, var(--surface-2)); color: var(--text); font-size: calc(13.5px * var(--ts)); }
+.vw-stale span { display: flex; align-items: center; gap: 8px; min-width: 0; } .vw-stale .ic { width: 18px; height: 18px; flex: none; }
+.vw-where { display: grid; gap: 6px; } .vw-where small { color: var(--muted); }
+.vw-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; } .vw-chips .btn { min-height: 44px; }
+.vw-calrow { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 14px; min-height: 44px; color: var(--text-2); font-weight: 600; }
+.vw-calrow .linkbtn, .vw-dates .linkbtn { min-height: 44px; padding: 0 2px; }
+.vw-med { display: flex; gap: 8px; align-items: flex-start; } .vw-med .ic { width: 16px; height: 16px; flex: none; margin-top: 2px; }
+
+.vw-top:not(.brand) > span:first-of-type { white-space: normal; overflow-wrap: anywhere; } /* the plain header: a long agency name wraps instead of being cut after a few letters (the branded header keeps its ellipsis next to the offline tag, N8) */

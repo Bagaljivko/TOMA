@@ -66,7 +66,7 @@ test('Gemini consent (MI.13): ONE consent per device covers every Gemini feature
   giveConsent('file', store, 123);
   for (const ch of ['file', 'paste', 'voice', undefined]) assert.equal(hasConsent(ch, store), true, 'one consent covers ' + ch);
   assert.deepEqual(mem.get('gemini-consent'), { v: GEMINI_CONSENT_V, at: 123 });
-  assert.equal(GEMINI_CONSENT_V, 3, 'the text changed (the recording of the planner\'s own voice goes to Gemini): everyone who had a key is asked once more');
+  assert.equal(GEMINI_CONSENT_V, 4, 'the text changed (the recording is also kept in the planner\'s own Drive): everyone who had a key is asked once more');
   mem.set('gemini-consent', { v: GEMINI_CONSENT_V - 1, at: 1 }); assert.equal(hasConsent('file', store), false, 'old text version');
   mem.set('gemini-consent-file', { v: 1, at: 1 }); mem.set('gemini-consent-voice', { v: 2, at: 1 }); assert.equal(hasConsent('voice', store), false, 'the old per-feature acknowledgments do not count');
   giveConsent('file', store); withdrawConsent(store); assert.equal(hasConsent('voice', store), false);

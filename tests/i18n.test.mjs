@@ -33,3 +33,13 @@ test('Serbian texts say "e-mail" (E-mail at the start of a label or sentence), n
   const en = Object.entries(DICTS.en).filter(([, v]) => [].concat(v).some((x) => /(?<!\{)\b[Ee]mail\b(?!\})/.test(String(x).replace(/Collect email addresses/g, '')))).map(([k]) => k);
   assert.deepEqual(en, [], 'English: e-mail, one spelling');
 });
+
+test('QA: no key is defined twice inside one language (the later one silently wins — "trv.stale" once broke the planner\'s tag)', async () => {
+  const { readFileSync } = await import('node:fs');
+  const src = readFileSync(new URL('../src/i18n.js', import.meta.url), 'utf8');
+  const a = src.indexOf('const sr = {'), b = src.indexOf('const en = {'), c = src.indexOf('export const DICTS');
+  const dups = (txt) => { const seen = new Set(), d = []; for (const m of txt.matchAll(/(?:^|[,{]\s*)'([a-z][\w.-]*)':/gm)) { if (seen.has(m[1])) d.push(m[1]); seen.add(m[1]); } return d; };
+  assert.deepEqual(dups(src.slice(a, b)), [], 'sr'); assert.deepEqual(dups(src.slice(b, c)), [], 'en');
+  const { t, setLang } = await import('../src/i18n.js'); setLang('sr');
+  assert.equal(t('trv.stale'), 'Link je zastareo'); assert.ok(!/\{t\}/.test(t('trv.staleVer', { t: '06:00' })) && /06:00/.test(t('trv.staleVer', { t: '06:00' })));
+});

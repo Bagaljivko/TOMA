@@ -98,9 +98,14 @@ export { roundTo };
 
 // ---- archive / restore with the summary (the store's setArchived is the primitive) ----
 import { update, currentTripId } from './store.js';
+import { eraseRecs, nudgeRecs } from './recs.js';
 /** Archive: the figures of the day are kept in plan.summary, so the trip still counts after its travelers' data is cleared. */
 /** Both answer whether it really happened, so a caller never says "archived" after a refused write. */
-export function archiveTrip(id) { const p = getAny(id); return !!p && update(id, { archived: true, archivedAt: Date.now(), summary: nextSummary(p, liveFigures(p)) })?.archived === true; }
+export function archiveTrip(id) {
+  const p = getAny(id), ok = !!p && update(id, { archived: true, archivedAt: Date.now(), summary: nextSummary(p, liveFigures(p)) })?.archived === true;
+  if (ok) eraseRecs({ trip: id }).then(nudgeRecs, () => {}); // VA: the recordings of an archived trip go to the Drive trash (and any still waiting on this phone are dropped)
+  return ok;
+}
 /** The summary stays (it is only read while the rows are gone), so erasing travelers after a restore and archiving again keeps the trip's figures. */
 export function restoreTrip(id) { return update(id, { archived: false, archivedAt: 0 })?.archived === false; }
 /** After a payment (or traveler) changed in an ARCHIVED trip that still has its rows: bring its summary up to date. Local changes only. */

@@ -24,6 +24,7 @@ import { WHATS_NEW } from '../whatsnew.js';
 import { privacyBody, privacyWire } from './privacy.js';
 import { hasConsent, giveConsent, withdrawChannel } from '../consent.js';
 import { betterSpeechOn, setBetterSpeech } from '../audio.js';
+import { keepOn, setKeep } from '../recs.js';
 import { geminiConsentSheet } from './gemconsent.js';
 import { notifyOn, setNotify } from './recui.js';
 
@@ -37,6 +38,7 @@ const view = {
     onSeg(el, 'theme', (v) => { local.set('theme', v); applyTheme(); });
     onSeg(el, 'intro', (v) => local.set('intro', v === 'on'));
     onSeg(el, 'gemconsent', (v) => { if (v === 'off') { withdrawChannel(); view.render(); } else geminiConsentSheet().then(() => view.render()); }); // the switch always shows what is stored (Cancel leaves it off)
+    onSeg(el, 'keeprec', (v) => { setKeep(v === 'on'); view.render(); });
     onSeg(el, 'betterspeech', (v) => { setBetterSpeech(v === 'on'); view.render(); });
     onSeg(el, 'notify', (v) => { setNotify(v === 'on').then(() => view.render()); });
     onSeg(el, 'gemsync', (v) => { setGeminiSync(v === 'on'); dispatchEvent(new Event('toma-gemini')); });
@@ -141,6 +143,7 @@ function advPage() {
           <div class="set-row demo-row"><span class="set-ic">${icon('star')}</span><div class="set-t"><b>${esc(t('demo.title'))}</b><small>${esc(t('demo.hint'))}</small></div>${seg('demo', [['on', t('set.on')], ['off', t('set.off')]], demoMode() ? 'on' : 'off')}</div>
           <div class="set-row"><span class="set-ic">${icon('map')}</span><div class="set-t"><b>${esc(t('nav.setting'))}</b><small>${esc(t('nav.settingHint'))}</small></div><select data-navapp aria-label="${esc(t('nav.setting'))}">${nav.map(([v, l]) => `<option value="${v}" ${navApp() === v ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select></div>
           <div class="set-row"><span class="set-ic">${icon('mic')}</span><div class="set-t"><b>${esc(t('set.betterSpeech'))}</b><small>${esc(t('set.betterSpeechHint'))}</small></div>${seg('betterspeech', [['on', t('set.on')], ['off', t('set.off')]], betterSpeechOn() ? 'on' : 'off')}</div>
+          <div class="set-row"><span class="set-ic">${icon('cloud')}</span><div class="set-t"><b>${esc(t('set.keepRec'))}</b><small>${esc(t('set.keepRecHint'))}</small></div>${seg('keeprec', [['on', t('set.on')], ['off', t('set.off')]], keepOn() ? 'on' : 'off')}</div>
         </div></section>
       </div>`;
 }
