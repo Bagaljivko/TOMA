@@ -410,6 +410,10 @@
     {
       "date": "2026-12-01",
       "what": "v0.48.0 built by session J: Tvoj dan / Danas / Obećao sam / weekly numbers (UX spec) and the desktop release (Alt+↑/↓, one Ctrl+Z / Ctrl+Shift+Z stack, multi-select + bulk bar in Grupe, Ctrl+K screen actions, Excel paste into Podaci, drag a traveler onto a vehicle, 'Nalepi tekst' in Reci Tomi, Danas column at ≥1440). Not built: a third pane with the open call."
+    },
+    {
+      "date": "2026-12-01",
+      "what": "User answers on VC (relayed): 1a own Google account per salesperson; 2b free Gemini key for testers, feature marked 'probno', one-field switch to a paid key; 3 irrelevant (only general allergy/diet mentions; lawyer note: allergies may still be health data); 4 later (recordings keep today's rule). Then the user PARKED VC (\"Park it for now\"): no VC code; priority high, first to revisit. User picks: MI.5 now, MI.16 (after a toma-tech-privacy review), V1 guide voice notes. MI.5 spec (user + UX + agency expert): e-mail first and long; a SEPARATE short nudge (never a summary, no prices/dates/children/call details) for Viber / WhatsApp / SMS that points to the e-mail and asks for a reply; Viber viber://chat?number=&draft= (iPhone draft unreliable → copy + open chat; real-device check pending), wa.me/<n>?text=, sms: with iOS/Android separator; last channel per contact on the device; offer expires at local midnight; soft hint before 08:00/after 20:00/Sundays; no e-mail but a phone → 'Pitaj za e-mail'; no phone → no message button. The chooser UI waits for the new design round (the first three designs were rejected)."
     }
   ],
   "now": "N9g built (v0.30.0): SYNC_V 2, on its own branch claude/n9g-syncv, waiting for N9h to ship first and for the flaky-aware runner. Then MI.3 after N9 is left to whoever continues.",
@@ -1514,12 +1518,13 @@
       "id": "VC",
       "src": "user's answers 2026-11-30 (relayed)",
       "title": "The agency's own Apps Script (Gmail only until an agency beta): every 5–10 min Gemini → a GmailApp draft → a Calendar reminder, state written back to the file; never auto-send",
-      "status": "DESIGN DONE (docs/DESIGN-VC.md, reviewed by tech-privacy, integrations-legal and UX 2026-12-01) — waiting for the user's 4 decisions and the VT test; no code",
+      "status": "PARKED by the user 2026-12-01 (\"Park it for now\"); design done (docs/DESIGN-VC.md). Revisit FIRST when un-parked (user: \"high on the list… one of the first things to add\"). The E-mail button that opens the mail app stays as is.",
       "effort": "L",
       "depends": [
         "VB"
       ],
-      "design": "docs/DESIGN-VC.md"
+      "design": "docs/DESIGN-VC.md",
+      "priority": "high"
     },
     {
       "id": "S1",
@@ -1585,7 +1590,7 @@
       "id": "VA2",
       "src": "F, 2026-11-30 (what VA left out)",
       "title": "Recordings, the rest: (1) chunks of a recording in IndexedDB while it runs, so an interrupted call can be recovered; (2) \"Obradi ponovo iz snimka\" on a note (download from Snimci, run the audio route again); (3) a quiet \"snimak čeka / sačuvan\" state where the planner can see it; (4) unseen on a real phone: upload of a ~10 MB clip over mobile data",
-      "status": "BUILT: (1) recovery in v0.46.0; (2) \"Obradi ponovo iz snimka\" + (3) a quiet \"Čeka na slanje na Drive: N\" in Settings (next release)",
+      "status": "BUILT in v0.50.0: recovery (0.46.0), \"Obradi ponovo iz snimka\" and the waiting count",
       "effort": "M",
       "depends": [
         "VA"
