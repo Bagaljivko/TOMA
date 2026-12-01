@@ -1760,3 +1760,11 @@ body.is-demo .vh h1::after, .dh-demo { display: none !important; } /* the PRIMER
 .rt-paste textarea { width: 100%; min-height: 220px; padding: 12px 14px; border: 1px solid var(--line-strong); border-radius: var(--r-field); background: var(--surface); resize: vertical; margin-top: 8px; }
 .rt-paste textarea:focus { outline: 2px solid var(--o-1); outline-offset: 1px; }
 @media (min-width: 1440px) { .rt-cols .rt-day-card .rt-link { display: none; } } /* the column beside the feed already shows Danas */
+
+/* The Settings gear is on the same spot on every phone tab (designer rule, 2026-12-01): top sat + 8, right 10 + sar, first line of the title; headers reserve room for it. Pregled's header sits inside the padded page, so the offsets are relative to it. */
+@media (max-width: 759.98px) {
+  .dash-top:has(.me-btn) { position: relative; }
+  .dash-top:has(.me-btn) .me-btn { position: absolute; top: -4px; right: -4px; } /* the page pads 12px (+ sat) from the top and 14px (+ sar) from the sides */
+  .dash-top:has(.me-btn) > div { padding-right: 50px; min-width: 0; }
+  .vh:has(.me-btn) .vh-t { padding-right: 54px; }
+}

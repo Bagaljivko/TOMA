@@ -161,3 +161,20 @@ await t('shape (QA): a disabled primary button is neutral; the ink buttons of th
   expect(/\.vw:not\(\.branded\) \.btn\.primary:is\(:hover, :active\)/.test(css), 'ink hover on the driver page');
   expect(/\.vw\.branded \.btn\.primary \{ box-shadow: none; \}/.test(css), 'no orange glow under a branded button');
 });
+
+// ---- the Settings gear is on the same spot on every phone tab (user, 2026-12-01: "different in Pregled")
+await t('Settings gear (phone): the same x / y (±1 px), size and inset on Pregled, Grupe, Rute, Sobe, Reci Tomi and Podaci; aligned to the title\'s first line; the title never runs under it', { ...PHONE }, async (page) => {
+  await page.addInitScript(() => localStorage.setItem('toma-sample-warned', 'true'));
+  const seen = {};
+  for (const h of ['pregled', 'grupe', 'rute', 'sobe', 'reci-tomi', 'podaci']) {
+    await page.goto(srv.base + '#/' + h); await page.waitForFunction(() => window.__toma); await page.waitForTimeout(500);
+    seen[h] = await page.evaluate((h) => {
+      const v = document.querySelector('.view.v-' + h), g = [...v.querySelectorAll('.me-btn')].find((x) => x.getBoundingClientRect().width), b = g.getBoundingClientRect();
+      const title = v.querySelector('.vh-t h1, .dash-top b'); let tr = null; if (title) { const rg = document.createRange(); rg.selectNodeContents(title); tr = rg.getBoundingClientRect(); } // the words, not the padded box
+      return { x: Math.round(b.left * 10) / 10, y: Math.round(b.top * 10) / 10, w: Math.round(b.width), h: Math.round(b.height), right: Math.round((innerWidth - b.right) * 10) / 10, titleRight: tr ? Math.round(tr.right) : 0, gearLeft: Math.round(b.left) };
+    }, h);
+  }
+  const ref = seen['grupe'];
+  for (const [h, m] of Object.entries(seen)) expect(Math.abs(m.x - ref.x) <= 1 && Math.abs(m.y - ref.y) <= 1 && m.w === ref.w && m.h === ref.h, `the gear on ${h} is at ${m.x},${m.y} but on Grupe at ${ref.x},${ref.y}`);
+  for (const [h, m] of Object.entries(seen)) expect(m.titleRight <= m.gearLeft + 1, `the title of ${h} ends at ${m.titleRight}, under the gear at ${m.gearLeft}`);
+});
