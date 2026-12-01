@@ -24,6 +24,8 @@ test('autocomplete is "off" everywhere except the planner\'s own data', () => {
 });
 test('the observer that opts every field and form out is started with the app', () => {
   assert.match(readFileSync('src/main.js', 'utf8'), /startNoAutofill\(\)/);
+  assert.match(readFileSync('src/viewer.js', 'utf8'), /startNoAutofill\(\)/, 'v.html (traveler, driver, guide pages) starts it too');
+  for (const h of ['index.html', 'v.html', 'privacy.html']) assert.ok(!/type\s*=\s*["']password/i.test(readFileSync(h, 'utf8')), h + ' has a password field');
   const s = readFileSync('src/noautofill.js', 'utf8');
   for (const k of ['data-lpignore', 'data-1p-ignore', 'data-bwignore', "'autocomplete', 'off'", 'MutationObserver']) assert.ok(s.includes(k), 'missing ' + k);
 });

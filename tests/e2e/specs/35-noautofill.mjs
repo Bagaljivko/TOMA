@@ -36,3 +36,16 @@ await t('no autofill (phone): the planner\'s own name keeps normal autofill, not
   await page.evaluate(() => document.querySelector('[data-act=name], .prof-row, .me-row, [data-myname]')?.click());
   const a = await audit(page); expect(a.pw === 0 && a.bad.length === 0, JSON.stringify(a));
 });
+
+await t('no autofill (v.html): the traveler page starts the same observer — a field added later is opted out, no password field, nothing navigates', { ...PHONE }, async (page) => {
+  await boot(page, '#/pregled');
+  const d = await page.evaluate(async () => { const S = await import('./src/share.js'), s = window.__toma.store, p = S.travelerPackage(s.all('passenger')[0].id); return 'd=' + (await S.encodePkg(p)); });
+  await page.goto(srv.base + 'v.html#' + d); await page.locator('.vw-top').waitFor();
+  const r = await page.evaluate(async () => {
+    document.body.insertAdjacentHTML('beforeend', '<form id="zz"><input name="q" type="search"><input name="pw" type="password"></form>');
+    await new Promise((x) => setTimeout(x, 100));
+    const f = document.getElementById('zz'); const ins = [...f.querySelectorAll('input')];
+    return { form: f.getAttribute('autocomplete'), ins: ins.map((i) => [i.type, i.getAttribute('autocomplete'), i.hasAttribute('data-lpignore')]), pw: document.querySelectorAll('input[type=password]').length };
+  });
+  expect(r.form === 'off' && r.pw === 0 && r.ins.every((i) => i[1] === 'off' && i[2]), 'v.html opts out new fields: ' + JSON.stringify(r));
+});
