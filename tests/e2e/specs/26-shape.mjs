@@ -4,7 +4,7 @@ import { t, expect, srv, DESK, PHONE, hash } from '../lib.mjs';
 
 const TABLET = { viewport: { width: 1024, height: 768 } };
 const SIZES = [['phone', PHONE], ['tablet', TABLET], ['desktop', DESK]];
-const ROUTES = ['pregled', 'grupe', 'sobe', 'podesavanja'];
+const ROUTES = ['pregled', 'grupe', 'sobe', 'reci-tomi', 'podesavanja'];
 const boot = async (page, h) => { await page.goto(srv.base + '#/' + h); await page.waitForFunction(() => window.__toma?.store.all('group').length); await page.waitForTimeout(350); };
 
 // Read once in the page: what is on screen, measured against the tokens.
