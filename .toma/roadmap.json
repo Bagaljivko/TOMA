@@ -1637,6 +1637,14 @@
       "status": "proposed",
       "effort": "M",
       "depends": []
+    },
+    {
+      "id": "OP1.2",
+      "src": "user 2026-12-01 (Option 1)",
+      "title": "Option 1 part 2: inline questions on the card ('Koja Ana?' rows, 'Kome ide e-mail?' field with 'Otvori bez adrese'), calm error bubble ('Toma nije uspeo. Snimak je sačuvan.' + Pokušaj ponovo + Detalji), '✓ Sačuvano — možete da zaključate telefon' on the processing bubble, pinned Danas chip fix, keyboard folds the pill while typing",
+      "status": "proposed (next after v0.54.0)",
+      "effort": "L",
+      "depends": []
     }
   ],
   "done_recently": [

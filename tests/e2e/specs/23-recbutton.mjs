@@ -428,27 +428,16 @@ await t('Reci Tomi pill → recording panel (phone): the sheet grows out of the 
   expect(await page.locator('.sheet-back.rt-from-pill-back').count() === 0, 'and gone after it');
 });
 
-await t('Reci Tomi (phone): the × of the recording panel deletes with 5 s to take it back ("Snimak obrisan · Vrati"); Esc and the backdrop only close and keep the words', { ...PHONE }, async (page) => {
+await t('Reci Tomi (phone): the × of the recording panel KEEPS the recording like Esc and the backdrop do (Option 1) — no "Snimak obrisan" toast, the words become a take', { ...PHONE }, async (page) => {
   await setup(page, { ack: true });
   await boot(page);
-  // 1. ×  → deleted, with Vrati
   await page.locator('.v-reci-tomi .rt-fab').tap(); await page.locator('.rec-sheet').waitFor();
   await page.evaluate(() => window.__say?.([['Upravo sam pričao sa direktorkom škole i dogovorili smo se oko ponude', true]]));
   await page.waitForTimeout(300);
-  await page.locator('.rec-sheet [data-close]').tap();
-  const toast = page.locator('.toast', { hasText: 'Snimak obrisan' }); await toast.waitFor();
-  expect(/Vrati/.test(await toast.innerText()) && (await queue(page)).filter((x) => x.trashed).length === 1, 'the take is trashed and the toast offers Vrati');
-  expect((await page.locator('.v-reci-tomi [data-take-row]').count()) === 0, 'it is gone from the feed');
-  await toast.getByRole('button', { name: 'Vrati' }).tap(); await page.waitForTimeout(400);
-  expect((await queue(page)).filter((x) => x.trashed).length === 0 && (await queue(page)).length === 1, 'Vrati brings it back');
-  // 2. leaving it: gone after 5 s
-  await page.locator('.v-reci-tomi .rt-fab').tap(); await page.locator('.rec-sheet').waitFor();
-  await page.evaluate(() => window.__say?.([['Drugi razgovor sa hotelom o avansu i terminima za sobe', true]]));
-  await page.waitForTimeout(300);
-  await page.locator('.rec-sheet [data-close]').tap(); await page.locator('.toast', { hasText: 'Snimak obrisan' }).last().waitFor();
-  await page.waitForTimeout(5600);
-  expect((await queue(page)).length === 1, 'after 5 s the discarded take is deleted for good');
-  // 3. Esc keeps
+  await page.locator('.rec-sheet [data-close]').tap(); await page.waitForTimeout(900);
+  expect(await page.locator('.toast', { hasText: 'Snimak obrisan' }).count() === 0, 'no deletion toast');
+  const q = await queue(page); expect(q.length === 1 && !q[0].trashed, 'the take is kept: ' + JSON.stringify(q.map((x) => [x.state, !!x.trashed])));
+  // Esc keeps too
   await page.locator('.v-reci-tomi .rt-fab').tap(); await page.locator('.rec-sheet').waitFor();
   await page.evaluate(() => window.__say?.([['Treći razgovor sa agencijom o vozaču i polasku autobusa', true]]));
   await page.waitForTimeout(300); await page.keyboard.press('Escape'); await page.waitForTimeout(500);

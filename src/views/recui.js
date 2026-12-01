@@ -85,13 +85,13 @@ export async function setNotify(on) {
 const seenKey = (x) => `${x.id}:${x.added || 0}`; // an addition to a ready take is announced too
 const seen = new Set(takes().filter((x) => x.state === 'ready').map(seenKey)); // a take that was already ready when the app opened is not announced again
 addEventListener('storage', (e) => { if (e.key === 'toma-takes') redraw(); }); // another tab changed the queue
+const rtDot = (on) => { for (const el of document.querySelectorAll('.nav-it[data-nav=reci-tomi]')) el.classList.toggle('rt-dot', on); };
+addEventListener('hashchange', () => { if (/^#\/reci-tomi/.test(location.hash)) rtDot(false); });
 addEventListener('toma-takes', () => {
   redraw();
   for (const x of takes()) if (x.state === 'ready' && !seen.has(seenKey(x))) {
     seen.add(seenKey(x)); notifyReady();
-    if (document.querySelector('.sheet-back') || [...document.querySelectorAll('.rt-feed, .rt-card')].some((el) => !el.closest('[hidden]'))) continue; // an open sheet or the Reci Tomi feed: the card IS the result — no toast on top
-    const who = (x.who || x.spoken?.name || '').trim();
-    toast(who ? t('rc.readyToastWho', { n: who }) : t('rc.readyToast'), { ms: 9000, action: t('rc.openCard'), onAction: () => act('card', x.id) }); // one toast, names the person, opens the call card
+    if (!/^#\/reci-tomi/.test(location.hash)) rtDot(true); // Option 1 (user): no toast, only a quiet dot on the Reci Tomi tab when the result is ready and you are elsewhere — the card is the result
   }
 });
 
@@ -197,8 +197,7 @@ export async function startRecording({ groupId = null, takeId = null, parentId =
   let recStarted = false, buffer = '', interim = '', phase = 'listen', errCode = '', d = null, wl = createWakeLock(), id = takeId, base = takeId ? (getTake(takeId)?.text || '') : '';
   const s = sheet({ title: t('rc.btn'), size: 'sm', className: 'rec-sheet', body: '<div data-rec-body></div>', actions: [] });
   s.el.querySelector('.sheet-f')?.remove();
-  let discard = false; // the '×' discards (with 5 s to take it back); Esc, the backdrop and a swipe only close and KEEP the words
-  s.el.querySelector('[data-close]')?.addEventListener('click', () => { if (phase === 'listen' && !takeId && s.el.classList.contains('rt-from-pill')) discard = true; }, true);
+  // Option 1 (user, 2026-12-01): × keeps the recording exactly like Esc, the backdrop and a swipe do; deleting happens only from the call card
   const host = s.body.querySelector('[data-rec-body]'), hintOn = showLiveHint(local.get('rec-count', 0)); // the hint is for the first 10 recordings only
   function draw() {
     if (phase === 'listen') host.innerHTML = `<p class="rec-state"><span class="rec-dot"></span><span class="rec-word" aria-live="polite">${esc(t('rc.listening'))}</span><span class="rec-time" data-time aria-live="off">${clock()}</span></p><div class="rec-live" data-live aria-live="off">${esc(buffer)} <i>${esc(interim)}</i></div>${hintOn ? `<p class="hint">${esc(t('rc.liveHint'))}</p>` : ''}
@@ -242,7 +241,7 @@ export async function startRecording({ groupId = null, takeId = null, parentId =
     if (e.target.closest('[data-type]')) { s.close(); callSummarySheet({ groupId }); return; }
   });
   if (takeId) liveRec.add(takeId);
-  s.result.then(async () => { if (phase === 'listen') { try { await finish(); } catch { /* sheet already gone */ } if (!discard && id && getTake(id)?.state === 'recorded' && hasConsent() && geminiKey()) processAsked(id); /* closed by a swipe / Back: the words are processed now, not after 10 minutes */ if (discard && id) { const tid = id; trashTake(tid); toast(t('rt.discarded'), { ms: 5000, action: t('rt.undoDiscard'), onAction: () => { trashTake(tid, false); window.dispatchEvent(new Event('toma-takes')); } }); setTimeout(() => { if (getTake(tid)?.trashed) dismissTake(tid); }, 5200); } } else if (phase !== 'done' && phase !== 'closing') rec?.abort(); clearInterval(tick); if (id) liveRec.delete(id); if (takeId) liveRec.delete(takeId); d?.abort(); wl.release(); document.removeEventListener('visibilitychange', away); removeEventListener('pagehide', hide); }); // closing while listening keeps what was said
+  s.result.then(async () => { if (phase === 'listen') { try { await finish(); } catch { /* sheet already gone */ } if (id && getTake(id)?.state === 'recorded' && hasConsent() && geminiKey()) processAsked(id); /* closed by a swipe / Back: the words are processed now, not after 10 minutes */ } else if (phase !== 'done' && phase !== 'closing') rec?.abort(); clearInterval(tick); if (id) liveRec.delete(id); if (takeId) liveRec.delete(takeId); d?.abort(); wl.release(); document.removeEventListener('visibilitychange', away); removeEventListener('pagehide', hide); }); // closing while listening keeps what was said
   const hide = () => { if (phase === 'listen') { try { commit(appendSpoken(buffer, interim)); } catch { /* leaving */ } } d?.abort(); rec?.suspend?.(); wl.release(); }; // leaving the page: the recording stops but is kept for recovery (closing the sheet on purpose still discards it)
   const away = () => { if (document.hidden && phase === 'listen') { try { commit(appendSpoken(buffer, interim)); } catch { /* leaving */ } } }; // the app went to the background mid-take: what was said so far is on the device
   document.addEventListener('visibilitychange', away);

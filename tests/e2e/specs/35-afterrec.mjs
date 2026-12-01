@@ -24,20 +24,6 @@ await t('after recording: on Reci Tomi a running take shows "Prekini" by itself 
   await page.waitForFunction(() => document.querySelector('[data-take-act=cancel]'), null, { timeout: 9000 });
 });
 
-await t('after recording: no "ready" toast on top of an open sheet or on the Reci Tomi feed; elsewhere one toast that names the person', { ...DESK }, async (page) => {
-  const ready = (id, name) => page.evaluate(({ id, name }) => { const l = JSON.parse(localStorage.getItem('toma-takes') || '[]'); l.push({ id, state: 'ready', text: '', summary: '• Autobus', spoken: { name }, letter: { subject: 'S', body: 'B' }, card: { brief: 'Autobus', obstacles: [], budget: '', dates: [] }, doneAt: Date.now(), at: Date.now(), tripId: null }); localStorage.setItem('toma-takes', JSON.stringify(l)); dispatchEvent(new Event('toma-takes')); }, { id, name });
-  await boot(page, '#/pregled');
-  await page.evaluate(() => { const d = document.createElement('div'); d.className = 'sheet-back'; d.id = 'fake-sheet'; document.body.append(d); });
-  await ready('tk_a', 'Ana Marković'); await page.waitForTimeout(500);
-  expect(await page.locator('.toast-act').count() === 0, 'a sheet is open: no toast with an action');
-  await page.evaluate(() => document.getElementById('fake-sheet').remove());
-  await ready('tk_b', 'Milan Petrović'); await page.waitForFunction(() => document.querySelector('.toast'));
-  const txt = await page.locator('.toast').first().innerText();
-  expect(/Milan Petrović/.test(txt) && !/e-mail/i.test(txt), 'one toast with the name: ' + txt);
-  await page.evaluate(() => { location.hash = '#/reci-tomi'; }); await page.waitForTimeout(600);
-  await ready('tk_c', 'Jovan Ilić'); await page.waitForTimeout(500);
-  expect(!(await page.locator('.toast').allInnerTexts()).some((x) => /Jovan Ilić/.test(x)), 'no toast on the Reci Tomi feed (the card is the result)');
-});
 
 await t('after recording: "Obradi" without a key says so (one calm line to Settings) and never mentions Gemini', { ...DESK }, async (page) => {
   await boot(page, '#/reci-tomi', { key: false });
@@ -49,17 +35,6 @@ await t('after recording: "Obradi" without a key says so (one calm line to Setti
   expect(/Podešavanja/.test(txt) && !/Gemini|Google/i.test(txt), 'the line: ' + txt);
 });
 
-await t('after recording: the ready toast still shows on Pregled after Reci Tomi was visited (the hidden screen does not count); the ticker does not fire forever for a hidden screen', { ...DESK }, async (page) => {
-  await boot(page, '#/reci-tomi');
-  await page.evaluate(() => { const now = Date.now(); localStorage.setItem('toma-takes', JSON.stringify([{ id: 'tk_old', state: 'processing', text: 'Pričao sam sa direktorkom škole o autobusu za petak', lease: now - 80000 + 5 * 60 * 1000, at: now - 80000, tripId: null }])); dispatchEvent(new Event('toma-takes')); });
-  await page.waitForSelector('[data-take-row="tk_old"]');
-  await page.evaluate(() => { location.hash = '#/pregled'; }); await page.waitForTimeout(900);
-  await page.evaluate(() => { window.__ev = 0; addEventListener('toma-takes', () => { window.__ev++; }); });
-  await page.waitForTimeout(3200);
-  const n = await page.evaluate(() => window.__ev); expect(n <= 1, 'the ticker is quiet while the only stale row is on a hidden screen: ' + n);
-  await page.evaluate(() => { const l = JSON.parse(localStorage.getItem('toma-takes')); l.push({ id: 'tk_n', state: 'ready', text: '', summary: '• A', spoken: { name: 'Nada Ilić' }, letter: { subject: 'S', body: 'B' }, card: { brief: 'A', obstacles: [], budget: '', dates: [] }, doneAt: Date.now(), at: Date.now(), tripId: null }); localStorage.setItem('toma-takes', JSON.stringify(l)); dispatchEvent(new Event('toma-takes')); });
-  await page.waitForFunction(() => /Nada Ilić/.test(document.querySelector('.toast')?.textContent || ''), null, { timeout: 4000 });
-});
 
 await t('full recording text: Settings › Napredno has no "keep the full text" switch any more (it is always kept); the Drive-keeping row is still there', { ...DESK }, async (page) => {
   await boot(page, '#/podesavanja/napredno');
@@ -126,4 +101,16 @@ await t('call card: "⋯ Više" is a footer button next to E-mail (no hidden mar
   await c.locator('.sheet-f .btn', { hasText: 'Više' }).click();
   expect(await c.locator('[data-card-act=copy]').isVisible() && await c.locator('[data-card-act=undo]').isVisible(), 'Više reveals the quiet actions');
   await c.locator('[data-close]').click(); await c.waitFor({ state: 'detached' });
+});
+
+await t('after recording (Option 1): no ready toast anywhere; a quiet dot on the Reci Tomi tab when a call is ready and you are on another screen, gone on Reci Tomi', { ...DESK }, async (page) => {
+  const ready = (id, name) => page.evaluate(({ id, name }) => { const l = JSON.parse(localStorage.getItem('toma-takes') || '[]'); l.push({ id, state: 'ready', text: '', summary: '• Autobus', spoken: { name }, letter: { subject: 'S', body: 'B' }, card: { brief: 'Autobus', obstacles: [], budget: '', dates: [] }, doneAt: Date.now(), at: Date.now(), tripId: null }); localStorage.setItem('toma-takes', JSON.stringify(l)); dispatchEvent(new Event('toma-takes')); }, { id, name });
+  await boot(page, '#/pregled');
+  await ready('tk_a', 'Ana Marković'); await page.waitForTimeout(600);
+  expect(await page.locator('.toast').count() === 0, 'no toast at all');
+  expect(await page.locator('.nav-it[data-nav=reci-tomi].rt-dot').count() >= 1, 'the dot is on the Reci Tomi tab');
+  await page.evaluate(() => { location.hash = '#/reci-tomi'; }); await page.waitForTimeout(500);
+  expect(await page.locator('.nav-it.rt-dot').count() === 0, 'the dot goes away on Reci Tomi');
+  await ready('tk_b', 'Milan Petrović'); await page.waitForTimeout(500);
+  expect(await page.locator('.nav-it.rt-dot').count() === 0 && await page.locator('.toast').count() === 0, 'a call that becomes ready on Reci Tomi: no dot, no toast');
 });
