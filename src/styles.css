@@ -1662,16 +1662,16 @@ body.is-demo .vh h1::after, .dh-demo { display: none !important; } /* the PRIMER
 .rt-empty { margin: 12vh auto 0; max-width: 320px; text-align: center; color: var(--muted); } .rt-empty h2 { color: var(--text); font-size: calc(18px * var(--ts)); margin: 10px 0 6px; } .rt-empty p { margin: 0; }
 .rt-empty-ic { display: inline-grid; place-items: center; width: 56px; height: 56px; border-radius: 50%; background: var(--o-tint); color: var(--o-ink); } .rt-empty-ic .ic { width: 28px; height: 28px; }
 /* the orange liquid-glass pill: clear glass at the rim, dense orange under the label (AA), bottom-right above the bar */
-.rt-fabwrap { position: absolute; right: 16px; bottom: calc(var(--tab-clear) + 14px); z-index: 700; pointer-events: none; }
-.rt-fab { pointer-events: auto; display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 56px; min-width: 56px; padding: 0 22px 0 18px; border: 0; border-radius: var(--r-pill); color: var(--o-on); font-weight: 650; font-size: calc(16px * var(--ts)); white-space: nowrap;
-  background: radial-gradient(farthest-side, color-mix(in srgb, color-mix(in srgb, var(--o-2) 80%, var(--o-press)) 95%, transparent) 84%, color-mix(in srgb, var(--o-1) 66%, transparent));
-  box-shadow: inset 0 0 0 .5px rgba(255, 255, 255, .30), inset 0 1.5px 1px rgba(255, 255, 255, .65), inset 0 -2px 3px rgba(255, 210, 190, .40), inset 0 8px 12px -10px rgba(255, 255, 255, .42), inset 0 -12px 18px -12px rgba(90, 20, 0, .35), 0 8px 18px -8px var(--o-glow), 0 1px 3px rgba(20, 20, 20, .14);
-  -webkit-backdrop-filter: var(--lg-bf); backdrop-filter: var(--lg-bf); text-shadow: 0 1px 1px color-mix(in srgb, var(--o-press) 70%, transparent);
-  transition: transform .16s var(--lg-ease), filter .16s; transform-origin: 100% 100%; }
-.is-dark .rt-fab { text-shadow: none; box-shadow: inset 0 1.5px 1px rgba(255, 255, 255, .70), inset 0 -2px 3px rgba(255, 235, 225, .35), inset 0 10px 16px -12px rgba(255, 255, 255, .45), inset 0 -12px 18px -12px rgba(110, 25, 0, .45), 0 8px 18px -8px var(--o-glow), 0 1px 3px rgba(0, 0, 0, .3); }
-.rt-fab .ic { width: 22px; height: 22px; }
-.rt-fab:active { transform: scale(1.035, .94); filter: brightness(1.08); }
-.rt-collapsed .rt-fab { padding: 0; width: 56px; } .rt-collapsed .rt-fab span { display: none; }
+.rt-fabwrap { position: absolute; right: 18px; bottom: calc(var(--tab-clear) + 12px); z-index: 700; pointer-events: none; }
+/* R2 (user pick, 2026-12-01): a plain solid-orange pill — no glass, no glow, no radial fill (it read as mud on dark surfaces). Text stays --o-on. */
+.rt-fab { pointer-events: auto; display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 50px; min-width: 50px; padding: 0 18px 0 14px; border: 0; border-radius: var(--r-pill); color: var(--o-on); font-weight: 650; font-size: calc(15px * var(--ts)); white-space: nowrap;
+  background: linear-gradient(180deg, var(--o-1), var(--o-2)); -webkit-backdrop-filter: none; backdrop-filter: none; text-shadow: none;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .24), 0 1px 2px rgba(20, 20, 20, .12), 0 8px 20px -8px rgba(20, 20, 20, .35);
+  transition: transform .16s var(--lg-ease); transform-origin: 100% 100%; }
+.is-dark .rt-fab { box-shadow: inset 0 1px 0 rgba(255, 255, 255, .30), 0 1px 2px rgba(0, 0, 0, .5), 0 8px 22px -6px rgba(0, 0, 0, .7); }
+.rt-fab .ic { width: 20px; height: 20px; }
+.rt-fab:active { background: var(--o-press); transform: scale(.97); filter: none; }
+.rt-collapsed .rt-fab { padding: 0; width: 50px; } .rt-collapsed .rt-fab span { display: none; }
 .views .rt-feed { padding-bottom: calc(var(--tab-clear) + 96px); }
 @media (min-width: 760px) { /* desktop and tablet: no floating pill — a quiet 'Reci Tomi' button in the header and the R key */
   .rt-fabwrap { display: none; } .rt-quiet { display: inline-flex; } .views .rt-feed { padding-bottom: 40px; }

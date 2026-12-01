@@ -11,6 +11,7 @@ export default {
  'rt.yes': 'Yes',
  'rt.notYet': 'Not yet',
  'rt.cal': 'Calendar',
+ 'wn.053.pill': 'The “Reci Tomi” button is now a plain solid-orange pill, no glass and no glow, lined up with the RT tab.',
  'wn.051.gear': 'The Settings gear is in the same place on every phone screen.',
  'wn.051.save': 'The browser no longer offers to save a password, address or name: the Gemini key is a masked field and entry fields carry no names the browser recognises.',
  'wn.052.fix': 'After recording: a call is no longer split in two while you are still talking, a slow but successful answer is kept, an offline take is retried as soon as the internet is back, and error messages only promise what really happens.',

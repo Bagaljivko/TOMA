@@ -11,6 +11,7 @@ export default {
  'rt.yes': 'Da',
  'rt.notYet': 'Još ne',
  'rt.cal': 'Kalendar',
+ 'wn.053.pill': 'Dugme „Reci Tomi“ je sada glatka narandžasta pilula, bez stakla i sjaja; poravnata je sa karticom „RT“.',
  'wn.051.gear': 'Zupčanik za Podešavanja je na istom mestu na svakom ekranu telefona.',
  'wn.051.save': 'Pregledač više ne nudi da zapamti lozinku, adresu ili ime: ključ za Gemini je maskirano polje, a polja za unos nemaju imena koja pregledač prepoznaje.',
  'wn.049.day': 'Novo u Reci Tomi: „Tvoj dan“ ujutru (do tri stvari po imenu, ponedeljkom i prošla nedelja) i list „Danas“ sa rokovima i obećanjima.',
