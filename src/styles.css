@@ -1687,4 +1687,4 @@ body.is-demo .vh h1::after, .dh-demo { display: none !important; } /* the PRIMER
 .vw-wx-days .wx-d { color: var(--text-2); font-weight: 600; text-transform: capitalize; } .vw-wx-days .wx-i .ic { width: 20px; height: 20px; color: var(--text-2); } .vw-wx-days .wx-k { color: var(--text); } .vw-wx-days .wx-t { font-variant-numeric: tabular-nums; color: var(--text); font-weight: 600; }
 .wx-a { margin: 0; color: var(--text); font-weight: 600; } .wx-credit a { color: inherit; text-decoration: underline; }
 
-.rc-tx { margin-top: 10px; } .rc-txt { white-space: pre-wrap; max-height: 40vh; overflow: auto; margin: 8px 0 0; color: var(--text-2); font-size: calc(13.5px * var(--ts)); line-height: 1.45; }
+.rec-card .rc-tx { margin-top: 10px; } .rc-txt { white-space: pre-wrap; max-height: 40vh; overflow: auto; margin: 8px 0 0; color: var(--text-2); font-size: calc(13.5px * var(--ts)); line-height: 1.45; }

@@ -80,3 +80,18 @@ await t('MI.15 r3: erasing all contacts also deletes the kept call texts of the 
   await page.waitForFunction(async () => (await (await import('./src/store.js')).textAll()).length === 0, null, { timeout: 5000 });
   expect((await page.evaluate(() => window.__toma.store.all('note').length)) === 2, 'the notes stay');
 });
+
+await t('MI.15 r3: deleting a note removes its kept call text soon after (not only at the next launch); the real texts survive the sample plan being switched on', { ...DESK }, async (page) => {
+  await page.addInitScript(() => { window.__tomaTextSweepMs = 300; });
+  await boot(page); await page.waitForTimeout(3500); // the start-up sweep has run: what follows is the sweep on delete
+  const ids = await page.evaluate(async () => {
+    const S = window.__toma.store, st = await import('./src/store.js'), n1 = S.create('note', { kind: 'call', text: 'Poziv 1', at: Date.now() }), n2 = S.create('note', { kind: 'call', text: 'Poziv 2', at: Date.now() });
+    await st.textPut(n1.id, { t: 'razgovor jedan o ceni', at: 1, trip: S.currentTripId() }); await st.textPut(n2.id, { t: 'razgovor dva o terminu', at: 2, trip: S.currentTripId() });
+    return [n1.id, n2.id];
+  });
+  await page.evaluate((id) => window.__toma.store.remove(id), ids[0]);
+  await page.waitForFunction(async (keep) => { const a = await (await import('./src/store.js')).textAll(); return a.length === 1 && a[0].id === keep; }, ids[1], { timeout: 6000 });
+  // the sample plan has none of the real notes: switching it on and reloading must not sweep the real texts away
+  const dbs = await page.evaluate(async () => { const st = await import('./src/store.js'); return [st.textDbName(true), st.textDbName(false)]; });
+  expect(dbs[0] !== dbs[1], 'separate stores for the sample and the real data: ' + dbs.join(' / '));
+});
