@@ -7,7 +7,8 @@ import { authState, onAuth, connect, disconnect } from '../auth.js';
 import { syncStatus, syncInfo, onSync, syncNow, adoptAccount } from '../sync.js';
 import { isStandalone, isIOS, canPromptInstall, promptInstall, onInstallChange, inAppBrowser } from '../install.js';
 import { APP_VERSION } from '../version.js';
-import { seedData } from '../demo.js';
+import { seedAll } from '../demo.js';
+import { resetPrimer } from '../primer.js';
 import { applyTheme, showShortcuts } from '../shell.js';
 import { checkForUpdate } from '../update.js';
 import { pending, enqueue, userEmail, shareApp, qrSvg, feedbackReady } from '../feedback.js';
@@ -46,7 +47,7 @@ const view = {
       const on = v === 'on';
       if (on === demoMode()) return;
       if (!(await confirmSheet({ title: t(on ? 'demo.onTitle' : 'demo.offTitle'), text: t(on ? 'demo.onText' : 'demo.offText'), ok: t(on ? 'demo.onOk' : 'demo.offOk') }))) { view.render(); return; }
-      await setDemo(on, seedData);
+      await setDemo(on, seedAll);
       location.hash = '#/pregled'; location.reload();
     });
     // a typed key never lingers in a field the browser could read when the route changes: back to the saved display (or empty) on leaving
@@ -145,6 +146,7 @@ function advPage() {
       <div class="pane-scroll page narrow">
         <section class="set-sec"><div class="set-group">
           <div class="set-row demo-row"><span class="set-ic">${icon('star')}</span><div class="set-t"><b>${esc(t('demo.title'))}</b><small>${esc(t('demo.hint'))}</small></div>${seg('demo', [['on', t('set.on')], ['off', t('set.off')]], demoMode() ? 'on' : 'off')}</div>
+          ${demoMode() ? `<div class="set-row"><span class="set-ic">${icon('undo')}</span><div class="set-t"><b>${esc(t('ex.reset'))}</b><small>${esc(t('ex.resetHint'))}</small></div><button type="button" class="btn small" data-act="primerReset">${esc(t('ex.resetOk'))}</button></div>` : ''}
           <div class="set-row"><span class="set-ic">${icon('map')}</span><div class="set-t"><b>${esc(t('nav.setting'))}</b><small>${esc(t('nav.settingHint'))}</small></div><select data-navapp aria-label="${esc(t('nav.setting'))}">${nav.map(([v, l]) => `<option value="${v}" ${navApp() === v ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select></div>
           <div class="set-row"><span class="set-ic">${icon('mic')}</span><div class="set-t"><b>${esc(t('set.betterSpeech'))}</b><small>${esc(t('set.betterSpeechHint'))}</small></div>${seg('betterspeech', [['on', t('set.on')], ['off', t('set.off')]], betterSpeechOn() ? 'on' : 'off')}</div>
           <div class="set-row"><span class="set-ic">${icon('cloud')}</span><div class="set-t"><b>${esc(t('set.keepRec'))}</b><small>${esc(t('set.keepRecHint') + (queued().length ? ' ' + t('set.keepRecN', { n: queued().length }) : ''))}</small></div>${seg('keeprec', [['on', t('set.on')], ['off', t('set.off')]], keepOn() ? 'on' : 'off')}</div>
@@ -310,6 +312,8 @@ async function onClick(e) {
     const r = await checkForUpdate();
     b.disabled = false;
     toast(t(`update.${r}`));
+  } else if (act === 'primerReset') {
+    resetPrimer();
   } else if (act === 'gemTest') {
     const f = root.querySelector('[data-gem-form]'), k = f.querySelector('[data-key]').value.trim(), key = k.startsWith('••') ? geminiKey() : k;
     if (!key) { toast(t('gem.e.nokey'), { kind: 'bad' }); return; }

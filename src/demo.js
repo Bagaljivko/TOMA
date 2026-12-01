@@ -3,6 +3,8 @@
 // A few rule problems are placed on purpose so the room board has something to warn about.
 // Everything returned here goes through store.js like any other record (id, createdBy, updatedBy, updatedAt…).
 
+import { demoTrips } from './demo2.js';
+
 function rng(seed) { return () => { seed |= 0; seed = (seed + 0x6d2b79f5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 
 const MALE = ['Marko', 'Nikola', 'Stefan', 'Luka', 'Milan', 'Nemanja', 'Aleksa', 'Lazar', 'Vuk', 'Uroš', 'Filip', 'Dušan', 'Petar', 'Jovan', 'Đorđe', 'Miloš', 'Vladimir', 'Dragan', 'Zoran', 'Goran', 'Dejan', 'Branko', 'Miroslav', 'Slobodan', 'Radomir', 'Bogdan', 'Ognjen', 'Veljko', 'Mihajlo', 'Andrija', 'Pavle', 'Strahinja', 'Vasilije', 'Igor', 'Saša'];
@@ -11,13 +13,17 @@ const SURNAMES = ['Petrović', 'Jovanović', 'Nikolić', 'Marković', 'Đorđevi
 
 export const PLAN_ID = 'pln_zlatibor';
 /** Bump when the sample plan gains something devices with the old sample should get (store.js upgrades unedited records). */
-export const SEED_VERSION = 4; // 2: photos, guides, group codes, drivers as staff, amenities · 3: real Serbian places (Wikimedia Commons) · 4: edited sample records that still pointed at deleted photos get the new ones
+export const SEED_VERSION = 5; // 2: photos, guides, group codes, drivers as staff, amenities · 3: real Serbian places (Wikimedia Commons) · 4: edited sample records that still pointed at deleted photos get the new ones
 
 // Approximate road shapes (no routing engine in stage 1): highway waypoints so lines follow real corridors.
 const TRUNK_A = [[44.655, 20.205], [44.455, 20.075], [44.37, 20.16]]; // Obrenovac → Ub → Lajkovac (A2)
 const LJIG = [44.229, 20.237];
 const TRUNK_B = [[44.1, 20.3], [43.93, 20.4], [43.875, 20.2], [43.848, 20.04], [43.858, 19.845], [43.755, 19.715]]; // Ljig → Preljina → Požega → Užice → Čajetina
 
+/** The sample the app starts with: the Zlatibor weekend plus the three 'Isprobaj TOMA' trips of the same fictional agency (src/demo2.js). Unit tests keep using seedData() alone. */
+export const seedAll = () => (classicForTests() ? seedData() : [...seedData(), ...demoTrips()]);
+/** Automated browsers keep the classic one-trip sample (the ~300 older tests were written for it) unless a test asks for the full one with localStorage 'toma-sample-full' = '1'. */
+function classicForTests() { try { return !!navigator.webdriver && localStorage.getItem('toma-sample-full') !== '1'; } catch { return false; } }
 export function seedData() {
   const r = rng(20261211);
   const pick = (a) => a[Math.floor(r() * a.length)];

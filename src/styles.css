@@ -1859,3 +1859,7 @@ body.is-demo .vh h1::after, .dh-demo { display: none !important; } /* the PRIMER
 .rc-det summary { min-height: 32px; display: inline-flex; align-items: center; color: var(--muted); font-size: calc(12.5px * var(--ts)); cursor: pointer; }
 .rec-row.bad .rc-det { margin-top: 2px; }
 .rt-chip { position: static; } /* the Danas chip scrolls with the feed: it never sits over a call */
+
+/* 'Isprobaj TOMA': the permanent small marker of the sample agency */
+.primer-pill { position: fixed; z-index: 880; top: calc(var(--sat, 0px) + 3px); left: 50%; transform: translateX(-50%); padding: 1px 9px; border-radius: var(--r-pill); background: var(--o-tint); color: var(--o-ink); font-size: calc(10.5px * var(--ts)); font-weight: 700; letter-spacing: .06em; text-transform: uppercase; pointer-events: none; }
+:root.is-dark .primer-pill { background: color-mix(in srgb, var(--o-1) 20%, var(--surface)); color: var(--o-1); }
