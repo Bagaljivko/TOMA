@@ -72,7 +72,7 @@ await t('record button (MI.11), phone: acknowledgment once → talk → stop →
   expect(q[0].state === 'ready' && q[0].text === '' && !/Upravo/.test(JSON.stringify(q)), 'the words are deleted when the result exists');
   expect(!/Besplatan|prevoz/.test(JSON.stringify(q)) && /Šaljemo ponudu do petka/.test(q[0].letter.body) && !/@/.test(q[0].letter.body), 'no invented promise in the letter, no address');
   const row = page.locator('[data-take-row].ready');
-  expect(await row.locator('.rt-act').count() === 1 && await row.locator('.rec-quiet').count() === 0 && /E-mail/.test(await row.innerText()), 'ONE calm action on the row: ' + (await row.innerText()).replace(/\n/g, ' | '));
+  expect(await row.locator('.rt-act[data-take-act]').count() === 1 && await row.locator('.rec-quiet').count() === 0 && /E-mail/.test(await row.innerText()), 'ONE calm action on the row: ' + (await row.innerText()).replace(/\n/g, ' | '));
   expect(await page.evaluate(() => window.__lastMailto) == null, 'the mail app did NOT open by itself');
   await row.locator('[data-take-act=open]').tap();
   const url = await page.evaluate(() => window.__lastMailto);
@@ -410,6 +410,52 @@ await t('Gemini listens (VB): a refused microphone never breaks dictation — th
   await boot(page); await talk(page);
   await page.waitForFunction(() => document.querySelector('[data-take-row].ready'), null, { timeout: 8000 });
   expect(await page.evaluate(() => window.__gum) === 1 && log.audioPosts === 0 && (await clips(page)).length === 0 && (await recs(page, 'note')).length === 1, 'dictation went on without audio');
+});
+
+await t('QA: R on desktop opens the same glass panel as the quiet button,', { ...DESK }, async (page) => {
+  const log = await setup(page, { ack: true });
+  await boot(page); await page.keyboard.press('r');
+  await page.locator('.sheet.rec-sheet.rt-from-pill').waitFor({ timeout: 5000 });
+});
+await t('Reci Tomi pill → recording panel (phone): the sheet grows out of the pill as a glass panel (transform / opacity), breathing rings while listening, a liquid red Gotovo, and folds back over 320 ms', { ...PHONE }, async (page) => {
+  const log = await setup(page, { ack: true });
+  await boot(page);
+  await page.locator('.v-reci-tomi .rt-fab').tap();
+  const sh = page.locator('.sheet.rec-sheet.rt-from-pill'); await sh.waitFor(); await page.locator('.sheet-back.in .rec-sheet.rt-from-pill').waitFor();
+  const m = await sh.evaluate((s) => { const cs = getComputedStyle(s), dot = getComputedStyle(s.querySelector('.rec-dot'), '::before'); return { bf: cs.backdropFilter || cs.webkitBackdropFilter, anim: cs.animationName, ring: dot.animationName, rad: parseFloat(cs.borderTopLeftRadius), back: s.closest('.sheet-back').className, stop: getComputedStyle(s.querySelector('[data-stop]')).backgroundImage.slice(0, 22) }; });
+  expect(/blur/.test(m.bf) && m.anim === 'rtPanelIn' && m.ring === 'rtRing' && m.rad === 24 && /rt-from-pill-back/.test(m.back) && /radial/.test(m.stop), `a glass panel from the pill: ${JSON.stringify(m)}`);
+  await page.evaluate(() => window.__say?.([['Upravo sam pričao sa direktorkom škole i dogovorili smo se oko ponude', true]]));
+  await sh.locator('[data-stop]').tap(); await page.waitForTimeout(250);
+  expect(await page.locator('.sheet-back.rt-from-pill-back.out').count() === 1, 'the panel is still folding back after 250 ms (320 ms exit)');
+  await page.waitForTimeout(400);
+  expect(await page.locator('.sheet-back.rt-from-pill-back').count() === 0, 'and gone after it');
+});
+
+await t('Reci Tomi (phone): the × of the recording panel deletes with 5 s to take it back ("Snimak obrisan · Vrati"); Esc and the backdrop only close and keep the words', { ...PHONE }, async (page) => {
+  await setup(page, { ack: true });
+  await boot(page);
+  // 1. ×  → deleted, with Vrati
+  await page.locator('.v-reci-tomi .rt-fab').tap(); await page.locator('.rec-sheet').waitFor();
+  await page.evaluate(() => window.__say?.([['Upravo sam pričao sa direktorkom škole i dogovorili smo se oko ponude', true]]));
+  await page.waitForTimeout(300);
+  await page.locator('.rec-sheet [data-close]').tap();
+  const toast = page.locator('.toast', { hasText: 'Snimak obrisan' }); await toast.waitFor();
+  expect(/Vrati/.test(await toast.innerText()) && (await queue(page)).filter((x) => x.trashed).length === 1, 'the take is trashed and the toast offers Vrati');
+  expect((await page.locator('.v-reci-tomi [data-take-row]').count()) === 0, 'it is gone from the feed');
+  await toast.getByRole('button', { name: 'Vrati' }).tap(); await page.waitForTimeout(400);
+  expect((await queue(page)).filter((x) => x.trashed).length === 0 && (await queue(page)).length === 1, 'Vrati brings it back');
+  // 2. leaving it: gone after 5 s
+  await page.locator('.v-reci-tomi .rt-fab').tap(); await page.locator('.rec-sheet').waitFor();
+  await page.evaluate(() => window.__say?.([['Drugi razgovor sa hotelom o avansu i terminima za sobe', true]]));
+  await page.waitForTimeout(300);
+  await page.locator('.rec-sheet [data-close]').tap(); await page.locator('.toast', { hasText: 'Snimak obrisan' }).last().waitFor();
+  await page.waitForTimeout(5600);
+  expect((await queue(page)).length === 1, 'after 5 s the discarded take is deleted for good');
+  // 3. Esc keeps
+  await page.locator('.v-reci-tomi .rt-fab').tap(); await page.locator('.rec-sheet').waitFor();
+  await page.evaluate(() => window.__say?.([['Treći razgovor sa agencijom o vozaču i polasku autobusa', true]]));
+  await page.waitForTimeout(300); await page.keyboard.press('Escape'); await page.waitForTimeout(500);
+  expect((await queue(page)).filter((x) => !x.trashed).length === 2, 'Esc closes and KEEPS the words: ' + (await queue(page)).length);
 });
 
 await t('VA2: a call interrupted mid-recording (the page is killed, no Gotovo) is recovered at the next launch as a recorded call — the parts are joined into one clip, nothing is sent, nothing is lost', { ...PHONE }, async (page) => {

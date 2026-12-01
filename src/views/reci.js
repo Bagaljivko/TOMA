@@ -4,7 +4,7 @@
 import { all, get } from '../store.js';
 import { t, tn, getLang } from '../i18n.js';
 import { esc, icon, menu, meBtn, layout, fmtDate, fullName } from '../ui.js';
-import { takes, cardLines } from '../takes.js';
+import { takes, cardLines, markOpened, markSent, getTake } from '../takes.js';
 import { whoState } from './whoui.js';
 import { recClick, startRecording, takeRowHtml } from './recui.js';
 import { sortedTasks, taskState } from '../notes.js';
@@ -13,6 +13,7 @@ import { notesSheet, callNoteSheet, meetingSheet } from './notesui.js';
 import { callSummarySheet } from './callui.js';
 import { openPalette } from '../shell.js';
 import { allCallsSheet, callsCount } from './callsui.js';
+import { addToCalendar } from './calui.js';
 
 let root, app;
 const clock = (ms) => new Date(ms).toLocaleTimeString(getLang() === 'en' ? 'en-GB' : 'sr-Latn', { hour: '2-digit', minute: '2-digit' });
@@ -39,13 +40,15 @@ function cardHtml(x) {
   const w = whoState(x), contact = w.kind === 'matched' || w.kind === 'chosen' ? w.contact : null;
   const name = contact?.name || x.spoken?.name || x.who || t('rc.row.call'), org = contact?.org || '';
   const gist = cardLines(x).brief || '', when = clock(x.doneAt || x.at || Date.now()), check = x.letter?.nCheck || x.contra ? t('rc.row.checkShort') : '';
-  const needs = x.letter && !x.sent ? (w.kind === 'several' ? ['who', t('rc.pick')] : w.kind === 'none' ? ['newContact', t('rc.mail')] : ['open', t('rc.mail')]) : null;
+  const due = (x.taskIds || []).map((id) => get(id)).filter((k) => k && !k.doneAt && /^\d{4}-\d{2}-\d{2}$/.test(k.due || '')).sort((a, b) => a.due.localeCompare(b.due))[0];
+  const asked = x.openedAt && !x.sent; // the mail app was opened but nobody said it went
+  const needs = x.letter && !x.sent && !asked ? (w.kind === 'several' ? ['who', t('rc.pick')] : w.kind === 'none' ? ['newContact', t('rc.mail')] : ['open', t('rc.mail')]) : null;
   return `<article class="rt-card ready" data-take-row="${esc(x.id)}">
     <span class="rt-av" aria-hidden="true">${esc(initials(name))}</span>
     <div class="rt-body">
       <header><button type="button" class="rt-name" data-take-act="card" data-take="${esc(x.id)}">${esc(name)}</button>${org ? `<span class="rt-org">${esc(org)}</span>` : ''}<time>${esc(when)}</time></header>
       ${gist ? `<p class="rt-gist">${esc(gist)}</p>` : ''}
-      ${needs || x.sent || check ? `<footer>${check ? `<span class="rt-check">${esc(check)}</span>` : ''}${needs ? `<button type="button" class="rt-act" data-take-act="${needs[0]}" data-take="${esc(x.id)}">${esc(needs[1])}</button>` : x.sent ? `<span class="rt-done">${esc(t('rt.sent'))}</span>` : ''}</footer>` : ''}
+      ${needs || x.sent || check || due || asked ? `<footer>${check ? `<span class="rt-check">${esc(check)}</span>` : ''}${needs ? `<button type="button" class="rt-act" data-take-act="${needs[0]}" data-take="${esc(x.id)}">${esc(needs[1])}</button>` : x.sent ? `<span class="rt-done">${esc(t('rt.sent'))}</span>` : ''}${asked ? `<span class="rt-ask">${esc(t('rt.asked'))}<button type="button" data-rt="sentYes" data-take="${esc(x.id)}">${esc(t('rt.yes'))}</button><button type="button" data-rt="sentNo" data-take="${esc(x.id)}">${esc(t('rt.notYet'))}</button></span>` : ''}${due ? `<button type="button" class="rt-act" data-rt="cal" data-task="${esc(due.id)}">${esc(t('rt.cal'))}</button>` : ''}</footer>` : ''}
     </div>
   </article>`;
 }
@@ -56,10 +59,44 @@ function feedHtml() {
   for (const x of list) {
     const at = x.doneAt || x.at || Date.now(), k = dayKey(at);
     if (k !== day) { day = k; out += `<div class="rt-day">${esc(dayLabel(at))}</div>`; }
-    out += x.state === 'ready' ? cardHtml(x) : `<div class="rt-row">${takeRowHtml(x)}</div>`;
+    out += x.state === 'ready' ? cardHtml(x) : x.state === 'processing' ? `<div class="rt-row rt-bubble"><span class="rt-sign">${esc(t('rt.sign'))}</span>${takeRowHtml(x)}</div>` : `<div class="rt-row">${takeRowHtml(x)}</div>`;
   }
   return out;
 }
+/** 'Toma radi…' (variant B, the one-line board): the words flip in place letter by letter, three skeleton rows flip in once, then only a soft shimmer moves.
+ *  Only transform and opacity animate; everything pauses off screen and while the page is hidden. The text itself never changes (tests and screen readers read it as before). */
+const SK = ['rc.card.brief', 'rc.card.points', 'rc.card.next'];
+function wrapLetters(el) {
+  if (!el || el.querySelector('.ch')) return;
+  const txt = el.textContent; if (!txt) return;
+  el.setAttribute('aria-label', txt); el.innerHTML = [...txt].map((c, i) => `<span class="ch${c === ' ' ? ' sp' : ''}" style="--i:${i}" aria-hidden="true">${c === ' ' ? ' ' : esc(c)}</span>`).join('');
+}
+/** The recording sheet opened from this screen grows out of the pill (and folds back into it): the class gives it the glass panel and the motion. */
+function morphNext() {
+  const tag = (n) => { const s = n.matches?.('.sheet-back') ? n.querySelector('.rec-sheet') : null; if (s) { s.classList.add('rt-from-pill'); n.classList.add('rt-from-pill-back'); return true; } return false; };
+  const mo2 = new MutationObserver((list) => { for (const m of list) for (const n of m.addedNodes) if (tag(n)) { mo2.disconnect(); return; } });
+  mo2.observe(document.body, { childList: true }); setTimeout(() => mo2.disconnect(), 4000);
+}
+let seen = null, io = null, mo = null;
+const played = new Set(); // bubbles whose flip-in already ran: a feed redraw must not replay it
+function enhance() {
+  if (!root) return;
+  const bubbles = [...root.querySelectorAll('.rt-bubble')];
+  for (const b of bubbles) {
+    const bid = b.querySelector('[data-take-row]')?.dataset.takeRow; if (bid) { if (played.has(bid)) b.classList.add('rt-played'); else setTimeout(() => played.add(bid), 2500); }
+    wrapLetters(b.querySelector('[data-proc]'));
+    if (!b.querySelector('.rt-skel')) { const sk = document.createElement('div'); sk.className = 'rt-skel'; sk.setAttribute('aria-hidden', 'true'); sk.innerHTML = SK.map((k, i) => `<div class="rt-sk" style="--k:${i}"><span class="rt-skl">${esc(t(k))}</span><i class="rt-skb"></i></div>`).join(''); b.append(sk); }
+  }
+  io?.disconnect(); io = typeof IntersectionObserver === 'function' ? new IntersectionObserver((list) => { for (const e of list) e.target.classList.toggle('rt-off', !e.isIntersecting); }) : null;
+  for (const b of bubbles) io?.observe(b);
+  mo?.disconnect(); mo = new MutationObserver((list) => { for (const m of list) { const el = m.target.closest?.('[data-proc]') || (m.target.matches?.('[data-proc]') ? m.target : null); if (el && !el.querySelector('.ch')) wrapLetters(el); } });
+  for (const b of bubbles) { const p = b.querySelector('[data-proc]'); if (p) mo.observe(p, { childList: true, characterData: true, subtree: true }); }
+  // a call that just became ready arrives like a message (the bubble turns into the card)
+  const ids = new Set([...root.querySelectorAll('.rt-card')].map((c) => c.dataset.takeRow));
+  if (seen) for (const c of root.querySelectorAll('.rt-card')) if (!seen.has(c.dataset.takeRow)) c.classList.add('rt-in');
+  seen = ids;
+}
+document.addEventListener('visibilitychange', () => root?.classList.toggle('rt-hidden', document.hidden));
 const fab = () => `<div class="rt-fabwrap"><button type="button" class="rt-fab" data-rec data-rec-label="${esc(t('rt.btn'))}" aria-label="${esc(t('rt.btn'))}">${icon('mic')}<span>${esc(t('rt.btn'))}</span></button></div>`;
 
 const view = {
@@ -67,10 +104,14 @@ const view = {
   mount(el, ctx) {
     root = el; app = ctx;
     el.addEventListener('click', (e) => {
+      if (e.target.closest('[data-rec]')) morphNext();
       if (recClick(e)) return;
       const b = e.target.closest('[data-rt]'); if (!b) return;
       const k = b.dataset.rt;
       if (k === 'due') notesSheet({});
+      else if (k === 'sentYes') markSent(b.dataset.take);
+      else if (k === 'sentNo') markOpened(b.dataset.take, false);
+      else if (k === 'cal') { const k2 = get(b.dataset.task); if (k2) addToCalendar({ uid: 'toma-task-' + k2.id, date: k2.due, startMin: 9 * 60, endMin: 9 * 60 + 30, title: k2.title, lines: [] }); }
       else if (k === 'search') openPalette(app.go);
       else if (k === 'record') startRecording({});
       else if (k === 'more') menu([{ label: t('nt.call'), icon: 'phone', onClick: () => callNoteSheet({}) }, { label: t('nt.meeting'), icon: 'text', onClick: () => meetingSheet({}) }, { label: t('nt.callSum'), icon: 'mail', onClick: () => callSummarySheet({}) }, '-', { label: tn('cl.all', callsCount()), icon: 'list', onClick: () => allCallsSheet() }], { title: t('rt.manual') });
@@ -81,7 +122,7 @@ const view = {
   },
   show() { this.render(); },
   layoutChanged() { this.render(true); },
-  keys(e) { if (!e.ctrlKey && !e.metaKey && !e.altKey && (e.key === 'r' || e.key === 'R') && layout() === 'desktop' && !document.activeElement?.matches?.('input, textarea, select')) { startRecording({}); return true; } return false; },
+  keys(e) { if (!e.ctrlKey && !e.metaKey && !e.altKey && (e.key === 'r' || e.key === 'R') && layout() === 'desktop' && !document.activeElement?.matches?.('input, textarea, select')) { root?.querySelector('.rt-quiet')?.click(); return true; } return false; },
   render(keepScroll = false) {
     if (!root) return;
     const sc = root.querySelector('.rt-feed'), at = sc ? sc.scrollTop : 0, nearEnd = !sc || sc.scrollHeight - sc.scrollTop - sc.clientHeight < 120;
@@ -94,6 +135,7 @@ const view = {
       ${fab()}`;
     const f = root.querySelector('.rt-feed');
     if (keepScroll && !nearEnd) f.scrollTop = at; else f.scrollTop = f.scrollHeight;
+    enhance();
     f._y = f.scrollTop; root.classList.remove('rt-collapsed'); // jumping to the newest call is not the planner scrolling: the pill opens with its label
   },
 };

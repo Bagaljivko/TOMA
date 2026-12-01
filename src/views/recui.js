@@ -23,7 +23,7 @@ import { live } from '../cancel.js';
 import { authState } from '../auth.js';
 import { demoMode } from '../store.js';
 import { whoState, candidates, pickSheet, contactSheet } from './whoui.js';
-import { addTake, setTakeText, setContact, restoreTake, getTake, takes, dismissTake, processTake, undoTake, resumeTakes, markSent, takeMail, wordCount, failReason, reopenTake, cancelTake, cardLines, attachAudio, sweepClips, LEASE_MS } from '../takes.js';
+import { markOpened, trashTake, sweepTrashed, addTake, setTakeText, setContact, restoreTake, getTake, takes, dismissTake, processTake, undoTake, resumeTakes, markSent, takeMail, wordCount, failReason, reopenTake, cancelTake, cardLines, attachAudio, sweepClips, LEASE_MS } from '../takes.js';
 import { callSummarySheet } from './callui.js';
 
 const SLOW_S = 25; // after this the row says 'a little longer than usual' (calm: nothing about mejl or sending)
@@ -154,7 +154,7 @@ async function processAsked(id) {
 function openFor(x, contact, asked = false) {
   if (contact && !contact.email && !asked) { contactSheet({ spoken: x.spoken, contact, onSave: (c) => chosen(x.id, c, true) }); return; } // asked once: with no address the mejl opens without one, never a second question // a known person without an address: ask for it once
   const m = takeMail(x, contact?.email || '');
-  if (m.tooLong) { copyText(`${x.letter.subject}\n\n${x.letter.body}`).then(() => toast(t('rc.long'), { ms: 7000 })); } else openMail(m.url);
+  if (m.tooLong) { copyText(`${x.letter.subject}\n\n${x.letter.body}`).then(() => toast(t('rc.long'), { ms: 7000 })); } else { markOpened(x.id); openMail(m.url); } // 'Poslato?' is asked only when a mail really opened
 }
 /** Chosen or saved contact: the take and the note remember it, then the letter opens with the address filled in. */
 function chosen(id, contact, asked = false) { const x = setContact(id, contact, { update, getNote: (i) => get(i) }); if (x) openFor(x, contact, asked); }
@@ -171,6 +171,8 @@ export async function startRecording({ groupId = null, takeId = null, parentId =
   let recStarted = false, buffer = '', interim = '', phase = 'listen', errCode = '', d = null, wl = createWakeLock(), id = takeId, base = takeId ? (getTake(takeId)?.text || '') : '';
   const s = sheet({ title: t('rc.btn'), size: 'sm', className: 'rec-sheet', body: '<div data-rec-body></div>', actions: [] });
   s.el.querySelector('.sheet-f')?.remove();
+  let discard = false; // the '×' discards (with 5 s to take it back); Esc, the backdrop and a swipe only close and KEEP the words
+  s.el.querySelector('[data-close]')?.addEventListener('click', () => { if (phase === 'listen' && !takeId && s.el.classList.contains('rt-from-pill')) discard = true; }, true);
   const host = s.body.querySelector('[data-rec-body]');
   function draw() {
     if (phase === 'listen') host.innerHTML = `<p class="rec-state"><span class="rec-dot"></span><span class="rec-word" aria-live="polite">${esc(t('rc.listening'))}</span><span class="rec-time" data-time aria-live="off">${clock()}</span></p><div class="rec-live" data-live aria-live="off">${esc(buffer)} <i>${esc(interim)}</i></div><p class="hint">${esc(t('rc.liveHint'))}</p>
@@ -212,7 +214,7 @@ export async function startRecording({ groupId = null, takeId = null, parentId =
     if (e.target.closest('[data-again]')) { begin(); return; }
     if (e.target.closest('[data-type]')) { s.close(); callSummarySheet({ groupId }); return; }
   });
-  s.result.then(() => { if (phase === 'listen') { try { finish(); } catch { /* sheet already gone */ } } else if (phase !== 'done' && phase !== 'closing') rec?.abort(); clearInterval(tick); d?.abort(); wl.release(); document.removeEventListener('visibilitychange', away); removeEventListener('pagehide', hide); }); // closing while listening keeps what was said
+  s.result.then(async () => { if (phase === 'listen') { try { await finish(); } catch { /* sheet already gone */ } if (discard && id) { const tid = id; trashTake(tid); toast(t('rt.discarded'), { ms: 5000, action: t('rt.undoDiscard'), onAction: () => { trashTake(tid, false); window.dispatchEvent(new Event('toma-takes')); } }); setTimeout(() => { if (getTake(tid)?.trashed) dismissTake(tid); }, 5200); } } else if (phase !== 'done' && phase !== 'closing') rec?.abort(); clearInterval(tick); d?.abort(); wl.release(); document.removeEventListener('visibilitychange', away); removeEventListener('pagehide', hide); }); // closing while listening keeps what was said
   const hide = () => { if (phase === 'listen') { try { commit(appendSpoken(buffer, interim)); } catch { /* leaving */ } } d?.abort(); rec?.suspend?.(); wl.release(); }; // leaving the page: the recording stops but is kept for recovery (closing the sheet on purpose still discards it)
   const away = () => { if (document.hidden && phase === 'listen') { try { commit(appendSpoken(buffer, interim)); } catch { /* leaving */ } } }; // the app went to the background mid-take: what was said so far is on the device
   document.addEventListener('visibilitychange', away);
@@ -226,6 +228,7 @@ const MINUTE_MS = 60000;
 export function startTakes() {
   const run = (opened) => { if (hasConsent() && geminiKey()) resumeTakes(deps(), { opened }); };
   setTimeout(() => run(true), 2500);
+  sweepTrashed(); // a discard whose 5 s ran out while the app was closed
   setTimeout(() => { sweepClips().catch(() => {}); }, 6000); // clips no take points to (and week-old unprocessed ones) are cleaned up
   addEventListener('online', () => run(false)); // back online: due retries go now
   document.addEventListener('visibilitychange', () => { if (!document.hidden) { run(false); redraw(); } }); // a run that finished while the page was hidden shows its end state at once

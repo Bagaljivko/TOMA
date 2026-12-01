@@ -39,7 +39,7 @@ const patch = (id, o) => { const l = read(), i = l.findIndex((x) => x.id === id)
 const uid = () => `tk_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
 
 const mine = (x) => !x.tripId || x.tripId === trip(); // a take from before trips existed (no tripId) belongs to whatever trip is open
-export const takes = (groupId) => read().filter((x) => mine(x) && (!groupId || x.groupId === groupId));
+export const takes = (groupId) => read().filter((x) => mine(x) && !x.trashed && (!groupId || x.groupId === groupId)); // a trashed take (the '×' of the recording panel) is gone from every list while its 5 s undo runs
 export const getTake = (id) => read().find((x) => x.id === id) || null;
 export const wordCount = (x) => String(x || '').trim().split(/\s+/).filter(Boolean).length;
 
@@ -90,6 +90,11 @@ export function takesMentioning(p) {
 }
 export const eraseTakesOf = (p) => { const ids = new Set(takesMentioning(p)); if (ids.size) { const clips = read().filter((x) => ids.has(x.id)).flatMap(clipsOf); write(read().filter((x) => !ids.has(x.id))); clips.forEach((k) => delClip(k)); ids.forEach((tk) => eraseRec({ take: tk })); } return ids.size; };
 /** 'Označi kao poslato' — a tap (TOMA cannot see the mail app). Remembers how many items had gone out, so a later dopuna holds only what the client has not received. */
+/** The '×' of the recording panel: the take is hidden and held back at once; 'Vrati' brings it back, otherwise it is deleted for good after 5 s (and at the next start). */
+export const trashTake = (id, on = true) => (getTake(id) ? patch(id, { trashed: on || undefined, held: on || undefined }) : null);
+export function sweepTrashed() { for (const x of read().filter((y) => y.trashed)) dismissTake(x.id); }
+/** Device-only: the mail app was opened from this take (drives the soft 'Poslato? Da / Još ne'). Never synced, never in a link. */
+export const markOpened = (id, on = true) => (getTake(id) ? patch(id, { openedAt: on ? Date.now() : undefined }) : null);
 export function markSent(id, sent = true) {
   const x = getTake(id);
   if (!x) return null;

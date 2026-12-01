@@ -398,6 +398,10 @@
       "date": "2026-12-01",
       "what": "MI.15 release 3 (agents decided, relayed by the orchestrator; the user can override in the morning): the full call text is kept on the recording phone only (a store like the audio store, never synced), ON by default with a Settings switch \"Čuvaj ceo tekst razgovora\", kept until the trip is archived and deleted with the note; safeguards: audio route only, nothing stored when a health word is found or a traveler of the trip is named, digit runs of 8+ scrubbed, at most 100 per trip, erased with contacts / travelers / \"Obriši sve tekstove razgovora\". NO new consent tick (the user dislikes repeated ticks; phone-only adds no recipient): a sentence in the privacy page + privacy.html + what's new instead.",
       "by": "agents (relayed by the orchestrator)"
+    },
+    {
+      "date": "2026-12-01",
+      "what": "Sample-plan safety (agents' decision, the owner can override in the morning): no PRIMER badge; the first saved traveler or recorded call while the sample plan is on shows one calm sheet 'Ovo je primer putovanja — za prava putnike napravite novo putovanje.' [Napravi novo putovanje / Nastavi u primeru], remembered on the device. Reci Tomi finished in v0.47.0: 'Toma radi…' animation B, pill→glass recording panel, × undo ('Snimak obrisan · Vrati'), Poslato? Da / Još ne, Kalendar chip."
     }
   ],
   "now": "N9g built (v0.30.0): SYNC_V 2, on its own branch claude/n9g-syncv, waiting for N9h to ship first and for the flaky-aware runner. Then MI.3 after N9 is left to whoever continues.",

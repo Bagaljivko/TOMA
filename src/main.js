@@ -33,6 +33,7 @@ import { startTakes } from './views/recui.js';
 import tripsView from './views/tripsui.js';
 import analyticsView from './views/analyticsui.js';
 import reciView from './views/reci.js';
+import { armSampleGuard, sampleNudge } from './samplewarn.js';
 import { refreshSummaries, restoreTrip } from './analytics.js';
 
 const NAV = [ // the tab bar / sidebar (keys 1–5)
@@ -279,8 +280,9 @@ async function boot() {
   const ss = (k, v) => { try { return v === undefined ? sessionStorage.getItem(k) : sessionStorage.setItem(k, v); } catch { return null; } };
   const gate = updateBeforeSync({ controller: !!navigator.serviceWorker?.controller, online: () => navigator.onLine !== false, getReg: () => regP, safe: () => !sheetOpen() && !(Date.now() - (globalThis.__tomaSigningIn || 0) < 180000), apply: () => swApply?.(), guard: { get: () => Number(ss('toma-upd-at') || 0), set: (v) => ss('toma-upd-at', String(v)) } });
   idle(() => { initAuth(); persistStorage(); initFeedback(); gate.then((reloading) => { if (location.hostname === '127.0.0.1') { globalThis.__tomaDoc ||= Math.random().toString(36).slice(2); ss('toma-gate-log', JSON.stringify([...JSON.parse(ss('toma-gate-log') || '[]'), [globalThis.__tomaDoc, reloading]])); } if (reloading) return; if (location.hostname === '127.0.0.1') { globalThis.__tomaDoc ||= Math.random().toString(36).slice(2); ss('toma-sync-docs', JSON.stringify([...JSON.parse(ss('toma-sync-docs') || '[]'), globalThis.__tomaDoc])); } /* tests only: which page started the sync */ startSync({ onApplied: () => { ensurePlan(); renderNav(); } }); startRecs({ acct: () => { const a = authState(); return a.userId || a.email || ''; }, makeDrive: () => createDrive({ token: (force) => getToken({ force, silent: true }) }), ready: () => { const a = authState(); return a.connected && !a.needsReconnect && !demoMode() && navigator.onLine !== false; } }); }); sweepTranscripts().catch(() => {}); let swT = 0; storeEvents.addEventListener('change', (e) => { const ty = e.detail?.types || []; if (!(ty.includes('note') || ty.includes('plan') || ty.includes('*'))) return; clearTimeout(swT); swT = setTimeout(() => sweepTranscripts().catch(() => {}), globalThis.__tomaTextSweepMs ?? 12000); }); /* a deleted note or trip takes its kept call text with it — after the undo window */ const recoverCall = () => recoverRecording({ isLive: (sid) => !!globalThis.__tomaRecLive?.has(sid), addTake, attach: attachAudio }).then((r) => { if (r) toast(t('rc.recovered')); }).catch(() => {}); recoverCall(); setTimeout(recoverCall, 20000); document.addEventListener('visibilitychange', () => { if (!document.hidden) recoverCall(); }); });
+  armSampleGuard(); // the first traveler or call recorded in the sample plan asks once (the PRIMER badge is gone)
   startTakes(); // MI.11: what was recorded and not yet processed is processed now (the safeguard) — never lost
-  if (location.hostname === '127.0.0.1') window.__toma = { store: storeApi, syncNow, syncInfo }; // tests only
+  if (location.hostname === '127.0.0.1') window.__toma = { store: storeApi, syncNow, syncInfo, sampleNudge }; // tests only
   let lastSync = '';
   onSync((i) => { if (i.status === 'synced') ensurePlan(); const k = i.status + i.pending; if (k !== lastSync) { lastSync = k; renderNav(); } });
   setTimeout(() => installBanner(installFlow), 4000);

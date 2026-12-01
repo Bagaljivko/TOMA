@@ -1,5 +1,17 @@
 // Settings (calm layout, S1) texts — same keys in i18n-set.sr.js / .en.js.
 export default {
+ 'rt.discarded': 'Recording deleted',
+ 'rt.undoDiscard': 'Undo',
+ 'sw.title': 'This is a sample trip',
+ 'sw.text': 'This is a sample trip — for real travelers, make a new trip.',
+ 'sw.stay': 'Carry on in the sample',
+ 'sw.new': 'Make a new trip',
+ 'rt.sign': 'Toma',
+ 'rt.asked': 'Sent?',
+ 'rt.yes': 'Yes',
+ 'rt.notYet': 'Not yet',
+ 'rt.cal': 'Calendar',
+ 'wn.047.rt': 'Reci Tomi: “Toma is working…” while a call is processed, the recording panel grows out of the button, “×” deletes a recording with an Undo, a “Sent?” question after the e-mail and a Calendar chip on the card. The sample trip warns you once before your first real traveler.',
  'wn.045.rt': 'A new “Tell Toma” tab: calls like messages, one orange glass button to talk, and a “Today” chip. Data now lives under Overview and Settings.',
  'rt.dueHead': 'Today',
  'set.dataRow': 'Data and documents',

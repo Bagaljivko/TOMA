@@ -1,5 +1,17 @@
 // Settings (calm layout, S1) texts — same keys in i18n-set.sr.js / .en.js.
 export default {
+ 'rt.discarded': 'Snimak obrisan',
+ 'rt.undoDiscard': 'Vrati',
+ 'sw.title': 'Ovo je primer putovanja',
+ 'sw.text': 'Ovo je primer putovanja — za prave putnike napravite novo putovanje.',
+ 'sw.stay': 'Nastavi u primeru',
+ 'sw.new': 'Napravi novo putovanje',
+ 'rt.sign': 'Toma',
+ 'rt.asked': 'Poslato?',
+ 'rt.yes': 'Da',
+ 'rt.notYet': 'Još ne',
+ 'rt.cal': 'Kalendar',
+ 'wn.047.rt': 'Reci Tomi: „Toma radi…“ dok se razgovor obrađuje, panel za snimanje izrasta iz dugmeta, „×“ briše snimak uz „Vrati“, pitanje „Poslato?“ posle e-maila i Kalendar na kartici. Primer putovanja vas jednom upozori pre prvog pravog putnika.',
  'wn.045.rt': 'Novi tab „Reci Tomi“: razgovori kao poruke, jedno narandžasto staklo dugme za govor i „Danas“ traka. Podaci su sada u Pregledu i Podešavanjima.',
  'rt.dueHead': 'Danas',
  'set.dataRow': 'Podaci i dokumenti',
