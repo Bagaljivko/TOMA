@@ -102,3 +102,15 @@ await t('MI.5 (desktop ≥1440, the call pane): the nudge sits in the pane\'s sl
   await page.locator('.rt-call .rt-open').click(); await page.waitForTimeout(500);
   expect((await page.evaluate(() => window.__shared)).length === 1 && /opened|otvoreno/.test(await page.locator('.rt-call .rt-out.solid small').innerText()), 'the pane works: shared once, then "otvoreno"');
 });
+
+await t('MI.5b (desktop pane): V / W / S pick the chat app and Enter opens it', { ...DESK }, async (page) => {
+  await page.addInitScript(() => { window.__shared = []; navigator.share = async (d) => { window.__shared.push(d.text); }; });
+  await boot(page);
+  await seed(page, { contact: { name: 'Ana Marković', email: 'ana@skola.rs', phone: '064 123 4567' }, take: sentNow() });
+  await page.waitForSelector('.rt-card'); await page.locator('.rt-name').click(); await page.waitForSelector('.rt-call .rt-open');
+  await page.locator('body').click({ position: { x: 5, y: 5 } }); // no button keeps the focus
+  await page.keyboard.press('w'); await page.waitForTimeout(300);
+  expect(await page.locator('.rt-call .rt-ch[data-ch=whatsapp]').getAttribute('aria-checked') === 'true' && /WhatsApp/.test(await page.locator('.rt-call .rt-open').innerText()), 'W selects WhatsApp');
+  await page.keyboard.press('Enter'); await page.waitForTimeout(500);
+  expect((await page.evaluate(() => window.__shared)).length === 1 && /otvoreno u WhatsAppu/.test(await page.locator('.rt-call .rt-out.solid small').innerText()), 'Enter opened it');
+});

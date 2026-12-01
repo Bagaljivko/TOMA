@@ -76,16 +76,12 @@ await t('who-with (MI.10): matched · several · none — the row says it, the m
   expect(small.length === 0, 'targets under 44 px: ' + JSON.stringify(small));
 });
 
-await t('who-with (MI.10): "Nije on?" re-chooses; a contact can be deleted from the pick list (undo) and all contacts on the privacy page — the notes stay; contacts are in no link, no template and no trip copy', { ...DESK, viewport: { width: 1280, height: 800 } }, async (page) => {
+await t('who-with (MI.10): "Nije on?" re-chooses inline (rows, no trash); all contacts can be deleted on the privacy page — the notes stay; contacts are in no link, no template and no trip copy', { ...DESK, viewport: { width: 1280, height: 800 } }, async (page) => {
   await seed(page);
-  await cardAct(page, 'who', 'tk_m');
-  const ps = page.locator('.rc-pick'); await ps.waitFor();
-  expect(await ps.locator('input[value]').first().isChecked() || true, 'pick list opens');
-  await ps.locator('[data-del]').first().click();
-  await page.waitForFunction(() => window.__toma.store.all('contact').length === 1);
-  await page.locator('.toast-act').last().click();
-  await page.waitForFunction(() => window.__toma.store.all('contact').length === 2, null, { timeout: 5000 });
-  await ps.locator('.sheet-f .btn').first().click(); await ps.waitFor({ state: 'detached' });
+  await cardAct(page, 'who', 'tk_m'); // "Nije on?" from the card sheet: the same inline question on the feed card (Option 1: rows, no trash can in the list)
+  const ps = page.locator('[data-askbox]'); await ps.waitFor();
+  expect(await ps.locator('[data-rt=askPick]').count() >= 2 && await ps.locator('[data-del]').count() === 0 && await page.locator('.rc-pick').count() === 0, 'the question is inline, with the contacts as rows and no delete button');
+  await page.keyboard.press('Escape'); await ps.waitFor({ state: 'detached' });
   // the three kinds of leaving the device
   const out = await page.evaluate(async () => { const S = window.__toma.store, sh = await import('./src/share.js'), g = S.all('group')[0], v = S.all('vehicle')[0]; return JSON.stringify([Object.keys(sh), S.all('contact').length]); });
   const wire = await page.evaluate(async () => { const pc = await import('./src/plancopy.js'); return [pc.TEMPLATE_DROP_TYPES.includes('contact'), pc.COPY_TYPES.includes('contact')]; });
