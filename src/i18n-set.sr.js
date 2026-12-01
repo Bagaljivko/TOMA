@@ -60,6 +60,7 @@ export default {
  'ex.bannerT': 'Ovo je primer sa izmišljenim podacima',
  'ex.bannerS': 'Kad ste spremni, počnite sa pravim putovanjem.',
  'ex.later': 'Kasnije',
+ 'rooms.hotelN': 'Hotel {n}',
  'undo.undone': 'Poništeno.',
  'undo.redone': 'Vraćeno.',
  'undo.none': 'Nema šta da se poništi.',

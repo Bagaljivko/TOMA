@@ -50,14 +50,14 @@ export function seedData() {
   ];
   places.forEach(([id, name, city, address, lat, lng, kind], i) => add('place', { id, name, city, address, lat, lng, kind: kind || 'pickup', order: i }));
 
-  add('hotel', { id: 'htl_vrh', name: 'Hotel Planinski Vrh', stars: 4, address: 'Naselje Zlatibor bb, Zlatibor', lat: 43.7271, lng: 19.6977, checkIn: '14:00', checkOut: '11:00', phone: '+381 31 555 0101', contact: 'Recepcija — Milena', photo: 'img/places/zlatibor-panorama.jpg', blurb: 'Wellness, bazen i pogled na Tornik', email: 'recepcija@planinskivrh.rs', amenities: ['pool', 'spa', 'parking', 'restaurant', 'wifi', 'accessible'], order: 0 });
-  add('hotel', { id: 'htl_kosa', name: 'Hotel Borova Kosa', stars: 3, address: 'Kraljeve vode 12, Zlatibor', lat: 43.7196, lng: 19.711, checkIn: '13:00', checkOut: '10:00', phone: '+381 31 555 0244', contact: 'Prodaja — Đorđe', photo: 'img/places/zlatibor-visoravan.jpg', blurb: 'Mirna lokacija u borovoj šumi, 800 m od centra', email: 'prodaja@borovakosa.rs', amenities: ['parking', 'restaurant', 'wifi', 'kids'], order: 1 });
+  add('hotel', { id: 'htl_vrh', name: 'Hotel Palisad', stars: 4, address: 'Zlatibor', lat: 43.7262, lng: 19.7024, checkIn: '14:00', checkOut: '11:00', photo: 'img/places/zlatibor-panorama.jpg', order: 0 });
+  add('hotel', { id: 'htl_kosa', name: 'Hotel Olimp', stars: 4, address: 'Zlatibor', lat: 43.7288, lng: 19.6992, checkIn: '13:00', checkOut: '10:00', photo: 'img/places/zlatibor-visoravan.jpg', order: 1 });
 
   const types = [
     ['rty_vrh_1', 'htl_vrh', 'single', 1, 64], ['rty_vrh_2', 'htl_vrh', 'double', 2, 48], ['rty_vrh_3', 'htl_vrh', 'triple', 3, 44], ['rty_vrh_4', 'htl_vrh', 'family', 4, 42],
     ['rty_kosa_2', 'htl_kosa', 'double', 2, 39], ['rty_kosa_3', 'htl_kosa', 'triple', 3, 35], ['rty_kosa_4', 'htl_kosa', 'quad', 4, 32],
   ];
-  types.forEach(([id, hotelId, kind, beds, price], i) => add('roomType', { id, hotelId, kind, beds, pricePerBed: price, board: 'HB', order: i }));
+  types.forEach(([id, hotelId, kind, beds], i) => add('roomType', { id, hotelId, kind, beds, board: 'HB', order: i })); // real hotel names are labels only: no prices
   const beds = Object.fromEntries(types.map((t) => [t[0], t[3]]));
 
   const rooms = {};

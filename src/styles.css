@@ -1863,3 +1863,8 @@ body.is-demo .vh h1::after, .dh-demo { display: none !important; } /* the PRIMER
 /* 'Isprobaj TOMA': the permanent small marker of the sample agency */
 .primer-pill { position: fixed; z-index: 880; top: calc(var(--sat, 0px) + 3px); left: 50%; transform: translateX(-50%); padding: 1px 9px; border-radius: var(--r-pill); background: var(--o-tint); color: var(--o-ink); font-size: calc(10.5px * var(--ts)); font-weight: 700; letter-spacing: .06em; text-transform: uppercase; pointer-events: none; }
 :root.is-dark .primer-pill { background: color-mix(in srgb, var(--o-1) 20%, var(--surface)); color: var(--o-1); }
+
+/* Sobe, phone: the hotel switch says it is hotels — a building icon before each name, and a row that scrolls when there are four or five */
+[data-slot=hotels] { overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; } [data-slot=hotels]::-webkit-scrollbar { display: none; }
+[data-slot=hotels] .seg button .ic { display: inline-block; } [data-slot=hotels] .seg button { white-space: nowrap; }
+.hotel-line { display: flex; align-items: center; gap: 8px; margin: 4px 0 0; color: var(--text-2); } .hotel-line .ic { width: 18px; height: 18px; color: var(--muted); } .hotel-line b { font-weight: 650; }

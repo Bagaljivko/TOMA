@@ -68,7 +68,7 @@ const view = {
     const rooms = all('room', (r) => r.hotelId === hotelId);
     const used = rooms.reduce((s, r) => s + (occ.byRoom.get(r.id)?.length || 0), 0), beds = rooms.reduce((s, r) => s + r.beds, 0);
     root.querySelector('[data-slot=sub]').textContent = t('rooms.sub', { used, beds, rooms: rooms.length });
-    root.querySelector('[data-slot=hotels]').innerHTML = seg('hotel', hotels.map((h) => [h.id, h.name.replace(/^Hotel\s+/, ''), 'hotel']), hotelId);
+    root.querySelector('[data-slot=hotels]').innerHTML = hotels.length < 2 ? (hotel ? `<p class="hotel-line">${icon('hotel')}<b>${esc(hotel.name)}</b></p>` : '') : seg('hotel', hotels.map((h) => [h.id, h.name.replace(/^Hotel\s+/, ''), 'hotel', /hotel/i.test(h.name) ? h.name : t('rooms.hotelN', { n: h.name })]), hotelId); // a building icon and an accessible name "Hotel …"; one hotel is a plain header line
     root.querySelector('[data-act=undo]').disabled = !undoDepth();
     const n = { error: 0, warn: 0, info: 0 };
     checks.issues.forEach((i) => n[i.severity]++);
@@ -157,7 +157,7 @@ function hotelHtml(h, rooms, withPhoto = false, inSheet = false) {
     <div class="hc-h"><div><h2>${esc(h.name)}</h2><p class="stars" aria-label="${esc(tn('hotel.stars', h.stars))}">${'★'.repeat(h.stars)}<span>${'★'.repeat(5 - h.stars)}</span></p></div></div>
     ${h.blurb ? `<p class="hp-blurb">${esc(h.blurb)}</p>` : ''}
     <div class="hp-load ${taken > cap ? 'over' : ''}"><div><span>${esc(t('hotel.bedsTaken'))}</span><b>${taken}<small>/${cap}</small></b></div><i style="--p:${Math.min(100, pct)}%"></i></div>
-    <dl class="facts tight"><dt>${icon('pin')}</dt><dd>${esc(h.address)}</dd><dt>${icon('clock')}</dt><dd>${esc(t('hotel.checkInOut', { in: h.checkIn, out: h.checkOut }))}</dd><dt>${icon('phone')}</dt><dd><a href="tel:${esc(h.phone.replace(/\s/g, ''))}">${esc(h.phone)}</a> · ${esc(h.contact)}</dd></dl>
+    <dl class="facts tight"><dt>${icon('pin')}</dt><dd>${esc(h.address)}</dd><dt>${icon('clock')}</dt><dd>${esc(t('hotel.checkInOut', { in: h.checkIn, out: h.checkOut }))}</dd>${h.phone || h.contact ? `<dt>${icon('phone')}</dt><dd>${h.phone ? `<a href="tel:${esc(h.phone.replace(/\s/g, ''))}">${esc(h.phone)}</a>` : ''}${h.phone && h.contact ? ' · ' : ''}${esc(h.contact || '')}</dd>` : ''}</dl>
     ${allotHtml(h.id, { button: !inSheet })}</div>`;
 }
 function unassignedHtml() {

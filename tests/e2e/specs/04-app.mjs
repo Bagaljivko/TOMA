@@ -146,7 +146,7 @@ await t('rooms: hotel photo cards switch hotels; profile with beds taken; phone 
   expect(await page.locator('.hpc').count() === 2, 'two hotel cards');
   await page.locator('.hpc[data-hotel=htl_kosa]').click();
   await page.locator('.hpc.on[data-hotel=htl_kosa]').waitFor();
-  expect((await page.locator('.hotel-card h2').innerText()).includes('Borova Kosa'), 'profile follows the card');
+  expect((await page.locator('.hotel-card h2').innerText()).includes('Olimp'), 'profile follows the card');
   expect(/\d+\/\d+/.test(await page.locator('.hp-load b').innerText()), 'beds taken');
   await page.keyboard.press('h');
   await page.locator('.hpc.on[data-hotel=htl_vrh]').waitFor();

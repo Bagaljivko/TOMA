@@ -300,7 +300,7 @@ export function resizer(gutter, pane, { key, min = 220, max = 640, dir = 1, fall
 }
 
 /** Segmented control html. */
-export const seg = (name, options, value) => `<div class="seg" role="radiogroup" data-seg="${esc(name)}">${options.map(([v, label, ic]) => `<button type="button" role="radio" aria-checked="${v === value}" class="${v === value ? 'on' : ''}" data-v="${esc(v)}">${ic ? icon(ic) : ''}<span>${esc(label)}</span></button>`).join('')}</div>`;
+export const seg = (name, options, value) => `<div class="seg" role="radiogroup" data-seg="${esc(name)}">${options.map(([v, label, ic, aria]) => `<button type="button" role="radio" aria-checked="${v === value}" ${aria ? `aria-label="${esc(aria)}"` : ''} class="${v === value ? 'on' : ''}" data-v="${esc(v)}">${ic ? icon(ic) : ''}<span>${esc(label)}</span></button>`).join('')}</div>`;
 export function onSeg(root, name, fn) {
   root.addEventListener('click', (e) => {
     const b = e.target.closest(`[data-seg="${name}"] [data-v]`); if (!b) return;

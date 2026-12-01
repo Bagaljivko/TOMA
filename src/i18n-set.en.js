@@ -67,6 +67,7 @@ export default {
  'ex.bannerT': 'This is a sample with invented data',
  'ex.bannerS': 'When you are ready, start your real trip.',
  'ex.later': 'Later',
+ 'rooms.hotelN': 'Hotel {n}',
  'undo.undone': 'Undone.',
  'undo.redone': 'Redone.',
  'undo.none': 'Nothing to undo.',

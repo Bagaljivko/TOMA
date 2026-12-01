@@ -178,14 +178,14 @@ await t('QA fixes (N9): Back after a switch, a second tab, Sobe after a switch, 
   await ctx.route('https://tiles.openfreemap.org/**', (r) => r.fulfill({ status: 204 }));
   const p1 = await ctx.newPage(); p1.on('pageerror', (e) => errs.push(e.message));
   await p1.goto(srv.base + '#/sobe'); await p1.waitForFunction(() => window.__toma);
-  await p1.locator('.v-sobe').filter({ hasText: 'Planinski Vrh' }).first().waitFor();
+  await p1.locator('.v-sobe').filter({ hasText: 'Palisad' }).first().waitFor();
   const A = await S(p1, (s) => ({ plan: s.currentTripId(), grp: s.all('group')[0].id, pax: s.all('passenger')[0].id }));
   // a second tab opened while the sample trip is open
   const p2 = await ctx.newPage(); p2.on('pageerror', (e) => errs.push(e.message));
   await p2.goto(srv.base + '#/pregled'); await p2.waitForFunction(() => window.__toma);
   // tab 1 switches to a new trip
   await S(p1, (s) => s.startTrip({ name: 'Drugo' }));
-  await p1.waitForFunction(() => !document.querySelector('.v-sobe')?.textContent.includes('Planinski Vrh'), null, { timeout: 4000 }).catch(() => { throw new Error('Sobe still shows the other trip\'s hotel after a switch'); });
+  await p1.waitForFunction(() => !document.querySelector('.v-sobe')?.textContent.includes('Palisad'), null, { timeout: 4000 }).catch(() => { throw new Error('Sobe still shows the other trip\'s hotel after a switch'); });
   // Back / a stale link to a record of the other trip: not found here, and a new traveler naming that group joins ITS trip
   expect(await S(p1, (s, o) => s.get(o.grp) === null, A), 'a group of another trip is not found');
   const pid = await S(p1, (s, o) => s.create('passenger', { firstName: 'Stigao', lastName: 'Nazad', groupId: o.grp }).id, A);
