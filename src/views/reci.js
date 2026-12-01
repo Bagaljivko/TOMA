@@ -12,6 +12,7 @@ import { todayIso } from '../payments.js';
 import { notesSheet, callNoteSheet, meetingSheet } from './notesui.js';
 import { callSummarySheet } from './callui.js';
 import { openPalette } from '../shell.js';
+import { allCallsSheet, callsCount } from './callsui.js';
 
 let root, app;
 const clock = (ms) => new Date(ms).toLocaleTimeString(getLang() === 'en' ? 'en-GB' : 'sr-Latn', { hour: '2-digit', minute: '2-digit' });
@@ -72,7 +73,7 @@ const view = {
       if (k === 'due') notesSheet({});
       else if (k === 'search') openPalette(app.go);
       else if (k === 'record') startRecording({});
-      else if (k === 'more') menu([{ label: t('nt.call'), icon: 'phone', onClick: () => callNoteSheet({}) }, { label: t('nt.meeting'), icon: 'text', onClick: () => meetingSheet({}) }, { label: t('nt.callSum'), icon: 'mail', onClick: () => callSummarySheet({}) }], { title: t('rt.manual') });
+      else if (k === 'more') menu([{ label: t('nt.call'), icon: 'phone', onClick: () => callNoteSheet({}) }, { label: t('nt.meeting'), icon: 'text', onClick: () => meetingSheet({}) }, { label: t('nt.callSum'), icon: 'mail', onClick: () => callSummarySheet({}) }, '-', { label: tn('cl.all', callsCount()), icon: 'list', onClick: () => allCallsSheet() }], { title: t('rt.manual') });
     });
     el.addEventListener('scroll', (e) => { const s = e.target; if (!s.classList?.contains('rt-feed')) return; const y = s.scrollTop, down = y > (s._y || 0) + 4; s._y = y; el.classList.toggle('rt-collapsed', down && y > 80); }, { capture: true, passive: true }); // the pill shrinks to a round mic while the feed scrolls
     addEventListener('toma-takes', () => { if (root?.isConnected && !root.hidden) this.render(true); });

@@ -1,5 +1,6 @@
 // Settings (calm layout, S1) texts — same keys in i18n-set.sr.js / .en.js.
 export default {
+ 'wn.045.rt': 'Novi tab „Reci Tomi“: razgovori kao poruke, jedno narandžasto staklo dugme za govor i „Danas“ traka. Podaci su sada u Pregledu i Podešavanjima.',
  'rt.dueHead': 'Danas',
  'set.dataRow': 'Podaci i dokumenti',
  'nav.rt': 'Reci Tomi',
