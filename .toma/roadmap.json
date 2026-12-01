@@ -1547,7 +1547,7 @@
       "id": "VW",
       "src": "user idea via orchestrator, 2026-11-30",
       "title": "Weather card on the passenger page: MET Norway Locationforecast 2.0 (CC BY 4.0, no Open-Meteo — non-commercial), only within 9 days of departure, loaded on a tap, destination rounded to 2 decimals, cached until Expires, at most 2 advice lines (umbrella / waterproof shoes / dress warm / cap-water-sun cream), credit linked, privacy line; pure src/weather.js reusable by the guide page",
-      "status": "planned — after the passenger-page fix release",
+      "status": "v0.42.0 — built on the passenger page (guide page can reuse src/weather.js)",
       "effort": "M",
       "depends": []
     }
