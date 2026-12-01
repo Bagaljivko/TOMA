@@ -27,7 +27,7 @@ await t('N9h: a fresh device with its own empty starter plan connects to a Drive
   expect(own.n === 1 && own.id === 'pln_main', 'the fresh device has a starter plan: ' + JSON.stringify(own));
   // now it connects Google (same account) and syncs for the first time
   await B.page.evaluate(() => { localStorage.setItem('toma-google', JSON.stringify({ connected: true, email: 'ana.test@example.com', name: 'Ana', userId: '1234' })); localStorage.setItem('toma-google-token', JSON.stringify({ t: 'at-fresh02', exp: Date.now() + 864e5 })); });
-  await B.page.reload(); await B.page.waitForFunction(() => window.__toma);
+  await B.page.evaluate(() => window.__toma.store.flushed()); await B.page.reload(); await B.page.waitForFunction(() => window.__toma);
   await waitSync(B.page);
   await syncNow(A.page); await waitSync(A.page);
   const b = await S(B.page, (s) => ({ plans: s.allTrips('plan').length, name: s.all('plan')[0]?.name, groups: s.all('group').map((g) => g.name) }));
@@ -46,9 +46,9 @@ await t('N9h: a starter plan that is used becomes a real one — the first edit 
   const B = await device(d, 'solo03', { connected: false });
   await S(B.page, (s) => { s.create('group', { name: 'Prva grupa' }); });
   await B.page.evaluate(() => { localStorage.setItem('toma-google', JSON.stringify({ connected: true, email: 'ana.test@example.com', name: 'Ana', userId: '1234' })); localStorage.setItem('toma-google-token', JSON.stringify({ t: 'at-solo03', exp: Date.now() + 864e5 })); });
-  await B.page.reload(); await B.page.waitForFunction(() => window.__toma);
+  await B.page.evaluate(() => window.__toma.store.flushed()); await B.page.reload(); await B.page.waitForFunction(() => window.__toma);
   await waitSync(B.page);
-  for (let i = 0; i < 40 && !d.read('solo03')?.records?.some((r) => r.type === 'group' && r.name === 'Prva grupa'); i++) { await syncNow(B.page); await B.page.waitForTimeout(250); } // the upload follows the sync badge by a moment in a loaded run
+  for (let i = 0; i < 160 && !d.read('solo03')?.records?.some((r) => r.type === 'group' && r.name === 'Prva grupa'); i++) { await syncNow(B.page); await B.page.waitForTimeout(250); } // the upload follows the sync badge by a moment in a loaded run
   const f = d.read('solo03');
   expect(f && f.records.some((r) => r.type === 'group' && r.name === 'Prva grupa') && f.records.some((r) => r.type === 'plan' && r.id === 'pln_main'), 'the plan travels with its first group: ' + JSON.stringify((f?.records || []).map((r) => [r.type, r.rev?.slice(0, 20)])) + ' ' + JSON.stringify(await B.page.evaluate(() => ({ info: window.__toma.syncInfo(), plans: window.__toma.store.allTrips('plan').map((p) => [p.id, p.rev, p.adopted]) }))));
   const C = await device(d, 'third04'); await waitSync(C.page); await syncNow(C.page);
@@ -64,7 +64,7 @@ const realPlan = async (d) => {
 };
 const connect = async (B, dev) => {
   await B.page.evaluate((dev) => { localStorage.setItem('toma-google', JSON.stringify({ connected: true, email: 'ana.test@example.com', name: 'Ana', userId: '1234' })); localStorage.setItem('toma-google-token', JSON.stringify({ t: 'at-' + dev, exp: Date.now() + 864e5 })); }, dev);
-  await B.page.reload(); await B.page.waitForFunction(() => window.__toma);
+  await B.page.evaluate(() => window.__toma.store.flushed()); await B.page.reload(); await B.page.waitForFunction(() => window.__toma);
   await waitSync(B.page);
 };
 

@@ -190,12 +190,12 @@ let regResolve = () => {}, swApply = null; const regP = new Promise((r) => { reg
 function registerSW() {
   if (!('serviceWorker' in navigator)) { regResolve(null); return; }
   let updating = false, reg = null;
-  const hadCtl = !!navigator.serviceWorker.controller; // first install claims the page too — that is not an update
+  let hadCtl = !!navigator.serviceWorker.controller; // first install claims the page too — that is not an update
   const typing = () => { const a = document.activeElement; return !!a && (/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) || a.isContentEditable); };
   navigator.serviceWorker.addEventListener('controllerchange', () => {
     if (updating) return location.reload();
     // ANOTHER tab switched to a newer version (e.g. its start-up gate): this page still runs the old code and must not keep syncing with it — reload now when that loses nothing, else the bar takes over
-    if (!hadCtl) return;
+    if (!hadCtl) { hadCtl = true; return; } // the first claim of a page that had no worker yet is not an update — but every change after it is
     if (document.hidden || (!sheetOpen() && !typing() && !(Date.now() - (globalThis.__tomaSigningIn || 0) < 180000))) { updating = true; location.reload(); } else offer();
   });
   // Always ask the registration for the version waiting *now*: after several quick releases the one first offered may already
@@ -286,7 +286,7 @@ async function boot() {
   const idle = window.requestIdleCallback || ((f) => setTimeout(f, 800));
   // N9k: ask for a newer version FIRST and switch to it before anything is written to the shared Drive folder (an outdated device must never sync)
   const ss = (k, v) => { try { return v === undefined ? sessionStorage.getItem(k) : sessionStorage.setItem(k, v); } catch { return null; } };
-  const gate = updateBeforeSync({ controller: !!navigator.serviceWorker?.controller, online: () => navigator.onLine !== false, getReg: () => regP, safe: () => !sheetOpen() && !(Date.now() - (globalThis.__tomaSigningIn || 0) < 180000), apply: () => swApply?.(), guard: { get: () => Number(ss('toma-upd-at') || 0), set: (v) => ss('toma-upd-at', String(v)) } });
+  const gate = updateBeforeSync({ controller: !!navigator.serviceWorker?.controller, online: () => navigator.onLine !== false, getReg: () => regP, safe: () => !sheetOpen() && !(Date.now() - (globalThis.__tomaSigningIn || 0) < 180000), apply: () => swApply?.(), capMs: (location.hostname === '127.0.0.1' && Number(localStorage.getItem('toma-gate-cap'))) || undefined /* tests only: a loaded test machine needs longer than the phone's 8 s to install a new worker */, guard: { get: () => Number(ss('toma-upd-at') || 0), set: (v) => ss('toma-upd-at', String(v)) } });
   idle(() => { initAuth(); persistStorage(); initFeedback(); gate.then((reloading) => { if (location.hostname === '127.0.0.1') { globalThis.__tomaDoc ||= Math.random().toString(36).slice(2); ss('toma-gate-log', JSON.stringify([...JSON.parse(ss('toma-gate-log') || '[]'), [globalThis.__tomaDoc, reloading]])); } if (reloading) return; if (location.hostname === '127.0.0.1') { globalThis.__tomaDoc ||= Math.random().toString(36).slice(2); ss('toma-sync-docs', JSON.stringify([...JSON.parse(ss('toma-sync-docs') || '[]'), globalThis.__tomaDoc])); } /* tests only: which page started the sync */ startSync({ onApplied: () => { ensurePlan(); renderNav(); } }); startRecs({ acct: () => { const a = authState(); return a.userId || a.email || ''; }, makeDrive: () => createDrive({ token: (force) => getToken({ force, silent: true }) }), ready: () => { const a = authState(); return a.connected && !a.needsReconnect && !demoMode() && navigator.onLine !== false; } }); }); sweepTranscripts().catch(() => {}); let swT = 0; storeEvents.addEventListener('change', (e) => { const ty = e.detail?.types || []; if (!(ty.includes('note') || ty.includes('plan') || ty.includes('*'))) return; clearTimeout(swT); swT = setTimeout(() => sweepTranscripts().catch(() => {}), globalThis.__tomaTextSweepMs ?? 12000); }); /* a deleted note or trip takes its kept call text with it — after the undo window */ const recoverCall = () => recoverRecording({ isLive: (sid) => !!globalThis.__tomaRecLive?.has(sid), addTake, attach: attachAudio }).then((r) => { if (r) toast(t('rc.recovered')); }).catch(() => {}); recoverCall(); setTimeout(recoverCall, 20000); document.addEventListener('visibilitychange', () => { if (!document.hidden) recoverCall(); }); });
   armSampleGuard(); // the first traveler or call recorded in the sample plan asks once (the PRIMER badge is gone)
   startTakes(); // MI.11: what was recorded and not yet processed is processed now (the safeguard) — never lost

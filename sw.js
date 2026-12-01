@@ -2,7 +2,7 @@
 // offline). A new version = new CACHE number (node scripts/update-sw.mjs); the app then shows "Reload".
 // Only TOMA's own files are handled; map tiles and Google go straight to the network.
 // Cache names start with "toma-" — the origin is shared with other apps (e.g. Gitara), whose caches are never touched.
-const CACHE = "toma-v149";
+const CACHE = "toma-v152";
 const SHELL = [
   "./",
   "fonts/Geist-Variable.woff2",
@@ -193,8 +193,9 @@ self.addEventListener("install", (e) => {
     await c.addAll(SHELL.map(fresh));
     if (!self.registration.active) { self.skipWaiting(); return; } // first install: take over right away
     // app in the background (no visible window): switch now, hidden windows reload quietly; visible window: "Reload" bar
-    const wins = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
-    if (wins.length && !wins.some((w) => w.visibilityState === "visible")) { bgSwap = true; self.skipWaiting(); }
+    const allHidden = async () => { const wins = await self.clients.matchAll({ type: "window", includeUncontrolled: true }); return wins.length > 0 && !wins.some((w) => w.visibilityState === "visible"); };
+    // a window that is only loading (a reload in progress) can look hidden for a moment: swap only when it is still hidden after a pause, never under someone who is looking
+    if (await allHidden()) { await new Promise((r) => setTimeout(r, 1500)); if (await allHidden()) { bgSwap = true; self.skipWaiting(); } }
   })());
 });
 self.addEventListener("message", (e) => { if (e.data === "SKIP_WAITING") self.skipWaiting(); });
@@ -215,7 +216,7 @@ self.addEventListener("fetch", (e) => {
   if (url.origin !== self.location.origin) return; // tiles, Google APIs → network
   const scope = new URL(self.registration.scope).pathname;
   if (!url.pathname.startsWith(scope)) return; // another app on the same origin
-  if (!cleaning) e.waitUntil(new Promise((r) => setTimeout(r, 3000)).then(cleanup));
+  if (!cleaning) setTimeout(cleanup, 3000); // best effort, NOT held open with waitUntil: a worker with a pending event delays the next version taking over (it re-runs after every restart)
   e.respondWith((async () => {
     const cache = await caches.open(CACHE);
     const isPage = e.request.mode === "navigate" && !/\/(privacy|v)\.html$/.test(url.pathname); // the policy and the driver's sheet are their own pages

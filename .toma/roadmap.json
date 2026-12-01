@@ -1619,6 +1619,14 @@
       ]
     },
     {
+      "id": "AR.back",
+      "src": "QA after-recording round 2026-12-01",
+      "title": "Android Back should close the recording panel / a sheet instead of switching tabs (one history entry per sheet)",
+      "status": "proposed",
+      "effort": "M",
+      "depends": []
+    },
+    {
       "id": "AF",
       "src": "orchestrator, 2026-12-01 (user: 'let it go for now, or let QA deal with it however QA thinks' — they once chose 'Never' for the site, so they cannot see the Chrome 'Save password?' prompt)",
       "title": "Real-browser autofill check (QA's call on method) before the first agency beta: try headed Chromium with a real profile under Xvfb plus chrome://autofill-internals in a cloud session first. If that does not show the save bubble or the autofill classification, test on a tester's phone (Android Chrome + iPhone Safari). Scope: Gemini key, traveler, contact, group, hotel / staff / place forms. (v0.51.0 already removed every known trigger: masked-text key, autocomplete off + manager opt-outs, no tel/email types, no name attributes on record fields, Enter never a native submit.)",

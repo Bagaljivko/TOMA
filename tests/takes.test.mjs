@@ -690,3 +690,45 @@ test('VA2b: the contact and the "sent" state of the old call carry over to the n
   const x = addTake({ text: '', groupId: 'g1', audioId: 'au2', replaces: old.id }); const r = await processTake(x.id, w.deps);
   assert.equal(r.contactId, 'c9'); assert.equal(r.sentAny, true); assert.equal(w.db.find((d) => d.id === r.noteId).contactId, 'c9');
 });
+
+// after-recording release — v0.51.0
+test('AR1: a take that is still being recorded (busy) is never resumed by the start-up safeguard; once it is not busy it goes', async () => {
+  const w = audioWorld(); const x = addTake({ text: SAID, groupId: 'g1' }); let busy = true;
+  const d = { ...w.deps, busy: (id) => busy && id === x.id };
+  assert.deepEqual(await resumeTakes(d, { opened: true }), [], 'not while recording'); assert.equal(getTake(x.id).state, 'recorded');
+  busy = false; assert.deepEqual(await resumeTakes(d, { opened: true }), [x.id]);
+});
+test('AR2: a slow run that outlived its lease is NOT thrown away — its late answer is kept (one note); only a planner cancel drops it', async () => {
+  const w = world(); let release; w.deps.generate = () => new Promise((r) => { release = () => r(reply(MODEL)); });
+  const x = addTake({ text: SAID, groupId: 'g1' }); const run = processTake(x.id, w.deps);
+  await new Promise((r) => setTimeout(r, 5));
+  assert.ok(LEASE_MS >= 300000, 'the lease covers audio 100 s + text fallback 100 s');
+  await resumeTakes(w.deps, { now: Date.now() + LEASE_MS + 1000 }); assert.equal(getTake(x.id).err, 'interrupted'); // the lease check fired
+  release(); const r = await run; assert.equal(r.state, 'ready'); assert.equal(w.db.filter((d) => d.kind === 'call').length, 1);
+  const y = addTake({ text: SAID, groupId: 'g1' }); const run2 = processTake(y.id, w.deps); await new Promise((r2) => setTimeout(r2, 5));
+  cancelTake(y.id); release(); assert.equal((await run2).state, 'failed', 'a cancelled take writes nothing'); assert.equal(w.db.filter((d) => d.kind === 'call').length, 1);
+});
+test('AR6: coming back online retries a take that failed for lack of network at once (not after its backoff); a take that waits for another reason stays', async () => {
+  const w = world(); let calls = 0; w.deps.generate = async () => { calls++; if (calls === 1) throw new GeminiError('network'); return reply(MODEL); };
+  const x = addTake({ text: SAID, groupId: 'g1' }); await processTake(x.id, w.deps); const f = getTake(x.id); assert.equal(f.state, 'failed'); assert.ok(f.retryAt > Date.now());
+  assert.deepEqual(await resumeTakes(w.deps, {}), [], 'the backoff still holds without the online event');
+  assert.deepEqual(await resumeTakes(w.deps, { online: true }), [x.id]); assert.equal(getTake(x.id).state, 'ready');
+});
+test('AR6: the error text only promises a retry that is scheduled', () => {
+  assert.equal(failReason({ err: 'server', retryAt: 1 }).key, 'rc.err.slow'); assert.equal(failReason({ err: 'server' }).key, 'rc.err.slowEnd');
+});
+test('AR2b: once a run is stopped (Prekini → Dodaj još), nothing it returns is written; the newer run owns the take', async () => {
+  const w = world(); const rel = []; w.deps.generate = (req) => new Promise((r) => rel.push(() => r(reply(/budžet 500/.test(JSON.stringify(req)) ? MODEL.replace?.('x', 'y') ?? MODEL : MODEL))));
+  const x = addTake({ text: SAID, groupId: 'g1' }); const runA = processTake(x.id, w.deps); await new Promise((r) => setTimeout(r, 5));
+  cancelTake(x.id); reopenTake(x.id); setTakeText(x.id, SAID + ' budžet 500 evra'); const runB = processTake(x.id, w.deps); await new Promise((r) => setTimeout(r, 5));
+  rel[0](); const a = await runA; assert.notEqual(a.state, 'ready', 'the stopped run writes nothing'); assert.equal(w.db.filter((d) => d.kind === 'call').length, 0);
+  rel[1](); const b = await runB; assert.equal(b.state, 'ready'); assert.equal(w.db.filter((d) => d.kind === 'call').length, 1);
+});
+test('AR6b: after the timed retries ran out, coming back online still retries a network failure (the text promises it)', async () => {
+  const w = world(); w.deps.generate = async () => { throw new GeminiError('network'); };
+  const x = addTake({ text: SAID, groupId: 'g1' });
+  for (let i = 0; i < 4; i++) { reopenTake(x.id); await processTake(x.id, w.deps); } // reopen keeps the retries count
+  patchRetries: { const t0 = getTake(x.id); assert.equal(t0.state, 'failed'); }
+  w.deps.generate = async () => reply(MODEL);
+  assert.deepEqual(await resumeTakes(w.deps, { online: true }), [x.id]); assert.equal(getTake(x.id).state, 'ready');
+});
