@@ -39,6 +39,7 @@ export function openMail(url) { // only ever called from a tap
 /** The ONE action that moves a ready call forward: ask who (several), a new contact (none), else open the mejl. */
 const mainKind = (x) => { const w = whoState(x); return w.kind === 'several' ? 'who' : w.kind === 'none' ? 'newContact' : 'open'; };
 // ---------------- the block: the button, the permanent line, the rows ----------------
+export const takeRowHtml = (x) => rowHtml(x); // the Reci Tomi screen shows processing / failed / waiting takes with the very same rows
 const rowHtml = (x) => {
   const act = (k, label, cls = '') => `<button type="button" class="btn small ${cls}" data-take-act="${k}" data-take="${esc(x.id)}">${esc(label)}</button>`;
   const link = (k, label) => `<button type="button" class="link" data-take-act="${k}" data-take="${esc(x.id)}">${esc(label)}</button>`;

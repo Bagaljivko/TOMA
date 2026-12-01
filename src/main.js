@@ -28,6 +28,7 @@ import settingsView, { installFlow } from './views/settings.js';
 import { startTakes } from './views/recui.js';
 import tripsView from './views/tripsui.js';
 import analyticsView from './views/analyticsui.js';
+import reciView from './views/reci.js';
 import { refreshSummaries, restoreTrip } from './analytics.js';
 
 const NAV = [ // the tab bar / sidebar (keys 1–5)
@@ -35,7 +36,8 @@ const NAV = [ // the tab bar / sidebar (keys 1–5)
   ['grupe', 'users', 'nav.groups', groupsView],
   ['rute', 'route', 'nav.routes', routesView],
   ['sobe', 'bed', 'nav.rooms', roomsView],
-  ['podaci', 'data', 'nav.data', dataView],
+  ['reci-tomi', 'rt', 'nav.rt', reciView],
+  ['podaci', 'data', 'nav.data', dataView], // desktop sidebar (below a divider); on the phone Podaci is reached from Pregled, the palette and Podešavanja
 ];
 // Settings: from the photo (phone) or the gear next to your name (sidebar) — not a tab
 const ROUTES = [...NAV, ['podesavanja', 'settings', 'nav.settings', settingsView], ['putovanja', 'route', 'tr.title', tripsView], ['analitika', 'data', 'an.title', analyticsView]];
@@ -162,7 +164,7 @@ addEventListener('keydown', (e) => {
   const v = ROUTES.find(([id]) => id === active)?.[3];
   if (v?.keys?.(e)) { e.preventDefault(); return; }
   if (isTyping(e) || e.ctrlKey || e.metaKey || e.altKey) return;
-  if (/^[1-5]$/.test(e.key)) { go(`#/${NAV[+e.key - 1][0]}`); e.preventDefault(); }
+  if (/^[1-6]$/.test(e.key)) { go(`#/${NAV[+e.key - 1][0]}`); e.preventDefault(); }
   else if (e.key === '?') { showShortcuts(); e.preventDefault(); }
 });
 
