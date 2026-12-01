@@ -65,7 +65,7 @@ export default {
  'rt.btn': 'Reci Tomi',
  'rt.search': 'Pretraga ljudi',
  'rt.manual': 'Upiši ručno',
- 'rt.today': 'Danas', 'rt.cardLabel': '{n}, beleške',
+ 'rt.today': 'Danas', 'mi5.s.email': 'E-mail', 'mi5.s.msg': 'Poruka', 'mi5.s.reply': 'Odgovor', 'mi5.opened': 'otvoreno u {ch} · {t}', 'mi5.replyQ': 'Stigao je odgovor?', 'mi5.sentAt': '✓ E-mail poslat · {t} — čeka odgovor', 'mi5.draft': 'Kratka poruka · nije e-mail', 'mi5.via': 'Kanal poruke', 'mi5.open': 'Otvori {ch} ↗', 'mi5.late': 'Kasno je — možda sutra ujutru?', 'mi5.copied': 'Tekst je kopiran — nalepi ga u poruku.', 'mi5.askEmail': 'Pitaj za e-mail', 'mi5.askedAt': 'Pitano za e-mail · {t}', 'rt.cardLabel': '{n}, beleške',
  'rt.yesterday': 'Juče',
  'rt.sent': 'E-mail poslat',
  'rt.dueNone': 'Danas: ništa ne čeka',

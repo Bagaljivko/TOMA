@@ -145,6 +145,7 @@ async function act(kind, id) {
   if (kind === 'card') { openCard(id); return; }
   if (kind === 'process') { processAsked(id); return; }
   if (kind === 'more') { reopenTake(id); startRecording({ groupId: x.groupId, takeId: id }); return; }
+  if (kind === 'askEmail') { import('./nudgeui.js').then((m) => m.nudgeClick('askEmail', { dataset: { take: id } })).then(() => window.dispatchEvent(new Event('toma-takes'))); return; } // MI.5: a phone but no address — the chat app opens with the short ask
   if (kind === 'reprocess') { reprocess(id); return; } // VA2: the notes again from the kept recording — the new call replaces this one once it is ready
   if (kind === 'moreAfter') { startRecording({ groupId: x.groupId, parentId: id }); return; } // after processing: a new take that is merged into the same notes
   if (kind === 'delete' || kind === 'dismiss') { dismissTake(id); return; }

@@ -682,7 +682,7 @@
       "id": "MI.5",
       "src": "voice evaluation 2026-11-30 (toma-agency-expert)",
       "title": "A short Viber / SMS version of the follow-up (2–3 lines, same verified items) for teachers, parent representatives and seniors who do not read e-mail",
-      "status": "proposed",
+      "status": "BUILT in v0.55.0 (design E + three steps + G1; desktop keys and the 3-day reply task are proposed below)",
       "effort": "S",
       "depends": [
         "MI.4"
@@ -1653,6 +1653,16 @@
       "status": "proposed",
       "effort": "S",
       "depends": []
+    },
+    {
+      "id": "MI.5b",
+      "src": "user 2026-12-01 (MI.5 design E)",
+      "title": "MI.5 follow-ups: desktop keys V / W / S + Enter for the nudge; a gentle task in Tvoj dan 'Pozovi — nema odgovora na e-mail' when no written reply 3 days after the e-mail (coordinate with J); brand icons for Viber / WhatsApp / SMS in the channel switch (text labels for now)",
+      "status": "proposed",
+      "effort": "M",
+      "depends": [
+        "MI.5"
+      ]
     }
   ],
   "done_recently": [

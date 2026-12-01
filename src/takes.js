@@ -99,8 +99,12 @@ export const markOpened = (id, on = true) => (getTake(id) ? patch(id, { openedAt
 export function markSent(id, sent = true) {
   const x = getTake(id);
   if (!x) return null;
-  return sent ? patch(id, { sent: true, sentAny: true, sentUpTo: (x.items || []).length }) : patch(id, { sent: false });
+  return sent ? patch(id, { sent: true, sentAt: Date.now(), sentAny: true, sentUpTo: (x.items || []).length }) : patch(id, { sent: false });
 }
+/** MI.5: the chat app was OPENED with the short nudge (never "sent" — TOMA cannot know), and how the written reply went. All device-only. */
+export const markNudge = (id, ch, at = Date.now()) => (getTake(id) ? patch(id, { nudge: { ch, at } }) : null);
+export const markReply = (id, yes) => (getTake(id) ? patch(id, { replied: yes ? true : 'no' }) : null);
+export const markAskEmail = (id, at = Date.now()) => (getTake(id) ? patch(id, { askedEmailAt: at }) : null);
 
 /** The one who may process it: recorded / failed (retry) / a processing take with an expired lease. Returns the take or null. Atomic per tab (synchronous storage). */
 export function claim(id, now = Date.now()) {

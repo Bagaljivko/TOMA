@@ -7,6 +7,7 @@ import { t, tn, getLang } from '../i18n.js';
 import { esc, icon, menu, meBtn, layout, fmtDate, fullName, sheet, isTyping } from '../ui.js';
 import { takes, cardLines, markOpened, markSent, getTake, wordCount } from '../takes.js';
 import { whoState } from './whoui.js';
+import { nudgeHtml, nudgeClick, askEmailState } from './nudgeui.js';
 import { recClick, startRecording, takeRowHtml, pasteTake } from './recui.js';
 import { sortedTasks, taskState } from '../notes.js';
 import { todayIso } from '../payments.js';
@@ -43,13 +44,15 @@ function cardHtml(x) {
   const gist = cardLines(x).brief || '', when = clock(x.doneAt || x.at || Date.now()), check = x.letter?.nCheck || x.contra ? (x.letter?.nCheck ? t('rc.row.checkN', { n: x.letter.nCheck }) : t('rc.row.checkShort')) : '', tags = (x.checkItems || []).map((i) => i.text);
   const due = (x.taskIds || []).map((id) => get(id)).filter((k) => k && !k.doneAt && /^\d{4}-\d{2}-\d{2}$/.test(k.due || '')).sort((a, b) => a.due.localeCompare(b.due))[0];
   const asked = x.openedAt && !x.sent; // the mail app was opened but nobody said it went
-  const needs = x.letter && !x.sent && !asked ? (w.kind === 'several' ? ['who', t('rc.pick')] : w.kind === 'none' ? ['newContact', t('rc.mail')] : ['open', t('rc.mail')]) : null;
+  const askMail = askEmailState(x); // a phone but no e-mail address: the main button asks for the address
+  const needs = x.letter && !x.sent && !asked ? (askMail && !x.askedEmailAt ? ['askEmail', t('mi5.askEmail')] : w.kind === 'several' ? ['who', t('rc.pick')] : w.kind === 'none' ? ['newContact', t('rc.mail')] : ['open', t('rc.mail')]) : null;
   return `<article class="rt-card ready" data-take-row="${esc(x.id)}">
     <span class="rt-av" aria-hidden="true">${named && initials(named) ? esc(initials(named)) : icon('user')}</span>
     <div class="rt-body">
       <header><button type="button" class="rt-name" data-take-act="card" data-take="${esc(x.id)}" aria-label="${esc(t('rt.cardLabel', { n: name }))}">${esc(name)}</button>${org ? `<span class="rt-org">${esc(org)}</span>` : ''}<time>${esc(when)}</time><span class="rt-go" aria-hidden="true">${icon('chevR', 'dim')}</span></header>
       ${gist ? `<p class="rt-gist">${esc(gist)}</p>` : ''}
       ${needs || x.sent || check || due || asked ? `<footer>${check ? `<span class="rt-check">${esc(check)}</span>` : ''}${tags.length ? `<span class="rt-tags" aria-hidden="true">${tags.map((g) => `<span class="rt-tag">${esc(g)}</span>`).join('')}</span>` : ''}${needs ? `<button type="button" class="rt-act${needs[0] === 'who' ? '' : ' rt-mail'}" data-take-act="${needs[0]}" data-take="${esc(x.id)}">${needs[0] === 'who' ? '' : icon('mail')}<span>${esc(needs[1])}</span></button>` : x.sent ? `<span class="rt-done">${esc(t('rt.sent'))}</span>` : ''}${asked ? `<span class="rt-ask">${esc(t('rt.asked'))}<button type="button" data-rt="sentYes" data-take="${esc(x.id)}">${esc(t('rt.yes'))}</button><button type="button" data-rt="sentNo" data-take="${esc(x.id)}">${esc(t('rt.notYet'))}</button></span>` : ''}${due ? `<button type="button" class="rt-act" data-rt="cal" data-task="${esc(due.id)}">${esc(t('rt.cal'))}</button>` : ''}</footer>` : ''}
+      ${nudgeHtml(x)}
     </div>
   </article>`;
 }
@@ -122,6 +125,7 @@ const view = {
       if (k === 'due') danasSheet();
       else if (k === 'paste') pasteSheet('');
       else if (k === 'dayOff') { hideTvojDan(); this.render(true); }
+      else if (k === 'nudgeCh' || k === 'nudgeOpen' || k === 'replyYes' || k === 'replyNo') { nudgeClick(k, b).then((ok) => { if (ok) this.render(true); }); }
       else if (k === 'sentYes') markSent(b.dataset.take);
       else if (k === 'sentNo') markOpened(b.dataset.take, false);
       else if (k === 'cal') { const k2 = get(b.dataset.task); if (k2) addToCalendar({ uid: 'toma-task-' + k2.id, date: k2.due, startMin: 9 * 60, endMin: 9 * 60 + 30, title: k2.title, lines: [] }); }

@@ -2,7 +2,7 @@
 // the letter holds only verified items; nothing is processed before 'Obradi' except by the safeguard.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { _useStore, _useTrip, setContact, setTakeText, restoreTake, takesMentioning, addTake, appendToTake, getTake, takes, dismissTake, claim, processTake, undoTake, resumeTakes, markSent, takeMail, makeLetter, wordCount, SAFEGUARD_MS, LEASE_MS } from '../src/takes.js';
+import { markNudge, markReply, markAskEmail, _useStore, _useTrip, setContact, setTakeText, restoreTake, takesMentioning, addTake, appendToTake, getTake, takes, dismissTake, claim, processTake, undoTake, resumeTakes, markSent, takeMail, makeLetter, wordCount, SAFEGUARD_MS, LEASE_MS } from '../src/takes.js';
 import { GeminiError } from '../src/gemini.js';
 import { findWho } from '../src/notes.js';
 import { buildCallRequest } from '../src/followup.js';
@@ -779,4 +779,12 @@ test('the summary and the card say "e-mail", never the model\'s "mejl" (user rul
 test('QA-V54-3: erasing a traveler also finds a name that appears only in the held-back items (checkItems)', () => {
   restoreTake({ id: 'tk1', state: 'ready', at: 1, summary: '• Razgovor', checkItems: [{ kind: 'promised', text: 'Marko Petrović dobija popust' }] });
   assert.deepEqual(takesMentioning({ firstName: 'Marko', lastName: 'Petrović' }), ['tk1']);
+});
+
+test('MI.5: markSent remembers when; markNudge / markReply / markAskEmail are device-only fields on the take (opened is never "sent")', () => {
+  const x = addTake({ text: SAID, groupId: 'g1' }); restoreTake({ ...getTake(x.id), state: 'ready', letter: { subject: 's', body: 'b' }, items: [] });
+  markSent(x.id); const a = getTake(x.id); assert.equal(a.sent, true); assert.ok(a.sentAt > 0);
+  markNudge(x.id, 'viber', 123); assert.deepEqual(getTake(x.id).nudge, { ch: 'viber', at: 123 }); assert.equal(getTake(x.id).sent, true);
+  markReply(x.id, false); assert.equal(getTake(x.id).replied, 'no'); markReply(x.id, true); assert.equal(getTake(x.id).replied, true);
+  markAskEmail(x.id, 55); assert.equal(getTake(x.id).askedEmailAt, 55);
 });
