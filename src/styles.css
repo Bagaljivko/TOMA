@@ -1784,3 +1784,8 @@ body.is-demo .vh h1::after, .dh-demo { display: none !important; } /* the PRIMER
 .rt-card:has(.rt-name:focus-visible) { outline: 2px solid var(--focus, var(--accent)); outline-offset: 2px; }
 .rt-name:focus-visible { outline: none; }
 .rt-body footer .rt-check, .rt-body footer .rt-done { pointer-events: none; } /* plain text, not a control: a tap on it opens the notes like the rest of the card */
+
+/* E-mail is the card's only filled (orange) button — the user's rule "E-mail is the only orange"; choosing a person stays a quiet button */
+.rt-act.rt-mail { display: inline-flex; align-items: center; gap: 8px; background: var(--accent); color: var(--on-accent); box-shadow: var(--shadow-1); }
+.rt-act.rt-mail svg { width: 18px; height: 18px; }
+.rt-act.rt-mail:active { background: var(--accent-strong); }

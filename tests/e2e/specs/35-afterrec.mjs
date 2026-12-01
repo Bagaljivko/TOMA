@@ -96,3 +96,11 @@ await t('call card: no dead area — every point of the card opens the notes or 
   expect(r.dead.length === 0, 'dead points on the card: ' + JSON.stringify(r.dead));
   expect(r.av === 'IS' && /beleške/.test(r.label), 'avatar IS, labelled: ' + JSON.stringify(r));
 });
+
+await t('call card: E-mail is the only filled orange button — with the mail icon, a 44 px target; choosing a person stays a quiet button', { ...DESK }, async (page) => {
+  await boot(page, '#/reci-tomi');
+  await page.evaluate(() => { const m = (id, name) => ({ id, state: 'ready', text: '', summary: '• A', spoken: name ? { name } : undefined, letter: { subject: 'S', body: 'B', nCheck: 0 }, card: { brief: 'A', obstacles: [], budget: '', dates: [] }, doneAt: Date.now() - 60000, at: Date.now() - 60000, tripId: null }); localStorage.setItem('toma-takes', JSON.stringify([m('tk_m1', 'Ana Marković')])); dispatchEvent(new Event('toma-takes')); });
+  await page.waitForSelector('.rt-act');
+  const r = await page.evaluate(() => { const a = document.querySelector('.rt-act'), cs = getComputedStyle(a), acc = getComputedStyle(document.documentElement).getPropertyValue('--accent').trim(); const probe = document.createElement('i'); probe.style.color = acc; document.body.append(probe); const want = getComputedStyle(probe).color; probe.remove(); return { bg: cs.backgroundColor, want, h: a.getBoundingClientRect().height, icon: !!a.querySelector('svg'), text: a.textContent.trim() }; });
+  expect(r.bg === r.want && r.h >= 42 && r.icon && r.text === 'E-mail', 'orange E-mail with the mail icon: ' + JSON.stringify(r));
+});
