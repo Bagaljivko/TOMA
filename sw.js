@@ -2,7 +2,7 @@
 // offline). A new version = new CACHE number (node scripts/update-sw.mjs); the app then shows "Reload".
 // Only TOMA's own files are handled; map tiles and Google go straight to the network.
 // Cache names start with "toma-" — the origin is shared with other apps (e.g. Gitara), whose caches are never touched.
-const CACHE = "toma-v143";
+const CACHE = "toma-v144";
 const SHELL = [
   "./",
   "fonts/Geist-Variable.woff2",
@@ -112,11 +112,13 @@ const SHELL = [
   "src/takes.js",
   "src/textsize.js",
   "src/tour.js",
+  "src/transcripts.js",
   "src/translit.js",
   "src/tripnew.js",
   "src/trips.js",
   "src/ui.js",
   "src/update.js",
+  "src/updategate.js",
   "src/version.js",
   "src/viewer.js",
   "src/views/allotui.js",
