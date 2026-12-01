@@ -1686,3 +1686,25 @@ body.is-demo .vh h1::after, .dh-demo { display: none !important; } /* the PRIMER
 .vw-wx-days li { display: grid; grid-template-columns: 5.2em 24px 1fr auto; gap: 8px; align-items: center; min-height: 36px; }
 .vw-wx-days .wx-d { color: var(--text-2); font-weight: 600; text-transform: capitalize; } .vw-wx-days .wx-i .ic { width: 20px; height: 20px; color: var(--text-2); } .vw-wx-days .wx-k { color: var(--text); } .vw-wx-days .wx-t { font-variant-numeric: tabular-nums; color: var(--text); font-weight: 600; }
 .wx-a { margin: 0; color: var(--text); font-weight: 600; } .wx-credit a { color: inherit; text-decoration: underline; }
+
+/* ---------- 'Toma radi…' (variant B, one-line board): transform + opacity only, paused off screen and while hidden ---------- */
+.rt-bubble { position: relative; display: flex; flex-direction: column; gap: 6px; padding: 10px 12px 12px; border-radius: var(--r-row); background: var(--surface); border: 1px solid var(--line-card); box-shadow: var(--shadow-1); }
+.rt-bubble .rec-row { background: none; border: 0; box-shadow: none; padding: 0; }
+.rt-sign { color: var(--muted); font-size: calc(12px * var(--ts)); font-weight: 650; letter-spacing: .04em; text-transform: uppercase; }
+.rt-bubble [data-proc] .ch { position: relative; display: inline-block; white-space: pre; backface-visibility: hidden; animation: rtFlip .2s cubic-bezier(.2, .9, .1, 1) both; animation-delay: calc(var(--i) * 45ms); }
+.rt-bubble [data-proc] .ch::after { content: ''; position: absolute; left: 0; right: 0; top: 50%; height: 1px; background: var(--line-strong); opacity: 0; animation: rtSeam .2s ease-out both; animation-delay: calc(var(--i) * 45ms); }
+@keyframes rtFlip { from { opacity: 0; transform: perspective(160px) rotateX(-90deg); } to { opacity: 1; transform: none; } }
+@keyframes rtSeam { 0% { opacity: 0; } 40% { opacity: .9; } 100% { opacity: 0; } }
+.rt-skel { display: grid; gap: 8px; padding-top: 4px; }
+.rt-sk { display: grid; grid-template-columns: 112px 1fr; gap: 10px; align-items: center; }
+.rt-skl { color: var(--muted); font-size: calc(12px * var(--ts)); font-weight: 600; animation: rtFlip .22s cubic-bezier(.2, .9, .1, 1) both; animation-delay: calc(.9s + var(--k) * .42s); transform-origin: 50% 50%; }
+.rt-skb { position: relative; display: block; height: 8px; border-radius: var(--r-pill); background: var(--surface-3); overflow: hidden; opacity: 0; animation: rtFade .3s ease-out both; animation-delay: calc(.9s + var(--k) * .42s + .1s); }
+.rt-skb::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--o-1) 38%, transparent), transparent); transform: translateX(-100%); animation: rtShim 2.4s linear infinite; animation-delay: calc(2.4s + var(--k) * .3s); }
+@keyframes rtFade { to { opacity: 1; } } @keyframes rtShim { to { transform: translateX(100%); } }
+.rt-off .ch, .rt-off .ch::after, .rt-off .rt-skl, .rt-off .rt-skb, .rt-off .rt-skb::after, .rt-hidden .ch, .rt-hidden .rt-skb::after, .rt-hidden .rt-skl, .rt-hidden .rt-skb { animation-play-state: paused; }
+.rt-card.rt-in { animation: rtIn .32s cubic-bezier(.2, .9, .1, 1) both; } @keyframes rtIn { from { opacity: 0; transform: translateY(10px) scale(.98); } to { opacity: 1; transform: none; } }
+.rt-ask { display: inline-flex; align-items: center; gap: 4px; color: var(--muted); font-size: calc(13px * var(--ts)); } .rt-ask button { min-height: 44px; min-width: 44px; padding: 0 10px; font-weight: 650; color: var(--text); text-decoration: underline; text-decoration-color: var(--line-strong); text-underline-offset: 3px; }
+@media (prefers-reduced-motion: reduce) { /* static words and a faint orange fill instead of the motion */
+  .rt-bubble [data-proc] .ch, .rt-bubble [data-proc] .ch::after, .rt-skl, .rt-skb, .rt-skb::after, .rt-card.rt-in { animation: none; opacity: 1; transform: none; } .rt-bubble [data-proc] .ch::after, .rt-skb::after { display: none; }
+  .rt-bubble { background: color-mix(in srgb, var(--o-tint) 55%, var(--surface)); }
+}

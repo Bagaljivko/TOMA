@@ -90,6 +90,8 @@ export function takesMentioning(p) {
 }
 export const eraseTakesOf = (p) => { const ids = new Set(takesMentioning(p)); if (ids.size) { const clips = read().filter((x) => ids.has(x.id)).flatMap(clipsOf); write(read().filter((x) => !ids.has(x.id))); clips.forEach((k) => delClip(k)); ids.forEach((tk) => eraseRec({ take: tk })); } return ids.size; };
 /** 'Označi kao poslato' — a tap (TOMA cannot see the mail app). Remembers how many items had gone out, so a later dopuna holds only what the client has not received. */
+/** Device-only: the mail app was opened from this take (drives the soft 'Poslato? Da / Još ne'). Never synced, never in a link. */
+export const markOpened = (id, on = true) => (getTake(id) ? patch(id, { openedAt: on ? Date.now() : undefined }) : null);
 export function markSent(id, sent = true) {
   const x = getTake(id);
   if (!x) return null;

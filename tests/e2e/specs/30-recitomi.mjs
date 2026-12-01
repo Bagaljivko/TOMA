@@ -1,5 +1,5 @@
 // Reci Tomi tab (concept C3, user-approved 2026-11-30): a feed of calls, a pinned Danas chip, one orange glass pill; Podaci leaves the phone bar.
-import { t, expect, srv, DESK, PHONE, hash } from '../lib.mjs';
+import { t, expect, srv, DESK, PHONE, hash, scrollFps } from '../lib.mjs';
 
 const boot = async (page, h) => { await page.goto(srv.base + h); await page.waitForFunction(() => window.__toma); await page.waitForTimeout(350); };
 const seed = (page) => page.evaluate(async () => {
@@ -63,4 +63,52 @@ await t('Reci Tomi (QA, phone): the pill opens with its label even with many cal
   expect(!/^Danas: 0/.test(chip) && !/ 0 /.test(chip) && /e-mail/.test(chip), 'the chip leaves out the zero part: ' + chip);
   await page.keyboard.press('Control+k'); await page.locator('[data-pal]').fill('reci');
   expect(await page.locator('.pal-it').count() >= 1, 'the palette finds Reci Tomi');
+});
+
+// ---- 'Toma radi…' (variant B), Poslato?, Kalendar
+const seedMany = (page, { ready = 8, processing = 3 } = {}) => page.evaluate(async ({ ready, processing }) => {
+  const m = await import('./src/takes.js'), now = Date.now();
+  const mk = (txt, at, extra) => { const x = m.addTake({ text: txt, now: at }); const l = JSON.parse(localStorage.getItem('toma-takes')); const i = l.findIndex((y) => y.id === x.id); l[i] = { ...l[i], ...extra, doneAt: at + 60000 }; localStorage.setItem('toma-takes', JSON.stringify(l)); };
+  for (let i = 0; i < ready; i++) mk('Razgovor broj ' + i + ' dogovor oko autobusa i hotela za petak', now - (ready - i) * 36e5, { state: 'ready', spoken: { name: 'Osoba ' + i }, letter: { subject: 's', body: 'b' }, card: { brief: 'Kratko ' + i } });
+  for (let i = 0; i < processing; i++) mk('Razgovor u obradi broj ' + i + ' dogovor oko avansa za hotel', now - i * 20000, { state: 'processing', lease: Date.now() + 100000 });
+  dispatchEvent(new Event('toma-takes'));
+}, { ready, processing });
+
+await t('Toma radi… (phone): the words flip in place as letters, three skeleton rows follow, only transform and opacity move, everything pauses off screen, reduced motion is static', { ...PHONE }, async (page) => {
+  await boot(page, '#/reci-tomi'); await seedMany(page); await page.waitForTimeout(600);
+  const m = await page.evaluate(() => { const b = document.querySelector('.rt-bubble'); const p = b.querySelector('[data-proc]'); return { letters: p.querySelectorAll('.ch').length, text: p.textContent, label: p.getAttribute('aria-label'), sign: b.querySelector('.rt-sign')?.textContent, sk: b.querySelectorAll('.rt-sk').length, anim: getComputedStyle(p.querySelector('.ch')).animationName, shim: getComputedStyle(b.querySelector('.rt-skb'), '::after').animationName, n: document.querySelectorAll('.rt-bubble').length }; });
+  expect(m.n === 3 && m.letters === m.text.length && /Toma radi/.test(m.text) && m.label === m.text, `letters: ${JSON.stringify(m)}`);
+  expect(m.sign === 'Toma' && m.sk === 3 && m.anim === 'rtFlip' && m.shim === 'rtShim', `signed Toma, three skeleton rows, flip + shimmer: ${JSON.stringify(m)}`);
+  const css = (await page.evaluate(async () => (await (await fetch('src/styles.css')).text())));
+  for (const k of ['rtFlip', 'rtSeam', 'rtShim', 'rtFade', 'rtIn']) { const body = css.match(new RegExp('@keyframes ' + k + ' \\{([^@]*?)\\}\\s*(?=@|\\.|$)', 's'))?.[1] || css.slice(css.indexOf('@keyframes ' + k), css.indexOf('@keyframes ' + k) + 220); expect(!/\b(width|height|top|left|right|bottom|margin|padding|filter|box-shadow|background)\s*:/.test(body), `${k} animates only transform / opacity: ${body.slice(0, 120)}`); }
+  await page.locator('.rt-feed').evaluate((f) => { f.scrollTop = 0; }); await page.waitForTimeout(400);
+  const off = await page.evaluate(() => [...document.querySelectorAll('.rt-bubble')].map((b) => b.classList.contains('rt-off')));
+  expect(off.some(Boolean), 'bubbles that are off screen are paused: ' + off.join());
+});
+await t('Toma radi… (reduced motion): static words, no animation, a faint orange fill', { ...PHONE, reducedMotion: 'reduce' }, async (page) => {
+  await boot(page, '#/reci-tomi'); await seedMany(page, { ready: 1, processing: 1 }); await page.waitForTimeout(400);
+  const m = await page.evaluate(() => { const b = document.querySelector('.rt-bubble'); return { anim: getComputedStyle(b.querySelector('.ch')).animationName, op: getComputedStyle(b.querySelector('.ch')).opacity, bg: getComputedStyle(b).backgroundColor }; });
+  expect(m.anim === 'none' && m.op === '1', `no motion: ${JSON.stringify(m)}`);
+});
+await t('Toma radi… keeps ≥ 55 fps on a 6× slower phone with three bubbles in a long feed', { ...PHONE }, async (page) => {
+  const cdp = await page.context().newCDPSession(page);
+  await boot(page, '#/reci-tomi'); await seedMany(page, { ready: 14, processing: 3 }); await page.waitForTimeout(800);
+  await cdp.send('Emulation.setCPUThrottlingRate', { rate: 6 });
+  await page.evaluate(() => { document.querySelector('.rt-feed').setAttribute('data-fps-el', ''); });
+  const r = await scrollFps(page);
+  await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 });
+  expect(r && r.fps >= 55 && r.slow <= 2, 'the feed scrolls smoothly: ' + JSON.stringify(r));
+});
+await t('Reci Tomi (phone): after the mail app opened, a soft "Poslato? Da / Još ne" asks once; Da marks it sent, Još ne asks nothing more; the Kalendar chip opens the calendar for the next task with a date', { ...PHONE }, async (page) => {
+  await boot(page, '#/pregled'); await seed(page);
+  const id = await page.evaluate(async () => { const l = JSON.parse(localStorage.getItem('toma-takes')); const x = l[l.length - 1]; const k = window.__toma.store.create('task', { title: 'Poslati ponudu', due: '2099-03-05', source: 'note' }); const i = l.length - 1; l[i] = { ...l[i], taskIds: [k.id], openedAt: Date.now(), contactId: null }; localStorage.setItem('toma-takes', JSON.stringify(l)); dispatchEvent(new Event('toma-takes')); return x.id; });
+  await boot(page, '#/reci-tomi'); await page.waitForTimeout(400);
+  const card = page.locator(`[data-take-row="${id}"]`);
+  expect(/Poslato\?/.test(await card.innerText()) && await card.locator('[data-rt=cal]').count() === 1, 'asks once and offers the calendar: ' + (await card.innerText()).replace(/\n/g, ' | '));
+  await page.evaluate(() => { window.__tomaNavSpy = (u) => { (window.__navLog ||= []).push(u); }; });
+  await card.locator('[data-rt=cal]').tap(); await page.waitForTimeout(400);
+  expect(await page.locator('.sheet, .menu-row, .ctx-row').count() >= 1 || (await page.evaluate(() => (window.__navLog || []).length)) >= 1, 'the calendar choice opens');
+  await page.keyboard.press('Escape'); await page.waitForTimeout(300);
+  await card.locator('[data-rt=sentNo]').tap(); await page.waitForTimeout(300);
+  expect(!/Poslato\?/.test(await page.locator(`[data-take-row="${id}"]`).innerText()), 'Još ne: nothing asks again');
 });

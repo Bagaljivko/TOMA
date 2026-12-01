@@ -1,5 +1,10 @@
 // Settings (calm layout, S1) texts — same keys in i18n-set.sr.js / .en.js.
 export default {
+ 'rt.sign': 'Toma',
+ 'rt.asked': 'Sent?',
+ 'rt.yes': 'Yes',
+ 'rt.notYet': 'Not yet',
+ 'rt.cal': 'Calendar',
  'wn.045.rt': 'A new “Tell Toma” tab: calls like messages, one orange glass button to talk, and a “Today” chip. Data now lives under Overview and Settings.',
  'rt.dueHead': 'Today',
  'set.dataRow': 'Data and documents',
