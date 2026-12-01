@@ -11,6 +11,8 @@ export default {
  'rt.yes': 'Da',
  'rt.notYet': 'Još ne',
  'rt.cal': 'Kalendar',
+ 'wn.051.gear': 'Zupčanik za Podešavanja je na istom mestu na svakom ekranu telefona.',
+ 'wn.051.save': 'Pregledač više ne nudi da zapamti lozinku, adresu ili ime: ključ za Gemini je maskirano polje, a polja za unos nemaju imena koja pregledač prepoznaje.',
  'wn.049.day': 'Novo u Reci Tomi: „Tvoj dan“ ujutru (do tri stvari po imenu, ponedeljkom i prošla nedelja) i list „Danas“ sa rokovima i obećanjima.',
  'wn.049.desk': 'Za računar: Ctrl+Z / Ctrl+Shift+Z svuda, izbor više putnika sa trakom za grupne radnje, komande ekrana u Ctrl+K, lepljenje redova iz Excela, prevlačenje putnika na vozilo, Alt+↑/↓ za stanice i „Nalepi tekst“ u Reci Tomi.',
  'wn.047.rt': 'Reci Tomi: „Toma radi…“ dok se razgovor obrađuje, panel za snimanje izrasta iz dugmeta, „×“ briše snimak uz „Vrati“, pitanje „Poslato?“ posle e-maila i Kalendar na kartici. Primer putovanja vas jednom upozori pre prvog pravog putnika.',

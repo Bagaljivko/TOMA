@@ -89,7 +89,7 @@ export function hotelWeb({ name, address = '', current = {}, isNew = false, appl
       const f = fields.get(k), label = t('hw.f.' + k);
       if (!f) return `<div class="hw-row off" data-row="${k}"><input type="checkbox" disabled aria-label="${esc(label)}"><span class="hw-t"><small>${esc(label)}</small><b>${esc(t('geo.st.none'))}</b></span><span class="tag hw-src">—</span></div>`;
       if (f.options) { // OSM and the web disagree: both shown, the planner chooses
-        return `<div class="hw-row" data-row="${k}"><input type="checkbox" data-take="${k}" aria-label="${esc(label)}"><span class="hw-t"><small>${esc(label)} · ${esc(t('hw.differ'))}</small>${f.options.map((o, i) => `<label class="hw-opt"><input type="radio" name="hw-${k}" value="${i}" ${i ? '' : 'checked'}><b>${esc(show(k, o.value))}</b>${srcTag(o)}</label>`).join('')}</span></div>`;
+        return `<div class="hw-row" data-row="${k}"><input type="checkbox" data-take="${k}" aria-label="${esc(label)}"><span class="hw-t"><small>${esc(label)} · ${esc(t('hw.differ'))}</small>${f.options.map((o, i) => `<label class="hw-opt"><input type="radio" name="g${[...fields.keys()].indexOf(k)}" data-g="${k}" value="${i}" ${i ? '' : 'checked'}><b>${esc(show(k, o.value))}</b>${srcTag(o)}</label>`).join('')}</span></div>`;
       }
       const cur = now(k), differs = !isNew && cur != null && String(cur).trim() !== '' && String(cur).trim() !== String(f.value).trim();
       return `<label class="hw-row" data-row="${k}"><input type="checkbox" data-take="${k}" ${differs ? '' : 'checked'}><span class="hw-t"><small>${esc(label)}</small><b>${esc(show(k, f.value))}</b>${differs ? `<small class="hw-now">${esc(t('hw.now', { v: String(cur) }))}</small>` : ''}</span>${srcTag(f)}</label>`;
@@ -101,7 +101,7 @@ export function hotelWeb({ name, address = '', current = {}, isNew = false, appl
   async function take() {
     if (!found) return false;
     const on = (k) => box.querySelector(`[data-take="${k}"]`)?.checked;
-    const val = (k) => { const f = found.fields.get(k); if (!f) return undefined; return f.options ? f.options[+(box.querySelector(`[name="hw-${k}"]:checked`)?.value || 0)].value : f.value; };
+    const val = (k) => { const f = found.fields.get(k); if (!f) return undefined; return f.options ? f.options[+(box.querySelector(`[data-g="${k}"]:checked`)?.value || 0)].value : f.value; };
     const out = {};
     for (const k of ['address', 'location', 'stars', 'phone', 'email', 'description']) if (on(k)) out[k] = val(k);
     if (on('checkInOut')) Object.assign(out, found.fields.get('checkInOut').parts);

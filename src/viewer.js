@@ -4,6 +4,7 @@
 import { local } from './store.js';
 import { t, tn } from './i18n.js';
 import { esc, icon, sheet, toast, menu } from './ui.js';
+import { startNoAutofill } from './noautofill.js';
 import { hhmm } from './model.js';
 import { decodePkg, encodePkg, routeLinks, parseGuideHash, fetchShared, openPkg } from './share.js';
 import { driverEvent, travelerEvent } from './calendar.js';
@@ -378,6 +379,7 @@ addEventListener('hashchange', load);
 addEventListener('keydown', (e) => { if (e.key === 'Escape' && closeTopSheet()) e.preventDefault(); }); // on a laptop: Esc closes the open sheet, as in the app
 // A photo that cannot load (a deleted sample photo, a web photo while offline) is hidden — never a broken-image mark.
 document.addEventListener('error', (e) => { if (e.target?.tagName === 'IMG') e.target.style.display = 'none'; }, true);
+startNoAutofill(); // the traveler / driver / guide page never invites the browser to save anything either
 load();
 // the same service worker as the app keeps this page and the sheet on the phone, so the next open works without signal
 if ('serviceWorker' in navigator && /^https?:/.test(location.protocol)) addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));

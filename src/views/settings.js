@@ -51,10 +51,13 @@ const view = {
       await setDemo(on, seedData);
       location.hash = '#/pregled'; location.reload();
     });
+    // a typed key never lingers in a field the browser could read when the route changes: back to the saved display (or empty) on leaving
+    const forgetTyped = () => root?.querySelectorAll('[data-key]').forEach((i) => { i.value = geminiKey() ? '••••••••' + geminiKey().slice(-4) : ''; });
+    addEventListener('hashchange', forgetTyped); addEventListener('pagehide', forgetTyped); document.addEventListener('visibilitychange', () => { if (document.hidden) forgetTyped(); });
     el.addEventListener('submit', (e) => {
       if (!e.target.matches('[data-gem-form]')) return;
       e.preventDefault();
-      const f = e.target, k = f.elements.key.value.trim();
+      const f = e.target, k = f.querySelector('[data-key]').value.trim();
       if (k && !k.startsWith('••') && !hasConsent() && !f.elements.consent?.checked) { toast(t('set.gemNeedConsent'), { kind: 'bad' }); return; } // saving a key needs the ONE consent
       if (f.elements.consent?.checked) giveConsent();
       setGemini(k.startsWith('••') ? geminiKey() : k, f.elements.model.value); clearModelNotice();
@@ -175,7 +178,7 @@ function nameSheet() {
     if (!n) { input.focus(); return false; } // an empty name is not saved; the sheet stays
     setCurrentUser({ ...currentUser(), name: n }); toast(t('common.saved')); view.render();
   };
-  const sh = sheet({ title: t('set.myNameShort'), sub: t('set.myName'), size: 'sm', body: `<form data-myname-form><label class="fld"><span>${esc(t('set.myNameShort'))}</span><input data-myname-in value="${esc(me.name)}" autocomplete="name"></label></form>`,
+  const sh = sheet({ title: t('set.myNameShort'), sub: t('set.myName'), size: 'sm', body: `<form data-myname-form data-own><label class="fld"><span>${esc(t('set.myNameShort'))}</span><input data-myname-in value="${esc(me.name)}" autocomplete="name"></label></form>`,
     actions: [{ label: t('common.cancel') }, { label: t('common.save'), kind: 'primary', onClick: save }] });
   const form = sh.body.querySelector('[data-myname-form]');
   form.addEventListener('submit', (e) => { e.preventDefault(); if (save(sh) !== false) sh.close(); });
@@ -192,7 +195,7 @@ function geminiPage() {
         <section class="set-sec">
           <div class="drive-card ${geminiKey() ? 'on' : ''}"><span class="set-ic big">${icon('spark')}</span><div class="set-t"><b>${esc(geminiKey() ? t('set.gemOn') : t('set.gemOff'))}</b><small>${esc(geminiKey() && lastModel() ? t('set.gemWorks', { m: lastModel() }) : t('set.gemHint'))}</small></div></div>
           <form class="gem-form" data-gem-form autocomplete="off">
-            <label class="fld"><span>${esc(t('set.gemKey'))}</span><input name="key" type="password" spellcheck="false" placeholder="AIza…" value="${geminiKey() ? '••••••••' + esc(geminiKey().slice(-4)) : ''}"></label>
+            <label class="fld"><span>${esc(t('set.gemKey'))}</span><input data-key type="text" class="secret" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="AIza…" value="${geminiKey() ? '••••••••' + esc(geminiKey().slice(-4)) : ''}"></label>
             <label class="fld"><span>${esc(t('set.gemModel'))}</span><span class="gem-model"><select name="model">${[AUTO, ...modelList()].map((m) => `<option value="${esc(m)}" ${m === geminiModel() ? 'selected' : ''}>${esc(m === AUTO ? t('set.gemAuto') : m)}</option>`).join('')}</select><button type="button" class="icon-btn" data-act="gemModels" title="${esc(t('set.gemRefresh'))}" aria-label="${esc(t('set.gemRefresh'))}" ${geminiKey() ? '' : 'disabled'}>${icon('refresh')}</button></span></label>
             ${hasConsent() ? '' : `<label class="gc-ck"><input type="checkbox" name="consent"><span>${esc(t('gc.ck'))} · <a href="privacy.html?lang=${getLang()}" target="_blank" rel="noopener">${esc(t('gc.policy'))}</a></span></label>`}
             <div class="gem-a"><button type="submit" class="btn primary">${esc(t('common.save'))}</button><button type="button" class="btn" data-act="gemTest">${esc(t('set.gemTest'))}</button>${geminiKey() ? `<button type="button" class="btn ghost" data-act="gemRemove">${esc(t('set.gemRemove'))}</button>` : ''}<a class="link" href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">${icon('link')} ${esc(t('set.gemGet'))}</a></div>
@@ -311,7 +314,7 @@ async function onClick(e) {
     b.disabled = false;
     toast(t(`update.${r}`));
   } else if (act === 'gemTest') {
-    const f = root.querySelector('[data-gem-form]'), k = f.elements.key.value.trim(), key = k.startsWith('••') ? geminiKey() : k;
+    const f = root.querySelector('[data-gem-form]'), k = f.querySelector('[data-key]').value.trim(), key = k.startsWith('••') ? geminiKey() : k;
     if (!key) { toast(t('gem.e.nokey'), { kind: 'bad' }); return; }
     b.disabled = true;
     try { const m = await testKey(key, f.elements.model.value); toast(t('set.gemOk', { m })); if (key === geminiKey()) view.render(); }
@@ -348,7 +351,7 @@ function feedbackSheet() {
   let kind = 'idea';
   const s = sheet({
     title: t('fb.send'), size: 'md',
-    body: `<form class="fb-form" novalidate>
+    body: `<form class="fb-form" novalidate data-own>
       <div class="chips wrap" role="radiogroup">${KINDS.map(([k, ic]) => `<button type="button" class="chip ${k === kind ? 'on' : ''}" role="radio" aria-checked="${k === kind}" data-kind="${k}">${icon(ic)}${esc(t('fb.k.' + k))}</button>`).join('')}</div>
       <label class="fld"><span>${esc(t('fb.text'))}</span><textarea name="text" rows="5" placeholder="${esc(t('fb.textPh'))}"></textarea></label>
       <label class="fld"><span>${esc(t('fb.email'))}</span><input name="email" type="email" value="${esc(userEmail())}" placeholder="ime@primer.rs" autocomplete="email"></label>
@@ -369,9 +372,9 @@ async function diagSheet() {
   const report = await buildReport();
   sheet({
     title: t('fb.diag'), sub: t('fb.diagSub'), size: 'lg',
-    body: `<label class="fld"><span>${esc(t('fb.note'))}</span><input name="note" placeholder="${esc(t('fb.notePh'))}"></label>
+    body: `<div data-own><label class="fld"><span>${esc(t('fb.note'))}</span><input name="note" placeholder="${esc(t('fb.notePh'))}"></label>
       <label class="fld"><span>${esc(t('fb.email'))}</span><input name="email" type="email" value="${esc(userEmail())}" autocomplete="email"></label>
-      <pre class="diag-report" tabindex="0">${esc(report)}</pre>`,
+      <pre class="diag-report" tabindex="0">${esc(report)}</pre></div>`,
     actions: [{ label: t('fb.copy'), onClick: async () => { try { await navigator.clipboard.writeText(report); toast(t('fb.copied')); } catch {} return false; } },
       { label: t('fb.sendBtn'), kind: 'primary', onClick: (api) => { const email = api.body.querySelector('[name=email]').value.trim(); local.set('fb-email', email); enqueue({ app: 'toma', kind: 'diag', note: api.body.querySelector('[name=note]').value.trim(), email, report: report.slice(0, 45000) }).then(sentToast); } }],
   });

@@ -6,7 +6,7 @@ await t('one Gemini consent (MI.13): saving a key needs the tick (with the priva
   await page.goto(srv.base + '#/podesavanja/gemini'); await page.waitForFunction(() => window.__toma); await page.waitForTimeout(300);
   const form = page.locator('[data-gem-form]');
   expect(await form.locator('[name=consent]').count() === 1 && await form.locator('a[href*="privacy.html"]').count() === 1, 'a tick with the link to the privacy policy sits in the key form');
-  await form.locator('[name=key]').fill('AIza-consent-test-key-xxxxxxxxxxxxxxxx');
+  await form.locator('[data-key]').fill('AIza-consent-test-key-xxxxxxxxxxxxxxxx');
   await form.locator('button[type=submit]').click();
   expect(await page.evaluate(() => localStorage.getItem('toma-gemini-key')) === null, 'without the tick the key is not saved');
   await form.locator('[name=consent]').check(); await form.locator('button[type=submit]').click();

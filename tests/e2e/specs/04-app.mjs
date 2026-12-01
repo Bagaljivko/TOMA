@@ -162,7 +162,7 @@ await t('profiles: staff, hotels, vehicles; edit with validation; new staff; tra
   await page.locator('[data-prof-tab=vozila]').click();
   await page.locator('.pf-l-vehicle').waitFor();
   await page.locator('.pf-card').filter({ hasText: 'Setra' }).click();
-  const plate = page.locator('.pf-form [name=plate]');
+  const plate = page.locator('.pf-form [data-f=plate]');
   await plate.fill('BG 9O34-PT');
   await page.locator('.sheet .btn.primary').click();
   await page.locator('.fld.bad[data-fld=plate] .fld-err:not([hidden])').waitFor(); // refused: O instead of 0
@@ -174,8 +174,8 @@ await t('profiles: staff, hotels, vehicles; edit with validation; new staff; tra
   await page.locator('.pf-l-staff').waitFor();
   const before = await page.locator('.pf-card').count();
   await page.locator('[data-prof-new=staff]').click();
-  await page.locator('.pf-form [name=name]').fill('Milica Đokić');
-  await page.locator('.pf-form [name=phone]').fill('+381 64 123 4567');
+  await page.locator('.pf-form [data-f=name]').fill('Milica Đokić');
+  await page.locator('.pf-form [data-f=phone]').fill('+381 64 123 4567');
   await page.locator('.pf-form label.chip').filter({ hasText: 'EN' }).click();
   await page.locator('.sheet .btn.primary').click();
   await page.locator('.pf-card').filter({ hasText: 'Milica Đokić' }).waitFor();
@@ -279,7 +279,7 @@ await t('gemini: key set up once in Settings, pasted text read into the review, 
   await page.locator('[data-paste=passengers]').click();
   await page.locator('.sheet .btn.primary').click(); // "Set up" → Settings
   await hash(page, /podesavanja/);
-  await page.locator('[data-gem-form] [name=key]').fill('AIza-test-key-1234');
+  await page.locator('[data-gem-form] [data-key]').fill('AIza-test-key-1234');
   await page.locator('[data-gem-form] [name=consent]').check(); // MI.13: the ONE consent is given here, with the key
   await page.locator('[data-gem-form] [type=submit]').click();
   await page.waitForFunction(() => document.querySelectorAll('[data-gem-form] select[name=model] option').length === 3, null, { timeout: 5000 }); // Automatski + the two models this key can use (no embedding model)
@@ -287,7 +287,7 @@ await t('gemini: key set up once in Settings, pasted text read into the review, 
   await page.locator('[data-act=gemTest]').click();
   await page.locator('.toast').filter({ hasText: 'odgovorio je gemini-2.5-flash' }).waitFor();
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem('toma-gemini-key'))) === 'AIza-test-key-1234', 'key on this device');
-  expect((await page.locator('[data-gem-form] [name=key]').inputValue()).startsWith('••'), 'key masked');
+  expect((await page.locator('[data-gem-form] [data-key]').inputValue()).startsWith('••'), 'key masked');
   await page.goto(srv.base + '#/podaci');
   await page.locator('[data-paste=passengers]').click();
   expect(await page.locator('.gc-sheet').count() === 0, 'the consent was given with the key: no notice again (MI.13)');
@@ -432,7 +432,7 @@ await t('QA fixes: import review predicts skips; empty age refused in Serbian; s
   // traveler editor: empty age → app message, not saved as 0
   await page.goto(srv.base + '#/grupe/grp_por');
   await page.locator('.pax-tbl tbody tr[data-p]').first().click();
-  await page.locator('.pax-form [name=age]').fill('');
+  await page.locator('.pax-form [data-f=age]').fill('');
   await page.locator('.pax-form .form-f .primary').click();
   await page.locator('.pax-form .fld.bad .fld-err').filter({ hasText: 'Obavezno' }).waitFor();
   // a sheet belongs to its screen
@@ -609,16 +609,16 @@ await t('design D9: palette sections; desktop custom pickers (phones keep the na
   await page.keyboard.press('Escape');
   await page.goto(srv.base + '#/grupe/grp_por');
   await page.locator('.pax-tbl tr[data-p]').first().click();
-  const btn = page.locator('.pax-form .csel:has(select[name=pickupId]) .csel-btn');
+  const btn = page.locator('.pax-form .csel:has(select[data-f=pickupId]) .csel-btn');
   await btn.waitFor();
-  const before = await page.locator('.pax-form select[name=pickupId]').inputValue();
+  const before = await page.locator('.pax-form select[data-f=pickupId]').inputValue();
   expect((await btn.innerText()).length > 3, 'picker shows the chosen option');
   await btn.click();
   const opts = page.locator('.ctx .ctx-row');
   await opts.nth(1).waitFor();
   const pick = (await opts.nth(1).innerText()).trim();
   await opts.nth(1).click();
-  expect(await page.locator('.pax-form select[name=pickupId]').inputValue() !== before && (await btn.innerText()).trim() === pick, 'choosing in the custom picker sets the form value');
+  expect(await page.locator('.pax-form select[data-f=pickupId]').inputValue() !== before && (await btn.innerText()).trim() === pick, 'choosing in the custom picker sets the form value');
   await page.setViewportSize({ width: 2400, height: 1200 });
   await page.goto(srv.base + '#/podaci');
   await page.locator('.ucard').first().waitFor();
@@ -628,8 +628,8 @@ await t('design D9: palette sections; desktop custom pickers (phones keep the na
   await pp.goto(srv.base + '#/grupe/grp_por?p=' + 'x');
   await pp.goto(srv.base + '#/grupe/grp_por');
   await pp.locator('.prow').first().tap();
-  await pp.locator('.sheet select[name=pickupId]').waitFor();
-  expect(await pp.locator('.sheet .csel').count() === 0 && await pp.locator('.sheet select[name=pickupId]').evaluate((e) => getComputedStyle(e).appearance) === 'none', 'phones keep the native picker, restyled');
+  await pp.locator('.sheet select[data-f=pickupId]').waitFor();
+  expect(await pp.locator('.sheet .csel').count() === 0 && await pp.locator('.sheet select[data-f=pickupId]').evaluate((e) => getComputedStyle(e).appearance) === 'none', 'phones keep the native picker, restyled');
   await ph.close();
 });
 
@@ -720,11 +720,11 @@ await t('guided tour: two tours (the first 5 minutes, everything else) start fro
 await t('sheets: auto-focus never steals focus from a field you already clicked (typing went into the wrong field)', { ...DESK }, async (page) => {
   await page.goto(srv.base + '#/podaci/profili/vozila');
   await page.locator('.pf-l-vehicle .pf-card').first().waitFor();
-  await page.evaluate(() => { document.querySelector('.pf-l-vehicle .pf-card').click(); document.querySelector('.pf-form [name=plate]').focus(); }); // open + click a field in the same instant
+  await page.evaluate(() => { document.querySelector('.pf-l-vehicle .pf-card').click(); document.querySelector('.pf-form [data-f=plate]').focus(); }); // open + click a field in the same instant
   await page.waitForTimeout(150);
-  expect(await page.evaluate(() => document.activeElement?.name) === 'plate', 'focus stays where the user put it');
+  expect(await page.evaluate(() => document.activeElement?.dataset?.f) === 'plate', 'focus stays where the user put it');
   await page.keyboard.type('X');
-  expect(!(await page.locator('.pf-form [name=name]').inputValue()).includes('X'), 'nothing typed into the name field');
+  expect(!(await page.locator('.pf-form [data-f=name]').inputValue()).includes('X'), 'nothing typed into the name field');
 });
 
 await t('intro exit: a gentle zoom and blur as it leaves (approved by the user); a plain fade with reduced motion', { ...PHONE }, async (page, ctx) => {

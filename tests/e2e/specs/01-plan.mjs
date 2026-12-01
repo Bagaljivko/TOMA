@@ -40,7 +40,7 @@ await t('own data: Rute shows the real plan, new groups join it, travelers witho
   expect(ids.family.every((id) => why[id] === 'family'), 'family of 5 with a 4-seat van → family too big');
   // 1.2 a new group made on screen belongs to the real plan (was given the sample plan's id)
   await page.goto(srv.base + '#/grupe'); await page.locator('.v-grupe [data-act=newGroup]').click();
-  await page.locator('[data-gform] input[name=name]').fill('Nova grupa');
+  await page.locator('[data-gform] input[data-f=name]').fill('Nova grupa');
   await page.locator('.sheet').getByRole('button', { name: 'Sačuvaj' }).click();
   await hash(page, /#\/grupe\/grp_/);
   const newPlan = await page.evaluate(() => window.__toma.store.all('group').find((g) => g.name === 'Nova grupa')?.planId);
@@ -82,7 +82,7 @@ const ownData = async (page) => { // a fresh device with the agency's own (empty
 await t('trip details (plan 1.1): own plan asks for them on Pregled; saved name, dates and arrival show everywhere; return before departure refused', { ...DESK }, async (page) => {
   await ownData(page);
   await page.goto(srv.base + '#/pregled'); await page.locator('.dash-trip').click();
-  const f = (k) => page.locator(`[data-trip] [name=${k}]`);
+  const f = (k) => page.locator(`[data-trip] [data-f=${k}]`);
   expect(await f('arriveBy').inputValue() === '11:00', 'arrival starts at the usual 11:00');
   await f('name').fill('Tara — ekskurzija'); await f('destination').fill('Tara, Kaluđerske Bare');
   await f('date').fill('2027-06-12'); await f('returnDate').fill('2027-06-10'); await f('arriveBy').fill('10:30');
@@ -113,7 +113,7 @@ await t('pickup places (plan 1.3/1.4): Mesta polaska tab, map pin, no-location w
   const gid = await page.evaluate(async () => { const S = window.__toma.store, plan = S.all('plan')[0]; const h = S.create('hotel', { name: 'Hotel Omorika', lat: 43.89, lng: 19.46 }); const g = S.create('group', { name: 'Škola', kind: 'school', planId: plan.id, hotelId: h.id }); await S.flushed(); return g.id; });
   await page.goto(srv.base + '#/podaci/profili/mesta'); await page.locator('[data-prof-new=place]').click();
   const sh = page.locator('.sheet.pf-sheet');
-  await sh.locator('[name=name]').fill('Slavija'); await sh.locator('[name=city]').fill('Beograd');
+  await sh.locator('[data-f=name]').fill('Slavija'); await sh.locator('[data-f=city]').fill('Beograd');
   await sh.locator('.pin-map.leaflet-container').waitFor();
   await page.waitForTimeout(400);
   await sh.locator('.pin-map').click({ position: { x: 200, y: 120 } });
@@ -122,22 +122,22 @@ await t('pickup places (plan 1.3/1.4): Mesta polaska tab, map pin, no-location w
   await page.waitForFunction(() => window.__toma.store.all('place').some((x) => x.name === 'Slavija' && Number.isFinite(x.lat) && Number.isFinite(x.lng) && x.kind === 'pickup'));
   // a place saved without a pin is listed with the warning
   await page.locator('[data-prof-new=place]').click();
-  await sh.locator('[name=name]').fill('Spens'); await sh.getByRole('button', { name: 'Sačuvaj' }).click();
+  await sh.locator('[data-f=name]').fill('Spens'); await sh.getByRole('button', { name: 'Sačuvaj' }).click();
   await page.locator('.pf-place', { hasText: 'Spens' }).locator('[data-noloc]').waitFor();
   expect(await page.locator('.pf-place', { hasText: 'Slavija' }).locator('[data-noloc]').count() === 0, 'pinned place has no warning');
   // a new hotel has no made-up location
   await page.goto(srv.base + '#/podaci/profili/hoteli'); await page.locator('[data-prof-new=hotel]').click();
   expect(await sh.locator('[data-pin-tag].warn').count() === 1, 'new hotel starts without a location');
-  await sh.locator('[name=name]').fill('Vila Javor'); await sh.getByRole('button', { name: 'Sačuvaj' }).click();
+  await sh.locator('[data-f=name]').fill('Vila Javor'); await sh.getByRole('button', { name: 'Sačuvaj' }).click();
   await page.waitForFunction(() => window.__toma.store.all('hotel').some((h) => h.name === 'Vila Javor' && h.lat == null));
   await page.locator('.pf-hotel', { hasText: 'Vila Javor' }).locator('[data-noloc]').waitFor();
   // traveler form: "+ Novo mesto polaska…" creates the place and selects it
   await page.goto(srv.base + '#/grupe/' + gid); await page.locator('[data-act=newPax]').first().click();
   const pax = page.locator('form.pax-form');
-  await pax.locator('[name=firstName]').fill('Mina'); await pax.locator('[name=lastName]').fill('Ilić'); await pax.locator('[name=age]').fill('13');
+  await pax.locator('[data-f=firstName]').fill('Mina'); await pax.locator('[data-f=lastName]').fill('Ilić'); await pax.locator('[data-f=age]').fill('13');
   await pax.locator('.csel:has([data-pickup]) button').click(); // the desktop picker (D9), as a person uses it
   await page.locator('.ctx-row', { hasText: 'Novo mesto polaska' }).click();
-  await sh.locator('[name=name]').fill('Autobuska stanica'); await sh.locator('[name=city]').fill('Čačak');
+  await sh.locator('[data-f=name]').fill('Autobuska stanica'); await sh.locator('[data-f=city]').fill('Čačak');
   await sh.getByRole('button', { name: 'Sačuvaj' }).click();
   await page.waitForFunction(() => { const s = document.querySelector('form.pax-form [data-pickup]'); return s && s.selectedOptions[0]?.textContent.includes('Autobuska stanica'); });
   await page.waitForFunction(() => document.querySelector('form.pax-form .csel:has([data-pickup]) button')?.textContent.includes('Autobuska stanica'), null, { timeout: 3000 }).catch(() => { throw new Error('the picker label shows the new place'); });
@@ -185,7 +185,7 @@ await t('address search (plan 4.1): results in Serbian Latin, pick one → pin, 
   expect(asked.length === 1 && /q=Slavija%2C%20Beograd/.test(asked[0]), 'only the typed text was sent');
   await sh.locator('[data-geo-i="0"]').click();
   await sh.locator('[data-pin-tag]:not(.warn)').waitFor();
-  expect(await sh.locator('[name=name]').inputValue() === 'Trg Slavija' && await sh.locator('[name=city]').inputValue() === 'Beograd', 'empty name and town filled from the result');
+  expect(await sh.locator('[data-f=name]').inputValue() === 'Trg Slavija' && await sh.locator('[data-f=city]').inputValue() === 'Beograd', 'empty name and town filled from the result');
   await sh.getByRole('button', { name: 'Sačuvaj' }).click();
   await page.waitForFunction(() => window.__toma.store.all('place').some((x) => x.name === 'Trg Slavija' && Math.abs(x.lat - 44.8025) < 1e-6 && Math.abs(x.lng - 20.4667) < 1e-6));
   // offline: no request, plain words

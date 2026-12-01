@@ -99,10 +99,10 @@ await t('locks (6.6): earliest start is a trip setting — no vehicle leaves bef
   await ready(page, '#/pregled');
   await page.evaluate(async () => (await import('./src/views/trip.js')).tripSheet());
   const f = page.locator('.trip-sheet'); await f.waitFor();
-  expect(await f.locator('[name=startFrom]').inputValue() === '05:00', 'starts at 05:00, as before');
+  expect(await f.locator('[data-f=startFrom]').inputValue() === '05:00', 'starts at 05:00, as before');
   const order = await f.evaluate((s) => { const a = s.querySelector('[data-fld=startFrom]').getBoundingClientRect(), b = s.querySelector('[data-fld=arriveBy]').getBoundingClientRect(); return Math.abs(a.top - b.top) < 4 && a.left < b.left; });
   expect(order, 'next to the latest arrival');
-  await f.locator('[name=startFrom]').fill('07:00');
+  await f.locator('[data-f=startFrom]').fill('07:00');
   await f.getByRole('button', { name: 'Sačuvaj' }).click(); await f.waitFor({ state: 'detached' });
   const pr = await proposal(page);
   expect(pr.routes.every((r) => r.start >= '07:00') && pr.late > 0, 'nobody before 07:00; the held-back ones arrive late: ' + pr.routes.map((r) => r.start));
@@ -175,9 +175,9 @@ await t('QA (6.6 review): new trip times are a change too — Optimizuj does not
   // trip details: an impossible pair is refused, a later earliest start is saved
   await page.evaluate(async () => (await import('./src/views/trip.js')).tripSheet());
   const f = page.locator('.trip-sheet'); await f.waitFor();
-  await f.locator('[name=startFrom]').fill('12:00'); await f.getByRole('button', { name: 'Sačuvaj' }).click();
+  await f.locator('[data-f=startFrom]').fill('12:00'); await f.getByRole('button', { name: 'Sačuvaj' }).click();
   expect((await f.locator('[data-fld=startFrom] .fld-err').innerText()).includes('pre dolaska') && await page.evaluate(() => window.__toma.store.all('plan')[0].startFrom !== '12:00'), 'earliest start after the arrival time is refused');
-  await f.locator('[name=startFrom]').fill('07:30'); await f.getByRole('button', { name: 'Sačuvaj' }).click(); await f.waitFor({ state: 'detached' });
+  await f.locator('[data-f=startFrom]').fill('07:30'); await f.getByRole('button', { name: 'Sačuvaj' }).click(); await f.waitFor({ state: 'detached' });
   await page.locator('.v-rute [data-act=optimize]').click();
   const panel = page.locator('.sheet-back:not(.out) .opt-panel'); await panel.waitFor();
   expect(await panel.locator('[data-opt-late]').count() === 1, 'the proposal opens and names the late arrivals');

@@ -87,7 +87,7 @@ export function callSummarySheet({ groupId = null } = {}) {
       <label class="fld"><span>${esc(t('cs.body'))}</span><textarea data-body rows="14" maxlength="6000">${esc(letter.body)}</textarea></label>
       <p class="hint cs-left" data-left hidden></p>
       <button type="button" class="link" data-act="regen" ${letter.edited ? '' : 'hidden'}>${esc(t('cs.regen'))}</button>
-      <label class="fld"><span>${esc(t('cs.to'))}</span><input data-to type="email" autocomplete="off" inputmode="email" value="${esc(letter.to)}"></label>
+      <label class="fld"><span>${esc(t('cs.to'))}</span><input data-to type="text" autocomplete="off" inputmode="email" value="${esc(letter.to)}"></label>
       <div class="nt-acts"><button type="button" class="btn" data-act="copy">${icon('copy')}<span>${esc(t('cs.copy'))}</span></button><a class="btn" data-mailto href="#" role="button">${icon('mail')}<span>${esc(t('cs.mail'))}</span></a></div>
       <p class="hint" data-long hidden>${esc(t('cs.mailLong'))}</p>
       <div class="nt-foot"><button type="button" class="btn ghost" data-act="toReview">${esc(t('cs.back'))}</button><button type="button" class="btn primary" data-act="save">${esc(t('cs.save'))}</button></div>`;

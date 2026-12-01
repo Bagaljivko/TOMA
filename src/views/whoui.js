@@ -42,8 +42,8 @@ export function contactSheet({ spoken = {}, contact = null, onSave }) {
   const s = sheet({ title: t(contact ? 'rc.contact.edit' : 'rc.contact.title'), size: 'sm', className: 'rc-contact',
     body: `<label class="fld"><span>${esc(t('rc.c.name'))}</span><input data-name type="text" maxlength="80" autocomplete="off" value="${esc(contact?.name ?? spoken.name ?? '')}"></label>
       <label class="fld"><span>${esc(t('rc.c.org'))}</span><input data-org type="text" maxlength="80" autocomplete="off" value="${esc(contact?.org ?? spoken.org ?? '')}"></label>
-      <label class="fld"><span>${esc(t('rc.c.email'))}</span><input data-email type="email" inputmode="email" maxlength="120" autocomplete="off" value="${esc(contact?.email ?? '')}"></label>
-      <label class="fld"><span>${esc(t('rc.c.phone'))}</span><input data-phone type="tel" inputmode="tel" maxlength="30" autocomplete="off" value="${esc(contact?.phone ?? '')}"></label>
+      <label class="fld"><span>${esc(t('rc.c.email'))}</span><input data-email type="text" inputmode="email" maxlength="120" autocomplete="off" value="${esc(contact?.email ?? '')}"></label>
+      <label class="fld"><span>${esc(t('rc.c.phone'))}</span><input data-phone type="text" inputmode="tel" maxlength="30" autocomplete="off" value="${esc(contact?.phone ?? '')}"></label>
       <p class="hint">${esc(t('rc.c.privacy'))}</p>`,
     actions: [{ label: t('common.cancel'), kind: 'ghost' }, { label: t('rc.c.save'), kind: 'primary', onClick: () => {
       const v = (k) => s.body.querySelector(`[data-${k}]`).value.trim(), name = v('name'), email = v('email');

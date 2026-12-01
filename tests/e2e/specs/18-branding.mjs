@@ -49,7 +49,7 @@ await t('branding (N8): logo made small on this device, colour from the fixed se
   expect(pk.trv.ac === 'blue' && !('lg' in pk.trv), 'the parents\' link: colour only, no picture');
   expect(!('ac' in pk.drv) && !('lg' in pk.drv), 'the driver\'s sheet stays neutral by default');
   await openTrip(page);
-  await sh.locator('input[name=brandDriver]').evaluate((i) => i.click()); await sh.getByRole('button', { name: 'Sačuvaj' }).click();
+  await sh.locator('input[data-f=brandDriver]').evaluate((i) => i.click()); await sh.getByRole('button', { name: 'Sačuvaj' }).click();
   const drv = await page.evaluate(async () => (await import('./src/share.js')).driverPackage(window.__toma.store.all('route')[0].vehicleId));
   expect(drv.ac === 'blue' && !('lg' in drv), 'switched on: the driver\'s sheet gets the colour, never the picture');
   await openTrip(page);
@@ -113,7 +113,7 @@ await t('branding (N8, QA): a colour the app does not know never blocks Save; a 
   await page.evaluate(() => { const S = window.__toma.store; S.update(S.all('plan')[0].id, { agencyColor: 'orange', agencyLogo: 'javascript:1', agency: '!!! ---' }); });
   await openTrip(page);
   const sh = page.locator('.trip-sheet');
-  await sh.locator('input[name=name]').fill('Nova tura');
+  await sh.locator('input[data-f=name]').fill('Nova tura');
   await sh.getByRole('button', { name: 'Sačuvaj' }).click();
   await page.waitForFunction(() => window.__toma.store.all('plan')[0].name === 'Nova tura', null, { timeout: 4000 });
   const p = await page.evaluate(() => window.__toma.store.all('plan')[0]);
@@ -121,7 +121,7 @@ await t('branding (N8, QA): a colour the app does not know never blocks Save; a 
   await openTrip(page);
   await sh.locator('[data-sw=teal]').click();
   expect(await sh.locator('.br-strip .vw-logo.mono').count() === 0, 'no letters in the name: no empty coloured tile in the preview');
-  await sh.locator('input[name=agency]').fill('Agencija Sunce');
+  await sh.locator('input[data-f=agency]').fill('Agencija Sunce');
   const bg = () => sh.locator('.br-btn').evaluate((b) => getComputedStyle(b).backgroundColor);
   const light = await bg(); await page.evaluate(() => document.documentElement.classList.add('is-dark')); const dark = await bg();
   expect(light === 'rgb(11, 122, 131)' && dark === 'rgb(60, 198, 208)', 'the preview button follows the theme: ' + light + ' / ' + dark);
