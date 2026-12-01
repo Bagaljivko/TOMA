@@ -1680,3 +1680,9 @@ body.is-demo .vh h1::after, .dh-demo { display: none !important; } /* the PRIMER
 @media (max-width: 759.98px) { .v-reci-tomi .vh { flex-wrap: nowrap; align-items: center; } .v-reci-tomi .vh-a { width: auto; margin-left: auto; margin-right: 52px; flex: none; overflow: visible; } .v-reci-tomi .vh .me-btn { top: calc(var(--sat) + 8px); } }
 .rt-check { align-self: center; color: var(--muted); font-size: calc(12.5px * var(--ts)); }
 @media (max-width: 759.98px) { #views .v-reci-tomi .vh:has(.me-btn) { flex-wrap: nowrap; } .v-reci-tomi .vh:has(.me-btn) .vh-a { flex: none; flex-basis: auto; } }
+.vw-wx { display: grid; gap: 6px; } .vw-wx-later { display: flex; gap: 8px; align-items: center; } .vw-wx-later .ic { width: 16px; height: 16px; flex: none; }
+.vw-wx-card { display: grid; gap: 8px; } .vw-wx-t { font-size: calc(15px * var(--ts)); }
+.vw-wx-days { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.vw-wx-days li { display: grid; grid-template-columns: 5.2em 24px 1fr auto; gap: 8px; align-items: center; min-height: 36px; }
+.vw-wx-days .wx-d { color: var(--text-2); font-weight: 600; text-transform: capitalize; } .vw-wx-days .wx-i .ic { width: 20px; height: 20px; color: var(--text-2); } .vw-wx-days .wx-k { color: var(--text); } .vw-wx-days .wx-t { font-variant-numeric: tabular-nums; color: var(--text); font-weight: 600; }
+.wx-a { margin: 0; color: var(--text); font-weight: 600; } .wx-credit a { color: inherit; text-decoration: underline; }

@@ -7,6 +7,7 @@ import { esc, icon, sheet, toast, menu } from './ui.js';
 import { hhmm } from './model.js';
 import { decodePkg, encodePkg, routeLinks, parseGuideHash, fetchShared, openPkg } from './share.js';
 import { driverEvent, travelerEvent } from './calendar.js';
+import { windowState, cached, loadForecast, tripDays, adviceKeys, sweepForecasts, SOURCE_URL, LICENCE_URL } from './weather.js';
 import { addToCalendar } from './views/calui.js';
 import { GOOGLE_API_KEY } from './config.js';
 import { taxBand } from './docs.js';
@@ -39,6 +40,8 @@ const fmtDay = (d) => (d ? new Intl.DateTimeFormat('sr-Latn-RS', { weekday: 'sho
 const digits = (ph) => String(ph || '').replace(/[^\d+]/g, '');
 const KIND = { p: 'pickup', r: 'rest', d: 'drop' };
 
+let shownKey = ''; // the page on screen
+let wxNow = {}; // the forecast answer of this visit (loaded on a tap)
 let staleNow = null; // the newer package kept on this phone while an older link is shown
 const firstMin = (p) => (p.k === 'trv' ? p.s?.[0]?.[5] : p.s?.[0]?.[6]);
 function banner() {
@@ -57,6 +60,7 @@ async function sweep() {
     let p = null; try { p = payload && (await decodePkg(payload)); } catch {}
     if (!p || expired(p)) wipe(key);
   }
+  sweepForecasts(local, Date.now(), local.keys('view-pkg-').length > 0); // kept forecasts leave with the trip they were for
 }
 function wipe(key) { local.del('view-pkg-' + key); local.del('view-count-' + key); local.del('view-pack-' + key); local.del('view-chk-' + key); local.del('view-cal-' + key); local.del('view-stop-' + key); if (local.get('view-last', '') === key) local.del('view-last'); }
 
@@ -303,7 +307,7 @@ function renderGd(pkg) {
 
 // ---------------- parents' / travelers' page (plan 3b) ----------------
 function renderTrv(pkg) {
-  const key = keyOf(pkg), adult = pkg.gk !== 'school';
+  const key = keyOf(pkg), adult = pkg.gk !== 'school'; shownKey = key;
   const ticks = new Set(local.get('view-pack-' + key, []).map((x) => (typeof x === 'number' ? pkg.pk[x] : x)).filter(Boolean)); // ticks are kept by the item's text, so a changed list keeps the right ones
   const stops = pkg.s.map(([name, city, address, lat, lng, min], i) => ({ i, name, city, address, lat, lng, min }));
   const mineKey = 'view-stop-' + key, saved = local.get(mineKey, null), at = saved && typeof saved === 'object' ? stops.find((s) => s.name === saved.n && s.city === saved.c) : null; // the boarding place is remembered by the PLACE, not its position: a newer list with other stops asks again
@@ -314,6 +318,24 @@ function renderTrv(pkg) {
   const first = mine, early = Number(pkg.early) || 0, startMin = first ? first.min - early : 0, sig = `${pkg.date}|${startMin}`;
   const calRec = local.get('view-cal-' + key, null), dayName = (d, m) => `${new Intl.DateTimeFormat('sr-Latn-RS', { weekday: 'short' }).format(new Date(d + 'T12:00'))} ${hhmm(m)}`;
   const lbl = (k) => `<h2 class="vw-lbl">${esc(t(k))}</h2>`;
+  // The weather card (VW): only with a pinned hotel and within 9 days of departure; loaded on a tap (a kept answer shows without any request)
+  const wxOk = !!(h && hasPin(h) && pkg.date), wxWin = wxOk ? windowState(pkg.date, pkg.rd, today()) : 'over', place = h ? (h.city || h.name) : '';
+  const wxRes = wxOk && wxWin === 'now' ? (wxNow.key === key ? wxNow.res : (() => { const c = cached(local, h.lat, h.lng); return c ? { days: c.days, at: c.at } : null; })()) : null;
+  const wxHtml = () => {
+    if (!wxOk || wxWin === 'over') return '';
+    if (wxWin === 'later') return `<p class="hint vw-wx-later">${icon('cloud')} ${esc(t('wx.later'))}</p>`;
+    if (!wxRes) return `<div class="vw-wx"><button type="button" class="btn vw-cal" data-act="wx" ${wxNow.key === key && wxNow.busy ? 'disabled' : ''}>${icon('cloud')}<span>${esc(t(wxNow.key === key && wxNow.busy ? 'wx.loading' : 'wx.show'))}</span></button>${wxNow.key === key && wxNow.err ? `<p class="hint">${esc(t('wx.err'))}</p>` : ''}<p class="hint">${esc(t('wx.priv'))}</p></div>`;
+    const days = tripDays(wxRes.days, pkg.date, pkg.rd), adv = adviceKeys(days);
+    const dn = (d) => new Intl.DateTimeFormat('sr-Latn-RS', { weekday: 'short', day: 'numeric', month: 'numeric' }).format(new Date(d + 'T12:00'));
+    const ic = { clear: 'sun', part: 'cloud', cloud: 'cloud', fog: 'cloud', rain: 'rain', sleet: 'rain', snow: 'snow' };
+    const credit = esc(t('wx.credit')).replace('MET Norway', `<a href="${esc(SOURCE_URL)}" target="_blank" rel="noopener noreferrer">MET Norway</a>`).replace('CC BY 4.0', `<a href="${esc(LICENCE_URL)}" target="_blank" rel="noopener noreferrer">CC BY 4.0</a>`);
+    return `${lbl('wx.titleLbl')}<div class="vw-card vw-wx-card" data-wx>
+      <b class="vw-wx-t">${esc(t('wx.title', { place }))}</b>
+      ${days.length ? `<ul class="vw-wx-days">${days.map((d) => `<li><span class="wx-d">${esc(dn(d.date))}</span><span class="wx-i">${icon(ic[d.kind] || 'cloud')}</span><span class="wx-k">${esc(t('wx.k.' + d.kind))}${d.rain >= 1 ? ` · ${esc(t('wx.rain', { n: String(d.rain).replace('.', ',') }))}` : ''}</span><span class="wx-t">${d.min}° / ${d.max}°</span></li>`).join('')}</ul>
+      ${[...adv.map((k) => t(k)), t('wx.change')].map((x) => `<p class="wx-a">${esc(x)}</p>`).join('')}` : `<p class="hint">${esc(t('wx.none'))}</p>`}
+      ${wxRes.old ? `<p class="hint">${esc(t('wx.old'))}</p>` : ''}
+      <p class="hint wx-credit">${credit}</p><p class="hint">${esc(t('wx.priv'))}</p></div>`;
+  };
   const calHtml = () => {
     const back = pkg.rd && pkg.rt ? `<button type="button" class="linkbtn" data-act="calBack">${esc(t('cal.back'))}</button>` : '';
     if (calRec && calRec.sig === sig) return `<div class="vw-calrow"><span>${esc(t('cal.in', { when: calRec.when }))}</span><button type="button" class="linkbtn" data-act="calAgain">${esc(t('cal.again'))}</button>${back}</div>`;
@@ -332,6 +354,7 @@ function renderTrv(pkg) {
     ${pkg.early ? `<p class="vw-early">${icon('clock')}<span>${esc(t('trv.early', { n: pkg.early }))}</span></p>` : ''}
     ${pkg.date && first && !asked && !staleNow ? calHtml() : ''}
     ${h ? `${lbl('trv.hotel')}<div class="vw-card vw-hotel"><span class="vw-m"><b>${esc(h.name)}</b><small>${esc([[h.address, h.city].filter(Boolean).join(', '), h.checkIn && t('trv.checkIn', { t: h.checkIn })].filter(Boolean).join(' · '))}</small></span>${hasPin(h) ? `<button type="button" class="btn small vw-nav" data-nav="h" aria-label="${esc(t('nav.go'))}">${icon('map')}</button>` : ''}</div>` : ''}
+    ${wxHtml()}
     ${pkg.pk.length ? `${lbl('trv.packing')}<div class="vw-card vw-pack" data-pack>${packRows()}</div>` : ''}
     <p class="hint vw-med">${icon('info')} ${esc(t('trv.medNote'))}</p>
     ${pkg.nt ? `${lbl('trv.notes')}<div class="vw-card vw-notes">${esc(pkg.nt)}</div>` : ''}
@@ -344,6 +367,7 @@ function renderTrv(pkg) {
     if (b.dataset.mine != null) { if (+b.dataset.mine < 0) local.del(mineKey); else local.set(mineKey, { n: stops[+b.dataset.mine].name, c: stops[+b.dataset.mine].city }); local.del('view-cal-' + key); render(pkg); }
     else if (b.dataset.nav) { const p = b.dataset.nav === 'h' ? h : stops[+b.dataset.nav]; navigate({ lat: p.lat, lng: p.lng, name: p.name }); }
     else if (b.dataset.pk) { const x = pkg.pk[+b.dataset.pk]; if (ticks.has(x)) ticks.delete(x); else ticks.add(x); local.set('view-pack-' + key, [...ticks]); el.querySelector('[data-pack]').innerHTML = packRows(); }
+    else if (b.dataset.act === 'wx') { wxNow = { key, busy: true }; render(pkg); loadForecast({ lat: h.lat, lng: h.lng, store: local }).then((res) => { wxNow = res.error ? { key, err: true } : { key, res }; if (shownKey === key) render(pkg); }); /* never paint trip A's answer over trip B opened meanwhile */ }
     else if (b.dataset.act === 'cal') addToCalendar(travelerEvent(pkg, first, t)).then(saveCal);
     else if (b.dataset.act === 'calAgain') addToCalendar(travelerEvent(pkg, first, t), { again: true });
     else if (b.dataset.act === 'calBack') addToCalendar(travelerEvent(pkg, first, t, { part: 'return' }));
