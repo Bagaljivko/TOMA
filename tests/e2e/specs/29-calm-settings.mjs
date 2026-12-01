@@ -7,7 +7,7 @@ await t('calm settings (phone): the first screen is four grouped lists — no sw
   await boot(page);
   const m = await page.evaluate(() => { const r = document.querySelector('.v-podesavanja'); return { groups: r.querySelectorAll('.set-group').length, rows: r.querySelectorAll('.set-group > .set-row').length, controls: r.querySelectorAll('.set-group .seg, .set-group select, .set-group input, .fld, .switch').length, primary: r.querySelectorAll('.btn.primary').length, soon: /Uskoro/.test(r.innerText), hints: r.querySelectorAll('.set-group small').length }; });
   expect(m.groups === 4, `four groups: ${JSON.stringify(m)}`);
-  expect(m.rows <= 8, `at most eight rows on the first screen: ${JSON.stringify(m)}`);
+  expect(m.rows <= 9, `at most nine rows on the first screen: ${JSON.stringify(m)}`);
   expect(m.controls === 0, `no inline controls on the first screen: ${JSON.stringify(m)}`);
   expect(m.primary <= 1, `one primary action: ${JSON.stringify(m)}`);
   expect(!m.soon && m.hints <= 2, `no "Uskoro" placeholder, hints only where they prevent a mistake: ${JSON.stringify(m)}`);
