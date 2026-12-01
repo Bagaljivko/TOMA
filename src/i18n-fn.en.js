@@ -1,0 +1,14 @@
+// V1 texts (guide's field notes) — same keys as i18n-fn.sr.js.
+export default {
+ 'fn.title': 'Notes from the road', 'fn.empty': 'Head count, an incident or a note', 'fn.untold': 'Not yet told to the office: {n}', 'fn.allTold': 'Everything is reported',
+ 'fn.new.count': 'Head count', 'fn.new.incident': 'Incident', 'fn.new.note': 'Note',
+ 'fn.kind.count': 'Head count', 'fn.kind.incident': 'Incident', 'fn.kind.note': 'Note',
+ 'fn.none': 'No notes yet.', 'fn.local': 'Notes stay on this phone only and are deleted together with the list.',
+ 'fn.present': 'Present', 'fn.of': 'Out of', 'fn.all': 'Everyone is here', 'fn.atStop': 'Where (optional)',
+ 'fn.text': 'What happened', 'fn.textPh': 'Write in your own words',
+ 'fn.back': 'Back', 'fn.save': 'Save', 'fn.saved': 'Saved', 'fn.deleted': 'Deleted', 'fn.del': 'Delete',
+ 'fn.told': 'Reported', 'fn.notTold': 'Not reported', 'fn.markTold': 'Mark as reported', 'fn.markUntold': 'Back to "not reported"',
+ 'fn.hintSend': 'The message opens in your app; nothing is sent by itself.',
+ 'fn.badCount': 'Check the numbers: present cannot be more than the total.', 'fn.needText': 'Write at least a few words.',
+ 'fn.countText': 'Present {n} of {of}', 'fn.m.incident': 'Incident: {what}.',
+};

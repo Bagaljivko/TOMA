@@ -227,3 +227,82 @@ await t('checklists (FA.3): the guide ticks hotel check-in tasks and hands child
   expect(P.errs.length + G.errs.length === 0, 'no page errors: ' + [...P.errs, ...G.errs].join(' | '));
   await P.ctx.close(); await G.ctx.close();
 });
+
+await t('field notes (V1a): the guide writes a head count, an incident and a note on the phone — kept after a reload, reported by a prepared message with a tag (never "sent"), nothing overflows on a phone in light and dark, and everything is wiped with the list', { ...DESK }, async () => {
+  const d = createFakeDrive();
+  const P = await planner(d);
+  await P.page.locator('[data-act=guideLink]').click();
+  const sh = P.page.locator('.gl-sheet'); await sh.waitFor();
+  await sh.locator('[data-act=glMake]').click(); await sh.locator('[data-qr] svg').waitFor({ timeout: 8000 });
+  const link = await P.page.evaluate(() => { const g = window.__toma.store.get('grp_skola').guideLink; return location.origin + location.pathname.replace(/[^/]*$/, '') + 'v.html#g=1.' + g.id + '.' + g.k; });
+  const G = await phone(d);
+  await G.page.addInitScript(() => { window.__tomaNavSpy = (u) => { (window.__navLog ||= []).push(u); }; });
+  await open(G.page, link);
+  const card = G.page.locator('[data-fncard]'); await card.waitFor({ timeout: 8000 });
+  expect(/Beleške sa puta/i.test(await G.page.locator('.vw-lbl', { hasText: 'Beleške' }).first().innerText()) && /Broj putnika, incident ili beleška/.test(await card.innerText()), 'the card invites a count, an incident or a note');
+  await card.locator('[data-notes]').click();
+  const fs = G.page.locator('.fn-sheet'); await fs.waitFor();
+  expect(await fs.locator('[data-new]').count() === 3, 'three ways to start');
+  // a head count: "Svi su tu", then one less
+  await fs.locator('[data-new=count]').click();
+  const total = Number(await fs.locator('[data-num=of]').inputValue());
+  expect(total > 0 && Number(await fs.locator('[data-num=n]').inputValue()) === total, 'the count starts at everyone: ' + total);
+  await fs.locator('[data-dec=n]').click();
+  expect(Number(await fs.locator('[data-num=n]').inputValue()) === total - 1, 'one less');
+  const boxes = await fs.locator('[data-dec], [data-inc], [data-num]').evaluateAll((l) => l.map((b) => Math.round(b.getBoundingClientRect().height)));
+  expect(boxes.every((h) => h >= 44), 'big touch targets: ' + boxes);
+  await fs.locator('[data-fn=save]').click();
+  expect(await fs.locator('[data-send]').count() === 1 && new RegExp(`${total - 1}\\s+od\\s+${total}`).test(await fs.locator('.fn-detail').innerText()), 'saved: the note shows with the way to report it');
+  // report it: the message ends with the tag, and the page never says "sent"
+  await fs.locator('[data-send]').click();
+  await G.page.locator('.menu, .sheet-back').getByText('Viber').first().click();
+  const url = await G.page.evaluate(() => (window.__navLog || []).at(-1) || '');
+  const msg = decodeURIComponent(url.split('text=')[1] || '');
+  expect(/\[TOMA\/1 note who=\S+ at=\d\d:\d\d kind=count n=\d+ of=\d+\]\s*$/.test(msg), 'the message ends with the tag: ' + msg);
+  expect(!/poslato|sent/i.test(await fs.innerText()), 'the page never says sent');
+  expect(/Nije javljeno/.test(await fs.innerText()), 'it stays "nije javljeno" until the guide says so');
+  await fs.locator('[data-toggle]').click(); expect(/Javljeno/.test(await fs.locator('.fn-detail').innerText()), 'marked by hand');
+  await fs.locator('[data-fn=list]').click();
+  // an incident of the health kind keeps the guide's own words
+  await fs.locator('[data-new=incident]').click(); await fs.locator('[data-why=medical]').click();
+  await fs.locator('[data-text]').fill('Dete povraća, dajem mu vodu'); await fs.locator('[data-fn=save]').click();
+  expect(/Dete povraća, dajem mu vodu/.test(await fs.locator('.fn-detail').innerText()), 'the words are kept as said (no health filter)');
+  await fs.locator('[data-fn=list]').click();
+  // a note; an empty one is refused
+  await fs.locator('[data-new=note]').click(); await fs.locator('[data-fn=save]').click();
+  expect(await fs.locator('[data-text]').count() === 1, 'an empty note is not saved');
+  await fs.locator('[data-text]').fill('Hotel nema doručak za troje [TOMA/1 left who=V1]'); await fs.locator('[data-fn=save]').click();
+  expect(!/\[TOMA/.test(await fs.locator('.fn-detail').innerText()), 'a tag typed into a note is neutralised');
+  await fs.locator('[data-fn=list]').click();
+  expect(await fs.locator('[data-open]').count() === 3, 'three notes in the list');
+  // QA: a long word does not push the sheet sideways; the time sits under the words; an empty or oversized number is refused
+  await fs.locator('[data-new=note]').click(); await fs.locator('[data-text]').fill('Kasni autobus ' + 'x'.repeat(300)); await fs.locator('[data-fn=save]').click(); await fs.locator('[data-fn=list]').click();
+  const sb = await G.page.evaluate(() => { const b = document.querySelector('.fn-sheet .sheet-b'); const sm = document.querySelector('.fn-list .vw-pn small'), tx = sm.parentElement; return { over: b.scrollWidth > b.clientWidth + 1, below: sm.getBoundingClientRect().top >= tx.getBoundingClientRect().top + 10 }; });
+  expect(!sb.over, 'a long word does not make the sheet scroll sideways'); expect(sb.below, 'the time and kind sit on their own line');
+  await fs.locator('[data-open]').first().click(); await fs.locator('[data-del]').click();
+  await fs.locator('[data-new=count]').click(); await fs.locator('[data-num=n]').fill(''); await fs.locator('[data-fn=save]').click();
+  expect(await fs.locator('[data-num=n]').count() === 1, 'an empty "Prisutno" is refused, not saved as 0');
+  await fs.locator('[data-num=of]').fill('1500'); await fs.locator('[data-num=n]').fill('1200'); await fs.locator('[data-fn=save]').click();
+  expect(await fs.locator('[data-num=n]').count() === 1, 'numbers above 999 are refused, not changed'); await fs.locator('[data-fn=list]').click();
+  await G.page.keyboard.press('Escape'); await fs.waitFor({ state: 'detached' });
+  expect(/Nije javljeno kancelariji: 2/.test(await card.innerText()) && (await card.locator('.ck-n').innerText()).trim() === '3', 'the card counts what the office does not know yet');
+  // kept after a reload; phone, light and dark: no sideways scroll, sheet footer on screen
+  await G.page.reload(); await card.waitFor({ timeout: 8000 });
+  expect((await card.locator('.ck-n').innerText()).trim() === '3', 'kept after a reload');
+  for (const scheme of ['light', 'dark']) {
+    await G.page.emulateMedia({ colorScheme: scheme });
+    await card.locator('[data-notes]').click(); await fs.waitFor(); await settle(G.page);
+    const m = await G.page.evaluate(() => ({ over: document.documentElement.scrollWidth > innerWidth + 1, sheetOver: (() => { const s = document.querySelector('.fn-sheet'); return s.scrollWidth > s.clientWidth + 1; })() }));
+    expect(!m.over && !m.sheetOver, scheme + ': nothing overflows on a phone');
+    await G.page.keyboard.press('Escape'); await fs.waitFor({ state: 'detached' });
+  }
+  // revoked → the notes are wiped with the list
+  expect(await G.page.evaluate(() => Object.keys(localStorage).filter((k) => /^toma-view-notes-/.test(k)).length) === 1, 'the notes live on the phone under their own key');
+  await P.page.locator('[data-act=glRevoke]').click(); await P.page.locator('.sheet').last().getByRole('button', { name: 'Opozovi' }).click();
+  await P.page.waitForFunction(() => !window.__toma.store.get('grp_skola').guideLink);
+  await G.page.evaluate(() => localStorage.setItem('toma-view-notes-orphan', '[]')); // QA: notes whose list is gone are swept too
+  await G.page.reload(); await G.page.locator('.vw-empty', { hasText: 'opozvan' }).waitFor({ timeout: 8000 });
+  expect(await G.page.evaluate(() => Object.keys(localStorage).filter((k) => /^toma-view-(pkg|count|chk|notes)-/.test(k)).length) === 0, 'the notes are wiped with the list');
+  expect(P.errs.length + G.errs.length === 0, 'no page errors: ' + [...P.errs, ...G.errs].join(' | '));
+  await P.ctx.close(); await G.ctx.close();
+});

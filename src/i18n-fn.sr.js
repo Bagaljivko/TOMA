@@ -1,0 +1,14 @@
+// V1 texts (guide's field notes) — same keys as i18n-fn.en.js. Serbian Latin, ekavica.
+export default {
+ 'fn.title': 'Beleške sa puta', 'fn.empty': 'Broj putnika, incident ili beleška', 'fn.untold': 'Nije javljeno kancelariji: {n}', 'fn.allTold': 'Sve je javljeno',
+ 'fn.new.count': 'Broj putnika', 'fn.new.incident': 'Incident', 'fn.new.note': 'Beleška',
+ 'fn.kind.count': 'Broj putnika', 'fn.kind.incident': 'Incident', 'fn.kind.note': 'Beleška',
+ 'fn.none': 'Još nema beleški.', 'fn.local': 'Beleške ostaju samo na ovom telefonu i brišu se zajedno sa listom.',
+ 'fn.present': 'Prisutno', 'fn.of': 'Od ukupno', 'fn.all': 'Svi su tu', 'fn.atStop': 'Gde (nije obavezno)',
+ 'fn.text': 'Šta se desilo', 'fn.textPh': 'Upišite svojim rečima',
+ 'fn.back': 'Nazad', 'fn.save': 'Sačuvaj', 'fn.saved': 'Sačuvano', 'fn.deleted': 'Obrisano', 'fn.del': 'Obriši',
+ 'fn.told': 'Javljeno', 'fn.notTold': 'Nije javljeno', 'fn.markTold': 'Označi kao javljeno', 'fn.markUntold': 'Vrati na „nije javljeno“',
+ 'fn.hintSend': 'Poruka se otvara u vašoj aplikaciji; ništa se ne šalje samo.',
+ 'fn.badCount': 'Proverite brojeve: prisutnih ne može biti više od ukupnog broja.', 'fn.needText': 'Upišite bar nekoliko reči.',
+ 'fn.countText': 'Prisutno {n} od {of}', 'fn.m.incident': 'Incident: {what}.',
+};

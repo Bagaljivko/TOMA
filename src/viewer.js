@@ -17,6 +17,8 @@ import { go } from './nav.js';
 import { navigate } from './views/navui.js';
 import { brandColors, initials } from './brand.js';
 import { statusRowHtml, statusSheet } from './views/statusui.js';
+import { fieldCardHtml, fieldSheet } from './views/fieldui.js';
+import { NOTES_PREFIX } from './fieldnotes.js';
 
 const el = document.getElementById('vw');
 const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; }; // the phone's local date (Serbia), not UTC
@@ -61,9 +63,10 @@ async function sweep() {
     let p = null; try { p = payload && (await decodePkg(payload)); } catch {}
     if (!p || expired(p)) wipe(key);
   }
+  for (const k of local.keys(NOTES_PREFIX)) if (!local.get('view-pkg-' + k.slice(NOTES_PREFIX.length), null)) local.del(k); // notes whose list is gone (revoked while a sheet was open, an old copy) never linger
   sweepForecasts(local, Date.now(), local.keys('view-pkg-').length > 0); // kept forecasts leave with the trip they were for
 }
-function wipe(key) { local.del('view-pkg-' + key); local.del('view-count-' + key); local.del('view-pack-' + key); local.del('view-chk-' + key); local.del('view-cal-' + key); local.del('view-stop-' + key); if (local.get('view-last', '') === key) local.del('view-last'); }
+function wipe(key) { local.del('view-pkg-' + key); local.del('view-count-' + key); local.del('view-pack-' + key); local.del('view-chk-' + key); local.del('view-cal-' + key); local.del('view-stop-' + key); local.del(NOTES_PREFIX + key); if (local.get('view-last', '') === key) local.del('view-last'); }
 
 async function load() {
   await sweep();
@@ -100,7 +103,7 @@ async function loadGuide({ id, key }) {
   let pkg;
   try { pkg = await openPkg(await fetchShared(id, GOOGLE_API_KEY), key); }
   catch (e) {
-    if (e.code === 'gone') { slots().forEach(wipe); return fail(t('gl.v.revoked')); }
+    if (e.code === 'gone') { slots().forEach(wipe); closeTopSheet(); return fail(t('gl.v.revoked')); }
     if (!shown) fail(t(e.code === 'newer' ? 'vw.newer' : e.code === 'bad' ? 'gl.v.bad' : 'gl.v.offline'));
     return; // no signal / Drive busy: the copy on the phone stays
   }
@@ -271,6 +274,7 @@ function renderGd(pkg) {
         ${hasPin(s) ? `<button type="button" class="btn small vw-nav" data-nav="${s.i}" aria-label="${esc(t('nav.go'))}" title="${esc(t('nav.go'))}">${icon('map')}</button>` : '<span class="vw-nav-none"></span>'}</li>`;
     }).join('')}</ol>` : `<p class="hint">${esc(t('gl.v.noRoute'))}</p>`}
     ${tasks.length || kids.length ? lbl(t('ck.title')) + checksHtml() : ''}
+    ${lbl(t('fn.title'))}<div data-fnwrap>${fieldCardHtml(key)}</div>
     ${lbl(t('gl.v.pax'))}
     <div class="vw-card gd-list">${top.map(row).join('')}<button type="button" class="vw-pax gd-more" data-act="allPax"><span class="vw-pn">${esc(more > 0 ? t('gl.v.more', { n: more }) : t('gl.v.search'))}</span>${icon('search')}</button></div>
     ${h ? `${lbl(t('trv.hotel'))}<div class="vw-card vw-hotel"><span class="vw-m"><b>${esc(h.name)}</b><small>${esc([[h.address, h.city].filter(Boolean).join(', '), h.checkIn && t('trv.checkIn', { t: h.checkIn })].filter(Boolean).join(' · '))}</small></span>${hasPin(h) ? `<button type="button" class="btn small vw-nav" data-nav="h" aria-label="${esc(t('nav.go'))}">${icon('map')}</button>` : ''}</div>` : ''}
@@ -296,8 +300,9 @@ function renderGd(pkg) {
     s.body.addEventListener('click', (e) => { const r = e.target.closest('[data-pax]'); if (r) paxSheet(pax[+r.dataset.pax]); });
   }
   el.onclick = (e) => {
-    const b = e.target.closest('[data-act],[data-nav],[data-count],[data-pax],[data-check],[data-st]'); if (!b) return;
-    if (b.dataset.st) { const last = stops.at(-1); statusSheet({ kind: b.dataset.st, who: pkg.grp, label: pkg.grp, trip: pkg.trip, plannedEnd: last ? hhmm(last.min) : '', place: h?.name || last?.name || '', ap: pkg.ap }); }
+    const b = e.target.closest('[data-act],[data-nav],[data-count],[data-pax],[data-check],[data-st],[data-notes]'); if (!b) return;
+    if (b.dataset.notes !== undefined) fieldSheet({ key, pkg, total: pax.length, stops: stops.filter((x) => x.kind === 'pickup').map((x) => x.name), send: sendMenu, redraw: () => { const w = el.querySelector('[data-fnwrap]'); if (w) w.innerHTML = fieldCardHtml(key); } });
+    else if (b.dataset.st) { const last = stops.at(-1); statusSheet({ kind: b.dataset.st, who: pkg.grp, label: pkg.grp, trip: pkg.trip, plannedEnd: last ? hhmm(last.min) : '', place: h?.name || last?.name || '', ap: pkg.ap }); }
     else if (b.dataset.check) { if (b.dataset.check === 'hotel') hotelSheet(); else returnSheet(); }
     else if (b.dataset.nav) { const p = b.dataset.nav === 'h' ? h : stops[+b.dataset.nav]; navigate({ lat: p.lat, lng: p.lng, name: p.name }); }
     else if (b.dataset.count) { const s = stops[+b.dataset.count]; countSheet(s, { key, counts, who: [s.veh, pkg.grp].filter(Boolean).join(' · '), ap: pkg.ap, redraw: () => render(pkg) }); }

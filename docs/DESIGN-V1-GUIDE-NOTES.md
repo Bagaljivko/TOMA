@@ -78,3 +78,7 @@ Confirmed by the review: no guarded region is touched (guards are sync-merge, sy
 4. Section 5 is corrected: note text goes into a chat on two phones (and those apps' backups) and, once saved, into the planner's synced Drive plan and every team device.
 5. The `zdravlje` incident chip has no free-text field, only "pozovi kancelariju". Free text exists for kvar, kašnjenje, saobraćajna, drugo and for notes.
 6. The dictation tick on the guide page writes no consent record (nothing in `consent.js`); it is shown every time. Checked at build: `dictation.js` is in the service-worker shell and the viewer can import it without planner modules.
+
+## 11. Owner decisions relayed by the orchestrator (2026-12-01; the owner delegated design calls)
+
+Supersede points above: (1) buttons + typing first, dictation later (V1c); (2) planner side by paste, no server; (3) `field` notes expire with the trip archive; the `zdravlje`/medical incident DOES allow free text and no health warnings are shown (the owner dropped health filtering; the words are kept as said); (4) V1c dictation: no extra tick; one calm line under the mic ("Diktiranje koristi prepoznavanje govora vašeg telefona (Google/Apple)") plus the privacy page text. The paste-side safety (untrusted body: cap, strip, `esc`, marker) is security, not health filtering, and stays.
