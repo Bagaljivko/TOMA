@@ -37,3 +37,16 @@ test('no tel / email input types (plain text + inputmode) except the planner\'s 
   assert.ok(!/name\s*=\s*["']key["']/.test(st), 'the Gemini key field must not carry name="key"');
   assert.match(readFileSync('src/noautofill.js', 'utf8'), /enterIsNotASubmit/, 'Enter is not a native submit');
 });
+
+test('record-entry fields carry no identity-like name attribute (name / phone / mail / address / city / contact / user / login / pass / key): they use data-f and fields.js', () => {
+  const ID = /name|phone|tel|mail|address|city|contact|user|login|pass|key/i, OWN = /name="(email|note|text|tech|consent|model|rcw)"/;
+  const bad = [];
+  for (const [f, s] of src) for (const m of s.matchAll(/<(?:input|select|textarea)\b[^>]*?\sname\s*=\s*["']([^"']*)["']/g)) {
+    const n = m[1];
+    if (ID.test(n) && !/^(email)$/.test(n) && !n.startsWith('g${')) bad.push(`${f}:${s.slice(0, m.index).split('\n').length} name="${n}"`);
+  }
+  // dynamic names (name="${k}") on record forms would hide the same thing
+  for (const [f, s] of src) for (const m of s.matchAll(/<(?:input|select|textarea)\b[^>]*?\sname\s*=\s*["']\$\{(?!\[\.\.\.fields)/g)) bad.push(`${f}:${s.slice(0, m.index).split('\n').length} dynamic name=`);
+  assert.deepEqual(bad, [], 'identity-like name attributes:\n' + bad.join('\n'));
+  assert.ok(readFileSync('src/fields.js', 'utf8').includes('data-f'), 'fields.js reads data-f');
+});

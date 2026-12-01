@@ -4,6 +4,7 @@ import { all, get, update, updateMany, removeMany, restore } from '../store.js';
 import { packingToSave } from '../packing.js';
 import { t, tn } from '../i18n.js';
 import { esc, sheet, toast, fmtClock } from '../ui.js';
+import { field } from '../fields.js';
 import { returnInfo, shiftTrips } from '../days.js';
 import { validate } from '../schema.js';
 import { SWATCHES, swatch, validLogo, initials, makeLogo } from '../brand.js';
@@ -17,10 +18,10 @@ export const tripIncomplete = (plan) => !plan?.date;
 export function tripSheet() {
   const plan = all('plan')[0];
   if (!plan) return;
-  const f = (k, label, type = 'text', extra = '') => `<label class="fld" data-fld="${k}"><span>${esc(label)}</span><input name="${k}" type="${type}" value="${esc(plan[k] ?? (k === 'arriveBy' ? '11:00' : k === 'startFrom' ? '05:00' : k === 'earlyMin' ? '15' : ''))}" ${extra} autocomplete="off"><em class="fld-err" hidden></em></label>`;
+  const f = (k, label, type = 'text', extra = '') => `<label class="fld" data-fld="${k}"><span>${esc(label)}</span><input data-f="${k}" type="${type}" value="${esc(plan[k] ?? (k === 'arriveBy' ? '11:00' : k === 'startFrom' ? '05:00' : k === 'earlyMin' ? '15' : ''))}" ${extra} autocomplete="off"><em class="fld-err" hidden></em></label>`;
   const school = all('group').some((g) => g.kind === 'school');
   const home = returnInfo(); // plan 6.4: a return made in Rute is the one source of the return time and place
-  const area = (k, label, val, rows = 4) => `<label class="fld" data-fld="${k}"><span>${esc(label)}</span><textarea name="${k}" rows="${rows}">${esc(val)}</textarea><em class="fld-err" hidden></em></label>`;
+  const area = (k, label, val, rows = 4) => `<label class="fld" data-fld="${k}"><span>${esc(label)}</span><textarea data-f="${k}" rows="${rows}">${esc(val)}</textarea><em class="fld-err" hidden></em></label>`;
   const s = sheet({
     title: t('trip.title'), sub: t('trip.sub'), size: 'md', className: 'trip-sheet',
     body: `<form class="form" data-trip novalidate>
@@ -38,7 +39,7 @@ export function tripSheet() {
       <div class="br-strip" data-brand-prev></div>
       <div class="br-logo"><button type="button" class="btn" data-act="logoPick">${esc(t('trip.logoPick'))}</button><button type="button" class="btn ghost" data-act="logoDel">${esc(t('trip.logoDel'))}</button><input type="file" accept="image/png,image/jpeg,image/webp" hidden data-logo-file></div>
       <div class="br-sw" role="radiogroup" aria-label="${esc(t('trip.color'))}" data-swatches>${SWATCHES.map((w) => `<button type="button" role="radio" class="br-dot" data-sw="${w.id}" aria-label="${esc(t('trip.color.' + w.id))}" title="${esc(t('trip.color.' + w.id))}" style="--sw-l:${w.l};--sw-d:${w.d}"></button>`).join('')}<button type="button" class="btn ghost small" data-sw="">${esc(t('trip.colorNone'))}</button></div>
-      <label class="set-row lk-row"><span class="set-t"><b>${esc(t('trip.brandDriver'))}</b><small>${esc(t('trip.brandDriverSub'))}</small></span><span class="switch-row"><input type="checkbox" name="brandDriver" ${plan.brandDriver === '1' ? 'checked' : ''}><span class="switch"></span></span></label>
+      <label class="set-row lk-row"><span class="set-t"><b>${esc(t('trip.brandDriver'))}</b><small>${esc(t('trip.brandDriverSub'))}</small></span><span class="switch-row"><input type="checkbox" data-f="brandDriver" ${plan.brandDriver === '1' ? 'checked' : ''}><span class="switch"></span></span></label>
       <p class="hint">${esc(t('trip.brandHint'))}</p>
       <h3 class="form-sec">${esc(t('trip.forParents'))}</h3>
       ${area('packing', t('trip.packing'), plan.packing ?? packingTemplate(school), 5)}
@@ -51,7 +52,7 @@ export function tripSheet() {
   // branding (N8): the logo is made on this device (small picture), the colour is one of a fixed set — kept here until Save
   let logo = validLogo(plan.agencyLogo) ? plan.agencyLogo : '', color = swatch(plan.agencyColor) ? plan.agencyColor : ''; // a value from an older / newer version or a bad record must never block Save
   const paintBrand = () => {
-    const w = swatch(color), name = form.elements.agency.value.trim(), ini = initials(name), sw = w ? `--sw-l:${w.l};--sw-d:${w.d}` : '';
+    const w = swatch(color), name = field(form, 'agency').value.trim(), ini = initials(name), sw = w ? `--sw-l:${w.l};--sw-d:${w.d}` : '';
     const tile = logo ? `<span class="vw-logo"><img src="${esc(logo)}" alt=""></span>` : ini && w ? `<span class="vw-logo mono br-tile" style="${sw}">${esc(ini)}</span>` : '<span class="vw-logo"><img src="icons/icon.svg" alt=""></span>';
     s.body.querySelector('[data-brand-prev]').innerHTML = `${tile}<span class="vw-who"><b>${esc(name || 'TOMA')}</b><small>${esc(t('trip.brandPrev'))}</small></span>${w ? `<span class="br-btn" style="${sw}">${esc(t('trip.brandBtn'))}</span>` : ''}`; // colours by CSS, so the preview follows light / dark
     s.body.querySelectorAll('[data-sw]').forEach((b) => b.setAttribute('aria-checked', String((b.dataset.sw || '') === color)));
@@ -62,14 +63,14 @@ export function tripSheet() {
   s.body.querySelector('[data-act=logoDel]').addEventListener('click', () => { logo = ''; paintBrand(); });
   fileIn.addEventListener('change', async () => { const f = fileIn.files[0]; fileIn.value = ''; if (!f) return; const u = await makeLogo(f); if (u) { logo = u; paintBrand(); } else toast(t('trip.logoFail')); });
   s.body.querySelectorAll('[data-sw]').forEach((b) => b.addEventListener('click', () => { color = b.dataset.sw || ''; paintBrand(); }));
-  form.elements.agency.addEventListener('input', paintBrand);
+  field(form, 'agency').addEventListener('input', paintBrand);
   paintBrand();
   form.addEventListener('submit', (e) => { e.preventDefault(); if (save() !== false) s.close(); });
   function save() {
-    const out = Object.fromEntries(FIELDS.map((k) => [k, form.elements[k].value.trim()]));
+    const out = Object.fromEntries(FIELDS.map((k) => [k, field(form, k).value.trim()]));
     out.earlyMin = out.earlyMin === '' ? 15 : Number(out.earlyMin);
     out.packing = packingToSave(out.packing, plan.packing, packingTemplate(school)); // the untouched default is not saved: every group keeps the default for its own kind (school / adults)
-    out.agencyLogo = logo; out.agencyColor = color; out.brandDriver = form.elements.brandDriver.checked ? '1' : '';
+    out.agencyLogo = logo; out.agencyColor = color; out.brandDriver = field(form, 'brandDriver').checked ? '1' : '';
     const errs = validate('plan', out);
     if (!out.date) errs.unshift({ field: 'date', code: 'required' }); // a trip without a departure date can't be planned
     form.querySelectorAll('.fld-err').forEach((x) => { x.hidden = true; x.closest('.fld').classList.remove('bad'); });

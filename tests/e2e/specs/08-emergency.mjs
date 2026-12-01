@@ -9,11 +9,11 @@ await t('emergency fields (6.1): filled on the traveler, kept, age follows the d
   const f = page.locator('.pax-form');
   await f.locator('.pax-emerg').waitFor();
   const pid = await page.evaluate(() => new URLSearchParams(location.hash.split('?')[1] || '').get('p') || document.querySelector('.pax-tbl tbody tr[data-p].on, .pax-tbl tbody tr[data-p][aria-selected=true]')?.dataset.p);
-  await f.locator('[name=birthDate]').fill('2012-03-12');
-  await f.locator('[name=docNo]').fill('đ. knj. 004512');
-  await f.locator('[name=guardianName]').fill('Jelena Probna');
-  await f.locator('[name=guardianPhone]').fill('+381 64 555 1234');
-  await f.locator('[name=health]').fill('alergija na orašaste plodove · nosi EpiPen');
+  await f.locator('[data-f=birthDate]').fill('2012-03-12');
+  await f.locator('[data-f=docNo]').fill('đ. knj. 004512');
+  await f.locator('[data-f=guardianName]').fill('Jelena Probna');
+  await f.locator('[data-f=guardianPhone]').fill('+381 64 555 1234');
+  await f.locator('[data-f=health]').fill('alergija na orašaste plodove · nosi EpiPen');
   await f.locator('.form-f .primary').click();
   const rec = await page.waitForFunction(() => window.__toma.store.all('passenger').find((p) => p.docNo === 'đ. knj. 004512'));
   const p = await rec.jsonValue();
@@ -23,7 +23,7 @@ await t('emergency fields (6.1): filled on the traveler, kept, age follows the d
   expect(p.age === want, `age from the date of birth on the trip date: ${p.age} vs ${want}`);
   // a date in the future is refused with TOMA's own message
   await page.locator(`.pax-tbl tbody tr[data-p="${p.id}"]`).click();
-  await f.locator('[name=birthDate]').fill('2999-01-01'); await f.locator('.form-f .primary').click();
+  await f.locator('[data-f=birthDate]').fill('2999-01-01'); await f.locator('.form-f .primary').click();
   expect(/budućnosti/.test(await f.locator('.fld.bad').innerText()), 'future birth date refused');
   // the passenger list shows them
   const doc = await page.evaluate(async (id) => { const D = await import('./src/docs.js'); const S = window.__toma.store; const m = D.manifest(S.get(id).vehicleId, S); return m.rows.find((r) => r[1].startsWith(S.get(id).firstName)); }, p.id);

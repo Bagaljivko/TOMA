@@ -62,7 +62,7 @@ await t('palette, keyboard and language', { ...DESK }, async (page) => {
 await t('groups: edit passenger keeps who/when', { ...DESK }, async (page) => {
   await page.goto(srv.base + '#/grupe/grp_por');
   await page.locator('.pax-tbl tbody tr[data-p]').first().click(); // traveler rows (family header rows sit between them)
-  const first = page.locator('.pax-form [name=firstName]');
+  const first = page.locator('.pax-form [data-f=firstName]');
   await first.fill('Teodora');
   await page.locator('.pax-form .form-f .primary').click();
   await page.locator('.pax-tbl tbody tr[data-p]').first().filter({ hasText: 'Teodora' }).waitFor();

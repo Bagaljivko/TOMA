@@ -8,6 +8,7 @@ import { esc, icon, sheet, toast, fullName, confirmSheet } from '../ui.js';
 import { loadLeaflet, addBaseMap } from '../map.js';
 import { searchPlaces } from '../geo.js';
 import { navBtn, navigate } from './navui.js';
+import { field } from '../fields.js';
 import { SCHEMA, validate, driverOf, ROLES, LANGS, VEHICLE_FEATURES, HOTEL_AMENITIES } from '../schema.js';
 import { hotelWeb } from './hotelweb.js';
 import { vehicleColor, groupColor } from '../model.js';
@@ -97,7 +98,7 @@ const photoHtml = (rec) => (rec.photo && rec.photoCredit ? `<img src="${esc(rec.
 function fieldHtml(type, rec, [key, kind = 'text', opts = [], prefix = '']) {
   if (kind === 'photo') return `<figure class="pf-photo" data-photo ${rec.photo && rec.photoCredit ? '' : 'hidden'}>${photoHtml(rec)}</figure>`; // only photos taken "sa interneta" (they carry a credit)
   if (kind === 'web') return `<div class="pf-web"><button type="button" class="btn small" data-web>${icon('globe')}<span>${esc(t('hw.btn'))}</span></button><small class="hint">${esc(t('hw.btnHint'))}</small></div>`;
-  if (kind === 'check') return `<label class="fld pf-check switch-row" data-fld="${key}"><input type="checkbox" name="${key}" ${rec[key] ? 'checked' : ''}><span class="switch"></span><span>${esc(t('pf.f.' + key))}<small>${esc(t('pf.f.' + key + 'Hint'))}</small></span></label>`;
+  if (kind === 'check') return `<label class="fld pf-check switch-row" data-fld="${key}"><input type="checkbox" data-f="${key}" ${rec[key] ? 'checked' : ''}><span class="switch"></span><span>${esc(t('pf.f.' + key))}<small>${esc(t('pf.f.' + key + 'Hint'))}</small></span></label>`;
   if (kind === 'pin') return `<div class="fld pf-pin" data-fld="lat"><span>${esc(t('pf.f.loc'))}</span>
     <div class="pin-search"><label class="search">${icon('search')}<input type="search" data-geo-q enterkeyhint="search" placeholder="${esc(t('geo.ph'))}" aria-label="${esc(t('geo.ph'))}" autocomplete="off"></label><button type="button" class="btn small" data-geo-go>${esc(t('geo.find'))}</button></div>
     <div class="geo-res" data-geo-res hidden></div>
@@ -105,11 +106,11 @@ function fieldHtml(type, rec, [key, kind = 'text', opts = [], prefix = '']) {
     <small class="hint">${esc(t('pf.pinHint'))}</small><div class="pin-row"><span class="tag ${hasLoc(rec) ? '' : 'warn'}" data-pin-tag>${esc(pinTag(rec.lat, rec.lng))}</span>${navBtn('data-pin-nav')}</div><em class="fld-err" hidden></em></div>`;
   const v = rec[key], label = t('pf.f.' + key), req = SCHEMA[type][key]?.required ? ' *' : '';
   let input;
-  if (kind === 'select') input = `<select name="${key}">${opts.map((o) => `<option value="${o}" ${o === v ? 'selected' : ''}>${esc(t(prefix + o))}</option>`).join('')}</select>`;
-  else if (kind === 'driver') input = `<select name="${key}"><option value="">${esc(t('pf.noDriver'))}</option>${all('staff', (s) => s.role === 'driver').map((s) => `<option value="${s.id}" ${s.id === v ? 'selected' : ''}>${esc(s.name)}</option>`).join('')}</select>`;
-  else if (kind === 'multi') input = `<span class="pf-multi">${opts.map((o) => `<label class="chip ${(v || []).includes(o) ? 'on' : ''}"><input type="checkbox" name="${key}" value="${o}" ${(v || []).includes(o) ? 'checked' : ''} hidden>${esc(prefix ? t(prefix + o) : o.toUpperCase())}</label>`).join('')}</span>`;
-  else if (kind === 'area') input = `<textarea name="${key}" rows="2">${esc(v || '')}</textarea>`;
-  else input = `<input name="${key}" type="${kind}" value="${esc(v ?? '')}" ${kind === 'number' ? 'inputmode="numeric"' : ''} autocomplete="off">`;
+  if (kind === 'select') input = `<select data-f="${key}">${opts.map((o) => `<option value="${o}" ${o === v ? 'selected' : ''}>${esc(t(prefix + o))}</option>`).join('')}</select>`;
+  else if (kind === 'driver') input = `<select data-f="${key}"><option value="">${esc(t('pf.noDriver'))}</option>${all('staff', (s) => s.role === 'driver').map((s) => `<option value="${s.id}" ${s.id === v ? 'selected' : ''}>${esc(s.name)}</option>`).join('')}</select>`;
+  else if (kind === 'multi') input = `<span class="pf-multi">${opts.map((o) => `<label class="chip ${(v || []).includes(o) ? 'on' : ''}"><input type="checkbox" data-f="${key}" value="${o}" ${(v || []).includes(o) ? 'checked' : ''} hidden>${esc(prefix ? t(prefix + o) : o.toUpperCase())}</label>`).join('')}</span>`;
+  else if (kind === 'area') input = `<textarea data-f="${key}" rows="2">${esc(v || '')}</textarea>`;
+  else input = `<input data-f="${key}" type="${kind}" value="${esc(v ?? '')}" ${kind === 'number' ? 'inputmode="numeric"' : ''} autocomplete="off">`;
   return `<label class="fld" data-fld="${key}"><span>${esc(label)}${req}</span>${input}<em class="fld-err" hidden></em></label>`;
 }
 
@@ -133,10 +134,10 @@ export function openProfile(id, go, onSaved) {
   const form = s.body.querySelector('form');
   const pinP = pinEl ? mountPin(pinEl, s.body.querySelector('[data-pin-tag]')) : null;
   if (pinEl) wireSearch(s.body, pinP, form);
-  s.body.querySelector('[data-web]')?.addEventListener('click', () => hotelWeb({ name: form.elements.name.value.trim(), address: form.elements.address.value.trim(), current: read(), isNew: !rec, apply: fromWeb }));
+  s.body.querySelector('[data-web]')?.addEventListener('click', () => hotelWeb({ name: field(form, 'name').value.trim(), address: field(form, 'address').value.trim(), current: read(), isNew: !rec, apply: fromWeb }));
   /** Ticked values from "Sa interneta" go into the form; the hotel is saved only when the planner saves it. */
   async function fromWeb(take) {
-    const set = (k, v) => { if (v != null && form.elements[k]) form.elements[k].value = v; };
+    const set = (k, v) => { if (v != null && field(form, k)) field(form, k).value = v; };
     set('address', take.address); set('stars', take.stars); set('phone', take.phone); set('email', take.email);
     set('checkIn', take.checkIn); set('checkOut', take.checkOut); set('blurb', take.description && String(take.description).slice(0, 200));
     if (take.location) {
@@ -153,9 +154,9 @@ export function openProfile(id, go, onSaved) {
     for (const [key, kind] of FORMS[type]) {
       if (kind === 'photo' || kind === 'web') continue;
       if (kind === 'pin') { const la = parseFloat(pinEl.dataset.lat), ln = parseFloat(pinEl.dataset.lng); out.lat = Number.isFinite(la) ? la : null; out.lng = Number.isFinite(ln) ? ln : null; continue; }
-      if (kind === 'check') { out[key] = !!form.elements[key].checked; continue; }
-      if (kind === 'multi') out[key] = [...form.querySelectorAll(`[name="${key}"]:checked`)].map((x) => x.value);
-      else { const raw = form.elements[key].value.trim(); out[key] = kind === 'number' ? (raw === '' ? null : Number(raw)) : raw || (kind === 'driver' ? null : ''); }
+      if (kind === 'check') { out[key] = !!field(form, key).checked; continue; }
+      if (kind === 'multi') out[key] = [...form.querySelectorAll(`[data-f="${key}"]:checked`)].map((x) => x.value);
+      else { const raw = field(form, key).value.trim(); out[key] = kind === 'number' ? (raw === '' ? null : Number(raw)) : raw || (kind === 'driver' ? null : ''); }
     }
     if (out.plate) out.plate = out.plate.toUpperCase();
     return out;
@@ -203,7 +204,7 @@ async function mountPin(el, tag) {
 function wireSearch(body, pinP, form) {
   const q = body.querySelector('[data-geo-q]'), res = body.querySelector('[data-geo-res]'), btn = body.querySelector('[data-geo-go]');
   if (!q) return;
-  q.value = [form.elements.name?.value, form.elements.city?.value].filter((x) => x && x.trim()).join(', ');
+  q.value = [field(form, 'name')?.value, field(form, 'city')?.value].filter((x) => x && x.trim()).join(', ');
   let found = [];
   const note = (txt) => { res.hidden = false; res.innerHTML = `<span class="geo-note">${esc(txt)}</span>`; };
   async function run() {
@@ -226,9 +227,9 @@ function wireSearch(body, pinP, form) {
     const b = e.target.closest('[data-geo-i]'); if (!b) return;
     const r = found[+b.dataset.geoI], pin = await pinP;
     pin?.set({ lat: r.lat, lng: r.lng });
-    const fill = (k, v) => { const el = form.elements[k]; if (el && !el.value.trim() && v) el.value = v; };
+    const fill = (k, v) => { const el = field(form, k); if (el && !el.value.trim() && v) el.value = v; };
     fill('name', r.name); fill('city', r.city); fill('address', r.street);
     res.hidden = true;
   });
-  body.querySelector('[data-pin-nav]')?.addEventListener('click', () => { const m = body.querySelector('[data-pin-map]'); navigate({ lat: parseFloat(m.dataset.lat), lng: parseFloat(m.dataset.lng), name: form.elements.name?.value || '' }); });
+  body.querySelector('[data-pin-nav]')?.addEventListener('click', () => { const m = body.querySelector('[data-pin-map]'); navigate({ lat: parseFloat(m.dataset.lat), lng: parseFloat(m.dataset.lng), name: field(form, 'name')?.value || '' }); });
 }

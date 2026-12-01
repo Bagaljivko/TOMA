@@ -2,6 +2,7 @@
 // family, child/age, gender, "wants to be with", free tags (diet, mobility…), note.
 // Desktop: groups | passengers | passenger editor. Tablet: groups | passengers (+ sheet). Phone: list → group → sheet.
 import { live, isCancelled } from '../cancel.js';
+import { field, formData } from '../fields.js';
 import { all, get, create, update, updateMany, removeMany, restore, undoTop, currentUser, local } from '../store.js';
 import { t, tn } from '../i18n.js';
 import { esc, icon, fullName, layout, sheet, bindMenu, menu, toast, modKey, resizer, isTyping, fmtAgo, seg, onSeg, confirmSheet, meBtn, fmtDate } from '../ui.js';
@@ -320,25 +321,25 @@ function paxForm(p, { inline = false, onDone } = {}) {
   form.className = 'form pax-form';
   form.innerHTML = `
     ${inline ? `<div class="form-h"><span class="avatar lg ${d.gender}">${esc((d.firstName || '?')[0] + (d.lastName || '')[0])}</span><div><h2>${esc(fullName(d) || t('groups.newPax'))}</h2><p class="muted">${esc(get(d.groupId)?.name || '')}</p></div></div>` : ''}
-    <div class="row2"><label class="fld"><span>${esc(t('pax.firstName'))}</span><input name="firstName" required value="${esc(d.firstName || '')}" autocomplete="off"></label>
-    <label class="fld"><span>${esc(t('pax.lastName'))}</span><input name="lastName" required value="${esc(d.lastName || '')}" autocomplete="off"></label></div>
-    <div class="row2"><label class="fld"><span>${esc(t('pax.age'))}</span><input name="age" type="number" min="0" max="110" inputmode="numeric" value="${esc(d.age ?? '')}"></label>
+    <div class="row2"><label class="fld"><span>${esc(t('pax.firstName'))}</span><input data-f="firstName" required value="${esc(d.firstName || '')}" autocomplete="off"></label>
+    <label class="fld"><span>${esc(t('pax.lastName'))}</span><input data-f="lastName" required value="${esc(d.lastName || '')}" autocomplete="off"></label></div>
+    <div class="row2"><label class="fld"><span>${esc(t('pax.age'))}</span><input data-f="age" type="number" min="0" max="110" inputmode="numeric" value="${esc(d.age ?? '')}"></label>
     <div class="fld"><span>${esc(t('pax.gender'))}</span>${seg('gender', [['f', t('pax.gender.f')], ['m', t('pax.gender.m')]], d.gender || 'f')}</div></div>
-    <label class="fld"><span>${esc(t('pax.phone'))}</span><input name="phone" type="text" inputmode="tel" value="${esc(d.phone || '')}"></label>
-    <label class="fld"><span>${esc(t('pax.pickup'))}</span><select name="pickupId" data-pickup><option value="">${esc(t('pax.noPickup'))}</option>${places.map((x) => `<option value="${x.id}" ${x.id === d.pickupId ? 'selected' : ''}>${esc([x.city, x.name].filter(Boolean).join(' — '))}</option>`).join('')}<option value="__new">${esc(t('pax.newPickup'))}</option></select></label>
-    <label class="fld"><span>${esc(t('pax.family'))}</span><select name="familyId"><option value="">${esc(t('pax.noFamily'))}</option>${fams.map(([id, ln]) => `<option value="${id}" ${id === d.familyId ? 'selected' : ''}>${esc(t('pax.familyOf', { name: ln }))}</option>`).join('')}<option value="__new">${esc(t('pax.newFamily'))}</option></select></label>
+    <label class="fld"><span>${esc(t('pax.phone'))}</span><input data-f="phone" type="text" inputmode="tel" value="${esc(d.phone || '')}"></label>
+    <label class="fld"><span>${esc(t('pax.pickup'))}</span><select data-f="pickupId" data-pickup><option value="">${esc(t('pax.noPickup'))}</option>${places.map((x) => `<option value="${x.id}" ${x.id === d.pickupId ? 'selected' : ''}>${esc([x.city, x.name].filter(Boolean).join(' — '))}</option>`).join('')}<option value="__new">${esc(t('pax.newPickup'))}</option></select></label>
+    <label class="fld"><span>${esc(t('pax.family'))}</span><select data-f="familyId"><option value="">${esc(t('pax.noFamily'))}</option>${fams.map(([id, ln]) => `<option value="${id}" ${id === d.familyId ? 'selected' : ''}>${esc(t('pax.familyOf', { name: ln }))}</option>`).join('')}<option value="__new">${esc(t('pax.newFamily'))}</option></select></label>
     <div class="fld"><span>${esc(t('pax.wantsWith'))}</span><div class="chips wrap" data-wants></div>
       <select data-add-want><option value="">${esc(t('pax.addWants'))}</option>${groupMates.map((x) => `<option value="${x.id}">${esc(fullName(x))}</option>`).join('')}</select></div>
     <div class="fld"><span>${esc(t('pax.tags'))}</span><div class="chips wrap" data-tags></div>
       <div class="add-tag"><input data-new-tag placeholder="${esc(t('pax.newTag'))}" autocomplete="off"><button type="button" class="btn small" data-act="addTag">${icon('plus')}</button></div></div>
-    <label class="fld"><span>${esc(t('pax.note'))}</span><textarea name="note" rows="2">${esc(d.note || '')}</textarea></label>
+    <label class="fld"><span>${esc(t('pax.note'))}</span><textarea data-f="note" rows="2">${esc(d.note || '')}</textarea></label>
     ${isNew ? '' : `<button type="button" class="set-row btnrow" data-act="cancelPax"><span class="set-ic">${icon('x')}</span><span class="set-t"><b>${esc(t('cx.rowTitle'))}</b><small>${esc(isCancelled(d) ? t('cx.row.on', { d: fmtDate(d.cancelled, { day: 'numeric', month: 'short', year: 'numeric' }) }) : t('pay.cancel.rowOff'))}</small></span>${icon('chevR')}</button>`}
     <fieldset class="pax-emerg"><legend>${esc(t('pax.emerg'))}</legend>
-      <div class="row2"><label class="fld"><span>${esc(t('pax.birthDate'))}</span><input name="birthDate" type="date" max="${new Date().toISOString().slice(0, 10)}" value="${esc(d.birthDate || '')}"></label>
-      <label class="fld"><span>${esc(t('pax.docNo'))}</span><input name="docNo" maxlength="30" placeholder="${esc(t('pax.docNoPh'))}" value="${esc(d.docNo || '')}" autocomplete="off"></label></div>
-      <div class="row2"><label class="fld"><span>${esc(t('pax.guardian'))}</span><input name="guardianName" maxlength="80" value="${esc(d.guardianName || '')}" autocomplete="off"></label>
-      <label class="fld"><span>${esc(t('pax.guardianPhone'))}</span><input name="guardianPhone" type="text" inputmode="tel" value="${esc(d.guardianPhone || '')}"></label></div>
-      <label class="fld"><span>${esc(t('pax.health'))}</span><input name="health" maxlength="300" placeholder="${esc(t('pax.healthPh'))}" value="${esc(d.health || '')}" autocomplete="off"></label>
+      <div class="row2"><label class="fld"><span>${esc(t('pax.birthDate'))}</span><input data-f="birthDate" type="date" max="${new Date().toISOString().slice(0, 10)}" value="${esc(d.birthDate || '')}"></label>
+      <label class="fld"><span>${esc(t('pax.docNo'))}</span><input data-f="docNo" maxlength="30" placeholder="${esc(t('pax.docNoPh'))}" value="${esc(d.docNo || '')}" autocomplete="off"></label></div>
+      <div class="row2"><label class="fld"><span>${esc(t('pax.guardian'))}</span><input data-f="guardianName" maxlength="80" value="${esc(d.guardianName || '')}" autocomplete="off"></label>
+      <label class="fld"><span>${esc(t('pax.guardianPhone'))}</span><input data-f="guardianPhone" type="text" inputmode="tel" value="${esc(d.guardianPhone || '')}"></label></div>
+      <label class="fld"><span>${esc(t('pax.health'))}</span><input data-f="health" maxlength="300" placeholder="${esc(t('pax.healthPh'))}" value="${esc(d.health || '')}" autocomplete="off"></label>
       <p class="hint">${icon('lock')} ${esc(t('pax.emergHint'))}</p>
     </fieldset>
     ${isNew ? '' : `<p class="meta">${icon('clock')} ${esc(t('meta.changed', { who: by, when: fmtAgo(p.updatedAt) }))}<br><small>ID ${esc(p.id)} · ${esc(t('meta.created', { who: p.createdBy === 'seed' ? t('meta.import') : p.createdBy }))}</small></p>`}
@@ -369,7 +370,7 @@ function paxForm(p, { inline = false, onDone } = {}) {
   form.querySelector('[data-new-tag]').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); form.querySelector('[data-act=addTag]').click(); } });
   form.noValidate = true; // TOMA's own messages (schema.js, Serbian/English) instead of the browser's
   form.save = () => {
-    const fd = new FormData(form);
+    const fd = formData(form);
     let familyId = fd.get('familyId') || null;
     if (familyId === '__new') familyId = `fam_${Date.now().toString(36)}`;
     const ageRaw = String(fd.get('age') ?? '').trim().replace(',', '.');
@@ -381,7 +382,7 @@ function paxForm(p, { inline = false, onDone } = {}) {
     const errs = validate('passenger', { ...d, ...data, groupId: d.groupId || p.groupId, phone: data.phone || undefined, birthDate: data.birthDate || undefined, guardianPhone: data.guardianPhone || undefined }).filter((x) => ['firstName', 'lastName', 'age', 'phone', 'birthDate', 'docNo', 'guardianPhone', 'health'].includes(x.field));
     form.querySelectorAll('.fld-err').forEach((x) => x.remove()); form.querySelectorAll('.fld.bad').forEach((x) => x.classList.remove('bad'));
     if (errs.length) {
-      for (const e of errs) { const inp = form.elements[e.field], fld = inp?.closest('.fld'); if (!fld || fld.querySelector('.fld-err')) continue; fld.classList.add('bad'); fld.insertAdjacentHTML('beforeend', `<em class="fld-err">${esc(t('val.' + e.code))}</em>`); }
+      for (const e of errs) { const inp = field(form, e.field), fld = inp?.closest('.fld'); if (!fld || fld.querySelector('.fld-err')) continue; fld.classList.add('bad'); fld.insertAdjacentHTML('beforeend', `<em class="fld-err">${esc(t('val.' + e.code))}</em>`); }
       form.querySelector('.fld.bad input')?.focus();
       return false;
     }
@@ -404,7 +405,7 @@ function editSheet(p) {
   const form = paxForm(p);
   sheet({ title: p.id ? fullName(p) : t('groups.newPax'), sub: get(p.groupId)?.name, size: 'md', body: form,
     actions: [{ label: t('common.cancel'), kind: 'ghost' }, { label: t('common.save'), kind: 'primary', onClick: () => (form.save() ? undefined : false) }],
-    onClose: () => { if (pid && layout() !== 'desktop') { pid = null; history.replaceState(null, '', `#/grupe/${gid}`); } } });
+    onClose: () => { if (pid && layout() !== 'desktop') { pid = null; const to = `#/grupe/${gid}`; if (location.hash !== to) history.replaceState(null, '', to); } } }); // no URL change when there is none to make (the browser reads one after typing as a submission)
 }
 function openPax(id) {
   pid = id;
@@ -416,17 +417,17 @@ function openPax(id) {
 function groupSheet(g = null) {
   const d = g || { kind: 'school', hotelId: all('hotel')[0]?.id, nights: 2 };
   const body = `<form class="form" data-gform>
-    <label class="fld"><span>${esc(t('group.name'))}</span><input name="name" required value="${esc(d.name || '')}" placeholder="${esc(t('group.namePh'))}"></label>
-    <div class="row2"><label class="fld"><span>${esc(t('group.kind'))}</span><select name="kind">${KINDS.map((k) => `<option value="${k}" ${k === d.kind ? 'selected' : ''}>${esc(t('group.kind.' + k))}</option>`).join('')}</select></label>
-    <label class="fld"><span>${esc(t('group.nights'))}</span><input name="nights" type="number" min="0" max="30" value="${esc(d.nights ?? 2)}"></label></div>
-    <label class="fld"><span>${esc(t('groups.destination'))}</span><select name="hotelId">${all('hotel').map((h) => `<option value="${h.id}" ${h.id === d.hotelId ? 'selected' : ''}>${esc(h.name)}</option>`).join('')}</select></label>
-    <div class="row2"><label class="fld"><span>${esc(t('group.contact'))}</span><input name="contact" value="${esc(d.contact || '')}"></label>
-    <label class="fld"><span>${esc(t('pax.phone'))}</span><input name="contactPhone" type="text" inputmode="tel" value="${esc(d.contactPhone || '')}"></label></div>
+    <label class="fld"><span>${esc(t('group.name'))}</span><input data-f="name" required value="${esc(d.name || '')}" placeholder="${esc(t('group.namePh'))}"></label>
+    <div class="row2"><label class="fld"><span>${esc(t('group.kind'))}</span><select data-f="kind">${KINDS.map((k) => `<option value="${k}" ${k === d.kind ? 'selected' : ''}>${esc(t('group.kind.' + k))}</option>`).join('')}</select></label>
+    <label class="fld"><span>${esc(t('group.nights'))}</span><input data-f="nights" type="number" min="0" max="30" value="${esc(d.nights ?? 2)}"></label></div>
+    <label class="fld"><span>${esc(t('groups.destination'))}</span><select data-f="hotelId">${all('hotel').map((h) => `<option value="${h.id}" ${h.id === d.hotelId ? 'selected' : ''}>${esc(h.name)}</option>`).join('')}</select></label>
+    <div class="row2"><label class="fld"><span>${esc(t('group.contact'))}</span><input data-f="contact" value="${esc(d.contact || '')}"></label>
+    <label class="fld"><span>${esc(t('pax.phone'))}</span><input data-f="contactPhone" type="text" inputmode="tel" value="${esc(d.contactPhone || '')}"></label></div>
   </form>`;
   sheet({ title: g ? t('group.edit') : t('groups.new'), size: 'md', body, actions: [{ label: t('common.cancel'), kind: 'ghost' }, { label: t('common.save'), kind: 'primary', onClick: (s) => {
     const f = s.body.querySelector('[data-gform]');
     if (!f.reportValidity()) return false;
-    const fd = Object.fromEntries(new FormData(f));
+    const fd = Object.fromEntries(formData(f));
     fd.nights = Number(fd.nights) || 0;
     if (g) { update(g.id, fd); toast(t('common.saved')); }
     else { const n = create('group', { ...fd, planId: all('plan')[0]?.id, order: all('group').length }); toast(t('groups.created')); app.go(`#/grupe/${n.id}`); }

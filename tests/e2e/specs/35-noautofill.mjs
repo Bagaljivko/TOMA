@@ -17,7 +17,7 @@ await t('no autofill: no password field; the traveler sheet, the contact sheet, 
   }
   // the Gemini key is a masked TEXT field
   await boot(page, '#/podesavanja/napredno');
-  const key = await page.evaluate(() => { const i = document.querySelector('[data-gem-form] [name=key]'); return i ? { type: i.type, mask: getComputedStyle(i).webkitTextSecurity || getComputedStyle(i).getPropertyValue('-webkit-text-security') } : null; });
+  const key = await page.evaluate(() => { const i = document.querySelector('[data-gem-form] [data-key]'); return i ? { type: i.type, mask: getComputedStyle(i).webkitTextSecurity || getComputedStyle(i).getPropertyValue('-webkit-text-security') } : null; });
   expect(!key || (key.type === 'text' && /disc/.test(key.mask)), 'the key field is masked text: ' + JSON.stringify(key));
   // a sheet drawn later is opted out too (the observer)
   await boot(page, '#/grupe/' + (await page.evaluate(() => window.__toma.store.all('group')[0].id)));
@@ -27,7 +27,7 @@ await t('no autofill: no password field; the traveler sheet, the contact sheet, 
   // submitting (Enter in a field) neither reloads nor navigates
   await page.evaluate(() => { window.__marker = 1; window.__nav = 0; addEventListener('beforeunload', () => { window.__nav = 1; }); });
   const hash = await page.evaluate(() => location.hash);
-  await page.locator('.sheet input[name=firstName], .sheet input').first().press('Enter'); await page.waitForTimeout(400);
+  await page.locator('.sheet input[data-f=firstName], .sheet input').first().press('Enter'); await page.waitForTimeout(400);
   expect(await page.evaluate(() => window.__marker === 1 && window.__nav === 0) && await page.evaluate(() => location.hash) === hash, 'no navigation on submit');
 });
 await t('no autofill (phone): the planner\'s own name keeps normal autofill, nothing else does', { ...PHONE }, async (page) => {
@@ -63,7 +63,7 @@ await t('no autofill: a typed Gemini key does not linger when the route changes;
   await boot(page, '#/grupe/' + g);
   await page.evaluate(() => { window.__trusted = 0; document.addEventListener('submit', (e) => { if (e.isTrusted) window.__trusted++; }, true); });
   await page.locator('.pax-tbl tbody tr[data-p]').first().click(); await page.locator('[data-gform] input').first().waitFor().catch(() => {});
-  const inp = page.locator('form input[name=firstName], form input[type=text]').first(); await inp.focus(); await page.keyboard.press('Enter'); await page.waitForTimeout(300);
+  const inp = page.locator('form input[data-f=firstName], form input[type=text]').first(); await inp.focus(); await page.keyboard.press('Enter'); await page.waitForTimeout(300);
   expect(await page.evaluate(() => window.__trusted) === 0, 'no trusted submit from Enter in the inline editor');
   const bad = await page.evaluate(() => [...document.querySelectorAll('input[type=tel], input[type=email]')].filter((e) => !e.closest('[data-own]')).length);
   expect(bad === 0, 'no tel / email inputs: ' + bad);

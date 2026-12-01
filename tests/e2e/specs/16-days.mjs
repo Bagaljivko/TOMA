@@ -180,7 +180,7 @@ await t('days (6.4): the return is edited like the departure (order, vehicle), g
   // trip details point at Rute
   await ready(page, '#/pregled');
   await page.evaluate(async () => (await import('./src/views/trip.js')).tripSheet?.());
-  if (await page.locator('.trip-sheet').count()) expect(await page.locator('.trip-sheet [data-return-from]').count() === 1 && await page.locator('.trip-sheet [name=returnTime]').isHidden(), 'trip details: the return time comes from Rute');
+  if (await page.locator('.trip-sheet').count()) expect(await page.locator('.trip-sheet [data-return-from]').count() === 1 && await page.locator('.trip-sheet [data-f=returnTime]').isHidden(), 'trip details: the return time comes from Rute');
 });
 
 await t('days (6.4) layout, upright tablet 768×1024 and a ten-day trip: the strip takes its own row, the title is never squeezed, the chosen day is in view', { viewport: { width: 768, height: 1024 } }, async (page) => {
@@ -257,7 +257,7 @@ await t('QA (6.4 review): moving a stop moves that stop even when an earlier pla
 await t('QA (6.4 review): day trips follow the trip when its dates move; a day trip left outside the trip is removed with an undo', { ...DESK }, async (page) => {
   await ready(page, '#/pregled');
   await page.evaluate(() => { const S = window.__toma.store; S.create('leg', { kind: 'trip', date: '2026-12-12', name: 'Sirogojno', start: '09:30', hotelId: 'htl_kosa', places: [], groupIds: [], vehicleIds: [] }); });
-  const save = async (d, r) => { await page.evaluate(async () => (await import('./src/views/trip.js')).tripSheet()); const f = page.locator('.trip-sheet'); await f.waitFor(); await f.locator('[name=date]').fill(d); await f.locator('[name=returnDate]').fill(r); await f.getByRole('button', { name: 'Sačuvaj' }).click(); await f.waitFor({ state: 'detached' }); };
+  const save = async (d, r) => { await page.evaluate(async () => (await import('./src/views/trip.js')).tripSheet()); const f = page.locator('.trip-sheet'); await f.waitFor(); await f.locator('[data-f=date]').fill(d); await f.locator('[data-f=returnDate]').fill(r); await f.getByRole('button', { name: 'Sačuvaj' }).click(); await f.waitFor({ state: 'detached' }); };
   await save('2026-12-18', '2026-12-20');
   expect((await legs(page, 'trip'))[0].date === '2026-12-19', 'a week later: the day trip is still on the second day');
   await page.waitForFunction(() => /Izlet/.test(document.querySelector('[data-program] [data-day-row="1"]')?.textContent || ''));
