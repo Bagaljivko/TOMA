@@ -13,6 +13,7 @@ import { geminiConsentSheet } from './gemconsent.js';
 import { todayIso } from '../payments.js';
 import { callSummarySheet } from './callui.js';
 import { recBlockHtml, recClick } from './recui.js';
+import { allCallsSheet, callsCount } from './callsui.js';
 
 const groupName = (id) => get(id)?.name || '';
 const short = (x, n = 70) => { const l = String(x || '').split('\n')[0].trim(); return l.length > n ? l.slice(0, n - 1) + '…' : l; };
@@ -63,6 +64,7 @@ export function notesSheet({ groupId = null } = {}) {
       ${done.length ? `<button type="button" class="link nt-doneT" data-act="done">${icon(showDone ? 'chevD' : 'chevR')} ${esc(tn('nt.doneN', done.length))}</button>${showDone ? `<ul class="nt-list">${done.map(row).join('')}</ul>` : ''}` : ''}
       <div class="sec-h"><h3>${esc(t('nt.notes'))}</h3></div>
       ${notes.length ? `<ul class="nt-list">${notes.map((n) => `<li><button type="button" class="nt-note" data-note="${esc(n.id)}"><span class="set-ic">${icon(n.kind === 'meeting' ? 'text' : 'phone')}</span><span class="nt-t"><b>${esc(short(n.text))}</b><small>${esc([n.who, !groupId && n.groupId ? groupName(n.groupId) : '', n.at ? fmtAgo(n.at) : ''].filter(Boolean).join(' · '))}</small></span>${icon('chevR', 'dim')}</button></li>`).join('')}</ul>` : `<p class="hint">${esc(t('nt.noNotes'))}</p>`}
+      ${callsCount() ? `<button type="button" class="link" data-act="calls">${esc(tn('cl.all', callsCount()))}</button>` : ''}
       <p class="hint">${esc(t('nt.where'))}</p>`;
   }
   draw();
@@ -78,6 +80,7 @@ export function notesSheet({ groupId = null } = {}) {
     const d = e.target.closest('[data-done]'); if (d) { toggleDone(d.dataset.done); return; }
     const del = e.target.closest('[data-del]'); if (del) { const gone = removeMany([del.dataset.del]); toast(t('nt.deleted'), { action: t('common.undo'), ms: 8000, onAction: () => restore(gone) }); return; }
     if (e.target.closest('[data-act=done]')) { showDone = !showDone; draw(); return; }
+    if (e.target.closest('[data-act=calls]')) { allCallsSheet(); return; }
     const n = e.target.closest('[data-note]'); if (n) noteViewSheet(n.dataset.note);
   });
   return s;

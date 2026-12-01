@@ -75,7 +75,7 @@ await t('who-with (MI.10): matched · several · none — the row says it, the m
   expect(small.length === 0, 'targets under 44 px: ' + JSON.stringify(small));
 });
 
-await t('who-with (MI.10): "Nije on?" re-chooses; a contact can be deleted from the pick list (undo) and all contacts on the privacy page — the notes stay; contacts are in no link and no template; a copy carries them with the warning', { ...DESK }, async (page) => {
+await t('who-with (MI.10): "Nije on?" re-chooses; a contact can be deleted from the pick list (undo) and all contacts on the privacy page — the notes stay; contacts are in no link, no template and no trip copy', { ...DESK }, async (page) => {
   await seed(page);
   await cardAct(page, 'who', 'tk_m');
   const ps = page.locator('.rc-pick'); await ps.waitFor();
@@ -88,16 +88,19 @@ await t('who-with (MI.10): "Nije on?" re-chooses; a contact can be deleted from 
   // the three kinds of leaving the device
   const out = await page.evaluate(async () => { const S = window.__toma.store, sh = await import('./src/share.js'), g = S.all('group')[0], v = S.all('vehicle')[0]; return JSON.stringify([Object.keys(sh), S.all('contact').length]); });
   const wire = await page.evaluate(async () => { const pc = await import('./src/plancopy.js'); return [pc.TEMPLATE_DROP_TYPES.includes('contact'), pc.COPY_TYPES.includes('contact')]; });
-  expect(wire[0] && wire[1], 'dropped from a template, carried in a copy');
+  expect(wire[0] && !wire[1], 'in no template and in no trip copy (the address book is shared by every trip, see 33-contacts-shared)');
   expect(!/Petrović|marko@vuk/.test(await page.evaluate(() => { const hx = document.querySelector('.dash-health'); return hx ? hx.innerText : ''; })), 'not in the readiness list');
   // erase all on the privacy page; the notes stay
   await page.goto(srv.base + '#/podesavanja/podaci-i-privatnost'); await page.waitForTimeout(400);
   expect(/Sačuvanih kontakata: 2/.test(await page.locator('[data-contacts-n]').innerText()), 'the count is shown (no list)');
+  await page.evaluate(() => { const S = window.__toma.store, c = S.all('contact')[0]; S.create('task', { title: 'Poslati ponudu', source: 'promise', contactId: c.id, who: c.name }); S.all('note').filter((n) => n.contactId).forEach((n) => S.update(n.id, { who: c.name })); });
   await page.locator('[data-act=eraseContacts]').click();
   await page.locator('.sheet .btn.primary, .sheet .btn.danger').last().click();
   await page.waitForFunction(() => window.__toma.store.all('contact').length === 0, null, { timeout: 5000 });
   const notes = await recs(page, 'note');
   expect(notes.length === 3 && notes.every((x) => !x.contactId), 'the notes stay, the link to the person is gone');
+  const tasks = await recs(page, 'task');
+  expect(tasks.every((x) => !x.contactId) && !tasks.some((x) => /Petrović/.test(x.who || '')) && !notes.some((x) => /Petrović/.test(x.who || '')), 'tasks too: no link, and the name spoken for the person is gone from notes and tasks');
   expect(/Nema sačuvanih kontakata/.test(await page.locator('[data-contacts-n]').innerText()), 'the page says none are left');
 });
 

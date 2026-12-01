@@ -51,7 +51,8 @@ export function privacyWire(root, rerender) {
     if (e.target.closest('[data-act=eraseContacts]')) {
       const ids = allTrips('contact').map((c) => c.id); // every trip, archived ones too
       if (!ids.length || !(await confirmSheet({ title: t('pv.contacts'), text: t('pv.contactsConfirm'), ok: t('pv.contactsAll'), danger: true }))) return;
-      updateMany(allTrips('note', (x) => x.contactId).map((n) => [n.id, { contactId: '' }])); // the notes stay; only the link to the person goes
+      const gone = new Set(ids), mine = (x) => gone.has(x.contactId);
+      updateMany([...allTrips('note', mine), ...allTrips('task', mine)].map((n) => [n.id, { contactId: '', who: '' }])); // the notes and tasks stay; the link to the person and the name spoken for them go
       eraseTakeContacts(); removeMany(ids, { force: true }); toast(t('pv.contactsGone')); rerender(); return;
     }
     const b = e.target.closest('[data-erase]');

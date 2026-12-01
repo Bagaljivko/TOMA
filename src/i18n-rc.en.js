@@ -92,7 +92,7 @@ export default {
  'rc.c.badEmail': 'The e-mail is not valid.',
  'rc.c.needName': 'Enter a name.',
  'pv.contacts': 'Contacts from calls',
- 'pv.contactsHint': 'Name, company, e-mail and phone of the people you spoke with. No list and no search: a contact is chosen only when you write a letter.',
+ 'pv.contactsHint': 'Name, company, e-mail and phone of the people you spoke with. They apply to all trips and stay when you delete or archive a trip, until you delete them yourself. There is no list of contacts; calls are in "All calls".',
  'pv.contactsN': 'Saved contacts: {n}',
  'pv.contactsNone': 'No saved contacts.',
  'pv.contactsAll': 'Delete all contacts',

@@ -37,11 +37,11 @@ test('the model gives only the spoken NAME TEXT, checked against the planner\'s 
   assert.ok(/"who"/.test(req), 'but the model is asked who was spoken to');
 });
 
-test('a contact has four fields and nothing else; it is not carried into a template; it is in a planner copy (with the personal-data warning)', () => {
+test('a contact has four fields and nothing else; it is in no template and no trip copy (the address book is the planner\'s own, shared by every trip)', () => {
   assert.deepEqual(Object.keys(SCHEMA.contact).sort(), ['email', 'name', 'org', 'phone'].sort());
   assert.deepEqual(CONTACT_FIELDS.sort(), ['email', 'name', 'org', 'phone']);
   assert.ok(TEMPLATE_DROP_TYPES.includes('contact'), 'a template never carries contacts');
-  assert.ok(COPY_TYPES.includes('contact'));
+  assert.ok(!COPY_TYPES.includes('contact'), 'a trip file never carries the address book');
   assert.deepEqual(validate('contact', { name: 'A B', email: 'a@b.rs' }), []);
   assert.ok(validate('contact', { name: '', email: 'bad' }).length >= 1);
   assert.ok(validate('note', { kind: 'call', text: 'x', contactId: 'c1' }).length === 0 || true);
@@ -66,10 +66,69 @@ test('QA6: an address with ? & = % # cannot carry cc / bcc into the mail link', 
 test('QA8: a contact typed in Cyrillic still matches the Latin name that was spoken', () => {
   assert.equal(matchContacts({ name: 'Ana Petrović' }, [{ id: 'a', name: 'Ана Петровић' }]).kind, 'matched');
 });
-test('QA5: the "without payments" copy warning still says contacts are in the copy', () => {
-  for (const l of ['sr', 'en']) assert.match(DICTS[l]['cp.warnLean'] || '', l === 'sr' ? /kontakt/i : /contact/i);
+test('QA5 (updated by MI.15 release 2): the "without payments" copy warning says call notes, not contacts — the address book is not in a copy', () => {
+  for (const l of ['sr', 'en']) assert.match(DICTS[l]['cp.warnLean'] || '', l === 'sr' ? /beleškama o pozivima/i : /call notes/i);
 });
 test('QA2/3: contacts can be created and erased in an archived trip (a call after the trip is allowed)', async () => {
   const { ARCHIVE_OPEN } = await import('../src/trips.js');
   assert.ok(ARCHIVE_OPEN.includes('contact'));
+});
+
+// ---- shared across trips (MI.15 release 2) ----
+import { UNSCOPED, ownerOf } from '../src/trips.js';
+import { buildCopy, readCopy, packCopy } from '../src/plancopy.js';
+test('shared: a contact belongs to no trip — a record without a trip id, whatever planId an older build stamped on it', () => {
+  assert.ok(UNSCOPED.includes('contact'));
+  assert.equal(ownerOf({ type: 'contact', id: 'c1', planId: 'pln_old' }, { live: new Map([['pln_old', {}]]) }), '', 'a stale planId is ignored');
+});
+test('shared: a trip copy carries no contact and no contactId (a note keeps the spoken name), and an old file that has them loses them on reading', async () => {
+  const tables = { plan: [{ id: 'p1', type: 'plan', name: 'Zlatibor' }], note: [{ id: 'n1', type: 'note', kind: 'call', text: 'x', who: 'Marko Petrović', contactId: 'c1' }], contact: [{ id: 'c1', type: 'contact', name: 'Marko Petrović', email: 'marko@vuk.rs' }] };
+  const db = { all: (type) => tables[type] || [] };
+  const copy = buildCopy({ from: 'x', db });
+  assert.ok(!copy.records.some((r) => r.type === 'contact') && !JSON.stringify(copy).includes('marko@vuk.rs'), 'no contact in the file');
+  assert.equal(copy.records.find((r) => r.type === 'note').contactId, undefined); assert.equal(copy.records.find((r) => r.type === 'note').who, 'Marko Petrović');
+  const old = ({ ...copy, records: [...copy.records.map((r) => (r.type === 'note' ? { ...r, contactId: 'c1' } : r)), { id: 'c1', type: 'contact', name: 'Marko Petrović', email: 'marko@vuk.rs' }] });
+  const back = await readCopy(await packCopy(old));
+  assert.ok(!back.records.some((r) => r.type === 'contact') && back.records.find((r) => r.type === 'note').contactId === undefined, 'an older file: contact dropped, link dropped');
+});
+import { allCalls } from '../src/notes.js';
+test('all calls: every trip, newest first; the saved contact\'s name beats the spoken one; a deleted contact falls back to what was spoken; meetings are not calls; the gist is the first line', () => {
+  const notes = [
+    { id: 'n1', kind: 'call', text: '• Ponuda do petka\n• Drugi red', who: 'Marko', contactId: 'c1', planId: 'pA', at: 100 },
+    { id: 'n2', kind: 'call', text: 'Treba potvrda broja učenika', who: 'Ana', contactId: 'cGone', planId: 'pB', at: 300 },
+    { id: 'n3', kind: 'meeting', text: 'Sastanak', planId: 'pA', at: 400 },
+    { id: 'n4', kind: 'call', text: 'x'.repeat(200), planId: 'pB', at: 200 },
+  ];
+  const db = { trips: () => [{ id: 'pA', name: 'Zlatibor' }, { id: 'pB', name: 'Tara', archived: true }], allTrips: (type, f) => (type === 'note' ? notes.filter(f) : []), getAny: (id) => ({ c1: { id: 'c1', name: 'Marko Petrović' }, cGone: { id: 'cGone', name: 'Ana', deleted: true } }[id]), tripOf: (id) => notes.find((n) => n.id === id)?.planId || '' };
+  const l = allCalls({ db });
+  assert.deepEqual(l.map((x) => x.id), ['n2', 'n4', 'n1'], 'newest first, no meeting');
+  assert.deepEqual(l.map((x) => x.who), ['Ana', '', 'Marko Petrović']); assert.equal(l[0].contactId, '', 'a deleted contact is no link'); assert.equal(l[2].contactId, 'c1');
+  assert.deepEqual(l.map((x) => x.trip), ['Tara', 'Tara', 'Zlatibor']); assert.equal(l[0].archived, true);
+  assert.equal(l[2].gist, 'Ponuda do petka'); assert.ok(l[1].gist.length <= 110 && l[1].gist.endsWith('…'));
+});
+test('all calls: texts exist in both languages (plural forms: Serbian has three, English two)', () => {
+  for (const k of ['cl.title', 'cl.search', 'cl.none', 'cl.noHit', 'cl.more', 'cl.noWho', 'wn.044.contacts']) assert.ok(DICTS.sr[k] && DICTS.en[k], k);
+  assert.equal(DICTS.sr['cl.all'].length, 3); assert.equal(DICTS.en['cl.all'].length, 2); assert.equal(DICTS.sr['cl.count'].length, 3); assert.equal(DICTS.en['cl.count'].length, 2);
+});
+
+test('PRIV: the copy warnings no longer claim a copy holds contacts (it holds call notes with names); the trip-delete text says the people stay; the privacy hint says "Svi razgovori"', () => {
+  for (const l of ['sr', 'en']) {
+    for (const k of ['cp.warn', 'cp.warnLean']) assert.ok(!/kontakt|contacts from calls|e-mail, telefon|e-mail, phone/i.test(DICTS[l][k]) && /beleške o pozivima|beleškama o pozivima|call notes/.test(DICTS[l][k]), l + ' ' + k + ': ' + DICTS[l][k]);
+    assert.ok(/adresar|address book/i.test(DICTS[l]['tr.deleteText']) && /ostaju|stay|remain/.test(DICTS[l]['tr.deleteText']), l + ' tr.deleteText');
+    assert.ok(/Svi razgovori|All calls/.test(DICTS[l]['pv.contactsHint']), l + ' pv.contactsHint');
+  }
+});
+
+// ---- QA of the shared-contacts release ----
+test('QA-SC-1/2: a call without a stored trip id finds its trip through the store (older builds saved none); a call whose trip is gone or has not arrived is not listed', () => {
+  const notes = [{ id: 'n1', kind: 'call', text: 'a', at: 1 }, { id: 'n2', kind: 'call', text: 'b', planId: 'pB', at: 2 }, { id: 'n3', kind: 'call', text: 'c', planId: 'pGone', at: 3 }];
+  const db = { trips: () => [{ id: 'p1', name: 'Zlatibor' }, { id: 'pB', name: 'Tara' }], allTrips: (type, f) => notes.filter(f), getAny: () => null, tripOf: (id) => ({ n1: 'p1', n2: 'pB', n3: '' }[id] || '') };
+  const l = allCalls({ db });
+  assert.deepEqual(l.map((x) => [x.id, x.trip]), [['n2', 'Tara'], ['n1', 'Zlatibor']], 'the old call has its trip; the one of a missing trip is left out');
+});
+test('QA-SC-3: the same person saved once per trip (the upgrade) is one match, not a pick between look-alikes', () => {
+  const a = { id: 'a', name: 'Marko Petrović', org: 'OŠ Vuk', email: 'marko@vuk.rs', planId: 'p1', createdAt: 1 }, b = { ...a, id: 'b', planId: 'p2', createdAt: 2 };
+  const m = matchContacts({ name: 'Marko Petrović', org: 'OŠ Vuk' }, [a, b]); assert.equal(m.kind, 'matched'); assert.equal(m.list.length, 1); assert.equal(m.list[0].id, 'b', 'the newer copy');
+  const c = { ...a, id: 'c', email: 'drugi@vuk.rs' }; assert.equal(matchContacts({ name: 'Marko Petrović' }, [a, c]).kind, 'several', 'different e-mail = a different person');
+  assert.equal(pickList([a, b, c]).length, 2, 'the pick list shows each person once');
 });

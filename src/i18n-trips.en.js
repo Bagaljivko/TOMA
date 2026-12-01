@@ -43,7 +43,7 @@ export default {
  'tr.fromFileSub': 'A copy or template a colleague sent you.',
  'tr.created': 'New trip: {name}',
  'tr.deleteT': 'Delete the trip "{name}"?',
- 'tr.deleteText': 'The trip is deleted with all its groups, travelers, payments and notes, on all your devices (the others may ask you to confirm the deletion first). This cannot be undone. Type the trip name to confirm. Links already sent (driver, guide, parents) and guide files on Google Drive are not removed by this; archiving is the safer option.',
+ 'tr.deleteText': 'The trip is deleted with all its groups, travelers, payments and notes, on all your devices (the others may ask you to confirm the deletion first). The people from your calls stay in your address book (delete them on the Data and privacy page). This cannot be undone. Type the trip name to confirm. Links already sent (driver, guide, parents) and guide files on Google Drive are not removed by this; archiving is the safer option.',
  'tr.deleteType': 'Trip name',
  'tr.deleteWrong': 'The name does not match.',
  'tr.deleteLabel': 'Delete for good',
