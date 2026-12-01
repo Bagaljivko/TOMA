@@ -16,6 +16,7 @@ import { startSync } from './syncwire.js';
 import { migratePacking } from './packing.js';
 import { startRecs } from './recs.js';
 import { recoverRecording } from './recovery.js';
+import { updateBeforeSync } from './updategate.js';
 import { addTake, attachAudio } from './takes.js';
 import { createDrive } from './drive.js';
 import { offerTour } from './tour.js';
@@ -176,8 +177,9 @@ const updateOnline = () => { offline.hidden = navigator.onLine !== false; };
 addEventListener('online', updateOnline); addEventListener('offline', updateOnline);
 
 // ---------------- service worker: offline + "new version" bar ----------------
+let regResolve = () => {}, swApply = null; const regP = new Promise((r) => { regResolve = r; }); // the registration, for the update-before-sync gate (N9k)
 function registerSW() {
-  if (!('serviceWorker' in navigator)) return;
+  if (!('serviceWorker' in navigator)) { regResolve(null); return; }
   let updating = false, reg = null;
   navigator.serviceWorker.addEventListener('controllerchange', () => { if (updating) location.reload(); });
   // Always ask the registration for the version waiting *now*: after several quick releases the one first offered may already
@@ -190,6 +192,7 @@ function registerSW() {
     if (w) w.postMessage('SKIP_WAITING');
     setTimeout(() => location.reload(), w ? 3000 : 0);
   };
+  swApply = apply;
   const bar = document.getElementById('updateBar');
   const offer = () => {
     if (!bar || !navigator.serviceWorker.controller || updating) return;
@@ -204,12 +207,12 @@ function registerSW() {
   document.addEventListener('visibilitychange', () => { if (document.hidden && bar && !bar.hidden && !updating && !sheetOpen() && !(Date.now() - (globalThis.__tomaSigningIn || 0) < 180000)) apply(); });
   const onLoad = (fn) => (document.readyState === 'complete' ? fn() : addEventListener('load', fn));
   onLoad(() => navigator.serviceWorker.register('sw.js').then((r) => {
-    reg = r;
+    reg = r; regResolve(r);
     if (reg.waiting) offer();
     reg.addEventListener('updatefound', () => { const w = reg.installing; w?.addEventListener('statechange', () => { if (w.state === 'installed') offer(); }); });
     document.addEventListener('visibilitychange', () => { if (!document.hidden) reg.update().catch(() => {}); });
     setInterval(() => { if (!document.hidden) reg.update().catch(() => {}); }, 30 * 60000);
-  }).catch(() => {}));
+  }).catch(() => { regResolve(null); }));
 }
 
 async function persistStorage() { try { if (navigator.storage?.persist && !(await navigator.storage.persisted())) await navigator.storage.persist(); } catch {} }
@@ -264,7 +267,10 @@ async function boot() {
   updateOnline();
   registerSW();
   const idle = window.requestIdleCallback || ((f) => setTimeout(f, 800));
-  idle(() => { initAuth(); persistStorage(); initFeedback(); startSync({ onApplied: () => { ensurePlan(); renderNav(); } }); const recoverCall = () => recoverRecording({ isLive: (sid) => !!globalThis.__tomaRecLive?.has(sid), addTake, attach: attachAudio }).then((r) => { if (r) toast(t('rc.recovered')); }).catch(() => {}); recoverCall(); setTimeout(recoverCall, 20000); document.addEventListener('visibilitychange', () => { if (!document.hidden) recoverCall(); }); startRecs({ acct: () => { const a = authState(); return a.userId || a.email || ''; }, makeDrive: () => createDrive({ token: (force) => getToken({ force, silent: true }) }), ready: () => { const a = authState(); return a.connected && !a.needsReconnect && !demoMode() && navigator.onLine !== false; } }); });
+  // N9k: ask for a newer version FIRST and switch to it before anything is written to the shared Drive folder (an outdated device must never sync)
+  const ss = (k, v) => { try { return v === undefined ? sessionStorage.getItem(k) : sessionStorage.setItem(k, v); } catch { return null; } };
+  const gate = updateBeforeSync({ controller: !!navigator.serviceWorker?.controller, online: () => navigator.onLine !== false, getReg: () => regP, safe: () => !sheetOpen() && !(Date.now() - (globalThis.__tomaSigningIn || 0) < 180000), apply: () => swApply?.(), guard: { get: () => Number(ss('toma-upd-at') || 0), set: (v) => ss('toma-upd-at', String(v)) } });
+  idle(() => { initAuth(); persistStorage(); initFeedback(); gate.then((reloading) => { if (location.hostname === '127.0.0.1') { globalThis.__tomaDoc ||= Math.random().toString(36).slice(2); ss('toma-gate-log', JSON.stringify([...JSON.parse(ss('toma-gate-log') || '[]'), [globalThis.__tomaDoc, reloading]])); } if (reloading) return; if (location.hostname === '127.0.0.1') { globalThis.__tomaDoc ||= Math.random().toString(36).slice(2); ss('toma-sync-docs', JSON.stringify([...JSON.parse(ss('toma-sync-docs') || '[]'), globalThis.__tomaDoc])); } /* tests only: which page started the sync */ startSync({ onApplied: () => { ensurePlan(); renderNav(); } }); startRecs({ acct: () => { const a = authState(); return a.userId || a.email || ''; }, makeDrive: () => createDrive({ token: (force) => getToken({ force, silent: true }) }), ready: () => { const a = authState(); return a.connected && !a.needsReconnect && !demoMode() && navigator.onLine !== false; } }); }); const recoverCall = () => recoverRecording({ isLive: (sid) => !!globalThis.__tomaRecLive?.has(sid), addTake, attach: attachAudio }).then((r) => { if (r) toast(t('rc.recovered')); }).catch(() => {}); recoverCall(); setTimeout(recoverCall, 20000); document.addEventListener('visibilitychange', () => { if (!document.hidden) recoverCall(); }); });
   startTakes(); // MI.11: what was recorded and not yet processed is processed now (the safeguard) — never lost
   if (location.hostname === '127.0.0.1') window.__toma = { store: storeApi, syncNow, syncInfo }; // tests only
   let lastSync = '';

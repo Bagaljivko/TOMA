@@ -1421,7 +1421,7 @@
       "id": "N9k",
       "src": "user, relayed by the orchestrator 2026-11-30 (after the N9g reviews)",
       "title": "Update before sync (before the first agency beta): on open, TOMA checks for a newer version (service-worker update) and applies it, reloading BEFORE any Drive sync, so an outdated device can never write to the shared folder — this closes most of N9j (stale edits from a build that never updates, a fresh old device pushing an empty plan)",
-      "status": "planned",
+      "status": "BUILT (next release): update before sync — at start the page asks for a newer version and, if one exists, switches and reloads BEFORE the sync (and the recording uploads) start; offline / first install / slow network (8 s cap) / a sheet open / a sign-in running leave the old flow; at most one automatic switch a minute",
       "effort": "S–M",
       "why": "The version bump (N9g) makes an old build stop reading new files but it still pushes its own stale edits; updating first removes the window. Not urgent: there are no real live users yet."
     },
