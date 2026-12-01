@@ -411,3 +411,21 @@ await t('Gemini listens (VB): a refused microphone never breaks dictation — th
   await page.waitForFunction(() => document.querySelector('[data-take-row].ready'), null, { timeout: 8000 });
   expect(await page.evaluate(() => window.__gum) === 1 && log.audioPosts === 0 && (await clips(page)).length === 0 && (await recs(page, 'note')).length === 1, 'dictation went on without audio');
 });
+
+await t('VA2: a call interrupted mid-recording (the page is killed, no Gotovo) is recovered at the next launch as a recorded call — the parts are joined into one clip, nothing is sent, nothing is lost', { ...PHONE }, async (page) => {
+  const log = await setup(page, { ack: true, gem: 'audio', audio: true });
+  await page.addInitScript(() => { window.__tomaRecStale = 0; }); // (the real wait is 15 s without a new chunk)
+  await boot(page);
+  await page.locator('[data-notes-card] [data-rec]').first().click(); await page.locator('.rec-sheet [data-stop]').waitFor();
+  await say(page, [[SAID, true]]);
+  await page.waitForFunction(async () => (await (await import('./src/store.js')).audioKeys()).some((k) => k.startsWith('rcv_')), null, { timeout: 8000 });
+  expect(await page.evaluate(() => !!JSON.parse(localStorage.getItem('toma-rec-live') || 'null')), 'a marker says a recording is running');
+  await page.reload(); // the phone killed the page
+  await page.waitForFunction(() => JSON.parse(localStorage.getItem('toma-takes') || '[]').some((x) => (x.audioIds || []).length), null, { timeout: 10000 });
+  const q = await queue(page), tk = q.find((x) => (x.audioIds || []).length);
+  expect(tk && tk.state === 'recorded' && !tk.text, 'a recorded call made from the audio alone: ' + JSON.stringify(q.map((x) => [x.state, x.text, x.audioIds])));
+  const keys = await clips(page);
+  expect(keys.length === 1 && keys[0].startsWith('clip_') && !keys.some((k) => k.startsWith('rcv_')), 'one clip, no parts left: ' + JSON.stringify(keys));
+  expect(await page.evaluate(() => localStorage.getItem('toma-rec-live')) === null && log.posts === 0, 'marker gone; nothing was sent anywhere');
+  await page.locator('.toast').filter({ hasText: 'Prekinut snimak' }).first().waitFor({ timeout: 3000 }).catch(() => {});
+});

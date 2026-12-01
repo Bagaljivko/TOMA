@@ -194,7 +194,7 @@ export async function startRecording({ groupId = null, takeId = null, parentId =
     const spoken = appendSpoken(buffer, interim); clearInterval(tick); d?.stop(); wl.release(); phase = 'closing';
     const clip = rec ? await rec.stop() : null, words = wordCount(spoken) >= 2;
     let key = null;
-    if (clip && clip.ms >= 1500 && clip.blob.size > 2000) { const k = `clip_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}`; if (await audioPut(k, clip.blob)) key = k; }
+    if (clip && clip.ms >= 1500 && clip.blob.size > 2000) { const k = `clip_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}`; if (await audioPut(k, clip.blob)) { key = k; try { clip.discard?.(); } catch { /* the parts are cleaned up later */ } } }
     if (!words && !key) { phase = errCode ? 'error' : 'empty'; recStarted = false; draw(); return; } // nothing usable: the error / 'I heard nothing' screen, and 'again' may start the recorder again
     if (words) commit(spoken);
     if (key) { if (id && getTake(id)?.state === 'recorded') attachAudio(id, key); else id = addTake({ text: words ? spoken : '', groupId, parentId, audioId: key })?.id; }

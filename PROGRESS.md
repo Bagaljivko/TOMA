@@ -678,3 +678,9 @@ v0.42.0 verified on the merged tree (F's v0.41.0 merged): unit 468, browser 247,
 
 ## (next release) — MI.3: search across past meetings
 - The "Svi razgovori" sheet (v0.44.0) now also holds meetings: when any exist, a quiet Razgovori / Sastanci / Sve filter appears (default Razgovori, so "Svi razgovori (N)" keeps its meaning); the search (person, trip, word; đ-tolerant) works across every trip and both kinds; rows show a phone or a text icon. `allCalls({ kinds })` in `src/notes.js`. Tests: tests/contacts.test.mjs (kinds), e2e 33-contacts-shared (meetings of two trips, filter, word search, no filter without meetings).
+
+## (next release) — VA2 part 1: an interrupted recording is recovered
+- **Parts while recording:** every ~5 s chunk is also written to the audio store (`rcv_<session>_<n>`, device-only) with a marker `rec-live` in `local`; the recorder (`createRecorder`, default `persist = realPersist`) does this itself, so any recording screen gets it. A normal end hands the clip over (`discard()` removes the parts once the clip is stored; an ended session nobody discarded is cleaned after 10 minutes); closing the sheet on purpose (`abort`) throws everything away.
+- **Recovery** (`src/recovery.js`, called from `main.js` at launch, 20 s later and when the app comes back to the foreground): a marker nobody is recording into (not live in this tab, no chunk for 15 s) → the parts are joined into one clip → a recorded call (audio only, nothing is sent) + a toast "Prekinut snimak razgovora je obnovljen"; under 4 KB it is dropped; stray parts older than an hour are deleted. At most the last few seconds are lost.
+- **Not built yet:** "Obradi ponovo iz snimka" and a visible kept / waiting state — both live in screens the new Reci Tomi tab replaces. privacy.html says the parts are kept briefly on the phone.
+- Tests: tests/recovery.test.mjs (6) and e2e 23-recbutton "VA2" (fails on the old code: no marker).
