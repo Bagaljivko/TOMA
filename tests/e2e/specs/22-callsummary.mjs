@@ -1,7 +1,7 @@
 // MI.4 — Sažetak poziva: the planner's own words → detailed summary, tasks and a DRAFT letter. Nothing is recorded or sent; nothing is saved before
 // confirming; the letter, the words and the address are never stored; an unverified item stays out of the letter until it is switched on.
 /* eslint-disable no-unused-vars */
-import { t, expect, srv, DESK, PHONE } from '../lib.mjs';
+import { t, expect, srv, DESK, PHONE, manual } from '../lib.mjs';
 
 const boot = async (page) => { await page.goto(srv.base + '#/pregled'); await page.waitForFunction(() => window.__toma?.store.all('group').length); await page.waitForTimeout(300); };
 const recs = (page, type) => page.evaluate((ty) => window.__toma.store.all(ty).map((r) => ({ ...r })), type);
@@ -24,7 +24,7 @@ await t('call summary (MI.4): words → summary, tasks, a checked letter; an unv
   const sent = []; await gem(page, sent);
   await boot(page);
   await page.evaluate(() => { window.__copied = null; Object.defineProperty(navigator, 'clipboard', { value: { writeText: async (x) => { window.__copied = x; } }, configurable: true }); });
-  await page.locator('[data-nt-act=callsum]').click();
+  await manual(page, 'callsum');
   const cs = page.locator('.cs-sheet'); await cs.waitFor();
   expect(/Šalje se Google Gemini-ju/.test(await cs.innerText()) && await cs.locator('[data-consent]').count() === 0, 'one quiet line, no checkbox on the screen (MI.13)');
   await page.evaluate(() => localStorage.removeItem('toma-gemini-consent')); // a key that predates the one consent
@@ -88,7 +88,7 @@ await t('call summary (MI.4): words → summary, tasks, a checked letter; an unv
 await t('call summary (MI.4): by hand with no Gemini key; the letter frame without items; nothing to save is said; phone layout and 44 px targets, dark', { ...PHONE }, async (page) => {
   await boot(page);
   await page.evaluate(() => document.documentElement.setAttribute('data-theme', 'dark'));
-  await page.locator('[data-nt-act=callsum]').click();
+  await manual(page, 'callsum');
   const cs = page.locator('.cs-sheet'); await cs.waitFor();
   expect(await cs.locator('[data-act=ai]').count() === 0 && (await cs.innerText()).includes('Gemini ključ'), 'without a key only the hand path');
   await cs.locator('[data-act=manual]').click();
@@ -115,7 +115,7 @@ await t('call summary (MI.4) layout: phone dark, tablet, desktop — every step 
     await page.setViewportSize({ width: w, height: h });
     await page.evaluate((d) => document.documentElement.setAttribute('data-theme', d ? 'dark' : 'light'), dark);
     await page.goto(srv.base + '#/grupe'); await page.waitForTimeout(100); await page.goto(srv.base + '#/pregled'); await page.waitForTimeout(250);
-    await page.locator('[data-nt-act=callsum]').first().click();
+    await manual(page, 'callsum');
     const cs = page.locator('.cs-sheet'); await cs.waitFor();
     await cs.locator('[data-raw]').fill(RAW); await cs.locator('[data-act=ai]').click(); await cs.locator('[data-summary]').waitFor();
     for (const step of ['review', 'letter']) {
@@ -136,7 +136,7 @@ await t('call summary (MI.4) QA: the planner\'s own edits survive steps, "Dodaj 
     return r.fulfill({ contentType: 'application/json', body: JSON.stringify({ candidates: [{ content: { parts: [{ text: JSON.stringify(MODEL) }] } }] }) });
   });
   await boot(page);
-  await page.locator('[data-nt-act=callsum]').click();
+  await manual(page, 'callsum');
   const cs = page.locator('.cs-sheet'); await cs.waitFor();
   await cs.locator('[data-raw]').fill(RAW); await cs.locator('[data-act=ai]').click(); await cs.locator('[data-summary]').waitFor();
   // edits in step 2 survive Nazad → "back to the draft"

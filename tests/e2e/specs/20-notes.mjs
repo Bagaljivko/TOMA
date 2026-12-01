@@ -1,7 +1,7 @@
 // Notes and tasks (plan E1 / MI.1 / MI.2): a call note in seconds, tasks, a meeting summary (by hand and by Gemini, confirmed before
 // anything is saved, raw text never stored), erasing a traveler takes notes that name them.
 /* eslint-disable no-unused-vars */
-import { t, expect, srv, DESK, PHONE } from '../lib.mjs';
+import { t, expect, srv, DESK, PHONE, manual } from '../lib.mjs';
 
 const boot = async (page) => { await page.goto(srv.base + '#/pregled'); await page.waitForFunction(() => window.__toma?.store.all('group').length); await page.waitForTimeout(300); };
 const recs = (page, type) => page.evaluate((ty) => window.__toma.store.all(ty).map((r) => ({ ...r })), type);
@@ -11,7 +11,7 @@ await t('notes (E1/MI.2) on a phone: a call note with a follow-up task → the t
   const card = page.locator('[data-notes-card]'); await card.scrollIntoViewIfNeeded();
   expect((await card.innerText()).includes('Nema otvorenih zadataka'), 'empty card says so');
   expect(await page.locator('.rd-score b').count() === 1, 'readiness untouched');
-  await card.locator('[data-nt-act=call]').tap();
+  await manual(page, 'call');
   const cs = page.locator('.nt-form'); await cs.waitFor();
   const gid = await page.evaluate(() => window.__toma.store.all('group')[0].id);
   await cs.locator('[data-who]').fill('nastavnica Jelena');
@@ -24,7 +24,7 @@ await t('notes (E1/MI.2) on a phone: a call note with a follow-up task → the t
   let notes = await recs(page, 'note'), tasks = await recs(page, 'task');
   expect(notes.length === 1 && notes[0].kind === 'call' && notes[0].groupId === gid && tasks.length === 0, 'one note and no task is made from it: ' + JSON.stringify([notes, tasks]));
   await page.evaluate((n) => { window.__toma.store.create('task', { title: 'Poslati spisak autobusa', due: '2020-01-01', noteId: n, source: 'note' }); }, notes[0].id); // a task from elsewhere keeps the rest of this flow
-  await page.waitForTimeout(150);
+  await page.waitForTimeout(150); await page.evaluate(() => { location.hash = '#/pregled'; }); await page.waitForTimeout(300);
   expect((await card.innerText()).includes('Poslati spisak autobusa') && await card.locator('.nt-over').count() === 1, 'the task is on Pregled, overdue after its due date');
   await card.locator('[data-nt-done]').tap();
   await page.waitForFunction(() => window.__toma.store.all('task')[0].doneAt > 0);
@@ -53,7 +53,7 @@ await t('meeting summary (MI.1): by hand, and with Gemini — nothing is saved b
   });
   await boot(page);
   const RAW = 'TAJNI SIROVI TEKST SASTANKA koji se ne čuva. Dogovoreno: polazak u petak.';
-  await page.locator('[data-nt-act=meeting]').click();
+  await manual(page, 'meeting');
   const ms = page.locator('.nt-form'); await ms.waitFor();
   expect((await ms.innerText()).includes('ne čuva'), 'says the raw text is not kept');
   await ms.locator('[data-raw]').fill(RAW);
@@ -76,7 +76,7 @@ await t('meeting summary (MI.1): by hand, and with Gemini — nothing is saved b
   expect(notes.length === 1 && notes[0].kind === 'meeting' && notes[0].text.includes('ispravljeno') && !JSON.stringify([notes, tasks]).includes('TAJNI SIROVI'), 'the confirmed summary is saved, the raw text is not');
   expect(tasks.length === 1 && tasks[0].title === 'Potvrditi hotel' && tasks[0].source === 'ai' && tasks[0].noteId === notes[0].id && tasks[0].due === '2099-03-01', 'only the ticked task: ' + JSON.stringify(tasks));
   // by hand, no key needed path
-  await page.locator('[data-nt-act=meeting]').click();
+  await manual(page, 'meeting');
   const m2 = page.locator('.nt-form'); await m2.waitFor();
   await m2.locator('[data-act=manual]').click();
   await m2.locator('[data-summary]').fill('Kratak dogovor');
@@ -107,7 +107,7 @@ await t('notes (E1/MI) layout: phone dark, tablet, desktop — the card, the lis
     await page.evaluate((d) => document.documentElement.setAttribute('data-theme', d ? 'dark' : 'light'), dark);
     await page.goto(srv.base + '#/grupe'); await page.waitForTimeout(100); await page.goto(srv.base + '#/pregled'); await page.waitForTimeout(250);
     for (const act of ['all', 'call', 'meeting']) {
-      await page.locator(`[data-nt-act=${act}]`).first().click();
+      if (act === 'all') { await page.evaluate(() => { location.hash = '#/pregled'; }); await page.waitForTimeout(300); await page.locator('[data-nt-act=all]').first().click(); } else await manual(page, act);
       const sh = page.locator('.nt-sheet').last(); await sh.waitFor();
       if (act === 'meeting') { await sh.locator('[data-act=manual]').click(); await sh.locator('[data-act=addTask]').click(); }
       const m = await sh.evaluate((s) => ({ over: s.scrollWidth > s.clientWidth + 1 || document.documentElement.scrollWidth > innerWidth + 1, cut: [...s.querySelectorAll('.nt-t b')].filter((x) => x.scrollWidth > x.clientWidth + 1).length }));
@@ -125,7 +125,7 @@ await t('notes fixes from the reads: a double tap saves once, the add box keeps 
     : r.fulfill({ contentType: 'application/json', body: JSON.stringify({ candidates: [{ content: { parts: [{ text: JSON.stringify({ summary: '• Dogovor', tasks: [] }) }] } }] }) })));
   await boot(page);
   // double tap on Save → one note
-  await page.locator('[data-nt-act=call]').click();
+  await manual(page, 'call');
   const cs = page.locator('.nt-form'); await cs.waitFor();
   await cs.locator('[data-text]').fill('Dvaput kliknuto');
   await cs.locator('.sheet-f .btn.primary').dblclick();
@@ -133,6 +133,7 @@ await t('notes fixes from the reads: a double tap saves once, the add box keeps 
   expect((await recs(page, 'note')).length === 1, 'one note after a double tap: ' + (await recs(page, 'note')).length);
   await page.evaluate(() => { window.__toma.store.create('task', { title: 'Zadatak jednom', source: 'note' }); }); await page.waitForTimeout(150);
   // the add box keeps what is typed while another task changes
+  await page.evaluate(() => { location.hash = '#/pregled'; }); await page.waitForTimeout(300);
   await page.locator('[data-nt-act=all]').click();
   const ns = page.locator('.nt-sheet').first(); await ns.waitFor();
   await ns.locator('.nt-add input').fill('Pola napisanog zadatka');
@@ -141,14 +142,14 @@ await t('notes fixes from the reads: a double tap saves once, the add box keeps 
   expect(await ns.locator('.nt-add input').inputValue() === 'Pola napisanog zadatka', 'the typed text survived a change elsewhere');
   await page.keyboard.press('Escape'); await ns.waitFor({ state: 'detached' });
   // the consent is asked once, never again on this screen; the summary-only toast
-  await page.locator('[data-nt-act=meeting]').click();
+  await manual(page, 'meeting');
   let ms = page.locator('.nt-form'); await ms.waitFor();
   expect(await ms.locator('[data-consent]').count() === 0 && !/besplatn/i.test(await ms.innerText()), 'no checkbox and no long free-key notice on the screen');
   await ms.locator('[data-raw]').fill('Dogovor o polasku u petak, škola šalje spisak.'); await ms.locator('[data-act=ai]').click();
   await ms.locator('[data-summary]').waitFor();
   await ms.locator('[data-act=save]').click(); await ms.waitFor({ state: 'detached' });
   expect(/bez zadataka/.test(await page.locator('.toast').last().innerText()), 'summary without tasks says so: ' + await page.locator('.toast').last().innerText());
-  await page.locator('[data-nt-act=meeting]').click(); ms = page.locator('.nt-form'); await ms.waitFor();
+  await manual(page, 'meeting'); ms = page.locator('.nt-form'); await ms.waitFor();
   expect(await ms.locator('[data-consent]').count() === 0 && await page.locator('.gc-sheet').count() === 0, 'not asked again');
   await page.keyboard.press('Escape'); await ms.waitFor({ state: 'detached' });
   // deleting a group takes its notes and tasks (undo brings them back)

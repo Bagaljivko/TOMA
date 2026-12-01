@@ -18,7 +18,7 @@ matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', applyThe
 export function showShortcuts() {
   const k = (s) => s.split('+').map((x) => `<kbd>${esc(x)}</kbd>`).join('<span>+</span>');
   const groups = [
-    [t('kbd.general'), [['1 … 5', t('kbd.screens')], [`${modKey()}+K`, t('kbd.palette')], ['?', t('kbd.help')], ['Esc', t('kbd.esc')], [`${modKey()}+ +  −  0`, t('set.ts')]]],
+    [t('kbd.general'), [['1 … 6', t('kbd.screens')], ['R', t('rt.btn')], [`${modKey()}+K`, t('kbd.palette')], ['?', t('kbd.help')], ['Esc', t('kbd.esc')], [`${modKey()}+ +  −  0`, t('set.ts')]]],
     [t('nav.routes'), [['[  ]', t('kbd.vehicle')], ['F', t('kbd.fit')], ['O', t('kbd.optimize')]]],
     [t('nav.rooms'), [['H', t('kbd.hotel')], ['M', t('kbd.move')], ['Del', t('kbd.unassign')], [`${modKey()}+Z`, t('kbd.undo')], [t('kbd.rightClick'), t('kbd.menu')]]],
     [t('nav.groups'), [['N', t('kbd.newGroup')], ['/', t('kbd.search')], ['↑ ↓  Enter', t('kbd.rows')]]],
@@ -29,7 +29,7 @@ export function showShortcuts() {
 
 /** Command palette: screens, groups, passengers, quick actions. */
 export function openPalette(go) {
-  const screens = [['#/pregled', 'home', t('nav.home')], ['#/grupe', 'users', t('nav.groups')], ['#/rute', 'route', t('nav.routes')], ['#/sobe', 'bed', t('nav.rooms')], ['#/podaci', 'data', t('nav.data')], ['#/podesavanja', 'settings', t('nav.settings')]];
+  const screens = [['#/pregled', 'home', t('nav.home')], ['#/grupe', 'users', t('nav.groups')], ['#/rute', 'route', t('nav.routes')], ['#/sobe', 'bed', t('nav.rooms')], ['#/reci-tomi', 'rt', t('nav.rt')], ['#/podaci', 'data', t('nav.data')], ['#/podesavanja', 'settings', t('nav.settings')]];
   const actions = [
     { ic: 'globe', label: getLang() === 'sr' ? 'Switch to English' : 'Prebaci na srpski', run: () => setLang(getLang() === 'sr' ? 'en' : 'sr') },
     { ic: 'moon', label: t('pal.theme'), run: () => { const order = ['system', 'light', 'dark']; local.set('theme', order[(order.indexOf(local.get('theme', 'system')) + 1) % 3]); applyTheme(); } },
