@@ -174,3 +174,69 @@ await t('QA: R and the Ctrl+K "Reci Tomi" action open the recorder, never the pa
   const cells = await page.evaluate(() => [...document.querySelectorAll('.v-podaci .tbl tbody tr:first-child td, .v-podaci .tbl tbody tr:first-child td input')].map((c) => (c.value ?? c.textContent).trim()).filter(Boolean));
   expect(cells.includes('Marko') && cells.includes('Jović'), 'Marko and Jović are in separate cells: ' + JSON.stringify(cells));
 });
+
+// ---- Reci Tomi, wide desktop: list | the selected call | Danas (user-approved mockup, 2026-12-01: "Ok go for it")
+const seedCalls = (page) => page.evaluate(async () => {
+  const m = await import('./src/takes.js'), now = Date.now();
+  const mk = (txt, at, extra) => { const x = m.addTake({ text: txt, now: at }); const l = JSON.parse(localStorage.getItem('toma-takes')); const i = l.findIndex((y) => y.id === x.id); l[i] = { ...l[i], ...extra, doneAt: at + 60000 }; localStorage.setItem('toma-takes', JSON.stringify(l)); };
+  mk('Zvala je Ana iz škole potvrdila autobus za petak i spisak dece', now - 26 * 36e5, { state: 'ready', spoken: { name: 'Ana Marković' }, summary: '• Potvrđen autobus', letter: { subject: 'Autobus', body: 'Poštovana Ana.' }, card: { brief: 'Potvrđen autobus za petak u 06:30.' } });
+  mk('Hotel traži avans do ponedeljka za rezervisane sobe i ostalo', now - 20 * 60000, { state: 'ready', spoken: { name: 'Milan Petrović' }, summary: '• Avans', letter: { subject: 'Avans', body: 'Dobar dan.' }, card: { brief: 'Hotel traži avans do ponedeljka.' } });
+  dispatchEvent(new Event('toma-takes'));
+});
+await t('Reci Tomi (1440): a call opens in the middle pane (the same card as the phone sheet, orange "E-mail", a slot for the nudge), Danas folds to a rail, Esc / × close, ↑↓ move, E acts; below 1440 the card still opens as a sheet', { ...DESK }, async (page) => {
+  await page.addInitScript(() => localStorage.setItem('toma-sample-warned', 'true'));
+  await boot(page, '#/reci-tomi'); await seedCalls(page); await page.waitForTimeout(500);
+  expect(await page.locator('.rt-call').count() === 0, 'no pane before a call is chosen');
+  await page.locator('.rt-card .rt-name').first().click(); await page.waitForTimeout(300);
+  const m = await page.evaluate(() => { const c = document.querySelector('.rt-call'), side = document.querySelector('.rt-side'), f = document.querySelector('.rt-feed'); return { open: !!c, sheets: document.querySelectorAll('.sheet').length, primary: c?.querySelector('.btn.primary')?.textContent.replace(/\s+/g, ' ').trim(), slot: !!c?.querySelector('[data-slot=nudge]'), sections: [...(c?.querySelectorAll('.rc-sec h4') || [])].map((h) => h.textContent), sideW: Math.round(side.getBoundingClientRect().width), callW: Math.round(c.getBoundingClientRect().width), feedW: Math.round(f.getBoundingClientRect().width), railBtn: getComputedStyle(side.querySelector('.rt-rail-btn')).display, sel: document.querySelectorAll('.rt-card.sel').length }; });
+  expect(m.open && m.sheets === 0 && /^E-mail/.test(m.primary) && !/Otvori/.test(m.primary) && m.slot && m.sections.length >= 2, `the call is a pane, no sheet: ${JSON.stringify(m)}`);
+  expect(m.sideW <= 80 && m.railBtn !== 'none' && m.callW >= 400 && m.feedW >= 400 && m.sel === 1, `Danas is a slim rail, the call and the list have room: ${JSON.stringify(m)}`);
+  await page.keyboard.press('ArrowDown'); await page.waitForTimeout(200);
+  const second = await page.evaluate(() => document.querySelector('.rt-call')?.dataset.call);
+  await page.keyboard.press('ArrowUp'); await page.waitForTimeout(200);
+  expect(await page.evaluate(() => document.querySelector('.rt-call')?.dataset.call) !== second, '↑ / ↓ move the selection');
+  await page.keyboard.press('e'); await page.locator('.sheet').first().waitFor({ timeout: 3000 }); // the call has no contact yet: the same questions as on the phone
+  await page.keyboard.press('Escape'); await page.waitForTimeout(400);
+  await page.keyboard.press('Escape'); await page.waitForTimeout(300);
+  expect(await page.locator('.rt-call').count() === 0, 'Esc closes the pane');
+  await page.locator('.rt-card .rt-name').first().click(); await page.waitForTimeout(300);
+  await page.locator('.rt-call [data-rt=callClose]').click(); await page.waitForTimeout(200);
+  expect(await page.locator('.rt-call').count() === 0 && await page.locator('.rt-side [data-danas]').isVisible(), '× closes it and Danas is a full column again');
+  await page.setViewportSize({ width: 1280, height: 800 }); await page.waitForTimeout(400);
+  await page.locator('.rt-card .rt-name').first().click(); await page.waitForTimeout(500);
+  expect(await page.locator('.rt-call').count() === 0 && await page.locator('.sheet.rec-card').count() === 1, 'at 1280 the card opens as a sheet, as before');
+});
+await t('Reci Tomi (1920): with room for all three, Danas stays a full column beside the open call', { ...DESK, viewport: { width: 1920, height: 1080 } }, async (page) => {
+  await page.addInitScript(() => localStorage.setItem('toma-sample-warned', 'true'));
+  await boot(page, '#/reci-tomi'); await seedCalls(page); await page.waitForTimeout(500);
+  await page.locator('.rt-card .rt-name').first().click(); await page.waitForTimeout(300);
+  const m = await page.evaluate(() => ({ side: Math.round(document.querySelector('.rt-side').getBoundingClientRect().width), danas: document.querySelector('.rt-side [data-danas]').getBoundingClientRect().height > 0, call: !!document.querySelector('.rt-call') }));
+  expect(m.call && m.side >= 300 && m.danas, 'three real panes at 1920: ' + JSON.stringify(m));
+});
+
+await t('desktop Grupe: the bulk bar shows its keys (M, Del, Esc) and M opens the move menu', { ...DESK }, async (page) => {
+  await boot(page, '#/grupe');
+  const g1 = await page.evaluate(() => { const s = window.__toma.store; return s.all('group').map((g) => [g.id, s.all('passenger').filter((p) => p.groupId === g.id).length]).sort((a, b) => b[1] - a[1])[0][0]; });
+  await page.goto(srv.base + '#/grupe/' + g1); await page.waitForFunction(() => document.querySelectorAll('.pax-tbl tbody tr[data-p]').length >= 2); await page.waitForTimeout(300);
+  await page.locator('.pax-tbl tbody tr[data-p]').first().locator('.pax-sel').click();
+  const hints = await page.locator('.bulk kbd').allInnerTexts();
+  expect(hints.join() === 'M,Del,Esc', 'key hints on the bulk buttons: ' + hints.join());
+  await page.keyboard.press('m'); await page.locator('.ctx-row, .menu-row').first().waitFor({ timeout: 3000 });
+});
+
+await t('QA Reci Tomi (1440): a call that goes away gives Danas its full column back; arrows scroll the feed when no call is open; focus stays in the pane after a redraw; the E chip is transparent on orange', { ...DESK }, async (page) => {
+  await page.addInitScript(() => localStorage.setItem('toma-sample-warned', 'true'));
+  await boot(page, '#/reci-tomi'); await seedCalls(page); await page.waitForTimeout(500);
+  const before = await page.evaluate(() => document.querySelector('.rt-feed').scrollTop);
+  await page.locator('.rt-feed').hover(); await page.keyboard.press('ArrowDown'); await page.waitForTimeout(200);
+  expect(await page.locator('.rt-call').count() === 0, 'an arrow with no call open does not open one');
+  await page.locator('.rt-card .rt-name').first().click(); await page.waitForTimeout(300);
+  const kbd = await page.evaluate(() => { const k = document.querySelector('.rt-call .btn.primary kbd'), cs = getComputedStyle(k); return { bg: cs.backgroundColor, col: cs.color, pc: getComputedStyle(k.parentElement).color }; });
+  expect(kbd.bg === 'rgba(0, 0, 0, 0)' && kbd.col === kbd.pc, 'the key chip sits on the orange: ' + JSON.stringify(kbd));
+  await page.evaluate(() => dispatchEvent(new Event('toma-takes'))); await page.waitForTimeout(300);
+  expect(await page.evaluate(() => document.activeElement?.closest('.rt-call') !== null), 'focus is back in the pane after a redraw');
+  const id = await page.evaluate(() => document.querySelector('.rt-call').dataset.call);
+  await page.evaluate((id) => { const l = JSON.parse(localStorage.getItem('toma-takes')).filter((x) => x.id !== id); localStorage.setItem('toma-takes', JSON.stringify(l)); dispatchEvent(new Event('toma-takes')); }, id); await page.waitForTimeout(400);
+  const m = await page.evaluate(() => ({ pane: !!document.querySelector('.rt-call'), hasCall: document.querySelector('.rt-cols').classList.contains('has-call'), danas: document.querySelector('.rt-side [data-danas]').getBoundingClientRect().height > 0, sel: document.querySelectorAll('.rt-card.sel').length }));
+  expect(!m.pane && !m.hasCall && m.danas && m.sel === 0, 'Danas is a full column again, nothing stays selected: ' + JSON.stringify(m));
+});

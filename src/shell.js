@@ -21,7 +21,7 @@ export function showShortcuts() {
     [t('kbd.general'), [['1 … 6', t('kbd.screens')], ['R', t('rt.btn')], [`${modKey()}+K`, t('kbd.palette')], ['?', t('kbd.help')], ['Esc', t('kbd.esc')], [`${modKey()}+Z  /  ${modKey()}+Shift+Z`, t('kbd.undoAll')], [`${modKey()}+ +  −  0`, t('set.ts')]]],
     [t('nav.routes'), [['[  ]', t('kbd.vehicle')], ['F', t('kbd.fit')], ['O', t('kbd.optimize')], ['Alt+↑ / Alt+↓', t('kbd.moveStop')]]],
     [t('nav.rooms'), [['H', t('kbd.hotel')], ['M', t('kbd.move')], ['Del', t('kbd.unassign')], [`${modKey()}+Z`, t('kbd.undo')], [t('kbd.rightClick'), t('kbd.menu')]]],
-    [t('nav.groups'), [['N', t('kbd.newGroup')], ['/', t('kbd.search')], ['↑ ↓  Enter', t('kbd.rows')], [`${modKey()}+A`, t('kbd.selectAll')], ['Del', t('kbd.deleteSel')]]],
+    [t('nav.groups'), [['N', t('kbd.newGroup')], ['/', t('kbd.search')], ['↑ ↓  Enter', t('kbd.rows')], [`${modKey()}+A`, t('kbd.selectAll')], ['M', t('kbd.moveSel')], ['Del', t('kbd.deleteSel')]]],
     [t('nav.data'), [[`${modKey()}+Enter`, t('kbd.import')]]],
   ];
   sheet({ title: t('set.shortcuts'), size: 'md', body: `<div class="kbd-grid">${groups.map(([title, rows]) => `<section><h3>${esc(title)}</h3>${rows.map(([key, d]) => `<div class="kbd-row"><span>${esc(d)}</span><span class="keys">${key.includes('+') ? k(key) : `<kbd>${esc(key)}</kbd>`}</span></div>`).join('')}</section>`).join('')}</div>` });

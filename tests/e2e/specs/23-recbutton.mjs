@@ -163,7 +163,7 @@ await t('record button (MI.11) layout: the card and the recording sheet states f
   expect(await ns.locator('[data-rec]').count() === 1, 'the group page has the button too');
 });
 
-await t('record button (MI.11) QA: nothing said is lost — grey words on Stop, a reload while listening, Dodaj još after the take moved on; undo of undo brings the row back; the language error offers other languages; Settings shows the truth after Cancel; erasing a traveler removes takes that name them', { ...DESK }, async (page) => {
+await t('record button (MI.11) QA: nothing said is lost — grey words on Stop, a reload while listening, Dodaj još after the take moved on; undo of undo brings the row back; the language error offers other languages; Settings shows the truth after Cancel; erasing a traveler removes takes that name them', { ...DESK, viewport: { width: 1280, height: 800 } }, async (page) => {
   let release; const slow = new Promise((r) => { release = r; }); // holds the answer, so the words stay on the device while it "processes"
   await setup(page, { ack: true, slow });
   await boot(page);
@@ -216,7 +216,7 @@ await t('record button (MI.11) QA: nothing said is lost — grey words on Stop, 
   expect(await page.locator('[data-seg=gemconsent] .on').getAttribute('data-v') === 'off', 'after Cancel the switch shows off, as stored');
 });
 
-await t('record button (MI.11) R1.5: who it was with (matched on the device, a unique person), Dodaj još AFTER processing merges into the same notes — replacement letter, then a dopuna once marked sent; the optional notification only when allowed and never with names', { ...DESK }, async (page) => {
+await t('record button (MI.11) R1.5: who it was with (matched on the device, a unique person), Dodaj još AFTER processing merges into the same notes — replacement letter, then a dopuna once marked sent; the optional notification only when allowed and never with names', { ...DESK, viewport: { width: 1280, height: 800 } }, async (page) => {
   let nth = 0;
   const log = await setup(page, { ack: true });
   await page.unroute('https://generativelanguage.googleapis.com/**');
@@ -248,7 +248,7 @@ await t('record button (MI.11) R1.5: who it was with (matched on the device, a u
   await page.evaluate(() => document.documentElement.style.setProperty('--ts', '1.3')); await page.setViewportSize({ width: 390, height: 844 }); await page.waitForTimeout(200);
   const big = await page.locator('.v-reci-tomi .rt-feed').evaluate((c) => { const w = c.getBoundingClientRect().right; return [...c.querySelectorAll('.rec-row')].filter((r) => r.getBoundingClientRect().right > w + 1).length; });
   expect(big === 0, 'large text: the rows stay inside the card');
-  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.setViewportSize({ width: 1280, height: 800 });
   // marked sent → the next addition is a dopuna with only the new items
   await cardAct(page, 'sent');
   await page.waitForFunction(() => JSON.parse(localStorage.getItem('toma-takes') || '[]')[0]?.sent === true);
@@ -344,7 +344,7 @@ await t('call card (MI.15): the calm row and the short card fit phone dark, tabl
   await page.evaluate(() => { localStorage.setItem('toma-takes', JSON.stringify([
     { id: 'tk_c', state: 'ready', text: '', at: Date.now(), doneAt: Date.now() - 120000, letter: { subject: 'S', body: 'B', lang: 'sr', nCheck: 2 }, contra: true, spoken: { name: 'Marija Petrović', org: 'OŠ Vuk' }, summary: '• Ekskurzija u maju\n• Direktorka traži popust za veću grupu\n• Treba odluka do petka', taskTitles: ['Poslati ponudu do petka', 'Potvrditi broj učenika'], card: { brief: 'Ekskurzija u maju za osmi razred, traže popust.', obstacles: ['Nemaju dovoljno nastavnika, pa traže dodatnog pratioca.'], budget: '330 evra po detetu', dates: ['odluka do petka'] } },
     { id: 'tk_d', state: 'ready', text: '', at: Date.now(), doneAt: Date.now() - 60000, letter: { subject: 'S', body: 'B', lang: 'sr', nCheck: 0 }, summary: '• Kratak poziv', taskTitles: [], card: {} }])); window.dispatchEvent(new Event('toma-takes')); });
-  for (const [w, h, dark] of [[390, 844, true], [1024, 768, false], [1440, 900, false]]) {
+  for (const [w, h, dark] of [[390, 844, true], [1024, 768, false], [1280, 800, false]]) {
     await page.setViewportSize({ width: w, height: h });
     await page.evaluate((d) => document.documentElement.setAttribute('data-theme', d ? 'dark' : 'light'), dark);
     await page.waitForTimeout(250);

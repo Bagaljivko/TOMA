@@ -75,7 +75,7 @@ await t('who-with (MI.10): matched · several · none — the row says it, the m
   expect(small.length === 0, 'targets under 44 px: ' + JSON.stringify(small));
 });
 
-await t('who-with (MI.10): "Nije on?" re-chooses; a contact can be deleted from the pick list (undo) and all contacts on the privacy page — the notes stay; contacts are in no link, no template and no trip copy', { ...DESK }, async (page) => {
+await t('who-with (MI.10): "Nije on?" re-chooses; a contact can be deleted from the pick list (undo) and all contacts on the privacy page — the notes stay; contacts are in no link, no template and no trip copy', { ...DESK, viewport: { width: 1280, height: 800 } }, async (page) => {
   await seed(page);
   await cardAct(page, 'who', 'tk_m');
   const ps = page.locator('.rc-pick'); await ps.waitFor();
@@ -104,7 +104,7 @@ await t('who-with (MI.10): "Nije on?" re-chooses; a contact can be deleted from 
   expect(/Nema sačuvanih kontakata/.test(await page.locator('[data-contacts-n]').innerText()), 'the page says none are left');
 });
 
-await t('who-with (MI.10) layout: the three row states and both sheets fit phone dark, tablet and desktop', { ...DESK }, async (page) => {
+await t('who-with (MI.10) layout: the three row states and both sheets fit phone dark, tablet and desktop', { ...DESK, viewport: { width: 1280, height: 800 } }, async (page) => {
   await seed(page);
   for (const [w, h, dark] of [[390, 844, true], [1024, 768, false], [1440, 900, true]]) {
     await page.setViewportSize({ width: w, height: h });

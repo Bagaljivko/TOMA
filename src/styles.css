@@ -1750,7 +1750,7 @@ body.is-demo .vh h1::after, .dh-demo { display: none !important; } /* the PRIMER
 
 /* Grupe, desktop: ticked travelers and the bulk bar */
 .pax-sel { width: 16px; height: 16px; margin: 0 10px 0 0; vertical-align: -3px; accent-color: var(--o-1); opacity: 0; cursor: pointer; } .pax-tbl tbody tr:hover .pax-sel, .pax-tbl tbody tr:focus-within .pax-sel, .pax-tbl tr.sel .pax-sel, .pax-tbl:has(.pax-sel:checked) .pax-sel { opacity: 1; }
-.pax-tbl tr.sel td { background: var(--o-tint); } :root.is-dark .pax-tbl tr.sel td { background: color-mix(in srgb, var(--o-1) 18%, var(--surface)); }
+.pax-tbl tr.sel td { background: var(--o-tint); } :root.is-dark .pax-tbl tr.sel td { background: color-mix(in srgb, var(--o-1) 11%, var(--surface)); }
 .bulk { position: sticky; top: 0; z-index: 6; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 12px; margin-bottom: 8px; background: var(--surface); border: 1px solid var(--line-strong); border-radius: var(--r-row); box-shadow: var(--shadow-2); }
 .bulk-a { display: flex; gap: 8px; flex-wrap: wrap; }
 .vcard.drop { outline: 2px solid var(--o-1); outline-offset: -2px; } .dragging-pax .prow[draggable] { cursor: grabbing; }
@@ -1801,6 +1801,22 @@ body.is-demo .vh h1::after, .dh-demo { display: none !important; } /* the PRIMER
 .nav-it.rt-dot::after { content: ""; position: absolute; top: 6px; right: calc(50% - 20px); width: 9px; height: 9px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 2px var(--surface); }
 @media (min-width: 900px) { .nav-it.rt-dot::after { top: 50%; right: 14px; transform: translateY(-50%); } }
 
+/* Reci Tomi on a wide desktop: list | the selected call | Danas (a slim rail while a call is open, unless there is room for all three) */
+.rt-call, .rt-rail-btn { display: none; }
+.rt-card.sel { outline: 2px solid var(--o-1); outline-offset: -1px; }
+.btn kbd { margin-left: 8px; padding: 0 6px; background: transparent; color: inherit; border: 1px solid currentColor; border-radius: var(--r-xs); font: inherit; font-size: .8em; opacity: .75; }
+@media (min-width: 1440px) {
+  .rt-call { display: flex; flex-direction: column; flex: none; width: 440px; min-height: 0; border-left: 1px solid var(--line); background: var(--surface); }
+  .rt-call > header { display: flex; align-items: center; gap: 12px; padding: 14px 16px 10px; } .rt-call .rt-call-t { flex: 1; min-width: 0; } .rt-call h3 { margin: 0; font-size: calc(18px * var(--ts)); overflow-wrap: anywhere; } .rt-call small { color: var(--muted); }
+  .rt-call .rt-call-body { flex: 1; min-height: 0; overflow: auto; padding: 0 20px 16px; }
+  .rt-call > footer { display: flex; gap: 8px; padding: 12px 16px; border-top: 1px solid var(--line); } .rt-call > footer .btn.primary { flex: 1; }
+  .rt-call .rc-more { padding: 0 20px 14px; } .rt-slot:empty { display: none; } /* the slot for the after-call nudge (MI.5) */
+  .rt-card:hover { box-shadow: var(--shadow-1, 0 1px 2px rgba(20, 20, 20, .08)); }
+}
+@media (min-width: 1440px) and (max-width: 1679.98px) {
+  .rt-cols.has-call .rt-side { width: 64px; padding: 12px 8px; } .rt-cols.has-call .rt-side > h3, .rt-cols.has-call .rt-side > [data-danas] { display: none; }
+  .rt-cols.has-call .rt-rail-btn { display: grid; justify-items: center; gap: 6px; width: 100%; min-height: 64px; padding: 8px 0; border-radius: var(--r-row); background: var(--surface-2); color: var(--text-2); font-size: calc(12px * var(--ts)); } .rt-rail-btn b { font-size: calc(16px * var(--ts)); color: var(--text); }
+}
 /* MI.5 — the short chat nudge under the card (design E + G1): your own outgoing bubble (dashed draft → solid once opened), the channel switch and a dark pill; E-mail stays the only orange */
 .rt-nudge { margin-top: 10px; display: grid; gap: 8px; position: relative; z-index: 1; }
 .rt-steps { margin: 0; color: var(--muted); font-size: calc(12.5px * var(--ts)); }
