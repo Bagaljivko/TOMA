@@ -30,7 +30,7 @@ await t('Reci Tomi (phone): empty state, then a feed with day dividers, cards (n
   expect(m.fab.right >= 12 && m.fab.right <= 24 && m.fab.bottom >= 8 && m.fab.h >= 56 && m.fab.label === 'Reci Tomi' && /radial/.test(m.fab.bg), `the pill sits bottom-right above the bar: ${JSON.stringify(m.fab)}`);
   expect((await page.locator('.v-reci-tomi .rt-card .rt-act').first().evaluate((e) => e.getBoundingClientRect().height)) >= 43.5, 'the E-mail action is a 44 px target');
   await page.locator('.v-reci-tomi [data-rt=more]').tap();
-  const rows = await page.locator('.menu-row').allInnerTexts(); expect(rows.length === 3, 'the header menu holds the three manual entries: ' + rows.join(' | '));
+  const rows = await page.locator('.menu-row').allInnerTexts(); expect(rows.length === 4 && /Svi razgovori/.test(rows[3]), 'the header menu holds the three manual entries and Svi razgovori: ' + rows.join(' | '));
 });
 
 await t('Reci Tomi (desktop): a normal sidebar item, Podaci below it, a quiet header button instead of the pill, the R key records; keys 1–6 follow the sidebar', { ...DESK }, async (page) => {
