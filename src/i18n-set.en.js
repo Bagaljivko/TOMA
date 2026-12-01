@@ -1,5 +1,7 @@
 // Settings (calm layout, S1) texts — same keys in i18n-set.sr.js / .en.js.
 export default {
+ 'rt.discarded': 'Recording deleted',
+ 'rt.undoDiscard': 'Undo',
  'sw.title': 'This is a sample trip',
  'sw.text': 'This is a sample trip — for real travelers, make a new trip.',
  'sw.stay': 'Carry on in the sample',

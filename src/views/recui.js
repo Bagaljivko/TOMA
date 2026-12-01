@@ -21,7 +21,7 @@ import { keepClips, nudgeRecs } from '../recs.js';
 import { authState } from '../auth.js';
 import { demoMode } from '../store.js';
 import { whoState, candidates, pickSheet, contactSheet } from './whoui.js';
-import { addTake, setTakeText, setContact, restoreTake, getTake, takes, dismissTake, processTake, undoTake, resumeTakes, markSent, takeMail, wordCount, failReason, reopenTake, cancelTake, cardLines, attachAudio, sweepClips, LEASE_MS } from '../takes.js';
+import { trashTake, sweepTrashed, addTake, setTakeText, setContact, restoreTake, getTake, takes, dismissTake, processTake, undoTake, resumeTakes, markSent, takeMail, wordCount, failReason, reopenTake, cancelTake, cardLines, attachAudio, sweepClips, LEASE_MS } from '../takes.js';
 import { callSummarySheet } from './callui.js';
 
 const SLOW_S = 25; // after this the row says 'a little longer than usual' (calm: nothing about mejl or sending)
@@ -167,6 +167,8 @@ export async function startRecording({ groupId = null, takeId = null, parentId =
   let recStarted = false, buffer = '', interim = '', phase = 'listen', errCode = '', d = null, wl = createWakeLock(), id = takeId, base = takeId ? (getTake(takeId)?.text || '') : '';
   const s = sheet({ title: t('rc.btn'), size: 'sm', className: 'rec-sheet', body: '<div data-rec-body></div>', actions: [] });
   s.el.querySelector('.sheet-f')?.remove();
+  let discard = false; // the '×' discards (with 5 s to take it back); Esc, the backdrop and a swipe only close and KEEP the words
+  s.el.querySelector('[data-close]')?.addEventListener('click', () => { if (phase === 'listen' && !takeId) discard = true; }, true);
   const host = s.body.querySelector('[data-rec-body]');
   function draw() {
     if (phase === 'listen') host.innerHTML = `<p class="rec-state"><span class="rec-dot"></span><span class="rec-word" aria-live="polite">${esc(t('rc.listening'))}</span><span class="rec-time" data-time aria-live="off">${clock()}</span></p><div class="rec-live" data-live aria-live="off">${esc(buffer)} <i>${esc(interim)}</i></div><p class="hint">${esc(t('rc.liveHint'))}</p>
@@ -207,7 +209,7 @@ export async function startRecording({ groupId = null, takeId = null, parentId =
     if (e.target.closest('[data-again]')) { begin(); return; }
     if (e.target.closest('[data-type]')) { s.close(); callSummarySheet({ groupId }); return; }
   });
-  s.result.then(() => { if (phase === 'listen') { try { finish(); } catch { /* sheet already gone */ } } else if (phase !== 'done' && phase !== 'closing') rec?.abort(); clearInterval(tick); d?.abort(); wl.release(); document.removeEventListener('visibilitychange', away); removeEventListener('pagehide', hide); }); // closing while listening keeps what was said
+  s.result.then(async () => { if (phase === 'listen') { try { await finish(); } catch { /* sheet already gone */ } if (discard && id) { const tid = id; trashTake(tid); toast(t('rt.discarded'), { ms: 5000, action: t('rt.undoDiscard'), onAction: () => { trashTake(tid, false); window.dispatchEvent(new Event('toma-takes')); } }); setTimeout(() => { if (getTake(tid)?.trashed) dismissTake(tid); }, 5200); } } else if (phase !== 'done' && phase !== 'closing') rec?.abort(); clearInterval(tick); d?.abort(); wl.release(); document.removeEventListener('visibilitychange', away); removeEventListener('pagehide', hide); }); // closing while listening keeps what was said
   const hide = () => { if (phase === 'listen') { try { commit(appendSpoken(buffer, interim)); } catch { /* leaving */ } } d?.abort(); rec?.abort(); wl.release(); };
   const away = () => { if (document.hidden && phase === 'listen') { try { commit(appendSpoken(buffer, interim)); } catch { /* leaving */ } } }; // the app went to the background mid-take: what was said so far is on the device
   document.addEventListener('visibilitychange', away);
@@ -221,6 +223,7 @@ const MINUTE_MS = 60000;
 export function startTakes() {
   const run = (opened) => { if (hasConsent() && geminiKey()) resumeTakes(deps(), { opened }); };
   setTimeout(() => run(true), 2500);
+  sweepTrashed(); // a discard whose 5 s ran out while the app was closed
   setTimeout(() => { sweepClips().catch(() => {}); }, 6000); // clips no take points to (and week-old unprocessed ones) are cleaned up
   addEventListener('online', () => run(false)); // back online: due retries go now
   document.addEventListener('visibilitychange', () => { if (!document.hidden) { run(false); redraw(); } }); // a run that finished while the page was hidden shows its end state at once

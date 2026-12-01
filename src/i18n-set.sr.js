@@ -1,5 +1,7 @@
 // Settings (calm layout, S1) texts — same keys in i18n-set.sr.js / .en.js.
 export default {
+ 'rt.discarded': 'Snimak obrisan',
+ 'rt.undoDiscard': 'Vrati',
  'sw.title': 'Ovo je primer putovanja',
  'sw.text': 'Ovo je primer putovanja — za prave putnike napravite novo putovanje.',
  'sw.stay': 'Nastavi u primeru',

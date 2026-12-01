@@ -1718,7 +1718,7 @@ body.is-demo .vh h1::after, .dh-demo { display: none !important; } /* the PRIMER
 .sheet-back.out .sheet.rec-sheet.rt-from-pill { animation: rtPanelOut .32s cubic-bezier(.4, 0, .2, 1) both; }
 @keyframes rtPanelIn { from { opacity: 0; transform: scale(.28); } 60% { opacity: 1; } to { opacity: 1; transform: none; } }
 @keyframes rtPanelOut { from { opacity: 1; transform: none; } to { opacity: 0; transform: scale(.28); } }
-@media (max-width: 759.98px) { .sheet-back.rt-from-pill-back { padding: 0 10px calc(10px + var(--sab)); } .sheet.rec-sheet.rt-from-pill { border-radius: 22px; max-width: none; width: 100%; } }
+@media (max-width: 759.98px) { .sheet-back.rt-from-pill-back { padding: 0 10px calc(10px + var(--sab)); } .sheet.rec-sheet.rt-from-pill { border-radius: var(--r-card); max-width: none; width: 100%; } }
 /* breathing rings around the red dot while listening (timer-driven, no microphone level: nothing extra is opened) */
 .rt-from-pill .rec-dot { position: relative; }
 .rt-from-pill .rec-dot::before, .rt-from-pill .rec-dot::after { content: ''; position: absolute; inset: -6px; border-radius: 50%; border: 2px solid var(--bad); opacity: 0; animation: rtRing 1.6s ease-out infinite; }
