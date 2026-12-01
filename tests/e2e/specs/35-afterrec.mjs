@@ -91,7 +91,7 @@ await t('call card: "Proveri N" with the held-back items as small tags on the ca
   expect(/Proveri pre slanja/.test(txt) && /Besplatan prevoz/.test(txt) && !/u e-mailu/.test(txt), 'the sheet box: ' + txt.replace(/\n/g, ' | ').slice(0, 300));
 });
 
-await t('call card: "⋯ Više" is a footer button next to E-mail (no hidden marker-less summary, no "Zatvori" button — × closes); it reveals the quiet actions', { ...DESK }, async (page) => {
+await t('call card: "⋯ Više" is a footer button next to E-mail (no hidden marker-less summary, no "Zatvori" button — × closes); it reveals the quiet actions', { ...DESK, viewport: { width: 1280, height: 800 } }, async (page) => {
   await boot(page, '#/reci-tomi');
   await page.evaluate(() => { localStorage.setItem('toma-takes', JSON.stringify([{ id: 'tk_v', state: 'ready', text: '', summary: '• A', spoken: { name: 'Ana Marković' }, letter: { subject: 'S', body: 'B', nCheck: 0 }, card: { brief: 'A', obstacles: [], budget: '', dates: [] }, doneAt: Date.now() - 60000, at: Date.now() - 60000, tripId: null }])); dispatchEvent(new Event('toma-takes')); });
   await page.waitForSelector('.rt-card'); await page.locator('.rt-name').click(); const c = page.locator('.rec-card'); await c.waitFor();
@@ -115,7 +115,7 @@ await t('after recording (Option 1): no ready toast anywhere; a quiet dot on the
   expect(await page.locator('.nav-it.rt-dot').count() === 0 && await page.locator('.toast').count() === 0, 'a call that becomes ready on Reci Tomi: no dot, no toast');
 });
 
-await t('Back (QA of AR.back): a sheet that closes by itself and rewrites the address does not come back with Back; a sheet opened from a sheet leaves no entry behind; the dot on the tab survives a nav rebuild; "Više" says aria-expanded', { ...DESK }, async (page) => {
+await t('Back (QA of AR.back): a sheet that closes by itself and rewrites the address does not come back with Back; a sheet opened from a sheet leaves no entry behind; the dot on the tab survives a nav rebuild; "Više" says aria-expanded', { ...DESK, viewport: { width: 1280, height: 800 } }, async (page) => {
   await boot(page, '#/pregled');
   await page.evaluate(() => { location.hash = '#/grupe'; }); await page.waitForTimeout(400);
   // sheet → closed by code → next sheet, then Back twice: no entry may be left behind
