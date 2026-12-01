@@ -411,3 +411,17 @@ await t('Gemini listens (VB): a refused microphone never breaks dictation — th
   await page.waitForFunction(() => document.querySelector('[data-take-row].ready'), null, { timeout: 8000 });
   expect(await page.evaluate(() => window.__gum) === 1 && log.audioPosts === 0 && (await clips(page)).length === 0 && (await recs(page, 'note')).length === 1, 'dictation went on without audio');
 });
+
+await t('Reci Tomi pill → recording panel (phone): the sheet grows out of the pill as a glass panel (transform / opacity), breathing rings while listening, a liquid red Gotovo, and folds back over 320 ms', { ...PHONE }, async (page) => {
+  const log = await setup(page, { ack: true });
+  await boot(page);
+  await page.locator('.v-reci-tomi .rt-fab').tap();
+  const sh = page.locator('.sheet.rec-sheet.rt-from-pill'); await sh.waitFor();
+  const m = await sh.evaluate((s) => { const cs = getComputedStyle(s), dot = getComputedStyle(s.querySelector('.rec-dot'), '::before'); return { bf: cs.backdropFilter || cs.webkitBackdropFilter, anim: cs.animationName, ring: dot.animationName, rad: parseFloat(cs.borderTopLeftRadius), back: s.closest('.sheet-back').className, stop: getComputedStyle(s.querySelector('[data-stop]')).backgroundImage.slice(0, 22) }; });
+  expect(/blur/.test(m.bf) && m.anim === 'rtPanelIn' && m.ring === 'rtRing' && m.rad === 22 && /rt-from-pill-back/.test(m.back) && /radial/.test(m.stop), `a glass panel from the pill: ${JSON.stringify(m)}`);
+  await page.evaluate(() => window.__say?.([['Upravo sam pričao sa direktorkom škole i dogovorili smo se oko ponude', true]]));
+  await sh.locator('[data-stop]').tap(); await page.waitForTimeout(250);
+  expect(await page.locator('.sheet-back.rt-from-pill-back.out').count() === 1, 'the panel is still folding back after 250 ms (320 ms exit)');
+  await page.waitForTimeout(400);
+  expect(await page.locator('.sheet-back.rt-from-pill-back').count() === 0, 'and gone after it');
+});

@@ -1708,3 +1708,23 @@ body.is-demo .vh h1::after, .dh-demo { display: none !important; } /* the PRIMER
   .rt-bubble [data-proc] .ch, .rt-bubble [data-proc] .ch::after, .rt-skl, .rt-skb, .rt-skb::after, .rt-card.rt-in { animation: none; opacity: 1; transform: none; } .rt-bubble [data-proc] .ch::after, .rt-skb::after { display: none; }
   .rt-bubble { background: color-mix(in srgb, var(--o-tint) 55%, var(--surface)); }
 }
+
+/* ---------- the recording panel grows out of the pill (liquid glass; transform + opacity only) ---------- */
+.sheet-back.rt-from-pill-back { --out-ms: 320; transition: opacity .32s cubic-bezier(.4, 0, .2, 1); }
+.sheet.rec-sheet.rt-from-pill { background: color-mix(in srgb, var(--surface) 72%, transparent); -webkit-backdrop-filter: var(--lg-bf); backdrop-filter: var(--lg-bf); border: 0; transform-origin: 100% 100%; max-width: 560px;
+  box-shadow: inset 0 1px .5px var(--lg-hi), inset 0 -1px 1px var(--lg-lo), inset 0 12px 22px -16px var(--lg-glow), 0 1px 2px rgba(20, 20, 20, .08), 0 24px 48px -16px rgba(20, 20, 20, .35); }
+.is-dark .sheet.rec-sheet.rt-from-pill { background: color-mix(in srgb, var(--surface-2) 66%, transparent); }
+.sheet-back.in .sheet.rec-sheet.rt-from-pill { animation: rtPanelIn .4s cubic-bezier(.2, .9, .1, 1) both; }
+.sheet-back.out .sheet.rec-sheet.rt-from-pill { animation: rtPanelOut .32s cubic-bezier(.4, 0, .2, 1) both; }
+@keyframes rtPanelIn { from { opacity: 0; transform: scale(.28); } 60% { opacity: 1; } to { opacity: 1; transform: none; } }
+@keyframes rtPanelOut { from { opacity: 1; transform: none; } to { opacity: 0; transform: scale(.28); } }
+@media (max-width: 759.98px) { .sheet-back.rt-from-pill-back { padding: 0 10px calc(10px + var(--sab)); } .sheet.rec-sheet.rt-from-pill { border-radius: 22px; max-width: none; width: 100%; } }
+/* breathing rings around the red dot while listening (timer-driven, no microphone level: nothing extra is opened) */
+.rt-from-pill .rec-dot { position: relative; }
+.rt-from-pill .rec-dot::before, .rt-from-pill .rec-dot::after { content: ''; position: absolute; inset: -6px; border-radius: 50%; border: 2px solid var(--bad); opacity: 0; animation: rtRing 1.6s ease-out infinite; }
+.rt-from-pill .rec-dot::after { animation-delay: .8s; }
+@keyframes rtRing { from { opacity: .55; transform: scale(.6); } to { opacity: 0; transform: scale(1.9); } }
+.rt-from-pill .rec-stop { border: 0; color: #fff; background: radial-gradient(130% 120% at 50% 50%, var(--bad) 50%, color-mix(in srgb, var(--bad) 80%, #fff)); box-shadow: inset 0 1.5px 1px rgba(255, 255, 255, .6), inset 0 -2px 3px rgba(255, 220, 220, .35), inset 0 -10px 16px -12px rgba(80, 0, 0, .4); transition: transform .16s var(--lg-ease); }
+.is-dark .rt-from-pill .rec-stop { color: #1A0905; }
+.rt-from-pill .rec-stop:active { transform: scale(1.04, .93); }
+@media (prefers-reduced-motion: reduce) { .sheet-back.in .sheet.rec-sheet.rt-from-pill, .sheet-back.out .sheet.rec-sheet.rt-from-pill { animation: none; } .rt-from-pill .rec-dot::before, .rt-from-pill .rec-dot::after { animation: none; opacity: .3; } .sheet-back.rt-from-pill-back { --out-ms: 150; transition-duration: .15s; } }

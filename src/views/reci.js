@@ -71,6 +71,12 @@ function wrapLetters(el) {
   const txt = el.textContent; if (!txt) return;
   el.setAttribute('aria-label', txt); el.innerHTML = [...txt].map((c, i) => `<span class="ch${c === ' ' ? ' sp' : ''}" style="--i:${i}" aria-hidden="true">${c === ' ' ? ' ' : esc(c)}</span>`).join('');
 }
+/** The recording sheet opened from this screen grows out of the pill (and folds back into it): the class gives it the glass panel and the motion. */
+function morphNext() {
+  const tag = (n) => { const s = n.matches?.('.sheet-back') ? n.querySelector('.rec-sheet') : null; if (s) { s.classList.add('rt-from-pill'); n.classList.add('rt-from-pill-back'); return true; } return false; };
+  const mo2 = new MutationObserver((list) => { for (const m of list) for (const n of m.addedNodes) if (tag(n)) { mo2.disconnect(); return; } });
+  mo2.observe(document.body, { childList: true }); setTimeout(() => mo2.disconnect(), 4000);
+}
 let seen = null, io = null, mo = null;
 function enhance() {
   if (!root) return;
@@ -97,6 +103,7 @@ const view = {
     root = el; app = ctx;
     el.addEventListener('click', (e) => {
       const openBtn = e.target.closest('[data-take-act=open]'); if (openBtn) setTimeout(() => markOpened(openBtn.dataset.take), 0); // the mail app opens on this very tap
+      if (e.target.closest('[data-rec]')) morphNext();
       if (recClick(e)) return;
       const b = e.target.closest('[data-rt]'); if (!b) return;
       const k = b.dataset.rt;

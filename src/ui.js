@@ -151,7 +151,7 @@ export function sheet({ title = '', sub = '', body = '', actions = [], size = 'm
     const i = stack.indexOf(api); if (i >= 0) stack.splice(i, 1);
     if (panel.contains(document.activeElement)) document.activeElement.blur(); // don't leave keys going into a closing sheet
     back.classList.add('out');
-    setTimeout(() => back.remove(), 200);
+    setTimeout(() => back.remove(), parseFloat(getComputedStyle(back).getPropertyValue('--out-ms')) || 200); // a sheet may ask for a longer exit (the recording panel collapses back into its pill)
     onClose?.(v); resolve(v);
     if (api.prevFocus && document.contains(api.prevFocus)) api.prevFocus.focus({ preventScroll: true });
   } };
