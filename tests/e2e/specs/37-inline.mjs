@@ -95,3 +95,12 @@ await t('OP1.3 (desktop pane): the pane\'s E-mail button asks on the feed card t
   await page.locator('.rt-call footer .btn.primary').click(); await page.waitForTimeout(500);
   expect(await page.locator('.rc-contact, .rc-pick').count() === 0 && await page.locator('.rt-card [data-askbox]').count() === 1, 'the question is on the card');
 });
+
+await t('MI.5b: "Tvoj dan" and Danas list "Pozovi {name} — nema odgovora na e-mail" for an e-mail sent 3+ days ago without a reply; not for a newer one, nor after "Da"', { ...DESK }, async (page) => {
+  await boot(page);
+  const d = (n) => Date.now() - n * 864e5;
+  await put(page, [ready('tk_r1', { sent: true, sentAny: true, sentAt: d(4), spoken: { name: 'Ana Marković' } }), ready('tk_r2', { sent: true, sentAny: true, sentAt: d(1), spoken: { name: 'Milan Petrović' } }), ready('tk_r3', { sent: true, sentAny: true, sentAt: d(5), replied: true, spoken: { name: 'Jovan Ilić' } })]);
+  await page.waitForSelector('[data-rt-day]');
+  const txt = await page.locator('[data-rt-day]').innerText();
+  expect(/Pozovi Ana Marković — nema odgovora na e-mail/.test(txt) && !/Milan Petrović/.test(txt) && !/Jovan Ilić/.test(txt), 'Tvoj dan: ' + txt.replace(/\n/g, ' | '));
+});

@@ -174,6 +174,9 @@ const view = {
     if (wide() && !e.ctrlKey && !e.metaKey && !e.altKey && !document.activeElement?.matches?.('input, textarea, select')) {
       if (e.key === 'Escape' && selId) { selId = null; this.render(true); return true; }
       if ((e.key === 'e' || e.key === 'E') && selId) { root.querySelector('.rt-call .btn.primary')?.click(); return true; }
+      { const open = selId && root.querySelector('.rt-call .rt-open'), ch = { v: 'viber', w: 'whatsapp', s: 'sms' }[String(e.key).toLowerCase()]; // MI.5b: V / W / S pick the chat app for the nudge, Enter opens it (only when no button has focus)
+        if (open && ch) { root.querySelector(`.rt-call .rt-ch[data-ch="${ch}"]`)?.click(); return true; }
+        if (open && e.key === 'Enter' && !document.activeElement?.matches?.('button, a')) { open.click(); return true; } }
       if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && selId && !document.activeElement?.closest?.('.rt-call-body') && readyIds().length) { /* only with a call open; otherwise the arrows scroll the feed */ const ids = readyIds(), i = ids.indexOf(selId), n = e.key === 'ArrowDown' ? Math.min(ids.length - 1, i + 1) : Math.max(0, i < 0 ? ids.length - 1 : i - 1); selId = ids[n]; this.render(true); root.querySelector('.rt-card.sel')?.scrollIntoView({ block: 'nearest' }); return true; }
     }
     if (!e.ctrlKey && !e.metaKey && !e.altKey && (e.key === 'r' || e.key === 'R') && layout() === 'desktop' && !document.activeElement?.matches?.('input, textarea, select')) { root?.querySelector('.rt-quiet[data-rec]')?.click(); return true; } return false; },

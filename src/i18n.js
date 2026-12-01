@@ -263,6 +263,7 @@ const sr = {
   'wn.054.back': 'Na Androidu dugme „Nazad“ zatvara otvoren list umesto da napusti ekran.',
   'wn.056.nudge': 'Posle e-maila: kratka poruka za Viber, WhatsApp ili SMS koja klijenta upućuje na e-mail i traži pisani odgovor. TOMA otvara aplikaciju sa gotovim tekstom, a ti biraš i šalješ.',
   'wn.057.inline': 'Posle snimanja se sve rešava na kartici razgovora: „Koja Ana?“ i „Kome ide e-mail?“ bez iskačućih prozora, mirna poruka kad obrada ne uspe (snimak je sačuvan), a oznaka „Danas“ više ne prekriva razgovore.',
+  'wn.058.same': 'Isti tok svuda: pitanja „S kim ste razgovarali?“ i „Kome ide e-mail?“ postavljaju se na kartici i iz lista i iz desne table, poruka za Viber/WhatsApp/SMS radi i u listu razgovora, na računaru tasteri V / W / S + Enter, a „Tvoj dan“ podseća na e-mailove bez odgovora posle 3 dana.',
   'wn.048.upd': 'Kad postoji nova verzija aplikacije, TOMA se prvo sama ažurira pa tek onda sinhronizuje, da stara verzija nikad ne piše u zajednički folder.',
   'rc.reprocess': 'Obradi ponovo iz snimka', 'rc.reprocessT': 'Obraditi ponovo?', 'rc.reprocessText': 'Beleška, zadaci i dopune ovog razgovora biće zamenjeni novim, napravljenim iz snimka — i ono što si sam izmenio ili završio. Ako obrada ne uspe, ostaje ovo što imaš.', 'rc.reprocessNone': 'Snimak nije dostupan (nema ga na telefonu ni na Drive-u).',
   'set.keepRecN': 'Čeka na slanje na Drive: {n}.',

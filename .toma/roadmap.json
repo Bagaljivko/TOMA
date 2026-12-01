@@ -1491,7 +1491,7 @@
       "id": "MI.16",
       "src": "user's word 2026-11-30 (relayed)",
       "title": "'Teme razgovora': a team-level overview of what the salespeople talk about most (topics, objections, budgets mentioned) across calls, in Pregled poslovanja / analytics, from the structured fields",
-      "status": "proposed — needs a privacy check (it summarises colleagues' calls)",
+      "status": "proposed — privacy review done 2026-12-01 (toma-tech-privacy): GO with conditions: on-device aggregate from fixed enumerated fields only (objection type, budget band, month bucket, call count; a keyword dictionary for free text), never card.brief/obstacles text, NEVER `important`; a theme shows only with >=5 calls and >=3 distinct trips/clients else 'Ostalo'; no names/per-rep split/ranking/drill-down/export/trends under 30 days; no model call, nothing stored; planner/owner only, otherwise a v5 consent line or default-off switch; flag the employee-monitoring question for the lawyer hour; mockup first. Not started: needs the user's OK + lawyer-hour sign-off",
       "effort": "M",
       "depends": [
         "MI.15"
@@ -1662,7 +1662,7 @@
       "id": "MI.5b",
       "src": "user 2026-12-01 (MI.5 design E)",
       "title": "MI.5 follow-ups: desktop keys V / W / S + Enter for the nudge; a gentle task in Tvoj dan 'Pozovi — nema odgovora na e-mail' when no written reply 3 days after the e-mail (coordinate with J); brand icons for Viber / WhatsApp / SMS in the channel switch (text labels for now); the nudge and 'Pitaj za e-mail' in the notes sheet too (now only on the feed card); a channel switch for 'Pitaj za e-mail'",
-      "status": "proposed",
+      "status": "BUILT in v0.58.0: desktop keys V/W/S + Enter, the no-reply line in Tvoj dan / Danas (computed, 3+ days, at most 3). Left: brand icons (our own glyphs now)",
       "effort": "M",
       "depends": [
         "MI.5"
@@ -1672,7 +1672,7 @@
       "id": "OP1.3",
       "src": "Option 1 leftovers",
       "title": "The call notes sheet and the desktop pane still use the old sheets for 'Koja Ana?' / the address (contactSheet / pickSheet); move them to the same inline questions",
-      "status": "proposed",
+      "status": "BUILT in v0.58.0 (sheet + pane ask on the feed card; the nudge in the sheet; the old sheets remain only as a fallback where no feed card exists, e.g. Pregled)",
       "effort": "M",
       "depends": [
         "OP1.2"
