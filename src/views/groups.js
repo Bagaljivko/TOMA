@@ -324,7 +324,7 @@ function paxForm(p, { inline = false, onDone } = {}) {
     <label class="fld"><span>${esc(t('pax.lastName'))}</span><input name="lastName" required value="${esc(d.lastName || '')}" autocomplete="off"></label></div>
     <div class="row2"><label class="fld"><span>${esc(t('pax.age'))}</span><input name="age" type="number" min="0" max="110" inputmode="numeric" value="${esc(d.age ?? '')}"></label>
     <div class="fld"><span>${esc(t('pax.gender'))}</span>${seg('gender', [['f', t('pax.gender.f')], ['m', t('pax.gender.m')]], d.gender || 'f')}</div></div>
-    <label class="fld"><span>${esc(t('pax.phone'))}</span><input name="phone" type="tel" inputmode="tel" value="${esc(d.phone || '')}"></label>
+    <label class="fld"><span>${esc(t('pax.phone'))}</span><input name="phone" type="text" inputmode="tel" value="${esc(d.phone || '')}"></label>
     <label class="fld"><span>${esc(t('pax.pickup'))}</span><select name="pickupId" data-pickup><option value="">${esc(t('pax.noPickup'))}</option>${places.map((x) => `<option value="${x.id}" ${x.id === d.pickupId ? 'selected' : ''}>${esc([x.city, x.name].filter(Boolean).join(' — '))}</option>`).join('')}<option value="__new">${esc(t('pax.newPickup'))}</option></select></label>
     <label class="fld"><span>${esc(t('pax.family'))}</span><select name="familyId"><option value="">${esc(t('pax.noFamily'))}</option>${fams.map(([id, ln]) => `<option value="${id}" ${id === d.familyId ? 'selected' : ''}>${esc(t('pax.familyOf', { name: ln }))}</option>`).join('')}<option value="__new">${esc(t('pax.newFamily'))}</option></select></label>
     <div class="fld"><span>${esc(t('pax.wantsWith'))}</span><div class="chips wrap" data-wants></div>
@@ -337,7 +337,7 @@ function paxForm(p, { inline = false, onDone } = {}) {
       <div class="row2"><label class="fld"><span>${esc(t('pax.birthDate'))}</span><input name="birthDate" type="date" max="${new Date().toISOString().slice(0, 10)}" value="${esc(d.birthDate || '')}"></label>
       <label class="fld"><span>${esc(t('pax.docNo'))}</span><input name="docNo" maxlength="30" placeholder="${esc(t('pax.docNoPh'))}" value="${esc(d.docNo || '')}" autocomplete="off"></label></div>
       <div class="row2"><label class="fld"><span>${esc(t('pax.guardian'))}</span><input name="guardianName" maxlength="80" value="${esc(d.guardianName || '')}" autocomplete="off"></label>
-      <label class="fld"><span>${esc(t('pax.guardianPhone'))}</span><input name="guardianPhone" type="tel" inputmode="tel" value="${esc(d.guardianPhone || '')}"></label></div>
+      <label class="fld"><span>${esc(t('pax.guardianPhone'))}</span><input name="guardianPhone" type="text" inputmode="tel" value="${esc(d.guardianPhone || '')}"></label></div>
       <label class="fld"><span>${esc(t('pax.health'))}</span><input name="health" maxlength="300" placeholder="${esc(t('pax.healthPh'))}" value="${esc(d.health || '')}" autocomplete="off"></label>
       <p class="hint">${icon('lock')} ${esc(t('pax.emergHint'))}</p>
     </fieldset>
@@ -421,7 +421,7 @@ function groupSheet(g = null) {
     <label class="fld"><span>${esc(t('group.nights'))}</span><input name="nights" type="number" min="0" max="30" value="${esc(d.nights ?? 2)}"></label></div>
     <label class="fld"><span>${esc(t('groups.destination'))}</span><select name="hotelId">${all('hotel').map((h) => `<option value="${h.id}" ${h.id === d.hotelId ? 'selected' : ''}>${esc(h.name)}</option>`).join('')}</select></label>
     <div class="row2"><label class="fld"><span>${esc(t('group.contact'))}</span><input name="contact" value="${esc(d.contact || '')}"></label>
-    <label class="fld"><span>${esc(t('pax.phone'))}</span><input name="contactPhone" type="tel" value="${esc(d.contactPhone || '')}"></label></div>
+    <label class="fld"><span>${esc(t('pax.phone'))}</span><input name="contactPhone" type="text" inputmode="tel" value="${esc(d.contactPhone || '')}"></label></div>
   </form>`;
   sheet({ title: g ? t('group.edit') : t('groups.new'), size: 'md', body, actions: [{ label: t('common.cancel'), kind: 'ghost' }, { label: t('common.save'), kind: 'primary', onClick: (s) => {
     const f = s.body.querySelector('[data-gform]');

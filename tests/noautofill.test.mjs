@@ -29,3 +29,11 @@ test('the observer that opts every field and form out is started with the app', 
   const s = readFileSync('src/noautofill.js', 'utf8');
   for (const k of ['data-lpignore', 'data-1p-ignore', 'data-bwignore', "'autocomplete', 'off'", 'MutationObserver']) assert.ok(s.includes(k), 'missing ' + k);
 });
+
+test('no tel / email input types (plain text + inputmode) except the planner\'s own feedback e-mail; the Gemini key field has no name', () => {
+  const bad = src.filter(([f, s]) => /type\s*=\s*["'](tel|email)["']/i.test(s) && !f.endsWith('settings.js')).map(([f]) => f);
+  assert.deepEqual(bad, [], 'tel / email types: ' + bad.join(', '));
+  const st = readFileSync('src/views/settings.js', 'utf8');
+  assert.ok(!/name\s*=\s*["']key["']/.test(st), 'the Gemini key field must not carry name="key"');
+  assert.match(readFileSync('src/noautofill.js', 'utf8'), /enterIsNotASubmit/, 'Enter is not a native submit');
+});

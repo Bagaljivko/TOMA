@@ -10,11 +10,20 @@ export function noAutofill(root) {
   for (const el of list) {
     if (el.closest('[data-own]') || el.hasAttribute('data-own')) continue;
     if (el.type === 'password') el.type = 'text'; // never again (a safety net: the code has none)
+    if (el.type === 'tel' || el.type === 'email') { el.inputMode = el.inputMode || el.type; el.type = 'text'; } // a phone or e-mail of someone else is plain text with the right keyboard (never a field the browser offers to fill from the planner's own data)
     if (el.getAttribute('autocomplete') !== 'off') el.setAttribute('autocomplete', 'off');
     for (const [k, v] of Object.entries(IGNORE)) if (!el.hasAttribute(k)) el.setAttribute(k, v);
   }
 }
+/** Enter in a record sheet runs the form's own handler but is never a native submit (the browser reads a real submit as 'save this address / password?'). */
+function enterIsNotASubmit(e) {
+  if (e.key !== 'Enter' || e.isComposing || e.defaultPrevented) return;
+  const el = e.target, form = el?.closest?.('form');
+  if (!form || form.closest('[data-own]') || !el.matches('input') || ['button', 'submit', 'checkbox', 'radio'].includes(el.type)) return;
+  e.preventDefault(); form.dispatchEvent(new Event('submit', { cancelable: true, bubbles: true })); // the handlers already preventDefault; nothing is really submitted
+}
 export function startNoAutofill() {
+  document.addEventListener('keydown', enterIsNotASubmit, true);
   noAutofill(document.body);
   new MutationObserver((list) => { for (const m of list) for (const n of m.addedNodes) if (n.nodeType === 1) noAutofill(n); }).observe(document.body, { childList: true, subtree: true });
 }

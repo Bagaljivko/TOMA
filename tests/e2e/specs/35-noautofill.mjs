@@ -49,3 +49,22 @@ await t('no autofill (v.html): the traveler page starts the same observer — a 
   });
   expect(r.form === 'off' && r.pw === 0 && r.ins.every((i) => i[1] === 'off' && i[2]), 'v.html opts out new fields: ' + JSON.stringify(r));
 });
+
+await t('no autofill: a typed Gemini key does not linger when the route changes; Enter in the inline traveler editor and the name sheet is never a native (trusted) submit; no tel / email fields outside the planner\'s own data', { ...DESK }, async (page) => {
+  await page.addInitScript(() => localStorage.setItem('toma-sample-warned', 'true'));
+  await boot(page, '#/podesavanja/napredno');
+  const key = page.locator('[data-gem-form] [data-key]'); if (await key.count()) {
+    await key.fill('AIzaSyTYPEDSECRET1234567890'); await page.evaluate(() => { location.hash = '#/pregled'; }); await page.waitForTimeout(400);
+    const held = await page.evaluate(() => [...document.querySelectorAll('[data-key]')].map((i) => i.value).filter((v) => /TYPEDSECRET/.test(v)));
+    expect(held.length === 0, 'no input still holds the typed key after leaving: ' + JSON.stringify(held));
+  }
+  // Enter never performs a native submit
+  const g = await page.evaluate(() => window.__toma.store.all('group')[0].id);
+  await boot(page, '#/grupe/' + g);
+  await page.evaluate(() => { window.__trusted = 0; document.addEventListener('submit', (e) => { if (e.isTrusted) window.__trusted++; }, true); });
+  await page.locator('.pax-tbl tbody tr[data-p]').first().click(); await page.locator('[data-gform] input').first().waitFor().catch(() => {});
+  const inp = page.locator('form input[name=firstName], form input[type=text]').first(); await inp.focus(); await page.keyboard.press('Enter'); await page.waitForTimeout(300);
+  expect(await page.evaluate(() => window.__trusted) === 0, 'no trusted submit from Enter in the inline editor');
+  const bad = await page.evaluate(() => [...document.querySelectorAll('input[type=tel], input[type=email]')].filter((e) => !e.closest('[data-own]')).length);
+  expect(bad === 0, 'no tel / email inputs: ' + bad);
+});
