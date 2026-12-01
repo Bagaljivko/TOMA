@@ -123,3 +123,15 @@ test('PRIV-VA-4: nothing is kept for a trip that is archived or deleted — a la
   const r = await uploadPending(w); assert.equal(r.sent, 0); assert.deepEqual(w.dels, ['a']); assert.equal(queued(w.store).length, 0);
   assert.deepEqual(w.store.get('rec-trash').map((j) => [j.key, j.value]), [['trip', 't1']]);
 });
+
+import { recordingFor } from '../src/recs.js';
+test('VA2b: the recording of a take — the clips still on the phone first (in order), else the copies in Drive (in order), else nothing', async () => {
+  const w = world(); keepClips(['a', 'b'], { tripId: 't1', takeId: 'k1', store: w.store });
+  let r = await recordingFor('k1', { store: w.store, get: w.get }); assert.equal(r.length, 2); assert.equal(await r[0].text(), 'a'); assert.equal(await r[1].text(), 'b');
+  // uploaded: nothing local any more → Drive, by take id
+  await uploadPending(w); const drive = { findRecs: async (k, v) => (k === 'take' && v === 'k1' ? ['f2', 'f1'] : []), download: async (id) => new Blob(['drive-' + id]) };
+  r = await recordingFor('k1', { store: w.store, get: w.get, ready: () => true, drive }); assert.deepEqual(await Promise.all(r.map((b) => b.text())), ['drive-f2', 'drive-f1'], 'in the order Drive gave (sorted by name there)');
+  assert.deepEqual(await recordingFor('k1', { store: w.store, get: w.get, ready: () => false, drive }), [], 'not connected: nothing to offer');
+  assert.deepEqual(await recordingFor('kX', { store: w.store, get: w.get, ready: () => true, drive }), [], 'no copies');
+  assert.deepEqual(await recordingFor('k1', { store: w.store, get: w.get, ready: () => true, drive: { findRecs: async () => { throw new Error('net'); } } }), [], 'a failing Drive never throws');
+});

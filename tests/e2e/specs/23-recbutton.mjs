@@ -12,7 +12,7 @@ const recs = (page, type) => page.evaluate((ty) => window.__toma.store.all(ty).m
 const queue = (page) => page.evaluate(() => JSON.parse(localStorage.getItem('toma-takes') || '[]'));
 // the call card (tap the title); the quiet actions sit under "Više"
 const openCard = async (page, id) => { await page.locator(id ? `[data-take-row=${id}] .rt-name` : '[data-take-row].ready .rt-name').first().click(); const c = page.locator('.rec-card'); await c.waitFor(); return c; };
-const cardAct = async (page, k, id) => { const c = await openCard(page, id); await c.locator('summary').click(); await c.locator(`[data-card-act=${k}]`).click(); };
+const cardAct = async (page, k, id) => { const c = await openCard(page, id); await c.locator('.rc-more:not(.rc-tx) summary').click(); await c.locator(`[data-card-act=${k}]`).click(); };
 async function setup(page, { key = true, ack = false, speech = true, gem = 'ok', slow = null, audio = false } = {}) {
   const log = { posts: 0, audioPosts: 0 };
   await page.addInitScript(({ key, ack, speech, audio }) => {
@@ -504,4 +504,31 @@ await t('MI.15 r3: the cleaned text of an audio-route call is kept ON THIS PHONE
   await page.evaluate(async () => { const S = window.__toma.store, a = await import('./src/analytics.js'); a.archiveTrip(S.currentTripId()); });
   await page.waitForFunction(async () => (await (await import('./src/store.js')).textAll()).length === 0, null, { timeout: 5000 });
   expect(true, 'archived: gone');
+});
+
+await t('VA2: "Obradi ponovo iz snimka" — the kept recording becomes a NEW call that replaces the old one (note, tasks, take) once it is ready; the card offers it only for a kept recording', { ...PHONE }, async (page) => {
+  const log = await setup(page, { ack: true, gem: 'audio', audio: true });
+  await boot(page);
+  await page.locator('.v-reci-tomi [data-rec]:visible').first().click(); const rs = page.locator('.rec-sheet'); await rs.locator('[data-stop]').waitFor();
+  await say(page, [[SAID, true]]); await page.waitForTimeout(1500); await rs.locator('[data-stop]').click(); await rs.waitFor({ state: 'detached' });
+  await page.waitForFunction(() => document.querySelector('[data-take-row].ready'), null, { timeout: 8000 });
+  let c = await openCard(page); expect(await c.locator('[data-card-act=reprocess]').count() === 0, 'not kept → not offered');
+  await page.locator('.sheet').getByRole('button', { name: 'Zatvori' }).first().click(); await page.locator('.rec-card').waitFor({ state: 'detached' });
+  const old = (await recs(page, 'note'))[0], oldTake = (await queue(page))[0], oldTasks = (await recs(page, 'task')).map((x) => x.id);
+  // the recording is still waiting on this phone (as it is until Drive has it): mark the call kept and queue its clip
+  await page.evaluate(async ({ takeId, trip }) => {
+    const st = await import('./src/store.js'); await st.audioPut('clip_kept1', new Blob([new Uint8Array(5000)], { type: 'audio/webm' }));
+    const q = JSON.parse(localStorage.getItem('toma-takes')); q.find((x) => x.id === takeId).kept = true; localStorage.setItem('toma-takes', JSON.stringify(q));
+    localStorage.setItem('toma-rec-queue', JSON.stringify([{ id: 'clip_kept1', tripId: trip, takeId, at: Date.now(), n: 1, tries: 0 }]));
+  }, { takeId: oldTake.id, trip: oldTake.tripId });
+  await page.reload(); await page.waitForFunction(() => window.__toma, null, { timeout: 10000 }); await page.locator('[data-take-row].ready').first().waitFor();
+  const posts0 = log.audioPosts;
+  c = await openCard(page); await c.locator('.rc-more:not(.rc-tx) summary').click(); expect(await c.locator('[data-card-act=reprocess]').count() === 1, 'a kept recording → offered under "Više"');
+  await c.locator('[data-card-act=reprocess]').click();
+  await page.locator('.sheet .btn.primary').last().click(); // the confirmation: "Obradi ponovo iz snimka"
+  await page.waitForFunction((oldId) => { const n = window.__toma.store.all('note').filter((x) => x.kind === 'call'); return n.length === 1 && n[0].id !== oldId; }, old.id, { timeout: 10000 });
+  const notes = (await recs(page, 'note')).filter((n) => n.kind === 'call'), q2 = await queue(page), tasks2 = (await recs(page, 'task')).map((x) => x.id);
+  expect(notes.length === 1 && notes[0].id !== old.id, 'exactly one call note — the new one: ' + JSON.stringify(notes.map((n) => n.id)));
+  expect(!oldTasks.some((id) => tasks2.includes(id)) && tasks2.length === oldTasks.length, 'the old tasks are replaced by new ones');
+  expect(q2.length === 1 && q2[0].id !== oldTake.id && q2[0].state === 'ready' && log.audioPosts === posts0 + 1, 'one ready take (the new one), the old take is gone; one more audio request: ' + JSON.stringify(q2.map((x) => [x.id, x.state])));
 });

@@ -9,7 +9,7 @@ const queue = (page) => page.evaluate(() => JSON.parse(localStorage.getItem('tom
 const LETTER = { subject: 'Hvala na razgovoru', body: 'Poštovani,\n\nHvala Vam na izdvojenom vremenu i razgovoru.\n\n• Šaljemo ponudu do petka.\n\nSrdačan pozdrav,\nAna', lang: 'sr', nCheck: 0, left: 0 };
 // the call card (tap the title); the quiet actions sit under "Više"
 const openCard = async (page, id) => { await page.locator(`[data-take-row=${id}] .rt-name`).click(); const c = page.locator('.rec-card'); await c.waitFor(); return c; };
-const cardAct = async (page, k, id) => { const c = await openCard(page, id); await c.locator('summary').click(); await c.locator(`[data-card-act=${k}]`).click(); };
+const cardAct = async (page, k, id) => { const c = await openCard(page, id); await c.locator('.rc-more:not(.rc-tx) summary').click(); await c.locator(`[data-card-act=${k}]`).click(); };
 async function seed(page) {
   await page.addInitScript(() => { localStorage.setItem('toma-gemini-key', '"AIza-x"'); localStorage.setItem('toma-gemini-consent', '{"v":4,"at":1}'); });
   await boot(page);

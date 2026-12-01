@@ -26,7 +26,9 @@ export function keepClips(keys, { tripId, takeId, now = Date.now(), store = loca
   return add.length;
 }
 
-let running = false;
+let running = false, liveDeps = null;
+/** For the screens: the recording of a take through the live Drive connection (see recordingFor). */
+export const fetchRecording = (takeId) => recordingFor(takeId, liveDeps || {});
 const BACKOFF = [60e3, 5 * 60e3, 30 * 60e3]; // ms; after a real failure of that clip
 const stampName = (e) => { const d = new Date(e.at), p = (n) => String(n).padStart(2, '0'); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}_${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}_${e.n || 1}.audio`; };
 
@@ -103,6 +105,15 @@ export async function runTrash(deps = {}) {
 }
 
 const withLock = (fn) => (globalThis.navigator?.locks ? globalThis.navigator.locks.request('toma-recs', { ifAvailable: true }, (l) => (l ? fn() : null)) : fn()); // another tab already uploads: skip
+/** The recording(s) of a take, for "Obradi ponovo iz snimka": the clips still waiting on this phone, else the copies in the planner's own Drive (found by their take id), in order. → [Blob…] (empty when there is none). */
+export async function recordingFor(takeId, deps = {}) {
+  const store = deps.store || local, get = deps.get || audioGet, out = [];
+  for (const e of read(Q, store).filter((x) => x.takeId === takeId).sort((a, b) => (a.n || 0) - (b.n || 0))) { try { const b = await get(e.id); if (b) out.push(b); } catch { /* next */ } }
+  if (out.length || !deps.ready?.() || !deps.drive) return out;
+  try { for (const id of await deps.drive.findRecs('take', takeId)) out.push(await deps.drive.download(id)); } catch { return []; } // offline / signed out: no recording to offer right now
+  return out;
+}
+
 /** Wire the real thing: called once from main.js. Runs now, when the network returns, when the planner signs in, and after a clip is queued. */
 export function startRecs({ makeDrive, ready, acct, ev = globalThis.addEventListener?.bind(globalThis), setTimer = globalThis.setTimeout }) {
   let busy = false, again = false;
@@ -116,6 +127,7 @@ export function startRecs({ makeDrive, ready, acct, ev = globalThis.addEventList
   ev?.('online', run); ev?.('toma-recs', run);
   setTimer(run, 8000);
   deps.run = run;
+  liveDeps = deps;
   globalThis.__tomaRecs = deps;
   return run;
 }

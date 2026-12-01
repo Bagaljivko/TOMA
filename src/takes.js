@@ -47,10 +47,10 @@ export const wordCount = (x) => String(x || '').trim().split(/\s+/).filter(Boole
 let eraseRec = eraseRecs; export const _useEraseRecs = (f) => { eraseRec = f || eraseRecs; };
 let delClip = audioDel; export const _useAudioDel = (f) => { delClip = f || audioDel; };
 const clipsOf = (x) => x?.audioIds || (x?.audioId ? [x.audioId] : []); // a take may hold several recordings, in order
-export function addTake({ text, groupId = null, parentId = null, audioId = null, tripId = null, now = Date.now() }) {
+export function addTake({ text, groupId = null, parentId = null, audioId = null, tripId = null, replaces = null, now = Date.now() }) {
   const t = String(text || '').replace(/\s+/g, ' ').trim();
   if (wordCount(t) < 2 && !audioId) return null; // a take with a recording is real even when the live dictation heard nothing
-  const take = { id: uid(), state: 'recorded', text: t.slice(0, 30000), groupId: groupId || null, ...(parentId ? { parentId } : {}), ...(audioId ? { audioIds: [audioId] } : {}), tripId: tripId || trip(), at: now };
+  const take = { id: uid(), state: 'recorded', text: t.slice(0, 30000), groupId: groupId || null, ...(parentId ? { parentId } : {}), ...(replaces ? { replaces } : {}), ...(audioId ? { audioIds: [audioId] } : {}), tripId: tripId || trip(), at: now };
   write([...read(), take]);
   return take;
 }
@@ -194,11 +194,15 @@ async function runTake(id, deps) {
     }
     const letter = makeLetter(r.items, { signature: sigOf(plan, deps.userName), lang, topic: groups.find((g) => g.id === gid)?.name || '' }); // the subject names the school / group when it is known
     if (getTake(id)?.state === 'ready') return getTake(id);
-    const done = patch(id, { state: 'ready', audioIds: undefined, audioId: undefined, text: '', lease: undefined, err: undefined, errMsg: undefined, errAt: undefined, errModel: undefined, letter, summary: r.summary.slice(0, 3000), doneAt: Date.now(), nTasks: taskIds.length, who: who?.name || '', spoken: r.spoken?.name ? r.spoken : undefined, card: { brief: r.brief, obstacles: r.obstacles, budget: r.budget, dates: r.dates }, taskTitles: madeTitles ?? cur?.taskTitles ?? r.tasks.filter((t) => t.on && t.title.trim()).map((t) => t.title.trim()), items: r.items.filter((i) => i.on).map((i) => ({ kind: i.kind, text: i.text, on: true })), nOff: r.items.filter((i) => !i.on).length + r.tasks.filter((t) => !t.on).length });
+    const done = patch(id, { replaces: undefined, state: 'ready', audioIds: undefined, audioId: undefined, text: '', lease: undefined, err: undefined, errMsg: undefined, errAt: undefined, errModel: undefined, letter, summary: r.summary.slice(0, 3000), doneAt: Date.now(), nTasks: taskIds.length, who: who?.name || '', spoken: r.spoken?.name ? r.spoken : undefined, card: { brief: r.brief, obstacles: r.obstacles, budget: r.budget, dates: r.dates }, taskTitles: madeTitles ?? cur?.taskTitles ?? r.tasks.filter((t) => t.on && t.title.trim()).map((t) => t.title.trim()), items: r.items.filter((i) => i.on).map((i) => ({ kind: i.kind, text: i.text, on: true })), nOff: r.items.filter((i) => !i.on).length + r.tasks.filter((t) => !t.on).length });
     if (noteId && r.transcript && deps.text?.on?.()) Promise.resolve(deps.text.keep(noteId, r.transcript, { trip: x.tripId })).catch(() => {}); // MI.15 r3: the cleaned text of the call, on this phone only (audio route only; policy in transcripts.js)
     const clips = clipsOf(x); // the notes exist: the clips go to the planner's own Drive (VA) when that is on and connected, else they are no longer needed on this device
     if (!clips.length || !deps.audio?.keep?.(clips, { tripId: x.tripId, takeId: x.id })) clips.forEach((k) => deps.audio?.del?.(k));
-    return done;
+    else patch(id, { kept: true }); // the recording is kept in the planner's Drive: "Obradi ponovo iz snimka" is offered
+    // "Obradi ponovo iz snimka": this take REPLACES an earlier call — only now that the new one is ready do the old note, its tasks, the old take and its recording go
+    const old = x.replaces ? getTake(x.replaces) : null;
+    if (old && old.state === 'ready') { const gone = [old.noteId, ...(old.taskIds || [])].filter(Boolean); if (gone.length) deps.removeMany?.(gone); dismissTake(old.id); }
+    return getTake(id) || done;
   } catch (e) {
     if (getTake(id)?.state !== 'processing') return getTake(id); // a late run must never overwrite a take that finished or was dismissed
     if (e?.code === 'nokey') return patch(id, { state: 'recorded', lease: undefined, err: 'nokey' });

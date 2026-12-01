@@ -1577,7 +1577,7 @@
       "id": "VA2",
       "src": "F, 2026-11-30 (what VA left out)",
       "title": "Recordings, the rest: (1) chunks of a recording in IndexedDB while it runs, so an interrupted call can be recovered; (2) \"Obradi ponovo iz snimka\" on a note (download from Snimci, run the audio route again); (3) a quiet \"snimak čeka / sačuvan\" state where the planner can see it; (4) unseen on a real phone: upload of a ~10 MB clip over mobile data",
-      "status": "part (1) BUILT (next release): chunks persisted while recording + recovery at launch; parts (2) \"Obradi ponovo iz snimka\" and (3) a visible kept/waiting state wait for the new Reci Tomi tab (J) so they are not built twice",
+      "status": "BUILT: (1) recovery in v0.46.0; (2) \"Obradi ponovo iz snimka\" + (3) a quiet \"Čeka na slanje na Drive: N\" in Settings (next release)",
       "effort": "M",
       "depends": [
         "VA"

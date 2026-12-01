@@ -647,3 +647,24 @@ test('MI.15 r3: after the notes exist the audio route hands the transcript to de
   const w3 = audioWorld(), got3 = []; w3.deps.text = { on: () => false, keep: async (...a) => { got3.push(a); } };
   const z = addTake({ text: SAID, groupId: 'g1', audioId: 'au3' }); await processTake(z.id, w3.deps); assert.equal(got3.length, 0, 'switch off: nothing');
 });
+
+// VA2 (the rest) — "Obradi ponovo iz snimka": a new take REPLACES the old call once it is ready; a failure leaves the old one alone
+test('VA2b: a take that replaces another removes the old note, its tasks, the old take and (through dismissTake) its recording only when the NEW one is ready; a failed run leaves the old call untouched', async () => {
+  const w = audioWorld(), erased = []; _useEraseRecs((o) => { erased.push(o.take); return Promise.resolve(); });
+  try {
+    const old = addTake({ text: SAID, groupId: 'g1', audioId: 'au1' }); await processTake(old.id, w.deps);
+    const o = getTake(old.id); assert.equal(o.state, 'ready'); const before = w.db.length;
+    w.deps.generate = async () => { throw new GeminiError('boom', 'server'); };
+    const bad = addTake({ text: SAID, groupId: 'g1', audioId: 'au2', replaces: old.id }); await processTake(bad.id, w.deps);
+    assert.equal(getTake(bad.id).state, 'failed'); assert.ok(getTake(old.id), 'the old call stays'); assert.equal(w.db.length, before, 'its notes and tasks stay');
+    w.deps.generate = async (req) => { const part = req.contents[0].parts.find((p) => p.inline_data); return w.respond(!!part, req); };
+    reopenTake(bad.id); const r = await processTake(bad.id, w.deps);
+    assert.equal(r.state, 'ready'); assert.equal(getTake(old.id), null, 'the old take is gone'); assert.ok(!w.db.some((d) => d.id === o.noteId), 'the old note is gone'); assert.ok(o.taskIds.every((id) => !w.db.some((d) => d.id === id)), 'its tasks are gone');
+    assert.equal(w.db.filter((d) => d.kind === 'call').length, 1, 'exactly one call note — the new one'); assert.ok(erased.includes(old.id), 'the old recording is erased with it'); assert.equal(r.replaces, undefined);
+  } finally { _useEraseRecs(null); }
+});
+test('VA2b: a take whose clips were handed to the Drive keeper is marked kept (the card then offers "Obradi ponovo iz snimka")', async () => {
+  const w = audioWorld(); w.deps.audio.keep = (keys) => keys.length;
+  const x = addTake({ text: SAID, groupId: 'g1', audioId: 'au1' }); const r = await processTake(x.id, w.deps); assert.equal(r.state, 'ready'); assert.equal(r.kept, true);
+  const w2 = audioWorld(); w2.deps.audio.keep = () => 0; const y = addTake({ text: SAID, groupId: 'g1', audioId: 'au2' }); assert.equal((await processTake(y.id, w2.deps)).kept, undefined);
+});
