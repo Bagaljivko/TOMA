@@ -92,3 +92,13 @@ await t('MI.5 (QA): a cancelled share on desktop does not count as opened; "Još
   await page.waitForSelector('.rt-steps');
   expect(!/čeka odgovor/.test(await page.locator('.rt-card').innerText()), 'no "čeka odgovor" when no message can follow');
 });
+
+await t('MI.5 (desktop ≥1440, the call pane): the nudge sits in the pane\'s slot — and not a second time on the selected card in the feed', { ...DESK }, async (page) => {
+  await page.addInitScript(() => { window.__shared = []; navigator.share = async (d) => { window.__shared.push(d.text); }; });
+  await boot(page);
+  await seed(page, { contact: { name: 'Ana Marković', email: 'ana@skola.rs', phone: '064 123 4567' }, take: sentNow() });
+  await page.waitForSelector('.rt-card'); await page.locator('.rt-name').click(); await page.waitForSelector('.rt-call');
+  expect(await page.locator('.rt-call .rt-nudge .rt-open').count() === 1 && await page.locator('.rt-card .rt-nudge').count() === 0, 'in the pane only');
+  await page.locator('.rt-call .rt-open').click(); await page.waitForTimeout(500);
+  expect((await page.evaluate(() => window.__shared)).length === 1 && /opened|otvoreno/.test(await page.locator('.rt-call .rt-out.solid small').innerText()), 'the pane works: shared once, then "otvoreno"');
+});
