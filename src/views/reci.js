@@ -78,10 +78,12 @@ function morphNext() {
   mo2.observe(document.body, { childList: true }); setTimeout(() => mo2.disconnect(), 4000);
 }
 let seen = null, io = null, mo = null;
+const played = new Set(); // bubbles whose flip-in already ran: a feed redraw must not replay it
 function enhance() {
   if (!root) return;
   const bubbles = [...root.querySelectorAll('.rt-bubble')];
   for (const b of bubbles) {
+    const bid = b.querySelector('[data-take-row]')?.dataset.takeRow; if (bid) { if (played.has(bid)) b.classList.add('rt-played'); else setTimeout(() => played.add(bid), 2500); }
     wrapLetters(b.querySelector('[data-proc]'));
     if (!b.querySelector('.rt-skel')) { const sk = document.createElement('div'); sk.className = 'rt-skel'; sk.setAttribute('aria-hidden', 'true'); sk.innerHTML = SK.map((k, i) => `<div class="rt-sk" style="--k:${i}"><span class="rt-skl">${esc(t(k))}</span><i class="rt-skb"></i></div>`).join(''); b.append(sk); }
   }
@@ -102,7 +104,6 @@ const view = {
   mount(el, ctx) {
     root = el; app = ctx;
     el.addEventListener('click', (e) => {
-      const openBtn = e.target.closest('[data-take-act=open]'); if (openBtn) setTimeout(() => markOpened(openBtn.dataset.take), 0); // the mail app opens on this very tap
       if (e.target.closest('[data-rec]')) morphNext();
       if (recClick(e)) return;
       const b = e.target.closest('[data-rt]'); if (!b) return;
@@ -121,7 +122,7 @@ const view = {
   },
   show() { this.render(); },
   layoutChanged() { this.render(true); },
-  keys(e) { if (!e.ctrlKey && !e.metaKey && !e.altKey && (e.key === 'r' || e.key === 'R') && layout() === 'desktop' && !document.activeElement?.matches?.('input, textarea, select')) { startRecording({}); return true; } return false; },
+  keys(e) { if (!e.ctrlKey && !e.metaKey && !e.altKey && (e.key === 'r' || e.key === 'R') && layout() === 'desktop' && !document.activeElement?.matches?.('input, textarea, select')) { root?.querySelector('.rt-quiet')?.click(); return true; } return false; },
   render(keepScroll = false) {
     if (!root) return;
     const sc = root.querySelector('.rt-feed'), at = sc ? sc.scrollTop : 0, nearEnd = !sc || sc.scrollHeight - sc.scrollTop - sc.clientHeight < 120;

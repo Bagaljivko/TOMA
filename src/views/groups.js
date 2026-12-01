@@ -19,6 +19,7 @@ import { guideLinkSheet, guideStale } from './guideui.js';
 import { paySheet } from './payui.js';
 import { cancelSheet, restoreTraveler } from './cancelui.js';
 import { notesSheet } from './notesui.js';
+import { sampleNudge } from '../samplewarn.js';
 import { statusPlannerSheet, statusTagHtml } from './statusui.js';
 import { paymentIdsOf, groupStanding } from '../payments.js';
 
@@ -357,6 +358,7 @@ function paxForm(p, { inline = false, onDone } = {}) {
     for (const id of data.wantsWith) { const o = get(id); if (o && !(o.wantsWith || []).includes(rec.id)) update(id, { wantsWith: [...(o.wantsWith || []), rec.id] }); }
     for (const id of (p.wantsWith || []).filter((x) => !data.wantsWith.includes(x))) { const o = get(id); if (o) update(id, { wantsWith: (o.wantsWith || []).filter((x) => x !== rec.id) }); }
     toast(isNew ? t('groups.paxAdded', { name: fullName(rec) }) : t('common.saved'));
+    sampleNudge(); // first traveler saved in the sample plan: one calm sheet
     onDone?.(rec);
     return rec;
   };

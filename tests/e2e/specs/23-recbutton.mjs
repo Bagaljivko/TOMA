@@ -72,7 +72,7 @@ await t('record button (MI.11), phone: acknowledgment once → talk → stop →
   expect(q[0].state === 'ready' && q[0].text === '' && !/Upravo/.test(JSON.stringify(q)), 'the words are deleted when the result exists');
   expect(!/Besplatan|prevoz/.test(JSON.stringify(q)) && /Šaljemo ponudu do petka/.test(q[0].letter.body) && !/@/.test(q[0].letter.body), 'no invented promise in the letter, no address');
   const row = page.locator('[data-take-row].ready');
-  expect(await row.locator('.rt-act').count() === 1 && await row.locator('.rec-quiet').count() === 0 && /E-mail/.test(await row.innerText()), 'ONE calm action on the row: ' + (await row.innerText()).replace(/\n/g, ' | '));
+  expect(await row.locator('.rt-act[data-take-act]').count() === 1 && await row.locator('.rec-quiet').count() === 0 && /E-mail/.test(await row.innerText()), 'ONE calm action on the row: ' + (await row.innerText()).replace(/\n/g, ' | '));
   expect(await page.evaluate(() => window.__lastMailto) == null, 'the mail app did NOT open by itself');
   await row.locator('[data-take-act=open]').tap();
   const url = await page.evaluate(() => window.__lastMailto);
@@ -412,6 +412,11 @@ await t('Gemini listens (VB): a refused microphone never breaks dictation — th
   expect(await page.evaluate(() => window.__gum) === 1 && log.audioPosts === 0 && (await clips(page)).length === 0 && (await recs(page, 'note')).length === 1, 'dictation went on without audio');
 });
 
+await t('QA: R on desktop opens the same glass panel as the quiet button,', { ...DESK }, async (page) => {
+  const log = await setup(page, { ack: true });
+  await boot(page); await page.keyboard.press('r');
+  await page.locator('.sheet.rec-sheet.rt-from-pill').waitFor({ timeout: 5000 });
+});
 await t('Reci Tomi pill → recording panel (phone): the sheet grows out of the pill as a glass panel (transform / opacity), breathing rings while listening, a liquid red Gotovo, and folds back over 320 ms', { ...PHONE }, async (page) => {
   const log = await setup(page, { ack: true });
   await boot(page);

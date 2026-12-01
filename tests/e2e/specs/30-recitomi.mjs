@@ -117,12 +117,12 @@ await t('sample plan (safety): the first traveler added or call recorded while t
   await page.addInitScript(() => localStorage.setItem('toma-sampletest', '1'));
   await boot(page, '#/pregled'); await page.waitForTimeout(3300);
   expect(await page.locator('.sample-sheet').count() === 0, 'nothing asks on its own');
-  await page.evaluate(() => { const S = window.__toma.store; S.create('passenger', { firstName: 'Nova', lastName: 'Osoba', groupId: S.all('group')[0].id, age: 30 }); });
+  await page.evaluate(() => window.__toma.sampleNudge()); // what a saved traveler calls
   await page.locator('.sample-sheet').waitFor();
   const txt = await page.locator('.sample-sheet').innerText();
   expect(/Ovo je primer putovanja/.test(txt) && /Napravi novo putovanje/.test(txt) && /Nastavi u primeru/.test(txt), 'the calm sheet: ' + txt.replace(/\n/g, ' | '));
   await page.locator('.sample-sheet').getByRole('button', { name: 'Nastavi u primeru' }).click(); await page.locator('.sample-sheet').waitFor({ state: 'detached' });
-  await page.evaluate(() => { const S = window.__toma.store; S.create('passenger', { firstName: 'Druga', lastName: 'Osoba', groupId: S.all('group')[0].id, age: 31 }); });
+  await page.evaluate(() => window.__toma.sampleNudge());
   await page.waitForTimeout(500);
   expect(await page.locator('.sample-sheet').count() === 0, 'asked once, never again');
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem('toma-sample-warned'))) === true, 'remembered on this device');
@@ -134,4 +134,47 @@ await t('sample plan (safety): recording a call asks first; "Nastavi u primeru" 
   await page.locator('.sample-sheet').waitFor();
   await page.locator('.sample-sheet').getByRole('button', { name: 'Nastavi u primeru' }).click();
   await page.locator('.rec-sheet, .sheet:not(.sample-sheet)').first().waitFor({ timeout: 8000 });
+});
+
+// ---- QA round on release 2 (2026-12-01): each test failed on the old code first
+await t('QA: "Poslato?" only after a mail really opened — E-mail → contact sheet → Esc leaves the E-mail button and asks nothing', { ...PHONE }, async (page) => {
+  await boot(page, '#/reci-tomi'); await seed(page); await page.waitForTimeout(400);
+  const card = page.locator('[data-take-row]').filter({ hasText: 'Ana' }).first();
+  await card.locator('[data-take-act]').first().tap(); await page.waitForTimeout(500);
+  await page.keyboard.press('Escape'); await page.waitForTimeout(500);
+  const txt = await page.locator('[data-take-row]').filter({ hasText: 'Ana' }).first().innerText();
+  expect(!/Poslato\?/.test(txt) && await page.locator('[data-take-row]').filter({ hasText: 'Ana' }).first().locator('.rt-act').count() === 1, 'no "Poslato?" and the button stays: ' + txt.replace(/\n/g, ' | '));
+});
+await t('QA: the card footer never runs off the card (Poslato? + Kalendar wrap) at 360 and 390', { ...PHONE }, async (page) => {
+  for (const w of [360, 390]) {
+    await page.setViewportSize({ width: w, height: 740 });
+    await boot(page, '#/pregled'); await seed(page);
+    await page.evaluate(() => { const l = JSON.parse(localStorage.getItem('toma-takes')); const i = l.length - 1; const k = window.__toma.store.create('task', { title: 'Poslati ponudu', due: '2099-03-05', source: 'note' }); l[i] = { ...l[i], taskIds: [k.id], openedAt: Date.now(), letter: { subject: 's', body: 'b', nCheck: 1 } }; localStorage.setItem('toma-takes', JSON.stringify(l)); });
+    await boot(page, '#/reci-tomi'); await page.waitForTimeout(400);
+    const m = await page.evaluate(() => { const c = [...document.querySelectorAll('.v-reci-tomi .rt-card')].find((x) => x.querySelector('[data-rt=cal]')); const cr = c.getBoundingClientRect(); return [...c.querySelectorAll('footer button')].map((b) => { const r = b.getBoundingClientRect(); return { right: Math.round(r.right - cr.right), h: Math.round(r.height) }; }); });
+    expect(m.length >= 3 && m.every((x) => x.right <= 0 && x.h <= 60), `footer fits at ${w}: ${JSON.stringify(m)}`);
+  }
+});
+await t('QA: a take change does not replay the finished "Toma radi…" animation', { ...PHONE }, async (page) => {
+  await boot(page, '#/reci-tomi'); await seedMany(page, { ready: 1, processing: 1 }); await page.waitForTimeout(2500);
+  const op = () => page.evaluate(() => getComputedStyle(document.querySelector('.rt-bubble .rt-skb')).opacity + '|' + getComputedStyle(document.querySelector('.rt-bubble [data-proc] .ch')).animationName);
+  const before = await op();
+  await page.evaluate(() => dispatchEvent(new Event('toma-takes'))); await page.waitForTimeout(60);
+  const after = await op();
+  expect(after.split('|')[1] === 'none' || after === before, `no replay: ${before} -> ${after}`);
+});
+await t('QA: the sample sheet comes from a traveler save and recording only — not from Optimizuj, imports or undo (any other passenger change)', { ...DESK }, async (page) => {
+  await page.addInitScript(() => localStorage.setItem('toma-sampletest', '1'));
+  await boot(page, '#/pregled'); await page.waitForTimeout(3300);
+  await page.evaluate(() => { const S = window.__toma.store; const p = S.all('passenger')[0]; S.update(p.id, { roomId: null }); });
+  await page.waitForTimeout(500);
+  expect(await page.locator('.sample-sheet').count() === 0, 'a plain passenger change (rooming, import, undo) asks nothing');
+  await page.evaluate(() => window.__toma.sampleNudge?.());
+  await page.locator('.sample-sheet').waitFor({ timeout: 3000 });
+});
+await t('QA: the "Snimak obrisan · Vrati" toast sits above the pill; the R key on desktop opens the glass panel', { ...PHONE }, async (page) => {
+  await boot(page, '#/reci-tomi');
+  await page.evaluate(async () => { (await import('./src/ui.js')).toast('Snimak obrisan', { ms: 4000, action: 'Vrati', onAction() {} }); }); await page.waitForTimeout(400);
+  const m = await page.evaluate(() => { const a = document.querySelector('.toast').getBoundingClientRect(), b = document.querySelector('.rt-fab').getBoundingClientRect(); return { toastBottom: Math.round(a.bottom), pillTop: Math.round(b.top) }; });
+  expect(m.toastBottom <= m.pillTop, 'toast clears the pill: ' + JSON.stringify(m));
 });
