@@ -1646,7 +1646,7 @@
       "id": "OP1.2",
       "src": "user 2026-12-01 (Option 1)",
       "title": "Option 1 part 2: inline questions on the card ('Koja Ana?' rows, 'Kome ide e-mail?' field with 'Otvori bez adrese'), calm error bubble ('Toma nije uspeo. Snimak je sačuvan.' + Pokušaj ponovo + Detalji), '✓ Sačuvano — možete da zaključate telefon' on the processing bubble, pinned Danas chip fix, keyboard folds the pill while typing",
-      "status": "proposed (next after v0.54.0)",
+      "status": "BUILT in v0.57.0 (the two questions on the feed card, calm error bubble, saved line, Danas chip not pinned, keyboard fold). The notes SHEET still asks who / address in sheets (proposed: OP1.3).",
       "effort": "L",
       "depends": []
     },
@@ -1666,6 +1666,16 @@
       "effort": "M",
       "depends": [
         "MI.5"
+      ]
+    },
+    {
+      "id": "OP1.3",
+      "src": "Option 1 leftovers",
+      "title": "The call notes sheet and the desktop pane still use the old sheets for 'Koja Ana?' / the address (contactSheet / pickSheet); move them to the same inline questions",
+      "status": "proposed",
+      "effort": "M",
+      "depends": [
+        "OP1.2"
       ]
     }
   ],

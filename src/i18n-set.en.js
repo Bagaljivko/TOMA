@@ -17,6 +17,7 @@ export default {
  'wn.051.save': 'The browser no longer offers to save a password, address or name: the Gemini key is a masked field and entry fields carry no names the browser recognises.',
  'wn.054.health': 'Allergies and diet mentioned in a call are kept as "Important" on the call card and go into the e-mail as their own point. The health question is gone: whatever you say goes into the notes.',
  'wn.054.text': 'The full recording text is always kept (on the phone only); it is no longer a setting.',
+ 'wn.057.inline': 'After recording everything is settled on the call card: "Which Ana?" and "Who gets the e-mail?" without popups, a calm message when processing fails (the recording is saved), and the "Today" chip no longer covers the calls.',
  'wn.056.nudge': 'After the e-mail: a short Viber, WhatsApp or SMS message that points the client to the e-mail and asks for a written reply. TOMA opens the app with the text ready; you choose and send.',
  'wn.054.card': 'Call card: tap the whole card to open the notes, E-mail is the only orange button, and "Check" shows what Toma did not put in the e-mail. The recording button is now "Finish"; × keeps the recording.',
  'wn.054.back': 'On Android the Back button closes the open sheet instead of leaving the screen.',
