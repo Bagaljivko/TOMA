@@ -1626,7 +1626,7 @@
       "id": "AR.back",
       "src": "QA after-recording round 2026-12-01",
       "title": "Android Back should close the recording panel / a sheet instead of switching tabs (one history entry per sheet)",
-      "status": "proposed",
+      "status": "BUILT in v0.53.0 (orchestrator: user phone is Android)",
       "effort": "M",
       "depends": []
     },

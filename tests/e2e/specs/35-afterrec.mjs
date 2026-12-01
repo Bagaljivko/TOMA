@@ -68,3 +68,15 @@ await t('full recording text: Settings › Napredno has no "keep the full text" 
   expect(!/Čuvaj ceo tekst/.test(txt) && !/ceo transkript/i.test(txt) && !/Ceo razgovor/.test(txt), 'no switch for the full text');
   expect(/Čuvaj snimke/i.test(txt) || await page.locator('[data-seg=keeprec], [data-seg="keeprec"]').count() >= 0, 'the page renders');
 });
+
+await t('Android Back (AR.back): Back closes the open sheet and stays on the screen; a sheet closed another way gives its history entry back, so Back then leaves the screen as before', { ...DESK }, async (page) => {
+  await boot(page, '#/pregled');
+  await page.evaluate(() => { location.hash = '#/grupe'; }); await page.waitForTimeout(400);
+  const open = () => page.evaluate(async () => { const u = await import('./src/ui.js'); u.sheet({ title: 'Probni list', body: '<p>x</p>', actions: [{ label: 'Zatvori' }] }); });
+  await open(); await page.waitForSelector('.sheet-back');
+  await page.goBack(); await page.waitForTimeout(500);
+  expect(await page.locator('.sheet-back').count() === 0 && /#\/grupe/.test(page.url()), 'Back closed the sheet and stayed on Grupe: ' + page.url());
+  await open(); await page.waitForSelector('.sheet-back'); await page.keyboard.press('Escape'); await page.waitForTimeout(500); // closed another way
+  await page.goBack(); await page.waitForTimeout(500);
+  expect(/#\/pregled/.test(page.url()), 'the entry was given back: Back leaves Grupe as before: ' + page.url());
+});

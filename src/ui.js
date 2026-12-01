@@ -134,6 +134,19 @@ export function closeTopSheet() { const s = stack[stack.length - 1]; if (s) { s.
  * sheet({ title, sub, body (html | Node | (el) => void), actions: [{ label, kind, value, onClick }], size: 'sm'|'md'|'lg', onClose })
  * → { el, body, close(value), result: Promise<value> }.  An action's onClick may return false to keep the sheet open.
  */
+// Android Back (and the browser's Back) closes the open sheet instead of leaving the screen: every sheet pushes one history entry with the same address; Back pops it and closes the top sheet.
+// A sheet closed in any other way gives its entry back once nothing is open any more (and only while it is still the current entry — after a tab change it is left alone).
+let navEntries = 0, navIgnore = 0, navTimer = 0;
+const navPush = () => { try { history.pushState({ tomaSheet: 1 }, ''); navEntries++; } catch { /* no history */ } };
+const navSettle = () => {
+  clearTimeout(navTimer);
+  navTimer = setTimeout(() => { if (stack.length || !navEntries) return; if (history.state?.tomaSheet) { const n = navEntries; navEntries = 0; navIgnore++; try { history.go(-n); } catch { navIgnore--; } } else navEntries = 0; }, 80);
+};
+addEventListener('popstate', () => {
+  if (navIgnore) { navIgnore--; return; }
+  if (navEntries) navEntries--;
+  const top = stack[stack.length - 1]; if (top) { top.viaBack = true; top.close(); }
+});
 export function sheet({ title = '', sub = '', body = '', actions = [], size = 'md', onClose, className = '' } = {}) {
   const back = h(`<div class="sheet-back"><section class="sheet sheet-${size} ${className}" role="dialog" aria-modal="true" aria-label="${esc(title)}">
     <div class="sheet-grab" aria-hidden="true"></div>
@@ -149,6 +162,7 @@ export function sheet({ title = '', sub = '', body = '', actions = [], size = 'm
   const api = { el: panel, body: bodyEl, result, close: (v) => {
     if (closed) return; closed = true;
     const i = stack.indexOf(api); if (i >= 0) stack.splice(i, 1);
+    if (!api.viaBack) navSettle();
     if (panel.contains(document.activeElement)) document.activeElement.blur(); // don't leave keys going into a closing sheet
     back.classList.add('out');
     setTimeout(() => back.remove(), parseFloat(getComputedStyle(back).getPropertyValue('--out-ms')) || 200); // a sheet may ask for a longer exit (the recording panel collapses back into its pill)
@@ -178,7 +192,7 @@ export function sheet({ title = '', sub = '', body = '', actions = [], size = 'm
     else if (!e.shiftKey && document.activeElement === last) { first.focus(); e.preventDefault(); }
   });
   document.body.append(back);
-  stack.push(api);
+  stack.push(api); navPush();
   requestAnimationFrame(() => { if (closed) return; back.classList.add('in'); if (!coarse() && !panel.contains(document.activeElement)) (panel.querySelector('[autofocus]') || panel.querySelector('.sheet-b input, .sheet-b select, .sheet-b textarea') || panel)?.focus?.({ preventScroll: true }); });
   panel.tabIndex = -1;
   return api;
