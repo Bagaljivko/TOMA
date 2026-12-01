@@ -51,7 +51,7 @@ await t('Android Back (AR.back): Back closes the open sheet and stays on the scr
   await open(); await page.waitForSelector('.sheet-back');
   await page.goBack(); await page.waitForTimeout(500);
   expect(await page.locator('.sheet-back').count() === 0 && /#\/grupe/.test(page.url()), 'Back closed the sheet and stayed on Grupe: ' + page.url());
-  await open(); await page.waitForSelector('.sheet-back'); await page.keyboard.press('Escape'); await page.waitForFunction(() => !document.querySelector('.sheet-back:not(.out)') && !history.state?.tomaSheet, null, { timeout: 15000 }); // closed another way: wait until the entry was given back (a loaded machine takes longer than a timer)
+  await open(); await page.waitForSelector('.sheet-back'); await page.locator('.sheet-back:not(.out) [data-close]').click(); await page.waitForFunction(() => !document.querySelector('.sheet-back:not(.out)') && !history.state?.tomaSheet, null, { timeout: 15000 }); // closed another way: wait until the entry was given back (a loaded machine takes longer than a timer)
   await page.goBack(); await page.waitForTimeout(500);
   expect(/#\/pregled/.test(page.url()), 'the entry was given back: Back leaves Grupe as before: ' + page.url());
 });
