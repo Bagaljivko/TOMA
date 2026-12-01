@@ -37,7 +37,7 @@ await t('Reci Tomi (desktop): a normal sidebar item, Podaci below it, a quiet he
   await boot(page, '#/reci-tomi');
   const nav = await page.evaluate(() => [...document.querySelectorAll('.nav-it[data-nav]')].map((x) => x.dataset.nav));
   expect(nav.join() === 'pregled,grupe,rute,sobe,reci-tomi,podaci', 'sidebar order: ' + nav.join());
-  expect(await page.locator('.v-reci-tomi .rt-fab').isVisible() === false && await page.locator('.v-reci-tomi .rt-quiet').isVisible(), 'no floating pill on desktop, a quiet button in the header');
+  expect(await page.locator('.v-reci-tomi .rt-fab').isVisible() === false && await page.locator('.v-reci-tomi .rt-quiet[data-rec]').isVisible(), 'no floating pill on desktop, a quiet button in the header');
   await page.keyboard.press('5'); await hash(page, /reci-tomi/);
   await page.keyboard.press('r'); await page.locator('.sheet').first().waitFor();
   await page.keyboard.press('Escape');
