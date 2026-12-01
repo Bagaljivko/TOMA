@@ -90,7 +90,7 @@ addEventListener('toma-takes', () => {
   redraw();
   for (const x of takes()) if (x.state === 'ready' && !seen.has(seenKey(x))) {
     seen.add(seenKey(x)); notifyReady();
-    if (document.querySelector('.sheet-back') || document.querySelector('.rt-feed, .rt-card')) continue; // an open sheet or the Reci Tomi feed: the card IS the result — no toast on top
+    if (document.querySelector('.sheet-back') || [...document.querySelectorAll('.rt-feed, .rt-card')].some((el) => !el.closest('[hidden]'))) continue; // an open sheet or the Reci Tomi feed: the card IS the result — no toast on top
     const who = (x.who || x.spoken?.name || '').trim();
     toast(who ? t('rc.readyToastWho', { n: who }) : t('rc.readyToast'), { ms: 9000, action: t('rc.openCard'), onAction: () => act('card', x.id) }); // one toast, names the person, opens the call card
   }
@@ -243,7 +243,7 @@ export async function startRecording({ groupId = null, takeId = null, parentId =
     if (e.target.closest('[data-type]')) { s.close(); callSummarySheet({ groupId }); return; }
   });
   if (takeId) liveRec.add(takeId);
-  s.result.then(async () => { if (phase === 'listen') { try { await finish(); } catch { /* sheet already gone */ } if (!discard && id && getTake(id)?.state === 'recorded' && hasConsent() && geminiKey()) processAsked(id); /* closed by a swipe / Back: the words are processed now, not after 10 minutes */ if (discard && id) { const tid = id; trashTake(tid); toast(t('rt.discarded'), { ms: 5000, action: t('rt.undoDiscard'), onAction: () => { trashTake(tid, false); window.dispatchEvent(new Event('toma-takes')); } }); setTimeout(() => { if (getTake(tid)?.trashed) dismissTake(tid); }, 5200); } } else if (phase !== 'done' && phase !== 'closing') rec?.abort(); clearInterval(tick); if (id) liveRec.delete(id); d?.abort(); wl.release(); document.removeEventListener('visibilitychange', away); removeEventListener('pagehide', hide); }); // closing while listening keeps what was said
+  s.result.then(async () => { if (phase === 'listen') { try { await finish(); } catch { /* sheet already gone */ } if (!discard && id && getTake(id)?.state === 'recorded' && hasConsent() && geminiKey()) processAsked(id); /* closed by a swipe / Back: the words are processed now, not after 10 minutes */ if (discard && id) { const tid = id; trashTake(tid); toast(t('rt.discarded'), { ms: 5000, action: t('rt.undoDiscard'), onAction: () => { trashTake(tid, false); window.dispatchEvent(new Event('toma-takes')); } }); setTimeout(() => { if (getTake(tid)?.trashed) dismissTake(tid); }, 5200); } } else if (phase !== 'done' && phase !== 'closing') rec?.abort(); clearInterval(tick); if (id) liveRec.delete(id); if (takeId) liveRec.delete(takeId); d?.abort(); wl.release(); document.removeEventListener('visibilitychange', away); removeEventListener('pagehide', hide); }); // closing while listening keeps what was said
   const hide = () => { if (phase === 'listen') { try { commit(appendSpoken(buffer, interim)); } catch { /* leaving */ } } d?.abort(); rec?.suspend?.(); wl.release(); }; // leaving the page: the recording stops but is kept for recovery (closing the sheet on purpose still discards it)
   const away = () => { if (document.hidden && phase === 'listen') { try { commit(appendSpoken(buffer, interim)); } catch { /* leaving */ } } }; // the app went to the background mid-take: what was said so far is on the device
   document.addEventListener('visibilitychange', away);
@@ -263,8 +263,9 @@ export function startTakes() {
   document.addEventListener('visibilitychange', () => { if (!document.hidden) { run(false); redraw(); } }); // a run that finished while the page was hidden shows its end state at once
   setInterval(() => { // elapsed seconds on a processing row; the 'Prekini' link appears by itself
     let stuck = false;
-    for (const el of document.querySelectorAll('[data-elapsed]')) { const s = Math.round((Date.now() - Number(el.dataset.since)) / 1000); el.textContent = t('rc.row.secs', { s }); if (s >= STUCK_S && !el.closest('.rec-row, .rt-card')?.querySelector('[data-take-act=cancel]')) stuck = true; }
-    for (const el of document.querySelectorAll('[data-proc]')) { const sec = Math.round((Date.now() - Number(el.closest('.rec-row, .rt-card')?.querySelector('[data-elapsed]')?.dataset.since || Date.now())) / 1000); if (sec >= SLOW_S && el.textContent !== t('rc.row.slow')) stuck = true; }
+    const shown = (sel) => [...document.querySelectorAll(sel)].filter((el) => !el.closest('[hidden]')); // a screen that is only hidden is not redrawn, so it must not keep the ticker busy
+    for (const el of shown('[data-elapsed]')) { const s = Math.round((Date.now() - Number(el.dataset.since)) / 1000); el.textContent = t('rc.row.secs', { s }); if (s >= STUCK_S && !el.closest('.rec-row, .rt-card')?.querySelector('[data-take-act=cancel]')) stuck = true; }
+    for (const el of shown('[data-proc]')) { const sec = Math.round((Date.now() - Number(el.closest('.rec-row, .rt-card')?.querySelector('[data-elapsed]')?.dataset.since || Date.now())) / 1000); if (sec >= SLOW_S && el.textContent !== t('rc.row.slow')) stuck = true; }
     if (stuck) { redraw(); window.dispatchEvent(new Event('toma-takes')); } // Reci Tomi draws its own feed: it redraws on the same event
   }, 1000);
   setInterval(() => run(false), MINUTE_MS);

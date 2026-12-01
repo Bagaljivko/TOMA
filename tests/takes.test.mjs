@@ -717,3 +717,18 @@ test('AR6: coming back online retries a take that failed for lack of network at 
 test('AR6: the error text only promises a retry that is scheduled', () => {
   assert.equal(failReason({ err: 'server', retryAt: 1 }).key, 'rc.err.slow'); assert.equal(failReason({ err: 'server' }).key, 'rc.err.slowEnd');
 });
+test('AR2b: once a run is stopped (Prekini → Dodaj još), nothing it returns is written; the newer run owns the take', async () => {
+  const w = world(); const rel = []; w.deps.generate = (req) => new Promise((r) => rel.push(() => r(reply(/budžet 500/.test(JSON.stringify(req)) ? MODEL.replace?.('x', 'y') ?? MODEL : MODEL))));
+  const x = addTake({ text: SAID, groupId: 'g1' }); const runA = processTake(x.id, w.deps); await new Promise((r) => setTimeout(r, 5));
+  cancelTake(x.id); reopenTake(x.id); setTakeText(x.id, SAID + ' budžet 500 evra'); const runB = processTake(x.id, w.deps); await new Promise((r) => setTimeout(r, 5));
+  rel[0](); const a = await runA; assert.notEqual(a.state, 'ready', 'the stopped run writes nothing'); assert.equal(w.db.filter((d) => d.kind === 'call').length, 0);
+  rel[1](); const b = await runB; assert.equal(b.state, 'ready'); assert.equal(w.db.filter((d) => d.kind === 'call').length, 1);
+});
+test('AR6b: after the timed retries ran out, coming back online still retries a network failure (the text promises it)', async () => {
+  const w = world(); w.deps.generate = async () => { throw new GeminiError('network'); };
+  const x = addTake({ text: SAID, groupId: 'g1' });
+  for (let i = 0; i < 4; i++) { reopenTake(x.id); await processTake(x.id, w.deps); } // reopen keeps the retries count
+  patchRetries: { const t0 = getTake(x.id); assert.equal(t0.state, 'failed'); }
+  w.deps.generate = async () => reply(MODEL);
+  assert.deepEqual(await resumeTakes(w.deps, { online: true }), [x.id]); assert.equal(getTake(x.id).state, 'ready');
+});

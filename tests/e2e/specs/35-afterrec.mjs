@@ -48,3 +48,15 @@ await t('after recording: "Obradi" without a key says so (one calm line to Setti
   const txt = await page.locator('.toast').first().innerText();
   expect(/Podešavanja/.test(txt) && !/Gemini|Google/i.test(txt), 'the line: ' + txt);
 });
+
+await t('after recording: the ready toast still shows on Pregled after Reci Tomi was visited (the hidden screen does not count); the ticker does not fire forever for a hidden screen', { ...DESK }, async (page) => {
+  await boot(page, '#/reci-tomi');
+  await page.evaluate(() => { const now = Date.now(); localStorage.setItem('toma-takes', JSON.stringify([{ id: 'tk_old', state: 'processing', text: 'Pričao sam sa direktorkom škole o autobusu za petak', lease: now - 80000 + 5 * 60 * 1000, at: now - 80000, tripId: null }])); dispatchEvent(new Event('toma-takes')); });
+  await page.waitForSelector('[data-take-row="tk_old"]');
+  await page.evaluate(() => { location.hash = '#/pregled'; }); await page.waitForTimeout(900);
+  await page.evaluate(() => { window.__ev = 0; addEventListener('toma-takes', () => { window.__ev++; }); });
+  await page.waitForTimeout(3200);
+  const n = await page.evaluate(() => window.__ev); expect(n <= 1, 'the ticker is quiet while the only stale row is on a hidden screen: ' + n);
+  await page.evaluate(() => { const l = JSON.parse(localStorage.getItem('toma-takes')); l.push({ id: 'tk_n', state: 'ready', text: '', summary: '• A', spoken: { name: 'Nada Ilić' }, letter: { subject: 'S', body: 'B' }, card: { brief: 'A', obstacles: [], budget: '', dates: [] }, doneAt: Date.now(), at: Date.now(), tripId: null }); localStorage.setItem('toma-takes', JSON.stringify(l)); dispatchEvent(new Event('toma-takes')); });
+  await page.waitForFunction(() => /Nada Ilić/.test(document.querySelector('.toast')?.textContent || ''), null, { timeout: 4000 });
+});
