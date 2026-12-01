@@ -8,12 +8,12 @@ const boot = async (page, h = '#/reci-tomi') => {
 const put = (page, list) => page.evaluate((l) => { localStorage.setItem('toma-takes', JSON.stringify(l)); dispatchEvent(new Event('toma-takes')); }, list);
 const ready = (id, extra = {}) => ({ id, state: 'ready', text: '', summary: '• Autobus', spoken: { name: 'Ivana Kovač', org: 'Gimnazija' }, letter: { subject: 'S', body: 'B', nCheck: 0 }, card: { brief: 'Autobus potvrđen', obstacles: [], budget: '', dates: [] }, doneAt: Date.now() - 60000, at: Date.now() - 60000, tripId: null, ...extra });
 
-await t('OP1.2: the processing bubble says "✓ Sačuvano — možete da zaključate telefon"; a failed take is a calm bubble — "Toma nije uspeo. Snimak je sačuvan." + Pokušaj ponovo + a quiet Detalji (the reason stays folded)', { ...PHONE }, async (page) => {
+await t('OP1.2: the processing bubble says "✓ Sačuvano — možeš da zaključaš telefon"; a failed take is a calm bubble — "Toma nije uspeo. Snimak je sačuvan." + Pokušaj ponovo + a quiet Detalji (the reason stays folded)', { ...PHONE }, async (page) => {
   await boot(page);
   const now = Date.now();
   await put(page, [{ id: 'tk_p', state: 'processing', text: 'Pričao sam sa direktorkom škole o ponudi za maj.', lease: now + 5 * 60 * 1000 - 5000, at: now - 5000, tripId: null }]);
   await page.waitForSelector('[data-take-row=tk_p]');
-  expect(/Sačuvano — možete da zaključate telefon/.test(await page.locator('[data-take-row=tk_p]').innerText()), 'the saved line: ' + await page.locator('[data-take-row=tk_p]').innerText());
+  expect(/Sačuvano — možeš da zaključaš telefon/.test(await page.locator('[data-take-row=tk_p]').innerText()), 'the saved line: ' + await page.locator('[data-take-row=tk_p]').innerText());
   await put(page, [{ id: 'tk_f', state: 'failed', err: 'server', retries: 4, text: 'Pričao sam sa direktorkom škole o ponudi za maj.', at: now, tripId: null }]);
   await page.waitForSelector('[data-take-row=tk_f]');
   const r = await page.evaluate(() => { const row = document.querySelector('[data-take-row=tk_f]'); return { text: row.innerText, det: !!row.querySelector('details.rc-det:not([open])'), retry: !!row.querySelector('[data-take-act=process]') }; });
@@ -40,4 +40,32 @@ await t('OP1.2 (phone): the keyboard folds the Reci Tomi pill while the address 
   await page.evaluate(() => document.activeElement.blur()); await page.waitForTimeout(200);
   expect(await page.evaluate(() => getComputedStyle(document.querySelector('.rt-fabwrap')).display) !== 'none', 'and back when the field loses focus');
   expect(await page.locator('.sheet-back').count() === 0, 'no popup');
+});
+
+await t('OP1.2 (QA): "Otvori bez adrese" keeps the contact the rep chose; a redraw held back while typing happens as soon as the field loses focus; a sent card shows no question; Escape closes the box; the Danas chip sits after the newest call', { ...DESK, viewport: { width: 1280, height: 800 } }, async (page) => {
+  await boot(page);
+  const cid = await page.evaluate(() => window.__toma.store.create('contact', { name: 'Ivana Kovač', org: 'Gimnazija' }).id);
+  await put(page, [ready('tk_a', { contactId: cid })]);
+  await page.waitForSelector('[data-take-act=open]'); await page.evaluate(() => { window.__lastMailto = null; });
+  await page.locator('[data-take-act=open]').click(); await page.waitForSelector('[data-askbox]');
+  await page.locator('[data-rt=askNoAddr]').click(); await page.waitForTimeout(400);
+  const take = await page.evaluate(() => JSON.parse(localStorage.getItem('toma-takes'))[0]);
+  expect(take.contactId === cid && !take.noContact && (await page.evaluate(() => window.__lastMailto) || '').startsWith('mailto:?subject='), 'the mail opened without an address and the chosen contact stays: ' + JSON.stringify([take.contactId === cid, take.noContact]));
+  // typing while another take finishes
+  await put(page, [ready('tk_a', { contactId: cid }), { id: 'tk_p', state: 'processing', text: 'Pričao sam sa direktorkom škole o ponudi za maj.', lease: Date.now() + 290000, at: Date.now(), tripId: null }]);
+  await page.locator('[data-take-row=tk_a] [data-take-act=open]').click(); await page.waitForSelector('[data-ask-email]'); await page.locator('[data-ask-email]').focus();
+  await put(page, [ready('tk_a', { contactId: cid }), ready('tk_p', { spoken: { name: 'Marko Ilić' }, doneAt: Date.now(), at: Date.now() })]);
+  await page.waitForTimeout(200);
+  expect(await page.locator('.rt-card').count() === 1, 'held back while typing');
+  await page.evaluate(() => document.activeElement.blur()); await page.waitForTimeout(400);
+  expect(await page.locator('.rt-card').count() === 2, 'redrawn when the field lost focus');
+  // Escape closes the box
+  await page.locator('[data-take-row=tk_a] [data-take-act=open]').click(); await page.waitForSelector('[data-askbox]'); await page.keyboard.press('Escape'); await page.waitForTimeout(200);
+  expect(await page.locator('[data-askbox]').count() === 0, 'Escape closes the box');
+  // an e-mail marked sent: no question
+  await page.locator('[data-take-row=tk_a] [data-take-act=open]').click(); await page.waitForSelector('[data-askbox]');
+  await put(page, [ready('tk_a', { contactId: cid, sent: true, sentAt: Date.now() }), ready('tk_p', { spoken: { name: 'Marko Ilić' } })]); await page.waitForTimeout(300);
+  expect(await page.locator('[data-askbox]').count() === 0, 'a sent card shows no question');
+  const chipAfter = await page.evaluate(() => { const c = document.querySelector('.rt-chip').getBoundingClientRect(), cards = [...document.querySelectorAll('.rt-card')].map((x) => x.getBoundingClientRect().bottom); return c.top >= Math.max(...cards) - 1; });
+  expect(chipAfter, 'the Danas chip is after the newest call, not pinned over the feed');
 });

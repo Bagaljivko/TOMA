@@ -8,7 +8,8 @@ import { esc, icon, menu, meBtn, layout, fmtDate, fullName, sheet, isTyping } fr
 import { takes, cardLines, markOpened, markSent, getTake, wordCount } from '../takes.js';
 import { whoState } from './whoui.js';
 import { nudgeHtml, nudgeClick, nudgeKey, askEmailState } from './nudgeui.js';
-import { askHtml, askClick, openAsk, closeAsk } from './askui.js';
+import { askHtml, askClick, openAsk, closeAsk, asking } from './askui.js';
+let pendingRender = false;
 import { recClick, startRecording, takeRowHtml, pasteTake, cardParts, takeAct } from './recui.js';
 import { sortedTasks, taskState } from '../notes.js';
 import { todayIso } from '../payments.js';
@@ -134,13 +135,15 @@ const view = {
   mount(el, ctx) {
     root = el; app = ctx;
     el.addEventListener('keydown', nudgeKey);
+    el.addEventListener('focusout', () => { if (pendingRender) { pendingRender = false; setTimeout(() => { if (!document.activeElement?.closest?.('[data-askbox]')) this.render(true); }, 60); } });
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && asking() && root?.isConnected && !root.hidden) { closeAsk(); this.render(true); } }); // Escape closes the question
     el.addEventListener('click', (e) => {
       if (e.target.closest('[data-rec]')) morphNext();
       const nm = e.target.closest('[data-take-act=card]'); if (nm && wide()) { e.preventDefault(); selId = nm.dataset.take; this.render(true); root.querySelector('.rt-call .btn.primary')?.focus({ preventScroll: true }); return; } // a call opens in the middle pane, not in a sheet
       const ca = e.target.closest('.rt-call [data-card-act]'); if (ca) { takeAct(ca.dataset.cardAct, selId); return; }
       { const ta = e.target.closest('.rt-card [data-take-act]'), x0 = ta && getTake(ta.dataset.take); // OP1.2: the two questions are asked ON the card, not in popups
         if (x0) { const k0 = ta.dataset.takeAct, w0 = whoState(x0), c0 = w0.kind === 'matched' || w0.kind === 'chosen' ? w0.contact : null;
-          if (k0 === 'who' || k0 === 'newContact' || (k0 === 'open' && c0 && !c0.email)) { openAsk(x0.id, k0 === 'who' ? 'who' : 'email'); this.render(true); setTimeout(() => root?.querySelector('[data-ask-email]')?.focus(), 60); return; } } }
+          if (k0 === 'who' || k0 === 'newContact' || (k0 === 'open' && c0 && !c0.email)) { openAsk(x0.id, k0 === 'who' ? 'who' : 'email'); this.render(true); setTimeout(() => (root?.querySelector('[data-ask-email]') || root?.querySelector('[data-askbox] [data-rt=askPick]'))?.focus(), 60); return; } } }
       if (recClick(e)) return;
       const tk = e.target.closest('[data-tick]'); if (tk) { tickTask(tk.dataset.tick); return; }
       const b = e.target.closest('[data-rt]'); if (!b) return;
@@ -165,7 +168,7 @@ const view = {
     addEventListener('toma-takes', () => { if (root?.isConnected && !root.hidden) this.render(true); });
     addEventListener('storage', (e) => { if (e.key === 'toma-takes') this.render(true); });
   },
-  show() { this.render(); },
+  show() { closeAsk(); this.render(); },
   layoutChanged() { this.render(true); },
   keys(e) {
     if (wide() && !e.ctrlKey && !e.metaKey && !e.altKey && !document.activeElement?.matches?.('input, textarea, select')) {
@@ -175,7 +178,7 @@ const view = {
     }
     if (!e.ctrlKey && !e.metaKey && !e.altKey && (e.key === 'r' || e.key === 'R') && layout() === 'desktop' && !document.activeElement?.matches?.('input, textarea, select')) { root?.querySelector('.rt-quiet[data-rec]')?.click(); return true; } return false; },
   render(keepScroll = false) {
-    if (keepScroll && document.activeElement?.matches?.('input, textarea') && document.activeElement.closest('[data-askbox]')) return; // never redraw under the finger that is typing the address
+    if (keepScroll && document.activeElement?.matches?.('input, textarea') && document.activeElement.closest('[data-askbox]')) { pendingRender = true; return; } // never redraw under the finger that is typing the address — but do it as soon as the field loses focus
     if (!root) return;
     const keepFocus = !!selId && !!root.contains(document.activeElement) && !!document.activeElement?.closest?.('.rt-call, .rt-feed');
     const pane = callPaneHtml(); // first: it forgets a call that is gone or a screen that is no longer wide
@@ -186,7 +189,7 @@ const view = {
         <button type="button" class="btn rt-quiet" data-rec>${icon('mic')}<span>${esc(t('rt.btn'))}</span></button>
         <button type="button" class="icon-btn" data-rt="search" aria-label="${esc(t('rt.search'))}">${icon('search')}</button>
         <button type="button" class="icon-btn" data-rt="more" aria-label="${esc(t('common.actions'))}">${icon('more')}</button>${meBtn()}</div></header>
-      <div class="rt-cols ${pane ? 'has-call' : ''}"><div class="pane-scroll rt-feed" data-rec-host>${chipHtml()}<div class="rt-list">${feedHtml()}</div></div>
+      <div class="rt-cols ${pane ? 'has-call' : ''}"><div class="pane-scroll rt-feed" data-rec-host><div class="rt-list">${feedHtml()}</div>${chipHtml()}</div>
       ${pane}
       <aside class="rt-side pane-scroll" aria-label="${esc(t('rt.dueHead'))}"><h3>${esc(t('rt.dueHead'))}</h3><div data-danas>${danasBody()}</div><button type="button" class="rt-rail-btn" data-rt="due" aria-label="${esc(t('rt.dueHead'))}"><span>${esc(t('rt.dueHead'))}</span><b>${chipNumbers().tasks + chipNumbers().promises}</b></button></aside></div>
       ${fab()}`;

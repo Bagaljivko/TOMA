@@ -42,7 +42,7 @@ await t('who-with (MI.10): matched · several · none — the row says it, the m
   await row('tk_s').locator('[data-take-act=who]').tap();
   const ps = page.locator('[data-askbox]'); await ps.waitFor();
   const names = await ps.locator('.rt-askrows li:not(:last-child) b').allInnerTexts();
-  expect(names.join('|') === 'Marko Ilić|Marko Petrović' && /Koja Marko\?/.test(await ps.innerText()) && /Neko drugi/.test(await ps.innerText()), 'matching names only, newest first: ' + names.join('|'));
+  expect(names.join('|') === 'Marko Ilić|Marko Petrović' && /S kim ste razgovarali\?/.test(await ps.innerText()) && /Neko drugi/.test(await ps.innerText()), 'matching names only, newest first: ' + names.join('|'));
   expect(await page.locator('.sheet-back').count() === 0, 'no popup');
   await ps.locator('[data-rt=askPick]').nth(1).tap(); await page.waitForTimeout(300);
   url = await page.evaluate(() => window.__lastMailto);
@@ -50,7 +50,7 @@ await t('who-with (MI.10): matched · several · none — the row says it, the m
   // none → "Kome ide e-mail?" ON the card: ONE field; name and school behind "Izmeni", prefilled from the call
   await row('tk_n').locator('[data-take-act=newContact]').tap();
   const cs = page.locator('[data-askbox]'); await cs.waitFor();
-  expect(/Kome ide e-mail\?/.test(await cs.innerText()) && await cs.locator('> input').count() === 1 && /Otvori bez adrese/.test(await cs.innerText()) && /ostaje samo na ovom telefonu/.test(await cs.innerText()), 'one field, "Otvori bez adrese" and the privacy line');
+  expect(/Kome ide e-mail\?/.test(await cs.innerText()) && await cs.locator('> input').count() === 1 && /Otvori bez adrese/.test(await cs.innerText()) && /čuva u tvom planu kao kontakt/.test(await cs.innerText()), 'one field, "Otvori bez adrese" and the privacy line');
   await cs.locator('.rt-askedit summary').click();
   expect(await cs.locator('[data-ask-name]').inputValue() === 'Ivana Kovač' && await cs.locator('[data-ask-org]').inputValue() === 'Gimnazija', 'name and school are prefilled from what was said');
   await cs.locator('[data-ask-email]').fill('nije-adresa'); await cs.locator('[data-rt=askSend]').tap();
