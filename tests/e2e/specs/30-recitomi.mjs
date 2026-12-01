@@ -80,7 +80,8 @@ await t('Toma radi… (phone): the words flip in place as letters, three skeleto
   expect(m.n === 3 && m.letters === m.text.length && /Toma radi/.test(m.text) && m.label === m.text, `letters: ${JSON.stringify(m)}`);
   expect(m.sign === 'Toma' && m.sk === 3 && m.anim === 'rtFlip' && m.shim === 'rtShim', `signed Toma, three skeleton rows, flip + shimmer: ${JSON.stringify(m)}`);
   const css = (await page.evaluate(async () => (await (await fetch('src/styles.css')).text())));
-  for (const k of ['rtFlip', 'rtSeam', 'rtShim', 'rtFade', 'rtIn']) { const body = css.match(new RegExp('@keyframes ' + k + ' \\{([^@]*?)\\}\\s*(?=@|\\.|$)', 's'))?.[1] || css.slice(css.indexOf('@keyframes ' + k), css.indexOf('@keyframes ' + k) + 220); expect(!/\b(width|height|top|left|right|bottom|margin|padding|filter|box-shadow|background)\s*:/.test(body), `${k} animates only transform / opacity: ${body.slice(0, 120)}`); }
+  const kf = (k) => { const a = css.indexOf('@keyframes ' + k), o = css.indexOf('{', a); let d = 0, e = o; for (; e < css.length; e++) { if (css[e] === '{') d++; else if (css[e] === '}' && --d === 0) break; } return css.slice(o, e + 1); }; // balanced block (the built copy is minified)
+  for (const k of ['rtFlip', 'rtSeam', 'rtShim', 'rtFade', 'rtIn']) { const body = kf(k); expect(body.length > 10 && !/\b(width|height|top|left|right|bottom|margin|padding|filter|box-shadow|background)\s*:/.test(body), `${k} animates only transform / opacity: ${body.slice(0, 120)}`); }
   await page.locator('.rt-feed').evaluate((f) => { f.scrollTop = 0; }); await page.waitForTimeout(400);
   const off = await page.evaluate(() => [...document.querySelectorAll('.rt-bubble')].map((b) => b.classList.contains('rt-off')));
   expect(off.some(Boolean), 'bubbles that are off screen are paused: ' + off.join());

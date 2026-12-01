@@ -421,7 +421,7 @@ await t('Reci Tomi pill → recording panel (phone): the sheet grows out of the 
   const log = await setup(page, { ack: true });
   await boot(page);
   await page.locator('.v-reci-tomi .rt-fab').tap();
-  const sh = page.locator('.sheet.rec-sheet.rt-from-pill'); await sh.waitFor();
+  const sh = page.locator('.sheet.rec-sheet.rt-from-pill'); await sh.waitFor(); await page.locator('.sheet-back.in .rec-sheet.rt-from-pill').waitFor();
   const m = await sh.evaluate((s) => { const cs = getComputedStyle(s), dot = getComputedStyle(s.querySelector('.rec-dot'), '::before'); return { bf: cs.backdropFilter || cs.webkitBackdropFilter, anim: cs.animationName, ring: dot.animationName, rad: parseFloat(cs.borderTopLeftRadius), back: s.closest('.sheet-back').className, stop: getComputedStyle(s.querySelector('[data-stop]')).backgroundImage.slice(0, 22) }; });
   expect(/blur/.test(m.bf) && m.anim === 'rtPanelIn' && m.ring === 'rtRing' && m.rad === 24 && /rt-from-pill-back/.test(m.back) && /radial/.test(m.stop), `a glass panel from the pill: ${JSON.stringify(m)}`);
   await page.evaluate(() => window.__say?.([['Upravo sam pričao sa direktorkom škole i dogovorili smo se oko ponude', true]]));
