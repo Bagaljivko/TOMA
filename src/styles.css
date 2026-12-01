@@ -1794,3 +1794,4 @@ body.is-demo .vh h1::after, .dh-demo { display: none !important; } /* the PRIMER
 .rt-tags { display: flex; gap: 6px; min-width: 0; flex: 1 1 140px; overflow: hidden; pointer-events: none; -webkit-mask-image: linear-gradient(90deg, #000 85%, transparent); mask-image: linear-gradient(90deg, #000 85%, transparent); }
 .rt-tag { flex: none; max-width: 180px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 2px 9px; border-radius: var(--r-pill); background: var(--surface-2); color: var(--text-2); font-size: calc(12px * var(--ts)); }
 .rc-checkbox { padding: 10px 12px; border-radius: var(--r-row); background: var(--accent-soft); }
+.rec-card .rc-more-l[hidden] { display: none; }

@@ -9,7 +9,7 @@ const queue = (page) => page.evaluate(() => JSON.parse(localStorage.getItem('tom
 const LETTER = { subject: 'Hvala na razgovoru', body: 'Poštovani,\n\nHvala Vam na izdvojenom vremenu i razgovoru.\n\n• Šaljemo ponudu do petka.\n\nSrdačan pozdrav,\nAna', lang: 'sr', nCheck: 0, left: 0 };
 // the call card (tap the title); the quiet actions sit under "Više"
 const openCard = async (page, id) => { await page.locator(`[data-take-row=${id}] .rt-name`).click(); const c = page.locator('.rec-card'); await c.waitFor(); return c; };
-const cardAct = async (page, k, id) => { const c = await openCard(page, id); await c.locator('.rc-more:not(.rc-tx) summary').click(); await c.locator(`[data-card-act=${k}]`).click(); };
+const cardAct = async (page, k, id) => { const c = await openCard(page, id); await c.locator('.sheet-f .btn', { hasText: 'Više' }).click(); await c.locator(`[data-card-act=${k}]`).click(); };
 async function seed(page) {
   await page.addInitScript(() => { localStorage.setItem('toma-gemini-key', '"AIza-x"'); localStorage.setItem('toma-gemini-consent', '{"v":4,"at":1}'); });
   await boot(page);
@@ -27,7 +27,7 @@ await t('who-with (MI.10): matched · several · none — the row says it, the m
   await seed(page);
   const row = (id) => page.locator(`[data-take-row=${id}]`);
   expect(/Marko Petrović/.test(await row('tk_m').innerText()) && await row('tk_m').locator('[data-take-act=open]').count() === 1, 'unique match: the row names him, one action (Mejl)');
-  const cm = await openCard(page, 'tk_m'); await cm.locator('summary').click();
+  const cm = await openCard(page, 'tk_m'); await cm.locator('.sheet-f .btn', { hasText: 'Više' }).click();
   expect(/Nije on\?/.test(await cm.locator('[data-card-act=who]').innerText()), '"Nije on?" is under Više'); await page.keyboard.press('Escape'); await cm.waitFor({ state: 'detached' });
   expect(await row('tk_s').locator('[data-take-act=who]').count() === 1 && /Izaberi/.test(await row('tk_s').locator('[data-take-act=who]').innerText()), 'a first name asks to choose: one action');
   expect(await row('tk_n').locator('[data-take-act=newContact]').count() === 1 && await row('tk_n').locator('[data-take-act=noContact]').count() === 0, 'no match: ONE action on the row (Mejl → a new contact)');
@@ -64,7 +64,7 @@ await t('who-with (MI.10): matched · several · none — the row says it, the m
   await cardAct(page, 'noContact', 'tk_b');
   await row('tk_b').locator('[data-take-act=open]').tap();
   expect((await page.evaluate(() => window.__lastMailto)).startsWith('mailto:?subject='), '"Bez kontakta" opens with no address');
-  { const cb = await openCard(page, 'tk_b'); await cb.locator('summary').click(); expect(await cb.locator('[data-card-act=who]').count() === 1, 'after "Bez kontakta" a contact can still be chosen (QA4)'); await page.keyboard.press('Escape'); await cb.waitFor({ state: 'detached' }); }
+  { const cb = await openCard(page, 'tk_b'); await cb.locator('.sheet-f .btn', { hasText: 'Više' }).click(); expect(await cb.locator('[data-card-act=who]').count() === 1, 'after "Bez kontakta" a contact can still be chosen (QA4)'); await page.keyboard.press('Escape'); await cb.waitFor({ state: 'detached' }); }
   // QA: a new contact saved WITHOUT an e-mail never traps the mail button — the mejl opens without an address, no second question
   await page.evaluate(() => { const l = JSON.parse(localStorage.getItem('toma-takes')); l.push({ id: 'tk_x', state: 'ready', text: '', letter: { subject: 'S', body: 'B', lang: 'sr', nCheck: 0 }, spoken: { name: 'Petra Nova', org: 'Hotel' }, summary: '• x', doneAt: Date.now(), at: Date.now() }); localStorage.setItem('toma-takes', JSON.stringify(l)); window.dispatchEvent(new Event('toma-takes')); });
   await row('tk_x').locator('[data-take-act=newContact]').tap();

@@ -115,3 +115,15 @@ await t('call card: "Proveri N" with the held-back items as small tags on the ca
   const txt = await c.innerText();
   expect(/Proveri pre slanja/.test(txt) && /Besplatan prevoz/.test(txt) && !/u e-mailu/.test(txt), 'the sheet box: ' + txt.replace(/\n/g, ' | ').slice(0, 300));
 });
+
+await t('call card: "⋯ Više" is a footer button next to E-mail (no hidden marker-less summary, no "Zatvori" button — × closes); it reveals the quiet actions', { ...DESK }, async (page) => {
+  await boot(page, '#/reci-tomi');
+  await page.evaluate(() => { localStorage.setItem('toma-takes', JSON.stringify([{ id: 'tk_v', state: 'ready', text: '', summary: '• A', spoken: { name: 'Ana Marković' }, letter: { subject: 'S', body: 'B', nCheck: 0 }, card: { brief: 'A', obstacles: [], budget: '', dates: [] }, doneAt: Date.now() - 60000, at: Date.now() - 60000, tripId: null }])); dispatchEvent(new Event('toma-takes')); });
+  await page.waitForSelector('.rt-card'); await page.locator('.rt-name').click(); const c = page.locator('.rec-card'); await c.waitFor();
+  const foot = await c.locator('.sheet-f').innerText();
+  expect(/Više/.test(foot) && !/Zatvori/.test(foot) && /E-mail/.test(foot), 'footer: ' + foot.replace(/\n/g, ' | '));
+  expect(await c.locator('[data-more]').isHidden(), 'the actions are folded');
+  await c.locator('.sheet-f .btn', { hasText: 'Više' }).click();
+  expect(await c.locator('[data-card-act=copy]').isVisible() && await c.locator('[data-card-act=undo]').isVisible(), 'Više reveals the quiet actions');
+  await c.locator('[data-close]').click(); await c.waitFor({ state: 'detached' });
+});

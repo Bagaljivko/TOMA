@@ -12,7 +12,7 @@ const recs = (page, type) => page.evaluate((ty) => window.__toma.store.all(ty).m
 const queue = (page) => page.evaluate(() => JSON.parse(localStorage.getItem('toma-takes') || '[]'));
 // the call card (tap the title); the quiet actions sit under "Više"
 const openCard = async (page, id) => { await page.locator(id ? `[data-take-row=${id}] .rt-name` : '[data-take-row].ready .rt-name').first().click(); const c = page.locator('.rec-card'); await c.waitFor(); return c; };
-const cardAct = async (page, k, id) => { const c = await openCard(page, id); await c.locator('.rc-more:not(.rc-tx) summary').click(); await c.locator(`[data-card-act=${k}]`).click(); };
+const cardAct = async (page, k, id) => { const c = await openCard(page, id); await c.locator('.sheet-f .btn', { hasText: 'Više' }).click(); await c.locator(`[data-card-act=${k}]`).click(); };
 async function setup(page, { key = true, ack = false, speech = true, gem = 'ok', slow = null, audio = false } = {}) {
   const log = { posts: 0, audioPosts: 0 };
   await page.addInitScript(({ key, ack, speech, audio }) => {
@@ -70,7 +70,7 @@ await t('record button (MI.11), phone: acknowledgment once → talk → stop →
   let q = await queue(page);
   expect(!!q[0].tripId && q[0].tripId === await page.evaluate(() => window.__toma.store.currentTripId()), 'the take belongs to the trip it was recorded in (N9)');
   expect(q[0].state === 'ready' && q[0].text === '' && !/Upravo/.test(JSON.stringify(q)), 'the words are deleted when the result exists');
-  expect(!/Besplatan|prevoz/.test(JSON.stringify(q)) && /Šaljemo ponudu do petka/.test(q[0].letter.body) && !/@/.test(q[0].letter.body), 'no invented promise in the letter, no address');
+  expect(!/Besplatan|prevoz/.test(JSON.stringify(q.map((z) => ({ ...z, checkItems: undefined })))) && /Šaljemo ponudu do petka/.test(q[0].letter.body) && !/@/.test(q[0].letter.body), 'no invented promise in the letter, no address');
   const row = page.locator('[data-take-row].ready');
   expect(await row.locator('.rt-act[data-take-act]').count() === 1 && await row.locator('.rec-quiet').count() === 0 && /E-mail/.test(await row.innerText()), 'ONE calm action on the row: ' + (await row.innerText()).replace(/\n/g, ' | '));
   expect(await page.evaluate(() => window.__lastMailto) == null, 'the mail app did NOT open by itself');
@@ -349,11 +349,11 @@ await t('call card (MI.15): the calm row and the short card fit phone dark, tabl
     await page.evaluate((d) => document.documentElement.setAttribute('data-theme', d ? 'dark' : 'light'), dark);
     await page.waitForTimeout(250);
     const rows = await page.locator('.v-reci-tomi .rt-feed').evaluate((c) => { const r = c.getBoundingClientRect().right; return { over: [...c.querySelectorAll('.rec-row')].filter((x) => x.getBoundingClientRect().right > r + 1).length, small: [...c.querySelectorAll('.rec-a .btn, .rt-name')].filter((x) => x.getBoundingClientRect().height < 43.5).length, main: [...c.querySelectorAll('.rec-row.ready')].map((x) => x.querySelectorAll('.rec-main .btn').length) }; });
-    expect(rows.over === 0 && rows.small === 0 && rows.main.every((n) => n === 1) && /za proveru/.test(await page.locator('[data-take-row=tk_c]').innerText()), `${w}×${h} rows: ${JSON.stringify(rows)}`);
+    expect(rows.over === 0 && rows.small === 0 && rows.main.every((n) => n === 1) && /Proveri \d|za proveru/.test(await page.locator('[data-take-row=tk_c]').innerText()), `${w}×${h} rows: ${JSON.stringify(rows)}`);
     const c = await openCard(page, 'tk_c'); await page.waitForTimeout(500); // the sheet slides in
     const m = await c.evaluate((s) => ({ over: s.scrollWidth > s.clientWidth + 1 || document.documentElement.scrollWidth > innerWidth + 1, small: [...s.querySelectorAll('.sheet-f .btn, summary, .rc-more-l .link')].filter((x) => x.offsetParent && x.getBoundingClientRect().height < 43.5).length, foot: s.querySelector('.sheet-f')?.getBoundingClientRect().bottom <= innerHeight + 1 }));
     const ct = await c.innerText();
-    expect(!m.over && m.small === 0 && m.foot && /Proveri/.test(ct) && /stavke za proveru u e-mailu/.test(ct) && /Ukratko/.test(ct) && /Ključne tačke/.test(ct) && /Prepreke/.test(ct) && /Sledeći koraci/.test(ct) && /pomenut: 330 evra po detetu/.test(ct) && /Datumi/.test(ct), `${w}×${h} card: ${JSON.stringify(m)}`);
+    expect(!m.over && m.small === 0 && m.foot && /Proveri/.test(ct) && /Proveri pre slanja/.test(ct) && /Ukratko/.test(ct) && /Ključne tačke/.test(ct) && /Prepreke/.test(ct) && /Sledeći koraci/.test(ct) && /pomenut: 330 evra po detetu/.test(ct) && /Datumi/.test(ct), `${w}×${h} card: ${JSON.stringify(m)}`);
     await page.keyboard.press('Escape'); await c.waitFor({ state: 'detached' });
   }
   const c2 = await openCard(page, 'tk_d'); const t2 = await c2.innerText();
@@ -492,7 +492,7 @@ await t('MI.15 r3: the cleaned text of an audio-route call is kept ON THIS PHONE
   const c = await openCard(page); await c.locator('details.rc-tx').waitFor();
   expect(await c.locator('details.rc-tx').count() === 1 && !(await c.locator('.rc-txt').isVisible()), 'one collapsed line on the card');
   await c.locator('details.rc-tx summary').click(); expect(/Obećao sam da ću do petka/.test(await c.locator('.rc-txt').innerText()), 'opening it shows the text');
-  await page.locator('.sheet').getByRole('button', { name: 'Zatvori' }).first().click();
+  await page.locator('.sheet [data-close]').last().click();
   // there is no switch any more (user: "Keep the whole text, why would that be a settings?"): an old 'off' flag changes nothing, the next call keeps its text too
   await page.evaluate(() => localStorage.setItem('toma-keep-text', 'false'));
   await call(); expect((await texts()).length === 2, 'an old off flag is ignored: the second call stored its text');
@@ -510,7 +510,7 @@ await t('VA2: "Obradi ponovo iz snimka" — the kept recording becomes a NEW cal
   await say(page, [[SAID, true]]); await page.waitForTimeout(1500); await rs.locator('[data-stop]').click(); await rs.waitFor({ state: 'detached' });
   await page.waitForFunction(() => document.querySelector('[data-take-row].ready'), null, { timeout: 8000 });
   let c = await openCard(page); expect(await c.locator('[data-card-act=reprocess]').count() === 0, 'not kept → not offered');
-  await page.locator('.sheet').getByRole('button', { name: 'Zatvori' }).first().click(); await page.locator('.rec-card').waitFor({ state: 'detached' });
+  await page.locator('.sheet [data-close]').last().click(); await page.locator('.rec-card').waitFor({ state: 'detached' });
   const old = (await recs(page, 'note'))[0], oldTake = (await queue(page))[0], oldTasks = (await recs(page, 'task')).map((x) => x.id);
   // the recording is still waiting on this phone (as it is until Drive has it): mark the call kept and queue its clip
   await page.evaluate(async ({ takeId, trip }) => {
@@ -520,7 +520,7 @@ await t('VA2: "Obradi ponovo iz snimka" — the kept recording becomes a NEW cal
   }, { takeId: oldTake.id, trip: oldTake.tripId });
   await page.reload(); await page.waitForFunction(() => window.__toma, null, { timeout: 10000 }); await page.locator('[data-take-row].ready').first().waitFor();
   const posts0 = log.audioPosts;
-  c = await openCard(page); await c.locator('.rc-more:not(.rc-tx) summary').click(); expect(await c.locator('[data-card-act=reprocess]').count() === 1, 'a kept recording → offered under "Više"');
+  c = await openCard(page); await c.locator('.sheet-f .btn', { hasText: 'Više' }).click(); expect(await c.locator('[data-card-act=reprocess]').count() === 1, 'a kept recording → offered under "Više"');
   await c.locator('[data-card-act=reprocess]').click();
   await page.locator('.sheet .btn.primary').last().click(); // the confirmation: "Obradi ponovo iz snimka"
   await page.waitForFunction((oldId) => { const n = window.__toma.store.all('note').filter((x) => x.kind === 'call'); return n.length === 1 && n[0].id !== oldId; }, old.id, { timeout: 10000 });
