@@ -3,7 +3,7 @@
 //   task  { title, due?, groupId?, noteId?, doneAt?, source: 'manual' | 'note' | 'ai' | 'promise', contactId?, who? }
 // Tasks live in their own list, never inside "Spremnost putovanja" (a score is computed, tasks are not). Nothing from an AI summary is
 // saved before the planner confirms it. Pure functions over plain data — unit-tested; the screens are in views/notesui.js.
-import { all, get } from './store.js';
+import { all, get, allTrips, getAny, trips as allPlans } from './store.js';
 import { GeminiError } from './gemini.js';
 import { toLatin } from './translit.js';
 
@@ -128,3 +128,16 @@ export function caseForm(word, name) {
 
 /** The key of the toast after saving a meeting summary: what was saved decides the words (the plural is chosen by tn() where there are tasks). */
 export const savedText = (hasSummary, nTasks) => (nTasks ? (hasSummary ? 'nt.savedWithTasks' : 'nt.savedTasksOnly') : 'nt.savedSummaryOnly');
+
+/**
+ * Every call of every trip, newest first (MI.15): who it was with (the saved contact's name, else the name spoken), the trip it belongs to, the first line of the
+ * summary. The contacts are shared by all trips, so one person's calls from several trips sit together. Meetings are not calls.
+ */
+export function allCalls({ db = { allTrips, getAny, trips: allPlans } } = {}) {
+  const plans = new Map(db.trips().map((p) => [p.id, p]));
+  return db.allTrips('note', (x) => x.kind === 'call').map((n) => {
+    const c = n.contactId ? db.getAny(n.contactId) : null, line = String(n.text || '').split('\n').map((l) => l.replace(/^[•\-\s]+/, '').trim()).find(Boolean) || '';
+    const plan = plans.get(n.planId);
+    return { id: n.id, at: n.at || n.createdAt || 0, who: (c && !c.deleted ? c.name : '') || n.who || '', contactId: c && !c.deleted ? c.id : '', tripId: n.planId || '', trip: plan?.name || '', archived: !!plan?.archived, gist: line.length > 110 ? line.slice(0, 109) + '…' : line, text: String(n.text || '') };
+  }).sort((a, b) => b.at - a.at);
+}

@@ -11,7 +11,7 @@
 // made its own empty "Moj plan" before its first sync) is not a trip and is never listed.
 
 /** Types that belong to the agency or the device, never to one trip. */
-export const UNSCOPED = ['plan', 'config', 'device'];
+export const UNSCOPED = ['plan', 'config', 'device', 'contact']; // contact: the planner's own address book of the people they spoke with — shared by every trip (a record without a trip id; contacts saved earlier keep a stale planId that is simply ignored)
 /** What may still change in an archived trip: money, notes, tasks and the message / road log (late payments, refunds, a call afterwards). */
 export const ARCHIVE_OPEN = ['payment', 'note', 'task', 'comm', 'status', 'contact']; // contact: a call after the trip names a person; erasing a person's data must work there too
 /** Fields that ask for an archive / restore (and the analytics summary that goes with it) and nothing else. */
