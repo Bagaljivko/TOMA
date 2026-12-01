@@ -11,6 +11,8 @@ export default {
  'rt.yes': 'Yes',
  'rt.notYet': 'Not yet',
  'rt.cal': 'Calendar',
+ 'wn.051.gear': 'The Settings gear is in the same place on every phone screen.',
+ 'wn.051.save': 'The browser no longer offers to save a password, address or name: the Gemini key is a masked field and entry fields carry no names the browser recognises.',
  'wn.049.day': 'New in Reci Tomi: “Your day” each morning (up to three things by name, last week too on Mondays) and a “Today” sheet with deadlines and promises.',
  'wn.049.desk': 'For the desk: Ctrl+Z / Ctrl+Shift+Z everywhere, multi-select travelers with a bulk bar, screen commands in Ctrl+K, pasting rows from Excel, dragging a traveler onto a vehicle, Alt+↑/↓ for stops and “Paste text” in Reci Tomi.',
  'wn.047.rt': 'Reci Tomi: “Toma is working…” while a call is processed, the recording panel grows out of the button, “×” deletes a recording with an Undo, a “Sent?” question after the e-mail and a Calendar chip on the card. The sample trip warns you once before your first real traveler.',
