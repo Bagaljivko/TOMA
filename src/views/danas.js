@@ -48,7 +48,7 @@ export function tvojDanHtml(now = new Date()) {
 export const hideTvojDan = () => local.set(KEY, dayId());
 
 /** The chip's numbers: tasks that are due and promises that are open. */
-export function chipNumbers() { const d = dayData(); return { tasks: d.tasks.length, promises: d.promises.length }; }
+export function chipNumbers() { const d = dayData(); return { tasks: d.tasks.length, promises: d.promises.length, waiting: d.noReply.length }; }
 
 const tkRow = (x) => `<li class="rt-tk"><button type="button" class="rt-tick nt-check" data-tick="${esc(x.id)}" aria-label="${esc(t('nt.markDone'))}"></button><span>${esc(x.title)}${x.who ? `<small>${esc(x.who)}</small>` : ''}</span></li>`;
 /** The body of Danas: Rok danas · Obećao sam · the week (a quiet week shows no zeros). Used by the sheet and by the side column on a wide desktop. */

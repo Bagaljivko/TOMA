@@ -36,8 +36,8 @@ export function dueNumbers() {
   return { tasks, mails };
 }
 function chipHtml() {
-  const { tasks, promises } = chipNumbers();
-  const text = !tasks && !promises ? t('rt.dueNone') : `${t('rt.dueHead')}: ${[tasks ? tn('rt.tasksN', tasks) : '', promises ? tn('rt.promisesN', promises) : ''].filter(Boolean).join(' · ')}`; // only the part that is not zero
+  const { tasks, promises, waiting } = chipNumbers();
+  const text = !tasks && !promises && !waiting ? t('rt.dueNone') : `${t('rt.dueHead')}: ${[tasks ? tn('rt.tasksN', tasks) : '', promises ? tn('rt.promisesN', promises) : '', waiting ? tn('rt.noReplyN', waiting) : ''].filter(Boolean).join(' · ')}`; // only the part that is not zero
   return `<button type="button" class="rt-chip" data-rt="due">${esc(text)}${icon('chevR', 'dim')}</button>`;
 }
 function cardHtml(x) {

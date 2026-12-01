@@ -123,7 +123,7 @@ export function cardParts(x) {
 }
 /** OP1.3: who / new contact / an address for a contact without one are asked ON the call's card in the feed (askui.js), whichever screen the tap came from. → true when the card took the question (no feed card on this screen: the old sheets still serve). */
 function askOnCard(kind, x) {
-  const card = document.querySelector(`.rt-card[data-take-row="${CSS.escape(x.id)}"]`); if (!card) return false;
+  const card = document.querySelector(`.rt-card[data-take-row="${CSS.escape(x.id)}"]`); if (!card || card.closest('[hidden]') || document.querySelector('.sheet-back:not(.out)')) return false; // a hidden screen's card or an open sheet (the group notes, Svi zadaci) keeps the sheets
   const w = whoState(x), c = w.kind === 'matched' || w.kind === 'chosen' ? w.contact : null;
   if (kind === 'who') openAsk(x.id, 'who'); else if (kind === 'newContact' || (kind === 'open' && c && !c.email)) openAsk(x.id, 'email'); else return false;
   window.dispatchEvent(new Event('toma-takes'));

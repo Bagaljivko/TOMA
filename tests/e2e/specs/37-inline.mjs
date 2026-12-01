@@ -96,11 +96,27 @@ await t('OP1.3 (desktop pane): the pane\'s E-mail button asks on the feed card t
   expect(await page.locator('.rc-contact, .rc-pick').count() === 0 && await page.locator('.rt-card [data-askbox]').count() === 1, 'the question is on the card');
 });
 
-await t('MI.5b: "Tvoj dan" and Danas list "Pozovi {name} — nema odgovora na e-mail" for an e-mail sent 3+ days ago without a reply; not for a newer one, nor after "Da"', { ...DESK }, async (page) => {
+await t('MI.5b: "Tvoj dan" and Danas list "Nema odgovora na e-mail: {name}" for an e-mail sent 3+ days ago without a reply; not for a newer one, nor after "Da"', { ...DESK }, async (page) => {
   await boot(page);
   const d = (n) => Date.now() - n * 864e5;
   await put(page, [ready('tk_r1', { sent: true, sentAny: true, sentAt: d(4), spoken: { name: 'Ana Marković' } }), ready('tk_r2', { sent: true, sentAny: true, sentAt: d(1), spoken: { name: 'Milan Petrović' } }), ready('tk_r3', { sent: true, sentAny: true, sentAt: d(5), replied: true, spoken: { name: 'Jovan Ilić' } })]);
   await page.waitForSelector('[data-rt-day]');
   const txt = await page.locator('[data-rt-day]').innerText();
-  expect(/Pozovi Ana Marković — nema odgovora na e-mail/.test(txt) && !/Milan Petrović/.test(txt) && !/Jovan Ilić/.test(txt), 'Tvoj dan: ' + txt.replace(/\n/g, ' | '));
+  expect(/Nema odgovora na e-mail: Ana Marković/.test(txt) && !/Milan Petrović/.test(txt) && !/Jovan Ilić/.test(txt), 'Tvoj dan: ' + txt.replace(/\n/g, ' | '));
+});
+
+await t('MI.5b (QA): the Danas chip counts the e-mails without a reply; the questions are not asked on a HIDDEN screen\'s card (group notes) — the old sheet serves there', { ...PHONE }, async (page) => {
+  await boot(page);
+  const d = (n) => Date.now() - n * 864e5;
+  await put(page, [ready('tk_q1', { sent: true, sentAny: true, sentAt: d(4), spoken: { name: 'Ana Marković' } })]);
+  await page.waitForSelector('.rt-chip');
+  expect(/1 e-mail bez odgovora/.test(await page.locator('.rt-chip').innerText()), 'the chip counts it: ' + await page.locator('.rt-chip').innerText());
+  // a ready take with several matching contacts; leave Reci Tomi, then ask from the group notes block
+  await page.evaluate(() => { const S = window.__toma.store; S.create('contact', { name: 'Ana Ilić' }); S.create('contact', { name: 'Ana Marković' }); });
+  await put(page, [ready('tk_q2', { spoken: { name: 'Ana' } })]);
+  await page.waitForSelector('.rt-card');
+  await page.evaluate(() => { location.hash = '#/grupe'; }); await page.waitForTimeout(500);
+  await page.evaluate(async () => { const m = await import('./src/views/recui.js'); m.takeAct('who', 'tk_q2'); });
+  await page.waitForTimeout(600);
+  expect(await page.locator('.rc-pick:visible, .sheet-back:not(.out)').count() >= 1, 'a visible question appeared (the old pick sheet), not a hidden card');
 });
