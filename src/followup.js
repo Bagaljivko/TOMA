@@ -23,7 +23,7 @@ const DATE = /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/;
 const realDate = (d) => DATE.test(d) && new Date(d + 'T12:00:00Z').toISOString().slice(0, 10) === d;
 const cut = (v, n) => (typeof v === 'string' ? v.trim().slice(0, n) : '');
 /** Health words (Serbian forms, on folded text): such a line is never put in the mejl by default and is generalized by the prompt. */
-export const HEALTH = /celijak|celiac|coeliac|alerg|allerg|dijabet|diabet|insulin|epipen|intoleran|gluten|laktoz|astm|asthm|epilep|bolest|bolesn|\binvalid(?:i|a|u|sk|it)|\binvalid\s+(?:u|sa)\b|\blek(?:ovi|ova|ove|u|om)?\b|medicat|terapij|dijagnoz|disabilit|illness/;
+export const HEALTH = /celijak|celiac|coeliac|alerg|allerg|dijabet|diabet|insulin|epipen|intoleran|gluten|laktoz|astm|asthm|epilep|bolest|bolesn|\binvalid(?:i|a|u|sk|it)|\binvalid\s+(?:u|sa)\b|\blek(?:ovi|ova|ove|u|om)?\b|medicat|terapij|dijagnoz|disabilit|illness|\bkolic[aeiu]|\bpelen|autiz|psihijat|tegob|vegetarij|\bhalal\b|\bne jede\b|invaliditet|invalidnost/;
 export const hasHealth = (x) => HEALTH.test(fold(x));
 export const fold = (x) => toLatin(String(x ?? '')).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'dj').replace(/[^a-z0-9]+/g, ' ').trim();
 

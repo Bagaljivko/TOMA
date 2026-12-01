@@ -476,3 +476,32 @@ await t('VA2: a call interrupted mid-recording (the page is killed, no Gotovo) i
   expect(await page.evaluate(() => localStorage.getItem('toma-rec-live')) === null && log.posts === 0, 'marker gone; nothing was sent anywhere');
   await page.locator('.toast').filter({ hasText: 'Prekinut snimak' }).first().waitFor({ timeout: 3000 }).catch(() => {});
 });
+
+await t('MI.15 r3: the cleaned text of an audio-route call is kept ON THIS PHONE ONLY, hidden behind "Ceo transkript" on the call card; the Settings switch turns it off; archiving the trip removes it', { ...PHONE }, async (page) => {
+  const log = await setup(page, { ack: true, gem: 'audio', audio: true });
+  await boot(page);
+  const call = async () => {
+    await page.locator('.v-reci-tomi [data-rec]:visible').first().click(); const rs = page.locator('.rec-sheet'); await rs.locator('[data-stop]').waitFor();
+    await say(page, [[SAID, true]]); await page.waitForTimeout(1500); await rs.locator('[data-stop]').click(); await rs.waitFor({ state: 'detached' });
+    await page.waitForFunction((n) => document.querySelectorAll('[data-take-row].ready').length >= n, null, { timeout: 8000 });
+  };
+  const texts = () => page.evaluate(async () => (await import('./src/store.js')).textAll());
+  await call();
+  const n1 = (await recs(page, 'note'))[0], tx = await texts();
+  expect(tx.length === 1 && tx[0].id === n1.id && /direktorkom/.test(tx[0].t) && !!tx[0].trip, 'the transcript is stored under the note: ' + JSON.stringify(tx.map((x) => [x.id, x.t?.slice(0, 30)])));
+  expect(!JSON.stringify(await recs(page, 'note')).includes('direktorkom škole. Obećao') && !JSON.stringify(await queue(page)).includes('Obećao sam da ću do petka'), 'it is NOT on the synced note record and the take keeps no raw words');
+  const row = await page.locator('[data-take-row].ready').first().innerText();
+  expect(!/Ceo transkript|Obećao sam/.test(row), 'never on a row');
+  const c = await openCard(page); await c.locator('details.rc-tx').waitFor();
+  expect(await c.locator('details.rc-tx').count() === 1 && !(await c.locator('.rc-txt').isVisible()), 'one collapsed line on the card');
+  await c.locator('details.rc-tx summary').click(); expect(/Obećao sam da ću do petka/.test(await c.locator('.rc-txt').innerText()), 'opening it shows the text');
+  await page.locator('.sheet').getByRole('button', { name: 'Zatvori' }).first().click();
+  // the switch: off → the next call stores nothing
+  await page.evaluate(() => localStorage.setItem('toma-keep-text', 'false'));
+  await call(); expect((await texts()).length === 1, 'switch off: the second call stored no text');
+  await page.evaluate(() => localStorage.removeItem('toma-keep-text'));
+  // archiving the trip removes what is kept for it
+  await page.evaluate(async () => { const S = window.__toma.store, a = await import('./src/analytics.js'); a.archiveTrip(S.currentTripId()); });
+  await page.waitForFunction(async () => (await (await import('./src/store.js')).textAll()).length === 0, null, { timeout: 5000 });
+  expect(true, 'archived: gone');
+});

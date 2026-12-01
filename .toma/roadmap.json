@@ -396,6 +396,11 @@
     },
     {
       "date": "2026-12-01",
+      "what": "MI.15 release 3 (agents decided, relayed by the orchestrator; the user can override in the morning): the full call text is kept on the recording phone only (a store like the audio store, never synced), ON by default with a Settings switch \"Čuvaj ceo tekst razgovora\", kept until the trip is archived and deleted with the note; safeguards: audio route only, nothing stored when a health word is found or a traveler of the trip is named, digit runs of 8+ scrubbed, at most 100 per trip, erased with contacts / travelers / \"Obriši sve tekstove razgovora\". NO new consent tick (the user dislikes repeated ticks; phone-only adds no recipient): a sentence in the privacy page + privacy.html + what's new instead.",
+      "by": "agents (relayed by the orchestrator)"
+    },
+    {
+      "date": "2026-12-01",
       "what": "Sample-plan safety (agents' decision, the owner can override in the morning): no PRIMER badge; the first saved traveler or recorded call while the sample plan is on shows one calm sheet 'Ovo je primer putovanja — za prava putnike napravite novo putovanje.' [Napravi novo putovanje / Nastavi u primeru], remembered on the device. Reci Tomi finished in v0.47.0: 'Toma radi…' animation B, pill→glass recording panel, × undo ('Snimak obrisan · Vrati'), Poslato? Da / Još ne, Kalendar chip."
     },
     {
@@ -1429,7 +1434,7 @@
       "id": "N9k",
       "src": "user, relayed by the orchestrator 2026-11-30 (after the N9g reviews)",
       "title": "Update before sync (before the first agency beta): on open, TOMA checks for a newer version (service-worker update) and applies it, reloading BEFORE any Drive sync, so an outdated device can never write to the shared folder — this closes most of N9j (stale edits from a build that never updates, a fresh old device pushing an empty plan)",
-      "status": "planned",
+      "status": "BUILT (next release): update before sync — at start the page asks for a newer version and, if one exists, switches and reloads BEFORE the sync (and the recording uploads) start; offline / first install / slow network (8 s cap) / a sheet open / a sign-in running leave the old flow; at most one automatic switch a minute",
       "effort": "S–M",
       "why": "The version bump (N9g) makes an old build stop reading new files but it still pushes its own stale edits; updating first removes the window. Not urgent: there are no real live users yet."
     },
@@ -1455,7 +1460,7 @@
       "id": "MI.15",
       "src": "user approved the DIRECTION 2026-11-30 (relayed; the busy 'Razgovori' mockup was rejected)",
       "title": "The simpler voice flow: auto-process right after 'Gotovo' (no 'Obradi', no word counts); one calm row per call (who · when · one-line gist) with one 'Mejl' action; on Pregled the last 3 calls + 'Svi razgovori (N)'; a short call card (Ukratko / Ključne tačke / Prepreke / Sledeći koraci → tasks / Budžet / Datumi, each only if present; Budžet always); 'Dopuni' replaces 'Dodaj još'; the cleaned transcript kept but hidden ('Ceo transkript'); the email text and sent status NOT stored; every call sits under its contact (lifts MI.10's 'no history' guard, by the user's answer); manual entries move to one menu. Follow the app-wide calm rule (never too busy, especially on phones).",
-      "status": "release 1 BUILT in v0.34.0 (auto-process after 'Gotovo', one calm row per call with one 'Mejl' action, the short call card); release 2 BUILT in v0.44.0 (contacts shared across trips as a record without a trip id, left out of trip copies, 'Svi razgovori (N)'); release 3 = the hidden cleaned transcript ('Ceo transkript', with its own toma-tech-privacy check)",
+      "status": "release 1 BUILT in v0.34.0 (auto-process after 'Gotovo', one calm row per call with one 'Mejl' action, the short call card); release 2 BUILT in v0.44.0 (contacts shared across trips as a record without a trip id, left out of trip copies, 'Svi razgovori (N)'); release 3 = the hidden cleaned transcript ('Ceo transkript', with its own toma-tech-privacy check) — release 3 BUILT (next release): the cleaned transcript on the recording phone only, hidden behind \"Ceo transkript\" (decided by the agents 2026-12-01, the user can override: phone-only, on by default with the Settings switch, kept until the trip is archived and deleted with the note)",
       "effort": "L",
       "depends": [
         "MI.10",
@@ -1505,11 +1510,12 @@
       "id": "VC",
       "src": "user's answers 2026-11-30 (relayed)",
       "title": "The agency's own Apps Script (Gmail only until an agency beta): every 5–10 min Gemini → a GmailApp draft → a Calendar reminder, state written back to the file; never auto-send",
-      "status": "planned — after VB",
+      "status": "DESIGN DONE (docs/DESIGN-VC.md, reviewed by tech-privacy, integrations-legal and UX 2026-12-01) — waiting for the user's 4 decisions and the VT test; no code",
       "effort": "L",
       "depends": [
         "VB"
-      ]
+      ],
+      "design": "docs/DESIGN-VC.md"
     },
     {
       "id": "S1",

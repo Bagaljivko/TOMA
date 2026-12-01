@@ -80,6 +80,23 @@ export const audioGet = (id) => audioTx('readonly', (s) => s.get(id), true); // 
 export const audioDel = (id) => audioTx('readwrite', (s) => s.delete(id));
 export const audioKeys = () => audioTx('readonly', (s) => s.getAllKeys(), true);
 
+// ---------------- device-only call text (MI.15 release 3) ----------------
+// The cleaned transcript of a call, kept on THIS device only (never synced, never in a copy / link / export), hidden behind "Ceo transkript" on the call card.
+// Same pattern as the audio store: a separate small IndexedDB, every call fails soft. Key = the note's id; value = { t, at, trip }.
+let textDbp = null;
+export const textDbName = (demo = demoMode()) => (demo ? `${NS}-text-demo` : `${NS}-text`); // the sample plan and the real data never share a store (a sweep in one would see none of the other's notes)
+const textDb = () => (textDbp ||= new Promise((resolve, reject) => {
+  const req = indexedDB.open(textDbName(), 1);
+  req.onupgradeneeded = () => { if (!req.result.objectStoreNames.contains('tx')) req.result.createObjectStore('tx'); };
+  req.onsuccess = () => resolve(req.result); req.onerror = () => reject(req.error);
+}));
+const textTx = async (mode, fn, read = false) => { try { const db = await textDb(); return await new Promise((res, rej) => { const tx = db.transaction('tx', mode), r = fn(tx.objectStore('tx')); tx.oncomplete = () => res(read ? (r?.result ?? null) : true); tx.onerror = tx.onabort = () => rej(tx.error); }); } catch { return read ? null : false; } };
+export const textPut = (id, rec) => textTx('readwrite', (s) => s.put(rec, id));
+export const textGet = (id) => textTx('readonly', (s) => s.get(id), true);
+export const textDel = (id) => textTx('readwrite', (s) => s.delete(id));
+export const textClear = () => textTx('readwrite', (s) => s.clear());
+export const textAll = async () => { const [keys, vals] = await Promise.all([textTx('readonly', (s) => s.getAllKeys(), true), textTx('readonly', (s) => s.getAll(), true)]); return (keys || []).map((id, i) => ({ id, ...(vals?.[i] || {}) })); };
+
 // ---------------- IndexedDB ----------------
 let dbp = null;
 function open() {
@@ -403,6 +420,7 @@ export async function resetAll(seed) {
   ['records', 'outbox', 'meta', 'mine'].forEach((s) => tx.objectStore(s).clear());
   await done(tx);
   cache.clear(); memo = null;
+  await textClear(); // a full reset takes the kept call texts too
   await initStore({ seed });
   events.dispatchEvent(new CustomEvent('change', { detail: { ids: [], types: ['*'] } }));
 }
