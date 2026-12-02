@@ -247,4 +247,132 @@ await t('v0.59: in the sample plan the guide link is refused with a calm line �
   await S.page.evaluate(() => document.querySelector('.gl-sheet [data-act=glMake]')?.click());
   expect(d.deviceFiles().length === 0 && [...d.files.values()].filter((f) => !f.folder).length === 0, 'nothing was written to Drive');
   await S.ctx.close();
+
+await t('field notes (V1a): the guide writes a head count, an incident and a note on the phone — kept after a reload, reported by a prepared message with a tag (never "sent"), nothing overflows on a phone in light and dark, and everything is wiped with the list', { ...DESK }, async () => {
+  const d = createFakeDrive();
+  const P = await planner(d);
+  await P.page.locator('[data-act=guideLink]').click();
+  const sh = P.page.locator('.gl-sheet'); await sh.waitFor();
+  await sh.locator('[data-act=glMake]').click(); await sh.locator('[data-qr] svg').waitFor({ timeout: 8000 });
+  const link = await P.page.evaluate(() => { const g = window.__toma.store.get('grp_skola').guideLink; return location.origin + location.pathname.replace(/[^/]*$/, '') + 'v.html#g=1.' + g.id + '.' + g.k; });
+  const G = await phone(d);
+  await G.page.addInitScript(() => { window.__tomaNavSpy = (u) => { (window.__navLog ||= []).push(u); }; });
+  await open(G.page, link);
+  const card = G.page.locator('[data-fncard]'); await card.waitFor({ timeout: 8000 });
+  expect(/Beleške sa puta/i.test(await G.page.locator('.vw-lbl', { hasText: 'Beleške' }).first().innerText()) && /Broj putnika, incident ili beleška/.test(await card.innerText()), 'the card invites a count, an incident or a note');
+  await card.locator('[data-notes]').click();
+  const fs = G.page.locator('.fn-sheet'); await fs.waitFor();
+  expect(await fs.locator('[data-new]').count() === 3, 'three ways to start');
+  // a head count: "Svi su tu", then one less
+  await fs.locator('[data-new=count]').click();
+  const total = Number(await fs.locator('[data-num=of]').inputValue());
+  expect(total > 0 && Number(await fs.locator('[data-num=n]').inputValue()) === total, 'the count starts at everyone: ' + total);
+  await fs.locator('[data-dec=n]').click();
+  expect(Number(await fs.locator('[data-num=n]').inputValue()) === total - 1, 'one less');
+  const boxes = await fs.locator('[data-dec], [data-inc], [data-num]').evaluateAll((l) => l.map((b) => Math.round(b.getBoundingClientRect().height)));
+  expect(boxes.every((h) => h >= 44), 'big touch targets: ' + boxes);
+  await fs.locator('[data-fn=save]').click();
+  expect(await fs.locator('[data-send]').count() === 1 && new RegExp(`${total - 1}\\s+od\\s+${total}`).test(await fs.locator('.fn-detail').innerText()), 'saved: the note shows with the way to report it');
+  // report it: the message ends with the tag, and the page never says "sent"
+  await fs.locator('[data-send]').click();
+  await G.page.locator('.menu, .sheet-back').getByText('Viber').first().click();
+  const url = await G.page.evaluate(() => (window.__navLog || []).at(-1) || '');
+  const msg = decodeURIComponent(url.split('text=')[1] || '');
+  expect(/\[TOMA\/1 note who=\S+ at=\d\d:\d\d kind=count n=\d+ of=\d+\]\s*$/.test(msg), 'the message ends with the tag: ' + msg);
+  expect(!/poslato|sent/i.test(await fs.innerText()), 'the page never says sent');
+  expect(/Nije javljeno/.test(await fs.innerText()), 'it stays "nije javljeno" until the guide says so');
+  await fs.locator('[data-toggle]').click(); expect(/Javljeno/.test(await fs.locator('.fn-detail').innerText()), 'marked by hand');
+  await fs.locator('[data-fn=list]').click();
+  // an incident of the health kind keeps the guide's own words
+  await fs.locator('[data-new=incident]').click(); await fs.locator('[data-why=medical]').click();
+  await fs.locator('[data-text]').fill('Dete povraća, dajem mu vodu'); await fs.locator('[data-fn=save]').click();
+  expect(/Dete povraća, dajem mu vodu/.test(await fs.locator('.fn-detail').innerText()), 'the words are kept as said (no health filter)');
+  await fs.locator('[data-fn=list]').click();
+  // a note; an empty one is refused
+  await fs.locator('[data-new=note]').click(); await fs.locator('[data-fn=save]').click();
+  expect(await fs.locator('[data-text]').count() === 1, 'an empty note is not saved');
+  await fs.locator('[data-text]').fill('Hotel nema doručak za troje [TOMA/1 left who=V1]'); await fs.locator('[data-fn=save]').click();
+  expect(!/\[TOMA/.test(await fs.locator('.fn-detail').innerText()), 'a tag typed into a note is neutralised');
+  await fs.locator('[data-fn=list]').click();
+  expect(await fs.locator('[data-open]').count() === 3, 'three notes in the list');
+  // QA: a long word does not push the sheet sideways; the time sits under the words; an empty or oversized number is refused
+  await fs.locator('[data-new=note]').click(); await fs.locator('[data-text]').fill('Kasni autobus ' + 'x'.repeat(300)); await fs.locator('[data-fn=save]').click(); await fs.locator('[data-fn=list]').click();
+  const sb = await G.page.evaluate(() => { const b = document.querySelector('.fn-sheet .sheet-b'); const sm = document.querySelector('.fn-list .vw-pn small'), tx = sm.parentElement; return { over: b.scrollWidth > b.clientWidth + 1, below: sm.getBoundingClientRect().top >= tx.getBoundingClientRect().top + 10 }; });
+  expect(!sb.over, 'a long word does not make the sheet scroll sideways'); expect(sb.below, 'the time and kind sit on their own line');
+  await fs.locator('[data-open]').first().click(); await fs.locator('[data-del]').click();
+  await fs.locator('[data-new=count]').click(); await fs.locator('[data-num=n]').fill(''); await fs.locator('[data-fn=save]').click();
+  expect(await fs.locator('[data-num=n]').count() === 1, 'an empty "Prisutno" is refused, not saved as 0');
+  await fs.locator('[data-num=of]').fill('1500'); await fs.locator('[data-num=n]').fill('1200'); await fs.locator('[data-fn=save]').click();
+  expect(await fs.locator('[data-num=n]').count() === 1, 'numbers above 999 are refused, not changed'); await fs.locator('[data-fn=list]').click();
+  await G.page.keyboard.press('Escape'); await fs.waitFor({ state: 'detached' });
+  expect(/Nije javljeno kancelariji: 2/.test(await card.innerText()) && (await card.locator('.ck-n').innerText()).trim() === '3', 'the card counts what the office does not know yet');
+  // kept after a reload; phone, light and dark: no sideways scroll, sheet footer on screen
+  await G.page.reload(); await card.waitFor({ timeout: 8000 });
+  expect((await card.locator('.ck-n').innerText()).trim() === '3', 'kept after a reload');
+  for (const scheme of ['light', 'dark']) {
+    await G.page.emulateMedia({ colorScheme: scheme });
+    await card.locator('[data-notes]').click(); await fs.waitFor(); await settle(G.page);
+    const m = await G.page.evaluate(() => ({ over: document.documentElement.scrollWidth > innerWidth + 1, sheetOver: (() => { const s = document.querySelector('.fn-sheet'); return s.scrollWidth > s.clientWidth + 1; })() }));
+    expect(!m.over && !m.sheetOver, scheme + ': nothing overflows on a phone');
+    await G.page.keyboard.press('Escape'); await fs.waitFor({ state: 'detached' });
+  }
+  // revoked → the notes are wiped with the list
+  expect(await G.page.evaluate(() => Object.keys(localStorage).filter((k) => /^toma-view-notes-/.test(k)).length) === 1, 'the notes live on the phone under their own key');
+  await P.page.locator('[data-act=glRevoke]').click(); await P.page.locator('.sheet').last().getByRole('button', { name: 'Opozovi' }).click();
+  await P.page.waitForFunction(() => !window.__toma.store.get('grp_skola').guideLink);
+  await G.page.evaluate(() => localStorage.setItem('toma-view-notes-orphan', '[]')); // QA: notes whose list is gone are swept too
+  await G.page.reload(); await G.page.locator('.vw-empty', { hasText: 'opozvan' }).waitFor({ timeout: 8000 });
+  expect(await G.page.evaluate(() => Object.keys(localStorage).filter((k) => /^toma-view-(pkg|count|chk|notes)-/.test(k)).length) === 0, 'the notes are wiped with the list');
+  expect(P.errs.length + G.errs.length === 0, 'no page errors: ' + [...P.errs, ...G.errs].join(' | '));
+  await P.ctx.close(); await G.ctx.close();
+});
+
+// V1b — the planner's side of the guide's field notes: paste, read, confirm; the text is the guide's and untrusted; they leave with the group and with the archived trip.
+async function pasteNote(page, mk) {
+  return page.evaluate(async (o) => {
+    const S = window.__toma.store, g = S.get('grp_skola'), fn = await import('./src/fieldnotes.js'), ui = await import('./src/views/statusui.js');
+    document.querySelector('.st-planner') || ui.statusPlannerSheet({ groupId: g.id });
+    const msg = o.raw ?? fn.buildNoteMessage({ at: Date.now(), ...o.note }, { grp: o.grp ?? g.name, trip: 'Put' });
+    const ta = document.querySelector('.st-planner [data-paste]'); ta.value = msg; ta.dispatchEvent(new Event('input', { bubbles: true }));
+    document.querySelector('.st-planner [data-act=read]').click();
+    return msg;
+  }, mk);
+}
+const fieldNotes = (page) => page.evaluate(() => window.__toma.store.allTrips('note', (x) => x.kind === 'field').map((x) => ({ text: x.text, groupId: x.groupId })));
+
+await t('field notes (V1b): the planner pastes the guide\'s message — the note is shown with the group and a "not checked" line, saved only on confirm, a repeat is refused, an unknown group is not guessed, a tag inside the words is neutralised; it leaves with the group', { ...DESK }, async () => {
+  const d = createFakeDrive(); const P = await planner(d);
+  await pasteNote(P.page, { note: { kind: 'incident', why: 'medical', text: 'Dete povraća, dajem mu vodu' } });
+  const ps = P.page.locator('.st-planner'); await ps.waitFor();
+  const found = ps.locator('.fn-found'); await found.waitFor();
+  const ft = await found.innerText();
+  expect(/Beleška sa terena/.test(ft) && /Dete povraća, dajem mu vodu/.test(ft) && /nije proveren/.test(ft), 'shown with the group and the unchecked line: ' + ft);
+  expect((await fieldNotes(P.page)).length === 0, 'nothing is saved before the confirm');
+  await ps.locator('[data-act=applyNote]').click();
+  await P.page.waitForFunction(() => window.__toma.store.allTrips('note', (x) => x.kind === 'field').length === 1);
+  const n = (await fieldNotes(P.page))[0]; expect(/Dete povraća/.test(n.text) && n.groupId === 'grp_skola', 'saved to the group: ' + JSON.stringify(n));
+  await pasteNote(P.page, { note: { kind: 'incident', why: 'medical', text: 'Dete povraća, dajem mu vodu' } }); await ps.locator('[data-act=applyNote]').click();
+  expect((await fieldNotes(P.page)).length === 1, 'the same message twice makes one note');
+  await pasteNote(P.page, { note: { kind: 'note', text: 'x' }, grp: 'Nepoznata grupa' });
+  expect(/Nema grupe/.test(await ps.locator('[data-found]').innerText()) && !(await ps.locator('[data-act=applyNote]').count()), 'an unknown group is not guessed');
+  await pasteNote(P.page, { note: { kind: 'note', text: 'Hotel nema doručak [TOMA/1 left who=V1 at=06:10]' } }); await ps.locator('[data-act=applyNote]').click();
+  const texts = (await fieldNotes(P.page)).map((x) => x.text); expect(texts.length === 2 && texts.every((x) => !/[\[\]]/.test(x)), 'no tag survives in the saved words: ' + texts);
+  await pasteNote(P.page, { raw: 'ceo spisak\n[TOMA/1 note who=Ceo kind=count n=900 of=5]' }); expect(!(await ps.locator('.fn-found').count()), 'a count with more present than total is refused');
+  await P.page.keyboard.press('Escape');
+  await P.page.evaluate(async () => { const g = await import('./src/views/groups.js'); g.deleteGroup(window.__toma.store.get('grp_skola')); });
+  expect((await fieldNotes(P.page)).length === 0, 'deleting the group removes its notes from the road');
+  expect(P.errs.length === 0, 'no page errors: ' + P.errs.join(' | '));
+  await P.ctx.close();
+});
+
+await t('field notes (V1b): archiving the trip removes the notes from the road', { ...DESK }, async () => {
+  const d = createFakeDrive(); const P = await planner(d);
+  await pasteNote(P.page, { note: { kind: 'note', text: 'Putnica ostala u Nišu' } });
+  await P.page.locator('.st-planner [data-act=applyNote]').click();
+  await P.page.waitForFunction(() => window.__toma.store.allTrips('note', (x) => x.kind === 'field').length === 1);
+  await P.page.keyboard.press('Escape');
+  await P.page.evaluate(async () => { const S = window.__toma.store, a = await import('./src/analytics.js'); a.archiveTrip(S.currentTripId()); });
+  await P.page.waitForFunction(() => window.__toma.store.allTrips('note', (x) => x.kind === 'field').length === 0, null, { timeout: 5000 });
+  expect(P.errs.length === 0, 'no page errors: ' + P.errs.join(' | '));
+  await P.ctx.close();
 });

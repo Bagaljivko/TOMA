@@ -677,7 +677,7 @@
       "id": "V1",
       "src": "user request 2026-11-30 (kind 1 of the voice idea)",
       "title": "Voice notes for the guide: dictate a head count, an incident or a note in the field, offline-first, confirm-before-save",
-      "status": "approved by the user 2026-11-30 for the roadmap; evaluate first, build after MI.4 (evaluation in docs/EVALUATION-VOICE.md; needs real recordings from the user or a guide)",
+      "status": "V1a built on branch claude/k-voice-notes (head count + incident + note on the guide's page, local, prepared message with a [TOMA/1 note …] tag). Orchestrator GO 2026-12-01 relaying the owner's delegated decisions: buttons + typing first, planner side by paste (V1b), 'field' notes expire with the trip archive, the health chip allows free text, no health warnings, V1c dictation without a tick (one calm line + privacy page). V1b planner paste and V1c dictation follow as separate releases. Design: docs/DESIGN-V1-GUIDE-NOTES.md",
       "depends": [
         "MI.4",
         "FA.1",

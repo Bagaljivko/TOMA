@@ -1859,3 +1859,12 @@ body.is-demo .vh h1::after, .dh-demo { display: none !important; } /* the PRIMER
 .rc-det summary { min-height: 32px; display: inline-flex; align-items: center; color: var(--muted); font-size: calc(12.5px * var(--ts)); cursor: pointer; }
 .rec-row.bad .rc-det { margin-top: 2px; }
 .rt-chip { position: static; } /* the Danas chip scrolls with the feed: it never sits over a call */
+
+/* V1a — the guide's field notes */
+.fn-new { grid-template-columns: repeat(3, minmax(0, 1fr)); margin-bottom: 12px; }
+.fn-list { margin-top: 4px; } .fn-detail { padding: 14px; display: flex; flex-direction: column; gap: 8px; } .fn-detail p { margin: 0; font-size: calc(17px * var(--ts)); overflow-wrap: anywhere; }
+.fn-actions { display: flex; gap: 8px; margin-top: 12px; } .fn-actions .btn { flex: 1; min-height: 48px; }
+.fn-step { margin: 8px 0; } .fn-step > div { display: flex; gap: 8px; align-items: center; } .fn-step .btn { width: 56px; min-height: 56px; font-size: 24px; flex: none; }
+.fn-step input { flex: 1; min-width: 0; min-height: 56px; text-align: center; font: 600 calc(28px * var(--ts)) var(--mono); border: 1px solid var(--line-strong); border-radius: var(--r-row); background: var(--surface); }
+.fn-sheet .btn.wide { margin-top: 8px; min-height: 48px; }
+.fn-list .fn-pn { min-width: 0; overflow-wrap: anywhere; } .fn-list .vw-pax { align-items: flex-start; }
