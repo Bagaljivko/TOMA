@@ -4,7 +4,7 @@
 /* eslint-disable no-unused-vars */
 import { t, expect, srv, PHONE, DESK, scrollFps } from '../lib.mjs';
 
-await t('smooth (P7): a 42-traveler list skips drawing the rows that are off screen, and still scrolls at ≥55 fps on a 6× slower phone', { ...PHONE }, async (page, ctx) => {
+await t('smooth (P7): a 42-traveler list skips drawing the rows that are off screen, and still scrolls at ≥55 fps on a 6× slower phone', { ...PHONE, serial: true }, async (page, ctx) => {
   await page.goto(srv.base + '#/grupe'); await page.waitForFunction(() => window.__toma?.store.all('passenger').length > 40);
   const gid = await page.evaluate(() => { const S = window.__toma.store; return S.all('group').map((g) => [g.id, S.all('passenger', (p) => p.groupId === g.id).length]).sort((a, b) => b[1] - a[1])[0][0]; });
   await page.goto(srv.base + '#/grupe/' + gid); await page.locator('.prow').first().waitFor();

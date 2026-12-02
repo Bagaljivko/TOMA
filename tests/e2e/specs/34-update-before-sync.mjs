@@ -3,7 +3,7 @@
 import { t, expect, browser, devices, APP_DIR, DESK, createFakeDrive, installDrive, deviceInit, serve, mkdtempSync, cpSync, writeFileSync, tmpdir, join } from '../lib.mjs';
 import { readFileSync } from 'node:fs';
 
-await t('update before sync: a page that finds a newer version at start reloads into it BEFORE the sync starts (no sync from the outdated page); with no newer version the sync starts at once', { ...DESK }, async () => {
+await t('update before sync: a page that finds a newer version at start reloads into it BEFORE the sync starts (no sync from the outdated page); with no newer version the sync starts at once', { ...DESK, serial: true }, async () => {
   const dir = mkdtempSync(join(tmpdir(), 'toma-ubs-')); cpSync(APP_DIR, dir, { recursive: true });
   const app = await serve(dir), d = createFakeDrive();
   const ctx = await browser.newContext({ ...DESK, serviceWorkers: 'allow' });
@@ -44,7 +44,7 @@ await t('update before sync: a page that finds a newer version at start reloads 
   } finally { await ctx.close(); app.close(); }
 });
 
-await t('update before sync: a second tab that switches to the newer version makes the first (old) tab reload too — an outdated tab never keeps syncing with old code', { ...DESK }, async () => {
+await t('update before sync: a second tab that switches to the newer version makes the first (old) tab reload too — an outdated tab never keeps syncing with old code', { ...DESK, serial: true }, async () => {
   const dir = mkdtempSync(join(tmpdir(), 'toma-ubs2-')); cpSync(APP_DIR, dir, { recursive: true });
   const app = await serve(dir), d = createFakeDrive();
   const ctx = await browser.newContext({ ...DESK, serviceWorkers: 'allow' });
@@ -63,7 +63,7 @@ await t('update before sync: a second tab that switches to the newer version mak
   } finally { await ctx.close(); app.close(); }
 });
 
-await t('update before sync: a tab that was FIRST loaded without a worker (the first claim is not an update) still reloads when another tab later switches to a newer version', { ...DESK }, async () => {
+await t('update before sync: a tab that was FIRST loaded without a worker (the first claim is not an update) still reloads when another tab later switches to a newer version', { ...DESK, serial: true }, async () => {
   const dir = mkdtempSync(join(tmpdir(), 'toma-ubs3-')); cpSync(APP_DIR, dir, { recursive: true });
   const app = await serve(dir), d = createFakeDrive();
   const ctx = await browser.newContext({ ...DESK, serviceWorkers: 'allow' });
