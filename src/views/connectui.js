@@ -48,15 +48,15 @@ function listsHtml() {
   const group = (tier) => `<section class="cn-grp"><div class="cn-g">${ln(tier)}${tag(tier)}<em>${byTier(tier).length}</em></div><div class="cn-list ${tier}">${byTier(tier).map((c) => `<button type="button" class="cn-r ${tier}" data-cn="${c.id}" aria-label="${esc(aria(c))}"><span class="hic">${icon(c.icon)}</span><span class="tx"><b>${esc(name(c))}</b><small>${esc(t(`cn.${c.id}.s`))}</small></span><span class="cn-d">${dirIc(c.dir)}${esc(t(`cn.${c.dir}`))}</span></button>`).join('')}</div></section>`;
   return `<div class="cn-lists">${['on', 'wait', 'idea'].map(group).join('')}</div>`;
 }
-const teaser = () => `<button type="button" class="cn-tease" data-cn-open aria-label="${esc(t('cn.mapTitle'))}">
+const teaser = () => `<div class="cn-tease" role="button" tabindex="0" data-cn-open aria-label="${esc(t('cn.mapTitle'))}">
   <span class="cn-tease-map" aria-hidden="true">${mapHtml('cn-t')}</span>
-  <span class="cn-tease-bar"><span class="cn-rot" aria-hidden="true">${icon('mobile')}</span><span class="tx"><b>${esc(t('cn.mapTitle'))}</b><small>${esc(t('cn.mapHint'))}</small></span><span class="cn-pill">${esc(t('cn.mapOpen'))}</span></span></button>`;
+  <span class="cn-tease-bar"><span class="cn-rot" aria-hidden="true">${icon('mobile')}</span><span class="tx"><b>${esc(t('cn.mapTitle'))}</b><small>${esc(t('cn.mapHint'))}</small></span><span class="cn-pill">${esc(t('cn.mapOpen'))}</span></span></div>`; // a div, not a button: the drawing inside holds buttons, and a button cannot hold a button (the parser would spill the nodes out)
 
 export function connectPage() {
   const legend = `<div class="cn-leg cn-l"><span class="cn-li">${ln('on')}${tag('on')}</span><span class="cn-li">${ln('wait')}${tag('wait')}</span><span class="cn-li">${ln('idea')}${tag('idea')}</span>${dirKey()}</div>`;
   return `<header class="vh"><a class="icon-btn back" href="#/podesavanja/o-aplikaciji" aria-label="${esc(t('about.title'))}">${icon('chevL')}</a><div class="vh-t"><h1>${esc(t('cn.title'))}</h1><p class="sub">${esc(t('cn.sub'))}</p></div></header>
     <div class="pane-scroll page cn-page"><div class="cn-wrap">
-      ${legend}${teaser()}<div class="cn-mapslot">${mapHtml()}</div>${listsHtml()}
+      ${teaser()}${legend}<div class="cn-mapslot">${mapHtml()}</div>${listsHtml()}
       <p class="note cn-foot cn-legend-line">${icon('info')}<span>${esc(t('cn.note'))}</span></p>
       <p class="note cn-foot">${icon('shield')}<span>${esc(t('cn.foot'))}${' '}<span class="cn-w">${esc(t('cn.hintMap'))}</span></span></p>
     </div></div>`;
@@ -100,6 +100,7 @@ const landscapePhone = () => coarse() && matchMedia('(orientation: landscape)').
 function bindOverlay(root) {
   const page = root.querySelector('.cn-page'); if (!page || page.dataset.ovBound) return; page.dataset.ovBound = '1';
   page.addEventListener('click', (e) => { if (e.target.closest('[data-cn-open]')) openOverlay(); });
+  page.addEventListener('keydown', (e) => { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches?.('[data-cn-open]')) { e.preventDefault(); openOverlay(); } });
   const mq = matchMedia('(orientation: landscape)');
   const onRot = () => { if (!root.isConnected || root.hidden) return; if (landscapePhone()) openOverlay(); else if (ov) closeOverlay(); };
   mq.addEventListener?.('change', onRot);
