@@ -49,13 +49,13 @@ function listsHtml() {
   return `<div class="cn-lists">${['on', 'wait', 'idea'].map(group).join('')}</div>`;
 }
 const teaser = () => `<div class="cn-tease" role="button" tabindex="0" data-cn-open aria-label="${esc(t('cn.mapTitle'))}">
-  <span class="cn-tease-map" aria-hidden="true">${mapHtml('cn-t')}</span>
+  <span class="cn-tease-map" aria-hidden="true"></span>
   <span class="cn-tease-bar"><span class="cn-rot" aria-hidden="true">${icon('mobile')}</span><span class="tx"><b>${esc(t('cn.mapTitle'))}</b><small>${esc(t('cn.mapHint'))}</small></span><span class="cn-pill">${esc(t('cn.mapOpen'))}</span></span></div>`; // a div, not a button: the drawing inside holds buttons, and a button cannot hold a button (the parser would spill the nodes out)
 
 export function connectPage() {
   return `<header class="vh"><a class="icon-btn back" href="#/podesavanja/o-aplikaciji" aria-label="${esc(t('about.title'))}">${icon('chevL')}</a><div class="vh-t"><h1>${esc(t('cn.title'))}</h1><p class="sub">${esc(t('cn.sub'))}</p></div></header>
     <div class="pane-scroll page cn-page"><div class="cn-wrap">
-      ${teaser()}<div class="cn-mapslot">${mapHtml()}</div>${listsHtml()}
+      ${teaser()}<div class="cn-mapslot"></div>${listsHtml()}
       <p class="note cn-foot cn-legend-line">${icon('info')}<span>${esc(t('cn.note'))}</span></p>
       <p class="note cn-foot">${icon('shield')}<span>${esc(t('cn.foot'))}${' '}<span class="cn-w">${esc(t('cn.hintMap'))}</span></span></p>
     </div></div>`;
@@ -89,8 +89,16 @@ matchMedia('(prefers-reduced-motion: reduce)').addEventListener?.('change', () =
 /** Called by settings.js after the page is in the DOM (again after it is replaced): start the loops for the maps now on screen. */
 export function connectStart(root) {
   for (const m of [...loops]) if (!m.isConnected) unwatch(m);
-  root.querySelectorAll('.cn-map').forEach((m) => { m.classList.toggle('static', reduced()); watch(m); });
   bindOverlay(root);
+  // The drawing is built only where it is shown (speed): the big map when the pane is wide enough, the teaser's glimpse on a phone in portrait — never both, never the one that is hidden.
+  const page = root.querySelector('.cn-page'), slot = root.querySelector('.cn-mapslot'), tease = root.querySelector('.cn-tease'), tmap = root.querySelector('.cn-tease-map');
+  const fill = () => {
+    if (!page?.isConnected) return;
+    if (page.clientWidth >= 1120 && !slot.firstChild) { slot.innerHTML = mapHtml(); const m = slot.firstChild; m.classList.toggle('static', reduced()); watch(m); }
+    if (tease && getComputedStyle(tease).display !== 'none' && !tmap.firstChild) { tmap.innerHTML = mapHtml('cn-t'); const m = tmap.firstChild; m.classList.toggle('static', reduced()); watch(m); }
+  };
+  // in a task of its own, after the page has been drawn: the screen opens at once, the drawing follows (no long task at 4×)
+  requestAnimationFrame(() => setTimeout(() => { fill(); if (page?.isConnected) new ResizeObserver(fill).observe(page); }, 0));
 }
 
 // ---------------- phone: full-screen map overlay (opens on the teaser, and by itself in landscape) ----------------
