@@ -159,13 +159,13 @@ const seenTypes = new Set(); let seenAll = false;
 // text they have typed (they are not saved yet). The field is found again after the redraw by what it is (tag, type, attributes) and its place.
 const FIELD = 'input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=hidden]):not([type=button]):not([type=submit]), textarea';
 const fieldSig = (e) => `${e.tagName}|${[...e.attributes].filter((a) => /^(id|name|type|placeholder|aria-label|data-(?!1p|bw|lp|form-type))/.test(a.name)).map((a) => `${a.name}=${a.value}`).sort().join(';')}`; // what the field is (the no-autofill attributes are added a moment after a redraw, so they are left out)
-const typing = () => { const a = document.activeElement, sec = a?.matches?.(FIELD) && a.closest('.view'); if (!sec || sec.hidden) return null; const all = [...sec.querySelectorAll(FIELD)]; return { sec, sig: fieldSig(a), idx: all.indexOf(a), value: a.value, from: a.selectionStart, to: a.selectionEnd, scroll: sec.scrollTop }; };
+const typing = () => { const a = document.activeElement, sec = a?.matches?.(FIELD) && a.closest('.view'); if (!sec || sec.hidden || sec.dataset.view === 'reci-tomi') return null; /* Reci Tomi guards its own typing (askbox) */ const all = [...sec.querySelectorAll(FIELD)]; return { sec, sig: fieldSig(a), idx: all.indexOf(a), value: a.value, from: a.selectionStart ?? a.value.length, to: a.selectionEnd ?? a.value.length, scroll: sec.scrollTop }; };
 const resumeTyping = (k) => {
   const all = [...k.sec.querySelectorAll(FIELD)].filter((e) => fieldSig(e) === k.sig); if (!all.length) return;
   const el = all.find((e) => [...k.sec.querySelectorAll(FIELD)].indexOf(e) === k.idx) || all[0];
   if (document.activeElement === el && el.value === k.value) return;
   if (el.value !== k.value) el.value = k.value;
-  el.focus({ preventScroll: true }); try { el.setSelectionRange(k.from, k.to); } catch { /* a field without a caret (number, time) */ }
+  el.focus({ preventScroll: true }); try { el.setSelectionRange(k.from, k.to); } catch { const ty = el.type; try { el.type = 'text'; el.setSelectionRange(k.from ?? el.value.length, k.to ?? el.value.length); } catch { /* no caret to restore */ } finally { el.type = ty; } } // number / email fields have no caret API: borrow a text field's
 };
 storeEvents.addEventListener('change', (e) => {
   const ty = e.detail?.types; if (!ty || ty.includes('*') || e.detail?.trip) seenAll = true; else ty.forEach((x) => seenTypes.add(x));

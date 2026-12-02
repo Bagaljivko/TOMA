@@ -6,7 +6,7 @@ const bgPax = (page) => page.evaluate(() => { const s = window.__toma.store; con
 
 await t('Grupe (desktop): the inline traveler editor keeps unsaved values when a background change arrives — also after a select, a tag chip or the gender toggle took the focus, and after a click outside the form', { ...DESK }, async (page) => {
   await boot(page, '#/grupe/grp_por');
-  await page.locator('.v-grupe .prow').first().click();
+  await page.locator('.v-grupe [data-slot=pax] [data-p]').first().click();
   const phone = page.locator('.v-grupe [data-slot=editor] input[data-f=phone]'); await phone.waitFor();
   await phone.fill('064 777 8899');
   const sel = page.locator('.v-grupe [data-slot=editor] select').first(); await sel.focus();
