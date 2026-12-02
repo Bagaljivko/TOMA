@@ -39,6 +39,12 @@
   (`node tests/e2e/stress.mjs`: 10 runs under CPU load, zero flakes); a test that ever differs is fixed or tagged serial. `E2E_PARALLEL=0` skips the trial; a
   nightly sequential run (`.github/workflows/e2e-nightly.yml`) is the safety net. Releases are started with `npm run verify -- <version>` (version files are
   bumped before the hash; a syntax error or disagreeing versions stop it in seconds). A clone must have the full git history (`git fetch --unshallow`).
+- **Speed, smoothness and size budgets are a release gate (user, typed in this session, 2026-12-02: "Approved: speed, smoothness and size budgets are a release gate — no feature ships if it breaks one. It can't be slow or buggy ever; light weight, looks good, works well."):**
+  the budgets live in `tests/e2e/perf-budgets.json` (one place; every budget has a dated reason) and are checked on the BUILT copy by `tests/e2e/specs/perf-speed.mjs` and
+  `perf-weight.mjs` (phone profile, CPU slowed 4× and 6×, medians of 3, no retries; numbers in `tests/e2e/perf-ledger.json`). A release fails if a budget is exceeded: tap < 100 ms,
+  sheet open < 150 ms, tab switch (target < 200 ms at 4×, < 300 ms at 6×), no long task > 50 ms and ≤ 5% dropped frames while scrolling, a repeat start < 1.2 s on Fast 3G, and the
+  weight ceilings (first load, install precache, idle fill, images, vendor libraries). A budget may be raised only with a dated reason written in the budget file, and a new library
+  needs a size note in PROGRESS. No feature ships if it breaks a budget — fix the feature, not the number.
 - Never edit or commit while a run is going; never let two runs overlap. If a file changes during a run, start over.
 - Nothing is pushed unless all three pass.
 - After every push: confirm the GitHub Pages deploy (Actions run) succeeded, then tell the user in one line:
