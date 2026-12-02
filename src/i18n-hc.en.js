@@ -57,7 +57,7 @@ export default {
  'hc.pick.noList': 'The list of places to stay is not loaded — it works when you are online. You can still search the internet.',
  'hc.pick.nothing': 'Nothing used or favorited yet. Type a name or a place.',
  'hc.pick.added': 'Added to the trip',
- 'wn.062.cat': 'Hotel catalogue: one list of the agency’s hotels for every trip — “Add a hotel” in Rooms searches the catalogue, the list of places to stay and the internet.',
+ 'wn.064.cat': 'Hotel catalogue: one list of the agency’s hotels for every trip — “Add a hotel” in Rooms searches the catalogue, the list of places to stay and the internet.',
  'hc.count': ['{n} hotel', '{n} hotels'],
  'hc.pick.addN': ['Add {n} hotel', 'Add {n} hotels'],
  'pv.hcat': 'Hotel catalogue',

@@ -57,7 +57,7 @@ export default {
  'hc.pick.noList': 'Lista smeštaja nije učitana — radi kad si na vezi. Ostalo možeš da tražiš na internetu.',
  'hc.pick.nothing': 'Ništa nije korišćeno ni omiljeno još. Ukucaj naziv ili mesto.',
  'hc.pick.added': 'Dodato u putovanje',
- 'wn.062.cat': 'Katalog hotela: jedan spisak hotela agencije za sva putovanja — „Dodaj hotel“ u Sobama traži u katalogu, na listi smeštaja i na internetu.',
+ 'wn.064.cat': 'Katalog hotela: jedan spisak hotela agencije za sva putovanja — „Dodaj hotel“ u Sobama traži u katalogu, na listi smeštaja i na internetu.',
  'hc.count': ['{n} hotel', '{n} hotela', '{n} hotela'],
  'hc.pick.addN': ['Dodaj {n} hotel', 'Dodaj {n} hotela', 'Dodaj {n} hotela'],
  'pv.hcat': 'Katalog hotela',

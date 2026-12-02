@@ -206,7 +206,7 @@ export function initSync(w) {
 
   const set = (patch) => { Object.assign(ui, patch); notify(); };
   async function refreshStatus() {
-    const pending = (await w.engineDeps.store.outbox()).size;
+    let pending; try { pending = (await w.engineDeps.store.outbox()).size; } catch (e) { if (e?.code === 'space-changed') return; throw e; } // the space was switched under us: this sync belongs to the old space, nothing to show
     const st = baseStatus();
     if (st) return set({ status: st, pending, busy: false });
     set({ pending, status: ui.busy ? 'syncing' : ['error', 'account', 'update', 'reconnect'].includes(ui.status) ? ui.status : pending ? 'pending' : ui.at || w.state.get('sync-at', 0) ? 'synced' : 'pending', at: w.state.get('sync-at', 0) });
@@ -258,6 +258,7 @@ export function initSync(w) {
       return engine.round(opts);
     }).catch((e) => ({ status: 'error', error: e }));
     if (r === 'busy') { set({ busy: false }); await refreshStatus(); return 'busy'; }
+    if (r?.error?.code === 'space-changed') { set({ busy: false }); return 'switched'; } // stopped on purpose by a space switch: no error, no retry
     if (r.status === 'account') { set({ busy: false, status: 'account', reason: r.acct?.email || '', savedEmail: r.saved?.email || '' }); return 'account'; }
     if (r.status === 'error') {
       const e = r.error || {};
@@ -283,6 +284,7 @@ export function initSync(w) {
   function sync(opts) { return running || (running = run(opts).finally(() => { running = null; })); }
 
   wiring.sync = sync;
+  wiring.stop = async () => { clearTimeout(timer); clearTimeout(poll); await Promise.race([running?.catch(() => {}), new Promise((r) => setTimeout(r, 8000))]); }; // a space switch: no new round, wait (at most 8 s) for the one in flight
   wiring.refresh = refreshStatus;
   wiring.adoptAccount = () => sync({ adoptAccount: true });
   wiring.engine = engine;
@@ -293,7 +295,7 @@ export function initSync(w) {
     refreshStatus();
     if (!baseStatus()) schedule(3000);
   });
-  ch?.addEventListener('message', async (m) => { if (m.data?.t === 'data') { await w.engineDeps.store.reload?.(); refreshStatus(); } });
+  ch?.addEventListener('message', async (m) => { if (m.data?.t === 'data') { try { await w.engineDeps.store.reload?.(); } catch { return; } refreshStatus(); } });
   document.addEventListener('visibilitychange', () => { if (document.hidden) { clearTimeout(poll); return; } quiet = 0; sync(); startPoll(); });
   addEventListener('online', () => { refreshStatus(); sync(); });
   addEventListener('offline', () => refreshStatus());
@@ -304,6 +306,8 @@ export function initSync(w) {
 }
 
 /** "Sync now" (Settings / status pill). */
+/** Before the open space changes: stop scheduling and wait for the round in flight. */
+export const stopSync = () => wiring?.stop?.() || Promise.resolve();
 export const syncNow = () => wiring?.sync?.() || Promise.resolve('off');
 /** Wrong-account prompt answered "use this account": merge with this account's Drive from now on. */
 export const adoptAccount = () => wiring?.adoptAccount?.() || Promise.resolve('off');

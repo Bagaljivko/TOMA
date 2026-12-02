@@ -267,6 +267,11 @@ export async function openPkg(bytes, key) {
 }
 /** The part of the link after v.html: #g=<version>.<Drive file id>.<key> */
 export const guideHash = (fileId, key) => `#g=${SHARE_V}.${fileId}.${key}`;
+export const hostedHash = (fileId, key) => `#t=${SHARE_V}.${fileId}.${key}`; // the parents' page on Drive (same sealed file as the guide list, its own tag)
+export function parseHostedHash(hash) {
+  const m = /[#&]t=(\d+)\.([\w-]+)\.([\w-]{43})(?:&|$)/.exec(String(hash || ''));
+  return m ? { v: +m[1], id: m[2], key: m[3] } : null;
+}
 export function parseGuideHash(hash) {
   const m = /[#&]g=(\d+)\.([\w-]+)\.([\w-]{43})(?:&|$)/.exec(String(hash || ''));
   return m ? { v: +m[1], id: m[2], key: m[3] } : null;

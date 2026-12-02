@@ -6,7 +6,7 @@ import { t, tn } from './i18n.js';
 import { esc, icon, sheet, toast, menu } from './ui.js';
 import { startNoAutofill } from './noautofill.js';
 import { hhmm } from './model.js';
-import { decodePkg, encodePkg, routeLinks, parseGuideHash, fetchShared, openPkg } from './share.js';
+import { decodePkg, encodePkg, routeLinks, parseGuideHash, parseHostedHash, fetchShared, openPkg } from './share.js';
 import { driverEvent, travelerEvent } from './calendar.js';
 import { windowState, cached, loadForecast, tripDays, adviceKeys, sweepForecasts, SOURCE_URL, LICENCE_URL } from './weather.js';
 import { addToCalendar } from './views/calui.js';
@@ -94,6 +94,8 @@ async function load() {
   await sweep();
   const gh = parseGuideHash(location.hash);
   if (gh) return loadGuide(gh);
+  const th = parseHostedHash(location.hash);
+  if (th) return loadGuide(th, 'trv'); // the parents' page kept on the planner's Drive
   const m = /[#&]d=([\w.-]+)/.exec(location.hash);
   let pkg = null;
   if (m) {
@@ -102,6 +104,7 @@ async function load() {
     if (expired(pkg)) { wipe(keyOf(pkg)); return fail(t('vw.expired')); } // an old link never replaces a valid sheet
     movedNow = null; { const wv = WAS(), was = wv !== undefined ? +wv : null, now = firstMin(pkg); if (was !== null && Number.isFinite(now) && was !== now) movedNow = [was, now]; }
     const have = local.get('view-pkg-' + keyOf(pkg), null); let newer = null;
+    if (have?.g && pkg.k === 'trv') return loadGuide({ id: have.g[0], key: have.g[1] }, 'trv'); // this phone already has the LIVE page of this group: an older long link from the chat never replaces it
     if (have && !have.g) { try { const cur = await decodePkg(typeof have === 'string' ? have : have.p); if ((cur.at || 0) > (pkg.at || 0)) newer = cur; } catch { /* the kept copy is unreadable: the link wins */ } }
     if (!newer && have && !have.g && !volatile) { try { const cur = await decodePkg(typeof have === 'string' ? have : have.p); if (cur.k === pkg.k && (pkg.at || 0) > (cur.at || 0)) movedNow = movedOf(cur, pkg); } catch { /* unreadable kept copy */ } }
     if (newer) { staleNow = newer; return render(pkg); } // an OLDER link never overwrites the newer page kept on this phone: it is shown with a notice and a way to the latest
@@ -109,7 +112,7 @@ async function load() {
     local.set('view-pkg-' + keyOf(pkg), { p: m[1], at: Date.now() }); local.set('view-last', keyOf(pkg));
   } else {
     const keys = [local.get('view-last', ''), ...local.keys('view-pkg-').map((k) => k.slice('view-pkg-'.length))].filter(Boolean);
-    for (const key of keys) { const rec = local.get('view-pkg-' + key, null); if (!rec) continue; if (rec.g) return loadGuide({ id: rec.g[0], key: rec.g[1] }); try { pkg = await decodePkg(typeof rec === 'string' ? rec : rec.p); break; } catch {} }
+    for (const key of keys) { const rec = local.get('view-pkg-' + key, null); if (!rec) continue; if (rec.g) return loadGuide({ id: rec.g[0], key: rec.g[1] }, key.startsWith('trv-') ? 'trv' : 'gd'); try { pkg = await decodePkg(typeof rec === 'string' ? rec : rec.p); break; } catch {} }
     if (!pkg) return fail(t('vw.none'));
   }
   render(pkg);
@@ -119,7 +122,7 @@ async function load() {
  * on this phone is shown at once (works without signal), then refreshed. A deleted file = the planner revoked the link:
  * the copy is wiped.
  */
-async function loadGuide({ id, key }) {
+async function loadGuide({ id, key }, want = 'gd') {
   const slots = () => local.keys('view-pkg-').map((k) => k.slice('view-pkg-'.length)).filter((k) => local.get('view-pkg-' + k, null)?.g?.[0] === id);
   const mine = slots().find((k) => local.get('view-pkg-' + k, null).g[1] === key);
   let shown = null;
@@ -132,9 +135,9 @@ async function loadGuide({ id, key }) {
     if (!shown) fail(t(e.code === 'newer' ? 'vw.newer' : e.code === 'bad' ? 'gl.v.bad' : 'gl.v.offline'));
     return; // no signal / Drive busy: the copy on the phone stays
   }
-  if (pkg.k !== 'gd') return fail(t('gl.v.bad'));
+  if (pkg.k !== want) return fail(t('gl.v.bad')); // a parents' file opened as a guide list (or the reverse) is refused
   if (expired(pkg)) { wipe(keyOf(pkg)); return fail(t('vw.expired')); }
-  local.set('view-pkg-' + keyOf(pkg), { p: await encodePkg(pkg), at: Date.now(), g: [id, key] }); local.set('view-last', keyOf(pkg));
+  if (!pkg.demo) { local.set('view-pkg-' + keyOf(pkg), { p: await encodePkg(pkg), at: Date.now(), g: [id, key] }); local.set('view-last', keyOf(pkg)); } // a link made from the sample keeps nothing on the phone
   if (!shown || JSON.stringify(shown) !== JSON.stringify(pkg)) render(pkg);
 }
 function fail(msg) { el.innerHTML = `<div class="vw-empty">${icon('warn')}<p>${esc(msg)}</p></div>`; }
