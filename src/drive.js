@@ -56,6 +56,14 @@ export function createDrive({ token, fetchFn = (...a) => fetch(...a), timeout = 
       if (first && first !== r.id) { await req(`${API}/files/${q(r.id)}?fields=id`, { method: 'PATCH', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ trashed: true }) }).catch(() => {}); return first; }
       return r.id;
     },
+    /** Every live folder of this kind (property OR name), oldest first — two devices that made one at the same moment, or an old build, leave more than one. [] when none. */
+    async siblings() {
+      const seen = new Map();
+      for (const s of [`appProperties has { key='app' and value='${folderApp}' } and mimeType='${FOLDER_MIME}' and trashed=false`, `name='${folderName}' and mimeType='${FOLDER_MIME}' and trashed=false`]) {
+        for (const f of (await json(`${API}/files?q=${q(s)}&fields=files(id,createdTime)&orderBy=createdTime&spaces=drive&pageSize=20`)).files || []) seen.set(f.id, f.createdTime || '');
+      }
+      return [...seen.entries()].sort((a, b) => String(a[1]).localeCompare(String(b[1]))).map(([id]) => id);
+    },
     /** "Vrati primer": the sample's folder goes to the Drive trash with everything in it. Only ever the sample folder (found by its own marker, re-checked by name); a missing folder counts as done. */
     async trashSampleFolder() {
       if (!demo) throw new Error('trashSampleFolder: sample space only');

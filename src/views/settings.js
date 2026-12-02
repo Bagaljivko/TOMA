@@ -250,6 +250,7 @@ function syncCard() {
   return `<div class="sync-card st-${st}" data-sync-card data-status="${st}">
       <div class="sync-head"><span class="sync-ic">${icon(ic)}</span><div class="set-t"><b>${esc(demoMode() && ['synced', 'pending', 'syncing'].includes(st) ? t('sync.sampleOn') : t('sync.' + st))}</b><small>${esc(reason)}</small></div>${act}</div>
       ${devs.length ? `<div class="sync-devs"><h3>${esc(t('sync.devices'))}</h3><ul>${devs.map((d) => `<li class="${d.dev === me ? 'me' : ''}"><span>${icon(/iPhone|Android|iPad/.test(d.label) ? 'mobile' : 'laptop')}</span><b>${esc(d.label || d.dev)}</b><small>${esc(d.dev === me ? t('sync.thisDevice') : t('sync.seen', { when: ago(d.at) }))}</small></li>`).join('')}</ul></div>` : ''}
+      ${i.folders > 1 ? `<p class="hint" data-folders-note>${esc(t('sync.merged', { n: i.folders, name: demoMode() ? 'TOMA – Primer' : 'TOMA' }))}</p>` : ''}
       <p class="sync-what">${esc(t(demoMode() ? 'sync.sampleWhat' : 'sync.what'))}</p>
     </div>`;
 }
