@@ -20,7 +20,7 @@ import { importantOf } from './important.js';
 import { buildCallRequest, parseCall, tasksFromItems, similarTitle, eMail, itemsOn, composeBody, buildSubject, placeholdersLeft, mailtoUrl, fold } from './followup.js';
 import { DICTS } from './i18n.js';
 import { matchGroup, mentionsOf, findWho, MAX_TASKS } from './notes.js';
-import { GeminiError } from './gemini.js';
+import { GeminiError, logRoute } from './gemini.js';
 
 export const SAFEGUARD_MS = 10 * 60 * 1000; // a take nobody tapped 'Obradi' for is processed after this (or when the app is next opened)
 export const LEASE_MS = 5 * 60 * 1000;      // a 'processing' take whose run vanished (tab closed, phone asleep) can be taken again after this
@@ -303,7 +303,7 @@ export const HINT_RECORDINGS = 10;
 export const showLiveHint = (n) => (Number(n) || 0) < HINT_RECORDINGS;
 /** 'Obriši sve kontakte': what was said about the people (name, firm) and the chosen contact leave the device-only takes queue too. The mejl and the summary stay. */
 export function eraseTakeContacts() { const l = read(); if (l.some((x) => x.spoken || x.contactId || x.noContact)) write(l.map((x) => ({ ...x, spoken: undefined, contactId: undefined, noContact: undefined }))); }
-const TRANSIENT = ['timeout', 'overload', 'server', 'minute', 'network'], BACKOFF_MIN = [1, 3, 10]; // slow / busy / offline Gemini: the app retries by itself, then leaves it to the planner
+const TRANSIENT = ['timeout', 'overload', 'server', 'minute', 'network'], BACKOFF_MIN = [5, 15, 30]; // slow / busy / offline Gemini: the app retries by itself (about 5, 15 and 30 min; an offline phone also at once when the connection returns), then leaves it to the planner
 /** At app start: a clip no take points to (older than an hour — the gap between storing the clip and making the take) is deleted; a take unprocessed for a week gives its clip up (its words stay). */
 export async function sweepClips(keys = audioKeys, now = Date.now(), queue = queued) {
   const list = (await keys()) || [], used = new Set([...read().flatMap(clipsOf), ...queue().map((x) => x.id)]); // a clip waiting for its upload to Drive (VA) is still in use
@@ -328,7 +328,8 @@ export function failReason(x) {
   if (c === 'ai') return { key: 'rc.err.ai' };
   if (c === 'interrupted') return { key: 'rc.err.interrupted' };
   if (c === 'network') return { key: 'rc.err.offline' };
-  if (['timeout', 'overload', 'server', 'minute'].includes(c)) return { key: x?.retryAt ? 'rc.err.slow' : 'rc.err.slowEnd' }; // the text only promises a retry that is really scheduled
+  if (c === 'overload') return x?.retryAt ? { key: 'rc.err.overload', min: Math.max(1, Math.round((x.retryAt - Date.now()) / 60000)) } : { key: 'rc.err.overloadEnd' }; // Google said so itself: not the planner's fault, and the text says when it tries again
+  if (['timeout', 'server', 'minute'].includes(c)) return { key: x?.retryAt ? 'rc.err.slow' : 'rc.err.slowEnd' }; // the text only promises a retry that is really scheduled
   return { key: DICTS.sr['gem.e.' + c] ? 'gem.e.' + c : 'gem.e.server', time: x?.errAt, model: x?.errModel };
 }
 /** The mail link for a ready take: subject + body, and the address only when the planner chose a contact who has one (never from the model). → { url, tooLong }. */
@@ -347,7 +348,7 @@ export async function resumeTakes(deps, { opened = false, online = false, now: a
     if (deps.canSend && !deps.canSend()) break; // consent withdrawn (or the key removed) while a batch was running: nothing more is sent
     const due = x.state === 'recorded' && !x.held && !deps.busy?.(x.id) && (opened || now - (x.at || 0) >= SAFEGUARD_MS) && !(x.err === 'nokey' && !deps.hasKey?.());
     const netBack = online && x.err === 'network', retryDue = x.state === 'failed' && (x.retryAt || netBack) && (opened || netBack || x.retryAt <= now); // coming back online retries the offline ones at once, even after the timed retries ran out
-    if (retryDue) { started.push(x.id); await processTake(x.id, { ...deps, auto: true, now: () => at ?? Date.now() }); continue; }
+    if (retryDue) { started.push(x.id); try { (deps.log || logRoute)({ auto: true, retry: x.retries || 1, why: x.err || '', net: !!netBack }); } catch { /* diagnostics only */ } await processTake(x.id, { ...deps, auto: true, now: () => at ?? Date.now() }); continue; }
     if (stale && !opened) { patch(x.id, { state: 'failed', lease: undefined, err: 'interrupted' }); continue; } // the app has been open the whole time: that run is gone — say so, never an endless 'Obrađujem…'
     if (stale || due) { started.push(x.id); await processTake(x.id, { ...deps, auto: true, now: () => at ?? Date.now() }); }
   }
