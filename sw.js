@@ -22,14 +22,6 @@ const SHELL = [
   "img/people/women-26.jpg",
   "img/people/women-44.jpg",
   "img/people/women-68.jpg",
-  "img/places/kalemegdan.jpg",
-  "img/places/nis-tvrdjava.jpg",
-  "img/places/petrovaradin.jpg",
-  "img/places/zlatibor-borovi.jpg",
-  "img/places/zlatibor-panorama.jpg",
-  "img/places/zlatibor-tornik.jpg",
-  "img/places/zlatibor-vidikovac.jpg",
-  "img/places/zlatibor-visoravan.jpg",
   "index.html",
   "manifest.webmanifest",
   "privacy.html",
@@ -199,11 +191,37 @@ const SHELL = [
   "vendor/leaflet/images/marker-shadow.png",
   "vendor/leaflet/leaflet.css",
   "vendor/leaflet/leaflet.js",
-  "vendor/maplibre/leaflet-maplibre-gl.js",
-  "vendor/maplibre/maplibre-gl.css",
-  "vendor/maplibre/maplibre-gl.js",
   "vendor/qrcode/qrcode.js"
 ];
+const LATER = {
+  "img/places/kalemegdan-1200.webp": "1d9309b1",
+  "img/places/kalemegdan-600.webp": "84580d4d",
+  "img/places/kalemegdan.jpg": "52cb1786",
+  "img/places/nis-tvrdjava-1200.webp": "fcd0c743",
+  "img/places/nis-tvrdjava-600.webp": "29ee0634",
+  "img/places/nis-tvrdjava.jpg": "6ace048c",
+  "img/places/petrovaradin-1200.webp": "d010130d",
+  "img/places/petrovaradin-600.webp": "894bd006",
+  "img/places/petrovaradin.jpg": "6c62c01a",
+  "img/places/zlatibor-borovi-1200.webp": "fa743568",
+  "img/places/zlatibor-borovi-600.webp": "fb21ba72",
+  "img/places/zlatibor-borovi.jpg": "758836bb",
+  "img/places/zlatibor-panorama-1200.webp": "09e8e770",
+  "img/places/zlatibor-panorama-600.webp": "676c193f",
+  "img/places/zlatibor-panorama.jpg": "ce043aed",
+  "img/places/zlatibor-tornik-1200.webp": "737fb829",
+  "img/places/zlatibor-tornik-600.webp": "78d0fff5",
+  "img/places/zlatibor-tornik.jpg": "58bcdca2",
+  "img/places/zlatibor-vidikovac-1200.webp": "9da89550",
+  "img/places/zlatibor-vidikovac-600.webp": "fb245572",
+  "img/places/zlatibor-vidikovac.jpg": "9401a654",
+  "img/places/zlatibor-visoravan-1200.webp": "c002afcc",
+  "img/places/zlatibor-visoravan-600.webp": "acfae5b4",
+  "img/places/zlatibor-visoravan.jpg": "e09dfabe",
+  "vendor/maplibre/leaflet-maplibre-gl.js": "e79b564d",
+  "vendor/maplibre/maplibre-gl.css": "7e27dfc9",
+  "vendor/maplibre/maplibre-gl.js": "243f9a9b"
+};
 const fresh = (u) => new Request(u, { cache: "reload" });
 
 let bgSwap = false;
@@ -225,15 +243,32 @@ self.addEventListener("install", (e) => {
     if (await allHidden()) { await new Promise((r) => setTimeout(r, 1500)); if (await allHidden()) { bgSwap = true; self.skipWaiting(); } }
   })());
 });
-self.addEventListener("message", (e) => { if (e.data === "SKIP_WAITING") self.skipWaiting(); });
+self.addEventListener("message", (e) => { if (e.data === "SKIP_WAITING") self.skipWaiting(); else if (e.data === "FILL_LATER") e.waitUntil(later()); }); // the app asks for the idle fill a few seconds after it has started (a worker alone has no reliable idle moment)
 self.addEventListener("activate", (e) => {
   const claimed = self.clients.claim();
   e.waitUntil(claimed); // activation must be instant; cleanup happens later, in the background
   if (bgSwap) { bgSwap = false; claimed.then(async () => { for (const c of await self.clients.matchAll({ type: "window" })) if (c.visibilityState === "hidden") c.navigate(c.url).catch(() => {}); }); }
 });
+// The second half of the precache (LATER: sample photos, the map library): not needed for the first screen, so it is filled after the app has started, one file at a time.
+// A file whose content hash is the same as in an older cache is COPIED from it (no download); only changed or new ones are fetched. Entries are stored as "<path>?h=<hash>" and found
+// by the fetch handler with ignoreSearch. Best effort: not held open with waitUntil; it runs again after every worker restart and only does what is still missing.
+let laterRun = null;
+const later = () => laterRun || (laterRun = (async () => {
+  const ver = (k) => { const m = /^toma-v(\d+)$/.exec(k); return m ? +m[1] : -1; }, mine = ver(CACHE);
+  const cache = await caches.open(CACHE), olds = (await caches.keys()).filter((k) => ver(k) >= 0 && ver(k) < mine).sort((x, y) => ver(y) - ver(x));
+  for (const [path, h] of Object.entries(LATER)) {
+    const key = `${path}?h=${h}`;
+    if (await cache.match(key)) continue;
+    let done = false;
+    for (const k of olds) { const hit = await (await caches.open(k)).match(key); if (hit) { await cache.put(key, hit); done = true; break; } }
+    if (done) continue;
+    try { const r = await fetch(new Request(path, { cache: "reload" })); if (r.ok) await cache.put(key, r); } catch (_) { laterRun = null; return; } // offline now: try again at the next start
+  }
+})().catch(() => { laterRun = null; }));
 let cleaning = null;
 const cleanup = () => cleaning || (cleaning = (async () => {
   const ver = (k) => { const m = /^toma-v(\d+)$/.exec(k); return m ? +m[1] : -1; }, mine = ver(CACHE);
+  await later(); // the files copied from an older cache must be taken before that cache is deleted
   const keys = await caches.keys();
   await Promise.all(keys.filter((k) => k.startsWith("toma-v") && ver(k) < mine).map((k) => caches.delete(k)));
 })().catch(() => {}));
@@ -243,12 +278,16 @@ self.addEventListener("fetch", (e) => {
   if (url.origin !== self.location.origin) return; // tiles, Google APIs → network
   const scope = new URL(self.registration.scope).pathname;
   if (!url.pathname.startsWith(scope)) return; // another app on the same origin
-  if (!cleaning) setTimeout(cleanup, 3000); // best effort, NOT held open with waitUntil: a worker with a pending event delays the next version taking over (it re-runs after every restart)
+  if (!cleaning) setTimeout(cleanup, 4000); // (cleanup first fills LATER, then deletes the older caches) // best effort, NOT held open with waitUntil: a worker with a pending event delays the next version taking over (it re-runs after every restart)
   e.respondWith((async () => {
     const cache = await caches.open(CACHE);
     const isPage = e.request.mode === "navigate" && !/\/(privacy|v)\.html$/.test(url.pathname); // the policy and the driver's sheet are their own pages
     const hit = await cache.match(isPage ? "./" : e.request, { ignoreSearch: true }); // ?v= only busts the HTTP cache
     if (hit) return hit;
+    if (url.pathname.startsWith(scope + "img/places/")) { // a photo not copied into the new cache yet (right after a release): the older cache has the same file — no download, no empty picture
+      const ver = (k) => { const m = /^toma-v(\d+)$/.exec(k); return m ? +m[1] : -1; }, mine = ver(CACHE);
+      for (const k of (await caches.keys()).filter((x) => ver(x) >= 0 && ver(x) < mine).sort((x, y) => ver(y) - ver(x))) { const old = await (await caches.open(k)).match(e.request, { ignoreSearch: true }); if (old) return old; }
+    }
     try { return await fetch(e.request); }
     catch (err) { if (isPage) { const home = await cache.match("./"); if (home) return home; } throw err; }
   })());

@@ -62,12 +62,12 @@
       "why": "2026-12-02: 161 files on the first load today; ceiling = today + 4 (the speed release lowers this with lazy views)"
     },
     "precache_raw_bytes": {
-      "max": 4350000,
-      "why": "2026-12-02: the service worker precache is 4,264,997 bytes over 199 files today; ceiling = today + 2%"
+      "max": 1900000,
+      "why": "2026-12-02: the service worker INSTALL precache is now only the core: 1,862,321 bytes over 188 files (was 4,264,997 over 199 before photos and the map library moved to the idle fill); ceiling = today + 2%."
     },
     "precache_files": {
-      "max": 205,
-      "why": "2026-12-02: 199 files in the precache today; ceiling = today + 6"
+      "max": 192,
+      "why": "2026-12-02: 188 core files at install today; ceiling = today + 4"
     },
     "image_max_bytes": {
       "max": 150000,
@@ -93,6 +93,10 @@
       "img/places/zlatibor-visoravan.jpg": {
         "max_bytes": 170058,
         "why": "2026-12-02: sample-trip photo, existing; may not grow."
+      },
+      "img/places/zlatibor-tornik-1200.webp": {
+        "max_bytes": 158530,
+        "why": "2026-12-02: 1200 px WebP of the sample photo (the original jpg is 211 KB); lower quality would show."
       }
     },
     "vendor": {
@@ -116,6 +120,14 @@
         "vendor/qrcode/VERSION.txt": 108,
         "vendor/qrcode/qrcode.js": 56694
       }
+    },
+    "later_raw_bytes": {
+      "max": 3660000,
+      "why": "2026-12-02: the idle fill (sample photos incl. the new WebP versions, the map library) is 3,591,294 bytes over 27 files; ceiling = today + 2%. Filled after the app has started, copied from the previous cache when a file's hash is unchanged."
+    },
+    "later_files": {
+      "max": 29,
+      "why": "2026-12-02: 27 files in the idle fill today; ceiling = today + 2"
     }
   }
 }

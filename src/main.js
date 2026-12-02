@@ -235,6 +235,8 @@ function registerSW() {
   const onLoad = (fn) => (document.readyState === 'complete' ? fn() : addEventListener('load', fn));
   onLoad(() => navigator.serviceWorker.register('sw.js').then((r) => {
     reg = r; regResolve(r);
+    const fill = () => { try { (navigator.serviceWorker.controller || r.active)?.postMessage('FILL_LATER'); } catch {} }; // the photos and the map library are cached after the app has started, not during the install (see sw.js LATER)
+    setTimeout(fill, 4000); navigator.serviceWorker.addEventListener('controllerchange', () => setTimeout(fill, 4000));
     if (reg.waiting) offer();
     reg.addEventListener('updatefound', () => { const w = reg.installing; w?.addEventListener('statechange', () => { if (w.state === 'installed') offer(); }); });
     document.addEventListener('visibilitychange', () => { if (!document.hidden) reg.update().catch(() => {}); });

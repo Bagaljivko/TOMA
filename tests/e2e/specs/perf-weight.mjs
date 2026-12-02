@@ -1,11 +1,11 @@
 // Weight gate (user, 2026-12-02: "Best to be light weight and look good and work well"): on the BUILT copy — bytes on the first load, the service worker's precache, shipped images and vendor libraries
 // stay at or under the ceilings in tests/e2e/perf-budgets.json. A release that grows past one needs a stated reason (the 'why' of that budget). No retries.
 import { t, expect } from '../lib.mjs';
-import { BUDGETS, firstLoad, precache, images, vendorFiles, record } from '../perf-lib.mjs';
+import { BUDGETS, firstLoad, precache, laterCache, images, vendorFiles, record } from '../perf-lib.mjs';
 
 await t('weight gate: first-load bytes and the service worker precache stay under their ceilings; a release that grows needs a stated reason in perf-budgets.json', { builtOnly: true }, async () => {
-  const W = BUDGETS.weight, fl = firstLoad(), pc = precache();
-  record({ test: 'weight', first_load_gzip_bytes: fl.gzip, first_load_raw_bytes: fl.raw, first_load_files: fl.files, precache_raw_bytes: pc.raw, precache_gzip_bytes: pc.gzip, precache_files: pc.files });
+  const W = BUDGETS.weight, fl = firstLoad(), pc = precache(), lt = laterCache();
+  record({ test: 'weight', first_load_gzip_bytes: fl.gzip, first_load_raw_bytes: fl.raw, first_load_files: fl.files, precache_raw_bytes: pc.raw, precache_gzip_bytes: pc.gzip, precache_files: pc.files, later_raw_bytes: lt.raw, later_files: lt.files });
   const bad = [
     fl.gzip > W.first_load_gzip_bytes.max && `first load ${fl.gzip} bytes gzipped > ${W.first_load_gzip_bytes.max}`,
     fl.files > W.first_load_files.max && `first load ${fl.files} files > ${W.first_load_files.max}`,

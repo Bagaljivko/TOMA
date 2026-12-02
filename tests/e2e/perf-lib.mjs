@@ -58,11 +58,17 @@ export function firstLoad(dir = APP_DIR) {
   const files = [...new Set(['index.html', ...hrefs])].filter((f) => existsSync(join(dir, f)) && statSync(join(dir, f)).isFile());
   return { files: files.length, raw: files.reduce((s, f) => s + size(join(dir, f)), 0), gzip: files.reduce((s, f) => s + gz(join(dir, f)), 0) };
 }
-/** The service worker's precache list (SHELL): how many files and how many bytes a release downloads again. */
+/** The service worker's install precache (SHELL = the core): how many files and how many bytes every release downloads again at install. */
 export function precache(dir = APP_DIR) {
   const sw = readFileSync(join(dir, 'sw.js'), 'utf8'), shell = /const SHELL = \[([\s\S]*?)\];/.exec(sw)?.[1] || '';
   const files = [...shell.matchAll(/"([^"]+)"/g)].map((m) => m[1]).map((f) => (f === './' ? 'index.html' : f)).filter((f) => existsSync(join(dir, f)));
   return { files: files.length, raw: files.reduce((s, f) => s + size(join(dir, f)), 0), gzip: files.reduce((s, f) => s + gz(join(dir, f)), 0) };
+}
+/** The idle part (LATER: sample photos, the map library): filled after the app has started, copied from the previous cache when unchanged. */
+export function laterCache(dir = APP_DIR) {
+  const sw = readFileSync(join(dir, 'sw.js'), 'utf8'), block = /const LATER = \{([\s\S]*?)\};/.exec(sw)?.[1] || '';
+  const files = [...block.matchAll(/"([^"]+)":\s*"[0-9a-f]+"/g)].map((m) => m[1]).filter((f) => existsSync(join(dir, f)));
+  return { files: files.length, raw: files.reduce((s, f) => s + size(join(dir, f)), 0) };
 }
 /** Raster / vector images shipped in the app (not the store screenshots): [{ file, bytes, w, h }] — w / h read from the PNG or JPEG header when possible. */
 export function images(dir = APP_DIR) {

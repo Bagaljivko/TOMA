@@ -27,7 +27,7 @@ test("the owner's numbers are what the gate holds: tap < 100 ms, sheet < 150 ms,
 });
 
 test('every weight ceiling is a positive number with a dated reason; the listed big images and vendor files have sizes', () => {
-  for (const k of ['first_load_gzip_bytes', 'first_load_files', 'precache_raw_bytes', 'precache_files', 'image_max_bytes', 'image_max_side']) {
+  for (const k of ['first_load_gzip_bytes', 'first_load_files', 'precache_raw_bytes', 'precache_files', 'later_raw_bytes', 'later_files', 'image_max_bytes', 'image_max_side']) {
     const w = B.weight[k]; assert.ok(Number.isFinite(w.max) && w.max > 0, `${k}: a ceiling`); assert.ok(dated(w.why), `${k}: a dated reason`);
   }
   for (const [f, a] of Object.entries(B.weight.image_allow)) { assert.ok(a.max_bytes > B.weight.image_max_bytes.max, `${f}: only photos over the general limit need a listing`); assert.ok(dated(a.why), `${f}: reason`); }

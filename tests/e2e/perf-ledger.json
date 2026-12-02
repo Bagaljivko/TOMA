@@ -65,6 +65,19 @@
      4.7
     ]
    }
+  },
+  {
+   "at": "2026-12-02T09:27:40.704Z",
+   "version": "167",
+   "test": "weight",
+   "first_load_gzip_bytes": 587484,
+   "first_load_raw_bytes": 1462728,
+   "first_load_files": 161,
+   "precache_raw_bytes": 1862321,
+   "precache_gzip_bytes": 760141,
+   "precache_files": 188,
+   "later_raw_bytes": 3591294,
+   "later_files": 27
   }
  ]
 }
