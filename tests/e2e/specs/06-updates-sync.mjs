@@ -151,14 +151,14 @@ await t('sync: two tabs of one device — the other tab sees edits at once, only
   }
 });
 
-await t('sync: status in plain words — off, sample, error with retry, wrong account, newer app, reconnect', { ...DESK }, async () => {
+await t('sync: status in plain words — off, sample (own folder), error with retry, wrong account, newer app, reconnect', { ...DESK }, async () => {
   const d = createFakeDrive();
   const off = await device(d, 'off04', { connected: false });
   await off.page.locator('[data-sync-pill=off]').filter({ hasText: 'Samo na ovom uređaju' }).waitFor();
   await off.page.evaluate(() => { localStorage.setItem('toma-demo', 'true'); localStorage.setItem('toma-google', JSON.stringify({ connected: true, email: 'a@b.c', userId: '1234' })); localStorage.setItem('toma-google-token', JSON.stringify({ t: 'at-x', exp: Date.now() + 864e5 })); });
   await off.page.reload(); await off.page.waitForFunction(() => window.__toma);
-  await off.page.locator('[data-sync-pill=demo]').waitFor();
-  expect(d.writes.length === 0, 'the sample plan is never uploaded');
+  await waitSync(off.page);
+  expect([...d.files.values()].filter((f) => f.folder).map((f) => f.name).join() === 'TOMA – Primer', 'the sample syncs, but only to its own folder (v0.60)');
   await closeAll(off);
 
   const A = await device(d, 'desk04', { at: '#/podesavanja' }); await waitSync(A.page);
@@ -176,7 +176,7 @@ await t('sync: status in plain words — off, sample, error with retry, wrong ac
   await waitStatus(A.page, 'synced');
   expect(JSON.parse(await A.page.evaluate(() => localStorage.getItem('toma-sync-account'))).id === '1234', 'continues with this account');
   expect(d.writes.length >= before, 'wrote only after the answer');
-  const fld = [...d.files.values()].find((f) => f.folder).id;
+  const fld = [...d.files.values()].find((f) => f.folder && f.name === 'TOMA').id;
   d.files.set('f_new', { id: 'f_new', name: 'dev-future.json.gz', parent: fld, appProperties: { app: 'toma', dev: 'future', v: '3' }, body: Buffer.from(''), modifiedTime: d.tick() });
   await syncNow(A.page);
   await A.page.locator('[data-sync-card][data-status=update]').filter({ hasText: 'novij' }).waitFor();

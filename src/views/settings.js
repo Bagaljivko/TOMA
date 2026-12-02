@@ -5,6 +5,7 @@ import { t, tn, getLang, setLang } from '../i18n.js';
 import { esc, icon, seg, onSeg, sheet, toast, confirmSheet, layout, modKey, coarse } from '../ui.js';
 import { authState, onAuth, connect, disconnect } from '../auth.js';
 import { syncStatus, syncInfo, onSync, syncNow, adoptAccount } from '../sync.js';
+import { clearSampleFolder } from '../syncwire.js';
 import { isStandalone, isIOS, canPromptInstall, promptInstall, onInstallChange, inAppBrowser } from '../install.js';
 import { APP_VERSION } from '../version.js';
 import { seedData } from '../demo.js';
@@ -46,6 +47,7 @@ const view = {
       const on = v === 'on';
       if (on === demoMode()) return;
       if (!(await confirmSheet({ title: t(on ? 'demo.onTitle' : 'demo.offTitle'), text: t(on ? 'demo.onText' : 'demo.offText'), ok: t(on ? 'demo.onOk' : 'demo.offOk') }))) { view.render(); return; }
+      if (on) { try { await clearSampleFolder(); } catch { /* the local reset happens anyway */ } }
       await setDemo(on, seedData);
       location.hash = '#/pregled'; location.reload();
     });
@@ -241,9 +243,9 @@ function syncCard() {
   const devs = st === 'off' || st === 'demo' ? [] : (i.devices || []).slice().sort((a, b) => b.at - a.at);
   const me = deviceId();
   return `<div class="sync-card st-${st}" data-sync-card data-status="${st}">
-      <div class="sync-head"><span class="sync-ic">${icon(ic)}</span><div class="set-t"><b>${esc(t('sync.' + st))}</b><small>${esc(reason)}</small></div>${act}</div>
+      <div class="sync-head"><span class="sync-ic">${icon(ic)}</span><div class="set-t"><b>${esc(demoMode() && st !== 'off' ? t('sync.sampleOn') : t('sync.' + st))}</b><small>${esc(reason)}</small></div>${act}</div>
       ${devs.length ? `<div class="sync-devs"><h3>${esc(t('sync.devices'))}</h3><ul>${devs.map((d) => `<li class="${d.dev === me ? 'me' : ''}"><span>${icon(/iPhone|Android|iPad/.test(d.label) ? 'mobile' : 'laptop')}</span><b>${esc(d.label || d.dev)}</b><small>${esc(d.dev === me ? t('sync.thisDevice') : t('sync.seen', { when: ago(d.at) }))}</small></li>`).join('')}</ul></div>` : ''}
-      <p class="sync-what">${esc(t('sync.what'))}</p>
+      <p class="sync-what">${esc(t(demoMode() ? 'sync.sampleWhat' : 'sync.what'))}</p>
     </div>`;
 }
 

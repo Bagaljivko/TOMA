@@ -236,19 +236,6 @@ await t('checklists (FA.3): the guide ticks hotel check-in tasks and hands child
   await P.ctx.close(); await G.ctx.close();
 });
 
-await t('v0.59: in the sample plan the guide link is refused with a calm line — Drive connected, nothing is written to it', { ...DESK }, async () => {
-  const d = createFakeDrive(), S = await planner(d, { real: false });
-  const demo = await S.page.evaluate(() => window.__toma.store.demoMode?.() ?? localStorage.getItem('toma-demo') !== 'false');
-  expect(demo, 'this test runs in the sample space');
-  await S.page.locator('[data-act=guideLink]').click();
-  const sh = S.page.locator('.gl-sheet'); await sh.waitFor();
-  expect(await sh.locator('[data-act=glMake]').count() === 0 && await sh.locator('[data-act=glConnect]').count() === 0, 'no make / connect button in the sample');
-  expect((await sh.textContent()).includes('probni plan'), 'a calm line says why');
-  await S.page.evaluate(() => document.querySelector('.gl-sheet [data-act=glMake]')?.click());
-  expect(d.deviceFiles().length === 0 && [...d.files.values()].filter((f) => !f.folder).length === 0, 'nothing was written to Drive');
-  await S.ctx.close();
-});
-
 await t('field notes (V1a): the guide writes a head count, an incident and a note on the phone — kept after a reload, reported by a prepared message with a tag (never "sent"), nothing overflows on a phone in light and dark, and everything is wiped with the list', { ...DESK }, async () => {
   const d = createFakeDrive();
   const P = await planner(d);
@@ -409,7 +396,7 @@ await t('v0.60: "Pogledaj kao vodič" shows the guide\'s page locally from the s
   const txt = await tab.locator('#vw').innerText();
   const n = await S.page.evaluate(() => window.__toma.store.all('passenger', (x) => x.groupId === 'grp_skola').length);
   expect(txt.includes('Vuk Karadžić') && txt.includes(`${n} putnika`), 'the group and its travelers are on the page: ' + txt.slice(0, 200).replace(/\n/g, ' '));
-  expect([...d.files.values()].filter((f) => !f.folder).length === 0, 'no Drive call happened');
+  expect([...d.files.values()].filter((f) => f.appProperties?.kind === 'guide').length === 0, 'no guide file was uploaded');
   expect(await S.page.evaluate(() => !window.__toma.store.get('grp_skola').guideLink), 'no link was made');
   await S.ctx.close();
 });

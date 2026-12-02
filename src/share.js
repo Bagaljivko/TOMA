@@ -4,7 +4,7 @@
 // Driver gets: trip, date, vehicle, stops (name, place, address, pin, time, who boards — full names, user's choice
 // 2026-11-28 — how many get off), the guides' and agency's phones. Never: travelers' phones, ages, notes, tags, rooms.
 import { live } from './cancel.js';
-import { all, get } from './store.js';
+import { all, get, demoMode } from './store.js';
 import { routeInfo } from './model.js';
 import { driverOf } from './schema.js';
 import { roomNo } from './allotment.js';
@@ -191,7 +191,7 @@ function cleanGd(p, bad) {
   if (!Array.isArray(p.s) || !Array.isArray(p.p)) bad();
   const h = Array.isArray(p.h) ? p.h : null;
   return {
-    v: int(p.v), k: 'gd', id: str(p.id, 80), at: Math.max(0, int(p.at)), exp: date(p.exp), trip: str(p.trip, 120), date: date(p.date), rd: date(p.rd),
+    ...(p.dm ? { dm: 1 } : {}), v: int(p.v), k: 'gd', id: str(p.id, 80), at: Math.max(0, int(p.at)), exp: date(p.exp), trip: str(p.trip, 120), date: date(p.date), rd: date(p.rd),
     ag: str(p.ag, 80), ap: str(p.ap, 30), grp: str(p.grp, 120), gn: str(p.gn, 80), gk: str(p.gk, 20), rt: time(p.rt), rp: str(p.rp, 120),
     s: p.s.slice(0, 80).map((x) => (Array.isArray(x) ? [['p', 'r', 'd'].includes(x[0]) ? x[0] : 'p', str(x[1], 120), str(x[2], 60), str(x[3], 120), num(x[4]), num(x[5]), int(x[6]), strs(x[7], 120), Math.max(0, int(x[8])), str(x[9], 10)] : ['p', '', '', '', NaN, NaN, 0, [], 0, ''])),
     h: h ? [str(h[0], 80), str(h[1], 120), str(h[2], 60), num(h[3]), num(h[4]), time(h[5]), str(h[6], 30)] : null,
@@ -235,6 +235,7 @@ export function guidePackage(groupId, { today = new Date().toISOString().slice(0
     h: h ? [h.name || '', h.address || '', h.city || '', r5(h.lat), r5(h.lng), h.checkIn || '', h.phone || ''] : null,
     p: pax.map((p) => [fullName(p), Number.isFinite(p.age) ? p.age : 0, roomNo(get(p.roomId)), get(p.pickupId)?.name || '', p.health || special(p), p.guardianName || '', p.guardianPhone || '', flag(p)]),
     d: [...drivers.values()],
+    ...(demoMode() ? { dm: 1 } : {}), // made from the sample: the page says so
     ...brandOf(plan, { logo: true }),
   };
 }

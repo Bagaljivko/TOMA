@@ -51,7 +51,7 @@ export async function installDrive(ctx, d, device) {
     if (dm && m === 'DELETE') { const had = d.files.delete(dm[1]); d.writes.push({ device, op: 'delete' }); return r.fulfill({ status: had ? 204 : 404, headers: cors, body: had ? '' : JSON.stringify({ error: { message: 'not found' } }) }); }
     if (m === 'GET' && path === '/drive/v3/files') {
       let list = [...d.files.values()].filter((f) => !f.trashed);
-      if (/mimeType='application\/vnd.google-apps.folder'/.test(q)) list = list.filter((f) => f.folder && (/toma-rec/.test(q) ? f.appProperties?.app === 'toma-rec' && f.parents?.[0] === /'([^']+)' in parents/.exec(q)?.[1] : /appProperties/.test(q) ? f.appProperties?.app === 'toma' : f.name === 'TOMA'));
+      if (/mimeType='application\/vnd.google-apps.folder'/.test(q)) list = list.filter((f) => f.folder && (/toma-rec/.test(q) ? f.appProperties?.app === 'toma-rec' && f.parents?.[0] === /'([^']+)' in parents/.exec(q)?.[1] : /appProperties/.test(q) ? f.appProperties?.app === (/key='app' and value='([^']+)'/.exec(q)?.[1] || 'toma') : f.name === (/name='([^']+)'/.exec(q)?.[1] || 'TOMA')));
       else if (/toma-rec/.test(q) && !/ in parents/.test(q)) { // VA: the kept recordings of one trip / take
         const pairs = [...q.matchAll(/key='(\w+)' and value='([^']+)'/g)].filter((x) => x[1] !== 'app');
         list = list.filter((f) => !f.folder && f.appProperties?.app === 'toma-rec' && pairs.every(([, k, v]) => f.appProperties[k] === v));
@@ -100,10 +100,10 @@ export async function installDrive(ctx, d, device) {
 }
 
 /** Local storage for a device that is signed in to Google and uses its real data (not the sample plan). */
-export const deviceInit = (dev, { account = '1234', email = 'ana.test@example.com', noLocks = false, connected = true } = {}) => `
+export const deviceInit = (dev, { account = '1234', email = 'ana.test@example.com', noLocks = false, connected = true, demo = false } = {}) => `
   if (!localStorage.getItem('toma-device')) {
     localStorage.setItem('toma-device', JSON.stringify(${JSON.stringify(dev)}));
-    localStorage.setItem('toma-demo', 'false');
+    localStorage.setItem('toma-demo', '${demo}');
     ${connected ? `localStorage.setItem('toma-google', JSON.stringify({ connected: true, email: ${JSON.stringify(email)}, name: 'Ana', userId: ${JSON.stringify(account)} }));
     localStorage.setItem('toma-google-token', JSON.stringify({ t: 'at-${dev}', exp: Date.now() + 864e5 }));` : ''}
   }

@@ -15,7 +15,7 @@ import { shareFailure } from '../shareerr.js';
 import { openPreview } from '../preview.js';
 import { local } from '../store.js';
 
-const drive = () => createDrive({ token: (force) => getToken({ force, silent: true }) });
+const drive = () => createDrive({ token: (force) => getToken({ force, silent: true }), space: demoMode() ? 'demo' : 'real' }); // the sample's guide link lives in the sample's own folder
 const linkOf = (gl) => new URL('v.html', location.href).href.replace(/[?#].*$/, '') + guideHash(gl.id, gl.k);
 const fileName = (g) => `vodic-${String(g.name || 'grupa').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'dj').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40) || 'grupa'}.toma-list`;
 
@@ -37,9 +37,8 @@ export function guideLinkSheet(g) {
   async function draw() {
     const cur = get(g.id), gl = cur?.guideLink;
     const b = copyBtn(); if (b) b.hidden = !gl;
-    if (demoMode()) { box.innerHTML = `<p class="note">${icon('lock')} ${esc(t('gl.sample'))}</p>${pvBtn()}`; return; } // the sample plan never goes to a real Drive
     if (!authState().connected) {
-      box.innerHTML = `<p class="note">${icon('lock')} ${esc(t('gl.needDrive'))}</p>${what}<button type="button" class="btn wide" data-act="glConnect">${icon('drive')}<span>${esc(t('gl.connect'))}</span></button>`;
+      box.innerHTML = `<p class="note">${icon('lock')} ${esc(t('gl.needDrive'))}</p>${what}<button type="button" class="btn wide" data-act="glConnect">${icon('drive')}<span>${esc(t('gl.connect'))}</span></button><p class="gl-pv">${pvBtn(true)}</p>`;
       return;
     }
     if (!gl) {
@@ -58,7 +57,6 @@ export function guideLinkSheet(g) {
   async function run(fn) { if (busy) return; busy = true; await draw(); try { await fn(); } catch (e) { fail(e); } busy = false; if (box.isConnected) await draw(); }
 
   const make = () => run(async () => {
-    if (demoMode()) { toast(t('gl.sample')); return; }
     const pkg = guidePackage(g.id), key = newKey(), d = drive();
     const id = await d.create(await d.folder(), fileName(g), new Blob([await sealPkg(pkg, key)], { type: 'application/octet-stream' }), { kind: 'guide' });
     try { await d.share(id); } catch (e) { await d.remove(id).catch(() => {}); throw Object.assign(e, { step: 'share' }); } // sharing by link refused (some organisations forbid it): leave nothing behind

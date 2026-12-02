@@ -130,6 +130,7 @@ function fail(msg) { el.innerHTML = `<div class="vw-empty">${icon('warn')}<p>${e
 
 function render(pkg) { paintPkg(pkg); banner(); }
 function paintPkg(pkg) {
+  if (pkg.dm && !document.querySelector('[data-pv]')) { const b = document.createElement('div'); b.className = 'vw-pv'; b.setAttribute('data-pv', ''); b.innerHTML = `<b>${esc(t('pv.sample'))}</b><span>${esc(t('pv.sampleData'))}</span>`; el.before(b); } // a sample list says so on every phone that opens it
   brandId = pkg.ac || ''; paintBrand();
   document.title = t(pkg.k === 'gd' ? 'gl.v.title' : pkg.k === 'trv' ? (pkg.gk === 'school' ? 'vw.titleParents' : 'vw.titleTravelers') : 'vw.titleDriver');
   if (pkg.k === 'trv') return renderTrv(pkg);
