@@ -201,4 +201,7 @@ export default {
  'fq.menu': 'Pitanja i odgovori',
  'ex.markNote': 'PRIMER — izmišljeni podaci, ne za stvarnu upotrebu',
  'ex.realNo': 'Ovo je primer. Nemoj da upisuješ prave telefone ni JMBG — za prave podatke izađi iz primera.',
+ 'wn.062.sobe': "Sobe: hoteli se biraju iz jednog reda — čipovi do pet hotela, a za više jedan čip i pretraga po imenu ili mestu; „Greške“ filtrira samo sobe sa greškom, a dugmad na vrhu uvek ostaju na ekranu.",
+ 'wn.062.faq': "Novo: „Pitanja i odgovori“ (Ctrl+K) — kratki odgovori na ono što se najčešće pita na prikazu.",
+ 'wn.062.safe': "Primer: sve što izađe iz primera (Excel, štampa) nosi oznaku PRIMER, a upisan pravi broj telefona ili JMBG dobija tihu opomenu.",
 };

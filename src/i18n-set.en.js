@@ -209,4 +209,7 @@ export default {
  'fq.menu': 'Questions and answers',
  'ex.markNote': 'SAMPLE — invented data, not for real use',
  'ex.realNo': 'This is a sample. Do not type real phone numbers or personal ID numbers — leave the sample for real data.',
+ 'wn.062.sobe': "Rooms: pick a hotel from one row — chips up to five hotels, one chip plus a search by name or place for more; “Errors” filters only the rooms with an error, and the buttons on top always stay on screen.",
+ 'wn.062.faq': "New: “Questions and answers” (Ctrl+K) — short answers to what people most often ask at a demo.",
+ 'wn.062.safe': "Sample: anything that leaves the sample (Excel, print) is marked SAMPLE, and a real phone number or personal ID typed into it gets a quiet hint.",
 };
