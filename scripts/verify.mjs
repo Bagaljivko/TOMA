@@ -10,6 +10,7 @@ import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { tmpdir } from 'node:os';
 import { SEMVER, readVersions, problems, setVersion } from './versions.mjs';
+import { syntaxErrors, specsLoad } from './preflight.mjs';
 import { compare, addRun, streak, gateQualified, emptyLedger } from '../tests/e2e/ledger.mjs';
 
 const ROOT = process.env.TOMA_VERIFY_ROOT || join(dirname(fileURLToPath(import.meta.url)), '..'); // (the env override is for the unit test only)
@@ -81,6 +82,11 @@ const target = process.argv.slice(2).find((a) => SEMVER.test(a)) || null;
 const bad = problems(readVersions(ROOT), target);
 if (bad.length) { console.error(`VERIFY REFUSED: ${bad.join('; ')}`); process.exit(1); }
 if (target) { const ch = setVersion(ROOT, target); if (ch.length) console.log(`version ${target}: ${ch.join(', ')}`); }
+// ---- preflight: a syntax error anywhere stops the run in seconds, not after the unit suite ----
+const syntax = await syntaxErrors(ROOT);
+if (syntax.length) { console.error(`VERIFY REFUSED: ${syntax.length} file(s) do not parse\n${syntax.slice(0, 5).map((x) => `  ${x.file}\n    ${x.error.replace(/\n/g, '\n    ')}`).join('\n')}`); process.exit(1); }
+const loadErr = specsLoad(ROOT);
+if (loadErr) { console.error(`VERIFY REFUSED: the browser specs do not load (tests/e2e/run.mjs --list)\n${loadErr}`); process.exit(1); }
 if (process.env.TOMA_VERIFY_CHECK_ONLY === '1') { console.log(`versions agree: ${readVersions(ROOT).app}`); process.exit(0); }
 
 if (existsSync(LOCK)) { const pid = Number(readFileSync(LOCK, 'utf8')); let alive = false; try { process.kill(pid, 0); alive = true; } catch {} if (alive) { console.error(`VERIFY REFUSED: another run is going (pid ${pid})`); process.exit(2); } }
