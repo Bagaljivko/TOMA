@@ -26,6 +26,16 @@ export const SHOTS = {
   msg: { hash: '#/grupe/grp_skola', click: '[data-act=remind], .gd-acts .btn:has-text("Poruke")', sel: '.sheet', ox: 0, oy: 0 },
   mail: { hash: '#/sobe', click: '[data-act=kitchen]', sel: '.sheet', ox: 0, oy: 0 },
   nav: { hash: '#/rute', sel: 'html', ox: 35, oy: 60, phone: true },
+  // the screen guide (K): one picture per main screen, from the sample agency
+  'g-pregled': { hash: '#/pregled', sel: '.dash-ready', ox: -6, oy: -6 },
+  'g-grupe': { hash: '#/grupe', sel: '.pane-scroll', ox: 0, oy: 0 },
+  'g-rute': { hash: '#/rute', sel: '.pane-scroll', ox: 0, oy: 0 },
+  'g-sobe': { hash: '#/sobe', sel: '.pane-scroll', ox: 0, oy: 0 },
+  'g-reci': { hash: '#/reci-tomi', sel: 'html', ox: 600, oy: 160 },
+  'g-podaci': { hash: '#/podaci', sel: '.v-podaci .ucard', ox: -6, oy: -6 },
+  'g-profili': { hash: '#/podaci/profili', sel: '.pane-scroll', ox: 0, oy: 0 },
+  'g-dokumenti': { hash: '#/podaci', sel: '[data-docs]', ox: -6, oy: -6 },
+  'g-uplate': { hash: '#/grupe/grp_skola', click: '[data-act=pay]', sel: '.sheet', ox: 0, oy: 0 },
 };
 export async function makeShots(ids = Object.keys(SHOTS), out = join(ROOT, 'img', 'explain')) {
   mkdirSync(out, { recursive: true });

@@ -35,6 +35,7 @@ import settingsView, { installFlow } from './views/settings.js';
 import { startTakes, reapplyRtDot } from './views/recui.js';
 import tripsView from './views/tripsui.js';
 import analyticsView from './views/analyticsui.js';
+import howView from './views/howui.js';
 import reciView from './views/reci.js';
 import { armSampleGuard, sampleNudge } from './samplewarn.js';
 import { forgetKeepSwitch } from './transcripts.js';
@@ -51,7 +52,7 @@ const NAV = [ // the tab bar / sidebar (keys 1–5)
   ['podaci', 'data', 'nav.data', dataView], // desktop sidebar (below a divider); on the phone Podaci is reached from Pregled, the palette and Podešavanja
 ];
 // Settings: from the photo (phone) or the gear next to your name (sidebar) — not a tab
-const ROUTES = [...NAV, ['podesavanja', 'settings', 'nav.settings', settingsView], ['putovanja', 'route', 'tr.title', tripsView], ['analitika', 'data', 'an.title', analyticsView]];
+const ROUTES = [...NAV, ['podesavanja', 'settings', 'nav.settings', settingsView], ['putovanja', 'route', 'tr.title', tripsView], ['analitika', 'data', 'an.title', analyticsView], ['kako-radi', 'info', 'guide.title', howView]];
 const DEFAULT = 'pregled';
 // Coming back to a main tab with nothing changed (no record, no preference, same link, language, day and window size) keeps what is drawn:
 // show() asks for a render, and the wrapper below answers only when something is different. Other screens always render (they show live state).

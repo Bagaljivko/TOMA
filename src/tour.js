@@ -5,6 +5,7 @@ import { t } from './i18n.js';
 import { esc, icon, layout, closeTopSheet, sheetOpen } from './ui.js';
 import { local, all, demoMode, setTrip, currentTripId } from './store.js';
 import { whoToTell } from './views/tellui.js';
+import { openGuide } from './screenguide.js';
 
 // Two tours: 'first' (7 steps — prepare a trip: people, money, transport, rooms, where the data lives; offered once on the first launch)
 // and 'more' (8 steps — telling people, documents, several trips, analytics; started from About / the palette, never offered by itself).
@@ -13,30 +14,30 @@ const firstGroup = () => { const g = all('group')[0]; return g ? `#/grupe/${g.id
 // 'primer': a walk over the sample agency (Isprobaj TOMA) — each step opens a real screen of one of its trips (`trip`), Esc, the top bar and the browser's Back leave.
 const TOURS = {
   primer: [
-    { hash: '#/pregled', sel: ['.dash-hero'], key: 'p1', trip: 'pln_zlatibor' },
-    { hash: '#/rute', sel: ['.v-rute .vh [data-act=optimize]'], key: 'p2', trip: 'pln_lipa' },
-    { hash: '#/reci-tomi', sel: ['.v-reci-tomi', '.v-reci'], key: 'p3' },
-    { hash: '#/grupe/grp_lipa', sel: ['.v-grupe .gd-acts [data-act=remind]'], key: 'p4', trip: 'pln_lipa' },
-    { hash: '#/grupe/grp_jelovac', sel: ['.v-grupe .gd-acts [data-act=pay]'], key: 'p5', trip: 'pln_jelovac' },
+    { hash: '#/pregled', sel: ['.dash-hero'], key: 'p1', g: 'pregled', trip: 'pln_zlatibor' },
+    { hash: '#/rute', sel: ['.v-rute .vh [data-act=optimize]'], key: 'p2', g: 'rute', trip: 'pln_lipa' },
+    { hash: '#/reci-tomi', sel: ['.v-reci-tomi', '.v-reci'], key: 'p3', g: 'reci' },
+    { hash: '#/grupe/grp_lipa', sel: ['.v-grupe .gd-acts [data-act=remind]'], key: 'p4', g: 'grupe', trip: 'pln_lipa' },
+    { hash: '#/grupe/grp_jelovac', sel: ['.v-grupe .gd-acts [data-act=pay]'], key: 'p5', g: 'uplate', trip: 'pln_jelovac' },
     { hash: '#/grupe/grp_lipa', sel: ['.v-grupe .gd-acts [data-act=parents]'], key: 'p6', trip: 'pln_lipa' },
     { hash: '#/podesavanja/povezivanja', sel: ['.v-podesavanja .cn-wrap', '.v-podesavanja .cn-li', '.v-podesavanja .cn-page'], key: 'p7' },
   ],
   first: [
-    { hash: '#/pregled', sel: ['.dash-hero', '[data-e3]'], key: 'trip' },
+    { hash: '#/pregled', sel: ['.dash-hero', '[data-e3]'], key: 'trip', g: 'pregled' },
     { hash: '#/pregled', sel: ['.dash-att', '.dash-ready', '[data-e3]'], key: 'attention' },
-    { hash: '#/podaci', sel: ['.v-podaci .ucard'], key: 'import' },
-    { hash: firstGroup, sel: ['.v-grupe .gd-acts [data-act=pay]'], key: 'pay', needs: 'group' },
-    { hash: '#/rute', sel: ['.v-rute .vh [data-act=optimize]'], key: 'optimize' },
-    { hash: '#/sobe', sel: ['.v-sobe .vh [data-act=auto]'], key: 'rooms' },
+    { hash: '#/podaci', sel: ['.v-podaci .ucard'], key: 'import', g: 'podaci' },
+    { hash: firstGroup, sel: ['.v-grupe .gd-acts [data-act=pay]'], key: 'pay', g: 'uplate', needs: 'group' },
+    { hash: '#/rute', sel: ['.v-rute .vh [data-act=optimize]'], key: 'optimize', g: 'rute' },
+    { hash: '#/sobe', sel: ['.v-sobe .vh [data-act=auto]'], key: 'rooms', g: 'sobe' },
     { hash: '#/podesavanja/napredno', sel: ['.v-podesavanja [data-seg=demo]'], key: 'demo', up: '.set-row', needs: 'demo' }, // what the sample is and how to switch it off (user, 2026-11-30)
     { hash: '#/podesavanja', sel: ['.v-podesavanja .drive-row'], key: 'drive' },
   ],
   more: [
-    { hash: firstGroup, sel: ['.v-grupe .gd-acts [data-act=guideLink]'], key: 'links', needs: 'group' },
+    { hash: firstGroup, sel: ['.v-grupe .gd-acts [data-act=guideLink]'], key: 'links', g: 'grupe', needs: 'group' },
     { hash: firstGroup, sel: ['.v-grupe .gd-acts [data-act=remind]'], key: 'msgs', needs: 'group' },
     { hash: '#/pregled', sel: ['.dash-att [data-go*="tell=1"]'], key: 'tell', needs: 'tell' }, // only when something is out of date (the row it points at exists only then)
     { hash: '#/rute', sel: ['.v-rute .map-pane', '#routeMap'], key: 'map' },
-    { hash: '#/podaci', sel: ['.v-podaci [data-docs]'], key: 'docs' },
+    { hash: '#/podaci', sel: ['.v-podaci [data-docs]'], key: 'docs', g: 'dokumenti' },
     { hash: '#/putovanja', sel: ['.v-putovanja .trip-card'], key: 'trips' },
     { hash: '#/analitika', sel: ['.v-analitika .an-cur', '.v-analitika .dash-top'], key: 'an' },
   ],
@@ -46,6 +47,8 @@ const stepsFor = (id) => TOURS[id].filter((s) => (s.trip ? true : s.needs === 'g
 /** The selectors of every step of a tour (tests walk them: a step that finds nothing must fail loudly, not wait). */
 export const tourSteps = (id) => stepsFor(id).map((s) => ({ sel: s.sel, up: s.up || '' }));
 const stepsOf = () => state.steps;
+/** The screen card a stop offers: only the FIRST stop of a screen in this tour (two stops on one screen would repeat the same example). */
+const guideAt = (i) => { const st = stepsOf(), g = st[i]?.g; return g && !st.slice(0, i).some((x) => x.g === g) ? g : ''; };
 const hashOf = (step) => (typeof step.hash === 'function' ? step.hash() : step.hash);
 
 let state = null;
@@ -98,9 +101,9 @@ async function show(i) {
   el?.scrollIntoView({ block: el.getBoundingClientRect().height > innerHeight * 0.5 ? 'start' : 'center', behavior: 'instant' }); // a tall list is shown from its top, not from its middle
   state.el = el; state.had = !!el; state.retry = 0;
   card.innerHTML = `<div class="tour-top"><span class="tour-n">${i + 1}/${stepsOf().length}</span><button type="button" class="icon-btn" data-tour="close" aria-label="${esc(t('tour.skip'))}">${icon('x')}</button></div>
-    <h3>${esc(t(`tour.${step.key}.t`))}</h3><p>${esc(t(`tour.${step.key}.d`))}</p>
+    <h3>${esc(t(`tour.${step.key}.t`))}</h3><p>${esc(t(`tour.${step.key}.d`))}</p>${guideAt(i) ? `<div class="tour-ex"><small>${esc(t('guide.exLabel'))}</small><span>${esc(t(`guide.${guideAt(i)}.tour`))}</span></div><button type="button" class="tour-ml" data-tour="guide" data-g="${guideAt(i)}">${esc(t(`guide.more.${guideAt(i)}`))}${icon('chevR')}</button>` : ''}
     <div class="tour-dots" aria-hidden="true">${stepsOf().map((_, k) => `<i class="${k === i ? 'on' : ''}"></i>`).join('')}</div>
-    ${i === stepsOf().length - 1 && state.id === 'first' ? `<button type="button" class="btn tour-more" data-tour="more">${esc(t('tour.moreGo'))}</button>` : ''}<div class="tour-f"><button type="button" class="btn ghost" data-tour="skip">${esc(t('tour.skip'))}</button><span></span>${i ? `<button type="button" class="btn" data-tour="back">${esc(t('tour.back'))}</button>` : ''}<button type="button" class="btn primary" data-tour="next">${esc(i === stepsOf().length - 1 ? t('tour.done') : t('tour.next'))}</button></div>`;
+    ${i === stepsOf().length - 1 ? `<button type="button" class="tour-ml" data-tour="howto">${esc(t('guide.tourLink'))}${icon('chevR')}</button>` : ''}${i === stepsOf().length - 1 && state.id === 'first' ? `<button type="button" class="btn tour-more" data-tour="more">${esc(t('tour.moreGo'))}</button>` : ''}<div class="tour-f"><button type="button" class="btn ghost" data-tour="skip">${esc(t('tour.skip'))}</button><span></span>${i ? `<button type="button" class="btn" data-tour="back">${esc(t('tour.back'))}</button>` : ''}<button type="button" class="btn primary" data-tour="next">${esc(i === stepsOf().length - 1 ? t('tour.done') : t('tour.next'))}</button></div>`;
   card.classList.remove('busy'); state.busy = false;
   place(); card.classList.remove('in'); void card.offsetWidth; card.classList.add('in'); // measured first, then shown: opacity + a small slide only
   card.querySelector('[data-tour=next]').focus({ preventScroll: true });
@@ -118,6 +121,13 @@ export function endTour(done = false) {
   if (done && id !== 'primer') local.set(id === 'more' ? 'tour-more-done' : 'tour-done', true);
 }
 
+/** "Više": the screen's card opens above the walk (the walk hides, comes back when the card is closed; "Otvori" leaves the walk like any other link). */
+function openCard(id) {
+  const me = state, card = openGuide(id); if (!card) return;
+  me.root.hidden = true;
+  card.result?.finally(() => { if (state === me) { me.root.hidden = false; place(); me.root.querySelector('[data-tour=next]')?.focus({ preventScroll: true }); } });
+}
+
 /** Start a tour: 'first' (the first launch / About) or 'more'. go: the app's navigate(hash). */
 export function startTour(go, id = 'first') {
   if (state) return;
@@ -128,7 +138,7 @@ export function startTour(go, id = 'first') {
   root.innerHTML = `${id === 'primer' ? `<div class="tour-primer"><span>${esc(t('ex.demoRow'))}</span><button type="button" data-tour="leave" aria-label="${esc(t('ex.leaveDemo'))}" title="${esc(t('ex.leaveDemo'))}">${icon('x')}</button></div>` : ''}<div class="tour-hole"></div><div class="tour-card"></div>`;
   document.body.append(root);
   const onKey = (e) => {
-    if (!state) return;
+    if (!state || state.root.hidden) return;
     if (e.key === 'Escape') { e.stopPropagation(); e.preventDefault(); endTour(); }
     else if (e.key === 'ArrowRight') { e.preventDefault(); if (!state.busy) next(); }
     else if (e.key === 'ArrowLeft' && state.i) { e.preventDefault(); if (!state.busy) show(state.i - 1); }
@@ -137,7 +147,7 @@ export function startTour(go, id = 'first') {
   root.addEventListener('click', (e) => {
     const b = e.target.closest('[data-tour]'); if (!b) return;
     const a = b.dataset.tour;
-    if (a === 'next') { if (!state.busy) next(); } else if (a === 'back') { if (!state.busy) show(state.i - 1); } else if (a === 'leave') { endTour(); import('./primer.js').then((m) => m.leavePrimer({ ask: false })); } else if (a === 'more') { if (!state.busy) { const g = state.go; endTour(true); startTour(g, 'more'); } } else endTour();
+    if (a === 'next') { if (!state.busy) next(); } else if (a === 'back') { if (!state.busy) show(state.i - 1); } else if (a === 'leave') { endTour(); import('./primer.js').then((m) => m.leavePrimer({ ask: false })); } else if (a === 'guide') { if (!state.busy) openCard(b.dataset.g); } else if (a === 'howto') { if (!state.busy) { const g = state.go; endTour(true); g('#/kako-radi'); } } else if (a === 'more') { if (!state.busy) { const g = state.go; endTour(true); startTour(g, 'more'); } } else endTour();
   });
   const tid = TOURS[id] ? id : 'first';
   state = { root, go, id: tid, steps: stepsFor(tid), i: 0, busy: false, el: null, onKey };

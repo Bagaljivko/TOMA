@@ -2116,3 +2116,12 @@ body.tour-bar .dm-frame { display: none; } /* the walkthrough's bar already says
 @media (max-width: 759px) { .cn-wide .cn-fig { display: none; } .cn-st .cn-path { display: none; } .cn-ex .tbl th, .cn-ex .tbl td { padding: 6px 7px; } .cn-ex { -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 22px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 22px), transparent); } }
 /* a sheet opened from the full-screen map sits above it */
 body:has(.cn-ov) .sheet-back { z-index: 1400; }
+
+/* Screen guide (K): one real agency example in a tour stop, and its "Više" link */
+.tour[hidden] { display: none; }
+.tour-ex { margin: 10px 0 0; padding: 8px 10px; background: var(--surface-2); border-radius: var(--r-xs); display: flex; flex-direction: column; gap: 3px; }
+.tour-ex small { font: 600 calc(10.5px * var(--ts)) var(--mono); letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.tour-ex span { color: var(--text-2); font-size: calc(13.5px * var(--ts)); line-height: 1.4; }
+.tour-ml { display: inline-flex; align-items: center; gap: 2px; min-height: 44px; margin: 0 0 -6px; padding: 0; border: 0; background: none; color: var(--text); font: 600 calc(14px * var(--ts)) var(--font); cursor: pointer; }
+.tour-ml:hover { text-decoration: underline; } .tour-ml .ic { width: 16px; height: 16px; }
+.how-page .set-row small { white-space: normal; }

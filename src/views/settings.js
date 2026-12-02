@@ -129,6 +129,7 @@ function mainPage(a, s, me) {
           ${setRow({ href: '#/podesavanja/napredno', ic: icon('sliders'), label: t('set.advRow') })}
         </div></section>
         <section class="set-sec"><div class="set-group">
+          ${setRow({ href: '#/kako-radi', ic: icon('list'), label: t('guide.row') })}
           ${setRow({ href: '#/podesavanja/povratne-informacije', ic: icon('chat'), sub: 'feedback', label: t('set.fbRow'), extra: pending() ? `<span class="tag warn">${esc(tn('fb.waiting', pending()))}</span>` : '' })}
           <a class="set-row btnrow about-link" href="#/podesavanja/o-aplikaciji"><img src="icons/icon.svg" alt="" width="38" height="38"><div class="set-t"><b>${esc(t('about.title'))}</b></div><span class="set-v">v${esc(APP_VERSION)}</span>${chev()}</a>
         </div></section>
