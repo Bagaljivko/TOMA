@@ -21,6 +21,8 @@ import srCx from './i18n-cx.sr.js'; // E17 / E38 texts (cancelled traveler)
 import enCx from './i18n-cx.en.js';
 import srSet from './i18n-set.sr.js'; // S1 texts (calm Settings)
 import enSet from './i18n-set.en.js';
+import srConn from './i18n-conn.sr.js'; // Povezivanja texts
+import enConn from './i18n-conn.en.js';
 
 const sr = {
   'html.lang': 'sr-Latn',
@@ -154,7 +156,7 @@ const sr = {
   'nt.title': 'Zadaci i beleške', 'nt.tasks': 'Zadaci', 'nt.subTrip': 'Za celo putovanje', 'nt.none': 'Nema otvorenih zadataka.', 'nt.more': 'Još {n} u spisku.', 'nt.all': 'Sve', 'nt.call': 'Beleška o pozivu', 'nt.meeting': 'Sažetak sastanka',
   'nt.markDone': 'Označi kao urađeno', 'nt.markOpen': 'Vrati među otvorene', 'nt.due': 'rok {d}', 'nt.fromAi': 'Predložio Gemini, potvrđeno', 'nt.addPh': 'Novi zadatak…', 'nt.add': 'Dodaj', 'nt.deleted': 'Obrisano.', 'nt.doneN': ['{n} urađen', '{n} urađena', '{n} urađenih'],
   'nt.notes': 'Beleške', 'nt.noNotes': 'Još nema beleški. Posle poziva upiši par rečenica — za 10 sekundi.', 'nt.where': 'Beleške i zadaci su samo za tim planera: ne idu u linkove za vozača, vodiča i roditelje, niti u procenat spremnosti.',
-  'nt.k.call': 'Beleška o pozivu', 'nt.k.meeting': 'Sažetak sastanka', 'nt.wholeTrip': 'Celo putovanje', 'nt.callSub': 'Par rečenica, bez snimanja', 'nt.who': 'Ko je zvao / koga si zvao', 'nt.whoPh': 'npr. nastavnica Jelena, hotel Borova Kosa', 'nt.group': 'Grupa', 'nt.text': 'Šta je dogovoreno', 'nt.textPh': 'npr. šalje spisak do petka, treba još 2 sobe',
+  'nt.k.call': 'Beleška o pozivu', 'nt.k.meeting': 'Sažetak sastanka', 'nt.wholeTrip': 'Celo putovanje', 'nt.callSub': 'Par rečenica, bez snimanja', 'nt.who': 'Ko je zvao / koga si zvao', 'nt.whoPh': 'npr. nastavnica Jelena, hotel Olimp', 'nt.group': 'Grupa', 'nt.text': 'Šta je dogovoreno', 'nt.textPh': 'npr. šalje spisak do petka, treba još 2 sobe',
   'nt.follow': 'Zadatak posle poziva (nije obavezno)', 'nt.followPh': 'Šta treba da uradim?', 'nt.dueL': 'Rok', 'nt.callHint': 'Brojeve dokumenata i privatne stvari o kolegama ne upisuj ovde — to ide kod putnika. Poziv se ne snima, ovo je samo tvoja beleška.', 'nt.err.text': 'Upiši bar nekoliko reči.', 'nt.saved': 'Beleška je sačuvana.', 'nt.savedBoth': 'Beleška i zadatak su sačuvani.',
   'nt.meetingSub': 'Beleške → sažetak → zadaci, ti potvrđuješ', 'nt.paste': 'Beleške sa sastanka (ukucane ili zalepljene)', 'nt.pastePh': 'Zalepi ili upiši šta je rečeno i dogovoreno…', 'nt.rawNotStored': 'Ovaj tekst se ne čuva — čuvaju se samo sažetak i zadaci koje potvrdiš.',
   'nt.consent': 'Ovaj tekst se šalje Google Gemini-ju (tvojim ključem, na Google-ove servere, moguće van Srbije) samo da napravi sažetak. Odgovoran/na si za ono što upišeš: bez brojeva dokumenata i bez privatnih podataka kolega i klijenata.', 'nt.makeSummary': 'Napravi sažetak', 'nt.making': 'Pravim sažetak…', 'nt.manual': 'Napiši sažetak i zadatke ručno', 'nt.noKey': 'Za automatski sažetak treba tvoj Gemini ključ.',
@@ -401,7 +403,7 @@ const sr = {
   'dash.attention': 'Šta traži pažnju', 'dash.allGood': 'Sve je spremno — nema otvorenih problema.', 'dash.departures': 'Polasci', 'dash.noDeps': 'Još nema ruta — pokreni Optimizuj.', 'dash.look': 'Pogledaj', 'dash.assign': 'Dodeli',
   'dash.a.noBus': ['{n} putnik nema prevoz', '{n} putnika nemaju prevoz', '{n} putnika nema prevoz'], 'dash.a.noRoom': ['{n} putnik nema sobu', '{n} putnika nemaju sobu', '{n} putnika nema sobu'], 'dash.a.roomErr': ['{n} greška u rasporedu soba', '{n} greške u rasporedu soba', '{n} grešaka u rasporedu soba'], 'dash.a.noGuide': ['{n} grupa nema vodiča', '{n} grupe nemaju vodiča', '{n} grupa nema vodiča'], 'dash.a.gemini': 'Podesi Gemini da čitaš fotografije i tekst',
   'dash.t.optimize': 'Izračunaj najbolje rute', 'dash.t.assign': 'Automatski raspored soba', 'dash.t.data': 'Uvoz spiskova i istorija', 'dash.t.paste': 'Poruka ili spisak → putnici', 'dash.t.profiles': 'Putnici, osoblje, hoteli, vozila',
-  'plan.mine': 'Moj plan', 'demo.badge': 'PRIMER', 'demo.title': 'Primer plana (za prikazivanje)', 'demo.hint': 'Uključeno: TOMA prikazuje primer putovanja da je pokažeš nekome. Tvoji pravi podaci su sakriveni i netaknuti.',
+  'plan.mine': 'Moj plan', 'demo.badge': 'PRIMER', 'demo.title': 'Primer plana (za prikazivanje)', 'demo.hint': 'Uključeno: TOMA prikazuje primer putovanja da je pokažeš nekome. Tvoji pravi podaci su sakriveni i netaknuti. Hoteli su stvarni, rezervacije su izmišljene.',
   'demo.onTitle': 'Uključi primer plana', 'demo.onText': 'Učitaće se svež primer „Zlatibor — zimski vikend“. Tvoji pravi podaci ostaju sakriveni i netaknuti dok primer ne isključiš.', 'demo.onOk': 'Prikaži primer',
   'demo.offTitle': 'Isključi primer plana', 'demo.offText': 'Vraćaš se na svoje prave podatke. Primer ostaje po strani.', 'demo.offOk': 'Moji podaci',
   'dash.a.empty': 'Plan je prazan — uvezi spisak putnika ili vozila', 'dash.a.import': 'Uvezi', 'dash.a.demo': 'Želiš da vidiš kako izgleda pun plan?', 'dash.a.showDemo': 'Primer',
@@ -606,7 +608,7 @@ const en = {
   'nt.title': 'Tasks and notes', 'nt.tasks': 'Tasks', 'nt.subTrip': 'For the whole trip', 'nt.none': 'No open tasks.', 'nt.more': '{n} more in the list.', 'nt.all': 'All', 'nt.call': 'Call note', 'nt.meeting': 'Meeting summary',
   'nt.markDone': 'Mark as done', 'nt.markOpen': 'Back to open', 'nt.due': 'due {d}', 'nt.fromAi': 'Suggested by Gemini, confirmed', 'nt.addPh': 'New task…', 'nt.add': 'Add', 'nt.deleted': 'Deleted.', 'nt.doneN': ['{n} done', '{n} done'],
   'nt.notes': 'Notes', 'nt.noNotes': 'No notes yet. After a call, write a couple of sentences — 10 seconds.', 'nt.where': 'Notes and tasks are for the planner team only: they never go into the driver, guide or parent links or into the readiness score.',
-  'nt.k.call': 'Call note', 'nt.k.meeting': 'Meeting summary', 'nt.wholeTrip': 'The whole trip', 'nt.callSub': 'A couple of sentences, no recording', 'nt.who': 'Who called / who you called', 'nt.whoPh': 'e.g. teacher Jelena, hotel Borova Kosa', 'nt.group': 'Group', 'nt.text': 'What was agreed', 'nt.textPh': 'e.g. sends the list by Friday, needs 2 more rooms',
+  'nt.k.call': 'Call note', 'nt.k.meeting': 'Meeting summary', 'nt.wholeTrip': 'The whole trip', 'nt.callSub': 'A couple of sentences, no recording', 'nt.who': 'Who called / who you called', 'nt.whoPh': 'e.g. teacher Jelena, hotel Olimp', 'nt.group': 'Group', 'nt.text': 'What was agreed', 'nt.textPh': 'e.g. sends the list by Friday, needs 2 more rooms',
   'nt.follow': 'Follow-up task (optional)', 'nt.followPh': 'What do I need to do?', 'nt.dueL': 'Due', 'nt.callHint': 'Document numbers and private things about colleagues do not belong here — they go on the traveler\'s record. The call is not recorded; this is only your note.', 'nt.err.text': 'Write at least a few words.', 'nt.saved': 'Note saved.', 'nt.savedBoth': 'Note and task saved.',
   'nt.meetingSub': 'Notes → summary → tasks, you confirm', 'nt.paste': 'Meeting notes (typed or pasted)', 'nt.pastePh': 'Paste or type what was said and agreed…', 'nt.rawNotStored': 'This text is not kept — only the summary and the tasks you confirm are saved.',
   'nt.consent': 'This text is sent to Google Gemini (with your key, to Google servers, possibly outside Serbia) only to make a summary. You are responsible for what you type: no document numbers and no private data of colleagues or clients.', 'nt.makeSummary': 'Make a summary', 'nt.making': 'Making the summary…', 'nt.manual': 'Write the summary and tasks by hand', 'nt.noKey': 'An automatic summary needs your Gemini key.',
@@ -845,7 +847,7 @@ const en = {
   'dash.attention': 'Needs attention', 'dash.allGood': 'All set — nothing open.', 'dash.departures': 'Departures', 'dash.noDeps': 'No routes yet — run Optimize.', 'dash.look': 'Look', 'dash.assign': 'Assign',
   'dash.a.noBus': ['{n} traveler has no transport', '{n} travelers have no transport'], 'dash.a.noRoom': ['{n} traveler has no room', '{n} travelers have no room'], 'dash.a.roomErr': ['{n} error in the room plan', '{n} errors in the room plan'], 'dash.a.noGuide': ['{n} group has no guide', '{n} groups have no guide'], 'dash.a.gemini': 'Set up Gemini to read photos and text',
   'dash.t.optimize': 'Calculate the best routes', 'dash.t.assign': 'Automatic room plan', 'dash.t.data': 'Import lists and history', 'dash.t.paste': 'Message or list → travelers', 'dash.t.profiles': 'Travelers, staff, hotels, vehicles',
-  'plan.mine': 'My plan', 'demo.badge': 'SAMPLE', 'demo.title': 'Sample plan (for showing)', 'demo.hint': 'On: TOMA shows a sample trip so you can show it to someone. Your real data stays hidden and untouched.',
+  'plan.mine': 'My plan', 'demo.badge': 'SAMPLE', 'demo.title': 'Sample plan (for showing)', 'demo.hint': 'On: TOMA shows a sample trip so you can show it to someone. Your real data stays hidden and untouched. The hotels are real, the bookings are invented.',
   'demo.onTitle': 'Turn on the sample plan', 'demo.onText': 'A fresh sample "Zlatibor — zimski vikend" is loaded. Your real data stays hidden and untouched until you turn the sample off.', 'demo.onOk': 'Show the sample',
   'demo.offTitle': 'Turn off the sample plan', 'demo.offText': 'Back to your real data. The sample is set aside.', 'demo.offOk': 'My data',
   'dash.a.empty': 'The plan is empty — import a traveler or vehicle list', 'dash.a.import': 'Import', 'dash.a.demo': 'Want to see what a full plan looks like?', 'dash.a.showDemo': 'Sample',
@@ -921,7 +923,7 @@ const en = {
 Object.assign(sr, srIntake); Object.assign(en, enIntake); Object.assign(sr, srTpl); Object.assign(en, enTpl); Object.assign(sr, srFu); Object.assign(en, enFu); Object.assign(sr, srFn); Object.assign(en, enFn); Object.assign(sr, srRc); Object.assign(en, enRc);
 Object.assign(sr, srTrips); Object.assign(en, enTrips);
 Object.assign(sr, srTour); Object.assign(en, enTour);
-Object.assign(sr, srSet); Object.assign(en, enSet);
+Object.assign(sr, srSet); Object.assign(en, enSet); Object.assign(sr, srConn); Object.assign(en, enConn);
 Object.assign(sr, srAn); Object.assign(en, enAn);
 Object.assign(sr, srCx); Object.assign(en, enCx);
 export const DICTS = { sr, en };

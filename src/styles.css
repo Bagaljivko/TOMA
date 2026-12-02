@@ -1860,6 +1860,98 @@ body.is-demo .vh h1::after, .dh-demo { display: none !important; } /* the PRIMER
 .rec-row.bad .rc-det { margin-top: 2px; }
 .rt-chip { position: static; } /* the Danas chip scrolls with the feed: it never sits over a call */
 
+/* 'Isprobaj TOMA': the permanent small marker of the sample agency */
+.primer-pill { position: fixed; z-index: 880; top: calc(var(--sat, 0px) + 3px); left: 50%; transform: translateX(-50%); padding: 1px 9px; border-radius: var(--r-pill); background: var(--o-tint); color: var(--o-ink); font-size: calc(10.5px * var(--ts)); font-weight: 700; letter-spacing: .06em; text-transform: uppercase; pointer-events: none; }
+:root.is-dark .primer-pill { background: color-mix(in srgb, var(--o-1) 20%, var(--surface)); color: var(--o-1); }
+
+/* Sobe, phone: the hotel switch says it is hotels — a building icon before each name, and a row that scrolls when there are four or five */
+[data-slot=hotels] { overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; } [data-slot=hotels]::-webkit-scrollbar { display: none; }
+[data-slot=hotels] .seg button .ic { display: inline-block; } [data-slot=hotels] .seg button { white-space: nowrap; }
+.hotel-line { display: flex; align-items: center; gap: 8px; margin: 4px 0 0; color: var(--text-2); } .hotel-line .ic { width: 18px; height: 18px; color: var(--muted); } .hotel-line b { font-weight: 650; }
+
+/* "Pogledaj kao roditelj" — the real page in a phone frame (desktop side panel) and the thin bar on a phone */
+.pv-panel { position: fixed; top: 0; right: 0; bottom: 0; width: 400px; z-index: 60; display: flex; flex-direction: column; gap: 12px; padding: 14px 16px 16px; overflow-y: auto; background: var(--surface); border-left: 1px solid var(--line); box-shadow: -8px 0 24px rgba(0, 0, 0, .08); }
+.pv-h { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.pv-strip { font-size: 12px; font-weight: 600; letter-spacing: .04em; color: var(--text-2); }
+.pv-phone { align-self: center; width: 320px; height: 560px; flex: none; padding: 8px; border-radius: var(--r-sheet); background: var(--ink, #111); box-shadow: 0 0 0 1px var(--line); }
+.pv-phone iframe { display: block; width: 100%; height: 100%; border: 0; border-radius: var(--r-card); background: var(--bg); }
+.pv-qr { display: flex; gap: 14px; align-items: flex-start; }
+.pv-qr .qr-tile { width: 112px; height: 112px; }
+.pv-changed { padding: 10px 12px; border-radius: var(--r-row); background: var(--warn-bg, var(--surface-2)); font-size: 13.5px; }
+.pv-changed p { display: flex; gap: 8px; margin: 0 0 8px; } .pv-changed .ic { width: 18px; height: 18px; flex: none; }
+.pv-send { display: flex; gap: 8px; flex-wrap: wrap; }
+body.has-pv #shell { margin-right: 400px; }
+.vw-backbar { margin: 0 0 var(--s3, 12px); } .vw-backbar a { display: inline-flex; align-items: center; gap: 4px; padding: 6px 10px 6px 4px; border-radius: var(--r-pill); font-size: 13px; color: var(--text-2); text-decoration: none; } .vw-backbar .ic { width: 16px; height: 16px; }
+@media (max-width: 1099px) { .pv-panel { display: none; } }
+
+/* E3 — the empty plan: three steps, calm, one orange action */
+.e3 { display: flex; flex-direction: column; gap: var(--s4, 16px); max-width: 640px; margin-inline: auto; width: 100%; }
+.e3-card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-card); padding: 18px; box-shadow: var(--shadow-1, none); }
+.e3-card > header { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
+.e3-card h2 { margin: 0; font-size: calc(18px * var(--ts)); } .e3-of { font-size: 13px; color: var(--text-2); }
+.e3-bar { display: block; height: 4px; margin-bottom: 8px; } .e3-bar i { background: var(--text); }
+.e3-card ol { list-style: none; margin: 0; padding: 0; }
+.e3-step { display: grid; grid-template-columns: 32px 1fr; column-gap: 12px; align-items: start; padding: 14px 0; border-top: 1px solid var(--line); }
+.e3-step:first-child { border-top: 0; }
+.e3-step > :nth-child(3) { grid-column: 2; margin-top: 10px; justify-self: start; }
+.e3-n { display: grid; place-items: center; width: 28px; height: 28px; border-radius: var(--r-pill); background: var(--surface-2); font-weight: 600; font-size: 14px; }
+.e3-step.done .e3-n { background: var(--text); color: var(--surface); } .e3-n .ic { width: 16px; height: 16px; }
+.e3-t b { display: block; } .e3-t small { color: var(--text-2); }
+.e3-step.done .e3-t { opacity: .6; }
+.e3-acts { display: flex; gap: 8px; flex-wrap: wrap; }
+.e3-more { margin-top: 4px; }
+@media (max-width: 520px) { .e3 { gap: 12px; } .e3-card { padding: 16px; } }
+/* the bar above the sample tour */
+.tour-primer { position: fixed; top: 0; left: 0; right: 0; z-index: 2; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 14px; background: var(--text); color: var(--surface); font-size: 12px; letter-spacing: .04em; font-weight: 600; }
+.tour-primer button { all: unset; cursor: pointer; padding: 6px 10px; border-radius: var(--r-pill); background: rgba(255, 255, 255, .14); font-weight: 600; letter-spacing: 0; } .tour-primer button:focus-visible { outline: 2px solid currentColor; }
+
+/* Povezivanja — danas i sutra: the map only when the pane is ≥ 1160 px wide, else grouped lists (two columns when there is room) */
+.cn-wrap { display: grid; gap: 14px; }
+.cn-map, .cn-w { display: none; } .cn-leg.cn-w { display: none; }
+.cn-leg { align-items: center; gap: 10px 22px; padding: 12px 16px; border: 1px solid var(--line); border-radius: var(--r-row); background: var(--surface); flex-wrap: wrap; }
+.cn-li { display: flex; align-items: center; gap: 8px; font-size: calc(13px * var(--ts)); color: var(--muted); white-space: nowrap; }
+.cn-dirs { display: flex; align-items: center; gap: 14px; margin-left: auto; font-size: calc(12.5px * var(--ts)); color: var(--muted); white-space: nowrap; }
+.cn-dirs span, .cn-d, .cn-dd { display: inline-flex; align-items: center; gap: 5px; } .cn-dirs .ic, .cn-d .ic, .cn-dd .ic { width: 15px; height: 15px; color: var(--text-2); flex: none; }
+svg.ln { width: 34px; height: 10px; flex: none; } svg.ln line { stroke-linecap: round; stroke-width: 1.8; stroke: var(--text-2); }
+svg.ln.wait line { stroke: var(--muted); stroke-dasharray: 6 4; } svg.ln.idea line { stroke: var(--muted); stroke-dasharray: 1 5; }
+.tag.cn-wait { background: transparent; box-shadow: inset 0 0 0 1px var(--line-strong); color: var(--text-2); }
+.tag.cn-idea { background: transparent; box-shadow: inset 0 0 0 1px var(--faint); color: var(--muted); }
+.cn-foot { margin: 2px 4px 0; background: none; padding: 0; color: var(--muted); font-size: calc(12.5px * var(--ts)); }
+.cn-lists { display: grid; gap: 4px 18px; }
+.cn-g { display: flex; align-items: center; gap: 8px; margin: 14px 2px 8px; font-size: calc(12.5px * var(--ts)); color: var(--muted); } .cn-g em { margin-left: auto; font-style: normal; font: 500 calc(12px * var(--ts)) var(--mono); color: var(--faint); }
+.cn-list { display: grid; border: 1px solid var(--line); border-radius: var(--r-row); overflow: hidden; background: var(--surface); }
+.cn-list.wait { border-style: dashed; } .cn-list.idea { border-style: dotted; border-color: var(--faint); background: transparent; }
+.cn-r { display: flex; align-items: center; gap: 12px; min-height: 58px; padding: 8px 12px; width: 100%; text-align: left; color: var(--text); background: none; border: 0; cursor: pointer; } .cn-r + .cn-r { border-top: 1px solid var(--line); }
+.cn-r:hover, .cn-n:hover { background: var(--surface-2); } .cn-r:focus-visible, .cn-n:focus-visible { outline: 2px solid var(--text); outline-offset: -2px; }
+.hic { width: 34px; height: 34px; border-radius: var(--r-xs); display: grid; place-items: center; background: var(--surface-2); color: var(--text-2); flex: none; } .hic .ic { width: 18px; height: 18px; }
+.cn-r .tx, .cn-n .tx { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.cn-r b, .cn-n b { font-weight: 620; font-size: calc(14px * var(--ts)); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cn-r small, .cn-n small { color: var(--muted); font-size: calc(12px * var(--ts)); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cn-d, .cn-dd { font-size: calc(11.5px * var(--ts)); color: var(--muted); white-space: nowrap; }
+.cn-r.idea .hic, .cn-n.idea .hic { background: transparent; box-shadow: inset 0 0 0 1px var(--faint); color: var(--faint); } .cn-r.idea b, .cn-n.idea b { color: var(--text-2); font-weight: 560; }
+@container (min-width: 640px) { .cn-lists { grid-template-columns: 1fr 1fr; align-items: start; } }
+@container (min-width: 1120px) { /* the drawing is 1120 wide: the pane (content box) must hold it — a 1440 window qualifies, a 1280 one gets the lists */
+  .cn-lists, .cn-legend-line { display: none; }
+  .cn-map { display: block; position: relative; width: 1120px; margin: 0 auto; }
+  .cn-w { display: inline; } .cn-leg.cn-w { display: flex; }
+}
+.cn-map .wires { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.cn-map .w { fill: none; stroke-linecap: round; } .cn-map .w.on { stroke: var(--text-2); stroke-width: 1.6; color: var(--text-2); }
+.cn-map .w.wait { stroke: var(--muted); stroke-width: 1.5; stroke-dasharray: 7 5; color: var(--muted); }
+.cn-map .w.idea { stroke: var(--muted); stroke-width: 1.8; stroke-dasharray: 1 5; color: var(--muted); }
+.cn-map .hit { fill: none; stroke: transparent; stroke-width: 16; cursor: pointer; pointer-events: stroke; }
+.cn-hub { position: absolute; left: 498px; top: calc(50% - 62px); width: 124px; height: 124px; border-radius: var(--r-pill); background: var(--surface); box-shadow: 0 0 0 1px var(--line-strong); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; z-index: 2; }
+.cn-hub img { width: 46px; height: 46px; border-radius: var(--r-xs); } .cn-hub b { font-weight: 720; letter-spacing: .02em; margin-top: 4px; } .cn-hub small { color: var(--muted); font-size: calc(11.5px * var(--ts)); }
+.cn-n { position: absolute; width: 330px; height: 52px; display: flex; align-items: center; gap: 10px; padding: 0 12px 0 8px; border-radius: var(--r-field); background: var(--surface); border: 1px solid var(--line-strong); text-align: left; color: var(--text); z-index: 2; cursor: pointer; }
+.cn-n.wait { border-style: dashed; } .cn-n.idea { border: 1px dotted var(--faint); background: transparent; }
+.cn-gh { position: absolute; display: flex; align-items: center; gap: 8px; font-size: calc(12px * var(--ts)); color: var(--muted); z-index: 2; white-space: nowrap; }
+.cn-sh .cn-st { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 8px; }
+.cn-h { font-size: calc(12px * var(--ts)); font-weight: 650; letter-spacing: .05em; text-transform: uppercase; color: var(--muted); margin: 14px 2px 6px; }
+.cn-p { margin: 0 2px; color: var(--text-2); line-height: 1.5; font-size: calc(14.5px * var(--ts)); }
+.cn-need { cursor: default; pointer-events: none; }
+.cn-warn { display: flex; gap: 10px; align-items: flex-start; margin-top: 14px; padding: 10px 12px; border-radius: var(--r-field); background: var(--surface-2); color: var(--text-2); font-size: calc(13.5px * var(--ts)); line-height: 1.45; } .cn-warn .ic { width: 17px; height: 17px; flex: none; margin-top: 1px; color: var(--muted); }
+.cn-page { max-width: none; width: 100%; container-type: inline-size; } /* the pane itself decides: map from 1160 px */
+
 /* V1a — the guide's field notes */
 .fn-new { grid-template-columns: repeat(3, minmax(0, 1fr)); margin-bottom: 12px; }
 .fn-list { margin-top: 4px; } .fn-detail { padding: 14px; display: flex; flex-direction: column; gap: 8px; } .fn-detail p { margin: 0; font-size: calc(17px * var(--ts)); overflow-wrap: anywhere; }

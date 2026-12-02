@@ -117,7 +117,7 @@ await t('allotment (6.3): more rooms in use than the hotel holds → red cells a
   await page.locator('.ctx-row', { hasText: 'Kopiraj' }).click();
   const clip = await page.evaluate(() => navigator.clipboard.readText());
   const names = await page.evaluate(() => window.__toma.store.all('passenger').map((p) => p.lastName));
-  expect(clip.includes(`${used - 1} × Trokrevetna`) && clip.includes('12 × Dvokrevetna') && /Upit za sobe — Hotel Borova Kosa/.test(clip), 'request text: ' + clip.slice(0, 160));
+  expect(clip.includes(`${used - 1} × Trokrevetna`) && clip.includes('12 × Dvokrevetna') && /Upit za sobe — Hotel Olimp/.test(clip), 'request text: ' + clip.slice(0, 160));
   expect(!names.some((n) => n.length > 3 && clip.includes(n)), 'no traveler names in the request');
   await sh.getByRole('button', { name: 'Pošalji upit hotelu' }).click();
   await page.locator('.ctx-row', { hasText: 'E-mail' }).click();

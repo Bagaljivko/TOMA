@@ -67,7 +67,7 @@ await t('days (6.4) on a phone: day strip → a free day gets a day trip with tw
   const list = page.locator('.psheet [data-dy=trip]'); await list.waitFor();
   expect((await strip.locator('[data-day="1"] span').innerText()) === 'Izlet', 'the day is now a day trip');
   const rows = await list.locator('.stop').evaluateAll((l) => l.map((x) => [x.querySelector('.smain b').textContent, x.querySelector('.seta b').textContent]));
-  expect(rows.length === 4 && rows[0][0].includes('Borova Kosa') && rows[0][1] === '09:30' && rows[3][1] === back3 && back3 < back2 && rows[1][1] > '09:30' && rows[2][1] > rows[1][1], 'hotel → places → hotel with times: ' + JSON.stringify(rows));
+  expect(rows.length === 4 && rows[0][0].includes('Olimp') && rows[0][1] === '09:30' && rows[3][1] === back3 && back3 < back2 && rows[1][1] > '09:30' && rows[2][1] > rows[1][1], 'hotel → places → hotel with times: ' + JSON.stringify(rows));
   expect((await list.locator('[data-act=editTrip]').boundingBox()).height >= 43.5, 'Izmeni is a 44 px target on a phone (designer)');
   await page.waitForFunction(() => window.__tomaMap && !window.__tomaMap._animatingZoom);
   await page.waitForTimeout(700);

@@ -5,7 +5,7 @@ import { all as sAll } from './store.js';
 
 export const COPY_V = 1;
 export const COPY_TYPES = ['plan', 'group', 'passenger', 'vehicle', 'route', 'leg', 'place', 'hotel', 'roomType', 'room', 'staff', 'rule', 'payment', 'note', 'task']; // note / task = call notes, meeting summaries and their tasks (plan E1 / MI); payment = the planner's own money record (plan 6.7); leg = return trip + day trips (plan 6.4)
-const META = ['contactId', 'rev', 'createdBy', 'updatedBy', 'createdAt', 'updatedAt', 'deleted', 'guideLink', 'sentSig', 'sentAt', 'sentTo', 'sentOld', 'parentsLinkSig', 'parentsLinkAt']; // contactId: contacts are the planner's own shared address book, never part of a trip file (a note keeps the spoken name, not the link); guideLink: the guide list's Drive file + key stay with the planner who made it; sentSig / sentAt / parentsLink*: what THIS device sent (plan 6.8) — a colleague's device did not send it
+const META = ['contactId', 'rev', 'createdBy', 'updatedBy', 'createdAt', 'updatedAt', 'deleted', 'guideLink', 'sentSig', 'sentAt', 'sentTo', 'sentOld', 'parentsLinkSig', 'parentsLinkAt', 'parentsLinkMin']; // contactId: contacts are the planner's own shared address book, never part of a trip file (a note keeps the spoken name, not the link); guideLink: the guide list's Drive file + key stay with the planner who made it; sentSig / sentAt / parentsLink*: what THIS device sent (plan 6.8) — a colleague's device did not send it
 
 async function pipe(bytes, stream) { return new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(stream)).arrayBuffer()); }
 

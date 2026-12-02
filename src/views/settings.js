@@ -7,7 +7,8 @@ import { authState, onAuth, connect, disconnect } from '../auth.js';
 import { syncStatus, syncInfo, onSync, syncNow, adoptAccount } from '../sync.js';
 import { isStandalone, isIOS, canPromptInstall, promptInstall, onInstallChange, inAppBrowser } from '../install.js';
 import { APP_VERSION } from '../version.js';
-import { seedData } from '../demo.js';
+import { seedAll } from '../demo.js';
+import { resetPrimer } from '../primer.js';
 import { applyTheme, showShortcuts } from '../shell.js';
 import { checkForUpdate } from '../update.js';
 import { pending, enqueue, userEmail, shareApp, qrSvg, feedbackReady } from '../feedback.js';
@@ -19,6 +20,8 @@ const modelList = () => ls.get('gemini-models', null)?.list || FALLBACK_MODELS; 
 export const gemErr = (e) => t('gem.e.' + (e?.code || 'server'), { time: e?.resetAt ? new Date(e.resetAt).toLocaleTimeString(getLang() === 'en' ? 'en-GB' : 'sr-Latn', { hour: '2-digit', minute: '2-digit' }) : '' });
 import { playIntro, acronymHTML } from '../intro.js';
 import { startTour } from '../tour.js';
+import { tryPrimer } from '../primer.js';
+import { connectPage, connectSheet } from './connectui.js';
 import { STEPS, STEP_KEYS, textSize, setTextSize } from '../textsize.js';
 import { WHATS_NEW } from '../whatsnew.js';
 import { privacyBody, privacyWire } from './privacy.js';
@@ -46,7 +49,7 @@ const view = {
       const on = v === 'on';
       if (on === demoMode()) return;
       if (!(await confirmSheet({ title: t(on ? 'demo.onTitle' : 'demo.offTitle'), text: t(on ? 'demo.onText' : 'demo.offText'), ok: t(on ? 'demo.onOk' : 'demo.offOk') }))) { view.render(); return; }
-      await setDemo(on, seedData);
+      await setDemo(on, seedAll);
       location.hash = '#/pregled'; location.reload();
     });
     // a typed key never lingers in a field the browser could read when the route changes: back to the saved display (or empty) on leaving
@@ -67,12 +70,13 @@ const view = {
     el.addEventListener('change', (e) => { if (e.target.matches('[data-navapp]')) { setNavApp(e.target.value); toast(t('common.saved')); } });
     if (!hooked) { hooked = true; onAuth(() => view.render()); onInstallChange(() => view.render()); onSync(() => { if (!root) return; if (view.sub === 'main') { view.render(); return; } const c = root.querySelector('[data-sync-card]'); if (c) c.outerHTML = syncCard(); }); }
   },
-  show(params) { this.sub = { 'o-aplikaciji': 'about', gemini: 'gemini', 'povratne-informacije': 'feedback', 'podaci-i-privatnost': 'privacy', 'izgled-i-jezik': 'look', napredno: 'adv', 'google-drive': 'drive' }[params?.[0]] || 'main'; this.render(); root.querySelector('.pane-scroll')?.scrollTo(0, 0); },
+  show(params) { this.sub = { 'o-aplikaciji': 'about', gemini: 'gemini', 'povratne-informacije': 'feedback', 'podaci-i-privatnost': 'privacy', 'izgled-i-jezik': 'look', napredno: 'adv', 'google-drive': 'drive', povezivanja: 'conn' }[params?.[0]] || 'main'; this.render(); root.querySelector('.pane-scroll')?.scrollTo(0, 0); },
   layoutChanged() { this.render(); },
   render() {
     if (!root) return;
     const a = authState(), s = syncStatus(), me = currentUser();
     if (this.sub === 'about') { root.innerHTML = aboutPage(); return; }
+    if (this.sub === 'conn') { root.innerHTML = connectPage(); return; }
     if (this.sub === 'gemini') { root.innerHTML = geminiPage(); if (geminiKey() && !ls.get('gemini-models', null)?.list?.length) listModels().then(() => { if (this.sub === 'gemini') view.render(); }, () => {}); return; }
     if (this.sub === 'feedback') { root.innerHTML = feedbackPage(); return; }
     if (this.sub === 'look') { root.innerHTML = lookPage(); return; }
@@ -145,6 +149,7 @@ function advPage() {
       <div class="pane-scroll page narrow">
         <section class="set-sec"><div class="set-group">
           <div class="set-row demo-row"><span class="set-ic">${icon('star')}</span><div class="set-t"><b>${esc(t('demo.title'))}</b><small>${esc(t('demo.hint'))}</small></div>${seg('demo', [['on', t('set.on')], ['off', t('set.off')]], demoMode() ? 'on' : 'off')}</div>
+          ${demoMode() ? `<div class="set-row"><span class="set-ic">${icon('undo')}</span><div class="set-t"><b>${esc(t('ex.reset'))}</b><small>${esc(t('ex.resetHint'))}</small></div><button type="button" class="btn small" data-act="primerReset">${esc(t('ex.resetOk'))}</button></div>` : ''}
           <div class="set-row"><span class="set-ic">${icon('map')}</span><div class="set-t"><b>${esc(t('nav.setting'))}</b><small>${esc(t('nav.settingHint'))}</small></div><select data-navapp aria-label="${esc(t('nav.setting'))}">${nav.map(([v, l]) => `<option value="${v}" ${navApp() === v ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select></div>
           <div class="set-row"><span class="set-ic">${icon('mic')}</span><div class="set-t"><b>${esc(t('set.betterSpeech'))}</b><small>${esc(t('set.betterSpeechHint'))}</small></div>${seg('betterspeech', [['on', t('set.on')], ['off', t('set.off')]], betterSpeechOn() ? 'on' : 'off')}</div>
           <div class="set-row"><span class="set-ic">${icon('cloud')}</span><div class="set-t"><b>${esc(t('set.keepRec'))}</b><small>${esc(t('set.keepRecHint') + (queued().length ? ' ' + t('set.keepRecN', { n: queued().length }) : ''))}</small></div>${seg('keeprec', [['on', t('set.on')], ['off', t('set.off')]], keepOn() ? 'on' : 'off')}</div>
@@ -269,6 +274,8 @@ function aboutPage() {
           <button type="button" class="set-row btnrow" data-act="tour"><span class="set-ic">${icon('play')}</span><div class="set-t"><b>${esc(t('tour.title'))}</b><small>${esc(t('tour.offerSub'))}</small></div>${icon('chevR', 'dim')}</button>
           <button type="button" class="set-row btnrow" data-act="whatsnew"><span class="set-ic">${icon('spark')}</span><div class="set-t"><b>${esc(t('about.wn', { v: WHATS_NEW[0].v }))}</b><small>${esc(t(WHATS_NEW[0].items[0]))}…</small></div>${icon('chevR', 'dim')}</button>
         </section>
+        <section class="set-sec"><div class="set-group"><button type="button" class="set-row btnrow" data-act="primer"><span class="set-ic">${icon('star')}</span><div class="set-t"><b>${esc(t('ex.try'))}</b><small>${esc(t('ex.trySub'))}</small></div>${icon('chevR', 'dim')}</button>
+          <a class="set-row btnrow" href="#/podesavanja/povezivanja"><span class="set-ic">${icon('link')}</span><div class="set-t"><b>${esc(t('cn.row'))}</b><small>${esc(t('cn.rowSub'))}</small></div>${icon('chevR', 'dim')}</a></div></section>
 
         <section class="set-sec"><h2>${esc(t('set.app'))}</h2>
           ${isStandalone() ? `<div class="set-row"><span class="set-ic">${icon('check')}</span><div class="set-t"><b>${esc(t('set.installed'))}</b><small>${esc(t('set.installedHint'))}</small></div></div>`
@@ -294,6 +301,7 @@ function tsSeg() {
 }
 
 async function onClick(e) {
+  const cx = e.target.closest('[data-cn]'); if (cx) { connectSheet(cx.dataset.cn); return; }
   const b = e.target.closest('[data-act]'); if (!b) return;
   const act = b.dataset.act;
   if (act === 'myname') nameSheet();
@@ -310,6 +318,8 @@ async function onClick(e) {
     const r = await checkForUpdate();
     b.disabled = false;
     toast(t(`update.${r}`));
+  } else if (act === 'primerReset') {
+    resetPrimer();
   } else if (act === 'gemTest') {
     const f = root.querySelector('[data-gem-form]'), k = f.querySelector('[data-key]').value.trim(), key = k.startsWith('••') ? geminiKey() : k;
     if (!key) { toast(t('gem.e.nokey'), { kind: 'bad' }); return; }
@@ -327,6 +337,7 @@ async function onClick(e) {
   else if (act === 'gemRemove') { setGemini('', geminiModel()); dispatchEvent(new Event('toma-gemini')); toast(t('set.gemRemoved')); view.render(); }
   else if (act === 'keys') showShortcuts();
   else if (act === 'intro') playIntro();
+  else if (act === 'primer') tryPrimer((h) => { location.hash = h; });
   else if (act === 'tour') startTour((h) => { location.hash = h; });
   else if (act === 'whatsnew') sheet({ title: t('wn.title'), size: 'sm', body: `<div class="wn">${WHATS_NEW.map((r) => `<section><h3><span class="about-ver">v${esc(r.v)}</span></h3><ul>${r.items.map((k) => `<li>${esc(t(k))}</li>`).join('')}</ul></section>`).join('')}</div>`, actions: [{ label: t('common.close'), kind: 'primary' }] });
 }
