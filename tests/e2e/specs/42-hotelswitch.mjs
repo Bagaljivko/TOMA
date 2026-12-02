@@ -50,9 +50,6 @@ await t('Sobe hotel sheet (6+): a search, "Sa problemom" first, then grouped by 
   await page.locator('[data-hs=sheet]').click(); await page.locator('.hs-sheet').waitFor(); await page.getByRole('button', { name: 'Dodaj hotel' }).click(); await page.waitForTimeout(300);
   expect(/#\/podaci\/profili\/hoteli/.test(await page.evaluate(() => location.hash)), '"Dodaj hotel" opens the hotels list until the catalogue sheet registers itself (tests/hotelhook.test.mjs covers the registration)');
 });
-  await page.locator('[data-hs=sheet]').click(); await page.locator('.hs-sheet').waitFor(); await page.getByRole('button', { name: 'Dodaj hotel' }).click(); await page.waitForTimeout(200);
-  expect(await page.evaluate(() => window.__added) === 1, '"Dodaj hotel" calls the hook the catalogue sheet registers');
-});
 await t('Sobe: "Samo sobe sa problemom" is folded into the Greške pill — no separate switch; the pill says "samo te sobe" and clears with the ×', { ...PHONE }, async (page) => {
   await FULL(page); await boot(page);
   expect(await page.locator('.v-sobe .switch-row, .v-sobe [data-only]').count() === 0, 'no separate switch row');
