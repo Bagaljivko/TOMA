@@ -39,6 +39,20 @@ export const SPEC = process.argv.find((a) => a.startsWith('--spec='))?.slice(7);
 export const PHASE = process.env.E2E_PHASE || 'all';
 let specName = '';
 export const setSpec = (n) => { specName = n; };
+// Load factor for the parallel batch: three workers share a small machine, so every explicit wait limit in the specs (timeout: 3000 ... 15000) is stretched
+// (default x2.5, E2E_WAIT_SCALE overrides; 1 = off). A limit is only how long a test is ALLOWED to wait, so a passing test is never slower and a real hang still fails
+// (just later). Sequential and serial runs keep the exact limits. Page and Locator methods only: they call the frame methods inside, so wrapping the frame too would scale twice.
+const WAIT_SCALE = PHASE === 'parallel' ? Number(process.env.E2E_WAIT_SCALE || 2.5) : 1;
+let scaled = false;
+const scaleWaits = (page) => {
+  if (scaled || !(WAIT_SCALE > 1)) return; scaled = true;
+  for (const proto of [Object.getPrototypeOf(page), Object.getPrototypeOf(page.locator('html'))]) {
+    for (const name of Object.getOwnPropertyNames(proto)) {
+      const fn = proto[name]; if (name === 'constructor' || typeof fn !== 'function' || /^(_|on$|once$|off$|addListener|removeListener|waitForTimeout)/.test(name)) continue;
+      proto[name] = function (...a) { return fn.apply(this, a.map((x) => (x && typeof x === 'object' && !Array.isArray(x) && typeof x.timeout === 'number' && x.timeout > 0 ? { ...x, timeout: Math.round(x.timeout * WAIT_SCALE) } : x))); };
+    }
+  }
+};
 export async function t(name, opts, fn) {
   if (only && !name.includes(only)) return;
   if (opts.builtOnly && !built) return; // gate tests that measure the published copy (speed, weight): skipped on the source run
@@ -51,6 +65,7 @@ export async function t(name, opts, fn) {
   delete opts.sw;
   await ctx.route('https://tiles.openfreemap.org/**', (r) => r.fulfill({ status: 204 })); // base map: no network in tests
   const page = await ctx.newPage();
+  scaleWaits(page);
   // A navigation that the app's OWN reload superseded (net::ERR_ABORTED / frame detached) is not a failure of the page: wait until the page is loaded again and carry on. (Not a retry of the test.)
   for (const m of ['goto', 'reload', 'waitForURL']) { const orig = page[m].bind(page); page[m] = async (...a) => { try { return await orig(...a); } catch (e) { if (!/ERR_ABORTED|frame was detached/.test(String(e.message))) throw e; await page.waitForLoadState('load').catch(() => {}); return null; } }; }
   const errors = [];
