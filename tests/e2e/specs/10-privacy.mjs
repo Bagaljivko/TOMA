@@ -53,3 +53,10 @@ await t('FIX (v0.20.1): erasing a traveler also deletes the planner-copy backup,
   expect(await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('toma-view-')).length === 0), 'pages opened from links on this device (they hold whole lists) are gone');
   expect(await page.locator('.toast-act').count() === 1, 'a toast offers the guide link');
 });
+
+await t('privacy page names the OpenStreetMap source of the accommodation list (ODbL attribution) and the dictation fact', { ...DESK }, async (page) => {
+  await page.goto(srv.base + '#/podesavanja/podaci-i-privatnost');
+  const el = page.locator('[data-stays-attr]'); await el.waitFor({ timeout: 8000 });
+  expect(await el.innerText() === 'Podaci o smeštaju © OpenStreetMap saradnici, ODbL', 'the attribution is shown: ' + await el.innerText());
+  expect(/Diktiranje \(mikrofon na belešci vodiča/.test(await page.locator('body').innerText()), 'the page says how dictation works');
+});
