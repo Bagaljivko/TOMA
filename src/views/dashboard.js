@@ -1,8 +1,8 @@
 // Pregled — the start screen: the trip at a glance and what needs attention, one tap from every action.
 // Photo hero (trip, countdown, key numbers on frosted glass) · "Spremnost putovanja" (N1: score + every problem with its fix) · today's departures ·
 // photo tiles to every part of the app (Podaci lives here instead of the tab bar). Light: no map, only data already in memory.
-import { all, get, demoMode } from '../store.js';
-import { t, tn } from '../i18n.js';
+import { all, get, demoMode, stampNow } from '../store.js';
+import { t, tn, getLang } from '../i18n.js';
 import { esc, icon, fmtNum, meBtn } from '../ui.js';
 import { planSummary, groupStatus, roomChecks, occupancy, vehicleColor, hhmm, dateRange } from '../model.js';
 import { geminiKey } from '../gemini.js';
@@ -16,11 +16,11 @@ import { linkStale } from './groups.js';
 import { programHtml } from './daysui.js';
 import { tryPrimer } from '../primer.js';
 
-let root, app;
+let root, app, drawn = '';
 const view = {
   id: 'pregled',
   mount(el, ctx) {
-    root = el; app = ctx;
+    root = el; app = ctx; drawn = '';
     el.addEventListener('click', (e) => {
       if (notesCardClick(e)) return;
       if (e.target.closest('[data-act=trip]')) { tripSheet(); return; }
@@ -29,10 +29,11 @@ const view = {
       if (b) { e.preventDefault(); app.go(b.dataset.go); }
     });
   },
-  show(params, query) { this.render(); if (query?.get('tell') === '1') requestAnimationFrame(() => tellSheet()); }, // Pregled → Koga obavestiti
+  show(params, query) { const k = `${stampNow()}|${new Date().toDateString()}|${getLang()}`; if (k !== drawn || query?.get('tell')) this.render(); /* back from another tab with nothing changed: the screen is already right */ if (query?.get('tell') === '1') requestAnimationFrame(() => tellSheet()); }, // Pregled → Koga obavestiti
   layoutChanged() {},
   render() {
     if (!root) return;
+    drawn = `${stampNow()}|${new Date().toDateString()}|${getLang()}`;
     const plan = all('plan')[0] || {}, sum = planSummary(), groups = all('group');
     const st = groups.map((g) => groupStatus(g, sum.routes));
     const occ = occupancy(), checks = roomChecks(occ);

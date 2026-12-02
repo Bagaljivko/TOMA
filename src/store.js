@@ -29,11 +29,11 @@ const sortedOf = new Map(); // type → records sorted by order, id (null after 
 const put = (id, r) => {
   const old = cache.get(id);
   if (old && old.type !== r.type) { byType.get(old.type)?.delete(id); sortedOf.delete(old.type); }
-  cache.set(id, r); memo = null;
+  cache.set(id, r); memo = null; dataVer++;
   let m = byType.get(r.type); if (!m) byType.set(r.type, (m = new Map())); m.set(id, r); sortedOf.delete(r.type);
 };
-const unput = (id) => { const old = cache.get(id); if (old) { byType.get(old.type)?.delete(id); sortedOf.delete(old.type); } cache.delete(id); memo = null; };
-const clearCache = () => { cache.clear(); byType.clear(); sortedOf.clear(); memo = null; };
+const unput = (id) => { const old = cache.get(id); if (old) { byType.get(old.type)?.delete(id); sortedOf.delete(old.type); } cache.delete(id); memo = null; dataVer++; };
+const clearCache = () => { dataVer++; cache.clear(); byType.clear(); sortedOf.clear(); memo = null; };
 const ofType = (type) => {
   let a = sortedOf.get(type);
   if (!a) { a = [...(byType.get(type)?.values() || [])].sort((x, y) => (x.order ?? 0) - (y.order ?? 0) || String(x.id).localeCompare(String(y.id))); sortedOf.set(type, a); }
@@ -53,12 +53,15 @@ export const events = new EventTarget();
 export const readLog = new Set();
 const saw = (t) => { readLog.add(t); };
 export const resetReads = () => readLog.clear();
+let dataVer = 0, prefVer = 0;
+/** Changes whenever any record or device preference changes (a screen that was drawn at this stamp is still exactly right). */
+export const stampNow = () => `${dataVer}.${prefVer}.${demoMode()}`;
 
 // ---------------- device + user ----------------
 const ls = {
   get: (k, d = null) => { try { const v = localStorage.getItem(`${NS}-${k}`); return v == null ? d : JSON.parse(v); } catch { return d; } },
-  set: (k, v) => { try { localStorage.setItem(`${NS}-${k}`, JSON.stringify(v)); } catch {} },
-  del: (k) => { try { localStorage.removeItem(`${NS}-${k}`); } catch {} },
+  set: (k, v) => { prefVer++; try { localStorage.setItem(`${NS}-${k}`, JSON.stringify(v)); } catch {} },
+  del: (k) => { prefVer++; try { localStorage.removeItem(`${NS}-${k}`); } catch {} },
   keys: (prefix = '') => { try { return Object.keys(localStorage).filter((k) => k.startsWith(`${NS}-${prefix}`)).map((k) => k.slice(NS.length + 1)); } catch { return []; } },
 };
 /** The space THIS page was opened in (fixed at load): another tab switching the sample on or off must not change where this tab sends things. */
