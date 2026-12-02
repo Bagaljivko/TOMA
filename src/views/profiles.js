@@ -11,15 +11,17 @@ import { navBtn, navigate } from './navui.js';
 import { field } from '../fields.js';
 import { SCHEMA, validate, driverOf, ROLES, LANGS, VEHICLE_FEATURES, HOTEL_AMENITIES } from '../schema.js';
 import { hotelWeb } from './hotelweb.js';
+import { catalogListHtml, catFiltersHtml, catBarHtml } from './hotelcatui.js';
+import { live as liveCat } from '../hotelcat.js';
 import { vehicleColor, groupColor } from '../model.js';
 
-export const TABS = [['putnici', 'passenger', 'users'], ['osoblje', 'staff', 'user'], ['hoteli', 'hotel', 'hotel'], ['vozila', 'vehicle', 'bus'], ['mesta', 'place', 'pin']];
+export const TABS = [['putnici', 'passenger', 'users'], ['osoblje', 'staff', 'user'], ['hoteli', 'hotel', 'hotel'], ['katalog', 'hotelcat', 'hotel'], ['vozila', 'vehicle', 'bus'], ['mesta', 'place', 'pin']];
 const initials = (name) => String(name || '?').split(/\s+/).map((x) => x[0]).join('').slice(0, 2).toUpperCase();
 const avatar = (rec, name) => (rec.photo ? `<img class="pf-av" src="${esc(rec.photo)}" alt="" loading="lazy">` : `<span class="pf-av ini">${esc(initials(name))}</span>`);
 
 export function profilesHtml(tab, q) {
   const f = (q || '').trim().toLowerCase();
-  const counts = { putnici: all('passenger', live()).length, osoblje: all('staff').length, hoteli: all('hotel').length, vozila: all('vehicle').length, mesta: all('place', isPickup).length };
+  const counts = { putnici: all('passenger', live()).length, osoblje: all('staff').length, hoteli: all('hotel').length, katalog: liveCat(all('hotelcat')).length, vozila: all('vehicle').length, mesta: all('place', isPickup).length };
   const type = TABS.find(([k]) => k === tab)?.[1] || 'passenger';
   return `<div class="pf">
     <div class="pf-tools">
@@ -27,12 +29,13 @@ export function profilesHtml(tab, q) {
       <label class="search">${icon('search')}<input type="search" data-prof-q value="${esc(q || '')}" placeholder="${esc(t('pf.search'))}" aria-label="${esc(t('pf.search'))}"></label>
       ${type === 'passenger' ? '' : `<button type="button" class="btn primary" data-prof-new="${type}">${icon('plus')}<span>${esc(t('pf.new.' + type))}</span></button>`}
     </div>
-    ${type === 'place' ? `<p class="hint pf-hint">${esc(t('pf.placesHint'))}</p>` : ''}
-    <div class="pf-list pf-l-${type}" data-slot="pflist">${listHtml(type, f)}</div>
+    ${type === 'place' ? `<p class="hint pf-hint">${esc(t('pf.placesHint'))}</p>` : ''}${type === 'hotelcat' ? `<p class="hint pf-hint">${esc(t('hc.hint'))}</p><div data-slot="catfil">${catFiltersHtml()}</div>` : ''}
+    <div class="pf-list pf-l-${type}" data-slot="pflist">${listHtml(type, f)}</div>${type === 'hotelcat' ? `<div data-slot="catbar">${catBarHtml()}</div>` : ''}
   </div>`;
 }
 
 export function listHtml(type, f = '') {
+  if (type === 'hotelcat') return catalogListHtml(f);
   const hit = (...xs) => !f || xs.join(' ').toLowerCase().includes(f);
   if (type === 'passenger') {
     const rows = all('passenger').filter((p) => hit(fullName(p), (p.tags || []).join(' '), get(p.groupId)?.name, get(p.pickupId)?.city));
@@ -84,12 +87,14 @@ const FORMS = {
   staff: [['name'], ['role', 'select', ROLES, 'role.'], ['phone', 'tel'], ['parentsPhone', 'check'], ['email', 'email'], ['languages', 'multi', LANGS], ['license'], ['note', 'area']],
   hotel: [['photo', 'photo'], ['name'], ['stars', 'number'], ['web', 'web'], ['address'], ['loc', 'pin'], ['checkIn', 'time'], ['checkOut', 'time'], ['phone', 'tel'], ['email', 'email'], ['contact'], ['blurb', 'area'], ['amenities', 'multi', HOTEL_AMENITIES, 'am.']],
   place: [['name'], ['city'], ['address'], ['loc', 'pin']],
+  hotelcat: [['name'], ['city'], ['stars', 'number'], ['web', 'web'], ['address'], ['loc', 'pin'], ['phone', 'tel'], ['email', 'email'], ['contact'], ['notes', 'area'], ['favorite', 'check']],
   vehicle: [['name'], ['kind', 'select', ['bus', 'midibus', 'minibus', 'van'], 'vehicle.kind.'], ['plate'], ['seats', 'number'], ['year', 'number'], ['driverId', 'driver'], ['features', 'multi', VEHICLE_FEATURES, 'vf.'], ['depot']],
 };
 const NEW = {
   staff: () => ({ name: '', role: 'guide', languages: ['sr'], order: all('staff').length }),
   hotel: () => ({ name: '', stars: 3, address: '', checkIn: '14:00', checkOut: '10:00', amenities: [], order: all('hotel').length }), // no default location: the planner places the pin
   place: () => ({ name: '', city: '', address: '', kind: 'pickup' }),
+  hotelcat: () => ({ name: '', city: '', stars: 3, address: '', source: 'manual', planId: 'agency' }), // an agency-wide record: no trip (planId 'agency' keeps older builds from giving it to the home trip)
   vehicle: () => ({ name: '', kind: 'bus', plate: '', seats: 50, features: [], order: all('vehicle').length }),
 };
 
@@ -159,6 +164,7 @@ export function openProfile(id, go, onSaved) {
       else { const raw = field(form, key).value.trim(); out[key] = kind === 'number' ? (raw === '' ? null : Number(raw)) : raw || (kind === 'driver' ? null : ''); }
     }
     if (out.plate) out.plate = out.plate.toUpperCase();
+    if (type === 'hotelcat') out.favorite = out.favorite ? 1 : 0; // the schema keeps it as 0 / 1
     return out;
   }
   function save() {

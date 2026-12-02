@@ -28,6 +28,7 @@ await t('Sobe hotel switch thresholds: 1 hotel = no switch; 2–5 = chips (a hot
   await FULL(page); await boot(page);
   await setHotels(page, 1); await page.waitForTimeout(400);
   expect(await page.locator('.v-sobe .hs-row').count() === 0 && /^Palisad · /.test(await page.locator('.v-sobe [data-slot=sub]').innerText()), 'one hotel: no switch, the subtitle names it');
+  expect(await page.locator('.v-sobe .hs-solo [data-hs=add]').count() === 1, 'one hotel: only the way to add the next one');
   await setHotels(page, 5, { empty: 1 }); await page.waitForTimeout(400);
   const c5 = await page.evaluate(() => ({ chips: document.querySelectorAll('.hs-chip').length, muted: [...document.querySelectorAll('.hs-chip')].map((c) => c.classList.contains('muted')), lbl: document.querySelector('.hs-lbl')?.textContent, add: !!document.querySelector('[data-hs=add]'), one: !!document.querySelector('.hs-one') }));
   expect(c5.chips === 5 && !c5.one && c5.muted.at(-1) === true && c5.muted.slice(0, -1).every((x) => !x) && /Još bez soba \(1\)/.test(c5.lbl) && c5.add, 'five hotels: chips, the one without rooms last and muted: ' + JSON.stringify(c5));
@@ -48,7 +49,7 @@ await t('Sobe hotel sheet (6+): a search, "Sa problemom" first, then grouped by 
   await sh.locator('.hs-item').first().click(); await page.waitForTimeout(400);
   expect(await page.locator('.hs-sheet').count() === 0 && /Test5/.test(await page.locator('.v-sobe [data-slot=sub]').innerText()), 'a pick closes the sheet and switches: ' + await page.locator('.v-sobe [data-slot=sub]').innerText());
   await page.locator('[data-hs=sheet]').click(); await page.locator('.hs-sheet').waitFor(); await page.getByRole('button', { name: 'Dodaj hotel' }).click(); await page.waitForTimeout(300);
-  expect(/#\/podaci\/profili\/hoteli/.test(await page.evaluate(() => location.hash)), '"Dodaj hotel" opens the hotels list until the catalogue sheet registers itself (tests/hotelhook.test.mjs covers the registration)');
+  expect(await page.locator('.hc-pick').count() === 1, '"Dodaj hotel" opens the catalogue sheet (registered with setAddHotel; tests/hotelhook.test.mjs covers the registration, 44-catalogue.mjs the sheet)');
 });
 await t('Sobe: "Samo sobe sa problemom" is folded into the Greške pill — no separate switch; the pill says "samo te sobe" and clears with the ×', { ...PHONE }, async (page) => {
   await FULL(page); await boot(page);

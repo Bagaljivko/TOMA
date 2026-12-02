@@ -136,7 +136,14 @@ storeEvents.addEventListener('change', (e) => {
   if (!orphans.length) return;
   sweeping = true; try { storeApi.quiet(() => storeApi.removeMany(orphans.map((x) => x.id))); } finally { sweeping = false; } // not the planner's own change: never an undo step
 });
-storeEvents.addEventListener('change', () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(() => { ROUTES.find(([id]) => id === active)?.[3].render(); }); });
+// A store change redraws the open screen once per frame. A screen may answer `changed(types)` with true when it already handled the change itself
+// (the hotel catalogue redraws its own list; the whole Podaci screen — and the search field in it — stays as it is).
+const seenTypes = new Set(); let seenAll = false;
+storeEvents.addEventListener('change', (e) => {
+  const ty = e.detail?.types; if (!ty || ty.includes('*') || e.detail?.trip) seenAll = true; else ty.forEach((x) => seenTypes.add(x));
+  cancelAnimationFrame(raf);
+  raf = requestAnimationFrame(() => { const v = ROUTES.find(([id]) => id === active)?.[3], types = [...seenTypes], all = seenAll; seenTypes.clear(); seenAll = false; if (!all && types.length && v?.changed?.(types) === true) return; v?.render(); });
+});
 onLang(() => {
   document.documentElement.lang = t('html.lang');
   for (const [, el] of mounted) el.remove();
