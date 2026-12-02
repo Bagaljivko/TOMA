@@ -317,3 +317,20 @@ test('N9g: the file version is 2 — files of devices that have not updated (v1)
   // what a v1 build does with that file (its engine: skip when the file's version is above its own 1) — the rule it has had since v0.4.0
   assert.ok(Number(own.v) > 1 && Number([...d.files.values()].find((f) => f.appProperties.dev === 'aaa').appProperties.v) > 1);
 });
+
+test('v0.65 (SS.reset): a missing folder on a device that synced before asks onFolderGone; "reset" stops the round without touching Drive; a first sync or another answer re-creates the folder', async () => {
+  const d = new FakeDrive(), A = device('aaa', d);
+  A.store.create('p1', { firstName: 'Ana' });
+  await A.sync(); // synced once: sync-at is set
+  let asked = 0, answer = 'reset';
+  const gone = { ...d, folder: d.folder.bind(d), list: async () => { throw Object.assign(new Error('folder trashed'), { status: 404 }); }, findOwn: d.findOwn.bind(d), download: d.download.bind(d), create: async () => { throw new Error('must not write'); }, update: async () => { throw new Error('must not write'); } };
+  const engine = createEngine({ drive: gone, store: A.store, state: A.state, dev: 'aaa', now: clock, gzip: gz, gunzip: gunz, label: 'aaa', account: () => A.acct, askDelete: async () => 'keep', onFolderGone: async () => { asked++; return answer; } });
+  assert.equal((await engine.round()).status, 'reset'); assert.equal(asked, 1);
+  assert.equal((await engine.round({ adoptAccount: true }).catch((e) => e)).status === 'reset', false, 'another account is never treated as a reset');
+  assert.equal(asked, 1, 'adopting an account does not ask');
+  // a device that never synced: a missing folder is simply made
+  const fresh = device('bbb', new FakeDrive());
+  const e2 = createEngine({ drive: { ...fresh.engine && {}, folder: async () => 'f1', list: async function () { if (!this.n) { this.n = 1; throw Object.assign(new Error('x'), { status: 404 }); } return []; }, findOwn: async () => '', download: async () => null, create: async () => 'id', update: async () => {} }, store: fresh.store, state: fresh.state, dev: 'bbb', now: clock, gzip: gz, gunzip: gunz, label: 'bbb', account: () => fresh.acct, askDelete: async () => 'keep', onFolderGone: async () => { asked++; return 'reset'; } });
+  const r = await e2.round().catch((e) => ({ status: 'threw', e }));
+  assert.notEqual(r.status, 'reset'); assert.equal(asked, 1, 'a first sync never asks');
+});

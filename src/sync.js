@@ -86,6 +86,7 @@ export function createEngine(deps) {
     const saved = state.get('sync-account', null);
     if (saved && acct?.id && saved.id !== acct.id && !opts.adoptAccount) return { status: 'account', saved, acct };
     const first = !state.get('sync-at', 0);
+    if (opts.adoptAccount && saved && acct?.id && saved.id !== acct.id) { state.del('sync-folder'); state.del('sync-file'); state.set('sync-seen', {}); } // another Google account: its folder is another one — never mistaken for "the folder is gone"
 
     let fid = await folderId();
     let files;
@@ -93,7 +94,7 @@ export function createEngine(deps) {
     catch (e) {
       if (e.status !== 404) throw e;
       // the folder is gone (trashed / deleted). A device that had synced before may be told to start over instead of re-creating it with its old data (the sample: "Vrati primer" was pressed elsewhere)
-      if (deps.onFolderGone && state.get('sync-at', 0) > 0 && (await deps.onFolderGone()) === 'reset') return { status: 'reset' };
+      if (deps.onFolderGone && !opts.adoptAccount && state.get('sync-at', 0) > 0 && (await deps.onFolderGone()) === 'reset') return { status: 'reset' };
       state.del('sync-folder'); state.del('sync-file'); state.set('sync-seen', {}); fid = await folderId(); files = await drive.list(fid);
     }
 
@@ -301,7 +302,7 @@ export function initSync(w) {
     refreshStatus();
     if (!baseStatus()) schedule(3000);
   });
-  ch?.addEventListener('message', async (m) => { if (m.data?.t === 'data') { try { await w.engineDeps.store.reload?.(); } catch { return; } refreshStatus(); } });
+  ch?.addEventListener('message', async (m) => { if (m.data?.t === 'reset') { location.reload(); return; } /* the sample was reset in another tab of this device: every tab starts over */ if (m.data?.t === 'data') { try { await w.engineDeps.store.reload?.(); } catch { return; } refreshStatus(); } });
   document.addEventListener('visibilitychange', () => { if (document.hidden) { clearTimeout(poll); return; } quiet = 0; sync(); startPoll(); });
   addEventListener('online', () => { refreshStatus(); sync(); });
   addEventListener('offline', () => refreshStatus());

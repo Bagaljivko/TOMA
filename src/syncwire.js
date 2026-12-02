@@ -68,6 +68,7 @@ export function startSync({ onApplied } = {}) {
         for (const k of SK) local.del(spaceKey(k, 'demo'));
         await resetAll(seedAll);
         local.set('primer-reset-note', 1);
+        try { new BroadcastChannel('toma-sync-demo').postMessage({ t: 'reset' }); } catch { /* single tab */ } // the other tabs of this device reload too
         setTimeout(() => location.reload(), 50);
         return 'reset';
       },
