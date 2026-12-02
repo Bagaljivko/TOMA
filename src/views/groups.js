@@ -7,7 +7,7 @@ import { field, formData } from '../fields.js';
 import { all, get, create, update, updateMany, removeMany, restore, undoTop, currentUser, local, pageSpace, dump } from '../store.js';
 import { hostedParentsUrl, revokeHostedParents } from '../hosted.js';
 import { t, tn } from '../i18n.js';
-import { esc, icon, fullName, layout, sheet, bindMenu, menu, toast, modKey, resizer, isTyping, fmtAgo, seg, onSeg, confirmSheet, meBtn, fmtDate, closeTopSheet } from '../ui.js';
+import { pimg, esc, icon, fullName, layout, sheet, bindMenu, menu, toast, modKey, resizer, isTyping, fmtAgo, seg, onSeg, confirmSheet, meBtn, fmtDate, closeTopSheet } from '../ui.js';
 import { groupColor, groupPax, groupStatus, vehicleColor, hhmm, dateRange, planSummary } from '../model.js';
 import { validate } from '../schema.js';
 import { openProfile } from './profiles.js';
@@ -32,6 +32,7 @@ const PRESET_TAGS = ['vođa grupe', 'vegetarijanac', 'alergija', 'otežano kreta
 const selIds = new Set(); let lastSel = null; // desktop: travelers ticked for a bulk action
 let root, app, gid = null, pid = null, q = '', pq = '', filter = 'all', ofilter = 'all', cxOpenFor = null;
 
+let qRaf = 0, pqRaf = 0;
 const view = {
   id: 'grupe',
   mount(el, ctx) {
@@ -58,8 +59,9 @@ const view = {
     resizer(el.querySelector('[data-g=right]'), el.querySelector('[data-pane=right]'), { key: 'groups-right', min: 300, max: 560, dir: -1, fallback: 330 });
     el.addEventListener('click', onClick);
     el.addEventListener('input', (e) => {
-      if (e.target.matches('[data-q]')) { q = e.target.value; drawGroups(); }
-      if (e.target.matches('[data-pq]')) { pq = e.target.value; drawPax(); }
+      // once per frame at most, however fast the keys come (the list is rebuilt from the latest text)
+      if (e.target.matches('[data-q]')) { q = e.target.value; cancelAnimationFrame(qRaf); qRaf = requestAnimationFrame(drawGroups); }
+      if (e.target.matches('[data-pq]')) { pq = e.target.value; cancelAnimationFrame(pqRaf); pqRaf = requestAnimationFrame(drawPax); }
     });
     el.addEventListener('keydown', (e) => {
       const row = e.target.closest('[data-p]');
@@ -146,7 +148,7 @@ function overviewHtml() {
         const cities = [...new Set(s.pax.map((p) => get(p.pickupId)?.city).filter(Boolean))];
         return `<a class="tix-row lvl-${s.level}" role="listitem" href="#/grupe/${g.id}" data-g-id="${g.id}" style="--c:${groupColor(g)}">
           <span class="tix-code"><b>${esc(g.code || '')}</b><small>${esc(t('group.kind.' + g.kind))}</small></span>
-          <span class="tix-name">${g.photo ? `<img src="${esc(g.photo)}" alt="" loading="lazy" decoding="async">` : `<i class="tix-ph"></i>`}<span><b>${esc(g.name)}</b><small>${esc(cities.join(', '))} → ${esc(hotel?.name || '—')}</small></span></span>
+          <span class="tix-name">${g.photo ? `<img ${pimg(g.photo, '64px')} alt="" loading="lazy" decoding="async">` : `<i class="tix-ph"></i>`}<span><b>${esc(g.name)}</b><small>${esc(cities.join(', '))} → ${esc(hotel?.name || '—')}</small></span></span>
           <span class="tix-dep"><small>${esc(t('groups.col.dep'))}</small>${hhmm(s.departure)}</span>
           <span class="tix-pax"><small>${esc(t('groups.col.pax'))}</small>${s.pax.length}</span>
           <span class="tix-veh">${s.vehicles.map((v) => `<i class="vmini" style="--c:${vehicleColor(v)}" title="${esc(v.name)}">V${v.order + 1}</i>`).join('') || '<span class="muted">—</span>'}</span>
@@ -164,7 +166,7 @@ const gview = () => (local.get('groups-view', 'list') === 'cards' ? 'cards' : 'l
 function cardHtml(g, s, statusLabel) {
   const hotel = get(g.hotelId), cities = [...new Set(s.pax.map((p) => get(p.pickupId)?.city).filter(Boolean))];
   return `<a class="gpc lvl-${s.level}" role="listitem" href="#/grupe/${g.id}" data-g-id="${g.id}" style="--c:${groupColor(g)}">
-    <span class="gc-ph">${g.photo ? `<img src="${esc(g.photo)}" alt="" loading="lazy" decoding="async">` : ''}<span class="gc-shade"></span><span class="glass gc-pill">${esc(g.code || '')} · ${esc(t('group.kind.' + g.kind))}</span><b>${esc(g.name)}</b></span>
+    <span class="gc-ph">${g.photo ? `<img ${pimg(g.photo, '(max-width: 600px) 50vw, 280px')} alt="" loading="lazy" decoding="async">` : ''}<span class="gc-shade"></span><span class="glass gc-pill">${esc(g.code || '')} · ${esc(t('group.kind.' + g.kind))}</span><b>${esc(g.name)}</b></span>
     <span class="gc-b"><small>${esc(cities.join(', '))} → ${esc(hotel?.name || '—')}</small>
       <span class="gc-n"><span><b>${s.pax.length}</b> ${esc(tn('groups.kpi.pax', s.pax.length))}</span><span><b class="mono">${hhmm(s.departure)}</b> ${esc(t('groups.col.dep').toLowerCase())}</span></span>
       <span class="gc-f"><span class="tix-guide" data-act="pickGuide" data-gid="${g.id}">${s.guide ? `${s.guide.photo ? `<img src="${esc(s.guide.photo)}" alt="" loading="lazy">` : ''}<span>${esc(s.guide.name)}</span>` : `<i class="tix-noguide">+</i><span class="warn-t">${esc(t('groups.st.noGuide'))}</span>`}</span><span class="tix-status st-${s.level}"><i></i>${esc(statusLabel(s))}</span></span></span>
@@ -196,7 +198,7 @@ function detailHtml(g) {
   const F = [['all', t('filter.all'), pax.length], ['family', t('filter.family'), pax.filter((p) => p.familyId).length], ['child', t('filter.child'), kids], ['m', t('filter.m'), pax.filter((p) => p.gender === 'm').length], ['f', t('filter.f'), pax.filter((p) => p.gender === 'f').length], ['wants', t('filter.wants'), pax.filter((p) => p.wantsWith?.length).length], ['tags', t('filter.tags'), pax.filter((p) => p.tags?.length).length], ['noroom', t('filter.noRoom'), noRoom]];
   return `<div class="gdetail" style="--c:${groupColor(g)}">
     ${g.photo ? `<div class="gd-banner">
-      <img src="${esc(g.photo)}" alt="" decoding="async"><span class="th-shade"></span>
+      <img ${pimg(g.photo, '100vw')} alt="" decoding="async"><span class="th-shade"></span>
       <span class="glass th-pill"><i></i>${esc(g.code || '')} · ${esc(t('group.kind.' + g.kind))}</span>
       <div class="gd-b-t"><h2>${esc(g.name)}</h2><p>${icon('user')} ${esc(g.contact)}${g.contactPhone ? ` · <a href="tel:${esc(g.contactPhone.replace(/\s/g, ''))}">${esc(g.contactPhone)}</a>` : ''}</p></div>
       ${get(g.guideId) ? `<button type="button" class="glass gd-guide" data-act="pickGuide" title="${esc(t('guide.change'))}">${get(g.guideId).photo ? `<img src="${esc(get(g.guideId).photo)}" alt="">` : ''}<span><small>${esc(t('groups.col.guide'))}</small><b>${esc(get(g.guideId).name)}</b></span></button>`

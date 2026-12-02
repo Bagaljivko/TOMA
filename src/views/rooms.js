@@ -4,13 +4,14 @@ import { live } from '../cancel.js';
 import { all, get, update, updateMany, undoStep, undoDepth, local } from '../store.js';
 import { t, tn } from '../i18n.js';
 import { assignRooms, placeUnassigned, evaluate } from '../rooming.js';
-import { esc, icon, fmtNum, fullName, layout, sheet, menu, toast, resizer, isTyping, haptic, coarse, seg, onSeg, modKey, sheetOpen, meBtn } from '../ui.js';
+import { pimg, esc, icon, fmtNum, fullName, layout, sheet, menu, toast, resizer, isTyping, haptic, coarse, seg, onSeg, modKey, sheetOpen, meBtn } from '../ui.js';
 import { kitchenSheet } from './kitchenui.js';
 import { allotHtml, allotSheet, numbersSheet } from './allotui.js';
 import { roomNo, hasNumber } from '../allotment.js';
 import { switchHtml, deskListHtml, hotelPickSheet, bindSearch, CARDS_MAX } from './hotelswitch.js';
 import { addHotelHook } from '../hotelhook.js';
 import './hotelcatui.js'; // registers the "Dodaj hotel" sheet with the hook
+const calmScroll = () => (matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'); // scrolling respects the reduced-motion setting
 import { occupancy, roomChecks, worst, groupColor } from '../model.js';
 
 let root, app, hotelId = local.get('rm-hotel', 'htl_vrh'), side = 'issues', groupFilter = '', onlyIssues = false, selPax = null, hlRooms = new Set();
@@ -148,7 +149,7 @@ function hotelPickHtml(hotels) {
   return `<div class="hpick" role="radiogroup" aria-label="${esc(t('rooms.hotels'))}">${hotels.map((h) => {
     const { taken, cap } = hotelLoad(h.id);
     return `<button type="button" class="hpc ${h.id === hotelId ? 'on' : ''}" role="radio" aria-checked="${h.id === hotelId}" data-hotel="${h.id}" title="${esc(h.name)} (H)">
-      ${h.photo ? `<img src="${esc(h.photo)}" alt="" loading="lazy" decoding="async">` : ''}<span class="hpc-shade"></span>
+      ${h.photo ? `<img ${pimg(h.photo, '(max-width: 600px) 50vw, 280px')} alt="" loading="lazy" decoding="async">` : ''}<span class="hpc-shade"></span>
       <span class="hpc-t"><b>${esc(h.name.replace(/^Hotel\s+/, ''))}</b><small>${'★'.repeat(h.stars)} · ${taken}/${cap}</small></span></button>`;
   }).join('')}</div>${addCard}`;
 }
@@ -168,7 +169,7 @@ function hotelHtml(h, rooms, withPhoto = false, inSheet = false) {
   if (!h) return '';
   const { taken, cap } = hotelLoad(h.id), pct = cap ? Math.round((taken / cap) * 100) : 0;
   return `<div class="sec hotel-card">
-    ${withPhoto && h.photo ? `<div class="hp-photo"><img src="${esc(h.photo)}" alt="" decoding="async"><span class="hpc-shade"></span></div>` : ''}
+    ${withPhoto && h.photo ? `<div class="hp-photo"><img ${pimg(h.photo, '100vw')} alt="" decoding="async"><span class="hpc-shade"></span></div>` : ''}
     <div class="hc-h"><div><h2>${esc(h.name)}</h2><p class="stars" aria-label="${esc(tn('hotel.stars', h.stars))}">${'★'.repeat(h.stars)}<span>${'★'.repeat(5 - h.stars)}</span></p></div></div>
     ${h.blurb ? `<p class="hp-blurb">${esc(h.blurb)}</p>` : ''}
     <div class="hp-load ${taken > cap ? 'over' : ''}"><div><span>${esc(t('hotel.bedsTaken'))}</span><b>${taken}<small>/${cap}</small></b></div><i style="--p:${Math.min(100, pct)}%"></i></div>
@@ -283,7 +284,7 @@ function showIssue(i) {
   if (hs && hs !== hotelId) { hotelId = hs; local.set('rm-hotel', hs); }
   selPax = i.paxIds[0] || null;
   view.render();
-  root.querySelector(`[data-room="${i.roomIds[0]}"]`)?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+  root.querySelector(`[data-room="${i.roomIds[0]}"]`)?.scrollIntoView({ block: 'center', behavior: calmScroll() });
   setTimeout(() => { hlRooms.clear(); root.querySelectorAll('.room.hl').forEach((r) => r.classList.remove('hl')); }, 2600);
 }
 function onClick(e) {
@@ -300,7 +301,7 @@ function onClick(e) {
   else if (b.dataset.act === 'allotEdit') allotSheet(hotelId);
   else if (b.dataset.act === 'allotNumbers') numbersSheet(hotelId);
   else if (b.dataset.hotel) setHotel(b.dataset.hotel);
-  else if (b.dataset.act === 'unassigned') { if (layout() === 'phone') unassignedSheet(); else root.querySelector('[data-drop=none]')?.scrollIntoView({ behavior: 'smooth' }); }
+  else if (b.dataset.act === 'unassigned') { if (layout() === 'phone') unassignedSheet(); else root.querySelector('[data-drop=none]')?.scrollIntoView({ behavior: calmScroll() }); }
   else if (b.dataset.act === 'issues') { if (layout() === 'desktop') { side = 'issues'; view.render(); root.querySelector(`[data-slot=right] .issue.${b.dataset.sev}`)?.scrollIntoView({ block: 'nearest' }); } else issuesSheet(b.dataset.sev); }
   else if (b.dataset.gf !== undefined) { groupFilter = b.dataset.gf; view.render(); }
   else if (b.dataset.side) { side = b.dataset.side; view.render(); }

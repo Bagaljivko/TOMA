@@ -15,6 +15,7 @@ import { go } from '../nav.js';
 import { tripDays, tripInfo, returnInfo, backOrderOk, parseClock } from '../days.js';
 import { lockOf, lockTag, lockBtn, lockSheet } from './locksui.js';
 import { statusTagHtml, statusPlannerSheet } from './statusui.js';
+const calmScroll = () => (matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'); // scrolling respects the reduced-motion setting
 import { daysHtml, daySub, freeHtml, returnEmptyHtml, returnNotesHtml, returnFootHtml, makeReturn, remakeReturn, setReturnStart, changeVehicleSheet, tripHtml, tripSheet } from './daysui.js';
 
 /** A hotel or place without its map pin yet (plan 1.3/1.4) is listed but never drawn — Leaflet refuses an empty location. */
@@ -74,7 +75,7 @@ const view = {
   async show(params, query) {
     const d = query?.get('d'); // Pregled › Program po danima opens a day
     if (d != null && /^\d+$/.test(d)) { dayI = +d; sel = null; focusStop = null; history.replaceState(null, '', '#/rute'); if (layout() === 'phone' && snap === 'peek') snap = 'half'; }
-    this.render();
+    this.render(); sheetBox();
     if (d != null) root.querySelector('.psheet').dataset.snap = snap;
     if (query?.get('o')) { history.replaceState(null, '', '#/rute'); if (dayI) { dayI = 0; sel = null; focusStop = null; this.render(); } requestAnimationFrame(() => optimize()); } // from an import: straight to the proposal — on the departure day, whichever day was open last
     await initMap();
@@ -119,7 +120,7 @@ const view = {
     const seg = root.querySelector('.dy-seg'), on = seg?.querySelector('.on');
     if (on && seg.scrollWidth > seg.clientWidth) { const sr = seg.getBoundingClientRect(), or = on.getBoundingClientRect(); seg.scrollLeft = Math.max(0, or.left - sr.left + seg.scrollLeft - (sr.width - or.width) / 2); }
   },
-  layoutChanged() { this.render(); requestAnimationFrame(() => map?.invalidateSize()); },
+  layoutChanged() { this.render(); sheetBox(); requestAnimationFrame(() => map?.invalidateSize()); },
   keys(e) {
     if (isTyping(e) || e.metaKey || e.ctrlKey) return false;
     if (e.altKey) { // Alt ↑ / Alt ↓ move the selected stop (the menu shows these keys)
@@ -247,7 +248,7 @@ function onClick(e) {
     toast(n ? tn('day.made', n) : t('day.noOut'));
   }
   else if (b.dataset.act === 'remakeReturn') remakeReturn();
-  else if (b.dataset.act === 'unserved') { if (layout() === 'phone') { tab = 'groups'; setSnap('half'); rerender(); } else root.querySelector('[data-pane=right] .sec')?.scrollIntoView({ behavior: 'smooth' }); }
+  else if (b.dataset.act === 'unserved') { if (layout() === 'phone') { tab = 'groups'; setSnap('half'); rerender(); } else root.querySelector('[data-pane=right] .sec')?.scrollIntoView({ behavior: calmScroll() }); }
   else if (b.dataset.sel !== undefined) select(b.dataset.sel);
   else if (b.dataset.veh) select(sel === b.dataset.veh ? null : b.dataset.veh);
   else if (b.dataset.tab) { tab = b.dataset.tab; if (snap === 'peek') setSnap('half'); rerender(); }
@@ -455,17 +456,28 @@ function fit(anim = true) {
 
 // ---------------- phone sheet (peek / half / full) ----------------
 function setSnap(s) { snap = s; root.querySelector('.psheet').dataset.snap = s; }
+/** The map area's height, for the sheet's CSS (it slides instead of resizing). Cheap: read once per show / resize. */
+function sheetBox() {
+  const el = root?.querySelector('.psheet'); if (!el?.offsetParent) return;
+  const px = `${el.offsetParent.clientHeight}px`; if (el.style.getPropertyValue('--pc') === px) return;
+  el.style.transition = 'none'; el.style.setProperty('--pc', px); const c = el.offsetParent.clientHeight; for (const [k, f] of [['--p92', 0.92], ['--p86', 0.86], ['--p52', 0.52]]) el.style.setProperty(k, `${Math.round(c * f)}px`); // whole pixels: a sheet on a fraction of a pixel draws blurry text el.getBoundingClientRect(); // a new map height moves the sheet at once (only a change of snap slides)
+  requestAnimationFrame(() => { el.style.transition = ''; });
+}
+addEventListener('resize', () => sheetBox());
 function phoneSheet(el) {
   const head = el.querySelector('.psheet-h');
   let y0 = 0, h0 = 0, active = false, moved = false;
   const clear = () => { const p = document.createElement('div'); p.style.cssText = 'position:absolute;visibility:hidden;height:var(--tab-clear)'; document.body.append(p); const c = p.getBoundingClientRect().height; p.remove(); return c; }; // the floating bar covers the foot of the sheet
   const heights = () => ({ peek: 162 + clear(), half: innerHeight * 0.52, full: innerHeight * 0.86 });
-  head.addEventListener('pointerdown', (e) => { if (e.target.closest('button')) return; active = true; moved = false; y0 = e.clientY; h0 = el.getBoundingClientRect().height; el.style.transition = 'none'; head.setPointerCapture(e.pointerId); });
-  head.addEventListener('pointermove', (e) => { if (!active) return; const dy = y0 - e.clientY; if (Math.abs(dy) > 4) moved = true; el.style.height = `${Math.max(110, Math.min(innerHeight * 0.92, h0 + dy))}px`; });
+  // The sheet keeps its tallest height and slides with a transform (--off); what shows is the part above the bottom of the map area.
+  const shown = () => el.offsetParent.getBoundingClientRect().bottom - el.getBoundingClientRect().top;
+  let vis = 0;
+  head.addEventListener('pointerdown', (e) => { if (e.target.closest('button')) return; active = true; moved = false; y0 = e.clientY; h0 = shown(); vis = h0; el.style.transition = 'none'; head.setPointerCapture(e.pointerId); });
+  head.addEventListener('pointermove', (e) => { if (!active) return; const dy = y0 - e.clientY; if (Math.abs(dy) > 4) moved = true; vis = Math.max(110, Math.min(el.offsetHeight, h0 + dy)); el.style.setProperty('--off', `${el.offsetHeight - vis}px`); });
   const up = () => {
     if (!active) return; active = false; el.style.transition = '';
-    const hNow = el.getBoundingClientRect().height, H = heights();
-    el.style.height = '';
+    const hNow = vis, H = heights();
+    el.style.removeProperty('--off');
     if (!moved) { setSnap(snap === 'peek' ? 'half' : 'peek'); return; }
     setSnap(Object.entries(H).sort((a, b) => Math.abs(a[1] - hNow) - Math.abs(b[1] - hNow))[0][0]);
     haptic(6);

@@ -636,12 +636,14 @@ a.set-row { color: var(--text); text-decoration: none; }
   .only-wide { display: none !important; }
   /* routes: map + draggable sheet */
   .v-rute > .kpis { display: none; }
-  .psheet { display: flex; flex-direction: column; overflow: hidden; position: absolute; left: 0; right: 0; bottom: 0; z-index: 700; background: var(--surface); border-radius: var(--r-sheet) var(--r-sheet) 0 0; box-shadow: 0 -6px 24px rgba(0,0,0,.14); height: 162px; transition: height .22s cubic-bezier(.2, .9, .3, 1); }
-  .psheet[data-snap=half] { height: 52%; } .psheet[data-snap=full] { height: 86%; }
+  .psheet { display: flex; flex-direction: column; overflow: hidden; position: absolute; left: 0; right: 0; bottom: 0; z-index: 700; background: var(--surface); border-radius: var(--r-sheet) var(--r-sheet) 0 0; box-shadow: 0 -6px 24px rgba(0,0,0,.14); height: var(--p92, 644px); transform: translateY(var(--off, var(--offs))); transition: transform .22s cubic-bezier(.2, .9, .3, 1); will-change: transform;
+    /* speed: the sheet is always as tall as its largest snap and slides (transform), instead of animating its height; --pc = the map area's height (set by routes.js), --vis = how much shows */
+    --vis: 162px; --offs: calc(var(--pc, 700px) * .92 - var(--vis)); }
+  .psheet[data-snap=half] { --vis: var(--p52, 364px); } .psheet[data-snap=full] { --vis: var(--p86, 602px); }
   .psheet-h { padding: 6px 12px 0; touch-action: none; cursor: grab; }
   .psheet-h .sheet-grab { display: block; width: 36px; height: 5px; border-radius: var(--r-pill); background: var(--line-strong); margin: 2px auto 10px; }
   .psheet .tabs { padding: 0; margin: 0 -12px; padding: 0 8px; }
-  .psheet-b { flex: 1; min-height: 0; overflow: auto; overscroll-behavior: contain; padding: 12px 12px calc(16px); }
+  .psheet-b { flex: 1; min-height: 0; overflow: auto; overscroll-behavior: contain; padding: 12px 12px calc(var(--offs, 0px) + 16px); }
   .map-chips { right: 10px; }
   .leaflet-control-zoom { display: none; }
   .kpis.compact .kpi { padding: 6px 8px; } .kpis.compact .kpi b { font-size: calc(14px * var(--ts)); white-space: nowrap; } .kpis.compact .kpi:nth-child(3) { display: none; }
@@ -1002,7 +1004,7 @@ body.is-demo .vh h1::after { content: var(--demo-label); display: inline-block; 
 }
 /* accent buttons: white text needs the deeper accent in light mode for 4.5:1 contrast */
 
-@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; } }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; } } /* one iteration: a spinner does not flicker at .01 ms */
 
 /* guide picker */
 .gp-list { display: flex; flex-direction: column; gap: 6px; }
@@ -1156,7 +1158,7 @@ select { -webkit-appearance: none; appearance: none; background-image: url("data
 .pin-row { display: flex; align-items: center; gap: 8px; margin-top: 6px; flex-wrap: wrap; }
 .geo-prog { display: grid; gap: 8px; margin-top: 14px; }
 .geo-prog .bar { display: block; height: 6px; border-radius: var(--r-pill); background: var(--surface-3); overflow: hidden; }
-.geo-prog .bar i { display: block; height: 100%; background: var(--text); transition: width .3s; }
+.geo-prog .bar i { display: block; width: 100%; height: 100%; background: var(--text); transform-origin: left; transition: transform .3s; } /* speed: scaleX, not width */
 .geo-prog ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
 .geo-prog li { display: flex; align-items: center; gap: 10px; padding: 6px 0; }
 .geo-prog li .tag { margin-left: auto; } .geo-prog li.wait { color: var(--muted); }
@@ -1340,7 +1342,7 @@ html:has(body.viewer), body.viewer { height: auto; min-height: 100%; overflow: v
 @media (max-width: 899.98px) { .v-rute.has-days .vh { flex-wrap: wrap; row-gap: 10px; } .v-rute .days { order: 3; flex: 1 0 100%; margin: 0; } } /* phone and upright tablet: the strip has its own row */
 @media (max-width: 759.98px) {
   .dy-seg { width: 100%; } .dy-seg button { flex: 1 0 auto; min-width: 84px; padding: 3px 8px; }
-  .v-rute.has-days .psheet[data-snap=full] { height: calc(100% - 176px); } /* the list stops under the day strip */
+  .v-rute.has-days .psheet[data-snap=full] { --vis: calc(var(--pc, 700px) - 176px); } /* the list stops under the day strip */
   .dy-trip .sec-h .btn.small { min-height: 44px; margin-left: auto; } .dy-foot .link { min-height: 44px; }
 }
 
@@ -1463,7 +1465,8 @@ html:has(body.viewer), body.viewer { height: auto; min-height: 100%; overflow: v
 :root.is-dark .br-btn, :root.is-dark .br-tile { background: var(--sw-d); color: #0A0A0B; }
 
 /* ---- P7: smoother on 120 Hz screens — long lists are drawn only where visible, the browser may skip what is off screen ---- */
-.prow, .stop, .vcard { content-visibility: auto; contain-intrinsic-size: auto 80px; } /* measured: a traveler row is 78–87 px on a phone; 'auto' remembers the real size once drawn */
+.prow, .stop, .vcard { content-visibility: auto; contain-intrinsic-size: auto 80px; }
+.gpc { content-visibility: auto; contain-intrinsic-size: auto 240px; } .room { content-visibility: auto; contain-intrinsic-size: auto 108px; } .pf-row { content-visibility: auto; contain-intrinsic-size: auto 59px; } .pf-card { content-visibility: auto; contain-intrinsic-size: auto 64px; } /* speed: off-screen rows of the long lists are not laid out or painted until near */ /* measured: a traveler row is 78–87 px on a phone; 'auto' remembers the real size once drawn */
 .stop { contain-intrinsic-size: auto 62px; } .vcard { contain-intrinsic-size: auto 76px; }
 /* Not on .tix-row (its ticket notches stick out of the row) nor on the short lists inside sheets (.nt-row, .tell-row, .pay-row: their buttons touch the row's edge, so a focus ring would be cut) */
 
@@ -1614,7 +1617,7 @@ html:has(body.viewer), body.viewer { height: auto; min-height: 100%; overflow: v
   #shell::after { content: ''; position: fixed; z-index: 790; left: 0; right: 0; bottom: 0; height: calc(var(--tab-clear) + 24px); pointer-events: none; background: linear-gradient(to bottom, transparent, color-mix(in srgb, var(--bg) 50%, transparent) 85%); transition: opacity .2s; }
   /* every scroll area ends above the bar: the last row scrolls fully clear of it */
   .views .pane-scroll { padding-bottom: calc(var(--tab-clear) + 16px); scroll-padding-bottom: calc(var(--tab-clear) + 8px); }
-  .psheet { height: calc(162px + var(--tab-clear)); } .psheet[data-snap=half] { height: 52%; } .psheet[data-snap=full] { height: 86%; } .psheet-b { padding-bottom: calc(var(--tab-clear) + 12px); }
+  .psheet { --vis: calc(162px + var(--tab-clear)); } .psheet[data-snap=half] { --vis: var(--p52, 364px); } .psheet[data-snap=full] { --vis: var(--p86, 602px); } .v-rute.has-days .psheet[data-snap=full] { --vis: calc(var(--pc, 700px) - 176px); } .psheet-b { padding-bottom: calc(var(--offs) + var(--tab-clear) + 12px); }
   .toasts, .update-bar, .install-bar, .tour-offer { bottom: calc(var(--tab-clear) + 12px); }
   body:has(.view.v-reci-tomi:not([hidden])) .toasts { bottom: calc(var(--tab-clear) + 84px); } /* above the pill, never over it */
   /* typing: the bar steps aside so it never rides on top of the keyboard */

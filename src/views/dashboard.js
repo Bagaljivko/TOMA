@@ -3,7 +3,7 @@
 // photo tiles to every part of the app (Podaci lives here instead of the tab bar). Light: no map, only data already in memory.
 import { all, get, demoMode } from '../store.js';
 import { t, tn } from '../i18n.js';
-import { esc, icon, fmtNum, meBtn } from '../ui.js';
+import { pimg, esc, icon, fmtNum, meBtn } from '../ui.js';
 import { planSummary, groupStatus, roomChecks, occupancy, vehicleColor, hhmm, dateRange } from '../model.js';
 import { geminiKey } from '../gemini.js';
 import { tripSheet, tripIncomplete } from './trip.js';
@@ -62,7 +62,7 @@ const view = {
       <div class="pane-scroll dash">
         <header class="dash-top only-phone"><div><b>${esc(t('nav.home'))}</b><a class="brand-trip" href="#/putovanja" data-go="#/putovanja" title="${esc(t('tr.title'))}"><small>${esc(plan.name || 'TOMA')}</small>${icon('chevD')}</a></div>${meBtn()}</header>
         <section class="dash-hero">
-          ${plan.photo ? `<img src="${esc(plan.photo)}" alt="" decoding="async">` : ''}<span class="th-shade"></span>
+          ${plan.photo ? `<img ${pimg(plan.photo, '100vw')} alt="" decoding="async">` : ''}<span class="th-shade"></span>
           <div class="dh-top">${plan.date ? `<span class="glass hpill"><i></i>${esc(dateRange(plan.date, plan.returnDate).replace(/ (\d{4})$/, ''))}<span class="hp-more">&nbsp;${esc((plan.returnDate || plan.date).slice(0, 4))}</span></span>` : '<span></span>'}${days != null && days >= 0 ? `<span class="glass hpill dh-count"><b>${days}</b>${esc(tn('dash.daysShort', days))}<span class="hp-more">&nbsp;${esc(t('dash.toGo'))}</span></span>` : ''}</div>
           <div class="dh-main">
             <p class="dh-agency"><span>${esc(plan.agency || '')}</span>${demoMode() ? `<span class="dh-demo">${esc(t('demo.badge'))}</span>` : ''}</p>
