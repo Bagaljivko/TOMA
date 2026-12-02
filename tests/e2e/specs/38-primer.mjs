@@ -53,16 +53,7 @@ await t('Isprobaj TOMA: after 24 h a calm banner offers "Izađi iz primera"; "Ka
   expect(await page.evaluate(() => localStorage.getItem('toma-demo')) === 'false' && await page.locator('.primer-pill').count() === 0, 'real mode, no marker');
 });
 
-await t('Sobe (phone): the hotel switch says "Hotel" — a building icon and an accessible name "Hotel …" on every item, four real Zlatibor hotels scroll without clipping at 360 and 390; one hotel is a plain header line', { ...PHONE }, async (page) => {
-  await FULL(page);
-  for (const w of [360, 390]) {
-    await page.setViewportSize({ width: w, height: 800 }); await boot(page, '#/sobe'); await page.waitForTimeout(300);
-    const m = await page.evaluate(() => { const bs = [...document.querySelectorAll('.v-sobe [data-slot=hotels] .seg button')], box = document.querySelector('.v-sobe [data-slot=hotels]'); return { n: bs.length, names: bs.map((b) => b.getAttribute('aria-label')), icons: bs.filter((b) => b.querySelector('svg') && getComputedStyle(b.querySelector('svg')).display !== 'none').length, scroll: box.scrollWidth > box.clientWidth, pageOverflow: document.documentElement.scrollWidth > innerWidth + 1, h: Math.round(bs[0].getBoundingClientRect().height) }; });
-    expect(m.n === 4 && m.icons === 4 && m.names.every((x) => /^.*Hotel/.test(x)) && /Palisad/.test(m.names[0]) && !m.pageOverflow && m.h >= 32, `${w}: ${JSON.stringify(m)}`);
-  }
-  await page.evaluate(() => { const S = window.__toma.store; S.removeMany(S.all('hotel').slice(1).map((h) => h.id)); }); await page.waitForTimeout(400);
-  expect(await page.locator('.v-sobe .hotel-line').count() === 1 && await page.locator('.v-sobe [data-slot=hotels] .seg').count() === 0, 'one hotel: a plain header line');
-});
+// (the Sobe hotel switch is tested in 42-hotelswitch.mjs)
 await t('Isprobaj TOMA: the hotels are real names only — no phones, e-mails or prices on them — and the sample says so', { ...DESK }, async (page) => {
   await FULL(page); await boot(page);
   const m = await page.evaluate(() => { const hs = window.__toma.store.allTrips('hotel'); return { n: hs.length, names: hs.map((h) => h.name), extras: hs.filter((h) => h.phone || h.email || h.contact || h.blurb).length, prices: window.__toma.store.allTrips('roomType').filter((r) => r.pricePerBed).length }; });
