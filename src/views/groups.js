@@ -3,7 +3,8 @@
 // Desktop: groups | passengers | passenger editor. Tablet: groups | passengers (+ sheet). Phone: list → group → sheet.
 import { live, isCancelled } from '../cancel.js';
 import { field, formData } from '../fields.js';
-import { all, get, create, update, updateMany, removeMany, restore, undoTop, currentUser, local } from '../store.js';
+import { all, get, create, update, updateMany, removeMany, restore, undoTop, currentUser, local, pageSpace } from '../store.js';
+import { hostedParentsUrl, revokeHostedParents } from '../hosted.js';
 import { t, tn } from '../i18n.js';
 import { esc, icon, fullName, layout, sheet, bindMenu, menu, toast, modKey, resizer, isTyping, fmtAgo, seg, onSeg, confirmSheet, meBtn, fmtDate, closeTopSheet } from '../ui.js';
 import { groupColor, groupPax, groupStatus, vehicleColor, hhmm, dateRange, planSummary } from '../model.js';
@@ -462,13 +463,13 @@ export function previewGroup(g) {
   const pkg = pkgFor(g);
   return openPreview({ pkg, kind: g.kind === 'school' ? 'parent' : 'adult', was: Number.isFinite(g.parentsLinkMin) ? g.parentsLinkMin : null,
     onSend: async (how) => {
-      const { link } = await previewLinks(pkg), msg = encodeURIComponent(t('trv.msgChange', { grp: g.name, trip: pkg.trip, url: link }));
+      const { link } = await previewLinks(pkg), short = await hostedParentsUrl(get(g.id) || g, pkg, { space: pageSpace }), msg = encodeURIComponent(t('trv.msgChange', { grp: g.name, trip: pkg.trip, url: short || link }));
       markParentsSent(g); closePreview(); go(how === 'viber' ? `viber://forward?text=${msg}` : `https://wa.me/?text=${msg}`);
     } });
 }
 export async function parentsSheet(g) {
   if (!g) return;
-  const pkg = pkgFor(g), url = viewerUrl(await encodePkg(pkg)), adult = g.kind !== 'school';
+  const pkg = pkgFor(g), url = (await hostedParentsUrl(g, pkg, { space: pageSpace })) || viewerUrl(await encodePkg(pkg)), adult = g.kind !== 'school'; // a short link kept on the planner's Drive when possible, else the self-contained one
   const mark = () => update(g.id, { parentsLinkAt: Date.now(), parentsLinkSig: pkgSig(pkg), parentsLinkMin: firstMinOf(pkg) ?? null });
   let qr = ''; try { qr = await qrSvg(url, 3); } catch {}
   const stale = linkStale(g);
@@ -523,6 +524,7 @@ export function deleteGroup(g) {
   const px = all('passenger', (p) => p.groupId === g.id).map((p) => p.id) /* every traveler, cancelled ones too */, noted = [...all('note', (x) => x.groupId === g.id), ...all('task', (x) => x.groupId === g.id), ...all('comm', (x) => x.groupId === g.id)].map((x) => x.id), gone = removeMany([g.id, ...px, ...paymentIdsOf(px), ...noted]);
   if (gid === g.id) app.go('#/grupe');
   toast(t('groups.deleted', { name: g.name }), { action: t('common.undo'), ms: 8000, onAction: () => { restore(gone); toast(t('groups.restored')); } });
+  if (g.parentsFile) setTimeout(() => { const cur = get(g.id); if (!cur || cur.deleted) revokeHostedParents(g, { space: pageSpace }); }, 9000); // the parents' file on Drive goes with the group, after the undo window
 }
 function paxMenu(p) {
   return [

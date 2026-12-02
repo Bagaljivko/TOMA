@@ -17,7 +17,7 @@ import { local } from '../store.js';
 
 const drive = () => createDrive({ token: (force) => getToken({ force, silent: true }), space: pageSpace }); // the sample's guide link lives in the sample's own folder
 const linkOf = (gl) => new URL('v.html', location.href).href.replace(/[?#].*$/, '') + guideHash(gl.id, gl.k);
-const fileName = (g) => `vodic-${String(g.name || 'grupa').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'dj').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40) || 'grupa'}.toma-list`;
+const fileName = () => `toma-${Math.random().toString(36).slice(2, 10)}.toma-list`; // nothing about the group in the Drive file name
 
 /** The guide's list no longer matches the plan (something changed after the last upload). */
 export const guideStale = (g) => { try { return !!(g?.guideLink && !sameSig(guidePackage(g.id), g.guideLink.sig)); } catch { return false; } };
