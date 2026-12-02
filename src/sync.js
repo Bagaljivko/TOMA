@@ -165,6 +165,10 @@ export function createEngine(deps) {
     const mineListed = files.find((f) => f.id === fileId) || files.find((f) => !f._extra && (f.appProperties?.dev === dev || f.name === ownName(dev)));
     const stale = mineListed && (Date.parse(mineListed.modifiedTime) || 0) < now() - HEARTBEAT; // weekly rewrite: "seen", lets old tombstones go
     const oldFormat = mineListed && Number(mineListed.appProperties?.v || 0) < SYNC_V; // after an app update: rewrite own file in the new format
+    // SG: a device on a build older than the oldest one the data may be written by (a newer file format is in the folder, or the published minimum is above this build) READS but never writes:
+    // its edits stay on the device (the outbox is kept) until it is updated, and the round ends with status 'update'.
+    const blocked = newer || !!(await deps.writeBlocked?.().catch(() => false));
+    if (blocked) { log({ k: 'sync-write-blocked', newer }); return { status: 'update', first, pulled, pushed: 0, kept, corrupt, purged: purge.length, folders: 1 + extraIds.length, blocked: true }; }
     if (snap.size || !fileId || first || stale || !mineListed || oldFormat) { // own file missing in Drive (deleted by someone) → write it again
       const records = (await store.mine()).filter((r) => !purge.includes(r.id));
       const at = now();

@@ -244,7 +244,7 @@ function syncCard() {
     : t('sync.r.' + st);
   const ic = { synced: 'check', syncing: 'refresh', pending: 'cloud', offline: 'cloud', error: 'warn', reconnect: 'warn', account: 'warn', update: 'download', demo: 'star', off: 'lock' }[st] || 'cloud';
   const act = st === 'account' ? `<button type="button" class="btn small primary" data-act="syncAdopt">${esc(t('sync.useThis'))}</button>`
-    : st === 'update' ? `<button type="button" class="btn small primary" data-act="update">${esc(t('set.update'))}</button>`
+    : st === 'update' ? `<button type="button" class="btn small primary" data-act="update">${esc(t('sync.updateBtn'))}</button>`
     : ['synced', 'pending', 'error', 'syncing'].includes(st) ? `<button type="button" class="btn small" data-act="syncNow" ${i.busy ? 'disabled' : ''}>${icon('refresh')}<span>${esc(t('sync.now'))}</span></button>` : '';
   const devs = st === 'off' || st === 'demo' ? [] : (i.devices || []).slice().sort((a, b) => b.at - a.at);
   const me = deviceId();
