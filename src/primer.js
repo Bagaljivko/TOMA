@@ -6,12 +6,14 @@ import { confirmSheet, esc, toast } from './ui.js';
 import { seedAll } from './demo.js';
 import { startTour } from './tour.js';
 import { looksReal } from './realnum.js';
+import { clearSampleFolder } from './syncwire.js';
 
 const SINCE = 'primer-since', LATER = 'primer-later', DAY = 864e5;
 const go = () => { location.hash = '#/pregled'; location.reload(); };
 /** Back to the starting state: three fictional trips plus the Zlatibor weekend, today's dates. Real data (its own database) is never touched. */
 export async function resetPrimer() {
   if (!(await confirmSheet({ title: t('ex.resetT'), text: t('ex.resetText'), ok: t('ex.resetOk') }))) return;
+  await clearSampleFolder(); // on a connected device the sample's Drive folder is trashed first (never the real folder); offline it just carries on
   await setDemo(true, seedAll); local.set(SINCE, Date.now()); local.set(LATER, 0); go();
 }
 /** 'Isprobaj TOMA' (About, Pregled, Ctrl+K): in the sample → the walkthrough; in real work → switch to the sample first (real data lives in its own database and is never touched), then the walkthrough starts. */
