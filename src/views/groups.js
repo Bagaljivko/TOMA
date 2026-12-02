@@ -36,7 +36,7 @@ const view = {
   id: 'grupe',
   mount(el, ctx) {
     root = el; app = ctx;
-    el.addEventListener('focusout', () => { if (editorPending) setTimeout(() => { if (editorPending && !typingInEditor()) { editorPending = false; drawEditor(); } }, 60); }); // the redraw held back while typing happens when the field is left
+    el.addEventListener('focusout', () => { if (editorPending) setTimeout(() => { const slot = root?.querySelector('[data-slot=editor]'); if (editorPending && !(slot && slot.contains(document.activeElement))) { editorPending = false; drawEditor(); } }, 60); }); // only when focus has left the form altogether (its own Save / picker buttons keep it) // the redraw held back while typing happens when the field is left
     el.innerHTML = `
       <header class="vh">
         <button type="button" class="icon-btn back" data-act="back" aria-label="${esc(t('groups.all'))}" title="${esc(t('groups.all'))}" hidden>${icon('chevL')}</button>
@@ -307,10 +307,10 @@ function inspectorHtml(p) {
   </section>`;
 }
 let editorPending = false;
-const typingInEditor = () => { const slot = root?.querySelector('[data-slot=editor]'), a = document.activeElement; return !!(layout() === 'desktop' && pid && slot && slot.dataset.p === pid && a && slot.contains(a) && a.matches?.('input, textarea, select')); };
+const typingInEditor = () => { const slot = root?.querySelector('[data-slot=editor]'), a = document.activeElement; return !!(layout() === 'desktop' && pid && slot && slot.dataset.edPid === pid && a && slot.contains(a) && a.matches?.('textarea, input:not([type=checkbox]):not([type=radio]):not([type=button]):not([type=submit])')); }; // text fields only: a select / tick is a discrete choice whose result the rest of the panel must show
 function drawEditor() {
   const slot = root.querySelector('[data-slot=editor]');
-  slot.dataset.p = pid || '';
+  slot.dataset.edPid = pid || ''; // (not data-p: that attribute means "a traveler row" to the click handlers)
   if (layout() !== 'desktop') { slot.innerHTML = ''; return; }
   const p = pid && get(pid);
   if (!p) { slot.innerHTML = `<div class="empty-state">${icon('user')}<p>${esc(t('groups.pickPax'))}</p><small class="muted">${esc(t('groups.pickPaxHint'))}</small></div>`; return; }
