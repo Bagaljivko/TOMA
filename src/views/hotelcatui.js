@@ -170,16 +170,17 @@ export async function openHotelPicker({ onAdded } = {}) {
 setAddHotel(() => openHotelPicker());
 
 /** Long-press a row (touch) → selection mode with that row selected. Returns true when the next click must be swallowed (it belongs to the press). */
-let pressTimer = 0, pressed = false;
+let pressTimer = 0, pressed = false, pressAt = [0, 0];
 export function catPress(e, redraw) {
   if (e.type === 'pointerdown') {
     clearTimeout(pressTimer); pressed = false;
     const row = e.pointerType !== 'mouse' && layout() !== 'desktop' && e.target.closest('[data-cat-row]');
     if (!row || e.target.closest('[data-cat-fav],[data-cat-sel],[data-cat-add]')) return false;
-    const id = row.dataset.catRow;
+    const id = row.dataset.catRow; pressAt = [e.clientX, e.clientY];
     pressTimer = setTimeout(() => { pressed = true; catState.selecting = true; catState.sel.add(id); try { navigator.vibrate?.(15); } catch { /* not everywhere */ } redraw(); }, 450);
     return false;
   }
+  if (e.type === 'pointermove' && Math.hypot(e.clientX - pressAt[0], e.clientY - pressAt[1]) < 10) return false; // finger jitter is not a scroll
   if (e.type === 'pointerup' || e.type === 'pointercancel' || e.type === 'pointermove' || e.type === 'scroll') { if (e.type !== 'pointerup' || !pressed) clearTimeout(pressTimer); return false; }
   if (e.type === 'click' && pressed) { pressed = false; e.stopPropagation(); e.preventDefault(); return true; }
   return false;
