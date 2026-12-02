@@ -156,13 +156,13 @@ export async function busyRun(btn, fn) {
 }
 // Primary / saving buttons ignore a second tap on the same button within 450 ms (a frantic tap sequence made two records or two toasts). Steppers and navigation are not covered on purpose.
 const ONCE = '.btn.primary, .sheet-f .btn, button[type=submit], .btnrow, [data-once]';
-let lastTap = { sig: '', t: 0 };
-const tapSig = (b) => `${b.tagName}|${b.className}|${b.getAttribute('data-act') || ''}|${b.getAttribute('data-id') || ''}|${(b.textContent || '').trim().slice(0, 40)}`;
+let lastTap = { el: null, t: 0 };
+for (const ev of ['input', 'change', 'keydown', 'pointerdown']) document.addEventListener(ev, (e) => { if (ev === 'pointerdown' ? !e.target.closest?.(ONCE) : true) lastTap.el = null; }, true); // typing, choosing or touching something else in between: the next tap is a new one
 document.addEventListener('click', (e) => {
   const b = e.target?.closest?.(ONCE); if (!b || b.closest('.tour')) return; // the walkthrough's Next / Back are meant to be tapped one after the other
-  const sig = tapSig(b), now = performance.now();
-  if (sig === lastTap.sig && now - lastTap.t < 450) { e.stopImmediatePropagation(); e.preventDefault(); return; }
-  lastTap = { sig, t: now };
+  const now = performance.now();
+  if (b === lastTap.el && b.isConnected && now - lastTap.t < 450) { e.stopImmediatePropagation(); e.preventDefault(); return; } // the very same button, again, at once
+  lastTap = { el: b, t: now }; // a different button (even one that looks the same, e.g. in the next sheet) is a new tap
 }, true);
 
 // ---------------- sheets (phone: bottom sheet; tablet/desktop: dialog or side drawer) ----------------
