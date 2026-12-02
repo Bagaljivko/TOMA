@@ -34,9 +34,11 @@ await t('Povezivanja (phone 390, light + dark): the grouped list, "Radi danas" f
   await page.locator('.cn-r[data-cn=etur]').click(); await page.locator('.cn-sh').waitFor();
   expect(/Rooming lista za eTuristu/.test(await page.locator('.cn-sh').innerText()), 'a row opens its sheet');
 });
-await t('Povezivanja: reachable from About (the row in its own group) and from Ctrl+K; below 1160 px the lists come in two columns', { ...DESK }, async (page) => {
+await t('Povezivanja: reachable from Podešavanja (the new group with "Kako agencija radi u TOMI" and the tour; no longer in About) and from Ctrl+K; below 1160 px the lists come in two columns', { ...DESK }, async (page) => {
   await boot(page, '#/podesavanja/o-aplikaciji');
-  expect(await page.locator('a[href="#/podesavanja/povezivanja"]').count() === 1, 'the About row');
+  expect(await page.locator('a[href="#/podesavanja/povezivanja"]').count() === 0, 'the row left About');
+  await boot(page, '#/podesavanja');
+  expect(await page.locator('a[href="#/podesavanja/povezivanja"]').count() === 1 && await page.locator('a[href="#/kako-radi"]').count() === 1 && await page.locator('[data-act=tour]').count() === 1, 'the Settings group: Kako agencija radi, the tour, Povezivanja');
   await page.keyboard.press('Control+k'); await page.locator('[data-pal]').fill('Povezivanja'); await page.locator('.pal-it').first().waitFor();
   expect(/Povezivanja/.test(await page.locator('.pal-it').first().innerText()), 'Ctrl+K');
   await page.keyboard.press('Escape');

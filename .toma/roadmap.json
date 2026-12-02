@@ -438,6 +438,10 @@
     {
       "date": "2026-12-02",
       "what": "User (via orchestrator): \"We do need a full working server for this, and I don't feel like making a simple one right now just to do it, but just add it as a coming up feature because it's a pretty good idea, and place it in the graphic that we're working, but also place it somewhere else where like when you click it, it'll give you a nice explanation what it's supposed to do, and it's going to be a fully automated message that like as we move, parents are notified and parents can check our location at any time\" — recorded as LIVE-PARENTS (\"Roditelji prate put uživo\"), planned / coming up, needs a server; no no-server version."
+    },
+    {
+      "date": "2026-12-02",
+      "what": "User (typed in the G session, 2026-12-02): \"OK: move the Povezivanja row into the new Podešavanja group with \\\"Kako agencija radi u TOMI\\\" and the tour; update the about guard.\" Done (K, screen guide): the Povezivanja row left the About layout and now sits in a new Podešavanja group above the feedback group (Kako agencija radi u TOMI · Obilazak · Povezivanja); the About tour row stays; guard `about` re-approved with --user-approved; the Povezivanja page's back arrow goes to Podešavanja."
     }
   ],
   "now": "N9g built (v0.30.0): SYNC_V 2, on its own branch claude/n9g-syncv, waiting for N9h to ship first and for the flaky-aware runner. Then MI.3 after N9 is left to whoever continues.",

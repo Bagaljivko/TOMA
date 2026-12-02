@@ -129,7 +129,11 @@ function mainPage(a, s, me) {
           ${setRow({ href: '#/podesavanja/napredno', ic: icon('sliders'), label: t('set.advRow') })}
         </div></section>
         <section class="set-sec"><div class="set-group">
-          ${setRow({ href: '#/kako-radi', ic: icon('list'), label: t('guide.row') })}
+          ${setRow({ href: '#/kako-radi', ic: icon('list'), label: t('guide.row'), hint: t('guide.rowSub') })}
+          ${setRow({ act: 'tour', ic: icon('play'), label: t('tour.title'), hint: t('tour.offerSub') })}
+          ${setRow({ href: '#/podesavanja/povezivanja', ic: icon('link'), label: t('cn.row'), hint: t('cn.rowSub') })}
+        </div></section>
+        <section class="set-sec"><div class="set-group">
           ${setRow({ href: '#/podesavanja/povratne-informacije', ic: icon('chat'), sub: 'feedback', label: t('set.fbRow'), extra: pending() ? `<span class="tag warn">${esc(tn('fb.waiting', pending()))}</span>` : '' })}
           <a class="set-row btnrow about-link" href="#/podesavanja/o-aplikaciji"><img src="icons/icon.svg" alt="" width="38" height="38"><div class="set-t"><b>${esc(t('about.title'))}</b></div><span class="set-v">v${esc(APP_VERSION)}</span>${chev()}</a>
         </div></section>
@@ -278,8 +282,7 @@ function aboutPage() {
           <button type="button" class="set-row btnrow" data-act="tour"><span class="set-ic">${icon('play')}</span><div class="set-t"><b>${esc(t('tour.title'))}</b><small>${esc(t('tour.offerSub'))}</small></div>${icon('chevR', 'dim')}</button>
           <button type="button" class="set-row btnrow" data-act="whatsnew"><span class="set-ic">${icon('spark')}</span><div class="set-t"><b>${esc(t('about.wn', { v: WHATS_NEW[0].v }))}</b><small>${esc(t(WHATS_NEW[0].items[0]))}…</small></div>${icon('chevR', 'dim')}</button>
         </section>
-        <section class="set-sec"><div class="set-group"><button type="button" class="set-row btnrow" data-act="primer"><span class="set-ic">${icon('star')}</span><div class="set-t"><b>${esc(t('ex.try'))}</b><small>${esc(t('ex.trySub'))}</small></div>${icon('chevR', 'dim')}</button>
-          <a class="set-row btnrow" href="#/podesavanja/povezivanja"><span class="set-ic">${icon('link')}</span><div class="set-t"><b>${esc(t('cn.row'))}</b><small>${esc(t('cn.rowSub'))}</small></div>${icon('chevR', 'dim')}</a></div></section>
+        <section class="set-sec"><div class="set-group"><button type="button" class="set-row btnrow" data-act="primer"><span class="set-ic">${icon('star')}</span><div class="set-t"><b>${esc(t('ex.try'))}</b><small>${esc(t('ex.trySub'))}</small></div>${icon('chevR', 'dim')}</button></div></section>
 
         <section class="set-sec"><h2>${esc(t('set.app'))}</h2>
           ${isStandalone() ? `<div class="set-row"><span class="set-ic">${icon('check')}</span><div class="set-t"><b>${esc(t('set.installed'))}</b><small>${esc(t('set.installedHint'))}</small></div></div>`
