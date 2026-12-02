@@ -1774,7 +1774,7 @@
       "id": "SS.reset",
       "src": "orchestrator 2026-12-02",
       "title": "\"Vrati primer\" on one device should reset the sample on the other devices (a reset marker/epoch in the sample folder; today the other device would re-upload its old sample)",
-      "status": "proposed",
+      "status": "built (v0.65.0): a device that synced the sample before and finds its sample folder gone/trashed starts over with a fresh sample (never re-creates the folder with old data); real space untouched; its offline sample edits are discarded.",
       "effort": "S"
     },
     {
