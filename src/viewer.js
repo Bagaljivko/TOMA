@@ -19,6 +19,7 @@ import { brandColors, initials } from './brand.js';
 import { statusRowHtml, statusSheet } from './views/statusui.js';
 import { fieldCardHtml, fieldSheet } from './views/fieldui.js';
 import { NOTES_PREFIX } from './fieldnotes.js';
+import { isPreviewHash, PREVIEW_KEY } from './preview.js';
 
 const el = document.getElementById('vw');
 const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; }; // the phone's local date (Serbia), not UTC
@@ -68,8 +69,21 @@ async function sweep() {
 }
 function wipe(key) { local.del('view-pkg-' + key); local.del('view-count-' + key); local.del('view-pack-' + key); local.del('view-chk-' + key); local.del('view-cal-' + key); local.del('view-stop-' + key); local.del(NOTES_PREFIX + key); if (local.get('view-last', '') === key) local.del('view-last'); }
 
+/** The planner's own preview (preview.js): shown with a top bar, never kept as a real sheet, wiped when the bar's button is used. */
+async function loadPreview() {
+  const rec = local.get(PREVIEW_KEY, null);
+  if (!rec?.p || Date.now() - (rec.at || 0) > 864e5) return fail(t('vw.none'));
+  let pkg; try { pkg = await decodePkg(rec.p); } catch { return fail(t('vw.bad')); }
+  document.body.classList.add('vw-preview');
+  const bar = document.createElement('div'); bar.className = 'vw-pv'; bar.setAttribute('data-pv', '');
+  bar.innerHTML = `<b>${esc(t(rec.demo ? 'pv.sample' : 'pv.real'))}</b><button type="button" class="link" data-act="pvBack">${esc(t('pv.back'))}</button>`;
+  bar.querySelector('button').addEventListener('click', () => { wipe(keyOf(pkg)); local.del(PREVIEW_KEY); if (window.opener) window.close(); setTimeout(() => { location.href = new URL('./', location.href).href; }, 150); });
+  el.before(bar);
+  render(pkg);
+}
 async function load() {
   await sweep();
+  if (isPreviewHash(location.hash)) return loadPreview();
   const gh = parseGuideHash(location.hash);
   if (gh) return loadGuide(gh);
   const m = /[#&]d=([\w.-]+)/.exec(location.hash);

@@ -397,3 +397,19 @@ await t('v0.60: a refused guide link says the true reason — "pravilo organizac
   expect(d.deviceFiles().length === 0, 'nothing is left on Drive when sharing is refused');
   await P.ctx.close();
 });
+
+await t('v0.60: "Pogledaj kao vodič" shows the guide\'s page locally from the sample — no Drive call, no link, the group\'s travelers, a "Primer · Nazad u TOMA" bar', { ...DESK }, async () => {
+  const d = createFakeDrive(), S = await planner(d, { real: false });
+  await S.page.locator('[data-act=guideLink]').click();
+  const sh = S.page.locator('.gl-sheet'); await sh.waitFor();
+  const [tab] = await Promise.all([S.ctx.waitForEvent('page'), sh.locator('[data-act=glPreview]').click()]);
+  await tab.waitForSelector('[data-pv]', { timeout: 8000 });
+  const bar = (await tab.locator('[data-pv]').textContent()); expect(bar.includes('Primer') && bar.includes('Nazad u TOMA'), 'the bar says it is a sample: ' + bar);
+  await tab.waitForFunction(() => document.querySelector('#vw')?.innerText.length > 200, null, { timeout: 8000 });
+  const txt = await tab.locator('#vw').innerText();
+  const n = await S.page.evaluate(() => window.__toma.store.all('passenger', (x) => x.groupId === 'grp_skola').length);
+  expect(txt.includes('Vuk Karadžić') && txt.includes(`${n} putnika`), 'the group and its travelers are on the page: ' + txt.slice(0, 200).replace(/\n/g, ' '));
+  expect([...d.files.values()].filter((f) => !f.folder).length === 0, 'no Drive call happened');
+  expect(await S.page.evaluate(() => !window.__toma.store.get('grp_skola').guideLink), 'no link was made');
+  await S.ctx.close();
+});

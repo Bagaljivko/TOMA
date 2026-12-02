@@ -12,6 +12,7 @@ import { authState, connect, getToken } from '../auth.js';
 import { qrSvg } from '../feedback.js';
 import { go } from '../nav.js';
 import { shareFailure } from '../shareerr.js';
+import { openPreview } from '../preview.js';
 import { local } from '../store.js';
 
 const drive = () => createDrive({ token: (force) => getToken({ force, silent: true }) });
@@ -31,17 +32,18 @@ export function guideLinkSheet(g) {
   const li = (k, ok = true) => `<li class="${ok ? '' : 'no'}">${icon(ok ? 'check' : 'x')}<span>${esc(t(k))}</span></li>`;
   const what = `<ul class="send-list">${['gl.g.stops', 'gl.g.pax', 'gl.g.emerg', 'gl.g.contacts'].map((k) => li(k)).join('')}${li('gl.g.no', false)}</ul>`;
   let busy = false;
+  const pvBtn = (quiet = false) => `<button type="button" class="${quiet ? 'link' : 'btn wide'}" data-act="glPreview">${icon('mobile')}<span>${esc(t('pv.guide'))}</span></button>${quiet ? '' : `<p class="hint">${esc(t('pv.guideNote'))}</p>`}`;
 
   async function draw() {
     const cur = get(g.id), gl = cur?.guideLink;
     const b = copyBtn(); if (b) b.hidden = !gl;
-    if (demoMode()) { box.innerHTML = `<p class="note">${icon('lock')} ${esc(t('gl.sample'))}</p>${what}`; return; } // the sample plan never goes to a real Drive
+    if (demoMode()) { box.innerHTML = `<p class="note">${icon('lock')} ${esc(t('gl.sample'))}</p>${pvBtn()}`; return; } // the sample plan never goes to a real Drive
     if (!authState().connected) {
       box.innerHTML = `<p class="note">${icon('lock')} ${esc(t('gl.needDrive'))}</p>${what}<button type="button" class="btn wide" data-act="glConnect">${icon('drive')}<span>${esc(t('gl.connect'))}</span></button>`;
       return;
     }
     if (!gl) {
-      box.innerHTML = `<p class="note">${icon('lock')} ${esc(t('gl.how'))}</p>${what}<button type="button" class="btn primary wide" data-act="glMake" ${busy ? 'disabled' : ''}>${icon('link')}<span>${esc(t(busy ? 'gl.making' : 'gl.make'))}</span></button>`;
+      box.innerHTML = `<p class="note">${icon('lock')} ${esc(t('gl.how'))}</p>${what}<button type="button" class="btn primary wide" data-act="glMake" ${busy ? 'disabled' : ''}>${icon('link')}<span>${esc(t(busy ? 'gl.making' : 'gl.make'))}</span></button><p class="gl-pv">${pvBtn(true)}</p>`;
       return;
     }
     let qr = ''; try { qr = await qrSvg(linkOf(gl), 3); } catch {}
@@ -79,6 +81,7 @@ export function guideLinkSheet(g) {
   box.addEventListener('click', async (e) => {
     const b = e.target.closest('[data-act],[data-share]'); if (!b) return;
     if (b.dataset.act === 'glConnect') { try { await connect(); } catch (err) { toast(err?.message || t('gl.e.drive'), { kind: 'bad' }); } draw(); }
+    else if (b.dataset.act === 'glPreview') { if (!(await openPreview(guidePackage(g.id), { demo: demoMode() }))) toast(t('gl.e.drive'), { kind: 'bad' }); }
     else if (b.dataset.act === 'glMake') make();
     else if (b.dataset.act === 'glUpdate') refresh();
     else if (b.dataset.act === 'glRevoke') revoke();

@@ -1868,3 +1868,8 @@ body.is-demo .vh h1::after, .dh-demo { display: none !important; } /* the PRIMER
 .fn-step input { flex: 1; min-width: 0; min-height: 56px; text-align: center; font: 600 calc(28px * var(--ts)) var(--mono); border: 1px solid var(--line-strong); border-radius: var(--r-row); background: var(--surface); }
 .fn-sheet .btn.wide { margin-top: 8px; min-height: 48px; }
 .fn-list .fn-pn { min-width: 0; overflow-wrap: anywhere; } .fn-list .vw-pax { align-items: flex-start; }
+
+/* v0.60: the planner's own preview of a receiver's page (preview.js) — a thin bar on top, the page below as the receiver sees it */
+.vw-pv { position: sticky; top: 0; z-index: 30; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 16px; background: var(--surface-3); border-bottom: 1px solid var(--line); font-size: calc(13px * var(--ts)); }
+.vw-pv b { font-weight: 650; letter-spacing: .02em; text-transform: uppercase; font-size: calc(11.5px * var(--ts)); color: var(--muted); }
+.vw-pv .link { min-height: 44px; display: inline-flex; align-items: center; }
