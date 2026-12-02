@@ -1769,6 +1769,13 @@
       "title": "Hosted files outlive their `exp` until the planner's app deletes them: delete expired/archived trips' parents files on next app open (today only on group delete); check GOOGLE_API_KEY referrer restriction and quota (one key for every viewer)",
       "status": "proposed",
       "effort": "S"
+    },
+    {
+      "id": "SS.reset",
+      "src": "orchestrator 2026-12-02",
+      "title": "\"Vrati primer\" on one device should reset the sample on the other devices (a reset marker/epoch in the sample folder; today the other device would re-upload its old sample)",
+      "status": "proposed",
+      "effort": "S"
     }
   ],
   "done_recently": [
