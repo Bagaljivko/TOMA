@@ -84,7 +84,7 @@ await t('Isprobaj TOMA (QA): the PRIMER bar never covers what a step lights or t
   expect(await page.locator('.tour').count() === 0, 'Back ends the walk');
 });
 
-await t('Isprobaj TOMA (phone, dark, 4× slower CPU): step 6/7 → 7/7 — the old card is gone at once, the new one is opaque, lights the connections list (not a row that is no target) and shows in well under a second', { ...PHONE, colorScheme: 'dark' }, async (page) => {
+await t('Isprobaj TOMA (phone, dark, 4× slower CPU): step 6/7 → 7/7 — the old card is gone at once, the new one is opaque, lights the connections list (not a row that is no target) and shows in well under a second', { ...PHONE, colorScheme: 'dark', serial: true }, async (page) => {
   await FULL(page); await boot(page);
   const cdp = await page.context().newCDPSession(page); await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 });
   await page.evaluate(async () => { const m = await import('./src/primer.js'); m.tryPrimer((h) => { location.hash = h; }); });
@@ -113,7 +113,7 @@ await t('Isprobaj TOMA (phone, dark, 4× slower CPU): step 6/7 → 7/7 — the o
 // Every tour, every step, on a phone (dark) and a desktop (light), both with the CPU 4× slower: the card shows within 1 s of Dalje, the hole sits on the step's OWN target,
 // the old card never shows after the screen changed, Back works, Preskoči / Esc end the tour. (A renamed class used to wait 6 s for nothing and the test accepted it.)
 for (const [label, ctxOpts] of [['phone 390×844 dark', { ...PHONE, colorScheme: 'dark' }], ['desktop 1440×900 light', { ...DESK, colorScheme: 'light' }]]) {
-  await t(`every step of every tour (first, more, primer) — ${label}, 4× CPU: card < 1 s, spotlight on its own target, no stale card, Back and Preskoči work`, ctxOpts, async (page) => {
+  await t(`every step of every tour (first, more, primer) — ${label}, 4× CPU: card < 1 s, spotlight on its own target, no stale card, Back and Preskoči work`, { ...ctxOpts, serial: true }, async (page) => { // timing at 4× CPU: alone, not next to three other workers
     await FULL(page); await boot(page);
     const cdp = await page.context().newCDPSession(page); await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 });
     const problems = [];
