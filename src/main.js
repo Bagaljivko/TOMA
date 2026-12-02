@@ -8,6 +8,7 @@ import { initEdgeFades, initPickers, esc, icon, layout, closeTopSheet, closeShee
 import { applyTheme, showShortcuts, openPalette, installBanner } from './shell.js';
 import { initAuth, onAuth, authState, getToken } from './auth.js';
 import { syncStatus, onSync, syncNow, syncInfo } from './sync.js';
+import { warmMap } from './map.js';
 import * as storeApi from './store.js';
 import { readLog, resetReads } from './store.js';
 let shownAt = 0;
@@ -309,6 +310,7 @@ async function boot() {
   if (window.__tomaBoot?.hide) window.__tomaBoot.hide(); else document.getElementById('boot')?.remove();
   updateOnline();
   registerSW();
+  warmMap(); // idle, after start-up: the map libraries are fetched and compiled before the first visit to Rute
   startPrimer(); // the sample agency: a small 'Primer' marker and, after 24 h, a calm way out
   startNoAutofill(); // the browser never offers to save a password, address or name from TOMA
   const idle = window.requestIdleCallback || ((f) => setTimeout(f, 800));

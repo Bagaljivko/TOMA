@@ -17,6 +17,13 @@ function loadGL() {
   pGL = pGL || (loadCss('vendor/maplibre/maplibre-gl.css'), loadScript('vendor/maplibre/maplibre-gl.js').then(() => loadScript('vendor/maplibre/leaflet-maplibre-gl.js')).catch((e) => { pGL = null; throw e; }));
   return pGL;
 }
+/** Warm-up (speed): after start-up, while the phone is idle, fetch and compile the map libraries so the first visit to Rute / Podaci › Mesta does not stall for a second.
+ *  Skipped on a data-saver connection; never while a map is already open. */
+export function warmMap() {
+  if (navigator.webdriver || navigator.connection?.saveData || (window.L && window.maplibregl)) return; // automated browsers keep their own, deterministic loading
+  const idle = (f, ms) => (window.requestIdleCallback ? requestIdleCallback(f, { timeout: ms }) : setTimeout(f, 1000));
+  setTimeout(() => idle(() => { if (document.hidden) return; loadLeaflet().then(() => new Promise((r) => idle(r, 4000))).then(loadGL).catch(() => {}); }, 8000), 5000);
+}
 const isDark = () => document.documentElement.classList.contains('is-dark');
 
 /** Adds the Serbian-Latin base map under the existing Leaflet layers. Resolves to the layer, or null when WebGL/MapLibre is unavailable
