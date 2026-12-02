@@ -49,12 +49,13 @@ export function catalogListHtml(f = '') {
   const hint = um.length && !f ? `<div class="hc-import"><span>${icon('info')}${esc(t('hc.fromTrips', { n: um.length }))}</span><button type="button" class="btn small" data-cat-act="fromTrips">${esc(t('hc.fromTripsGo'))}</button></div>` : '';
   if (!rows.length) return `${hint}<p class="hint">${esc(catalog().length ? t('common.noResults') : t('hc.empty'))}</p>`;
   const star = (c) => `<button type="button" class="hc-star ${c.favorite ? 'on' : ''}" data-cat-fav="${c.id}" aria-pressed="${!!c.favorite}" aria-label="${esc(t('hc.f.fav'))}: ${esc(c.name)}">${icon('star')}</button>`;
+  const here = all('hotel'), cities = cityList(), addBtn = (c) => (here.some((h) => sameStay(h, c, cities)) ? `<span class="hc-in" title="${esc(t('hc.pick.inTrip'))}">${icon('check')}</span>` : `<button type="button" class="icon-btn hc-add" data-cat-add="${c.id}" aria-label="${esc(t('hc.toTrip'))}: ${esc(c.name)}" title="${esc(t('hc.toTrip'))}">${icon('plus')}</button>`); // phone / tablet: one hotel at a time from its row
   const dupTag = (c) => (dup.has(c.id) ? `<span class="tag warn">${esc(t(table ? 'hc.dup' : 'hc.dupQ'))}</span>` : '');
   if (table) return `${hint}<div class="tbl-wrap hc-wrap"><table class="tbl hc-tbl"><thead><tr><th><input type="checkbox" data-cat-all ${rows.length && rows.every(([c]) => catState.sel.has(c.id)) ? 'checked' : ''} aria-label="${esc(t('hc.all'))}"></th><th>${esc(t('hc.c.name'))}</th><th>${esc(t('hc.c.city'))}</th><th>★</th><th>${esc(t('hc.c.used'))}</th><th>${esc(t('hc.c.contact'))}</th><th>${esc(t('hc.c.loc'))}</th><th></th></tr></thead><tbody>${rows.map(([c, u]) => `<tr data-prof="${c.id}" class="${catState.sel.has(c.id) ? 'sel' : ''}">
     <td><input type="checkbox" data-cat-sel="${c.id}" ${catState.sel.has(c.id) ? 'checked' : ''} aria-label="${esc(c.name)}"></td><td><button type="button" class="linkbtn hc-open" data-prof="${c.id}"><b>${esc(c.name)}</b></button> ${dupTag(c)}</td><td>${esc(c.city || '')}</td><td class="hc-st">${stars(c.stars)}</td><td>${esc(usedText(u))}</td><td class="mono">${esc(c.phone || '')}</td>
     <td>${hasLoc(c) ? `<span class="hc-loc">${icon('pin')}${esc(t('hc.onMap'))}</span>` : `<span class="tag warn">${esc(t('hc.noLoc'))}</span>`}</td><td>${star(c)}</td></tr>`).join('')}</tbody></table></div>`;
   const byPlace = new Map(); rows.forEach(([c, u]) => { const p = c.city || '—'; (byPlace.get(p) || byPlace.set(p, []).get(p)).push([c, u]); });
-  return `${hint}${[...byPlace].map(([p, list]) => `<section class="hc-grp"><h3>${esc(p)}<em>${list.length}</em></h3><div class="hc-list">${list.map(([c, u]) => `<div class="hc-r ${catState.sel.has(c.id) ? 'sel' : ''}" data-prof="${c.id}"><span class="hc-ico">${icon('hotel')}</span><span class="tx"><button type="button" class="linkbtn hc-open" data-prof="${c.id}"><b>${esc(c.name)} <small class="hc-st">${stars(c.stars)}</small></b></button><small>${esc(usedText(u, true))}</small></span>${dupTag(c)}${star(c)}</div>`).join('')}</div></section>`).join('')}`;
+  return `${hint}${[...byPlace].map(([p, list]) => `<section class="hc-grp"><h3>${esc(p)}<em>${list.length}</em></h3><div class="hc-list">${list.map(([c, u]) => `<div class="hc-r ${catState.sel.has(c.id) ? 'sel' : ''}" data-prof="${c.id}"><span class="hc-ico">${icon('hotel')}</span><span class="tx"><button type="button" class="linkbtn hc-open" data-prof="${c.id}"><b>${esc(c.name)} <small class="hc-st">${stars(c.stars)}</small></b></button><small>${esc(usedText(u, true))}</small></span>${dupTag(c)}${addBtn(c)}${star(c)}</div>`).join('')}</div></section>`).join('')}`;
 }
 /** Selection bar (floating): shows with ≥1 row ticked. */
 export function catBarHtml() {
@@ -65,6 +66,8 @@ export function catBarHtml() {
 }
 /** Click handling for the tab; returns true when it handled the event. redraw() rebuilds the list and the bar. */
 export function catClick(e, redraw, q = '') {
+  const one = e.target.closest('[data-cat-add]');
+  if (one) { e.stopPropagation(); const c = get(one.dataset.catAdd); if (c) { const n = addToTrip([c]); toast(n ? `${t('hc.pick.added')}: ${c.name}` : t('hc.pick.inTrip')); } redraw(); return true; }
   const sel = e.target.closest('[data-cat-sel]'), fav = e.target.closest('[data-cat-fav]'), fil = e.target.closest('[data-cat-fil]'), act = e.target.closest('[data-cat-act]'), all_ = e.target.closest('[data-cat-all]');
   if (sel) { e.stopPropagation(); sel.checked ? catState.sel.add(sel.dataset.catSel) : catState.sel.delete(sel.dataset.catSel); redraw(); return true; }
   if (all_) { const ids = filtered(q).map(([c]) => c.id); if (all_.checked) ids.forEach((i) => catState.sel.add(i)); else ids.forEach((i) => catState.sel.delete(i)); redraw(); return true; } // only the rows the search and filters show

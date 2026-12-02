@@ -1748,6 +1748,13 @@
       "title": "Short links everywhere: compact schema encoding, Drive-hosted package (short id+key link) with self-contained fallback, message with the link alone on the last line, size-budget test per link type; later toma.link/abc on the new hosting",
       "status": "NEXT (v0.61.0), toma-qa inventory done 2026-12-02",
       "effort": "L"
+    },
+    {
+      "id": "HC.phone",
+      "src": "orchestrator 2026-12-02 (J)",
+      "title": "Phone/tablet selection mode in Katalog hotela: long-press → select, bottom bar Dodaj u putovanje / Spoji duplikate (today multi-select is desktop-only; on phone and tablet a row adds one hotel at a time)",
+      "status": "proposed",
+      "effort": "M"
     }
   ],
   "done_recently": [

@@ -30,6 +30,9 @@ await t('Katalog hotela (desktop): a table with name, place, stars, usage, conta
 await t('Katalog hotela (phone): a search-first list grouped by place with the favorite star; a row opens the hotel; "Novi hotel" saves an agency record with no trip', { ...PHONE }, async (page) => {
   await FULL(page); await boot(page, '#/podaci/profili/katalog');
   expect(await page.locator('.hc-grp').count() >= 5 && await page.locator('.hc-r').count() === 12 && await page.locator('.hc-tbl').count() === 0, 'grouped list, no table on a phone');
+  const n0 = await page.evaluate(() => window.__toma.store.all('hotel').length);
+  await page.locator('.hc-r', { hasText: 'Hotel Omorika Tara' }).locator('[data-cat-add]').click(); await page.waitForTimeout(300);
+  expect(await page.evaluate(() => window.__toma.store.all('hotel').length) === n0 + 1 && await page.locator('.hc-r', { hasText: 'Hotel Omorika Tara' }).locator('[data-cat-add]').count() === 0, 'phone: a row adds one hotel to the trip, then shows it is in');
   const star = page.locator('.hc-r', { hasText: 'Hotel Olimp' }).locator('[data-cat-fav]'); await star.click(); await page.waitForTimeout(200);
   expect(await page.evaluate(() => window.__toma.store.all('hotelcat').find((c) => c.name === 'Hotel Olimp').favorite) === 1, 'the star makes it a favorite');
   await page.locator('.hc-r', { hasText: 'Hotel Moravica' }).click(); await page.locator('.pf-sheet').waitFor();
