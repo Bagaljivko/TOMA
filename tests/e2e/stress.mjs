@@ -20,11 +20,12 @@ try {
     const out = join(tmp, `r${i}.json`), t0 = Date.now();
     spawnSync('node', ['tests/e2e/parallel.mjs', `--json=${out}`, ...(arg('workers') ? [`--workers=${workersOf(arg('workers'))}`] : []), ...(built ? ['--built'] : [])], { cwd: ROOT, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
     let res = []; try { res = JSON.parse(readFileSync(out, 'utf8')).results; } catch { /* the runner died: counts as a flake */ }
-    const failed = res.filter((x) => x.status === 'FAIL').map((x) => x.name);
+    const failedFull = res.filter((x) => x.status === 'FAIL'), failed = failedFull.map((x) => x.name);
     if (base === null && !failed.length && res.length) base = key(res);
     const flake = !res.length || failed.length > 0 || (base !== null && key(res) !== base);
     if (flake) flakes++;
-    log.push({ run: i, ms: Date.now() - t0, tests: res.length, failed: failed.slice(0, 5) });
+    log.push({ run: i, ms: Date.now() - t0, tests: res.length, failed: failed.slice(0, 5), errors: failedFull.slice(0, 5).map((x) => ({ name: x.name.slice(0, 90), spec: x.spec, err: String(x.err).slice(0, 400) })) });
+    for (const x of failedFull.slice(0, 8)) console.log(`  FAIL [${x.spec}] ${x.name.slice(0, 90)}\n       ${String(x.err).slice(0, 300)}`);
     console.log(`stress ${i}/${RUNS}: ${flake ? 'FLAKE ' + failed.slice(0, 3).join(' | ') : 'clean'} (${Math.round((Date.now() - t0) / 1000)} s)`);
   }
 } finally { burners.forEach((b) => b.kill('SIGKILL')); rmSync(tmp, { recursive: true, force: true }); }
