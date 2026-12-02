@@ -29,7 +29,7 @@ export default {
  'rc.row.recorded': 'Saved',
  'rc.row.slow': 'Toma is working… a little longer than usual',
  'rc.row.processing': 'Toma is working…',
- 'rc.row.details': 'Details', 'rc.row.saved': '✓ Saved — you can lock the phone', 'rc.err.overload': 'Google Gemini is overloaded right now — it is not you. The recording is saved; I will try again by myself in {min} min.', 'rc.err.overloadEnd': 'Google Gemini is still overloaded — it is not you. The recording is saved; try again a little later.', 'rc.row.googleSlow': 'Google is answering slower than usual — waiting a little longer', 'rc.row.kept': 'The recording is saved.', 'rc.retryNow': 'Try now',
+ 'rc.row.details': 'Details', 'rc.row.saved': '✓ Saved — you can lock the phone', 'rc.err.overload': 'Google Gemini is overloaded right now — it is not you. The recording is saved; I will try again by myself in {min} min.', 'rc.err.overloadEnd': 'Google Gemini is still overloaded — it is not you. The recording is saved; try again a little later.', 'rc.row.attempt': 'Attempt {n} of {max}', 'rc.row.googleSlow': 'Google is answering slower than usual — waiting a little longer', 'rc.row.kept': 'The recording is saved.', 'rc.retryNow': 'Try now',
  'rc.row.failed': 'Toma could not finish. The recording is saved.',
  'rc.row.nokey': 'Saved. Toma is not set up yet.',
  'rc.row.ready': 'Ready: notes and a draft e-mail',

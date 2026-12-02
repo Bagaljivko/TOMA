@@ -815,3 +815,17 @@ test('offline: the take waits for the connection and retries the moment it retur
   assert.equal(failReason(getTake(x.id)).key, 'rc.err.offline');
   await resumeTakes({ ...w.deps }, { online: true, now: T0 + 1000 }); assert.equal(n, 2); assert.equal(getTake(x.id).state, 'ready', "'online' retried it at once");
 });
+
+test('one owner of the retries: opening the app, a page coming back or the minute timer never start a run while a retry is waiting; every attempt is counted on the take', async () => {
+  const { GeminiError: G } = await import('../src/gemini.js'), diag = [];
+  _useStore(mem());
+  const w = world(), x = addTake({ text: SAID, groupId: 'g1' }); w.deps.log = (d) => diag.push(d); let n = 0; w.deps.generate = async () => { n++; throw new G('overload', { model: 'm' }); };
+  const T0 = 8_000_000_000_000; await processTake(x.id, { ...w.deps, now: () => T0 });
+  assert.equal(n, 1); assert.equal(getTake(x.id).attempts, 1, 'the first run is attempt 1');
+  for (let i = 0; i < 10; i++) { await resumeTakes({ ...w.deps }, { opened: i === 0, now: T0 + 60_000 + i * 1000 }); await resumeTakes({ ...w.deps }, { now: T0 + 60_000 + i * 1000 }); } // an app open, then ten page-returns and minute ticks
+  assert.equal(n, 1, 'nothing was started while the 5-minute retry is waiting');
+  await resumeTakes({ ...w.deps }, { now: T0 + 5 * 60_000 + 1 }); assert.equal(n, 2); assert.equal(getTake(x.id).attempts, 2);
+  for (let i = 0; i < 10; i++) await resumeTakes({ ...w.deps }, { now: T0 + 5 * 60_000 + 2 + i });
+  assert.equal(n, 2, 'ten more page-returns right after: no new chain');
+  assert.deepEqual(diag.map((d) => d.attempt), [2], 'the one automatic retry is logged with its attempt number');
+});

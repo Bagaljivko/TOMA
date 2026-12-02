@@ -29,7 +29,7 @@ export default {
  'rc.row.recorded': 'Zabeleženo',
  'rc.row.slow': 'Toma radi… malo duže nego obično',
  'rc.row.processing': 'Toma radi…',
- 'rc.err.overload': 'Google Gemini je trenutno preopterećen — nije do tebe. Snimak je sačuvan; pokušaću ponovo sam za {min} min.', 'rc.err.overloadEnd': 'Google Gemini je i dalje preopterećen — nije do tebe. Snimak je sačuvan; pokušaj ponovo malo kasnije.', 'rc.row.googleSlow': 'Google odgovara sporije nego obično — čekam još malo', 'rc.row.kept': 'Snimak je sačuvan.', 'rc.retryNow': 'Pokušaj sada',
+ 'rc.err.overload': 'Google Gemini je trenutno preopterećen — nije do tebe. Snimak je sačuvan; pokušaću ponovo sam za {min} min.', 'rc.err.overloadEnd': 'Google Gemini je i dalje preopterećen — nije do tebe. Snimak je sačuvan; pokušaj ponovo malo kasnije.', 'rc.row.attempt': 'Pokušaj {n} od {max}', 'rc.row.googleSlow': 'Google odgovara sporije nego obično — čekam još malo', 'rc.row.kept': 'Snimak je sačuvan.', 'rc.retryNow': 'Pokušaj sada',
  'rc.row.failed': 'Toma nije uspeo. Snimak je sačuvan.', 'rc.row.details': 'Detalji', 'rc.row.saved': '✓ Sačuvano — možeš da zaključaš telefon',
  'rc.row.nokey': 'Zapisano. Toma još nije podešen.',
  'rc.row.ready': 'Spremno: beleške i nacrt e-maila',
