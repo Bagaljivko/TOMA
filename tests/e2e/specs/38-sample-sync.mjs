@@ -157,3 +157,18 @@ await t('sync errors say the true cause: a missing Drive permission (403 insuffi
   expect(/odbio pristup/.test(tx) && /someNewReason/.test(tx), 'an unknown 403 shows Google\'s reason: ' + tx.slice(0, 160));
   await S.ctx.close();
 });
+
+await t('sample sync: two devices opening the sample at the same moment end up with ONE sample folder (the oldest), both files in it', { ...DESK }, async () => {
+  const d = createFakeDrive(); const asked = new Set(); let open; const gate = new Promise((r) => { open = r; });
+  d.lookupBarrier = async (dev) => { asked.add(dev); if (asked.size >= 2) open(); await Promise.race([gate, new Promise((r) => setTimeout(r, 6000))]); }; // both devices look for the folder, find none, and only then create — the race
+  const [A, B] = await Promise.all([device(d, 'twin1', { demo: true }), device(d, 'twin2', { demo: true })]);
+  await Promise.all([A, B].map((P) => P.page.waitForFunction(() => window.__toma.store.all('plan').length)));
+  await Promise.all([A, B].map((P) => P.page.evaluate(() => window.__toma.syncNow()).catch(() => {}))); // both look for the folder at once
+  await waitSync(A.page); await waitSync(B.page);
+  await A.page.evaluate(() => window.__toma.syncNow()); await waitSync(A.page); await B.page.evaluate(() => window.__toma.syncNow()); await waitSync(B.page);
+  const live = folders(d).filter((f) => f.name === 'TOMA – Primer');
+  expect(live.length === 1, 'one live sample folder: ' + live.length);
+  expect(filesIn(d, live[0]).length === 2, 'both devices\' files are in it: ' + filesIn(d, live[0]).length);
+  expect(A.errs.length + B.errs.length === 0, [...A.errs, ...B.errs].join('|'));
+  await A.ctx.close(); await B.ctx.close();
+});
