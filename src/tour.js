@@ -43,6 +43,8 @@ const TOURS = {
 };
 /** A step that needs something this plan does not have is left out (a group's page without a group, the sample switch once the sample is off, 'Koga obavestiti' when nothing is out of date), so the counter never skips a number. */
 const stepsFor = (id) => TOURS[id].filter((s) => (s.trip ? true : s.needs === 'group' ? all('group').length > 0 : s.needs === 'demo' ? demoMode() : s.needs === 'tell' ? whoToTell().some((i) => i.kind !== 'parents') : true));
+/** The selectors of every step of a tour (tests walk them: a step that finds nothing must fail loudly, not wait). */
+export const tourSteps = (id) => stepsFor(id).map((s) => ({ sel: s.sel, up: s.up || '' }));
 const stepsOf = () => state.steps;
 const hashOf = (step) => (typeof step.hash === 'function' ? step.hash() : step.hash);
 
