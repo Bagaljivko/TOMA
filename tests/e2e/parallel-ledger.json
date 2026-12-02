@@ -102,7 +102,153 @@
    "parFailed": 2
   }
  ],
- "stress": null,
+ "stress": {
+  "at": "2026-12-02T15:07:07.603Z",
+  "runs": 4,
+  "flakes": 4,
+  "cpus": 4,
+  "built": false,
+  "log": [
+   {
+    "run": 1,
+    "ms": 912099,
+    "tests": 415,
+    "failed": [
+     "intro: departures board in the app language, tap skips, never blocks; can be turned off",
+     "scrolling stays smooth on a 6× slower phone: long screens (Pregled, a 42-traveler group, the traveler list, Sobe) keep ≥ 55 frames per second",
+     "Reci Tomi (1440): a call opens in the middle pane (the same card as the phone sheet, orange \"E-mail\", a slot for the nudge), Danas folds to a rail, Esc / × close, ↑↓ move, E acts; below 1440 the card still opens as a sheet"
+    ],
+    "errors": [
+     {
+      "name": "intro: departures board in the app language, tap skips, never blocks; can be turned off",
+      "spec": "04-app",
+      "err": "locator.click: Timeout 30000ms exceeded. — waiting for locator('#boot') [at #/rute · 04-app.mjs:15]"
+     },
+     {
+      "name": "scrolling stays smooth on a 6× slower phone: long screens (Pregled, a 42-traveler group, t",
+      "spec": "05-quality",
+      "err": "scrolling not smooth: {\"#/pregled\":{\"fps\":60,\"slow\":0,\"all\":[60,60,60],\"scrolled\":2646},\"#/grupe/grp_skola\":{\"fps\":54,\"slow\":0,\"all\":[52,54,56],\"scrolled\":4277},\"#/podaci/profili/putnici\":{\"fps\":49,\"slow\":0,\"all\":[44,49,53],\"scrolled\":7495},\"#/sobe\":{\"fps\":60,\"slow\":0,\"all\":[60,60,60],\"scrolled\":1857}} [at #/sobe · 05-quality.mjs:104]"
+     },
+     {
+      "name": "Reci Tomi (1440): a call opens in the middle pane (the same card as the phone sheet, orang",
+      "spec": "34-desktop",
+      "err": "Esc closes the pane [at #/reci-tomi · 34-desktop.mjs:201]"
+     }
+    ]
+   },
+   {
+    "run": 2,
+    "ms": 928805,
+    "tests": 415,
+    "failed": [
+     "parents' page (plan 3b): send from the group (QR, Viber, print), only trip data in the link, guide phone only with consent, stale warning, page with calendar (2 reminders), packing ticks, notes, licence",
+     "scrolling stays smooth on a 6× slower phone: long screens (Pregled, a 42-traveler group, the traveler list, Sobe) keep ≥ 55 frames per second",
+     "record button (MI.11): no speech support → the typed path opens; an interrupted run (tab reload while processing) is picked up once after the lease; settings can take the acknowledgment back",
+     "Toma radi… keeps ≥ 55 fps on a 6× slower phone with three bubbles in a long feed",
+     "Isprobaj TOMA: \"Vrati primer\" (Ctrl+K and Napredno) puts the sample back to the start after a confirmation; real data is never touched"
+    ],
+    "errors": [
+     {
+      "name": "parents' page (plan 3b): send from the group (QR, Viber, print), only trip data in the lin",
+      "spec": "01-plan",
+      "err": "the page scrolls [at #/podaci/profili/osoblje/stf_marko · 01-plan.mjs:440]"
+     },
+     {
+      "name": "scrolling stays smooth on a 6× slower phone: long screens (Pregled, a 42-traveler group, t",
+      "spec": "05-quality",
+      "err": "scrolling not smooth: {\"#/pregled\":{\"fps\":61,\"slow\":0,\"all\":[60,61,61],\"scrolled\":2646},\"#/grupe/grp_skola\":{\"fps\":55,\"slow\":1,\"all\":[55,56,48],\"scrolled\":4277},\"#/podaci/profili/putnici\":{\"fps\":52,\"slow\":0,\"all\":[53,52,49],\"scrolled\":7495},\"#/sobe\":{\"fps\":60,\"slow\":0,\"all\":[60,55,60],\"scrolled\":1857}} [at #/sobe · 05-quality.mjs:104]"
+     },
+     {
+      "name": "record button (MI.11): no speech support → the typed path opens; an interrupted run (tab r",
+      "spec": "23-recbutton",
+      "err": "page.reload: net::ERR_ABORTED; maybe frame was detached? — waiting for navigation until \"load\"\u001b[22m [at #/reci-tomi · 23-recbutton.mjs:131]"
+     },
+     {
+      "name": "Toma radi… keeps ≥ 55 fps on a 6× slower phone with three bubbles in a long feed",
+      "spec": "30-recitomi",
+      "err": "the feed scrolls smoothly: {\"fps\":54,\"slow\":2,\"all\":[54,48,54],\"scrolled\":2404} [at #/reci-tomi · 30-recitomi.mjs:101]"
+     },
+     {
+      "name": "Isprobaj TOMA: \"Vrati primer\" (Ctrl+K and Napredno) puts the sample back to the start afte",
+      "spec": "38-primer",
+      "err": "page.evaluate: TypeError: Cannot read properties of undefined (reading 'store') [at #/pregled · 38-primer.mjs:37]"
+     }
+    ]
+   },
+   {
+    "run": 3,
+    "ms": 909968,
+    "tests": 415,
+    "failed": [
+     "driver sheet (plan 3a): send from Rute → the driver opens the link: only whitelisted data, route in Google Maps, head count kept, report text, calendar 1 h before, offline, expiry",
+     "scrolling stays smooth on a 6× slower phone: long screens (Pregled, a 42-traveler group, the traveler list, Sobe) keep ≥ 55 frames per second",
+     "QA: the panel closes with its screen (route change) and with Esc pressed inside the frame; below 1440 wide a preview opens full screen, never squeezing the app",
+     "Isprobaj TOMA: from About, from Pregled and from Ctrl+K the walk starts at step 1/7; the ✕ in the walkthrough bar leaves and the real data is untouched",
+     "service worker: a file that does not have the bytes the release promised (bad hash, 404) is never stored, the rest is still copied, and the OLD cache is kept until everything is in"
+    ],
+    "errors": [
+     {
+      "name": "driver sheet (plan 3a): send from Rute → the driver opens the link: only whitelisted data,",
+      "spec": "01-plan",
+      "err": "page.goto: net::ERR_ABORTED at http://127.0.0.1:44599/TOMA/v.html [at #/rute · 01-plan.mjs:317]"
+     },
+     {
+      "name": "scrolling stays smooth on a 6× slower phone: long screens (Pregled, a 42-traveler group, t",
+      "spec": "05-quality",
+      "err": "scrolling not smooth: {\"#/pregled\":{\"fps\":60,\"slow\":0,\"all\":[60,60,60],\"scrolled\":2646},\"#/grupe/grp_skola\":{\"fps\":56,\"slow\":0,\"all\":[56,56,60],\"scrolled\":4277},\"#/podaci/profili/putnici\":{\"fps\":47,\"slow\":1,\"all\":[47,54,45],\"scrolled\":7495},\"#/sobe\":{\"fps\":58,\"slow\":0,\"all\":[58,60,58],\"scrolled\":1857}} [at #/sobe · 05-quality.mjs:104]"
+     },
+     {
+      "name": "QA: the panel closes with its screen (route change) and with Esc pressed inside the frame;",
+      "spec": "39-preview",
+      "err": "page.waitForURL: net::ERR_ABORTED; maybe frame was detached? — waiting for navigation until \"load\" [at #/grupe/grp_skola · 39-preview.mjs:70]"
+     },
+     {
+      "name": "Isprobaj TOMA: from About, from Pregled and from Ctrl+K the walk starts at step 1/7; the ✕",
+      "spec": "40-entry",
+      "err": "page.evaluate: TypeError: Cannot read properties of undefined (reading 'store') [at #/pregled · 40-entry.mjs:173]"
+     },
+     {
+      "name": "service worker: a file that does not have the bytes the release promised (bad hash, 404) i",
+      "spec": "42-swlater",
+      "err": "page.evaluate: Execution context was destroyed, most likely because of a navigation [at  · 42-swlater.mjs:51]"
+     }
+    ]
+   },
+   {
+    "run": 4,
+    "ms": 880472,
+    "tests": 415,
+    "failed": [
+     "scrolling stays smooth on a 6× slower phone: long screens (Pregled, a 42-traveler group, the traveler list, Sobe) keep ≥ 55 frames per second",
+     "Toma radi… keeps ≥ 55 fps on a 6× slower phone with three bubbles in a long feed",
+     "Isprobaj TOMA: \"Vrati primer\" (Ctrl+K and Napredno) puts the sample back to the start after a confirmation; real data is never touched",
+     "Isprobaj TOMA: from About, from Pregled and from Ctrl+K the walk starts at step 1/7; the ✕ in the walkthrough bar leaves and the real data is untouched"
+    ],
+    "errors": [
+     {
+      "name": "scrolling stays smooth on a 6× slower phone: long screens (Pregled, a 42-traveler group, t",
+      "spec": "05-quality",
+      "err": "scrolling not smooth: {\"#/pregled\":{\"fps\":60,\"slow\":0,\"all\":[60,60,60],\"scrolled\":2646},\"#/grupe/grp_skola\":{\"fps\":57,\"slow\":1,\"all\":[57,56,59],\"scrolled\":4277},\"#/podaci/profili/putnici\":{\"fps\":50,\"slow\":2,\"all\":[55,50,44],\"scrolled\":7495},\"#/sobe\":{\"fps\":60,\"slow\":0,\"all\":[60,56,60],\"scrolled\":1857}} [at #/sobe · 05-quality.mjs:104]"
+     },
+     {
+      "name": "Toma radi… keeps ≥ 55 fps on a 6× slower phone with three bubbles in a long feed",
+      "spec": "30-recitomi",
+      "err": "the feed scrolls smoothly: {\"fps\":49,\"slow\":3,\"all\":[52,45,49],\"scrolled\":2404} [at #/reci-tomi · 30-recitomi.mjs:101]"
+     },
+     {
+      "name": "Isprobaj TOMA: \"Vrati primer\" (Ctrl+K and Napredno) puts the sample back to the start afte",
+      "spec": "38-primer",
+      "err": "page.evaluate: TypeError: Cannot read properties of undefined (reading 'store') [at #/pregled · 38-primer.mjs:37]"
+     },
+     {
+      "name": "Isprobaj TOMA: from About, from Pregled and from Ctrl+K the walk starts at step 1/7; the ✕",
+      "spec": "40-entry",
+      "err": "page.evaluate: TypeError: Cannot read properties of undefined (reading 'store') [at #/pregled · 40-entry.mjs:173]"
+     }
+    ]
+   }
+  ]
+ },
  "specMs": {
   "01-plan": 46198,
   "02-core": 17559,

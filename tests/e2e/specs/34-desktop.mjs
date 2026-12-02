@@ -196,8 +196,8 @@ await t('Reci Tomi (1440): a call opens in the middle pane (the same card as the
   await page.keyboard.press('ArrowUp'); await page.waitForTimeout(200);
   expect(await page.evaluate(() => document.querySelector('.rt-call')?.dataset.call) !== second, '↑ / ↓ move the selection');
   await page.keyboard.press('e'); await page.locator('[data-askbox]').first().waitFor({ timeout: 3000 }); // the call has no contact yet: the same inline question as on the card (OP1.3)
-  await page.keyboard.press('Escape'); await page.waitForTimeout(400);
-  await page.keyboard.press('Escape'); await page.waitForTimeout(300);
+  await page.keyboard.press('Escape'); await page.locator('[data-askbox]').first().waitFor({ state: 'detached', timeout: 5000 }).catch(() => {}); // wait for what Esc closes, not a fixed pause (a busy machine took longer than 400 ms)
+  await page.keyboard.press('Escape'); await page.locator('.rt-call').waitFor({ state: 'detached', timeout: 5000 }).catch(() => {});
   expect(await page.locator('.rt-call').count() === 0, 'Esc closes the pane');
   await page.locator('.rt-card .rt-name').first().click(); await page.waitForTimeout(300);
   await page.locator('.rt-call [data-rt=callClose]').click(); await page.waitForTimeout(200);

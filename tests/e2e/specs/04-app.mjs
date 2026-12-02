@@ -5,7 +5,8 @@ import { t, expect, only, srv, browser, devices, chromium, ROOT, require, built,
 // the tour places its highlight a frame after the step's text appears: wait until it is drawn (shown, with a real size), do not read it at once
 const tourLit = async (pg) => { await pg.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))); return pg.waitForFunction(() => { const h = document.querySelector('.tour-hole'); if (!h || getComputedStyle(h).display === 'none') return false; const r = h.getBoundingClientRect(); return r.width > 10 && r.height > 10; }, null, { timeout: 5000 }).then(() => true, () => false); };
 
-await t('intro: departures board in the app language, tap skips, never blocks; can be turned off', { ...PHONE }, async (page) => {
+// serial: the intro ends by a timer in the page; on a busy machine the test's own steps (reading the board, then tapping it) can come after the intro has ended
+await t('intro: departures board in the app language, tap skips, never blocks; can be turned off', { ...PHONE, serial: true }, async (page) => {
   await page.goto(srv.base + '?intro=1#/rute');
   await page.locator('#boot.play .boot-cell').nth(3).waitFor();
   expect((await page.locator('#boot .boot-strip').evaluateAll((s) => s.map((x) => x.lastElementChild.textContent).join(''))) === 'TOMA', 'flaps land on TOMA');

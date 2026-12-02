@@ -51,6 +51,8 @@ export async function t(name, opts, fn) {
   delete opts.sw;
   await ctx.route('https://tiles.openfreemap.org/**', (r) => r.fulfill({ status: 204 })); // base map: no network in tests
   const page = await ctx.newPage();
+  // A navigation that the app's OWN reload superseded (net::ERR_ABORTED / frame detached) is not a failure of the page: wait until the page is loaded again and carry on. (Not a retry of the test.)
+  for (const m of ['goto', 'reload', 'waitForURL']) { const orig = page[m].bind(page); page[m] = async (...a) => { try { return await orig(...a); } catch (e) { if (!/ERR_ABORTED|frame was detached/.test(String(e.message))) throw e; await page.waitForLoadState('load').catch(() => {}); return null; } }; }
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
   page.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) errors.push(m.text()); });

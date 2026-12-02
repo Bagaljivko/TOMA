@@ -437,7 +437,7 @@ await t('parents\' page (plan 3b): send from the group (QR, Viber, print), only 
   const ics2 = await icsOf(p, await calOpen(p, /\.ics|Apple kalendar/));
   expect((ics2.match(/TRIGGER:[^\r]+/g) || []).join(',') === 'TRIGGER:-PT1H,TRIGGER:-PT9H15M', 'two reminders: 1 h before and the evening before at 20:00 (the entry starts 15 min before departure) — ' + (ics2.match(/TRIGGER:[^\r]+/g) || []).join(','));
   expect(!dl2 && !/#|v\.html|trv-trv/.test(ics2.replace(/^PRODID.*$/m, '')), 'no download, no link to the page in the entry');
-  await p.evaluate(() => window.scrollTo(0, 99999)); expect(await p.evaluate(() => scrollY > 100), 'the page scrolls');
+  expect(await p.waitForFunction(() => { window.scrollTo(0, 99999); return scrollY > 100; }, null, { timeout: 8000 }).then(() => true, () => false), 'the page scrolls');
   expect(errs.length === 0, 'no errors: ' + errs.join(' | '));
   await c.close();
 });

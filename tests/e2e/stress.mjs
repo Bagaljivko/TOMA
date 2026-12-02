@@ -18,7 +18,7 @@ let base = null, flakes = 0; const log = [];
 try {
   for (let i = 1; i <= RUNS; i++) {
     const out = join(tmp, `r${i}.json`), t0 = Date.now();
-    spawnSync('node', ['tests/e2e/parallel.mjs', `--json=${out}`, ...(arg('workers') ? [`--workers=${workersOf(arg('workers'))}`] : []), ...(built ? ['--built'] : [])], { cwd: ROOT, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
+    spawnSync('node', ['tests/e2e/parallel.mjs', '--parallel-only', `--json=${out}`, ...(arg('workers') ? [`--workers=${workersOf(arg('workers'))}`] : []), ...(built ? ['--built'] : [])], { cwd: ROOT, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
     let res = []; try { res = JSON.parse(readFileSync(out, 'utf8')).results; } catch { /* the runner died: counts as a flake */ }
     const failedFull = res.filter((x) => x.status === 'FAIL'), failed = failedFull.map((x) => x.name);
     if (base === null && !failed.length && res.length) base = key(res);

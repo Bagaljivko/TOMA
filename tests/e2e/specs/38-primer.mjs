@@ -32,8 +32,9 @@ await t('Isprobaj TOMA: "Vrati primer" (Ctrl+K and Napredno) puts the sample bac
   await page.evaluate(() => { const s = window.__toma.store; s.removeMany(s.all('group').map((g) => g.id)); }); await page.waitForTimeout(100);
   expect(await page.evaluate(() => window.__toma.store.all('group').length) === 0, 'the groups are gone');
   await page.keyboard.press('Control+k'); await page.locator('[data-pal]').fill('Vrati primer');
+  const origin = await page.evaluate(() => performance.timeOrigin); // the app reloads itself: wait for the NEW document (waitForLoadState alone returns for the old one)
   await page.keyboard.press('Enter'); await page.locator('.sheet').getByRole('button', { name: 'Vrati primer' }).click();
-  await page.waitForLoadState('load'); await page.waitForFunction(() => window.__toma); await page.waitForTimeout(600);
+  await page.waitForFunction((o) => performance.timeOrigin !== o, origin, { timeout: 20000 }); await page.waitForLoadState('load'); await page.waitForFunction(() => window.__toma); await page.waitForTimeout(600);
   expect(await page.evaluate(() => window.__toma.store.all('group').length) === n0 && await page.evaluate(() => window.__toma.store.allTrips('plan').length) === 4, 'the sample is back: ' + n0);
   await boot(page, '#/podesavanja/napredno');
   expect(await page.locator('[data-act=primerReset]').count() === 1, 'and Podešavanja → Napredno has the same button');

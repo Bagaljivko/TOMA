@@ -38,7 +38,8 @@ const runWorker = (label, list, phase) => new Promise((done) => {
 const t0 = Date.now();
 const bins = shard(specs, weights, WORKERS);
 const batch = await Promise.all(bins.map((l, i) => runWorker(`worker${i + 1}`, l, 'parallel')));
-const alone = serialSpecs.length ? await runWorker('serial', serialSpecs, 'serial') : null;
+const PARALLEL_ONLY = process.argv.includes('--parallel-only'); // the stress run: only the parallel batch (serial tests are timing tests and need a quiet machine by design)
+const alone = serialSpecs.length && !PARALLEL_ONLY ? await runWorker('serial', serialSpecs, 'serial') : null;
 const all = [...batch, ...(alone ? [alone] : [])];
 const results = all.flatMap((w) => w.res).sort((a, b) => (a.spec + a.name).localeCompare(b.spec + b.name));
 const fails = results.filter((r) => r.status === 'FAIL');
