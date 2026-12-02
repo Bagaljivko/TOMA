@@ -25,7 +25,7 @@ const dupIds = () => { const cat = catalog(), sig = cat.map((c) => `${c.id}${c.r
 const usedText = (u, long = false) => (u?.n ? t(long ? 'hc.usedLong' : 'hc.used', { n: u.n, d: month(u.last) }) : t(long ? 'hc.usedNever' : 'hc.never'));
 
 // ---------------------------------------------------------------- Katalog hotela (the tab)
-export const catState = { sel: new Set(), place: '', stars: 0, noloc: false, fav: false };
+export const catState = { sel: new Set(), place: '', stars: 0, noloc: false, fav: false, selecting: false }; // selecting: the phone / tablet selection mode (long-press a row, or the "Izaberi" chip)
 const filtered = (f = '') => {
   const use = useMap();
   return live(catalog()).filter((c) => (!f || fold(`${c.name} ${c.city || ''} ${c.address || ''}`).includes(fold(f))) && (!catState.place || fold(c.city || '') === fold(catState.place)) && (!catState.stars || (c.stars || 0) >= catState.stars)
@@ -40,7 +40,7 @@ export function catFiltersHtml() {
   return `<div class="hc-fil chips scroll-x">${chip('place', !!catState.place, esc(t('hc.f.place', { p: catState.place || t('hc.f.all') })) + icon('chevD'))}
     ${chip('stars', !!catState.stars, esc(catState.stars ? `${catState.stars}★+` : t('hc.f.stars')) + icon('chevD'))}
     ${noLoc ? chip('noloc', catState.noloc, `${icon('warn')}${esc(t('hc.f.noloc'))} <small>${noLoc}</small>`) : ''}${favs ? chip('fav', catState.fav, `${icon('star')}${esc(t('hc.f.fav'))} <small>${favs}</small>`) : ''}
-    ${places.size ? '' : ''}</div>`;
+    ${layout() !== 'desktop' ? chip('select', catState.selecting, `${icon('check')}${esc(t('hc.select'))}`) : ''}</div>`;
 }
 /** Drop selected ids that the current search / filters hide. */
 export function pruneSel(q = '') { const vis = new Set(filtered(q).map(([c]) => c.id)); [...catState.sel].forEach((id) => { if (!vis.has(id)) catState.sel.delete(id); }); }
@@ -48,6 +48,7 @@ export function pruneSel(q = '') { const vis = new Set(filtered(q).map(([c]) => 
 const unmatched = () => { const shown = live(catalog()), cities = cityList(), seen = new Set(), out = []; for (const h of allTrips('hotel')) { if (h.catalogId || shown.some((c) => sameStay(h, c, cities))) continue; const k = `${key(h.name)}|${fold(h.city || h.address || '')}`; if (seen.has(k) || !key(h.name)) continue; seen.add(k); out.push(h); } return out; };
 export function catalogListHtml(f = '') {
   const rows = filtered(f), dup = dupIds(), um = unmatched(), table = layout() === 'desktop';
+  const pick = !table && catState.selecting;
   const hint = um.length && !f ? `<div class="hc-import"><span>${icon('info')}${esc(t('hc.fromTrips', { n: um.length }))}</span><button type="button" class="btn small" data-cat-act="fromTrips">${esc(t('hc.fromTripsGo'))}</button></div>` : '';
   if (!rows.length) return `${hint}<p class="hint">${esc(catalog().length ? t('common.noResults') : t('hc.empty'))}</p>`;
   const star = (c) => `<button type="button" class="hc-star ${c.favorite ? 'on' : ''}" data-cat-fav="${c.id}" aria-pressed="${!!c.favorite}" aria-label="${esc(t('hc.f.fav'))}: ${esc(c.name)}">${icon('star')}</button>`;
@@ -57,35 +58,38 @@ export function catalogListHtml(f = '') {
     <td><input type="checkbox" data-cat-sel="${c.id}" ${catState.sel.has(c.id) ? 'checked' : ''} aria-label="${esc(c.name)}"></td><td><button type="button" class="linkbtn hc-open" data-prof="${c.id}"><b>${esc(c.name)}</b></button> ${dupTag(c)}</td><td>${esc(c.city || '')}</td><td class="hc-st">${stars(c.stars)}</td><td>${esc(usedText(u))}</td><td class="mono">${esc(c.phone || '')}</td>
     <td>${hasLoc(c) ? `<span class="hc-loc">${icon('pin')}${esc(t('hc.onMap'))}</span>` : `<span class="tag warn">${esc(t('hc.noLoc'))}</span>`}</td><td>${star(c)}</td></tr>`).join('')}</tbody></table></div>`;
   const byPlace = new Map(); rows.forEach(([c, u]) => { const p = c.city || '—'; (byPlace.get(p) || byPlace.set(p, []).get(p)).push([c, u]); });
-  return `${hint}${[...byPlace].map(([p, list]) => `<section class="hc-grp"><h3>${esc(p)}<em>${list.length}</em></h3><div class="hc-list">${list.map(([c, u]) => `<div class="hc-r ${catState.sel.has(c.id) ? 'sel' : ''}" data-prof="${c.id}"><span class="hc-ico">${icon('hotel')}</span><span class="tx"><button type="button" class="linkbtn hc-open" data-prof="${c.id}"><b>${esc(c.name)} <small class="hc-st">${stars(c.stars)}</small></b></button><small>${esc(usedText(u, true))}</small></span>${dupTag(c)}${addBtn(c)}${star(c)}</div>`).join('')}</div></section>`).join('')}`;
+  return `${hint}${[...byPlace].map(([p, list]) => `<section class="hc-grp"><h3>${esc(p)}<em>${list.length}</em></h3><div class="hc-list">${list.map(([c, u]) => `<div class="hc-r ${catState.sel.has(c.id) ? 'sel' : ''}" data-prof="${c.id}" data-cat-row="${c.id}">${pick ? `<input type="checkbox" class="hc-pick-cb" data-cat-sel="${c.id}" ${catState.sel.has(c.id) ? 'checked' : ''} aria-label="${esc(c.name)}">` : `<span class="hc-ico">${icon('hotel')}</span>`}<span class="tx"><button type="button" class="linkbtn hc-open" data-prof="${c.id}"><b>${esc(c.name)} <small class="hc-st">${stars(c.stars)}</small></b></button><small>${esc(usedText(u, true))}</small></span>${dupTag(c)}${pick ? '' : addBtn(c)}${star(c)}</div>`).join('')}</div></section>`).join('')}`;
 }
 /** Selection bar (floating): shows with ≥1 row ticked. */
 export function catBarHtml() {
-  const n = catState.sel.size; if (!n) return '';
+  const n = catState.sel.size; if (!n && !catState.selecting) return '';
   const picked = [...catState.sel].map(get).filter(Boolean), canMerge = picked.length >= 2;
   const like = canMerge && picked.every((c) => fold(c.city || '') === fold(picked[0].city || '')) ? t('hc.selNote') : '';
-  return `<div class="hc-bar" role="toolbar" aria-label="${esc(t('hc.sel', { n }))}"><b>${esc(t('hc.sel', { n }))}</b>${like ? `<small>${esc(like)}</small>` : ''}<button type="button" class="btn small" data-cat-act="toTrip">${icon('plus')}${esc(t('hc.toTrip'))}</button><button type="button" class="btn small" data-cat-act="merge" ${canMerge ? '' : 'disabled'}>${icon('link')}${esc(t('hc.merge'))}</button><button type="button" class="icon-btn" data-cat-act="clear" aria-label="${esc(t('hc.clear'))}" title="${esc(t('hc.clear'))}">${icon('x')}</button></div>`;
+  return `<div class="hc-bar" role="toolbar" aria-label="${esc(t('hc.sel', { n }))}"><b>${esc(n ? t('hc.sel', { n }) : t('hc.selNone'))}</b>${like ? `<small>${esc(like)}</small>` : ''}<button type="button" class="btn small" data-cat-act="toTrip" ${n ? '' : 'disabled'}>${icon('plus')}${esc(t('hc.toTrip'))}</button><button type="button" class="btn small" data-cat-act="merge" ${canMerge ? '' : 'disabled'}>${icon('link')}${esc(t('hc.merge'))}</button><button type="button" class="icon-btn" data-cat-act="clear" aria-label="${esc(t('hc.clear'))}" title="${esc(t('hc.clear'))}">${icon('x')}</button></div>`;
 }
 /** Click handling for the tab; returns true when it handled the event. redraw() rebuilds the list and the bar. */
 export function catClick(e, redraw, q = '') {
   const one = e.target.closest('[data-cat-add]');
   if (one) { e.stopPropagation(); const c = get(one.dataset.catAdd); if (c) { const n = addToTrip([c]); toast(n ? `${t('hc.pick.added')}: ${c.name}` : t('hc.pick.inTrip')); } redraw(); return true; }
+  const rowTap = catState.selecting && layout() !== 'desktop' && e.target.closest('[data-cat-row]') && !e.target.closest('[data-cat-fav],[data-cat-sel],[data-cat-add]');
+  if (rowTap) { e.stopPropagation(); const id = e.target.closest('[data-cat-row]').dataset.catRow; catState.sel.has(id) ? catState.sel.delete(id) : catState.sel.add(id); redraw(); return true; } // selection mode: a tap on a row toggles it (it does not open the hotel)
   const sel = e.target.closest('[data-cat-sel]'), fav = e.target.closest('[data-cat-fav]'), fil = e.target.closest('[data-cat-fil]'), act = e.target.closest('[data-cat-act]'), all_ = e.target.closest('[data-cat-all]');
   if (sel) { e.stopPropagation(); sel.checked ? catState.sel.add(sel.dataset.catSel) : catState.sel.delete(sel.dataset.catSel); redraw(); return true; }
   if (all_) { const ids = filtered(q).map(([c]) => c.id); if (all_.checked) ids.forEach((i) => catState.sel.add(i)); else ids.forEach((i) => catState.sel.delete(i)); redraw(); return true; } // only the rows the search and filters show
   if (fav) { e.stopPropagation(); const c = get(fav.dataset.catFav); if (c) { update(c.id, { favorite: c.favorite ? 0 : 1 }); fav.classList.toggle('on'); fav.setAttribute('aria-pressed', String(!c.favorite)); } return true; } // the store change redraws the list once; the star answers at once
   if (fil) {
     const a = fil.dataset.catFil;
-    if (a === 'noloc') catState.noloc = !catState.noloc; else if (a === 'fav') catState.fav = !catState.fav;
+    if (a === 'select') { catState.selecting = !catState.selecting; if (!catState.selecting) catState.sel.clear(); }
+    else if (a === 'noloc') catState.noloc = !catState.noloc; else if (a === 'fav') catState.fav = !catState.fav;
     else if (a === 'place') { const ps = [...new Set(live(catalog()).map((c) => c.city).filter(Boolean))].sort((x, y) => x.localeCompare(y, 'sr')); const r = fil.getBoundingClientRect(); menu([{ label: t('hc.f.all'), icon: 'pin', onClick: () => { catState.place = ''; redraw(); } }, ...ps.map((p) => ({ label: p, icon: 'pin', onClick: () => { catState.place = p; redraw(); } }))], { x: r.left, y: r.bottom }); return true; }
     else if (a === 'stars') { const r = fil.getBoundingClientRect(); menu([[0, t('hc.f.all')], ...[3, 4, 5].map((n) => [n, `${n}★+`])].map(([n, l]) => ({ label: l, icon: 'star', onClick: () => { catState.stars = n; redraw(); } })), { x: r.left, y: r.bottom }); return true; }
     redraw(); return true;
   }
   if (act) {
     const a = act.dataset.catAct, picked = () => [...catState.sel].map(get).filter(Boolean);
-    if (a === 'clear') { catState.sel.clear(); redraw(); }
-    else if (a === 'toTrip') { const n = addToTrip(picked()); catState.sel.clear(); toast(t('hc.pick.added') + ` · ${n}`); redraw(); }
-    else if (a === 'merge') mergeSheet(picked(), () => { catState.sel.clear(); redraw(); });
+    if (a === 'clear') { catState.sel.clear(); catState.selecting = false; redraw(); }
+    else if (a === 'toTrip') { const n = addToTrip(picked()); catState.sel.clear(); catState.selecting = false; toast(t('hc.pick.added') + ` · ${n}`); redraw(); }
+    else if (a === 'merge') mergeSheet(picked(), () => { catState.sel.clear(); catState.selecting = false; redraw(); });
     else if (a === 'fromTrips') { const um = unmatched(); const made = createMany(um.map((h) => ({ type: 'hotelcat', planId: 'agency', source: 'trip', name: h.name, ...(townOf(h.address) ? { city: townOf(h.address) } : {}), ...(h.stars ? { stars: h.stars } : {}), ...(h.address ? { address: h.address } : {}), ...(Number.isFinite(h.lat) && Number.isFinite(h.lng) ? { lat: h.lat, lng: h.lng } : {}) })));
       toast(t('hc.fromTripsDone', { n: made.length })); redraw(); }
     return true;
@@ -164,3 +168,19 @@ export async function openHotelPicker({ onAdded } = {}) {
   return s;
 }
 setAddHotel(() => openHotelPicker());
+
+/** Long-press a row (touch) → selection mode with that row selected. Returns true when the next click must be swallowed (it belongs to the press). */
+let pressTimer = 0, pressed = false;
+export function catPress(e, redraw) {
+  if (e.type === 'pointerdown') {
+    clearTimeout(pressTimer); pressed = false;
+    const row = e.pointerType !== 'mouse' && layout() !== 'desktop' && e.target.closest('[data-cat-row]');
+    if (!row || e.target.closest('[data-cat-fav],[data-cat-sel],[data-cat-add]')) return false;
+    const id = row.dataset.catRow;
+    pressTimer = setTimeout(() => { pressed = true; catState.selecting = true; catState.sel.add(id); try { navigator.vibrate?.(15); } catch { /* not everywhere */ } redraw(); }, 450);
+    return false;
+  }
+  if (e.type === 'pointerup' || e.type === 'pointercancel' || e.type === 'pointermove' || e.type === 'scroll') { if (e.type !== 'pointerup' || !pressed) clearTimeout(pressTimer); return false; }
+  if (e.type === 'click' && pressed) { pressed = false; e.stopPropagation(); e.preventDefault(); return true; }
+  return false;
+}

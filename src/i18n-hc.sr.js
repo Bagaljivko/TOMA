@@ -68,4 +68,6 @@ export default {
  'pv.hcatAll': 'Obriši katalog',
  'pv.hcatConfirm': 'Ceo katalog hotela se briše. Hoteli u putovanjima ostaju, samo gube vezu sa katalogom.',
  'pv.hcatGone': 'Katalog je ažuriran.',
+ 'hc.select': 'Izaberi',
+ 'hc.selNone': 'Izaberi hotele',
 };

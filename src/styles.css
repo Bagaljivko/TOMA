@@ -1004,7 +1004,9 @@ body.is-demo .vh h1::after { content: var(--demo-label); display: inline-block; 
 }
 /* accent buttons: white text needs the deeper accent in light mode for 4.5:1 contrast */
 
-@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; } } /* one iteration: a spinner does not flicker at .01 ms */
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
+  /* but a busy indicator must keep telling "working": a slow, gentle rotation (essential motion), never a frozen or flickering one */
+  .spin, .sync-pill.syncing .ic, .sync-card.st-syncing .sync-ic .ic { animation: spin 1.6s linear infinite !important; } } /* one iteration for everything else: nothing flickers at .01 ms */
 
 /* guide picker */
 .gp-list { display: flex; flex-direction: column; gap: 6px; }
@@ -2033,3 +2035,4 @@ body.tour-bar #shell { top: 44px; } /* the walkthrough's DEMO bar: the page (and
 .hs-solo { padding: 4px 16px 8px; } .hs-solo .hs-add { min-height: 40px; }
 /* long catalogue lists stay smooth on a weak phone: rows outside the screen are not laid out or painted */
 .hc-r { content-visibility: auto; contain-intrinsic-size: auto 58px; } .hc-grp { content-visibility: auto; contain-intrinsic-size: auto 240px; }
+.hc-pick-cb { width: 24px; height: 24px; flex: none; accent-color: var(--text); margin: 5px; }
