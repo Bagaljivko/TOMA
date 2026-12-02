@@ -176,3 +176,67 @@ await t('Isprobaj TOMA: from About, from Pregled and from Ctrl+K the walk starts
   await boot(page, '#/pregled'); await page.locator('[data-act=primer]:visible').first().click(); await atStep1('Pregled'); await leave('Pregled');
   await boot(page); await page.keyboard.press('Control+k'); await page.locator('[data-pal]').fill('Isprobaj'); await page.locator('.pal-it').first().waitFor(); await page.keyboard.press('Enter'); await atStep1('Ctrl+K'); await leave('Ctrl+K');
 });
+
+await t('E3 (QA): on the empty real Pregled "Isprobaj TOMA" is reachable and nothing is clipped, at 390×844 (light + dark), 390×664, 1024×768 and 1440×700 — rows keep their height, cards equal width, no sideways scroll', { ...PHONE }, async (page) => {
+  await real(page);
+  await page.locator('[data-e3]').waitFor();
+  for (const [w, h, scheme] of [[390, 844, 'light'], [390, 844, 'dark'], [390, 664, 'light'], [1024, 768, 'light'], [1440, 700, 'light']]) {
+    await page.emulateMedia({ colorScheme: scheme }); await page.setViewportSize({ width: w, height: h }); await page.waitForTimeout(250);
+    const m = await page.evaluate(() => { const more = document.querySelector('.e3-more'), vis = [...document.querySelectorAll('.e3 > *')].filter((e) => e.getClientRects().length), ws = vis.map((e) => Math.round(e.getBoundingClientRect().width)); return { fits: more.clientHeight >= more.scrollHeight - 1, rows: [...more.querySelectorAll('.set-row')].map((r) => Math.round(r.getBoundingClientRect().height)), same: Math.max(...ws) - Math.min(...ws) <= 1, wide: Math.max(...ws), over: document.documentElement.scrollWidth - innerWidth, vw: innerWidth }; });
+    const tag = `${w}×${h} ${scheme}`;
+    expect(m.fits && m.rows.length === 2 && m.rows.every((x) => x >= 44), `${tag}: the two rows keep their height ${JSON.stringify(m.rows)}`);
+    expect(m.same && m.wide <= m.vw && m.over <= 0, `${tag}: equal widths, nothing wider than the screen, no sideways scroll ${JSON.stringify(m)}`);
+    await page.locator('[data-act=primer]:visible').first().scrollIntoViewIfNeeded();
+    expect(await page.locator('[data-act=primer]:visible').first().evaluate((el) => { const r = el.getBoundingClientRect(), p = el.closest('.pane-scroll').getBoundingClientRect(); return r.height >= 44 && r.top >= p.top - 1 && r.bottom <= p.bottom + 1; }), `${tag}: the "Isprobaj TOMA" row can be scrolled into view and tapped`);
+  }
+});
+
+// ---- QA of v0.65.0: rotate / resize, the first-launch offer, a single DEMO label, a tall list from its top, Preskoči leaves address and screen in agreement ----
+const startPrimerWalk = async (page) => { await page.evaluate(async () => { const m = await import('./src/primer.js'); m.tryPrimer((h) => { location.hash = h; }); }); await page.locator('.tour-card.in .tour-n').waitFor({ timeout: 8000 }); };
+const goStep = async (page, k) => { for (let i = 1; i < k; i++) { const n = (await page.locator('.tour-n').innerText()).trim(); await page.locator('[data-tour=next]').click(); await page.waitForFunction((x) => !(document.querySelector('.tour-card')?.innerText || '').startsWith(x) && document.querySelector('.tour-card.in:not(.busy)'), n, { timeout: 6000 }); } };
+const holeOnTarget = (page, sels, up) => page.evaluate(({ sels, up }) => { const h = document.querySelector('.tour-hole'), hr = h.getBoundingClientRect(); let tgt = null; for (const q of sels) { const el = [...document.querySelectorAll(q)].find((e) => e.getClientRects().length); if (el) { tgt = up ? el.closest(up) || el : el; break; } } const tr = tgt?.getBoundingClientRect(); return getComputedStyle(h).display !== 'none' && !!tr && hr.top < tr.bottom + 2 && hr.bottom > tr.top - 2 && hr.left < tr.right + 2 && hr.right > tr.left - 2; }, { sels, up });
+
+await t('walkthrough (QA): the spotlight stays on its target after a rotation on the group-page steps (primer 4–6) and a resize', { ...PHONE }, async (page) => {
+  await FULL(page); await boot(page);
+  const steps = await page.evaluate(async () => { const m = await import('./src/tour.js'); return m.tourSteps('primer'); });
+  await startPrimerWalk(page);
+  const bad = [];
+  for (let k = 2; k <= 6; k++) {
+    await goStep(page, 2); // one step further each loop
+    if (k < 4) continue;
+    for (const [w, h] of [[844, 390], [390, 844], [1024, 768], [390, 844]]) {
+      await page.setViewportSize({ width: w, height: h });
+      await page.waitForFunction(({ sels, up }) => { const hole = document.querySelector('.tour-hole'); if (!hole || getComputedStyle(hole).display === 'none') return false; const hr = hole.getBoundingClientRect(); let tgt = null; for (const q of sels) { const el = [...document.querySelectorAll(q)].find((e) => e.getClientRects().length); if (el) { tgt = up ? el.closest(up) || el : el; break; } } const tr = tgt?.getBoundingClientRect(); return !!tr && hr.top < tr.bottom + 2 && hr.bottom > tr.top - 2 && hr.left < tr.right + 2 && hr.right > tr.left - 2; }, { sels: steps[k - 1].sel, up: steps[k - 1].up }, { timeout: 2500 }).catch(() => bad.push(`step ${k} at ${w}×${h}`));
+    }
+  }
+  expect(bad.length === 0, 'the hole lost its target: ' + bad.join(' | '));
+});
+
+await t('walkthrough (QA): the "Prvi put u TOMA?" offer never sits on top of the sample walk, before or after it, but a plain first launch still shows it', { ...PHONE }, async (page) => {
+  await page.addInitScript(() => { try { Object.defineProperty(navigator, 'webdriver', { get: () => false }); } catch { /* ignore */ } localStorage.setItem('toma-sample-full', '1'); localStorage.setItem('toma-sample-warned', 'true'); localStorage.setItem('toma-intro-seen', '1'); });
+  await page.goto(srv.base + '#/pregled'); await page.waitForFunction(() => window.__toma); await page.waitForTimeout(2800);
+  expect(await page.locator('.tour-offer').count() === 1, 'control: a plain first launch shows the offer');
+  await page.evaluate(() => localStorage.removeItem('toma-tour-offered')); await page.evaluate(() => document.querySelector('.tour-offer')?.remove());
+  await page.reload(); await page.waitForFunction(() => window.__toma);
+  await startPrimerWalk(page); await page.waitForTimeout(3200);
+  expect(await page.locator('.tour-offer').count() === 0, 'no offer over the walk');
+  await page.keyboard.press('Escape'); await page.waitForTimeout(1500);
+  expect(await page.locator('.tour-offer').count() === 0 && await page.evaluate(() => localStorage.getItem('toma-tour-offered')) === 'true', 'and none after it: the walk used the offer up');
+});
+
+await t('walkthrough (QA): one DEMO label on step 1, a tall list is shown from its top, and Preskoči leaves the address and the screen in agreement', { ...PHONE }, async (page) => {
+  await FULL(page); await boot(page);
+  await startPrimerWalk(page);
+  expect(await page.locator('.dm-frame:visible').count() === 0 && await page.locator('.tour-primer:visible').count() === 1, 'step 1: only the bar says DEMO');
+  await goStep(page, 7);
+  const top = await page.evaluate(() => { const el = document.querySelector('.v-podesavanja .cn-wrap, .v-podesavanja .cn-li'), r = el.getBoundingClientRect(); return { top: Math.round(r.top), tall: r.height > innerHeight * 0.5, vh: innerHeight }; });
+  expect(!top.tall || top.top >= 40 && top.top < top.vh * 0.35, 'a tall list starts near the top: ' + JSON.stringify(top));
+  await page.locator('[data-tour=close]').click(); await page.waitForTimeout(500);
+  await page.evaluate(() => 0);
+  const st = await page.evaluate(() => ({ h: location.hash, title: document.querySelector('.view:not([hidden]) h1')?.textContent || '' }));
+  expect(/#\/pregled/.test(st.h), 'after Preskoči the address is Pregled: ' + st.h);
+  await page.reload(); await page.waitForFunction(() => window.__toma); await startPrimerWalk(page); await goStep(page, 5);
+  await page.locator('[data-tour=close]').click(); await page.waitForTimeout(500);
+  const st2 = await page.evaluate(() => ({ h: location.hash, trip: window.__toma.store.currentTrip?.()?.name || window.__toma.store.all('plan')[0]?.name }));
+  expect(/#\/pregled/.test(st2.h) && /Zlatibor/.test(st2.trip || ''), 'from step 5 too: the address says Pregled and the trip is Zlatibor: ' + JSON.stringify(st2));
+});
