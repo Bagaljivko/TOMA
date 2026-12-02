@@ -54,7 +54,7 @@ await t('screens: every screen on phone (both ways), tablet (both ways) and desk
   expect(!bad.length, `${bad.length} screen problems: ` + bad.slice(0, 30).join(' ¦ '));
 });
 
-await t('speed and memory: screens open quickly on a 4× slower phone; going round all screens and opening/closing sheets does not keep growing memory', { ...PHONE }, async (page) => {
+await t('speed and memory: screens open quickly on a 4× slower phone; going round all screens and opening/closing sheets does not keep growing memory', { ...PHONE, serial: true }, async (page) => {
   const cdp = await page.context().newCDPSession(page);
   await page.goto(srv.base + '#/pregled'); await page.locator('.dash-hero').waitFor();
   await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 });
@@ -88,7 +88,7 @@ await t('speed and memory: screens open quickly on a 4× slower phone; going rou
   expect(d.nodes - c.nodes <= c.nodes * 0.03 && d.listeners - c.listeners <= 20, `memory keeps growing when sheets open and close: ${JSON.stringify({ c, d })}`);
 });
 
-await t('scrolling stays smooth on a 6× slower phone: long screens (Pregled, a 42-traveler group, the traveler list, Sobe) keep ≥ 55 frames per second', { ...PHONE }, async (page) => {
+await t('scrolling stays smooth on a 6× slower phone: long screens (Pregled, a 42-traveler group, the traveler list, Sobe) keep ≥ 55 frames per second', { ...PHONE, serial: true }, async (page) => {
   if (process.env.TOMA_PLANT_SLOW_SCROLL) await page.addInitScript(() => document.addEventListener('scroll', () => { const t = performance.now(); while (performance.now() - t < 20); }, true));
   const cdp = await page.context().newCDPSession(page);
   await page.goto(srv.base + '#/pregled'); await page.locator('.dash-hero').waitFor();
@@ -105,7 +105,7 @@ await t('scrolling stays smooth on a 6× slower phone: long screens (Pregled, a 
 });
 
 // ---------------- fake Gemini (testing T3): the import never hangs and always says what happened ----------------
-await t('Gemini trouble: goes silent, cut-off answer, daily limit, model removed, wrong key — the import never hangs and says what happened', { ...DESK }, async (page, ctx) => {
+await t('Gemini trouble: goes silent, cut-off answer, daily limit, model removed, wrong key — the import never hangs and says what happened', { ...DESK, serial: true }, async (page, ctx) => {
   const MODELS = { models: [{ name: 'models/gemini-2.5-flash', supportedGenerationMethods: ['generateContent'] }, { name: 'models/gemini-2.5-flash-lite', supportedGenerationMethods: ['generateContent'] }] };
   const rows = JSON.stringify({ rows: [['Radmila', 'Kostić', '67', 'Ž', '+381 63 222 3333', 'Slavija', 'Penzioneri Zvezdara', '']] });
   const ok = (r) => r.fulfill({ contentType: 'application/json', body: JSON.stringify({ candidates: [{ content: { parts: [{ text: rows }] }, finishReason: 'STOP' }] }) });

@@ -14,6 +14,7 @@ import { execSync } from 'node:child_process';
 export { execSync };
 import { serve } from './serve.mjs';
 export { serve };
+import { buildCopy } from './build.mjs';
 import { createFakeDrive, installDrive, deviceInit } from './fakedrive.mjs';
 export { createFakeDrive, installDrive, deviceInit };
 import { installGoogle } from './fakegoogle.mjs';
@@ -25,27 +26,24 @@ export const { chromium, devices } = require('playwright');
 export const built = process.argv.includes('--built');
 export const only = process.argv.find((a) => a.startsWith('--only='))?.slice(7);
 
-export function buildCopy() {
-  const out = mkdtempSync(join(tmpdir(), 'toma-built-'));
-  for (const f of ['index.html', 'v.html', 'privacy.html', 'manifest.webmanifest', 'sw.js', '.nojekyll', 'src', 'icons', 'img', 'vendor', 'fonts', 'screenshots']) cpSync(join(ROOT, f), join(out, f), { recursive: true });
-  execSync(`node scripts/version-urls.mjs ${out}`, { cwd: ROOT, stdio: 'inherit' });
-  execSync(`npx --yes esbuild@0.24.2 $(find ${out}/src -name '*.js') --minify --target=es2022 --format=esm --outdir=${out}/src --outbase=${out}/src --allow-overwrite --log-level=warning`, { cwd: ROOT, stdio: 'inherit', shell: '/bin/bash' });
-  execSync(`npx --yes esbuild@0.24.2 ${out}/src/styles.css --minify --outdir=${out}/src --allow-overwrite --log-level=warning`, { cwd: ROOT, stdio: 'inherit', shell: '/bin/bash' });
-  return out;
-}
+export { buildCopy };
 
-export const APP_DIR = built ? buildCopy() : ROOT; // the build under test (the 'new version' in the update tests)
+export const APP_DIR = built ? (process.env.TOMA_E2E_BUILT_DIR || buildCopy()) : ROOT; // the build under test (the 'new version' in the update tests)
 export const srv = await serve(APP_DIR);
 export const browser = await chromium.launch();
 export const results = [];
 export let realSheetHits = 0;
 export const LIST = process.argv.includes('--list');
 export const SPEC = process.argv.find((a) => a.startsWith('--spec='))?.slice(7);
+// Parallel runs (tests/e2e/parallel.mjs): E2E_PHASE=parallel skips tests tagged { serial: true } (timing: frame rate, update timing); E2E_PHASE=serial runs ONLY those; unset = all, in order (the default and the release gate).
+export const PHASE = process.env.E2E_PHASE || 'all';
 let specName = '';
 export const setSpec = (n) => { specName = n; };
 export async function t(name, opts, fn) {
   if (only && !name.includes(only)) return;
-  if (LIST) { results.push(['list', `${specName}: ${name}`, 0]); return; }
+  const serial = !!opts.serial; delete opts.serial; // a timing-sensitive test: runs alone, after the parallel batch
+  if ((PHASE === 'parallel' && serial) || (PHASE === 'serial' && !serial)) return;
+  if (LIST) { results.push(['list', `${specName}: ${serial ? '[serial] ' : ''}${name}`, 0]); return; }
   const ctx = await browser.newContext({ ...opts, serviceWorkers: opts.sw ? 'allow' : 'block' });
   await ctx.route('https://script.google.com/**', (r) => { realSheetHits++; r.abort(); }); // tests never write to the real feedback Sheet
   await ctx.route('https://nominatim.openstreetmap.org/**', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: '[]' })); // address search: never the real service in tests
@@ -59,8 +57,8 @@ export async function t(name, opts, fn) {
   try {
     await fn(page, ctx);
     if (errors.length) throw new Error('page errors: ' + errors.join(' | '));
-    results.push(['ok', name, Date.now() - t0]);
-  } catch (e) { const at = await page.evaluate(() => location.hash).catch(() => '?'); const waitingFor = (e.message.match(/waiting for (locator\([^\n]*\)|[^\n]*)/) || [])[1]; const line = ((e.stack || '').match(/specs\/([\w.-]+:\d+)/) || [])[1]; results.push(['FAIL', name, Date.now() - t0, `${e.message.split('\n')[0]}${waitingFor ? ` — waiting for ${waitingFor.slice(0, 160)}` : ''} [at ${at}${line ? ` · ${line}` : ''}]`]); }
+    results.push(['ok', name, Date.now() - t0, '', specName]);
+  } catch (e) { const at = await page.evaluate(() => location.hash).catch(() => '?'); const waitingFor = (e.message.match(/waiting for (locator\([^\n]*\)|[^\n]*)/) || [])[1]; const line = ((e.stack || '').match(/specs\/([\w.-]+:\d+)/) || [])[1]; results.push(['FAIL', name, Date.now() - t0, `${e.message.split('\n')[0]}${waitingFor ? ` — waiting for ${waitingFor.slice(0, 160)}` : ''} [at ${at}${line ? ` · ${line}` : ''}]`, specName]); }
   await ctx.close();
 }
 export const expect = (cond, msg) => { if (!cond) throw new Error(msg); };
