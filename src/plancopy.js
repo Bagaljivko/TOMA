@@ -5,7 +5,7 @@ import { all as sAll } from './store.js';
 
 export const COPY_V = 1;
 export const COPY_TYPES = ['plan', 'group', 'passenger', 'vehicle', 'route', 'leg', 'place', 'hotel', 'roomType', 'room', 'staff', 'rule', 'payment', 'note', 'task']; // note / task = call notes, meeting summaries and their tasks (plan E1 / MI); payment = the planner's own money record (plan 6.7); leg = return trip + day trips (plan 6.4)
-const META = ['contactId', 'rev', 'createdBy', 'updatedBy', 'createdAt', 'updatedAt', 'deleted', 'guideLink', 'sentSig', 'sentAt', 'sentTo', 'sentOld', 'parentsLinkSig', 'parentsLinkAt', 'parentsLinkMin']; // contactId: contacts are the planner's own shared address book, never part of a trip file (a note keeps the spoken name, not the link); guideLink: the guide list's Drive file + key stay with the planner who made it; sentSig / sentAt / parentsLink*: what THIS device sent (plan 6.8) — a colleague's device did not send it
+const META = ['contactId', 'rev', 'createdBy', 'updatedBy', 'createdAt', 'updatedAt', 'deleted', 'guideLink', 'sentSig', 'sentAt', 'sentTo', 'sentOld', 'parentsLinkSig', 'parentsLinkAt', 'parentsLinkMin', 'catalogId']; // contactId: contacts are the planner's own shared address book, never part of a trip file (a note keeps the spoken name, not the link); guideLink: the guide list's Drive file + key stay with the planner who made it; sentSig / sentAt / parentsLink*: what THIS device sent (plan 6.8) — a colleague's device did not send it
 
 async function pipe(bytes, stream) { return new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(stream)).arrayBuffer()); }
 
@@ -19,7 +19,7 @@ export function buildCopy({ from = '', db = { all: sAll }, now = Date.now(), noP
 
 // Save as template (N7): the same file, scrubbed — the structure of the trip to start the next one from, never a traveler.
 // ONE scrub function serves both building and reading, so the two lists cannot drift (tech & privacy review).
-export const TEMPLATE_DROP_TYPES = ['passenger', 'payment', 'note', 'task', 'contact', 'leg']; // leg = the way home (remade in one tap from the outbound routes) + dated day trips
+export const TEMPLATE_DROP_TYPES = ['passenger', 'payment', 'note', 'task', 'contact', 'leg', 'hotelcat']; // leg = the way home (remade in one tap from the outbound routes) + dated day trips
 const TEMPLATE_DROP_FIELDS = {
   plan: ['date', 'returnDate', 'optimizedAt', 'summary', 'archived', 'archivedAt'], // a template starts a fresh, active trip with no figures
   group: ['contact', 'contactPhone', 'price', 'rates', 'photo'], // photo: could show children

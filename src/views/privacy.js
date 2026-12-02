@@ -28,6 +28,7 @@ export function privacyBody() {
     ${card(t('pv.where'), ul(['pv.where.device', 'pv.where.drive', 'pv.where.gemini', 'pv.where.osm', 'pv.where.commons', 'pv.where.guide', 'pv.where.pay', 'pv.where.notes']))}
     ${card(t('pv.links'), ul(['pv.links.driver', 'pv.links.parents', 'pv.links.guide', 'pv.links.expire']))}
     ${card(t('pv.consentT'), `<p class="muted">${esc(t('pv.consentHint'))}</p><pre class="pv-consent">${esc(consentText())}</pre><button type="button" class="btn" data-act="copyConsent">${icon('file')}<span>${esc(t('pv.copy'))}</span></button>`)}
+    ${card(t('pv.hcat'), `<p class="muted">${esc(t('pv.hcatHint'))}</p><p data-hcat-n>${esc(t('pv.hcatN', { n: all('hotelcat').length }))}</p><div class="row-btns"><button type="button" class="btn" data-act="eraseHcatPeople" ${all('hotelcat').some((c) => c.contact || c.phone || c.email || c.notes) ? '' : 'disabled'}>${icon('user')}<span>${esc(t('pv.hcatPeople'))}</span></button><button type="button" class="btn danger" data-act="eraseHcat" ${all('hotelcat').length ? '' : 'disabled'}>${icon('trash')}<span>${esc(t('pv.hcatAll'))}</span></button></div>`)}
     ${card(t('pv.contacts'), `<p class="muted">${esc(t('pv.contactsHint'))}</p><p data-contacts-n>${esc(allTrips('contact').length ? t('pv.contactsN', { n: allTrips('contact').length }) : t('pv.contactsNone'))}</p><button type="button" class="btn danger" data-act="eraseContacts" ${all('contact').length ? '' : 'disabled'}>${icon('trash')}<span>${esc(t('pv.contactsAll'))}</span></button>`)}
     ${card(t('pv.texts'), `<p class="muted">${esc(t('pv.textsHint'))}</p><button type="button" class="btn danger" data-act="eraseTexts">${icon('trash')}<span>${esc(t('pv.textsAll'))}</span></button>`)}
     ${card(t('pv.erase'), `<p class="muted">${esc(t('pv.eraseHint'))}</p><label class="fld"><span>${esc(t('pv.find'))}</span><input data-erase-q type="search" autocomplete="off" placeholder="${esc(t('pv.findPh'))}" value="${esc(q)}"></label><div class="pv-hits" data-erase-hits>${hits()}</div>`)}
@@ -55,6 +56,15 @@ export function privacyWire(root, rerender) {
       if (!(await confirmSheet({ title: t('pv.texts'), text: t('pv.textsConfirm'), ok: t('pv.textsAll'), danger: true }))) return;
       for (const x of await textAll()) await textDel(x.id);
       toast(t('pv.textsGone')); return;
+    }
+    if (e.target.closest('[data-act=eraseHcatPeople]')) { // the contact person, phone, e-mail and notes of every catalogue hotel — the hotels themselves stay
+      const hs = all('hotelcat').filter((c) => c.contact || c.phone || c.email || c.notes); if (!hs.length) return;
+      if (!(await confirmSheet({ title: t('pv.hcatPeople'), text: t('pv.hcatPeopleConfirm'), ok: t('pv.hcatPeople'), danger: true }))) return;
+      updateMany(hs.map((c) => [c.id, { contact: '', phone: '', email: '', notes: '' }])); toast(t('pv.hcatGone')); rerender(); return;
+    }
+    if (e.target.closest('[data-act=eraseHcat]')) {
+      const ids = all('hotelcat').map((c) => c.id); if (!ids.length || !(await confirmSheet({ title: t('pv.hcat'), text: t('pv.hcatConfirm'), ok: t('pv.hcatAll'), danger: true }))) return;
+      updateMany(allTrips('hotel', (h) => h.catalogId).map((h) => [h.id, { catalogId: '' }])); removeMany(ids, { force: true }); toast(t('pv.hcatGone')); rerender(); return;
     }
     if (e.target.closest('[data-act=eraseContacts]')) {
       const ids = allTrips('contact').map((c) => c.id); // every trip, archived ones too

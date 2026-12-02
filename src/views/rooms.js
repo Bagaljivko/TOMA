@@ -10,6 +10,7 @@ import { allotHtml, allotSheet, numbersSheet } from './allotui.js';
 import { roomNo, hasNumber } from '../allotment.js';
 import { switchHtml, deskListHtml, hotelPickSheet, bindSearch, CARDS_MAX } from './hotelswitch.js';
 import { addHotelHook } from '../hotelhook.js';
+import './hotelcatui.js'; // registers the "Dodaj hotel" sheet with the hook
 import { occupancy, roomChecks, worst, groupColor } from '../model.js';
 
 let root, app, hotelId = local.get('rm-hotel', 'htl_vrh'), side = 'issues', groupFilter = '', onlyIssues = false, selPax = null, hlRooms = new Set();

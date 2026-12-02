@@ -13,6 +13,7 @@ import { intakeCardHtml, intakeClick } from './intakeui.js';
 import { esc, icon, layout, sheet, toast, fmtAgo, fmtDate, seg, onSeg, isTyping, coarse, meBtn } from '../ui.js';
 import { sampleExtraction } from '../demo.js';
 import { profilesHtml, listHtml, openProfile, TABS } from './profiles.js';
+import { catClick, catFiltersHtml, catBarHtml, catalogListHtml } from './hotelcatui.js';
 import { planImport, applyImport } from '../importer.js';
 import { searchPlaces } from '../geo.js';
 import { toLatin } from '../translit.js';
@@ -255,6 +256,11 @@ function drawTable() {
       <td class="st">${dupes.has(i) ? dupChips(i, dupes.get(i)) : ''}${skip.has(i) ? `<span class="tag bad" title="${esc(skip.get(i).map(reasonText).join('\n'))}">${icon('x')}${esc(t('imp.skipBecause', { r: reasonText(skip.get(i)[0]) }))}</span>` : iss.length ? `<span class="tag warn" title="${esc(iss.map(([, k]) => t(`issue.${k}`)).join('\n'))}">${icon('warn')}${esc(t(`issue.${iss[0][1]}`))}${iss.length > 1 ? ` +${iss.length - 1}` : ''}</span>` : `<span class="tag good">${icon('check')}${esc(t('data.ok'))}</span>`}</td></tr>`).join('')}
   </tbody></table></div>${rows.length ? '' : `<p class="hint">${esc(t('common.noResults'))}</p>`}`;
 }
+/** The hotel catalogue tab redraws its filters, list and selection bar (not the whole screen: the search keeps focus). */
+function redrawCat() {
+  const set = (sel, html) => { const el = root.querySelector(sel); if (el) el.innerHTML = html; };
+  set('[data-slot=catfil]', catFiltersHtml()); set('[data-slot=pflist]', catalogListHtml(pq.trim())); set('[data-slot=catbar]', catBarHtml());
+}
 function onInput(e) {
   if (e.target.matches('[data-prof-q]')) { pq = e.target.value; const type = TABS.find(([k]) => k === ptab)[1]; root.querySelector('[data-slot=pflist]').innerHTML = listHtml(type, pq.trim().toLowerCase()); return; }
   const c = e.target.closest('[data-cell]'); if (!c || !review) return;
@@ -277,6 +283,7 @@ function onChange(e) {
   if (e.target.matches('[data-col]')) { review.columns[+e.target.dataset.col] = e.target.value; drawTable(); }
 }
 function onClick(e) {
+  if (ptab === 'katalog' && catClick(e, redrawCat)) return;
   const pt = e.target.closest('[data-prof-tab],[data-prof],[data-prof-new]');
   if (pt) {
     if (pt.dataset.profTab) { ptab = pt.dataset.profTab; pq = ''; app.go(`#/podaci/profili/${ptab}`); }

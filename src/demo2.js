@@ -124,5 +124,9 @@ export function demoTrips(now = new Date()) {
   notes.forEach(([id, text, who, contactId, groupId, h], i) => add('note', { id, kind: 'call', text, who, contactId, groupId, at: hoursAgo(h), order: i }));
   [['tsk_1', 'Poslati spisak dece direktorki', day(1), 'grp_lipa', 'note_lipa', C.dir, 'Dragana Lukić'], ['tsk_2', 'Potvrditi veći apartman za porodicu od petoro (i dodatni ležaj)', day(2), 'grp_jelovac', 'note_jelovac', C.hotel, 'Nenad Savić'], ['tsk_3', 'Javiti roditeljima rate do 20.', day(3), 'grp_lipa', 'note_roditelji', C.rep, 'Milica Vukašinović'], ['tsk_4', 'Premestiti gospođu Veru u prizemlje', day(4), 'grp_soko', 'note_klub', C.club, 'Radmila Perišić']]
     .forEach(([id, title, due, groupId, noteId, contactId, who], i) => add('task', { id, title, due, groupId, noteId, contactId, who, source: 'promise', order: i }));
+  // the agency's hotel catalogue (unscoped, planId 'agency'): real hotel names + place + stars only; "Korišćen n×" comes from the trips' hotels. One possible duplicate on purpose.
+  [['Hotel Palisad', 'Zlatibor', 4, 1], ['Hotel Olimp', 'Zlatibor', 4, 0], ['Hotel Mona Zlatibor', 'Zlatibor', 4, 1], ['Grand&Sky Hotel Tornik', 'Zlatibor', 4, 0], ['Hotel Grand Kopaonik', 'Kopaonik', 4, 1], ['Hotel Putnik Kopaonik', 'Kopaonik', 3, 0],
+    ['Hotel Moravica', 'Sokobanja', 3, 0], ['Sokoterme Hotel', 'Sokobanja', 4, 1], ['Hotel Danubia Park', 'Veliko Gradište', 4, 0], ['Hotel Palisad Zlatibor', 'Zlatibor', 4, 0], ['Hotel Omorika Tara', 'Tara', 3, 0], ['Hotel Breza Vrnjačka Banja', 'Vrnjačka Banja', 4, 0]]
+    .forEach(([name, city, st, fav], i) => add('hotelcat', { id: `hc_${i}`, planId: 'agency', name, city, stars: st, favorite: fav, source: 'manual' }));
   return out;
 }

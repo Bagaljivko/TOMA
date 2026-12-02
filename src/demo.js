@@ -4,6 +4,7 @@
 // Everything returned here goes through store.js like any other record (id, createdBy, updatedBy, updatedAt…).
 
 import { demoTrips } from './demo2.js';
+import { key as hotelKey } from './hotelcat.js';
 
 function rng(seed) { return () => { seed |= 0; seed = (seed + 0x6d2b79f5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 
@@ -13,7 +14,7 @@ const SURNAMES = ['Petrović', 'Jovanović', 'Nikolić', 'Marković', 'Đorđevi
 
 export const PLAN_ID = 'pln_zlatibor';
 /** Bump when the sample plan gains something devices with the old sample should get (store.js upgrades unedited records). */
-export const SEED_VERSION = 6; // 2: photos, guides, group codes, drivers as staff, amenities · 3: real Serbian places (Wikimedia Commons) · 4: edited sample records that still pointed at deleted photos get the new ones · 5: the trip's dates are relative to today (departure in 10 days), not fixed · 6: merged with the other sample change (both had bumped to 5)
+export const SEED_VERSION = 7; // 7: the agency's hotel catalogue · 2: photos, guides, group codes, drivers as staff, amenities · 3: real Serbian places (Wikimedia Commons) · 4: edited sample records that still pointed at deleted photos get the new ones · 5: the trip's dates are relative to today (departure in 10 days), not fixed · 6: merged with the other sample change (both had bumped to 5)
 
 // Approximate road shapes (no routing engine in stage 1): highway waypoints so lines follow real corridors.
 const TRUNK_A = [[44.655, 20.205], [44.455, 20.075], [44.37, 20.16]]; // Obrenovac → Ub → Lajkovac (A2)
@@ -24,7 +25,9 @@ const TRUNK_B = [[44.1, 20.3], [43.93, 20.4], [43.875, 20.2], [43.848, 20.04], [
 export const sampleDates = (today = new Date()) => { const iso = (n) => { const d = new Date(today.getFullYear(), today.getMonth(), today.getDate() + n); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; }; return { date: iso(10), returnDate: iso(12) }; };
 
 /** The sample the app starts with: the Zlatibor weekend plus the three 'Isprobaj TOMA' trips of the same fictional agency (src/demo2.js). Unit tests keep using seedData(today) alone. */
-export const seedAll = (today = new Date()) => (classicForTests() ? seedData(today) : [...seedData(today), ...demoTrips(today)]);
+/** The sample catalogue entries get the pin of the sample trip hotel of the same name (approximate places of real hotels; the rest stay without a location, honestly). */
+const withPins = (list) => { const pins = new Map(list.filter((r) => r.type === 'hotel' && Number.isFinite(r.lat) && Number.isFinite(r.lng)).map((h) => [hotelKey(h.name), [h.lat, h.lng]])); return list.map((r) => (r.type === 'hotelcat' && pins.has(hotelKey(r.name)) ? { ...r, lat: pins.get(hotelKey(r.name))[0], lng: pins.get(hotelKey(r.name))[1] } : r)); };
+export const seedAll = (today = new Date()) => (classicForTests() ? seedData(today) : withPins([...seedData(today), ...demoTrips(today)]));
 /** Automated browsers keep the classic one-trip sample (the ~300 older tests were written for it) unless a test asks for the full one with localStorage 'toma-sample-full' = '1'. */
 function classicForTests() { try { return !!navigator.webdriver && localStorage.getItem('toma-sample-full') !== '1'; } catch { return false; } }
 export function seedData(today = new Date()) {

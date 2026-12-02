@@ -27,6 +27,12 @@ export const SCHEMA = {
     cancelled: s({ date: true }), cancelNote: s({ max: 200 }), kept: n({ min: 0, max: 100000000 }), // cancelled on this date (plan 6.7); kept = what the agency keeps of what was paid (empty = 0 = full refund) — never in a link
     price: n({ min: 0, max: 100000000 }), // own price for this traveler (plan 6.7; 0 = gratis); empty = the group's price — planner's team only, never in a link
   },
+  // The agency's own hotel catalogue (unscoped, like contact): a place the agency knows, not a booking. Usage ("Korišćen n×") is derived from the trips' hotels, never stored.
+  hotelcat: {
+    name: s({ required: true, max: 80 }), city: s({ max: 60 }), stars: n({ min: 1, max: 5, int: true }), address: s({ max: 120 }),
+    lat: n({ min: -90, max: 90 }), lng: n({ min: -180, max: 180 }), phone: s({ phone: true }), email: s({ email: true }), contact: s({ max: 80 }), notes: s({ max: 500 }),
+    favorite: n({ min: 0, max: 1, int: true }), source: s({ oneOf: ['manual', 'osm', 'web', 'trip'] }), osmId: s({ max: 30 }), mergedInto: ref('hotelcat'),
+  },
   staff: {
     name: s({ required: true, max: 80 }), role: s({ required: true, oneOf: ROLES }), phone: s({ phone: true }), email: s({ email: true }),
     photo: s(), languages: list(s({ oneOf: LANGS })), license: s({ max: 20 }), note: s({ max: 500 }),
@@ -36,6 +42,7 @@ export const SCHEMA = {
     lat: n({ min: -90, max: 90 }), lng: n({ min: -180, max: 180 }), // no location yet = "lokacija nije postavljena" until the planner places the pin
     checkIn: s({ time: true }), checkOut: s({ time: true }), phone: s({ phone: true }), email: s({ email: true }), contact: s({ max: 80 }),
     photo: s(), blurb: s({ max: 200 }), amenities: list(s({ oneOf: HOTEL_AMENITIES })),
+    catalogId: ref('hotelcat'), // where this trip hotel came from in the agency's catalogue (kept for "Korišćen n×"; a plan copy drops it)
     photoCredit: s({ max: 200 }), photoPage: s({ max: 300 }), // a photo taken "sa interneta" (Wikimedia Commons): author + licence, and its page
     allotStatus: s({ oneOf: ['asked', 'confirmed'] }), optionUntil: s({ date: true }), // room allotment (plan 6.3): what the hotel has said, and until when it holds the rooms
   },

@@ -19,7 +19,7 @@ test('three trips, departures 5 / 12 / 20 days after today, always relative', ()
 test('every record has a unique id and trip records carry their planId; nothing in Cyrillic', () => {
   const ids = rec.map((r) => r.id); assert.equal(new Set(ids).size, ids.length);
   const plans = new Set([...of('plan').map((p) => p.id), 'pln_zlatibor']); // (two more real hotels are added to the Zlatibor weekend)
-  for (const r of rec) { if (!['plan', 'contact'].includes(r.type)) assert.ok(r.planId ? plans.has(r.planId) : ['note', 'task', 'passenger'].includes(r.type), `${r.type} ${r.id} has no trip`); }
+  for (const r of rec) { if (!['plan', 'contact', 'hotelcat'].includes(r.type)) assert.ok(r.planId ? plans.has(r.planId) : ['note', 'task', 'passenger'].includes(r.type), `${r.type} ${r.id} has no trip`); }
   assert.ok(!/[Ѐ-ӿ]/.test(JSON.stringify(rec)), 'Serbian Latin only');
 });
 test('records are valid for the schema', () => {
