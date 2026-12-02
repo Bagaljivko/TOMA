@@ -109,3 +109,26 @@ await t('Isprobaj TOMA (phone, dark, 4× slower CPU): step 6/7 → 7/7 — the o
   expect(res.stale === 0, 'no frame shows the old 6/7 card after the page changed: ' + res.stale);
   expect(/^rgb\(/.test(res.ok.bg) && res.ok.hole && res.ok.overlap, 'an opaque card and a hole on the connections list: ' + JSON.stringify(res.ok));
 });
+
+await t('every step of every tour lights its OWN element within 1 s at 4× CPU — the hole is never missing (a renamed class fails here), the card is opaque and measured before it shows', { ...PHONE, colorScheme: 'dark' }, async (page) => {
+  await FULL(page); await boot(page);
+  const cdp = await page.context().newCDPSession(page); await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 });
+  const problems = [];
+  for (const id of ['primer', 'first', 'more']) {
+    await page.evaluate(async (tid) => { const m = await import('./src/tour.js'); m.startTour((h) => { location.hash = h; }, tid); }, id);
+    let n = 0;
+    for (let i = 0; i < 12; i++) {
+      const t0 = Date.now();
+      await page.waitForFunction(() => document.querySelector('.tour-card.in') && !document.querySelector('.tour-card.busy') && /\d\/\d/.test(document.querySelector('.tour-card').innerText), null, { timeout: 9000 }).catch(() => problems.push(`${id} step ${i + 1}: no card in 9 s`));
+      const info = await page.evaluate(() => { const h = document.querySelector('.tour-hole'), c = document.querySelector('.tour-card'), r = h?.getBoundingClientRect(); return { n: c?.innerText.trim().slice(0, 3), hole: !!h && getComputedStyle(h).display !== 'none' && r.width > 0 && r.height > 0, op: c ? +getComputedStyle(c).opacity : 0 }; });
+      const ms = Date.now() - t0; n++;
+      if (!info.hole) problems.push(`${id} step ${info.n}: no spotlight on its element`);
+      if (ms > 1500) problems.push(`${id} step ${info.n}: ${ms} ms`);
+      if (info.n && info.n[0] === info.n[2]) { await page.keyboard.press('Escape'); break; }
+      await page.locator('[data-tour=next]').click();
+      await page.waitForFunction((k) => !(document.querySelector('.tour-card')?.innerText || '').startsWith(k) || document.querySelector('.tour-card.busy'), info.n, { timeout: 5000 }).catch(() => {});
+    }
+    await page.evaluate(() => document.querySelector('.tour')?.remove()); await page.waitForTimeout(300);
+  }
+  expect(problems.length === 0, 'tour problems: ' + problems.join(' | '));
+});

@@ -49,7 +49,7 @@ const hashOf = (step) => (typeof step.hash === 'function' ? step.hash() : step.h
 let state = null;
 const visible = (el) => el && el.getClientRects().length && getComputedStyle(el).visibility !== 'hidden';
 const find = (step) => { for (const s of step.sel) { const el = [...document.querySelectorAll(s)].find(visible); if (el) return step.up ? el.closest(step.up) || el : el; } return null; };
-const wait = (step, ms = 2500) => new Promise((res) => { const t0 = Date.now(); const tick = () => { const el = find(step); if (el || Date.now() - t0 > ms) res(el); else setTimeout(tick, 60); }; tick(); });
+const wait = (step, ms = 1500) => new Promise((res) => { const t0 = Date.now(); const tick = () => { const el = find(step); if (el || Date.now() - t0 > ms) res(el); else setTimeout(tick, 60); }; tick(); });
 
 function place() {
   if (!state) return;
@@ -96,7 +96,7 @@ async function show(i) {
     <div class="tour-dots" aria-hidden="true">${stepsOf().map((_, k) => `<i class="${k === i ? 'on' : ''}"></i>`).join('')}</div>
     ${i === stepsOf().length - 1 && state.id === 'first' ? `<button type="button" class="btn tour-more" data-tour="more">${esc(t('tour.moreGo'))}</button>` : ''}<div class="tour-f"><button type="button" class="btn ghost" data-tour="skip">${esc(t('tour.skip'))}</button><span></span>${i ? `<button type="button" class="btn" data-tour="back">${esc(t('tour.back'))}</button>` : ''}<button type="button" class="btn primary" data-tour="next">${esc(i === stepsOf().length - 1 ? t('tour.done') : t('tour.next'))}</button></div>`;
   card.classList.remove('busy'); state.busy = false;
-  requestAnimationFrame(place);
+  place(); card.classList.remove('in'); void card.offsetWidth; card.classList.add('in'); // measured first, then shown: opacity + a small slide only
   card.querySelector('[data-tour=next]').focus({ preventScroll: true });
 }
 

@@ -1106,6 +1106,7 @@ select { -webkit-appearance: none; appearance: none; background-image: url("data
 .tour.out { opacity: 0; }
 .tour-hole { position: fixed; border-radius: var(--r-field); box-shadow: 0 0 0 9999px rgba(10, 10, 11, .58); outline: 2px solid rgba(255, 255, 255, .85); pointer-events: none; display: none; }
 .tour-card { position: fixed; background: var(--surface); color: var(--text); border-radius: var(--r-row); padding: 14px 16px 14px; box-shadow: 0 24px 64px rgba(0, 0, 0, .3); transition: opacity .15s; }
+.tour-card { opacity: 0; transform: translateY(6px); } .tour-card.in { opacity: 1; transform: none; transition: opacity .16s, transform .16s cubic-bezier(.32, .72, 0, 1); }
 .tour-card.busy { opacity: 0; visibility: hidden; transition: none; } /* between steps nothing of the old card shows */
 .tour-top { display: flex; align-items: center; justify-content: space-between; margin: -4px -6px 2px 0; } .tour-n { font: 600 calc(11.5px * var(--ts)) var(--mono); color: var(--muted); letter-spacing: .06em; }
 .tour-card h3 { margin: 0 0 4px; font-size: calc(17px * var(--ts)); font-weight: 650; } .tour-card p { margin: 0; color: var(--text-2); font-size: calc(14px * var(--ts)); line-height: 1.45; }
