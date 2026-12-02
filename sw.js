@@ -250,25 +250,39 @@ self.addEventListener("activate", (e) => {
   if (bgSwap) { bgSwap = false; claimed.then(async () => { for (const c of await self.clients.matchAll({ type: "window" })) if (c.visibilityState === "hidden") c.navigate(c.url).catch(() => {}); }); }
 });
 // The second half of the precache (LATER: sample photos, the map library): not needed for the first screen, so it is filled after the app has started, one file at a time.
-// A file whose content hash is the same as in an older cache is COPIED from it (no download); only changed or new ones are fetched. Entries are stored as "<path>?h=<hash>" and found
-// by the fetch handler with ignoreSearch. Best effort: not held open with waitUntil; it runs again after every worker restart and only does what is still missing.
-let laterRun = null;
+// Pass 1 COPIES every file whose content hash is the same as in an older cache (no download); pass 2 fetches the rest and keeps a file only when its bytes really have the hash the release
+// promised (a stale CDN copy is never stored under the new key). Entries are stored as "<path>?h=<hash>" and found by the fetch handler with ignoreSearch; an entry of the same path with another
+// hash is removed. Returns true only when EVERY file is in the cache — cleanup() deletes the older caches only then, so a failed fetch, a full disk or an offline phone never costs a photo.
+// Started by a message from the app (held open with waitUntil there) and by cleanup(); a run that missed something is retried at the next start, no sooner than a minute later.
+let laterRun = null, laterFailedAt = 0;
+const sha8 = async (buf) => [...new Uint8Array(await crypto.subtle.digest("SHA-1", buf))].map((b) => b.toString(16).padStart(2, "0")).join("").slice(0, 8);
 const later = () => laterRun || (laterRun = (async () => {
   const ver = (k) => { const m = /^toma-v(\d+)$/.exec(k); return m ? +m[1] : -1; }, mine = ver(CACHE);
   const cache = await caches.open(CACHE), olds = (await caches.keys()).filter((k) => ver(k) >= 0 && ver(k) < mine).sort((x, y) => ver(y) - ver(x));
+  const need = [];
   for (const [path, h] of Object.entries(LATER)) {
     const key = `${path}?h=${h}`;
+    for (const r of await cache.keys(path, { ignoreSearch: true })) if (!r.url.endsWith(`?h=${h}`)) await cache.delete(r); // an older hash of the same path (a rebuild under the same cache name)
     if (await cache.match(key)) continue;
     let done = false;
-    for (const k of olds) { const hit = await (await caches.open(k)).match(key); if (hit) { await cache.put(key, hit); done = true; break; } }
-    if (done) continue;
-    try { const r = await fetch(new Request(path, { cache: "reload" })); if (r.ok) await cache.put(key, r); } catch (_) { laterRun = null; return; } // offline now: try again at the next start
+    for (const k of olds) { try { const hit = await (await caches.open(k)).match(key); if (hit) { await cache.put(key, hit); done = true; break; } } catch (_) { /* full disk: fetch below fails the same way */ } }
+    if (!done) need.push([path, h, key]);
   }
-})().catch(() => { laterRun = null; }));
+  let missing = 0;
+  for (const [path, h, key] of need) {
+    try {
+      const r = await fetch(new Request(path, { cache: "reload" }));
+      if (!r.ok || (await sha8(await r.clone().arrayBuffer())) !== h) { missing++; continue; } // 404, or not the bytes this release was made with
+      await cache.put(key, r);
+    } catch (_) { missing++; } // offline, quota, a cut connection: the rest is still tried
+  }
+  if (missing) { laterRun = null; laterFailedAt = Date.now(); }
+  return missing === 0;
+})().catch(() => { laterRun = null; laterFailedAt = Date.now(); return false; }));
 let cleaning = null;
 const cleanup = () => cleaning || (cleaning = (async () => {
   const ver = (k) => { const m = /^toma-v(\d+)$/.exec(k); return m ? +m[1] : -1; }, mine = ver(CACHE);
-  await later(); // the files copied from an older cache must be taken before that cache is deleted
+  if (!(await later())) { cleaning = null; return; } // older caches stay until every LATER file is in the new one (the next start tries again)
   const keys = await caches.keys();
   await Promise.all(keys.filter((k) => k.startsWith("toma-v") && ver(k) < mine).map((k) => caches.delete(k)));
 })().catch(() => {}));
@@ -278,7 +292,7 @@ self.addEventListener("fetch", (e) => {
   if (url.origin !== self.location.origin) return; // tiles, Google APIs → network
   const scope = new URL(self.registration.scope).pathname;
   if (!url.pathname.startsWith(scope)) return; // another app on the same origin
-  if (!cleaning) setTimeout(cleanup, 4000); // (cleanup first fills LATER, then deletes the older caches) // best effort, NOT held open with waitUntil: a worker with a pending event delays the next version taking over (it re-runs after every restart)
+  if (!cleaning && Date.now() - laterFailedAt > 60000) setTimeout(cleanup, 4000); // (cleanup first fills LATER, then deletes the older caches) // best effort, NOT held open with waitUntil: a worker with a pending event delays the next version taking over (it re-runs after every restart)
   e.respondWith((async () => {
     const cache = await caches.open(CACHE);
     const isPage = e.request.mode === "navigate" && !/\/(privacy|v)\.html$/.test(url.pathname); // the policy and the driver's sheet are their own pages
@@ -288,7 +302,7 @@ self.addEventListener("fetch", (e) => {
       const ver = (k) => { const m = /^toma-v(\d+)$/.exec(k); return m ? +m[1] : -1; }, mine = ver(CACHE);
       for (const k of (await caches.keys()).filter((x) => ver(x) >= 0 && ver(x) < mine).sort((x, y) => ver(y) - ver(x))) { const old = await (await caches.open(k)).match(e.request, { ignoreSearch: true }); if (old) return old; }
     }
-    try { return await fetch(e.request); }
+    try { return await fetch(url.pathname.startsWith(scope + "vendor/maplibre/") ? new Request(e.request, { cache: "reload" }) : e.request); } // the map library before it is in the cache: never a js and a css from two releases out of the browser's HTTP cache
     catch (err) { if (isPage) { const home = await cache.match("./"); if (home) return home; } throw err; }
   })());
 });

@@ -39,3 +39,32 @@ await t('service worker: the install fetches only the core, the photos and the m
     expect(await until(page, async (on) => !(await caches.has(on)), oldName, 30000), 'the old cache is deleted afterwards');
   } finally { await ctx.close(); app.close(); }
 });
+
+await t('service worker: a file that does not have the bytes the release promised (bad hash, 404) is never stored, the rest is still copied, and the OLD cache is kept until everything is in', { ...DESK, serial: true }, async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'toma-swl2-')); cpSync(APP_DIR, dir, { recursive: true });
+  const app = await serve(dir);
+  const swText = () => readFileSync(join(dir, 'sw.js'), 'utf8');
+  const later = Object.keys(JSON.parse('{' + /const LATER = \{([\s\S]*?)\};/.exec(swText())[1].replace(/,\s*$/, '') + '}'));
+  const until = (page, fn, arg, ms = 120000) => page.evaluate(async ({ src, arg, ms }) => { const f = (0, eval)(`(${src})`), t0 = Date.now(); while (Date.now() - t0 < ms) { if (await f(arg)) return true; await new Promise((r) => setTimeout(r, 300)); } return false; }, { src: fn.toString(), arg, ms });
+  const ctx = await browser.newContext({ ...DESK, serviceWorkers: 'allow' });
+  try {
+    await ctx.route('https://tiles.openfreemap.org/**', (r) => r.fulfill({ status: 204 })); await ctx.route('https://script.google.com/**', (r) => r.abort());
+    const page = await ctx.newPage();
+    await page.goto(app.base + '#/pregled'); await page.waitForFunction(() => window.__toma && navigator.serviceWorker.controller, null, { timeout: 60000 });
+    const count = (name) => page.evaluate(async (n) => { if (!(await caches.has(n))) return -1; return (await (await caches.open(n)).keys()).filter((r) => /\?h=[0-9a-f]{8}$/.test(r.url)).length; }, name);
+    expect(await until(page, async (n) => { for (const k of (await caches.keys()).filter((x) => /^toma-v\d+$/.test(x))) if ((await (await caches.open(k)).keys()).filter((r) => /\?h=[0-9a-f]{8}$/.test(r.url)).length >= n) return true; return false; }, later.length), 'the first fill finished');
+    const oldName = (await page.evaluate(() => caches.keys())).find((k) => /^toma-v\d+$/.test(k)), newName = oldName.replace(/\d+$/, (n) => String(+n + 1));
+    // a release whose list promises another hash for one photo than the file really has (a stale copy on the server): the new worker must not store it, nor delete the old cache
+    const bad = later.find((f) => /kalemegdan-600\.webp$/.test(f));
+    writeFileSync(join(dir, 'sw.js'), swText().replace(/const CACHE = "toma-v(\d+)"/, (m, n) => `const CACHE = "toma-v${+n + 1}"`).replace(new RegExp(`("${bad.replace(/[./]/g, '\\$&')}": ")[0-9a-f]{8}`), '$1deadbeef'));
+    await page.evaluate(async () => { await (await navigator.serviceWorker.getRegistration()).update(); });
+    expect(await until(page, async () => !!(await navigator.serviceWorker.getRegistration()).waiting, null, 60000), 'the new worker is waiting');
+    await page.evaluate(async () => { (await navigator.serviceWorker.getRegistration()).waiting.postMessage('SKIP_WAITING'); });
+    expect(await until(page, (nn) => caches.has(nn), newName, 30000), 'the new cache exists');
+    await page.reload(); await page.waitForFunction(() => window.__toma, null, { timeout: 60000 });
+    expect(await until(page, async ([nn, n]) => { const keys = (await (await caches.open(nn)).keys()).filter((r) => /\?h=[0-9a-f]{8}$/.test(r.url)); return keys.length >= n; }, [newName, later.length - 1], 120000), 'all the other files were copied: ' + await count(newName));
+    await page.waitForTimeout(6000); // time enough for a wrong clean-up to happen
+    expect(await count(newName) === later.length - 1, 'the file with the wrong bytes was NOT stored: ' + await count(newName));
+    expect(await page.evaluate((on) => caches.has(on), oldName), 'the old cache is still there while one file is missing');
+  } finally { await ctx.close(); app.close(); }
+});
