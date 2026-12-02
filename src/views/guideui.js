@@ -11,6 +11,8 @@ import { createDrive } from '../drive.js';
 import { authState, connect, getToken } from '../auth.js';
 import { qrSvg } from '../feedback.js';
 import { go } from '../nav.js';
+import { shareFailure } from '../shareerr.js';
+import { local } from '../store.js';
 
 const drive = () => createDrive({ token: (force) => getToken({ force, silent: true }) });
 const linkOf = (gl) => new URL('v.html', location.href).href.replace(/[?#].*$/, '') + guideHash(gl.id, gl.k);
@@ -50,14 +52,14 @@ export function guideLinkSheet(g) {
       <button type="button" class="link gl-revoke" data-act="glRevoke" ${busy ? 'disabled' : ''}>${icon('x')} ${esc(t('gl.revoke'))}</button>
       <p class="hint">${esc(t('gl.revokeHint'))}</p>`;
   }
-  const fail = (e) => toast(t(e?.status === 403 ? 'gl.e.share' : e?.code === 'network' || e?.code === 'timeout' ? 'gl.e.net' : 'gl.e.drive'), { kind: 'bad', ms: 6000 });
+  const fail = (e) => { const f = shareFailure(e, e?.step); try { const l = local.get('diag', []); l.push({ t: Date.now(), k: 'guide-link', s: e?.step || '', m: `${e?.status || ''} ${f.reason} ${e?.message || ''}`.slice(0, 200) }); local.set('diag', l.slice(-40)); } catch { /* diagnostics only */ } toast(t(f.key, { reason: f.reason }), { kind: 'bad', ms: 6000 }); };
   async function run(fn) { if (busy) return; busy = true; await draw(); try { await fn(); } catch (e) { fail(e); } busy = false; if (box.isConnected) await draw(); }
 
   const make = () => run(async () => {
     if (demoMode()) { toast(t('gl.sample')); return; }
     const pkg = guidePackage(g.id), key = newKey(), d = drive();
     const id = await d.create(await d.folder(), fileName(g), new Blob([await sealPkg(pkg, key)], { type: 'application/octet-stream' }), { kind: 'guide' });
-    try { await d.share(id); } catch (e) { await d.remove(id).catch(() => {}); throw e; } // sharing by link refused (some organisations forbid it): leave nothing behind
+    try { await d.share(id); } catch (e) { await d.remove(id).catch(() => {}); throw Object.assign(e, { step: 'share' }); } // sharing by link refused (some organisations forbid it): leave nothing behind
     update(g.id, { guideLink: { id, k: key, at: Date.now(), sig: pkgSig(pkg), exp: pkg.exp } });
     toast(t('gl.made'));
   });

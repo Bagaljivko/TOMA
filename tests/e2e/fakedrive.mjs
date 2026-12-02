@@ -33,7 +33,7 @@ export async function installDrive(ctx, d, device) {
     const req = r.request(), url = new URL(req.url()), m = req.method();
     if (m === 'OPTIONS') return r.fulfill({ status: 204, headers: { ...cors, 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' } });
     if (d.delay) await new Promise((res) => setTimeout(res, d.delay(device)));
-    if (d.fail) { const f = d.fail(device, m, url); if (f) return json(r, { error: { message: 'fake ' + f } }, f); }
+    if (d.fail) { const f = d.fail(device, m, url); if (f) return json(r, { error: { message: 'fake ' + f, ...(d.failReason ? { errors: [{ reason: d.failReason }] } : {}) } }, f); }
     const path = url.pathname, q = url.searchParams.get('q') || '';
     const signedIn = /^Bearer at-/.test(req.headers().authorization || '');
     // A file shared "anyone with the link" can be downloaded with only the browser API key (the guide's phone, plan 3c).
@@ -46,7 +46,7 @@ export async function installDrive(ctx, d, device) {
     }
     if (!signedIn) return json(r, { error: { message: 'no token' } }, 401);
     const pm = /^\/drive\/v3\/files\/([^/]+)\/permissions$/.exec(path);
-    if (pm && m === 'POST') { const f = d.files.get(pm[1]); if (!f) return json(r, { error: { message: 'not found' } }, 404); if (d.noPublic) return json(r, { error: { message: 'sharing outside the organisation is not allowed' } }, 403); const b = JSON.parse(req.postData() || '{}'); if (b.type === 'anyone' && b.role === 'reader') f.public = true; return json(r, { id: 'anyoneWithLink' }); }
+    if (pm && m === 'POST') { const f = d.files.get(pm[1]); if (!f) return json(r, { error: { message: 'not found' } }, 404); if (d.noPublic) return json(r, { error: { message: 'sharing outside the organisation is not allowed', errors: [{ reason: 'publishOutNotPermitted' }] } }, 403); const b = JSON.parse(req.postData() || '{}'); if (b.type === 'anyone' && b.role === 'reader') f.public = true; return json(r, { id: 'anyoneWithLink' }); }
     const dm = /^\/drive\/v3\/files\/([^/]+)$/.exec(path);
     if (dm && m === 'DELETE') { const had = d.files.delete(dm[1]); d.writes.push({ device, op: 'delete' }); return r.fulfill({ status: had ? 204 : 404, headers: cors, body: had ? '' : JSON.stringify({ error: { message: 'not found' } }) }); }
     if (m === 'GET' && path === '/drive/v3/files') {

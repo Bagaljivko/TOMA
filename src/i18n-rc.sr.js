@@ -1,7 +1,7 @@
 // MI.11 texts (one-button record flow) — Serbian Latin; same keys in the other file.
 export default {
  'rc.btn': 'Reci Tomi',
- 'rc.hint': 'Ispričaj kako je prošlo — TOMA piše beleške i e-mail.',
+ 'rc.hint': 'Ispričaj kako je prošlo — Toma piše beleške i e-mail.',
  'rc.try': 'isprobaj',
  'rc.audioOnly': 'Nema interneta za prikaz teksta — snimam dalje, obrada čim se mreža vrati.', 'rc.listening': 'Slušam…',
  'rc.stop': 'Završi',
@@ -12,7 +12,7 @@ export default {
  'rc.err.interrupted': 'Prekinuto — pokušaj ponovo.', 'rc.cancel': 'Prekini', 'rc.row.secs': '{s} s',
  'rc.row.call': 'Razgovor', 'rc.mail': 'E-mail', 'rc.card.brief': 'Ukratko', 'rc.card.points': 'Ključne tačke', 'rc.card.obst': 'Prepreke', 'rc.card.next': 'Sledeći koraci', 'rc.card.budget': 'Budžet', 'rc.card.dates': 'Datumi', 'rc.card.budgetYes': 'pomenut: {b}', 'rc.card.budgetNo': 'nije pomenut', 'rc.card.moreMenu': 'Više',
  'rc.card.check': 'Proveri', 'rc.card.important': 'Važno', 'rc.card.checkMark': 'proveri', 'rc.row.checkShort': 'za proveru',
- 'set.keepRec': 'Čuvaj snimke na Drive-u', 'set.keepRecHint': 'Snimak razgovora se čuva u tvom Google Drive-u (TOMA/Snimci, nikad se ne deli linkom) dok ne arhiviraš putovanje. Isključi ako ne želiš da se čuva.',
+ 'set.keepRec': 'Čuvaj snimke na Drive-u', 'set.keepRecHint': 'Tvoj snimak se čuva u tvom Google Drive-u (TOMA/Snimci, nikad se ne deli linkom) dok ne arhiviraš putovanje. Isključi ako ne želiš da se čuva.',
  'set.betterSpeech': 'Bolje prepoznavanje govora (probno)', 'set.betterSpeechHint': 'Tvoj glas se snima dok pričaš, na telefonu, dok se beleške ne naprave (najviše 7 dana). Isključi ako ne želiš snimak.',
  'rc.process': 'Obradi',
  'rc.again': 'Pokušaj ponovo',
@@ -49,7 +49,7 @@ export default {
  'rc.key': 'Podešavanja', 'rc.readyToastWho': 'Spremno: {n}', 'rc.openCard': 'Otvori', 'rc.nokeyLine': 'Toma još nije podešen — otvori Podešavanja.',
  'wn.035.look': 'Novi izgled: zaobljenija dugmad, kartice sa mekom senkom, tamna tema sa više dubine, plutajuća donja traka na telefonu i uvek dovoljno velike površine za dodir.',
  'wn.037.promise': 'Šta si obećao postaje zadatak: svako obećanje iz razgovora (sa rokom, ako je izgovoren, i imenom osobe kojoj je obećano) ide u zadatke. Dok Toma radi, red samo kaže „Toma radi…“.',
- 'wn.040.keep': 'Snimci razgovora se čuvaju u tvom Google Drive-u (fascikla TOMA/Snimci, nikad se ne dele linkom) dok ne arhiviraš putovanje. Možeš da isključiš u Podešavanja → Napredno. Zbog toga te TOMA jednom pita za saglasnost iznova.',
+ 'wn.040.keep': 'Tvoji snimci se čuvaju u tvom Google Drive-u (fascikla TOMA/Snimci, nikad se ne dele linkom) dok ne arhiviraš putovanje. Možeš da isključiš u Podešavanja → Napredno. Zbog toga te TOMA jednom pita za saglasnost iznova.',
  'wn.039.voice': 'Toma bolje razume govor: snimak ide na obradu kad pritisneš Gotovo, a ako ne uspe, koristi se tekst koji si videla uživo. Uključeno je u Podešavanja → Napredno. Svuda piše „e-mail“.',
  'wn.034.calm': 'Reci Tomi, mirnije: dugme „Gotovo“ odmah pravi beleške (nema više „Obradi“ ni brojanja reči), svaki razgovor je jedan red sa jednim dugmetom „E-mail“, a tap na red otvara kratku karticu: Ukratko, Ključne tačke, Prepreke, Sledeći koraci, Budžet, Datumi.',
  'wn.033.who': 'S kim ste razgovarali: posle poziva TOMA prepozna ime koje si izgovorio i nađe kontakt (ime, firma, e-mail, telefon). E-mail se otvara u tvojoj aplikaciji za e-mail sa već upisanom adresom — tek kad tapneš. Kontakte brišeš ovde ili u Privatnosti.',

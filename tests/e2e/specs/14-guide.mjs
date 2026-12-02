@@ -247,6 +247,7 @@ await t('v0.59: in the sample plan the guide link is refused with a calm line �
   await S.page.evaluate(() => document.querySelector('.gl-sheet [data-act=glMake]')?.click());
   expect(d.deviceFiles().length === 0 && [...d.files.values()].filter((f) => !f.folder).length === 0, 'nothing was written to Drive');
   await S.ctx.close();
+});
 
 await t('field notes (V1a): the guide writes a head count, an incident and a note on the phone — kept after a reload, reported by a prepared message with a tag (never "sent"), nothing overflows on a phone in light and dark, and everything is wiped with the list', { ...DESK }, async () => {
   const d = createFakeDrive();
@@ -374,5 +375,25 @@ await t('field notes (V1b): archiving the trip removes the notes from the road',
   await P.page.evaluate(async () => { const S = window.__toma.store, a = await import('./src/analytics.js'); a.archiveTrip(S.currentTripId()); });
   await P.page.waitForFunction(() => window.__toma.store.allTrips('note', (x) => x.kind === 'field').length === 0, null, { timeout: 5000 });
   expect(P.errs.length === 0, 'no page errors: ' + P.errs.join(' | '));
+  await P.ctx.close();
+});
+
+await t('v0.60: a refused guide link says the true reason — "pravilo organizacije" only for a real link-sharing policy; any other 403 shows its own reason and lands in Diagnostics', { ...DESK }, async () => {
+  const d = createFakeDrive(), P = await planner(d);
+  const toastText = async () => (await P.page.locator('.toast').last().innerText());
+  await P.page.locator('[data-act=guideLink]').click();
+  const sh = P.page.locator('.gl-sheet'); await sh.waitFor();
+  d.fail = (dev, m, url) => (m === 'POST' && /\/files(\?|$)/.test(url) ? 403 : 0); d.failReason = 'insufficientFilePermissions';
+  await sh.locator('[data-act=glMake]').click();
+  await P.page.locator('.toast').last().waitFor();
+  let tx = await toastText();
+  expect(!/pravilo organizacije/.test(tx) && tx.includes('insufficientFilePermissions'), 'a refused file creation is not blamed on an organisation rule: ' + tx);
+  const diag = await P.page.evaluate(() => JSON.parse(localStorage.getItem('toma-diag') || '[]').filter((e) => e.k === 'guide-link').length);
+  expect(diag >= 1, 'the reason is in Diagnostics');
+  d.fail = null; d.noPublic = true;
+  await P.page.waitForTimeout(300);
+  await sh.locator('[data-act=glMake]').click();
+  await P.page.waitForFunction(() => /pravilo organizacije/.test([...document.querySelectorAll('.toast')].map((x) => x.innerText).join(' ')), null, { timeout: 8000 });
+  expect(d.deviceFiles().length === 0, 'nothing is left on Drive when sharing is refused');
   await P.ctx.close();
 });

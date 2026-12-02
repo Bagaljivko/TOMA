@@ -26,7 +26,7 @@ export function createDrive({ token, fetchFn = (...a) => fetch(...a), timeout = 
       if (r.status === 429 || (r.status === 403 && /rateLimitExceeded|userRateLimitExceeded/.test(reasons + ' ' + (err?.message || '')))) {
         throw Object.assign(new Error(`drive ${r.status} rate limit`), { status: r.status, code: 'rate', retryAfter: (Number(r.headers.get('retry-after')) || 0) * 1000 });
       }
-      throw Object.assign(new Error(`drive ${r.status} ${err?.message || ''}`.trim()), { status: r.status });
+      throw Object.assign(new Error(`drive ${r.status} ${err?.message || ''}`.trim()), { status: r.status, reason: (err?.errors || [])[0]?.reason || err?.status || '', reasons });
     }
     return r;
   }
