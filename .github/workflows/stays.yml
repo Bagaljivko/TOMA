@@ -1,0 +1,27 @@
+# Weekly: rebuild the offline accommodation list from OpenStreetMap and open a pull request (never pushes to main).
+name: Refresh accommodation data
+on:
+  schedule:
+    - cron: '17 4 * * 1'
+  workflow_dispatch:
+permissions:
+  contents: write
+  pull-requests: write
+jobs:
+  stays:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: '22' }
+      - run: node scripts/build-stays.mjs
+      - name: Open a pull request when the data changed
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if [ -z "$(git status --porcelain data/stays-rs.json)" ]; then echo "no change"; exit 0; fi # (also true for a file that is not tracked yet)
+          branch="data/stays-$(date +%Y%m%d)"
+          git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -b "$branch"; git add data/stays-rs.json; git commit -m "Data: accommodation list refreshed from OpenStreetMap (ODbL)"
+          git push origin "$branch"
+          gh pr create --title "Data: accommodation list $(date +%Y-%m-%d)" --body "Weekly refresh of data/stays-rs.json from OpenStreetMap (ODbL, © OpenStreetMap contributors). Review the size and the count, then merge." --base main --head "$branch"

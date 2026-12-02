@@ -71,7 +71,7 @@ export function createEngine(deps) {
     return id;
   }
   async function ownFileId(fid, files) {
-    const listed = files.find((f) => f.appProperties?.dev === dev || f.name === ownName(dev));
+    const listed = files.find((f) => !f._extra && (f.appProperties?.dev === dev || f.name === ownName(dev)));
     if (listed) { state.set('sync-file', listed.id); return listed.id; }
     const remembered = state.get('sync-file', '');
     if (remembered) return remembered; // listing can lag behind a fresh upload
@@ -97,13 +97,27 @@ export function createEngine(deps) {
       if (deps.onFolderGone && !opts.adoptAccount && state.get('sync-at', 0) > 0 && (await deps.onFolderGone()) === 'reset') return { status: 'reset' };
       state.del('sync-folder'); state.del('sync-file'); state.set('sync-seen', {}); fid = await folderId(); files = await drive.list(fid);
     }
+    // Several folders with this name (two devices made one at the same moment, or an old build did): the OLDEST is the one everyone writes to; the others are only READ (their device files
+    // are merged in, nothing is ever deleted or written there), so a record that only exists in a newer folder still reaches every device. Looked for on the first round and every 6 hours.
+    let extraIds = state.get('sync-extra-ids', []);
+    if (drive.siblings && (!state.get('sync-others-at', 0) || now() - state.get('sync-others-at', 0) > 6 * 36e5)) {
+      try {
+        const all = await drive.siblings();
+        if (all.length) {
+          if (all[0] !== fid) { state.set('sync-folder', all[0]); state.del('sync-file'); state.set('sync-seen', {}); fid = all[0]; files = await drive.list(fid); } // this device had remembered a newer one: it joins the oldest
+          extraIds = all.slice(1); state.set('sync-extra-ids', extraIds); state.set('sync-extra', extraIds.length);
+        }
+        state.set('sync-others-at', now());
+      } catch (e) { if (e && e.status && e.status !== 404) throw e; }
+    }
+    for (const xid of extraIds) { try { files = files.concat((await drive.list(xid)).map((f) => ({ ...f, _extra: true }))); } catch (e) { if (e && e.status === 404) { extraIds = extraIds.filter((i) => i !== xid); state.set('sync-extra-ids', extraIds); state.set('sync-extra', extraIds.length); } else throw e; } }
 
     // ---------- pull ----------
     const seen = { ...state.get('sync-seen', {}) };
     const incoming = [], applied = [];
     let newer = false, corrupt = 0;
     for (const f of files) {
-      if (f.appProperties?.dev === dev || f.name === ownName(dev)) continue;
+      if (!f._extra && (f.appProperties?.dev === dev || f.name === ownName(dev))) continue;
       if (!/^dev-.+\.json\.gz$/.test(f.name || '') && f.appProperties?.app !== 'toma') continue;
       if (Number(f.appProperties?.v) > SYNC_V) { newer = true; continue; }
       if (seen[f.id] === f.modifiedTime) continue;
@@ -146,7 +160,7 @@ export function createEngine(deps) {
     // ---------- push ----------
     const snap = await store.outbox();
     let fileId = await ownFileId(fid, files), pushed = 0;
-    const mineListed = files.find((f) => f.id === fileId) || files.find((f) => f.appProperties?.dev === dev || f.name === ownName(dev));
+    const mineListed = files.find((f) => f.id === fileId) || files.find((f) => !f._extra && (f.appProperties?.dev === dev || f.name === ownName(dev)));
     const stale = mineListed && (Date.parse(mineListed.modifiedTime) || 0) < now() - HEARTBEAT; // weekly rewrite: "seen", lets old tombstones go
     const oldFormat = mineListed && Number(mineListed.appProperties?.v || 0) < SYNC_V; // after an app update: rewrite own file in the new format
     if (snap.size || !fileId || first || stale || !mineListed || oldFormat) { // own file missing in Drive (deleted by someone) → write it again
@@ -176,7 +190,7 @@ export function createEngine(deps) {
     state.set('sync-devices', devices.map((d) => (d.dev === dev ? { ...d, at: now(), label: deps.label || d.label } : d)));
     state.set('sync-at', now());
     if (acct?.id) state.set('sync-account', { id: acct.id, email: acct.email || '' });
-    return { status: newer ? 'update' : 'ok', first, pulled, pushed, kept, corrupt, purged: purge.length };
+    return { status: newer ? 'update' : 'ok', first, pulled, pushed, kept, corrupt, purged: purge.length, folders: 1 + extraIds.length };
   }
 
   return { round };
@@ -197,7 +211,7 @@ const listeners = new Set();
 export const onSync = (f) => { listeners.add(f); return () => listeners.delete(f); };
 const notify = () => listeners.forEach((f) => { try { f(syncInfo()); } catch {} });
 /** { status, reason, at, busy, pending, devices } — status: off | demo | syncing | synced | pending | offline | error | reconnect | account | update */
-export const syncInfo = () => ({ ...ui, devices: wiring?.state.get('sync-devices', []) || [] });
+export const syncInfo = () => ({ ...ui, devices: wiring?.state.get('sync-devices', []) || [], folders: 1 + (wiring?.state.get('sync-extra', 0) || 0) });
 /** Short status for places that only need the word (diagnostics, nav). */
 export const syncStatus = () => ui.status;
 

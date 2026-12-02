@@ -125,13 +125,16 @@ export const fullName = (p) => `${p.firstName} ${p.lastName}`.trim();
 // ---------------- toasts ----------------
 // Never a stack of the same message: a toast whose text is already on screen only restarts its timer (and nudges, transform only); at most two at once.
 let toastHost = null;
-const live = new Map(); // text → { el, close, timer, act }
+const live = new Map(); // text → { el, close, timer, acts: [fn], btn }
 export function toast(msg, { action, onAction, ms = 3600, kind = '' } = {}) {
   if (!toastHost) { toastHost = h('<div class="toasts" role="status" aria-live="polite"></div>'); document.body.append(toastHost); }
   const key = String(msg);
   const plan = planToast([...live.keys()], key), same = plan.again ? live.get(key) : null;
   if (same && same.el.isConnected) {
-    same.act = onAction; clearTimeout(same.timer); same.timer = setTimeout(same.close, ms);
+    // the same message again: one toast, its timer restarts. Undo actions are kept, not replaced: one Undo takes back every one of them (two deletes → both come back).
+    if (onAction) same.acts.push(onAction);
+    if (action && !same.btn) { same.btn = h(`<button type="button" class="toast-act">${esc(action)}</button>`); same.btn.addEventListener('click', () => { const fs = same.acts.slice().reverse(); same.close(); fs.forEach((f) => f()); }); same.el.append(same.btn); }
+    clearTimeout(same.timer); same.timer = setTimeout(same.close, ms);
     same.el.classList.remove('nudge'); void same.el.offsetWidth; same.el.classList.add('nudge'); // a small hop: "yes, again"
     return same.close;
   }
@@ -139,10 +142,10 @@ export function toast(msg, { action, onAction, ms = 3600, kind = '' } = {}) {
   const el = h(`<div class="toast ${kind}"><span>${esc(msg)}</span>${action ? `<button type="button" class="toast-act">${esc(action)}</button>` : ''}</div>`);
   toastHost.append(el);
   requestAnimationFrame(() => el.classList.add('in'));
-  const rec = { el, act: onAction, timer: 0, close: null };
+  const rec = { el, acts: onAction ? [onAction] : [], timer: 0, close: null, btn: el.querySelector('.toast-act') };
   rec.close = (now) => { clearTimeout(rec.timer); if (live.get(key) === rec) live.delete(key); el.classList.remove('in'); if (now) el.remove(); else setTimeout(() => el.remove(), 220); };
   live.set(key, rec);
-  el.querySelector('.toast-act')?.addEventListener('click', () => { rec.close(); rec.act?.(); });
+  rec.btn?.addEventListener('click', () => { const fs = rec.acts.slice().reverse(); rec.close(); fs.forEach((f) => f()); });
   rec.timer = setTimeout(rec.close, ms);
   return rec.close;
 }
@@ -159,7 +162,7 @@ const ONCE = '.btn.primary, .sheet-f .btn, button[type=submit], .btnrow, [data-o
 let lastTap = { el: null, t: 0 };
 for (const ev of ['input', 'change', 'keydown', 'pointerdown']) document.addEventListener(ev, (e) => { if (ev === 'pointerdown' ? !e.target.closest?.(ONCE) : true) lastTap.el = null; }, true); // typing, choosing or touching something else in between: the next tap is a new one
 document.addEventListener('click', (e) => {
-  const b = e.target?.closest?.(ONCE); if (!b || b.closest('.tour')) return; // the walkthrough's Next / Back are meant to be tapped one after the other
+  const b = e.target?.closest?.(ONCE); if (!b || b.closest('.tour') || e.target.matches?.('input, select, textarea')) return; // a label's own click on the input it holds (a file chooser) is the same tap, not a second one · the walkthrough's Next / Back are meant to be tapped one after the other
   const now = performance.now();
   if (b === lastTap.el && b.isConnected && now - lastTap.t < 450) { e.stopImmediatePropagation(); e.preventDefault(); return; } // the very same button, again, at once
   lastTap = { el: b, t: now }; // a different button (even one that looks the same, e.g. in the next sheet) is a new tap
@@ -236,7 +239,7 @@ export function sheet({ title = '', sub = '', body = '', actions = [], size = 'm
   });
   const top = stack[stack.length - 1];
   // The same sheet asked for again within a moment (a repeated tap) is already open: this one stays unattached and silent (closed, never resolves, so a repeated "delete?" never runs twice).
-  if (title && top && top.title === title && performance.now() - (top.at || 0) < 700) { closed = true; return api; }
+  if (title && top && top.title === title && performance.now() - (top.at || 0) < 700) { closed = true; queueMicrotask(() => { onClose?.(); resolve(undefined); }); return api; } // (onClose and the result come right after the caller's own set-up, so a listener it adds is removed again)
   api.title = title; api.at = performance.now();
   document.body.append(back);
   stack.push(api); if (!noBack) navPush();

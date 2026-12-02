@@ -57,3 +57,41 @@ await t('five fast taps on a button that opens a sheet (any button, not only the
   await page.waitForTimeout(500);
   expect(n === 1 && await page.locator('.sheet').count() === 1, 'five clicks on "Izmeni grupu": ' + await page.locator('.sheet').count() + ' sheet(s)');
 });
+
+// QA of the taps release (toma-qa): the guards must not break what already worked
+await t('QA: "Novo putovanje → Iz fajla" still opens the file chooser (a label with a hidden file input is one tap, not two)', { ...PHONE }, async (page) => {
+  await boot(page, '#/putovanja');
+  await page.locator('.view:not([hidden]) .btn.primary').first().click();
+  const row = page.locator('.sheet label.btnrow', { hasText: /fajla|file/i }).first(); await row.waitFor();
+  const [fc] = await Promise.all([page.waitForEvent('filechooser', { timeout: 4000 }).catch(() => null), row.click()]);
+  expect(!!fc, 'the file chooser opened');
+});
+
+await t('QA: two deletes with the same message → one toast, and its Undo takes back BOTH; a repeated toast gains the Undo button it lacked', { ...PHONE }, async (page) => {
+  await boot(page, '#/pregled');
+  const r = await page.evaluate(async () => {
+    const { toast } = await import('./src/ui.js'); const log = [];
+    toast('Obrisano', { action: 'Opozovi', onAction: () => log.push('A') }); toast('Obrisano', { action: 'Opozovi', onAction: () => log.push('B') });
+    toast('Sačuvano'); toast('Sačuvano', { action: 'Opozovi', onAction: () => log.push('C') });
+    await new Promise((r) => setTimeout(r, 300));
+    const before = [...document.querySelectorAll('.toast')].map((e) => ({ t: e.querySelector('span').innerText, btn: !!e.querySelector('.toast-act') }));
+    [...document.querySelectorAll('.toast')].find((e) => /Obrisano/.test(e.innerText)).querySelector('.toast-act').click();
+    return { before, log: log.join('') };
+  });
+  expect(r.before.length === 2 && r.before.find((x) => x.t === 'Obrisano')?.btn && r.before.find((x) => x.t === 'Sačuvano')?.btn, 'two toasts, both with Undo: ' + JSON.stringify(r.before));
+  expect(r.log === 'BA' || r.log === 'AB', 'one Undo ran both actions: ' + r.log);
+});
+
+await t('QA: a double-tapped (non-primary) button that opens a sheet leaves no listener behind when the sheet is closed', { ...PHONE }, async (page) => {
+  await page.addInitScript(() => { window.__chg = 0; const A = EventTarget.prototype.addEventListener, R = EventTarget.prototype.removeEventListener; const seen = new WeakMap();
+    EventTarget.prototype.addEventListener = function (ty, fn, o) { if (ty === 'change' && !(this instanceof Node)) { const m = seen.get(this) || new Set(); if (!m.has(fn)) { m.add(fn); seen.set(this, m); window.__chg++; } } return A.call(this, ty, fn, o); };
+    EventTarget.prototype.removeEventListener = function (ty, fn, o) { if (ty === 'change' && !(this instanceof Node)) { const m = seen.get(this); if (m && m.delete(fn)) window.__chg--; } return R.call(this, ty, fn, o); }; });
+  await boot(page, '#/grupe/grp_por');
+  const n0 = await page.evaluate(() => window.__chg);
+  await page.evaluate(() => { const b = document.querySelector('.view:not([hidden]) [data-act=pay]'); b.click(); b.click(); });
+  await page.waitForTimeout(500);
+  expect(await page.locator('.sheet').count() === 1, 'one sheet');
+  await page.keyboard.press('Escape'); await page.waitForTimeout(600);
+  const n1 = await page.evaluate(() => window.__chg);
+  expect(await page.locator('.sheet').count() === 0 && n1 === n0, `store listeners before ${n0}, after the sheet is closed ${n1}`);
+});

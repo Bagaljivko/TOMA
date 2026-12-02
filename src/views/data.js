@@ -37,6 +37,7 @@ const view = {
   mount(el, ctx) {
     root = el; app = ctx;
     for (const ev of ['pointerdown', 'pointerup', 'pointercancel', 'pointermove']) el.addEventListener(ev, (e) => { if (ptab === 'katalog') catPress(e, redrawCat); }, { passive: true });
+    el.addEventListener('contextmenu', (e) => { if (ptab === 'katalog' && coarse() && e.target.closest('[data-cat-row]')) e.preventDefault(); }); // the long-press menu of the browser must not open over the selection
     el.addEventListener('click', (e) => { if (ptab === 'katalog') catPress(e, redrawCat); }, true); // capture: the click that ends a long press is swallowed (stopPropagation) before anything opens
     el.addEventListener('click', onClick);
     el.addEventListener('change', onChange);

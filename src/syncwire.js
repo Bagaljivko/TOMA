@@ -7,7 +7,7 @@ import { seedAll } from './demo.js';
 import { initSync, refreshSync, stopSync } from './sync.js';
 import { createDrive } from './drive.js';
 const space = () => (demoMode() ? 'demo' : 'real');
-const SK = ['sync-folder', 'sync-file', 'sync-seen', 'sync-at', 'sync-account', 'sync-devices', 'sync-cool', 'sync-lease', 'sync-fail'];
+const SK = ['sync-folder', 'sync-file', 'sync-seen', 'sync-at', 'sync-account', 'sync-devices', 'sync-cool', 'sync-lease', 'sync-fail', 'sync-extra-ids', 'sync-others-at', 'sync-extra'];
 export const spaceKey = (k, sp = space()) => (sp === 'demo' && k.startsWith('sync-') ? `demo-${k}` : k);
 import { gzip, gunzip } from './gzip.js';
 import { getToken, authState, onAuth } from './auth.js';
@@ -81,7 +81,7 @@ export function startSync({ onApplied } = {}) {
     onApplied: (r) => { geminiIn(); onApplied?.(r); },
   });
   // forget which files were read when the account changes; keep the account marker (wrong-account guard)
-  onAuth((a) => { if (!a.connected) for (const sp2 of ['real', 'demo']) { for (const k of ['sync-folder', 'sync-file', 'sync-seen']) local.del(spaceKey(k, sp2)); } });
+  onAuth((a) => { if (!a.connected) for (const sp2 of ['real', 'demo']) { for (const k of ['sync-folder', 'sync-file', 'sync-seen', 'sync-extra-ids', 'sync-others-at', 'sync-extra']) local.del(spaceKey(k, sp2)); } });
   storeEvents.addEventListener('change', (e) => { if (e.detail?.remote && e.detail.ids.includes(GEMINI)) geminiIn(); });
   addEventListener('toma-gemini', () => geminiOut(true)); // settings.js fires this when the key or the switch changes
   geminiIn(); geminiOut(false);

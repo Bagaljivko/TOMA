@@ -17,6 +17,7 @@ const BAD = [
   [/\b(Instaliraj|Podeli|Ažuriraj|Isprobaj|Otvori) TOMA\b(?![-\w/])/, 'the verb takes "TOMU"'],
   [/\bverziju TOMA\b(?![-\w/])/, '"verziju TOME"'],
   [/\biz TOMA\b(?![-\w/])/, '"iz TOME"'],
+  [/\b(svom|ovom|tom|mom|tvom) TOM[AIU]\b/, 'the app is feminine: "u svojoj TOMI", not "u svom TOMI"'],
 ];
 test('no sr string uses TOMA in the wrong case', () => {
   const bad = [];
