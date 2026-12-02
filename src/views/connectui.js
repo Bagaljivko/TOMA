@@ -176,14 +176,15 @@ const figCaption = (c) => (c.tier === 'on' ? (txt(c.id, 'path') ? `${t('cn.figOn
 function figure(c) {
   const frame = PHONE_FRAME.has(c.id);
   const inner = c.tier === 'on' ? `<div class="cn-shot ${frame ? 'phone' : 'crop'}" data-shot="${c.id}">${hintArt({ ...c, tier: 'on' })}</div>` : `<div class="cn-shot hint">${hintArt(c)}</div>`;
-  return `<aside class="cn-fig">${inner}<p class="cn-cap">${esc(figCaption(c))}</p></aside>`;
+  return `<aside class="cn-fig">${inner}<p class="cn-figcap">${esc(figCaption(c))}</p></aside>`;
 }
 async function fillShot(root, c) {
   const box = root.querySelector('[data-shot]'); if (!box) return;
   const dark = document.documentElement.classList.contains('is-dark'), url = await explainImg(c.id, dark, getLang());
   if (!url || !box.isConnected) return;
   const img = new Image(); img.width = EXW; img.height = EXH; img.loading = 'lazy'; img.decoding = 'async'; img.alt = ''; img.src = url;
-  img.onload = () => { if (box.isConnected) { box.replaceChildren(img); box.classList.add('has-img'); } };
+  const art = box.firstElementChild; img.onerror = () => { if (box.isConnected && art) { box.replaceChildren(art); box.classList.remove('has-img'); } };
+  box.replaceChildren(img); box.classList.add('has-img'); // (a detached lazy image never loads, so it goes in at once; the blob is local)
 }
 export function connectSheet(id) {
   const c = CONNECTIONS.find((x) => x.id === id); if (!c) return;

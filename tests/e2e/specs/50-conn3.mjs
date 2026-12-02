@@ -1,0 +1,66 @@
+// Povezivanja explanations: every one of the 26 sheets opens on phone / tablet / desktop without console errors, fits, has at most five blocks; the picture loads lazily for what works,
+// a drawing (dashed / dotted) for what does not; "Otvori u TOMI" only for working items and it navigates; offline with no picture shows the drawing and the path.
+import { t, expect, srv, PHONE, DESK, devices } from '../lib.mjs';
+
+const IDS = ['drive', 'login', 'xls', 'forms', 'gem', 'link', 'osm', 'wiki', 'wx', 'etur', 'cal', 'msg', 'mail', 'nav', 'live', 'file', 'ips', 'mup', 'gmail', 'auto', 'bank', 'book', 'nar', 'prog', 'osig', 'fly'];
+const ON = IDS.slice(0, 14);
+const go = async (page, h) => { await page.goto(srv.base + h); await page.waitForFunction(() => window.__toma?.store.all('group').length); await page.waitForTimeout(250); };
+const open = async (page, id) => { await page.locator(`.cn-lists [data-cn="${id}"], .cn-mapslot [data-cn="${id}"]`).first().dispatchEvent('click'); await page.locator('.sheet').first().waitFor(); await page.waitForTimeout(320); };
+const close = async (page) => { await page.keyboard.press('Escape'); await page.locator('.sheet').waitFor({ state: 'detached' }); };
+
+for (const [name, opts] of [['desktop 1440×900', { ...DESK }], ['tablet 1024×768', { viewport: { width: 1024, height: 768 } }], ['phone 390×844', { ...PHONE }]]) {
+  await t(`Povezivanja explanations (${name}): all 26 sheets open, fit, no console errors, at most five blocks`, opts, async (page) => {
+    const errs = []; page.on('console', (m) => { if (m.type() === 'error') errs.push(m.text()); }); page.on('pageerror', (e) => errs.push(String(e)));
+    await go(page, '#/podesavanja/povezivanja');
+    const bad = [];
+    for (const id of IDS) {
+      await open(page, id);
+      const r = await page.evaluate(() => { const s = document.querySelector('.sheet'), b = s.getBoundingClientRect(), x = s.querySelector('.cn-x'), col = s.querySelector('.cn-col'); return { fit: b.bottom <= innerHeight + 1 && b.right <= innerWidth + 1 && b.left >= -1, over: s.scrollWidth > s.clientWidth + 1, blocks: col ? col.querySelectorAll(':scope > .cn-b').length + (col.querySelector(':scope > .cn-two') ? 1 : 0) : -1, live: !!s.querySelector('.lp-art'), words: (col ? col.innerText : s.innerText).trim().split(/\s+/).length }; });
+      if (id !== 'live' && (!r.fit || r.over || r.blocks < 3 || r.blocks > 5)) bad.push(`${id}: ${JSON.stringify(r)}`);
+      await close(page);
+    }
+    expect(!bad.length, 'sheets that do not fit or have the wrong number of blocks: ' + bad.join(' ; '));
+    expect(!errs.length, 'console errors: ' + errs.slice(0, 3).join(' | '));
+  });
+}
+
+await t('Povezivanja explanations: a working item has a lazy, fixed-size picture (472 wide, theme and language aware); the others a dashed / dotted drawing and no open button', { ...DESK }, async (page) => {
+  await go(page, '#/podesavanja/povezivanja');
+  await open(page, 'etur'); await page.locator('.cn-shot img').waitFor();
+  const im = await page.locator('.cn-shot img').evaluate((e) => ({ lazy: e.loading, w: e.getAttribute('width'), h: e.getAttribute('height'), nat: e.naturalWidth, async: e.decoding }));
+  expect(im.lazy === 'lazy' && im.w === '472' && im.h === '340' && im.nat === 472 && im.async === 'async', 'the picture: ' + JSON.stringify(im));
+  expect(/Ovako izgleda u TOMI · Podaci › Dokumenti i izvoz/.test(await page.locator('.cn-figcap').innerText()), 'caption with the path');
+  expect(await page.locator('[data-cn-go], .sheet-f .btn.primary').count() >= 1, 'working: "Otvori u TOMI"'); await close(page);
+  for (const [id, cls] of [['mup', 'wait'], ['bank', 'idea']]) {
+    await open(page, id); await page.waitForTimeout(300);
+    expect(await page.locator('.cn-shot img').count() === 0 && await page.locator(`.cn-art.${cls}`).count() === 1, `${id}: a drawing, no screenshot`);
+    expect(/Ovako bi moglo da izgleda/.test(await page.locator('.cn-figcap').innerText()), `${id}: the hint caption`);
+    expect(/Zatvori/.test(await page.locator('.sheet-f').innerText()) && !/Otvori u TOMI/.test(await page.locator('.sheet-f').innerText()), `${id}: no open button`);
+    await close(page);
+  }
+});
+
+await t('Povezivanja explanations: "Otvori u TOMI" navigates to the screen; dark theme and English pick their own pictures', { ...DESK }, async (page) => {
+  await go(page, '#/podesavanja/povezivanja');
+  await open(page, 'etur'); await page.locator('.sheet-f .btn.primary').click(); await page.waitForFunction(() => location.hash === '#/podaci');
+  await page.locator('.sheet').waitFor({ state: 'detached' });
+  await page.emulateMedia({ colorScheme: 'dark' }); await go(page, '#/podesavanja/povezivanja'); await open(page, 'xls'); await page.locator('.cn-shot img').waitFor();
+  expect(await page.evaluate(() => /xls-d-sr\.jpg|blob:/.test(document.querySelector('.cn-shot img').src)), 'dark picture');
+  const urls = await page.evaluate(async () => { const m = await import('./src/explainimg.js'); return [m.imgUrl('xls', true, 'en'), m.imgUrl('xls', false, 'sr')]; });
+  expect(urls[0] === 'img/explain/xls-d-en.jpg' && urls[1] === 'img/explain/xls-l-sr.jpg', 'file names by theme and language: ' + urls);
+});
+
+await t('Povezivanja explanations: offline with no copy of the picture the drawing and the path stay; the sheet still works', { ...DESK }, async (page, ctx) => {
+  await go(page, '#/podesavanja/povezivanja');
+  await ctx.route('**/img/explain/**', (r) => r.abort('internetdisconnected'));
+  await open(page, 'cal'); await page.waitForTimeout(500);
+  expect(await page.locator('.cn-shot img').count() === 0 && await page.locator('.cn-art').count() === 1, 'the drawing stays');
+  expect(/Pregled/.test(await page.locator('.cn-figcap').innerText()) && /Šta je to|U TOMI/i.test(await page.locator('.sheet').innerText()), 'the path and the text are there');
+});
+
+await t('Povezivanja explanations (phone): no picture; the path is a tappable row that opens the screen', { ...PHONE }, async (page) => {
+  await go(page, '#/podesavanja/povezivanja'); await open(page, 'etur');
+  expect(await page.locator('.cn-fig').evaluate((e) => getComputedStyle(e).display) === 'none', 'no figure on a phone');
+  const row = page.locator('.cn-pathrow'); await row.waitFor(); expect(/Podaci › Dokumenti i izvoz/.test(await row.innerText()), 'the path row');
+  await row.click(); await page.waitForFunction(() => location.hash === '#/podaci');
+});

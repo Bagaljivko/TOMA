@@ -2085,7 +2085,7 @@ body.tour-bar .dm-frame { display: none; } /* the walkthrough's bar already says
 .cn-wide .cn-x { display: block; }
 .cn-wide .cn-fig { display: none; margin: 0 0 12px; }
 .cn-col { min-width: 0; }
-.cn-b { margin: 0; } .cn-b + .cn-b { margin-top: 2px; }
+.cn-b { margin: 0; } .cn-b + .cn-b { margin-top: 2px; } .cn-two .cn-b + .cn-b { margin-top: 0; }
 .cn-st .cn-path { color: var(--muted); font-size: calc(12.5px * var(--ts)); }
 .cn-story { padding: 12px 14px; border-radius: var(--r-field); background: var(--surface-2); margin: 0; } .cn-story b { display: block; margin: 0 0 4px; font-weight: 650; color: var(--text); } .cn-story .cn-p { margin: 0; }
 .cn-next { margin: 8px 2px 0; color: var(--text-2); font-size: calc(14px * var(--ts)); line-height: 1.5; } .cn-next b { color: var(--text); font-weight: 650; }
@@ -2098,7 +2098,7 @@ body.tour-bar .dm-frame { display: none; } /* the walkthrough's bar already says
 .cn-wide .cn-shot.phone { width: min(100%, 236px); border-radius: var(--r-sheet); background: var(--surface-3); box-shadow: 0 0 0 1px var(--line-strong); padding: 8px; } .cn-wide .cn-shot.phone img { border-radius: var(--r-card); }
 .cn-wide .cn-shot.hint { background: none; box-shadow: none; max-width: 236px; }
 .cn-art { width: 100%; height: auto; display: block; }
-.cn-cap { margin: 8px 0 0; text-align: center; color: var(--muted); font-size: calc(12px * var(--ts)); }
+.cn-figcap { margin: 8px 0 0; text-align: center; color: var(--muted); font-size: calc(12px * var(--ts)); }
 /* a figure column from 900 px; the phone bottom sheet (under 760 px) has none and the path is a row */
 @media (min-width: 760px) { .cn-pathrow { display: none; } .cn-wide .cn-fig { display: block; } .cn-wide .cn-shot:not(.hint) { max-height: 150px; } .cn-wide .cn-shot:not(.hint) img { object-fit: cover; object-position: top; max-height: 150px; } .cn-wide .cn-shot.phone { display: none; } }
 @media (min-width: 900px) {
