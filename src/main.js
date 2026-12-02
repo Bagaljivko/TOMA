@@ -9,6 +9,8 @@ import { applyTheme, showShortcuts, openPalette, installBanner } from './shell.j
 import { initAuth, onAuth, authState, getToken } from './auth.js';
 import { syncStatus, onSync, syncNow, syncInfo } from './sync.js';
 import * as storeApi from './store.js';
+import { readLog, resetReads } from './store.js';
+let shownAt = 0;
 import { orphanPayments } from './payments.js';
 import { orphanComms } from './comms.js';
 import { orphanStatuses } from './status.js';
@@ -122,6 +124,7 @@ function route() {
   document.body.dataset.view = name; // e.g. the sidebar trip photo hides on Pregled, whose hero already shows it
   markNav();
   document.title = `${t(entry[2])} · TOMA`;
+  resetReads(); shownAt = Date.now();
   v.show(params, query);
 }
 addEventListener('hashchange', route);
@@ -142,9 +145,10 @@ const seenTypes = new Set(); let seenAll = false;
 storeEvents.addEventListener('change', (e) => {
   const ty = e.detail?.types; if (!ty || ty.includes('*') || e.detail?.trip) seenAll = true; else ty.forEach((x) => seenTypes.add(x));
   cancelAnimationFrame(raf);
-  raf = requestAnimationFrame(() => { const v = ROUTES.find(([id]) => id === active)?.[3], types = [...seenTypes], all = seenAll; seenTypes.clear(); seenAll = false; if (!all && types.length && v?.changed?.(types) === true) return; v?.render(); });
+  raf = requestAnimationFrame(() => { const v = ROUTES.find(([id]) => id === active)?.[3], types = [...seenTypes], all = seenAll; seenTypes.clear(); seenAll = false; if (!all && types.length) { if (v?.changed?.(types) === true) return; if (Date.now() - shownAt > 1500 && !readLog.has('*') && readLog.size && types.every((x) => !readLog.has(x))) return; } /* nothing this screen has read changed: no redraw */ v?.render(); });
 });
 onLang(() => {
+  resetReads();
   document.documentElement.lang = t('html.lang');
   for (const [, el] of mounted) el.remove();
   mounted.clear();
