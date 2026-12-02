@@ -116,7 +116,7 @@ export function startTour(go, id = 'first') {
   document.querySelector('.tour-offer')?.remove();
   const root = document.createElement('div');
   root.className = 'tour'; root.setAttribute('role', 'dialog'); root.setAttribute('aria-modal', 'true'); root.setAttribute('aria-label', t(id === 'more' ? 'tour.moreTitle' : id === 'primer' ? 'tour.pTitle' : 'tour.title'));
-  root.innerHTML = `${id === 'primer' ? `<div class="tour-primer"><span>${esc(t('ex.pill').toUpperCase())}</span><button type="button" data-tour="leave">${esc(t('ex.back'))}</button></div>` : ''}<div class="tour-hole"></div><div class="tour-card"></div>`;
+  root.innerHTML = `${id === 'primer' ? `<div class="tour-primer"><span>${esc(t('ex.demoRow'))}</span><button type="button" data-tour="leave" aria-label="${esc(t('ex.leaveDemo'))}" title="${esc(t('ex.leaveDemo'))}">${icon('x')}</button></div>` : ''}<div class="tour-hole"></div><div class="tour-card"></div>`;
   document.body.append(root);
   const onKey = (e) => {
     if (!state) return;
@@ -128,7 +128,7 @@ export function startTour(go, id = 'first') {
   root.addEventListener('click', (e) => {
     const b = e.target.closest('[data-tour]'); if (!b) return;
     const a = b.dataset.tour;
-    if (a === 'next') { if (!state.busy) next(); } else if (a === 'back') { if (!state.busy) show(state.i - 1); } else if (a === 'leave') { endTour(); import('./primer.js').then((m) => m.leavePrimer()); } else if (a === 'more') { if (!state.busy) { const g = state.go; endTour(true); startTour(g, 'more'); } } else endTour();
+    if (a === 'next') { if (!state.busy) next(); } else if (a === 'back') { if (!state.busy) show(state.i - 1); } else if (a === 'leave') { endTour(); import('./primer.js').then((m) => m.leavePrimer({ ask: false })); } else if (a === 'more') { if (!state.busy) { const g = state.go; endTour(true); startTour(g, 'more'); } } else endTour();
   });
   const tid = TOURS[id] ? id : 'first';
   state = { root, go, id: tid, steps: stepsFor(tid), i: 0, busy: false, el: null, onKey };

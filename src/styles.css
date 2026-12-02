@@ -1900,8 +1900,6 @@ body.has-pv #shell { margin-right: 400px; }
 .e3-more { margin-top: 4px; }
 @media (max-width: 520px) { .e3 { gap: 12px; } .e3-card { padding: 16px; } }
 /* the bar above the sample tour */
-.tour-primer { position: fixed; top: 0; left: 0; right: 0; z-index: 2; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 14px; background: var(--text); color: var(--surface); font-size: 12px; letter-spacing: .04em; font-weight: 600; }
-.tour-primer button { all: unset; cursor: pointer; padding: 6px 10px; border-radius: var(--r-pill); background: rgba(255, 255, 255, .14); font-weight: 600; letter-spacing: 0; } .tour-primer button:focus-visible { outline: 2px solid currentColor; }
 
 /* Povezivanja — danas i sutra: the map only when the pane is ≥ 1160 px wide, else grouped lists (two columns when there is room) */
 .cn-wrap { display: grid; gap: 14px; }
@@ -1994,3 +1992,10 @@ svg.ln.wait line { stroke: var(--muted); stroke-dasharray: 6 4; } svg.ln.idea li
 .fn-step input { flex: 1; min-width: 0; min-height: 56px; text-align: center; font: 600 calc(28px * var(--ts)) var(--mono); border: 1px solid var(--line-strong); border-radius: var(--r-row); background: var(--surface); }
 .fn-sheet .btn.wide { margin-top: 8px; min-height: 48px; }
 .fn-list .fn-pn { min-width: 0; overflow-wrap: anywhere; } .fn-list .vw-pax { align-items: flex-start; }
+
+/* v0.65: the sample frame — one quiet "DEMO" row at the top of Pregled with an ✕ to leave (replaces the floating pill and the 24 h banner) */
+.dm-frame { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 0 0 10px; padding: 8px 4px 8px 16px; background: var(--surface-2); border: 1px solid var(--line); border-radius: var(--r-field); }
+.dm-frame b { font-size: calc(12px * var(--ts)); letter-spacing: .08em; font-weight: 650; color: var(--text-2); }
+.dm-frame .icon-btn { min-width: 44px; min-height: 44px; color: var(--muted); }
+.tour-primer { position: fixed; top: 0; left: 0; right: 0; z-index: 2; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 0 4px 0 16px; min-height: 44px; background: var(--surface); color: var(--text); border-bottom: 1px solid var(--line); font-size: calc(12px * var(--ts)); letter-spacing: .08em; font-weight: 650; }
+.tour-primer button { all: unset; cursor: pointer; display: inline-grid; place-items: center; min-width: 44px; min-height: 44px; color: var(--muted); } .tour-primer button:focus-visible { outline: 2px solid currentColor; border-radius: var(--r-field); }

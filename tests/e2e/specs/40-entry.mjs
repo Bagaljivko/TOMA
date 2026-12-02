@@ -39,7 +39,9 @@ await t('Isprobaj TOMA: the About screen has the row in its own group below the 
   await page.waitForLoadState('load'); await page.waitForFunction(() => window.__toma); 
   await page.locator('.tour-card h3').waitFor({ timeout: 10000 });
   expect(await page.evaluate(() => localStorage.getItem('toma-demo')) !== 'false' && /Putokaz Travel/.test(await page.locator('.tour-card h3').innerText()), 'the sample is on and the walkthrough has started');
-  expect(/PRIMER/.test(await page.locator('.tour-primer').innerText()) && /Nazad na moje podatke/.test(await page.locator('.tour-primer').innerText()), 'the bar "PRIMER · Nazad na moje podatke" above the walkthrough');
+  const bar = await page.locator('.tour-primer').innerText(), x = page.locator('.tour-primer [data-tour=leave]');
+  expect(bar.trim() === 'DEMO' && await x.getAttribute('aria-label') === 'Izađi iz demo primera', 'the bar says DEMO with an ✕ to leave: ' + bar);
+  expect(await page.evaluate(() => { const b = getComputedStyle(document.querySelector('.tour-primer')); return b.backgroundColor === getComputedStyle(document.body).backgroundColor || b.backgroundColor !== 'rgb(26, 26, 26)'; }), 'neutral colours, not the old bright / inverted strip');
 });
 await t('Isprobaj TOMA: the walkthrough walks seven real screens of the sample trips (seats, Reci Tomi, e-mail, payments, parents) and ends on the home trip; the bar leaves the sample', { ...DESK }, async (page) => {
   await FULL(page); await boot(page);
@@ -56,8 +58,9 @@ await t('Isprobaj TOMA: the walkthrough walks seven real screens of the sample t
   expect(seen.length === 7 && /Sa čim TOMA radi/.test(seen[6]) && /Popravi 2 deteta bez mesta/.test(seen[1]) && /Reci Tomi šta ste dogovorili/.test(seen[2]) && /Ko nije platio/.test(seen[4]), 'the steps: ' + seen.join(' | '));
   expect(await page.locator('.tour').count() === 0 && await page.evaluate(() => window.__toma.store.all('plan')[0].name.includes('Zlatibor')), 'the walk ends on the home trip');
   await page.evaluate(async () => { const m = await import('./src/primer.js'); m.tryPrimer((h) => { location.hash = h; }); });
-  await page.locator('.tour-primer [data-tour=leave]').click(); await page.locator('.sheet').waitFor();
-  expect(/primera/i.test(await page.locator('.sheet').innerText()), 'the bar asks before leaving the sample');
+  await page.locator('.tour-primer [data-tour=leave]').click();
+  await page.waitForLoadState('load'); await page.waitForFunction(() => window.__toma); await page.waitForTimeout(500);
+  expect(await page.evaluate(() => localStorage.getItem('toma-demo')) === 'false', 'the ✕ leaves the sample at once');
 });
 await t('Isprobaj TOMA (QA): the PRIMER bar never covers what a step lights or the card, on desktop and phone; the browser Back ends the walk instead of leaving it pointing at a gone screen', { ...DESK }, async (page) => {
   await FULL(page); await boot(page);
