@@ -36,6 +36,7 @@ await t('space switch: real → sample while a round is in flight — nothing of
   expect(!folders(d).some((f) => f.name === 'TOMA – Primer' && filesIn(d, f).map(bodyOf).join('').includes(REALM)), 'no real record in the sample folder');
   const inSample = await P.page.evaluate(() => window.__toma.store.all('plan').map((p) => p.name).join('|'));
   expect(!inSample.includes(REALM), 'no real record in the sample database: ' + inSample);
+  expect(P.errs.length === 0, 'the stopped round raises no page error: ' + P.errs.join('|'));
   await P.ctx.close();
 });
 
@@ -57,5 +58,6 @@ await t('space switch: sample → real while a round is in flight — the sample
   await waitSync(P.page);
   const name = await P.page.evaluate(() => window.__toma.store.all('plan')[0].name);
   expect(name === REALM && filesIn(d, real).map(bodyOf).join('').includes(REALM), 'the real edit survived and reached Drive: ' + name);
+  expect(P.errs.length === 0, 'no page error: ' + P.errs.join('|'));
   await P.ctx.close();
 });
