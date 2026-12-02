@@ -434,6 +434,10 @@
     {
       "date": "2026-12-02",
       "what": "User: \"Allow sync even with demo data\". The sample syncs to its own folder \"TOMA – Primer\"; wording \"Reci Tomi is the rep's own recap, never a recording of the client conversation\" (A, ok — consent line gc.b2 changed: \"tvoj snimak\"); no approvals needed for link shortening."
+    },
+    {
+      "date": "2026-12-02",
+      "what": "User (via orchestrator): \"We do need a full working server for this, and I don't feel like making a simple one right now just to do it, but just add it as a coming up feature because it's a pretty good idea, and place it in the graphic that we're working, but also place it somewhere else where like when you click it, it'll give you a nice explanation what it's supposed to do, and it's going to be a fully automated message that like as we move, parents are notified and parents can check our location at any time\" — recorded as LIVE-PARENTS (\"Roditelji prate put uživo\"), planned / coming up, needs a server; no no-server version."
     }
   ],
   "now": "N9g built (v0.30.0): SYNC_V 2, on its own branch claude/n9g-syncv, waiting for N9h to ship first and for the flaky-aware runner. Then MI.3 after N9 is left to whoever continues.",
@@ -1785,23 +1789,16 @@
       "effort": "M"
     },
     {
-      "id": "NOTIFY",
-      "src": "orchestrator 2026-12-02 (user: \"Throw them in the idea side and add them to the ideas into the roadmap anyway\")",
-      "title": "Automatic short status messages to parents and travelers in their messaging apps during a kids' trip, there and back (\"pravimo pauzu\", \"ovde smo sada\", \"stižemo za ~20 min\")",
-      "status": "proposed",
-      "effort": "L"
-    },
-    {
-      "id": "LIVE",
-      "src": "orchestrator 2026-12-02 (user: \"Throw them in the idea side and add them to the ideas into the roadmap anyway\")",
-      "title": "Live location of the bus or guide (from the driver's or guide's phone) for the agency and parents until arrival, both directions",
-      "status": "proposed",
-      "effort": "L"
+      "id": "LIVE-PARENTS",
+      "src": "user via orchestrator 2026-12-02 (~14:05 UTC): \"We do need a full working server for this, and I don't feel like making a simple one right now just to do it, but just add it as a coming up feature because it's a pretty good idea, and place it in the graphic that we're working, but also place it somewhere else where like when you click it, it'll give you a nice explanation what it's supposed to do, and it's going to be a fully automated message that like as we move, parents are notified and parents can check our location at any time\"",
+      "title": "Roditelji prate put uživo — fully automatic status messages to parents as the trip moves (pauses, arrival estimates \"stižemo za ~20 min\", there and back) plus live location (bus / guide phone) that parents can check at any time. Merges the former NOTIFY and LIVE ideas. Needs a real server (fits the planned move to new hosting), a messaging business account, parental consent and a ZZPL / children's-data review. NOT the no-server \"simple\" version. Shown as a \"coming up\" node in the Povezivanja graphic and, on click, a short explanation of what it will do (waits for the orchestrator's mockups).",
+      "status": "planned — coming up (user decision 2026-12-02); explainer + map node wait for mockups",
+      "effort": "XL"
     },
     {
       "id": "CONN2",
       "src": "orchestrator 2026-12-02 (user: \"Throw them in the idea side and add them to the ideas into the roadmap anyway\")",
-      "title": "Povezivanja v2: animated loop (pulses along lines in their data direction, breathing hub ring); phone-landscape full-screen map with pinch-zoom; phone-portrait animated mini-hub + \"rotate for the full map\" hint; balanced desktop layout; per item \"Primer iz prakse / Kako radi sada / Gde još može\"; NOTIFY and LIVE as idea nodes. Mockups shown to the user, NOT approved — do not build until the orchestrator sends the approved spec. No Google/Waze/Gemini brand logos without approval: TOMA's own pictograms.",
+      "title": "Povezivanja v2: animated loop (pulses along lines in their data direction, breathing hub ring); phone-landscape full-screen map with pinch-zoom; phone-portrait animated mini-hub + \"rotate for the full map\" hint; balanced desktop layout; per item \"Primer iz prakse / Kako radi sada / Gde još može\"; Roditelji prate put uživo (LIVE-PARENTS) as a \"coming up\" node. Mockups shown to the user, NOT approved — do not build until the orchestrator sends the approved spec. No Google/Waze/Gemini brand logos without approval: TOMA's own pictograms.",
       "status": "proposed",
       "effort": "L"
     },
@@ -1850,11 +1847,11 @@
   "not_building": [
     {
       "what": "Automatic WhatsApp/Viber/SMS/email sending",
-      "why": "Paid providers + approvals + a server for scheduling; breaks no-server model. Manual sending with prepared text instead (5.5, N3)."
+      "why": "Paid providers + approvals + a server for scheduling; breaks no-server model. Manual sending with prepared text instead (5.5, N3). User exception 2026-12-02: \"Roditelji prate put uživo\" (LIVE-PARENTS) — automatic messages to parents and live location — IS planned, on a real server; user: \"We do need a full working server for this, and I don't feel like making a simple one right now just to do it, but just add it as a coming up feature because it's a pretty good idea, and place it in the graphic that we're working, but also place it somewhere else where like when you click it, it'll give you a nice explanation what it's supposed to do, and it's going to be a fully automated message that like as we move, parents are notified and parents can check our location at any time\". Everything else here stays not built."
     },
     {
       "what": "Live tracking dashboard / real-time vehicle overview",
-      "why": "Drivers have no account to write status centrally without an endpoint; use structured messages (N4) instead."
+      "why": "Drivers have no account to write status centrally without an endpoint; use structured messages (N4) instead. User exception 2026-12-02: \"Roditelji prate put uživo\" (LIVE-PARENTS) — automatic messages to parents and live location — IS planned, on a real server; user: \"We do need a full working server for this, and I don't feel like making a simple one right now just to do it, but just add it as a coming up feature because it's a pretty good idea, and place it in the graphic that we're working, but also place it somewhere else where like when you click it, it'll give you a nice explanation what it's supposed to do, and it's going to be a fully automated message that like as we move, parents are notified and parents can check our location at any time\". Everything else here stays not built."
     },
     {
       "what": "Self-hosted passenger portal",
@@ -1874,7 +1871,7 @@
     },
     {
       "what": "Push notifications from TOMA",
-      "why": "Needs a push server; calendar reminders cover the driver case."
+      "why": "Needs a push server; calendar reminders cover the driver case. User exception 2026-12-02: \"Roditelji prate put uživo\" (LIVE-PARENTS) — automatic messages to parents and live location — IS planned, on a real server; user: \"We do need a full working server for this, and I don't feel like making a simple one right now just to do it, but just add it as a coming up feature because it's a pretty good idea, and place it in the graphic that we're working, but also place it somewhere else where like when you click it, it'll give you a nice explanation what it's supposed to do, and it's going to be a fully automated message that like as we move, parents are notified and parents can check our location at any time\". Everything else here stays not built."
     }
   ],
   "open_questions": [
