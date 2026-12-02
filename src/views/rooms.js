@@ -19,7 +19,7 @@ const view = {
   id: 'sobe',
   mount(el, ctx) {
     root = el; app = ctx;
-    bindSearch(el, swCtx, () => hotelId); // the desktop list's search
+    bindSearch(el, swCtx, () => hotelId, true); // the desktop list's search
     el.innerHTML = `
       <header class="vh">
         <div class="vh-t"><h1>${esc(t('nav.rooms'))}</h1><p class="sub" data-slot="sub"></p></div>
@@ -93,7 +93,7 @@ const view = {
   keys(e) {
     if (isTyping(e) || e.metaKey || e.ctrlKey || e.altKey) return false;
     if ((e.key === 'a' || e.key === 'A') && !e.ctrlKey && !e.metaKey) { autoSheet(); return true; }
-    if (e.key === 'h' || e.key === 'H') { const hs = all('hotel'); setHotel(hs[(hs.findIndex((x) => x.id === hotelId) + 1) % hs.length].id); return true; }
+    if (e.key === 'h' || e.key === 'H') { const hs = all('hotel'); if (hs.length > 1) setHotel(hs[(hs.findIndex((x) => x.id === hotelId) + 1) % hs.length].id); return true; }
     if (!selPax) return false;
     const p = get(selPax);
     if ((e.key === 'Delete' || e.key === 'Backspace') && p?.roomId) { move([p], null); return true; }
@@ -125,7 +125,7 @@ function boardHtml(rooms) {
     const cards = list.map((r) => {
       const people = occ.byRoom.get(r.id) || [];
       const iss = checks.byRoom.get(r.id) || [];
-      if (onlyIssues && !iss.length) return '';
+      if (onlyIssues && !iss.some((i) => i.severity === 'error')) return ''; // the Greške pill filters by errors, as its label says
       const w = worst(iss), type = get(r.typeId);
       const dim = groupFilter && !people.some((p) => p.groupId === groupFilter);
       const dots = Array.from({ length: Math.max(r.beds, people.length) }, (_, i) => `<i class="${i < people.length ? (i >= r.beds ? 'x' : 'f') : ''}"></i>`).join('');
@@ -285,7 +285,7 @@ function showIssue(i) {
 }
 function onClick(e) {
   const hsb = e.target.closest('[data-hs]');
-  if (hsb) { const a = hsb.dataset.hs; if (a === 'add') addHotel(); else hotelPickSheet(swCtx, hotelId, { onPick: setHotel, onAdd: addHotel, onlyProblems: a === 'problems' }); return; }
+  if (hsb) { const a = hsb.dataset.hs; if (a === 'add') addHotel(); else hotelPickSheet(swCtx, hotelId, { onPick: (id) => { setHotel(id); requestAnimationFrame(() => root.querySelector('.hs-one, .hs-chip.on')?.focus()); }, onAdd: addHotel, onlyProblems: a === 'problems' }); return; }
   const b = e.target.closest('[data-act],[data-gf],[data-side],[data-issue],[data-pax],[data-hotel]');
   if (!b) { if (selPax && !e.target.closest('.sheet')) { selPax = null; markRelated(); } return; }
   if (b.dataset.act === 'undo') undo();

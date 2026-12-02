@@ -32,8 +32,8 @@ export function switchHtml(ctx, hotelId) {
       ${bad.length ? `<button type="button" class="hs-prob" data-hs="problems">${dot({ err: bad.some((h) => ctx.bad(h.id).err), warn: 1, unseated: 0 })}<span>${esc(t('hs.problems', { n: bad.length }))}</span></button>` : ''}</div>`;
   }
   const { withRooms, empty } = splitHotels(ctx);
-  const chip = (h, muted) => { const l = ctx.load(h.id), on = h.id === cur.id; return `<button type="button" class="hs-chip ${on ? 'on' : ''} ${muted ? 'muted' : ''}" role="radio" aria-checked="${on}" data-hotel="${h.id}" aria-label="${esc(aria(h, ctx))}" title="${esc(h.name)}">${dot(ctx.bad(h.id))}<b>${esc(short(h))}</b>${l.rooms ? `<small>${l.taken}/${l.cap}</small>` : ''}</button>`; };
-  return `<div class="hs-row" role="radiogroup" aria-label="${esc(t('rooms.hotels'))}">${withRooms.map((h) => chip(h, false)).join('')}${empty.length ? `<span class="hs-lbl">${esc(t('hs.noRooms', { n: empty.length }))}</span>${empty.map((h) => chip(h, true)).join('')}` : ''}<button type="button" class="hs-add" data-hs="add">${icon('plus')}<span>${esc(t('hs.add'))}</span></button></div>`;
+  const chip = (h, muted) => { const l = ctx.load(h.id), on = h.id === cur.id; return `<button type="button" class="hs-chip ${on ? 'on' : ''} ${muted ? 'muted' : ''}" aria-pressed="${on}" data-hotel="${h.id}" aria-label="${esc(aria(h, ctx))}" title="${esc(h.name)}">${dot(ctx.bad(h.id))}<b>${esc(short(h))}</b>${l.rooms ? `<small>${l.taken}/${l.cap}</small>` : ''}</button>`; };
+  return `<div class="hs-row" role="group" aria-label="${esc(t('rooms.hotels'))}">${withRooms.map((h) => chip(h, false)).join('')}${empty.length ? `<span class="hs-lbl">${esc(t('hs.noRooms', { n: empty.length }))}</span>${empty.map((h) => chip(h, true)).join('')}` : ''}<button type="button" class="hs-add" data-hs="add">${icon('plus')}<span>${esc(t('hs.add'))}</span></button></div>`;
 }
 const itemHtml = (h, ctx, cur) => { const l = ctx.load(h.id), on = h.id === cur; return `<button type="button" class="hs-item ${on ? 'on' : ''} ${l.rooms ? '' : 'muted'}" data-hotel="${h.id}" aria-current="${on}" aria-label="${esc(aria(h, ctx))}"><span class="hs-ck">${icon(on ? 'check' : 'hotel')}</span><span class="tx"><b>${esc(h.name)}</b><small>${esc(detail(h, ctx))}</small></span>${l.rooms ? `<span class="hs-n">${l.taken}/${l.cap}</span>` : ''}${dot(ctx.bad(h.id))}</button>`; };
 /** Search + sections: "Sa problemom" first, then one group per place (a hotel without rooms stays in its place, muted). */
@@ -47,11 +47,12 @@ export function listHtml(ctx, cur, q = '') {
   return out || `<p class="hint hs-none">${esc(t('hs.none'))}</p>`;
 }
 /** Desktop left pane: ≤4 photo cards (rooms.js draws them), more = a compact list with a search above. */
+let deskQ = ''; // the desktop list keeps its search while the screen redraws (sync, another tab)
 export function deskListHtml(ctx, cur) {
-  return `<div class="hs-desk"><label class="search">${icon('search')}<input type="search" data-hs-q placeholder="${esc(t('hs.search'))}" aria-label="${esc(t('hs.search'))}" autocomplete="off"></label><div class="hs-lst" data-hs-list>${listHtml(ctx, cur)}</div><button type="button" class="hs-add wide" data-hs="add">${icon('plus')}<span>${esc(t('hs.add'))}</span></button></div>`;
+  return `<div class="hs-desk"><label class="search">${icon('search')}<input type="search" data-hs-q value="${esc(deskQ)}" placeholder="${esc(t('hs.search'))}" aria-label="${esc(t('hs.search'))}" autocomplete="off"></label><div class="hs-lst" data-hs-list>${listHtml(ctx, cur, deskQ)}</div><button type="button" class="hs-add wide" data-hs="add">${icon('plus')}<span>${esc(t('hs.add'))}</span></button></div>`;
 }
-export function bindSearch(box, ctx, getCur) {
-  box.addEventListener('input', (e) => { if (e.target.matches('[data-hs-q]')) box.querySelector('[data-hs-list]').innerHTML = listHtml(ctx(), getCur(), e.target.value); });
+export function bindSearch(box, ctx, getCur, remember = false) {
+  box.addEventListener('input', (e) => { if (!e.target.matches('[data-hs-q]')) return; if (remember) deskQ = e.target.value; box.querySelector('[data-hs-list]').innerHTML = listHtml(ctx(), getCur(), e.target.value); });
 }
 /** The sheet of the 6+ switch. */
 export function hotelPickSheet(ctx, cur, { onPick, onAdd, onlyProblems = false }) {
@@ -61,6 +62,10 @@ export function hotelPickSheet(ctx, cur, { onPick, onAdd, onlyProblems = false }
     actions: [{ label: t('hs.add'), kind: 'ghost', onClick: () => { onAdd?.(); } }, { label: t('common.close'), kind: 'primary' }] });
   if (onlyProblems) s.body.querySelector('[data-hs-list] .hs-sec.bad')?.scrollIntoView({ block: 'start' });
   bindSearch(s.body, ctx, () => cur);
-  s.body.addEventListener('click', (e) => { const b = e.target.closest('[data-hotel]'); if (!b) return; s.close(); onPick(b.dataset.hotel); });
+  s.body.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-hotel]'); if (!b) return;
+    if (!ctx().hotels.some((h) => h.id === b.dataset.hotel)) { s.body.querySelector('[data-hs-list]').innerHTML = listHtml(ctx(), cur, s.body.querySelector('[data-hs-q]').value); return; } // that hotel was removed meanwhile
+    s.close(); onPick(b.dataset.hotel);
+  });
   return s;
 }

@@ -19,7 +19,7 @@ await t('Sobe hotel switch (phone 360 + 390): chips on their own row under the h
       return { sub: document.querySelector('.v-sobe [data-slot=sub]').textContent, chips: [...document.querySelectorAll('.v-sobe .hs-chip')].map((c) => c.getAttribute('aria-label')), rowTop: r(row).top, hdrBottom: hdr.bottom, btns: btns.length, inView: btns.every((b) => b.left >= 0 && b.right <= innerWidth), clearOfGear: btns.every((b) => b.right <= gear.left + 1), sameRowAsTitle: btns.every((b) => b.top < hdr.top + 60), over: document.documentElement.scrollWidth - innerWidth, radio: row.getAttribute('role'), dots: document.querySelectorAll('.v-sobe .hs-chip .hs-dot').length };
     });
     expect(/^Palisad · 68 od 76 kreveta · 33 sobe$/.test(m.sub), `${w}: subtitle ${m.sub}`);
-    expect(m.chips.length === 4 && m.chips.every((x) => /Hotel/.test(x)) && m.dots >= 1 && m.radio === 'radiogroup', `${w}: four chips with names and problem dots: ${JSON.stringify(m.chips.slice(0, 2))}`);
+    expect(m.chips.length === 4 && m.chips.every((x) => /Hotel/.test(x)) && m.dots >= 1 && m.radio === 'group', `${w}: four chips with names and problem dots: ${JSON.stringify(m.chips.slice(0, 2))}`);
     expect(m.btns === 3 && m.inView && m.clearOfGear && m.sameRowAsTitle && m.over <= 0, `${w}: the header buttons stay on screen: ${JSON.stringify(m)}`);
     expect(m.rowTop >= m.hdrBottom - 1, `${w}: the switch is its own row under the header`);
   }
@@ -69,4 +69,37 @@ await t('Sobe (desktop): up to four hotels as photo cards, five or more as a com
   expect(await page.locator('.v-sobe .hpc').count() === 0 && await page.locator('.v-sobe .hs-desk [data-hs-q]').count() === 1 && await page.locator('.v-sobe .hs-desk .hs-item').count() === 6, 'six hotels: a list with a search');
   await page.locator('.v-sobe .hs-desk [data-hs-q]').fill('kopaonik'); await page.waitForTimeout(150);
   expect(await page.locator('.v-sobe .hs-desk .hs-item').count() < 6, 'the search filters the list');
+});
+
+await t('Sobe hotel switch (QA): a very long hotel name never pushes "x od n" or "n sa problemom" off a 320 px screen; the H key never crashes without hotels; the Greške filter shows only rooms with errors; focus returns to the switch after a pick; a removed hotel cannot be picked; the desktop search survives a redraw', { ...PHONE }, async (page) => {
+  const errors = []; page.on('pageerror', (e) => errors.push(e.message));
+  await FULL(page); await page.setViewportSize({ width: 320, height: 700 }); await boot(page);
+  await setHotels(page, 7); await page.evaluate(() => { const S = window.__toma.store; S.update(S.all('hotel')[0].id, { name: 'Hotel Grand Palisad Wellness & Spa Resort Zlatibor Čajetina' }); }); await page.waitForTimeout(400);
+  const m = await page.evaluate(() => { const r = (s) => document.querySelector(s)?.getBoundingClientRect(); return { one: r('.hs-one'), prob: r('.hs-prob'), w: innerWidth }; });
+  expect(m.one.right <= m.w && (!m.prob || m.prob.right <= m.w), 'the long name is cut with an ellipsis, the controls stay on screen: ' + JSON.stringify([m.one.right, m.prob?.right, m.w]));
+  // the Greške pill: rooms with errors only
+  await page.setViewportSize({ width: 390, height: 800 }); await boot(page);
+  await page.locator('.v-sobe [data-act=onlyIssues]').click(); await page.waitForTimeout(300);
+  const f = await page.evaluate(() => [document.querySelectorAll('.v-sobe .room').length, document.querySelectorAll('.v-sobe .room.error, .v-sobe .room.bad').length]);
+  expect(f[0] > 0 && f[0] === f[1], `only rooms with errors: ${f}`);
+  await page.locator('.v-sobe [data-act=onlyIssues]').click();
+  // focus returns after a pick; a removed hotel can not be picked
+  await setHotels(page, 7); await page.waitForTimeout(300);
+  await page.locator('[data-hs=sheet]').click(); await page.locator('.hs-sheet').waitFor();
+  const gone = await page.evaluate(() => { const S = window.__toma.store, h = S.all('hotel').at(-1); const id = h.id; S.removeMany([id]); return id; }); await page.waitForTimeout(200);
+  await page.locator(`.hs-sheet [data-hotel="${gone}"]`).click(); await page.waitForTimeout(300);
+  expect(await page.locator('.hs-sheet').count() === 1 && await page.evaluate(() => localStorage.getItem('toma-rm-hotel')) !== JSON.stringify(gone), 'a removed hotel is not picked (the sheet stays, the list refreshes)');
+  await page.locator('.hs-sheet .hs-item').first().click(); await page.waitForTimeout(400);
+  expect(await page.evaluate(() => !!document.activeElement?.closest('.hs-one, .hs-chip')), 'focus returns to the switch after a pick');
+  // H with no hotels
+  await page.evaluate(() => { const S = window.__toma.store; S.removeMany(S.all('hotel').map((h) => h.id)); }); await page.waitForTimeout(300);
+  await page.keyboard.press('h'); await page.waitForTimeout(200);
+  expect(!errors.some((e) => /reading 'id'/.test(e)), 'H without hotels: no crash ' + errors.join('|'));
+});
+await t('Sobe (desktop): the hotel search keeps its text when the screen redraws', { ...DESK }, async (page) => {
+  await FULL(page); await boot(page); await setHotels(page, 7); await page.waitForTimeout(300);
+  await page.locator('.v-sobe .hs-desk [data-hs-q]').fill('tara'); await page.waitForTimeout(150);
+  const n1 = await page.locator('.v-sobe .hs-desk .hs-item').count();
+  await page.evaluate(() => { const S = window.__toma.store; S.update(S.all('plan')[0].id, { notes: 'x' + Date.now() }); }); await page.waitForTimeout(500);
+  expect(n1 < 7 && await page.locator('.v-sobe .hs-desk [data-hs-q]').inputValue() === 'tara' && await page.locator('.v-sobe .hs-desk .hs-item').count() === n1, 'the query and the filtered list survive a redraw');
 });

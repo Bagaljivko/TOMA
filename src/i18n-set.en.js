@@ -191,7 +191,7 @@ export default {
  'fq.title': 'Questions and answers',
  'fq.sub': 'What people most often ask at a demo',
  'fq.data.q': 'Where is my data?',
- 'fq.data.a': 'In your Google Drive, on your Google account. TOMA has no database of its own — data goes from your device straight to your Drive.',
+ 'fq.data.a': 'On your device, and — once you sign in with your Google account and turn on syncing — in your Google Drive. TOMA has no database of its own: data goes from your device straight to your Drive.',
  'fq.offline.q': 'Does it work without internet?',
  'fq.offline.a': 'Yes. The plan, groups, rooms and routes work offline. Internet is needed for voice (Reci Tomi), the map, the forecast and syncing with Drive.',
  'fq.send.q': 'Does TOMA send messages for me?',

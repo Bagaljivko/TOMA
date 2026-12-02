@@ -1961,6 +1961,7 @@ svg.ln.wait line { stroke: var(--muted); stroke-dasharray: 6 4; } svg.ln.idea li
 .hs-chip.muted { background: transparent; color: var(--text-2); box-shadow: inset 0 0 0 1px var(--line); }
 .hs-lbl { flex: none; font-size: calc(12px * var(--ts)); color: var(--muted); padding: 0 2px 0 6px; }
 .hs-add { background: transparent; border: 1px dashed var(--line-strong); box-shadow: none; color: var(--text-2); } .hs-add .ic { width: 16px; height: 16px; } .hs-add.wide { width: 100%; justify-content: center; margin-top: 8px; }
+.hs-many { flex-wrap: wrap; overflow: visible; } .hs-one { max-width: 100%; min-width: 0; } .hs-one b { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .hs-one { background: var(--text); color: var(--surface); box-shadow: none; } .hs-one span { opacity: .75; font: 500 calc(12px * var(--ts)) var(--mono); } .hs-one .ic { width: 16px; height: 16px; }
 .hs-prob { background: transparent; box-shadow: none; padding: 0 6px; color: var(--text-2); }
 .hs-dot { width: 8px; height: 8px; border-radius: var(--r-pill); flex: none; background: var(--muted); } .hs-dot.err { background: var(--bad, #D92D20); } .hs-dot.warn { background: var(--warn, #E08A00); }

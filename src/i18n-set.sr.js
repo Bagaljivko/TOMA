@@ -183,7 +183,7 @@ export default {
  'fq.title': 'Pitanja i odgovori',
  'fq.sub': 'Ono što se najčešće pita na prikazu',
  'fq.data.q': 'Gde su moji podaci?',
- 'fq.data.a': 'U tvom Google Drive-u, na tvom Google nalogu. TOMA nema svoju bazu — podaci idu sa tvog uređaja direktno na tvoj Drive.',
+ 'fq.data.a': 'Na tvom uređaju, a kad se prijaviš Google nalogom i uključiš usklađivanje — i na tvom Google Drive-u. TOMA nema svoju bazu: podaci idu sa tvog uređaja direktno na tvoj Drive.',
  'fq.offline.q': 'Radi li bez interneta?',
  'fq.offline.a': 'Da. Plan, grupe, sobe i rute rade i bez interneta. Internet treba za glas (Reci Tomi), mapu, prognozu i usklađivanje sa Drive-om.',
  'fq.send.q': 'Šalje li TOMA poruke umesto mene?',
