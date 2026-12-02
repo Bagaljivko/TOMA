@@ -1,0 +1,70 @@
+{
+ "v": 1,
+ "runs": [
+  {
+   "at": "2026-12-02T09:10:24.623Z",
+   "version": "167",
+   "test": "weight",
+   "first_load_gzip_bytes": 587484,
+   "first_load_raw_bytes": 1462728,
+   "first_load_files": 161,
+   "precache_raw_bytes": 4264997,
+   "precache_gzip_bytes": 2310316,
+   "precache_files": 199
+  },
+  {
+   "at": "2026-12-02T09:10:48.553Z",
+   "version": "167",
+   "test": "interactions",
+   "tab_switch_ms_4x": 542,
+   "tab_runs_4x": [
+    288,
+    542,
+    636
+   ],
+   "sheet_open_ms_4x": 108,
+   "tap_ms_4x": 56,
+   "tab_switch_ms_6x": 505,
+   "tab_runs_6x": [
+    505,
+    463,
+    764
+   ],
+   "sheet_open_ms_6x": 167,
+   "tap_ms_6x": 56
+  },
+  {
+   "at": "2026-12-02T09:11:07.029Z",
+   "version": "167",
+   "test": "scroll",
+   "scroll_longtask_ms_4x": 0,
+   "scroll_dropped_pct_4x": 1.4,
+   "scroll_runs_4x": {
+    "lt": [
+     0,
+     51,
+     0
+    ],
+    "drop": [
+     0.7,
+     1.4,
+     2.2
+    ]
+   },
+   "scroll_longtask_ms_6x": 0,
+   "scroll_dropped_pct_6x": 10.3,
+   "scroll_runs_6x": {
+    "lt": [
+     68,
+     0,
+     0
+    ],
+    "drop": [
+     14.7,
+     10.3,
+     4.7
+    ]
+   }
+  }
+ ]
+}

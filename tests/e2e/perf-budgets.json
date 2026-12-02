@@ -1,0 +1,121 @@
+{
+  "v": 1,
+  "about": "Speed and weight budgets (a release gate). Measured on the BUILT copy, iPhone 13 390x844, CPU slowed with CDP, medians of 3 runs, no retries. Raising a budget needs a 'why' with a date.",
+  "metrics": {
+    "tap_ms_4x": {
+      "max": 100,
+      "why": "2026-12-02: a tap must answer within 100 ms (baseline 56 ms)"
+    },
+    "sheet_open_ms_4x": {
+      "max": 150,
+      "why": "2026-12-02: a sheet opens within 150 ms (baseline 103 ms)"
+    },
+    "tab_switch_ms_4x": {
+      "max": 650,
+      "target": 200,
+      "why": "2026-12-02: baseline median of the slowest tab per run was 578 ms (Pregled on the way back); set at 650 so releases are not blocked. The speed release must bring it under 200 ms and tighten this to 200 in the same release."
+    },
+    "scroll_longtask_ms_4x": {
+      "max": 50,
+      "why": "2026-12-02: no long task over 50 ms while scrolling a 150-traveler group (baseline 0)"
+    },
+    "scroll_dropped_pct_4x": {
+      "max": 5,
+      "why": "2026-12-02: at most 5% dropped frames while scrolling (baseline 0%)"
+    },
+    "warm_start_ms_4x_fast3g": {
+      "max": 1200,
+      "why": "2026-12-02: a repeat visit (service worker cache full) is ready within 1.2 s at 4x CPU on Fast 3G (baseline 735 ms)"
+    },
+    "cold_start_ms_4x_fastnet": {
+      "record_only": true,
+      "why": "recorded: first visit, nothing cached, 4x CPU, fast network (baseline 830 ms)"
+    },
+    "cold_start_ms_4x_fast3g": {
+      "record_only": true,
+      "why": "recorded: first visit on Fast 3G, pushed down by the lazy views and the active language (baseline 18.1 s)"
+    },
+    "tab_switch_ms_6x": {
+      "record_only": true,
+      "why": "recorded; becomes a gate (< 300 ms) in the speed release"
+    },
+    "sheet_open_ms_6x": {
+      "record_only": true,
+      "why": "recorded; becomes a gate (< 200 ms) in the speed release"
+    },
+    "scroll_dropped_pct_6x": {
+      "record_only": true,
+      "why": "recorded; becomes a gate (<= 5%) in the speed release"
+    },
+    "scroll_longtask_ms_6x": {
+      "record_only": true,
+      "why": "recorded; becomes a gate (<= 50 ms) in the speed release"
+    }
+  },
+  "weight": {
+    "first_load_gzip_bytes": {
+      "max": 600000,
+      "why": "2026-12-02: today's built first load is 587,484 bytes gzipped over 161 files (index.html, stylesheet, fonts, main script, every modulepreload); ceiling = today + 2%. A release that grows past it needs a stated reason here."
+    },
+    "first_load_files": {
+      "max": 165,
+      "why": "2026-12-02: 161 files on the first load today; ceiling = today + 4 (the speed release lowers this with lazy views)"
+    },
+    "precache_raw_bytes": {
+      "max": 4350000,
+      "why": "2026-12-02: the service worker precache is 4,264,997 bytes over 199 files today; ceiling = today + 2%"
+    },
+    "precache_files": {
+      "max": 205,
+      "why": "2026-12-02: 199 files in the precache today; ceiling = today + 6"
+    },
+    "image_max_bytes": {
+      "max": 150000,
+      "why": "2026-12-02: no shipped image over 150 KB unless it is in image_allow with a reason"
+    },
+    "image_max_side": {
+      "max": 2048,
+      "why": "2026-12-02: no shipped raster wider or taller than 2048 px"
+    },
+    "image_allow": {
+      "img/places/kalemegdan.jpg": {
+        "max_bytes": 166067,
+        "why": "2026-12-02: sample-trip photo, existing; may not grow. Candidate for WebP / smaller size in the speed release."
+      },
+      "img/places/nis-tvrdjava.jpg": {
+        "max_bytes": 207785,
+        "why": "2026-12-02: sample-trip photo, existing; may not grow."
+      },
+      "img/places/zlatibor-tornik.jpg": {
+        "max_bytes": 211384,
+        "why": "2026-12-02: sample-trip photo, existing; may not grow."
+      },
+      "img/places/zlatibor-visoravan.jpg": {
+        "max_bytes": 170058,
+        "why": "2026-12-02: sample-trip photo, existing; may not grow."
+      }
+    },
+    "vendor": {
+      "about": "2026-12-02: every file under vendor/ with the size it has today (leaflet 147 KB, maplibre-gl 1.06 MB — loaded only when a map opens, qrcode 57 KB). A NEW library or a bigger one fails the gate until it is added here with a size note (and a line in PROGRESS).",
+      "files": {
+        "vendor/leaflet/LICENSE": 1395,
+        "vendor/leaflet/VERSION.txt": 14,
+        "vendor/leaflet/images/layers-2x.png": 1259,
+        "vendor/leaflet/images/layers.png": 696,
+        "vendor/leaflet/images/marker-icon-2x.png": 2464,
+        "vendor/leaflet/images/marker-icon.png": 1466,
+        "vendor/leaflet/images/marker-shadow.png": 618,
+        "vendor/leaflet/leaflet.css": 14806,
+        "vendor/leaflet/leaflet.js": 147517,
+        "vendor/maplibre/LICENSE-leaflet-binding.txt": 767,
+        "vendor/maplibre/LICENSE.txt": 5984,
+        "vendor/maplibre/VERSION.txt": 56,
+        "vendor/maplibre/leaflet-maplibre-gl.js": 9296,
+        "vendor/maplibre/maplibre-gl.css": 70024,
+        "vendor/maplibre/maplibre-gl.js": 1058059,
+        "vendor/qrcode/VERSION.txt": 108,
+        "vendor/qrcode/qrcode.js": 56694
+      }
+    }
+  }
+}

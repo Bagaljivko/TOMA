@@ -15,7 +15,7 @@ import { compare, addRun, streak, gateQualified, emptyLedger } from '../tests/e2
 
 const ROOT = process.env.TOMA_VERIFY_ROOT || join(dirname(fileURLToPath(import.meta.url)), '..'); // (the env override is for the unit test only)
 const LOCK = join(ROOT, '.git', 'toma-verify.lock');
-const IGNORE = /^(tests\/e2e\/last-report\.txt|tests\/e2e\/parallel-ledger\.json|PROGRESS\.md)$/; // written by the run itself / the log
+const IGNORE = /^(tests\/e2e\/last-report\.txt|tests\/e2e\/parallel-ledger\.json|tests\/e2e\/perf-ledger\.json|PROGRESS\.md)$/; // written by the run itself / the log
 
 function treeHash() {
   const files = execSync('git ls-files -co --exclude-standard', { cwd: ROOT, encoding: 'utf8' }).split('\n').filter((f) => f && !IGNORE.test(f) && existsSync(join(ROOT, f))).sort();

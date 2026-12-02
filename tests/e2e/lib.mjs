@@ -41,7 +41,8 @@ let specName = '';
 export const setSpec = (n) => { specName = n; };
 export async function t(name, opts, fn) {
   if (only && !name.includes(only)) return;
-  const serial = opts.serial === true; opts = { ...opts }; delete opts.serial; // a timing-sensitive test: runs alone, after the parallel batch (a copy: a shared options object keeps its tag for the next test)
+  if (opts.builtOnly && !built) return; // gate tests that measure the published copy (speed, weight): skipped on the source run
+  const serial = opts.serial === true; opts = { ...opts }; delete opts.serial; delete opts.builtOnly; // a timing-sensitive test: runs alone, after the parallel batch (a copy: a shared options object keeps its tag for the next test)
   if ((PHASE === 'parallel' && serial) || (PHASE === 'serial' && !serial)) return;
   if (LIST) { results.push(['list', `${specName}: ${serial ? '[serial] ' : ''}${name}`, 0]); return; }
   const ctx = await browser.newContext({ ...opts, serviceWorkers: opts.sw ? 'allow' : 'block' });
