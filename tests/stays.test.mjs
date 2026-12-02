@@ -80,3 +80,25 @@ test('QA: a pasted address works, an empty file is retried, limit 0 is nothing, 
   let n = 0; setStaysLoader(async () => (++n === 1 ? {} : FILE));
   assert.equal(await staysReady('rs'), false, 'the first file was empty'); assert.equal(await staysReady('rs'), true, 'the second try reads it again');
 });
+
+test('v0.69 — the builder is patient and never empties the file: 502, 502, then 200 succeeds; a 429 waits its Retry-After; the next instance takes over; all failing throws and leaves the file untouched', async () => {
+  const { fetchOverpass, refresh } = await import('../scripts/build-stays.mjs');
+  const { mkdtempSync, writeFileSync, readFileSync } = await import('node:fs'), { join } = await import('node:path'), { tmpdir } = await import('node:os');
+  const els = Array.from({ length: 600 }, (_, i) => ({ type: 'node', id: i + 1, lat: 44 + i / 1e4, lon: 20, tags: { tourism: 'hotel', name: `Hotel ${i}` } }));
+  const ok = () => ({ ok: true, status: 200, json: async () => ({ elements: els }) }), bad = (status, headers = {}) => ({ ok: false, status, headers: { get: (k) => headers[k.toLowerCase()] }, json: async () => ({}) });
+  const run = (answers, endpoints = ['https://a', 'https://b']) => { const seq = [...answers], waits = [], urls = []; return { waits, urls, p: fetchOverpass({ endpoints, log: () => {}, sleep: async (ms) => { waits.push(ms); }, fetchFn: async (u) => { urls.push(u); const a = seq.shift(); if (!a) throw new Error('no more answers'); if (a === 'net') throw new Error('network down'); return a(); } }) }; };
+  let r = run([() => bad(502), () => bad(502), ok]); assert.equal((await r.p).length, 600); assert.deepEqual(r.waits, [30000, 60000]); assert.deepEqual(r.urls, ['https://a', 'https://a', 'https://a'], 'same instance, backed off');
+  r = run([() => bad(429, { 'retry-after': '45' }), ok]); await r.p; assert.deepEqual(r.waits, [45000], 'a 429 waits its Retry-After');
+  r = run([() => bad(429, { 'retry-after': '9999' }), ok]); await r.p; assert.deepEqual(r.waits, [180000], 'at most 180 s');
+  r = run([() => bad(502), () => bad(502), () => bad(502), () => bad(502), ok]); assert.equal((await r.p).length, 600); assert.equal(r.urls.at(-1), 'https://b', 'after four failures the next instance');
+  r = run([() => bad(400), ok]); await r.p; assert.deepEqual(r.urls, ['https://a', 'https://b'], 'a 4xx other than 429 moves on at once'); assert.deepEqual(r.waits, []);
+  r = run(['net', () => ({ ok: true, status: 200, json: async () => ({ elements: [], remark: 'runtime error: out of memory' }) }), ok]); assert.equal((await r.p).length, 600, 'a network error and a 200 without data are retried');
+  const dir = mkdtempSync(join(tmpdir(), 'stays-')), out = join(dir, 'stays-rs.json'); writeFileSync(out, '{"keep":"me"}\n');
+  const allBad = Array.from({ length: 8 }, () => () => bad(502));
+  await assert.rejects(refresh({ out, endpoints: ['https://a', 'https://b'], log: () => {}, sleep: async () => {}, fetchFn: async () => allBad.shift()() }), /no Overpass instance answered/);
+  assert.equal(readFileSync(out, 'utf8'), '{"keep":"me"}\n', 'the existing file is untouched');
+  await assert.rejects(refresh({ out, endpoints: ['https://a'], log: () => {}, sleep: async () => {}, fetchFn: async () => ({ ok: true, status: 200, json: async () => ({ elements: els.slice(0, 10) }) }) }), /suspiciously few/);
+  assert.equal(readFileSync(out, 'utf8'), '{"keep":"me"}\n', 'a tiny answer never replaces the file either');
+  const res = await refresh({ out, endpoints: ['https://a'], log: () => {}, sleep: async () => {}, fetchFn: async () => ok() }); assert.equal(res.written, true); assert.equal(JSON.parse(readFileSync(out, 'utf8')).n, 600);
+  assert.equal((await refresh({ out, endpoints: ['https://a'], log: () => {}, sleep: async () => {}, fetchFn: async () => ok() })).written, false, 'unchanged data writes nothing');
+});
