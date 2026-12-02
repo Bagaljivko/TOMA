@@ -53,10 +53,9 @@ const teaser = () => `<div class="cn-tease" role="button" tabindex="0" data-cn-o
   <span class="cn-tease-bar"><span class="cn-rot" aria-hidden="true">${icon('mobile')}</span><span class="tx"><b>${esc(t('cn.mapTitle'))}</b><small>${esc(t('cn.mapHint'))}</small></span><span class="cn-pill">${esc(t('cn.mapOpen'))}</span></span></div>`; // a div, not a button: the drawing inside holds buttons, and a button cannot hold a button (the parser would spill the nodes out)
 
 export function connectPage() {
-  const legend = `<div class="cn-leg cn-l"><span class="cn-li">${ln('on')}${tag('on')}</span><span class="cn-li">${ln('wait')}${tag('wait')}</span><span class="cn-li">${ln('idea')}${tag('idea')}</span>${dirKey()}</div>`;
   return `<header class="vh"><a class="icon-btn back" href="#/podesavanja/o-aplikaciji" aria-label="${esc(t('about.title'))}">${icon('chevL')}</a><div class="vh-t"><h1>${esc(t('cn.title'))}</h1><p class="sub">${esc(t('cn.sub'))}</p></div></header>
     <div class="pane-scroll page cn-page"><div class="cn-wrap">
-      ${teaser()}${legend}<div class="cn-mapslot">${mapHtml()}</div>${listsHtml()}
+      ${teaser()}<div class="cn-mapslot">${mapHtml()}</div>${listsHtml()}
       <p class="note cn-foot cn-legend-line">${icon('info')}<span>${esc(t('cn.note'))}</span></p>
       <p class="note cn-foot">${icon('shield')}<span>${esc(t('cn.foot'))}${' '}<span class="cn-w">${esc(t('cn.hintMap'))}</span></span></p>
     </div></div>`;
