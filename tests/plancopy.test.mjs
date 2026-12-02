@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { seedData } from '../src/demo.js';
 import { buildCopy, packCopy, readCopy, remapIds, COPY_TYPES } from '../src/plancopy.js';
 
-const recs = [...seedData(), { id: 'cfg_gemini', type: 'config', key: 'AIza-secret', rev: 'x' }];
+const recs = [...seedData(new Date(2026, 11, 1)), { id: 'cfg_gemini', type: 'config', key: 'AIza-secret', rev: 'x' }];
 const db = { all: (type) => recs.filter((r) => r.type === type && !r.deleted) };
 
 test('a copy carries the whole trip and survives the file unchanged; never the Gemini key or store metadata', async () => {

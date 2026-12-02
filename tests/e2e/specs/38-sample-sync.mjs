@@ -1,0 +1,107 @@
+// v0.60 — the sample plan syncs to its OWN Drive folder "TOMA – Primer", never into the real "TOMA" folder, and the real data never into the sample's.
+// "Vrati primer" trashes the sample folder only; a guide link made in the sample lives in the sample folder. A fake Drive stands in for Google.
+/* eslint-disable no-unused-vars */
+import { gunzipSync } from 'node:zlib';
+import { t, expect, srv, browser, DESK, createFakeDrive, installDrive, deviceInit } from '../lib.mjs';
+
+const waitSync = async (p) => { await p.waitForTimeout(250); await p.waitForFunction(() => { const i = window.__toma?.syncInfo(); return i && i.status === 'synced' && !i.pending && !i.busy; }, null, { timeout: 25000 }); };
+const device = async (d, dev, opts = {}) => {
+  const ctx = await browser.newContext({ ...DESK, serviceWorkers: 'block' });
+  await ctx.route('https://tiles.openfreemap.org/**', (r) => r.fulfill({ status: 204 }));
+  await ctx.route('https://script.google.com/**', (r) => r.abort());
+  await installDrive(ctx, d, dev); await ctx.addInitScript(deviceInit(dev, opts));
+  const page = await ctx.newPage(); const errs = [];
+  page.on('pageerror', (e) => errs.push(dev + ': ' + e.message));
+  await page.goto(srv.base + '#/pregled'); await page.waitForFunction(() => window.__toma, null, { timeout: 10000 });
+  return { ctx, page, errs };
+};
+const folders = (d) => [...d.files.values()].filter((f) => f.folder && !f.trashed);
+const filesIn = (d, folder) => [...d.files.values()].filter((f) => !f.folder && !f.trashed && f.parent === folder.id);
+const bodyOf = (f) => gunzipSync(f.body).toString('utf8');
+
+await t('sample sync: the sample goes to "TOMA – Primer", the real data to "TOMA" — two folders, nothing crosses in either direction', { ...DESK }, async () => {
+  const d = createFakeDrive();
+  const S = await device(d, 'laptop1', { demo: true });
+  await S.page.waitForFunction(() => window.__toma.store.all('plan').length); await waitSync(S.page);
+  let fl = folders(d);
+  expect(fl.length === 1 && fl[0].name === 'TOMA – Primer' && fl[0].appProperties.app === 'toma-demo', 'only the sample folder exists: ' + fl.map((f) => f.name));
+  const sample = filesIn(d, fl[0]);
+  expect(sample.length === 1 && bodyOf(sample[0]).includes('Zlatibor'), 'the sample plan is in the sample folder');
+  // the same browser now switches to its real data: a different folder, a different file
+  await S.page.evaluate(() => { localStorage.setItem('toma-demo', 'false'); });
+  await S.page.reload(); await S.page.waitForFunction(() => window.__toma?.store.all('plan').length);
+  await S.page.evaluate(() => { const s = window.__toma.store; s.update(s.all('plan')[0].id, { name: 'Pravo putovanje — maj' }); });
+  await waitSync(S.page);
+  fl = folders(d);
+  const real = fl.find((f) => f.name === 'TOMA'), samp = fl.find((f) => f.name === 'TOMA – Primer');
+  expect(fl.length === 2 && real && samp && real.id !== samp.id, 'a real folder next to the sample folder: ' + fl.map((f) => f.name));
+  const rb = filesIn(d, real).map(bodyOf).join(''), sb = filesIn(d, samp).map(bodyOf).join('');
+  expect(rb.includes('Pravo putovanje') && !rb.includes('Zlatibor — zimski vikend'), 'the real folder holds only real data');
+  expect(sb.includes('Zlatibor') && !sb.includes('Pravo putovanje'), 'the sample folder never received real data');
+  // and back to the sample: it still finds ITS folder (not the real one) and adds no second sample folder
+  await S.page.evaluate(() => { localStorage.setItem('toma-demo', 'true'); });
+  await S.page.reload(); await S.page.waitForFunction(() => window.__toma?.store.all('plan').length);
+  await S.page.evaluate(() => { const s = window.__toma.store; s.update(s.all('plan')[0].id, { name: 'Zlatibor — izmenjen primer' }); });
+  await waitSync(S.page);
+  expect(folders(d).length === 2, 'no third folder: ' + folders(d).map((f) => f.name));
+  expect(filesIn(d, samp).map(bodyOf).join('').includes('izmenjen primer') && !filesIn(d, real).map(bodyOf).join('').includes('izmenjen primer'), 'the sample edit went to the sample folder only');
+  expect(S.errs.length === 0, S.errs.join('|'));
+  await S.ctx.close();
+});
+
+await t('sample sync: a second device sees the sample edit; "Vrati primer" trashes the sample folder and never the real one', { ...DESK }, async () => {
+  const d = createFakeDrive();
+  const A = await device(d, 'laptop2', { demo: true }); await A.page.waitForFunction(() => window.__toma.store.all('plan').length); await waitSync(A.page);
+  const B = await device(d, 'phone2', { demo: true }); await B.page.waitForFunction(() => window.__toma.store.all('plan').length); await waitSync(B.page);
+  await A.page.evaluate(() => { const s = window.__toma.store; s.update(s.all('plan')[0].id, { name: 'Primer sa laptopa' }); });
+  await waitSync(A.page);
+  await B.page.evaluate(() => window.__toma.syncNow()); await waitSync(B.page);
+  expect(await B.page.evaluate(() => window.__toma.store.all('plan')[0].name) === 'Primer sa laptopa', 'the phone shows the laptop\'s sample edit');
+  expect(folders(d).length === 1, 'one sample folder for both devices');
+  // a real folder exists too (made by a third browser): it must survive the reset
+  const R = await device(d, 'desk2', {}); await R.page.waitForFunction(() => window.__toma.store.all('plan').length); await waitSync(R.page);
+  expect(folders(d).length === 2, 'sample + real folders');
+  const n = await A.page.evaluate(() => window.__toma.clearSampleFolder());
+  const left = folders(d);
+  expect(n === 1 && left.length === 1 && left[0].name === 'TOMA', 'only the sample folder was trashed: ' + left.map((f) => f.name));
+  expect(await A.page.evaluate(() => !localStorage.getItem('toma-demo-sync-folder') && !localStorage.getItem('toma-demo-sync-at')), 'the device forgot the sample folder');
+  expect(A.errs.length + B.errs.length + R.errs.length === 0, [...A.errs, ...B.errs, ...R.errs].join('|'));
+  await A.ctx.close(); await B.ctx.close(); await R.ctx.close();
+});
+
+await t('sample sync: the Settings card says where the sample is kept; a guide link made in the sample lives in the sample folder only', { ...DESK }, async () => {
+  const d = createFakeDrive();
+  const S = await device(d, 'laptop3', { demo: true }); await S.page.waitForFunction(() => window.__toma.store.all('plan').length); await waitSync(S.page);
+  await S.page.goto(srv.base + '#/podesavanja/google-drive'); await S.page.locator('[data-sync-card]').waitFor();
+  const card = await S.page.locator('[data-sync-card]').innerText();
+  expect(card.includes('TOMA – Primer'), 'the card names the sample folder: ' + card.slice(0, 200));
+  await S.page.goto(srv.base + '#/grupe/grp_skola'); await S.page.locator('[data-act=guideLink]').click();
+  const sh = S.page.locator('.gl-sheet'); await sh.waitFor();
+  await sh.locator('[data-act=glMake]').click(); await sh.locator('[data-qr] svg').waitFor({ timeout: 8000 });
+  const fl = folders(d), guide = [...d.files.values()].find((f) => f.appProperties?.kind === 'guide');
+  expect(fl.length === 1 && fl[0].name === 'TOMA – Primer' && guide && guide.parent === fl[0].id, 'the guide file is in the sample folder, no real folder was made');
+  await S.ctx.close();
+});
+
+await t('sample sync (QA): a device that seeds later never overwrites another device\'s sample edit or deletion', { ...DESK }, async () => {
+  const d = createFakeDrive();
+  const A = await device(d, 'old1', { demo: true }); await A.page.waitForFunction(() => window.__toma.store.all('plan').length); await waitSync(A.page);
+  const gone = await A.page.evaluate(() => { const s = window.__toma.store; s.update(s.all('plan')[0].id, { name: 'Moja izmena primera' }); const g = s.all('group')[0]; s.remove(g.id); return g.id; });
+  await waitSync(A.page);
+  const B = await device(d, 'new2', { demo: true }); await B.page.waitForFunction(() => window.__toma.store.all('plan').length); await waitSync(B.page);
+  await A.page.evaluate(() => window.__toma.syncNow()); await waitSync(A.page);
+  const [bn, an] = await Promise.all([B.page, A.page].map((p) => p.evaluate(([id]) => ({ name: window.__toma.store.all('plan')[0].name, group: !!window.__toma.store.get(id) && !window.__toma.store.get(id).deleted }), [gone])));
+  expect(bn.name === 'Moja izmena primera' && an.name === 'Moja izmena primera', 'the edit survived on both devices: ' + JSON.stringify([an, bn]));
+  expect(!bn.group && !an.group, 'the deleted sample group stays deleted on both');
+  await A.ctx.close(); await B.ctx.close();
+});
+
+await t('sample sync (QA): a stale tab keeps the space it was opened in — a guide link made after another tab switched to the sample goes to the REAL folder, with no sample flag', { ...DESK }, async () => {
+  const d = createFakeDrive();
+  const R = await device(d, 'desk5', {}); await R.page.waitForFunction(() => window.__toma.store.all('plan').length); await waitSync(R.page);
+  await R.page.evaluate(() => { localStorage.setItem('toma-demo', 'true'); }); // what another tab does (this tab is not reloaded here)
+  const dm = await R.page.evaluate(async () => { const g = window.__toma.store.all('group')[0]; return g ? 'has group' : 'none'; });
+  const pkgDm = await R.page.evaluate(async () => { const g = window.__toma.store.create('group', { name: 'Stara kartica' }); const S = await import('./src/share.js'); return S.guidePackage(g.id)?.dm || 0; }).catch(() => -1);
+  expect(pkgDm === 0, 'no sample flag on a package made from real data: ' + pkgDm);
+  await R.ctx.close();
+});

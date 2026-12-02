@@ -1,9 +1,13 @@
 // Browser wiring for sync.js: the real store, Google Drive, sign-in, prompts and the Gemini key opt-in.
-// Sync only ever touches the planner's real data — the sample plan (demo switch) is never uploaded.
+// Two spaces, never mixed: the real data syncs to the folder "TOMA", the sample plan to its own folder "TOMA – Primer". Everything this file keeps
+// about a sync (folder id, file ids, what was seen, account, lease) is prefixed per space, so one space can never push into the other's folder.
 import * as store from './store.js';
 import { local, deviceId, demoMode, events as storeEvents } from './store.js';
 import { initSync, refreshSync } from './sync.js';
 import { createDrive } from './drive.js';
+const space = () => (demoMode() ? 'demo' : 'real');
+const SK = ['sync-folder', 'sync-file', 'sync-seen', 'sync-at', 'sync-account', 'sync-devices', 'sync-cool', 'sync-lease', 'sync-fail'];
+export const spaceKey = (k, sp = space()) => (sp === 'demo' && k.startsWith('sync-') ? `demo-${k}` : k);
 import { gzip, gunzip } from './gzip.js';
 import { getToken, authState, onAuth } from './auth.js';
 import { deviceLabel } from './feedback.js';
@@ -39,27 +43,34 @@ function geminiIn() {
 }
 
 export function startSync({ onApplied } = {}) {
-  const drive = createDrive({ token: (force) => getToken({ force, silent: true }) });
+  const sp = space(), drive = createDrive({ token: (force) => getToken({ force, silent: true }), space: sp });
   const storeAdapter = {
     records: store.dump, mine: store.mine, outbox: store.outbox, clearOutbox: store.clearOutbox,
     applyRemote: store.applyRemote, touch: store.touch, purge: store.purge, reload: store.reload,
   };
-  const state = { get: (k, d) => local.get(k, d), set: (k, v) => local.set(k, v), del: (k) => local.del(k) };
+  const state = { get: (k, d) => local.get(spaceKey(k, sp), d), set: (k, v) => local.set(spaceKey(k, sp), v), del: (k) => local.del(spaceKey(k, sp)) };
   initSync({
     engineDeps: {
       drive, store: storeAdapter, state, dev: deviceId(), gzip, gunzip, label: deviceLabel(), log, askDelete,
       account: () => { const a = authState(); return { id: a.userId || a.email, email: a.email }; },
       now: () => Date.now(),
     },
-    state, auth: authState, onAuth, demo: demoMode, storeEvents, log,
+    state, auth: authState, onAuth, demo: () => false, space: sp, storeEvents, log,
     tab: Math.random().toString(36).slice(2, 8),
     noLocks: !!window.__tomaNoLocks, // tests: behave like an iPhone without Web Locks
     onApplied: (r) => { geminiIn(); onApplied?.(r); },
   });
   // forget which files were read when the account changes; keep the account marker (wrong-account guard)
-  onAuth((a) => { if (!a.connected) { local.del('sync-folder'); local.del('sync-file'); local.del('sync-seen'); } });
+  onAuth((a) => { if (!a.connected) for (const sp2 of ['real', 'demo']) { for (const k of ['sync-folder', 'sync-file', 'sync-seen']) local.del(spaceKey(k, sp2)); } });
   storeEvents.addEventListener('change', (e) => { if (e.detail?.remote && e.detail.ids.includes(GEMINI)) geminiIn(); });
   addEventListener('toma-gemini', () => geminiOut(true)); // settings.js fires this when the key or the switch changes
   geminiIn(); geminiOut(false);
   refreshSync();
+}
+
+/** "Vrati primer" on a connected device: the sample's Drive folder is trashed too, and this device forgets it (a new sample starts a new folder). Never touches the real folder. */
+export async function clearSampleFolder({ drive = createDrive({ token: (force) => getToken({ force, silent: true }), space: 'demo' }) } = {}) {
+  let n = 0; try { n = await drive.trashSampleFolder(); } catch { /* offline / no access: the sample folder stays; the local reset still happens */ }
+  for (const k of SK) local.del(spaceKey(k, 'demo'));
+  return n;
 }

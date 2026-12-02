@@ -5,7 +5,7 @@ import { upgradeSeed } from '../src/seedupgrade.js';
 import { seedData } from '../src/demo.js';
 
 test('old sample → new sample: unedited replaced, edits kept, deletions respected, new records added', () => {
-  const fresh = seedData();
+  const fresh = seedData(new Date(2026, 11, 1));
   const plan = fresh.find((r) => r.type === 'plan'), grp = fresh.find((r) => r.type === 'group'), veh = fresh.find((r) => r.type === 'vehicle'), hotel = fresh.find((r) => r.type === 'hotel');
   const old = new Map([
     [plan.id, { id: plan.id, type: 'plan', name: plan.name, date: plan.date, createdAt: 1, createdBy: 'seed', updatedBy: 'seed' }], // no photo yet
@@ -23,7 +23,7 @@ test('old sample → new sample: unedited replaced, edits kept, deletions respec
 });
 
 test('an edited sample record whose photo file the app no longer ships gets the new photo; its other edits stay (the trip photo went missing after Optimizuj)', () => {
-  const fresh = seedData();
+  const fresh = seedData(new Date(2026, 11, 1));
   const plan = fresh.find((r) => r.type === 'plan'), hotels = fresh.filter((r) => r.type === 'hotel'), grp = fresh.find((r) => r.type === 'group' && r.photo);
   const old = new Map([
     [plan.id, { ...plan, photo: 'img/places/zlatibor-road.jpg', optimizedAt: 123, updatedBy: 'u-planer' }], // old sample photo (file deleted), edited by Optimizuj

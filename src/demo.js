@@ -13,19 +13,22 @@ const SURNAMES = ['Petrović', 'Jovanović', 'Nikolić', 'Marković', 'Đorđevi
 
 export const PLAN_ID = 'pln_zlatibor';
 /** Bump when the sample plan gains something devices with the old sample should get (store.js upgrades unedited records). */
-export const SEED_VERSION = 5; // 2: photos, guides, group codes, drivers as staff, amenities · 3: real Serbian places (Wikimedia Commons) · 4: edited sample records that still pointed at deleted photos get the new ones
+export const SEED_VERSION = 6; // 2: photos, guides, group codes, drivers as staff, amenities · 3: real Serbian places (Wikimedia Commons) · 4: edited sample records that still pointed at deleted photos get the new ones · 5: the trip's dates are relative to today (departure in 10 days), not fixed · 6: merged with the other sample change (both had bumped to 5)
 
 // Approximate road shapes (no routing engine in stage 1): highway waypoints so lines follow real corridors.
 const TRUNK_A = [[44.655, 20.205], [44.455, 20.075], [44.37, 20.16]]; // Obrenovac → Ub → Lajkovac (A2)
 const LJIG = [44.229, 20.237];
 const TRUNK_B = [[44.1, 20.3], [43.93, 20.4], [43.875, 20.2], [43.848, 20.04], [43.858, 19.845], [43.755, 19.715]]; // Ljig → Preljina → Požega → Užice → Čajetina
 
-/** The sample the app starts with: the Zlatibor weekend plus the three 'Isprobaj TOMA' trips of the same fictional agency (src/demo2.js). Unit tests keep using seedData() alone. */
-export const seedAll = () => (classicForTests() ? seedData() : [...seedData(), ...demoTrips()]);
+/** The sample trip leaves 10 days from `today` and lasts two nights (local dates, so the sample never ages into the past). */
+export const sampleDates = (today = new Date()) => { const iso = (n) => { const d = new Date(today.getFullYear(), today.getMonth(), today.getDate() + n); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; }; return { date: iso(10), returnDate: iso(12) }; };
+
+/** The sample the app starts with: the Zlatibor weekend plus the three 'Isprobaj TOMA' trips of the same fictional agency (src/demo2.js). Unit tests keep using seedData(today) alone. */
+export const seedAll = (today = new Date()) => (classicForTests() ? seedData(today) : [...seedData(today), ...demoTrips(today)]);
 /** Automated browsers keep the classic one-trip sample (the ~300 older tests were written for it) unless a test asks for the full one with localStorage 'toma-sample-full' = '1'. */
 function classicForTests() { try { return !!navigator.webdriver && localStorage.getItem('toma-sample-full') !== '1'; } catch { return false; } }
-export function seedData() {
-  const r = rng(20261211);
+export function seedData(today = new Date()) {
+  const r = rng(20261211), noon = new Date(today.getFullYear(), today.getMonth(), today.getDate(), 12).getTime(); // timestamps are whole days: the sample is the same all day
   const pick = (a) => a[Math.floor(r() * a.length)];
   const between = (a, b) => a + Math.floor(r() * (b - a + 1));
   const phone = () => `+381 6${pick([0, 1, 2, 3, 4, 5, 6])} ${between(100, 999)} ${between(1000, 9999)}`;
@@ -33,7 +36,7 @@ export function seedData() {
   const add = (type, o) => { out.push({ type, ...o }); return o; };
 
   // ---------------- plan, places, hotels ----------------
-  add('plan', { id: PLAN_ID, name: 'Zlatibor — zimski vikend', agency: 'Putokaz Travel d.o.o., Beograd', date: '2026-12-11', returnDate: '2026-12-13', destination: 'Zlatibor', photo: 'img/places/zlatibor-tornik.jpg', optimizedAt: Date.UTC(2026, 10, 26, 15, 40), objective: 'minKm' });
+  add('plan', { id: PLAN_ID, name: 'Zlatibor — zimski vikend', agency: 'Putokaz Travel d.o.o., Beograd', ...sampleDates(today), destination: 'Zlatibor', photo: 'img/places/zlatibor-tornik.jpg', optimizedAt: noon - 4 * 864e5, objective: 'minKm' });
 
   const places = [
     ['plc_ns_skola', 'OŠ „Vuk Karadžić“', 'Novi Sad', 'Bulevar oslobođenja 54', 45.2551, 19.8361],
@@ -216,9 +219,9 @@ export function seedData() {
   rules.forEach(([key, severity, enabled, placeholder, params], i) => add('rule', { id: `rul_${key}`, key, severity, enabled, placeholder, params, order: i }));
 
   // ---------------- import history ----------------
-  add('import', { id: 'imp_1', kind: 'fleet', file: 'Vozni park — decembar 2026.csv', rows: 6, accepted: 6, at: Date.UTC(2026, 10, 24, 9, 12), order: 0 });
-  add('import', { id: 'imp_2', kind: 'passengers', file: 'Spisak putnika Zlatibor.xlsx', rows: 121, accepted: 120, at: Date.UTC(2026, 10, 25, 13, 5), order: 1 });
-  add('import', { id: 'imp_3', kind: 'rooming', file: 'rooming-hotel-olimp.jpg', rows: 26, accepted: 24, at: Date.UTC(2026, 10, 26, 10, 48), order: 2 });
+  add('import', { id: 'imp_1', kind: 'fleet', file: 'Vozni park.csv', rows: 6, accepted: 6, at: noon - 6 * 864e5, order: 0 });
+  add('import', { id: 'imp_2', kind: 'passengers', file: 'Spisak putnika Zlatibor.xlsx', rows: 121, accepted: 120, at: noon - 5 * 864e5, order: 1 });
+  add('import', { id: 'imp_3', kind: 'rooming', file: 'rooming-hotel-olimp.jpg', rows: 26, accepted: 24, at: noon - 4 * 864e5, order: 2 });
 
   return out;
 }

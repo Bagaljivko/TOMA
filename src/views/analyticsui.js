@@ -1,7 +1,7 @@
 // Pregled poslovanja (N10) — the agency's trips in numbers. Computed on demand from what is on this device; read-only.
 // RSD and EUR are separate blocks (never added), there are no costs so no margin, and no traveler is named anywhere.
 import { markName } from '../demomark.js';
-import { local, setTrip, currentTripId } from '../store.js';
+import { local, setTrip, currentTripId, demoMode } from '../store.js';
 import { t, tn } from '../i18n.js';
 import { esc, icon, seg, onSeg, toast, fmtNum, fmtDate } from '../ui.js';
 import { allFigures, totals, seasonOf, exportRows, EXPORT_COLUMNS } from '../analytics.js';
@@ -59,7 +59,7 @@ const view = {
     if (!root) return;
     const all = allFigures(), years = [...new Set(all.map((x) => seasonOf(x.plan)).filter(Boolean))].sort().reverse();
     if (season !== 'all' && season !== 'none' && !years.includes(season)) season = 'all';
-    const list = selection(all), sync = local.get('sync-at', 0);
+    const list = selection(all), sync = local.get(demoMode() ? 'demo-sync-at' : 'sync-at', 0);
     root.innerHTML = `<div class="pane-scroll trips an">
       <header class="dash-top"><div><b>${esc(t('an.title'))}</b><small>${esc(t('an.asOf', { d: day(todayIso()), sync: sync ? t('an.sync', { when: when(sync) }) : '' }))}</small></div><button type="button" class="btn" data-act="back">${icon('chevL')}<span>${esc(t('an.back'))}</span></button></header>
       <div class="an-filters"><div class="an-f"><small>${esc(t('an.season'))}</small>${seg('season', [['all', t('an.seasonAll')], ...years.map((y) => [y, y]), ...(all.some((x) => !seasonOf(x.plan)) ? [['none', t('an.noDate')]] : [])], season)}</div>

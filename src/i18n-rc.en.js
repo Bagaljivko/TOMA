@@ -1,7 +1,7 @@
 // MI.11 texts (one-button record flow) — Serbian Latin; same keys in the other file.
 export default {
  'rc.btn': 'Tell Toma',
- 'rc.hint': 'Tell how it went — TOMA writes the notes and the e-mail.',
+ 'rc.hint': 'Tell how it went — Toma writes the notes and the e-mail.',
  'rc.try': 'trial',
  'rc.audioOnly': 'No internet for the live text — still recording; it is processed when the network is back.', 'rc.listening': 'Listening…',
  'rc.stop': 'Finish',
@@ -12,7 +12,7 @@ export default {
  'rc.err.interrupted': 'Interrupted — try again.', 'rc.cancel': 'Stop', 'rc.row.secs': '{s} s',
  'rc.row.call': 'Call', 'rc.mail': 'E-mail', 'rc.card.brief': 'In short', 'rc.card.points': 'Key points', 'rc.card.obst': 'Obstacles', 'rc.card.next': 'Next steps', 'rc.card.budget': 'Budget', 'rc.card.dates': 'Dates', 'rc.card.budgetYes': 'mentioned: {b}', 'rc.card.budgetNo': 'not mentioned', 'rc.card.moreMenu': 'More',
  'rc.card.check': 'Check', 'rc.card.important': 'Important', 'rc.card.checkMark': 'check', 'rc.row.checkShort': 'to check',
- 'set.keepRec': 'Keep recordings in Drive', 'set.keepRecHint': 'The recording of a call is kept in your own Google Drive (TOMA/Snimci, never shared by link) until you archive the trip. Turn it off if you do not want it kept.',
+ 'set.keepRec': 'Keep recordings in Drive', 'set.keepRecHint': 'Your recording is kept in your own Google Drive (TOMA/Snimci, never shared by link) until you archive the trip. Turn it off if you do not want it kept.',
  'set.betterSpeech': 'Better speech recognition (trial)', 'set.betterSpeechHint': 'Your voice is recorded on the phone while you talk, until the notes are made (at most 7 days). Turn it off if you do not want a recording.',
  'rc.process': 'Process',
  'rc.again': 'Try again',
@@ -49,7 +49,7 @@ export default {
  'rc.key': 'Settings', 'rc.readyToastWho': 'Ready: {n}', 'rc.openCard': 'Open', 'rc.nokeyLine': 'Toma is not set up yet — open Settings.',
  'wn.035.look': 'A softer look: pill-shaped buttons, cards with a gentle shadow, a deeper dark theme, a floating bottom bar on phones, and touch targets that are always big enough.',
  'wn.037.promise': 'What you promised becomes a task: every promise from a call (with the due date if you said one, and the person it was for) goes into the tasks. While Toma works, the row just says "Toma is working…".',
- 'wn.040.keep': 'Recordings of your calls are kept in your own Google Drive (folder TOMA/Snimci, never shared by link) until you archive the trip. You can turn this off in Settings → Advanced. Because of this TOMA asks for your consent once more.',
+ 'wn.040.keep': 'Your recordings are kept in your own Google Drive (folder TOMA/Snimci, never shared by link) until you archive the trip. You can turn this off in Settings → Advanced. Because of this TOMA asks for your consent once more.',
  'wn.039.voice': 'Toma understands speech better: the recording is processed when you press Done, and if that fails the text you saw live is used. It is on in Settings → Advanced. It now says "e-mail" everywhere.',
  'wn.034.calm': 'Tell Toma, calmer: "Done" makes the notes at once (no more "Process" or word counts), every call is one row with one "E-mail" button, and tapping the row opens a short card: In short, Key points, Obstacles, Next steps, Budget, Dates.',
  'wn.033.who': 'Who the call was with: after a call TOMA recognises the name you said and finds the contact (name, firm, e-mail, phone). The e-mail opens in your own mail app with the address filled in — only when you tap. Erase contacts here or under Privacy.',

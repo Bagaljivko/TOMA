@@ -5,8 +5,9 @@
 import { t, expect, srv, browser, DESK, PHONE, createFakeDrive, installDrive, settle } from '../lib.mjs';
 import { GOOGLE_API_KEY } from '../../../src/config.js';
 
-const signedIn = (dev) => `localStorage.setItem('toma-google', JSON.stringify({ connected: true, email: 'ana.test@example.com', name: 'Ana', userId: '1234' })); localStorage.setItem('toma-google-token', JSON.stringify({ t: 'at-${dev}', exp: Date.now() + 864e5 }));`;
-async function planner(d, { connected = true } = {}) {
+const signedIn = (dev) => `try { localStorage.setItem('toma-google', JSON.stringify({ connected: true, email: 'ana.test@example.com', name: 'Ana', userId: '1234' })); localStorage.setItem('toma-google-token', JSON.stringify({ t: 'at-${dev}', exp: Date.now() + 864e5 })); } catch {}`;
+async function planner(d, { connected = true, real = true } = {}) {
+  if (!d.__guideOnly) { const all = d.deviceFiles; d.deviceFiles = () => all().filter((f) => f.appProperties?.kind === 'guide'); d.__guideOnly = true; } // real data syncs to the fake Drive too: these tests count only the guide's file
   const ctx = await browser.newContext({ ...DESK, serviceWorkers: 'block' });
   await ctx.route('https://tiles.openfreemap.org/**', (r) => r.fulfill({ status: 204 }));
   await ctx.route('https://script.google.com/**', (r) => r.abort());
@@ -15,6 +16,13 @@ async function planner(d, { connected = true } = {}) {
   await ctx.grantPermissions(['clipboard-read', 'clipboard-write']);
   const page = await ctx.newPage(); const errs = []; page.on('pageerror', (e) => errs.push(e.message));
   await page.goto(srv.base + '#/grupe/grp_skola'); await page.waitForFunction(() => window.__toma?.store.all('plan').length);
+  if (!real) return { ctx, page, errs };
+  // v0.59: the guide link is refused in the sample plan, so these tests run on real data: the sample records are moved into the real space first
+  const sample = await page.evaluate(async () => window.__toma.store.dump());
+  await page.evaluate(() => localStorage.setItem('toma-demo', 'false')); await page.reload();
+  await page.waitForFunction(() => window.__toma?.store.all('plan').length);
+  await page.evaluate(async (recs) => { const S = window.__toma.store; S.restore(recs.filter((r) => !r.deleted)); S.setTrip?.('pln_zlatibor'); await S.flushed?.(); return S.all('group').length; }, sample);
+  await page.reload(); await page.waitForFunction(() => window.__toma?.store.all('group').length > 3);
   return { ctx, page, errs };
 }
 async function phone(d) {
@@ -354,5 +362,58 @@ await t('field notes (V1b): archiving the trip removes the notes from the road',
   await P.page.evaluate(async () => { const S = window.__toma.store, a = await import('./src/analytics.js'); a.archiveTrip(S.currentTripId()); });
   await P.page.waitForFunction(() => window.__toma.store.allTrips('note', (x) => x.kind === 'field').length === 0, null, { timeout: 5000 });
   expect(P.errs.length === 0, 'no page errors: ' + P.errs.join(' | '));
+  await P.ctx.close();
+});
+
+await t('v0.60: a refused guide link says the true reason — "pravilo organizacije" only for a real link-sharing policy; any other 403 shows its own reason and lands in Diagnostics', { ...DESK }, async () => {
+  const d = createFakeDrive(), P = await planner(d);
+  const toastText = async () => (await P.page.locator('.toast').last().innerText());
+  await P.page.locator('[data-act=guideLink]').click();
+  const sh = P.page.locator('.gl-sheet'); await sh.waitFor();
+  d.fail = (dev, m, url) => (m === 'POST' && /\/files(\?|$)/.test(url) ? 403 : 0); d.failReason = 'insufficientFilePermissions';
+  await sh.locator('[data-act=glMake]').click();
+  await P.page.locator('.toast').last().waitFor();
+  let tx = await toastText();
+  expect(!/pravilo organizacije/.test(tx) && tx.includes('insufficientFilePermissions'), 'a refused file creation is not blamed on an organisation rule: ' + tx);
+  const diag = await P.page.evaluate(() => JSON.parse(localStorage.getItem('toma-diag') || '[]').filter((e) => e.k === 'guide-link').length);
+  expect(diag >= 1, 'the reason is in Diagnostics');
+  d.fail = null; d.noPublic = true;
+  await P.page.waitForTimeout(300);
+  await sh.locator('[data-act=glMake]').click();
+  await P.page.waitForFunction(() => /pravilo organizacije/.test([...document.querySelectorAll('.toast')].map((x) => x.innerText).join(' ')), null, { timeout: 8000 });
+  expect(d.deviceFiles().length === 0, 'nothing is left on Drive when sharing is refused');
+  await P.ctx.close();
+});
+
+await t('v0.60: "Pogledaj kao vodič" shows the guide\'s page locally from the sample — no guide file, no link made, the real page in the preview frame, a sample flag', { ...DESK }, async () => {
+  const d = createFakeDrive(), S = await planner(d, { real: false });
+  await S.page.locator('[data-act=guideLink]').click();
+  const sh = S.page.locator('.gl-sheet'); await sh.waitFor();
+  await sh.locator('[data-act=glPreview]').click();
+  const frame = S.page.locator('.pv-panel iframe');
+  await frame.waitFor({ timeout: 8000 });
+  const src = await frame.getAttribute('src');
+  expect(/pv=1/.test(src), 'the frame shows the page without keeping anything: ' + src);
+  const fr = S.page.frames().find((f) => f.url().includes('pv=1'));
+  await fr.waitForFunction(() => document.querySelector('#vw')?.innerText.length > 200, null, { timeout: 8000 });
+  const n = await S.page.evaluate(() => window.__toma.store.all('passenger', (x) => x.groupId === 'grp_skola').length);
+  const txt = await fr.locator('#vw').innerText();
+  expect(txt.includes('Vuk Karadžić') && txt.includes(`${n} putnika`), 'the group and its travelers are on the page: ' + txt.slice(0, 160).replace(/\n/g, ' '));
+  expect([...d.files.values()].filter((f) => f.appProperties?.kind === 'guide').length === 0, 'no guide file was uploaded');
+  expect(await S.page.evaluate(() => !window.__toma.store.get('grp_skola').guideLink), 'no link was made');
+  await S.ctx.close();
+});
+
+await t('v0.60 (QA): a refused revoke never says "nothing was left on Drive" — the list is still there', { ...DESK }, async () => {
+  const d = createFakeDrive(), P = await planner(d);
+  await P.page.locator('[data-act=guideLink]').click();
+  const sh = P.page.locator('.gl-sheet'); await sh.waitFor();
+  await sh.locator('[data-act=glMake]').click(); await sh.locator('[data-qr] svg').waitFor({ timeout: 8000 });
+  d.fail = (dev, m) => (m === 'DELETE' ? 403 : 0); d.failReason = 'insufficientFilePermissions';
+  await sh.locator('[data-act=glRevoke]').click();
+  await P.page.locator('.sheet').last().getByRole('button', { name: 'Opozovi', exact: true }).click();
+  await P.page.waitForFunction(() => [...document.querySelectorAll('.toast')].some((x) => /insufficientFilePermissions/.test(x.innerText)), null, { timeout: 8000 });
+  const tx = (await P.page.locator('.toast').last().innerText());
+  expect(!/Ništa nije ostavljeno/.test(tx) && /ostala kakva je bila/.test(tx), 'the message does not claim the list is gone: ' + tx);
   await P.ctx.close();
 });
