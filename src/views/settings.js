@@ -56,7 +56,7 @@ const view = {
     });
     // a typed key never lingers in a field the browser could read when the route changes: back to the saved display (or empty) on leaving
     const forgetTyped = () => root?.querySelectorAll('[data-key]').forEach((i) => { i.value = geminiKey() ? '••••••••' + geminiKey().slice(-4) : ''; });
-    addEventListener('hashchange', forgetTyped); addEventListener('pagehide', forgetTyped); document.addEventListener('visibilitychange', () => { if (document.hidden) forgetTyped(); });
+    if (!globalThis.__tomaSetWired) { globalThis.__tomaSetWired = true; addEventListener('hashchange', () => forgetTyped()); addEventListener('pagehide', () => forgetTyped()); document.addEventListener('visibilitychange', () => { if (document.hidden) forgetTyped(); }); } // once (not again on a language switch); root is module-level so the first closure still sees the current one
     el.addEventListener('submit', (e) => {
       if (!e.target.matches('[data-gem-form]')) return;
       e.preventDefault();

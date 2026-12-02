@@ -130,13 +130,16 @@ function pasteSheet(initial) {
   const ta = s.body.querySelector('[data-paste]'); ta.value = initial; setTimeout(() => ta.focus(), 30);
   ta.addEventListener('keydown', (e) => { if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); s.el.querySelector('.btn.primary')?.click(); } });
 }
+const gDone = new Set(); const once = (k, f) => { if (!gDone.has(k)) { gDone.add(k); f(); } }; // global listeners are added once, not again on every language switch (the screen is mounted again)
 const view = {
   id: 'reci-tomi',
   mount(el, ctx) {
     root = el; app = ctx;
     el.addEventListener('keydown', nudgeKey);
     el.addEventListener('focusout', () => { if (pendingRender) { pendingRender = false; setTimeout(() => { if (!document.activeElement?.closest?.('[data-askbox]')) this.render(true); }, 60); } });
+    once('g139', () => {
     document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && asking() && root?.isConnected && !root.hidden) { closeAsk(); this.render(true); } }); // Escape closes the question
+    });
     el.addEventListener('click', (e) => {
       if (e.target.closest('[data-rec]')) morphNext();
       const nm = e.target.closest('[data-take-act=card]'); if (nm && wide()) { e.preventDefault(); selId = nm.dataset.take; this.render(true); root.querySelector('.rt-call .btn.primary')?.focus({ preventScroll: true }); return; } // a call opens in the middle pane, not in a sheet
@@ -163,10 +166,18 @@ const view = {
       else if (k === 'more') menu([{ label: t('nt.call'), icon: 'phone', onClick: () => callNoteSheet({}) }, { label: t('nt.meeting'), icon: 'text', onClick: () => meetingSheet({}) }, { label: t('nt.callSum'), icon: 'mail', onClick: () => callSummarySheet({}) }, '-', { label: tn('cl.all', callsCount()), icon: 'list', onClick: () => allCallsSheet() }], { title: t('rt.manual') });
     });
     el.addEventListener('scroll', (e) => { const s = e.target; if (!s.classList?.contains('rt-feed')) return; const y = s.scrollTop, down = y > (s._y || 0) + 4; s._y = y; el.classList.toggle('rt-collapsed', down && y > 80); }, { capture: true, passive: true }); // the pill shrinks to a round mic while the feed scrolls
+    once('g166', () => {
     storeEvents.addEventListener('change', (e) => { if (root?.isConnected && !root.hidden && e.detail?.types?.includes('task')) this.render(true); }); // Danas follows the tasks
+    });
+    once('g167', () => {
     document.addEventListener('paste', (e) => { if (layout() !== 'desktop' || !root?.isConnected || root.hidden || isTyping(e)) return; const x = e.clipboardData?.getData('text/plain') || ''; if (wordCount(x) >= 2) { e.preventDefault(); pasteSheet(x); } }); // Ctrl+V on this screen
+    });
+    once('g168', () => {
     addEventListener('toma-takes', () => { if (root?.isConnected && !root.hidden) this.render(true); });
+    });
+    once('g169', () => {
     addEventListener('storage', (e) => { if (e.key === 'toma-takes') this.render(true); });
+    });
   },
   show() { closeAsk(); this.render(); },
   layoutChanged() { this.render(true); },

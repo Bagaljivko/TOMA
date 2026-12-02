@@ -91,7 +91,7 @@ await t('Toma radi… (reduced motion): static words, no animation, a faint oran
   const m = await page.evaluate(() => { const b = document.querySelector('.rt-bubble'); return { anim: getComputedStyle(b.querySelector('.ch')).animationName, op: getComputedStyle(b.querySelector('.ch')).opacity, bg: getComputedStyle(b).backgroundColor }; });
   expect(m.anim === 'none' && m.op === '1', `no motion: ${JSON.stringify(m)}`);
 });
-await t('Toma radi… keeps ≥ 55 fps on a 6× slower phone with three bubbles in a long feed', { ...PHONE }, async (page) => {
+await t('Toma radi… keeps ≥ 55 fps on a 6× slower phone with three bubbles in a long feed', { ...PHONE, serial: true }, async (page) => {
   const cdp = await page.context().newCDPSession(page);
   await boot(page, '#/reci-tomi'); await seedMany(page, { ready: 14, processing: 3 }); await page.waitForTimeout(800);
   await cdp.send('Emulation.setCPUThrottlingRate', { rate: 6 });

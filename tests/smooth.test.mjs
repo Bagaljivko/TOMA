@@ -16,7 +16,7 @@ test('no "transition: all" — it animates whatever changes, including layout', 
 
 test('only an allowlist of rules animates a layout property (width / height / top / left / margin / padding); the rest move transform and opacity', () => {
   const LAYOUT = /\b(width|height|top|left|right|bottom|margin[a-z-]*|padding[a-z-]*)\b/;
-  const ALLOWED = [/^\.psheet\b/, /^\.tour/, /^\.geo-prog /]; // the phone sheet snaps to a height the user chose · the guided tour (rebuilt last) · a progress bar
+  const ALLOWED = [/^\.tour/]; // the guided tour (rebuilt last); the phone sheet and the progress bar now slide / scale (transform)
   const bad = [];
   for (const r of rules) for (const m of r.body.matchAll(/transition(?:-property)?:\s*([^;]+);/g)) {
     const props = m[1].split(',').map((x) => x.trim().split(/\s+/)[0]);
@@ -27,7 +27,7 @@ test('only an allowlist of rules animates a layout property (width / height / to
 
 const top = css.replace(/@media[^{]*\{(?:[^{}]*\{[^{}]*\})*[^{}]*\}/g, ''); // rules outside media queries only
 const topRules = [...top.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map((m) => ({ sel: m[1].trim().replace(/\s+/g, ' '), body: m[2] }));
-const SKIPPED = ['.prow', '.stop', '.vcard']; // the long lists: 42 travelers, every stop, every vehicle
+const SKIPPED = ['.prow', '.stop', '.vcard', '.gpc', '.room', '.pf-row', '.pf-card']; // the long lists: 42 travelers, every stop, every vehicle
 const NOT_SKIPPED = ['.tix-row', '.nt-row', '.tell-row', '.pay-row']; // ticket notches stick out of the row; buttons touch the row's edge so a focus ring would be cut; short lists gain nothing
 
 test('long lists are drawn only where visible: the long-list rows use content-visibility with an intrinsic size, at top level, never overridden', () => {

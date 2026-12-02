@@ -221,7 +221,7 @@ export function initSync(w) {
   if (wiring) return;
   wiring = w;
   const engine = createEngine(w.engineDeps);
-  let timer = 0, poll = 0, failures = 0, quiet = 0, running = null;
+  let timer = 0, poll = 0, failures = 0, quiet = 0, running = null, tellT = 0; const tell = new Set();
   const ch = typeof BroadcastChannel === 'function' ? new BroadcastChannel(w.space === 'demo' ? 'toma-sync-demo' : 'toma-sync') : null;
 
   const set = (patch) => { Object.assign(ui, patch); notify(); };
@@ -312,11 +312,11 @@ export function initSync(w) {
 
   w.storeEvents.addEventListener('change', (e) => {
     if (e.detail?.remote) return;
-    ch?.postMessage({ t: 'data' }); // other tabs reload what this one wrote
+    for (const id of e.detail?.ids || []) tell.add(id); clearTimeout(tellT); tellT = setTimeout(() => { const ids = [...tell]; tell.clear(); ch?.postMessage({ t: 'data', ids: ids.length > 400 ? null : ids }); }, 120); // other tabs reload only what this one wrote (one message per burst of edits)
     refreshStatus();
     if (!baseStatus()) schedule(3000);
   });
-  ch?.addEventListener('message', async (m) => { if (m.data?.t === 'reset') { location.reload(); return; } /* the sample was reset in another tab of this device: every tab starts over */ if (m.data?.t === 'data') { try { await w.engineDeps.store.reload?.(); } catch { return; } refreshStatus(); } });
+  ch?.addEventListener('message', async (m) => { if (m.data?.t === 'reset') { location.reload(); return; } /* the sample was reset in another tab of this device: every tab starts over */ if (m.data?.t === 'data') { try { await (m.data.ids && w.engineDeps.store.reloadIds ? w.engineDeps.store.reloadIds(m.data.ids) : w.engineDeps.store.reload?.()); } catch { return; } refreshStatus(); } });
   document.addEventListener('visibilitychange', () => { if (document.hidden) { clearTimeout(poll); return; } quiet = 0; sync(); startPoll(); });
   addEventListener('online', () => { refreshStatus(); sync(); });
   addEventListener('offline', () => refreshStatus());

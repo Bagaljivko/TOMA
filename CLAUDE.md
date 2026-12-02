@@ -31,6 +31,14 @@
 ## Release protocol (user rules, from 2026-11-28)
 - Run the three suites one at a time, in order: `npm test` → `node tests/e2e/run.mjs` → `node tests/e2e/run.mjs --built`
   — all in `npm run verify` (release bump, suites in order, source-tree hash before/after, lock against overlapping runs).
+- **Parallel browser suite — on trial (user, typed in this session, 2026-12-02: "Approved: parallel browser tests per the plan; update the release rule in CLAUDE.md"):**
+  the three suites still run strictly in order and never overlap; only the inside of one browser suite may run in parallel (`tests/e2e/parallel.mjs`: spec
+  files shared over workers, each with its own server, browser and storage; tests tagged `serial: true` — frame rate, update timing — run alone afterwards;
+  no automatic retries). While on trial the OLD sequential suite is the release gate and `npm run verify` also runs the parallel one and compares every test by
+  name (`tests/e2e/parallel-ledger.json`). Parallel becomes the gate (`E2E_GATE=parallel`) only after 10 identical runs in a row plus a clean stress run
+  (`node tests/e2e/stress.mjs`: 10 runs under CPU load, zero flakes); a test that ever differs is fixed or tagged serial. `E2E_PARALLEL=0` skips the trial; a
+  nightly sequential run (`.github/workflows/e2e-nightly.yml`) is the safety net. Releases are started with `npm run verify -- <version>` (version files are
+  bumped before the hash; a syntax error or disagreeing versions stop it in seconds). A clone must have the full git history (`git fetch --unshallow`).
 - Never edit or commit while a run is going; never let two runs overlap. If a file changes during a run, start over.
 - Nothing is pushed unless all three pass.
 - After every push: confirm the GitHub Pages deploy (Actions run) succeeded, then tell the user in one line:

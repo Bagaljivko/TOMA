@@ -55,6 +55,10 @@ const wait = (step, ms = 1500) => new Promise((res) => { const t0 = Date.now(); 
 
 function place() {
   if (!state) return;
+  if (state.had && !(state.el && state.el.isConnected && visible(state.el))) { // the screen was redrawn (a rotation, a resize): find the step's target again, a moment later if it is not there yet
+    const step = stepsOf()[state.i], fresh = step && find(step);
+    if (fresh) { state.el = fresh; state.retry = 0; } else if ((state.retry = (state.retry || 0) + 1) <= 12) { clearTimeout(state.rt); state.rt = setTimeout(() => place(), 120); }
+  }
   const { el, root } = state, hole = root.querySelector('.tour-hole'), card = root.querySelector('.tour-card');
   const vw = innerWidth, vh = innerHeight, pad = 8, top0 = state.id === 'primer' ? 44 : 0; // the sample bar sits on top: nothing is lit or explained underneath it
   if (el && visible(el)) {
@@ -91,8 +95,8 @@ async function show(i) {
   state.root.querySelector('.tour-hole').style.display = 'none';
   const el = await wait(step);
   if (!state || state.i !== i) return;
-  el?.scrollIntoView({ block: 'center', behavior: 'instant' });
-  state.el = el;
+  el?.scrollIntoView({ block: el.getBoundingClientRect().height > innerHeight * 0.5 ? 'start' : 'center', behavior: 'instant' }); // a tall list is shown from its top, not from its middle
+  state.el = el; state.had = !!el; state.retry = 0;
   card.innerHTML = `<div class="tour-top"><span class="tour-n">${i + 1}/${stepsOf().length}</span><button type="button" class="icon-btn" data-tour="close" aria-label="${esc(t('tour.skip'))}">${icon('x')}</button></div>
     <h3>${esc(t(`tour.${step.key}.t`))}</h3><p>${esc(t(`tour.${step.key}.d`))}</p>
     <div class="tour-dots" aria-hidden="true">${stepsOf().map((_, k) => `<i class="${k === i ? 'on' : ''}"></i>`).join('')}</div>
@@ -104,12 +108,12 @@ async function show(i) {
 
 export function endTour(done = false) {
   if (!state) return;
-  const { root, onKey, id, onHash } = state;
-  state = null; if (onHash) removeEventListener('hashchange', onHash);
+  const { root, onKey, id, onHash, go } = state;
+  clearTimeout(state.rt); state = null; if (onHash) removeEventListener('hashchange', onHash);
   removeEventListener('keydown', onKey, true); removeEventListener('resize', place); removeEventListener('scroll', place, true);
   document.body.classList.remove('tour-bar');
   root.classList.add('out'); setTimeout(() => root.remove(), 200);
-  if (id === 'primer' && currentTripId() !== 'pln_zlatibor') setTrip('pln_zlatibor'); // the walk ends where the sample starts
+  if (id === 'primer') { if (currentTripId() !== 'pln_zlatibor') setTrip('pln_zlatibor'); go?.('#/pregled'); local.set('tour-offered', true); } // the walk ends where the sample starts — and the address says so too (it used to keep pointing at the last step's group)
   if (id !== 'more' && id !== 'primer') local.set('tour-offered', true); // the second tour never uses up the first launch's offer
   if (done && id !== 'primer') local.set(id === 'more' ? 'tour-more-done' : 'tour-done', true);
 }
@@ -143,9 +147,10 @@ export function startTour(go, id = 'first') {
   show(0);
 }
 
+const demoWalkPending = () => { try { return !!local.get('primer-tour', 0); } catch { return false; } };
 /** First launch (real browsers only): a small one-time offer. */
 export function offerTour(go) {
-  if (local.get('tour-offered', false) || local.get('tour-done', false) || navigator.webdriver) return;
+  if (local.get('tour-offered', false) || local.get('tour-done', false) || navigator.webdriver || state || demoWalkPending()) return; // never over a walk that is running (or about to start)
   const el = document.createElement('div');
   el.className = 'tour-offer';
   el.innerHTML = `<span class="to-ic">${icon('spark')}</span><span class="to-t"><b>${esc(t('tour.offer'))}</b><small>${esc(t('tour.offerSub'))}</small></span><button type="button" class="btn small ghost" data-tour="later">${esc(t('tour.later'))}</button><button type="button" class="btn small primary" data-tour="go">${esc(t('tour.start'))}</button>`;
