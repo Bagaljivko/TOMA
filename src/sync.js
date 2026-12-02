@@ -202,7 +202,7 @@ export function initSync(w) {
   wiring = w;
   const engine = createEngine(w.engineDeps);
   let timer = 0, poll = 0, failures = 0, quiet = 0, running = null;
-  const ch = typeof BroadcastChannel === 'function' ? new BroadcastChannel('toma-sync') : null;
+  const ch = typeof BroadcastChannel === 'function' ? new BroadcastChannel(w.space === 'demo' ? 'toma-sync-demo' : 'toma-sync') : null;
 
   const set = (patch) => { Object.assign(ui, patch); notify(); };
   async function refreshStatus() {
@@ -214,8 +214,7 @@ export function initSync(w) {
   function baseStatus() {
     const a = w.auth();
     if (!a.connected) return 'off';
-    if (w.demo()) return 'demo';
-    if (a.needsReconnect) return 'reconnect';
+        if (a.needsReconnect) return 'reconnect';
     if (navigator.onLine === false) return 'offline';
     return '';
   }
@@ -228,7 +227,7 @@ export function initSync(w) {
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   async function withLock(fn) {
     if (navigator.locks?.request && !w.noLocks) {
-      return navigator.locks.request('toma-sync', { ifAvailable: true }, (lock) => (lock ? fn() : 'busy'));
+      return navigator.locks.request(w.space === 'demo' ? 'toma-sync-demo' : 'toma-sync', { ifAvailable: true }, (lock) => (lock ? fn() : 'busy'));
     }
     const me = w.tab, at = Date.now();
     const other = () => { const c = w.state.get('sync-lease', null); return c && c.tab !== me && c.until > Date.now(); };

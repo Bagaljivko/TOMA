@@ -5,7 +5,7 @@ import { solve, km, routeTime, startTime } from '../src/solver.js';
 import { validate } from '../src/schema.js';
 import { seedData } from '../src/demo.js';
 
-const recs = seedData();
+const recs = seedData(new Date(2026, 11, 1));
 const by = (t) => recs.filter((r) => r.type === t);
 const groups = new Map(by('group').map((g) => [g.id, g]));
 export function sampleInput() {

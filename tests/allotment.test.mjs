@@ -7,7 +7,7 @@ import { roomNo, allotment, allotmentRows, allotmentChanges, parseNumbers, floor
 import { assignRooms } from '../src/rooming.js';
 
 const mk = (recs) => ({ get: (id) => recs.find((r) => r.id === id && !r.deleted) || null, all: (type, f) => recs.filter((r) => r.type === type && !r.deleted && (!f || f(r))).sort((a, b) => (a.order ?? 0) - (b.order ?? 0)) });
-const seed = () => { const recs = seedData(); return { recs, db: mk(recs) }; };
+const seed = () => { const recs = seedData(new Date(2026, 11, 1)); return { recs, db: mk(recs) }; };
 
 test('a room without a number is called by its type and place in line; a numbered room keeps its number', () => {
   const { recs, db } = seed();

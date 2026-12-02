@@ -12,7 +12,7 @@ import * as storeApi from './store.js';
 import { orphanPayments } from './payments.js';
 import { orphanComms } from './comms.js';
 import { orphanStatuses } from './status.js';
-import { startSync } from './syncwire.js';
+import { startSync, clearSampleFolder } from './syncwire.js';
 import { migratePacking } from './packing.js';
 import { startRecs } from './recs.js';
 import { recoverRecording } from './recovery.js';
@@ -156,6 +156,7 @@ function applyLayout() {
   if (!first) for (const [id] of mounted) { const v = ROUTES.find(([x]) => x === id)[3]; if (id === active) v.layoutChanged?.(); }
 }
 addEventListener('resize', applyLayout);
+addEventListener('storage', (e) => { if (e.key === 'toma-demo') location.reload(); }); // another tab switched between the sample and the real data: this tab follows it, never sends to the wrong space
 
 // ---------------- keyboard ----------------
 addEventListener('keydown', (e) => {
@@ -295,7 +296,7 @@ async function boot() {
   armSampleGuard(); // the first traveler or call recorded in the sample plan asks once (the PRIMER badge is gone)
   forgetKeepSwitch(); // the old on/off flag of the full recording text is gone: it is always kept
   startTakes(); // MI.11: what was recorded and not yet processed is processed now (the safeguard) — never lost
-  if (location.hostname === '127.0.0.1') window.__toma = { store: storeApi, syncNow, syncInfo, sampleNudge }; // tests only
+  if (location.hostname === '127.0.0.1') window.__toma = { store: storeApi, syncNow, syncInfo, sampleNudge, clearSampleFolder }; // tests only
   let lastSync = '';
   onSync((i) => { if (i.status === 'synced') ensurePlan(); const k = i.status + i.pending; if (k !== lastSync) { lastSync = k; renderNav(); } });
   setTimeout(() => installBanner(installFlow), 4000);

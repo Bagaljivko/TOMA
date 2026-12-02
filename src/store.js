@@ -41,6 +41,8 @@ const ls = {
   del: (k) => { try { localStorage.removeItem(`${NS}-${k}`); } catch {} },
   keys: (prefix = '') => { try { return Object.keys(localStorage).filter((k) => k.startsWith(`${NS}-${prefix}`)).map((k) => k.slice(NS.length + 1)); } catch { return []; } },
 };
+/** The space THIS page was opened in (fixed at load): another tab switching the sample on or off must not change where this tab sends things. */
+export const pageSpace = demoMode() ? 'demo' : 'real';
 export { ls as local }; // device-only preferences (language, theme, pane widths) — never synced
 
 export function deviceId() {
@@ -69,8 +71,9 @@ export function observe(rev) {
 // The planner's own recording of a take, kept on THIS device until it is processed (never synced, never in a link). A separate small IndexedDB so the main
 // database's version and migrations are untouched; named with the app's `toma` prefix. Every call fails soft (resolves null / false): audio is an extra, never a requirement.
 let audioDbp = null;
+export const audioDbName = (demo = demoMode()) => (demo ? `${NS}-audio-demo` : `${NS}-audio`); // v0.59: the sample's recordings never share a store with the real ones (a cut-off real call must not come back as a take inside the sample, or the reverse)
 const audioDb = () => (audioDbp ||= new Promise((resolve, reject) => {
-  const req = indexedDB.open(`${NS}-audio`, 1);
+  const req = indexedDB.open(audioDbName(), 1);
   req.onupgradeneeded = () => { if (!req.result.objectStoreNames.contains('clips')) req.result.createObjectStore('clips'); };
   req.onsuccess = () => resolve(req.result); req.onerror = () => reject(req.error);
 }));
@@ -185,7 +188,8 @@ export function newId(type) { return `${PREFIX[type] || type.slice(0, 3)}_${Date
 function stamp(rec, by, isNew) {
   const now = Date.now();
   if (isNew) { rec.createdAt = rec.createdAt || now; rec.createdBy = rec.createdBy || by; }
-  rec.updatedAt = now; rec.updatedBy = by; rec.rev = tick(now);
+  rec.updatedAt = now; rec.updatedBy = by;
+  rec.rev = by === 'seed' ? `${pad(1, 16)}:0000:seed` : tick(now); // v0.60: a sample record nobody touched is the OLDEST version of itself, so a device that seeds later can never overwrite another device's edit or deletion when the sample syncs
   return rec;
 }
 // ---- one undo stack for the whole app (desktop Ctrl+Z / Ctrl+Shift+Z): the planner's own edits of the open trip, grouped per turn of the event loop

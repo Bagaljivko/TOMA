@@ -426,6 +426,14 @@
     {
       "date": "2026-12-01",
       "what": "User approved the desktop mockup ('Ok go for it'). v0.55.0 builds the Reci Tomi middle pane at >=1440 (list / selected call / Danas rail) from F's card pieces; the rest of the drawn desktop was already live in v0.49.0. The MI.5 nudge has a slot in the pane (F's)."
+    },
+    {
+      "date": "2026-12-01",
+      "what": "Playback with a canned recording is CANCELLED (honest version only). MI.16 parked until a real team uses TOMA and after the lawyer hour. Demo mode (rich data, reset, Pitanja sheet) is J's; F keeps relative sample dates (v0.59.0) and checks that a real recording in the sample space works."
+    },
+    {
+      "date": "2026-12-02",
+      "what": "User: \"Allow sync even with demo data\". The sample syncs to its own folder \"TOMA – Primer\"; wording \"Reci Tomi is the rep's own recap, never a recording of the client conversation\" (A, ok — consent line gc.b2 changed: \"tvoj snimak\"); no approvals needed for link shortening."
     }
   ],
   "now": "N9g built (v0.30.0): SYNC_V 2, on its own branch claude/n9g-syncv, waiting for N9h to ship first and for the flaky-aware runner. Then MI.3 after N9 is left to whoever continues.",
@@ -1491,7 +1499,7 @@
       "id": "MI.16",
       "src": "user's word 2026-11-30 (relayed)",
       "title": "'Teme razgovora': a team-level overview of what the salespeople talk about most (topics, objections, budgets mentioned) across calls, in Pregled poslovanja / analytics, from the structured fields",
-      "status": "proposed — privacy review done 2026-12-01 (toma-tech-privacy): GO with conditions: on-device aggregate from fixed enumerated fields only (objection type, budget band, month bucket, call count; a keyword dictionary for free text), never card.brief/obstacles text, NEVER `important`; a theme shows only with >=5 calls and >=3 distinct trips/clients else 'Ostalo'; no names/per-rep split/ranking/drill-down/export/trends under 30 days; no model call, nothing stored; planner/owner only, otherwise a v5 consent line or default-off switch; flag the employee-monitoring question for the lawyer hour; mockup first. Not started: needs the user's OK + lawyer-hour sign-off",
+      "status": "PARKED (orchestrator, user choice 2026-12-01): build only once a real team uses TOMA and after the lawyer hour. Review result (toma-tech-privacy) stays: GO with the recorded conditions.",
       "effort": "M",
       "depends": [
         "MI.15"
@@ -1677,6 +1685,69 @@
       "depends": [
         "OP1.2"
       ]
+    },
+    {
+      "id": "F.v59",
+      "src": "orchestrator 2026-12-01 + toma-tech-privacy",
+      "title": "v0.59.0 privacy fixes: (1) recordings DB and recovery marker split by space (sample: toma-audio-demo; marker carries `space`; recovery never crosses spaces); (2) guide link refused in the sample plan (no Drive write); (3) sample trip dates relative to today (departure +10 days, SEED_VERSION 5)",
+      "status": "built in v0.60.0 (guide-link refusal in the sample replaced by the sample's own Drive folder, see SS)",
+      "effort": "S"
+    },
+    {
+      "id": "PB",
+      "src": "orchestrator 2026-12-01",
+      "title": "Scripted Reci Tomi playback in demo mode (canned recording)",
+      "status": "CANCELLED by the user — the honest version: no canned recording. F only makes sure a real recording in the sample space works end to end and shows the honest \"sačuvano\" state without internet/key.",
+      "effort": "—"
+    },
+    {
+      "id": "IP.2",
+      "src": "integrations agent",
+      "title": "Bank-statement import: match payments to \"poziv na broj\" (CSV/XML from the bank), mark instalments paid",
+      "status": "proposed (no build)",
+      "effort": "M"
+    },
+    {
+      "id": "IP.3",
+      "src": "integrations agent",
+      "title": "Accountant export (CSV) for Minimax / Pantheon: invoices and payments per trip",
+      "status": "proposed (no build)",
+      "effort": "M"
+    },
+    {
+      "id": "SS",
+      "src": "user 2026-12-02 (\"Allow sync even with demo data\") + toma-tech-privacy review",
+      "title": "The sample plan syncs to its OWN Drive folder \"TOMA – Primer\" (separate from \"TOMA\"; per-space sync state, channel and lock; guide links live in the sample folder; \"Vrati primer\" trashes the sample folder; sample guide links carry dm:1 → \"Primer · izmišljeni podaci\" bar)",
+      "status": "built in v0.60.0. Known limits: reset on one device does not reset the other (it would re-upload — reset on both); kept recordings stay off in the sample; consent text does not yet mention the second folder (fictional data).",
+      "effort": "M"
+    },
+    {
+      "id": "GE",
+      "src": "user bug report 2026-12-02",
+      "title": "Guide link error mapping: every 403 was shown as \"pravilo organizacije\"; now only publishOutNotPermitted-type reasons are, other refusals show Google's reason + Diagnostics entry",
+      "status": "built in v0.60.0",
+      "effort": "S"
+    },
+    {
+      "id": "PV",
+      "src": "orchestrator 2026-12-02",
+      "title": "\"Pogledaj kao vodič\" local preview (preview.js + v.html#pv=1) — shared helper for J's parent/driver previews",
+      "status": "built in v0.60.0 (guide); parent/driver = J",
+      "effort": "S"
+    },
+    {
+      "id": "GL.ws",
+      "src": "orchestrator (user's Workspace blocks link sharing)",
+      "title": "Guide list when Drive link-sharing is blocked (Workspace policy): fallback = an encrypted file sent by Viber/e-mail, or the new hosting",
+      "status": "proposed",
+      "effort": "M"
+    },
+    {
+      "id": "LK.short",
+      "src": "user 2026-12-02",
+      "title": "Short links everywhere: compact schema encoding, Drive-hosted package (short id+key link) with self-contained fallback, message with the link alone on the last line, size-budget test per link type; later toma.link/abc on the new hosting",
+      "status": "NEXT (v0.61.0), toma-qa inventory done 2026-12-02",
+      "effort": "L"
     }
   ],
   "done_recently": [

@@ -2,15 +2,16 @@
 // separate IndexedDB behind store.js) under `rcv_<session>_<n>`, with a small marker in `local` (`rec-live`). A normal end hands the clip over and discards the parts.
 // If the phone kills the page, the battery dies or the tab is closed mid-call, the next launch finds a marker nobody is recording into, joins the parts into one
 // clip and makes a take from it (audio only) — the planner finds it as a recorded call, nothing is sent anywhere. At most the last few seconds are lost.
-import { local, audioPut, audioGet, audioDel, audioKeys, currentTripId } from './store.js';
+import { local, audioPut, audioGet, audioDel, audioKeys, currentTripId, demoMode } from './store.js';
 
 const MARK = 'rec-live', PART = (sid, n) => `rcv_${sid}_${String(n).padStart(5, '0')}`;
 export const STALE_MS = 15e3, ENDED_KEEP_MS = 10 * 60e3, MIN_BYTES = 4000;
+const spaceNow = () => { try { return demoMode() ? 'demo' : 'real'; } catch { return 'real'; } };
 export const newSid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 
 /** The real thing: parts in the audio store, the marker in `local`. Every call fails soft (a missing store never breaks a recording). */
 export const realPersist = {
-  begin({ sid, mime }) { try { local.set(MARK, { sid, mime: mime || '', tripId: currentTripId() || '', startedAt: Date.now(), at: Date.now(), n: 0 }); } catch { /* no storage */ } },
+  begin({ sid, mime }) { try { local.set(MARK, { sid, space: spaceNow(), mime: mime || '', tripId: currentTripId() || '', startedAt: Date.now(), at: Date.now(), n: 0 }); } catch { /* no storage */ } },
   async chunk(sid, n, blob) {
     try { await audioPut(PART(sid, n), blob); const m = local.get(MARK, null); if (m?.sid === sid) local.set(MARK, { ...m, n: n + 1, at: Date.now() }); } catch { /* the recording itself goes on */ }
   },
@@ -40,6 +41,7 @@ async function recoverOnce(deps) {
     for (const k of (await keys()) || []) { const mm = /^rcv_([0-9a-z]+?)[0-9a-z]{5}_\d{5}$/.exec(k), ts = mm ? parseInt(mm[1], 36) : 0; if (ts && (!m || !k.startsWith(`rcv_${m.sid}_`)) && now - ts > 3600e3) await del(k); }
   } catch { /* swept next time */ }
   if (!m || !m.sid) return null;
+  if (m.space && m.space !== (deps.space || spaceNow())) return null; // the marker belongs to the other space (sample vs real): left untouched until that space is open again
   if (deps.isLive?.(m.sid)) return null; // this tab is still recording into it
   if (m.ended) { if (now - m.ended > ENDED_KEEP_MS) { await dropParts(m.sid, keys, del); store.del(MARK); } return null; } // the clip was handed over; the parts only wait for the caller's discard
   if (now - (m.at || m.startedAt || 0) < (globalThis.__tomaRecStale ?? STALE_MS)) return null; // (tests shorten the wait) // a chunk arrived a moment ago: another tab / a slow start

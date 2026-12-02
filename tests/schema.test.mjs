@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { seedData } from '../src/demo.js';
 import { SCHEMA, validate, driverOf } from '../src/schema.js';
 
-const recs = seedData();
+const recs = seedData(new Date(2026, 11, 1));
 const byId = new Map(recs.map((r) => [r.id, r]));
 const lookup = (id) => byId.get(id);
 

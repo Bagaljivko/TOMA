@@ -44,6 +44,13 @@ test('QA: no key is defined twice inside one language (the later one silently wi
   assert.equal(t('trv.stale'), 'Link je zastareo'); assert.ok(!/\{t\}/.test(t('trv.staleVer', { t: '06:00' })) && /06:00/.test(t('trv.staleVer', { t: '06:00' })));
 });
 
+test('wording rule (user, 2026-12-02): Reci Tomi is the rep\'s own recap, never a recording of the conversation with the client', () => {
+  const bad = { sr: /snimi razgovor|snimak razgovora|snimci razgovora|snimljeni razgovor|snimljenim razgovorima|snimanje razgovora|snimaš razgovor|snimamo razgovor/i, en: /record the (call|conversation)|call recording|recording of (a|your|the) call|recorded call|record(ing)? the conversation/i };
+  const hits = [];
+  for (const lang of ['sr', 'en']) for (const [k, v] of Object.entries(DICTS[lang])) for (const s of [].concat(v)) if (typeof s === 'string' && bad[lang].test(s)) hits.push(`${lang} ${k}: ${s.slice(0, 70)}`);
+  assert.deepEqual(hits, []);
+});
+
 test('Reci Tomi wording (user decision): "Snimi razgovor" / "Snimi prvi razgovor" / "Snimi poziv" never appear in the app texts', async () => {
   const fs = await import('node:fs'), path = await import('node:path');
   const dir = path.join(path.dirname(new URL(import.meta.url).pathname), '..', 'src');

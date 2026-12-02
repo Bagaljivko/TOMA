@@ -10,7 +10,7 @@ import { groupStanding, reminderItems, overdueSummary } from '../src/payments.js
 import { isCancelled, live, liveOf, cancelPatch, restorePatch } from '../src/cancel.js';
 import { validate } from '../src/schema.js';
 
-const recs = seedData();
+const recs = seedData(new Date(2026, 11, 1));
 const db = (list) => ({ get: (id) => list.find((r) => r.id === id) || null, all: (type, f) => list.filter((r) => r.type === type && !r.deleted && (!f || f(r))).sort((a, b) => (a.order ?? 0) - (b.order ?? 0)) });
 const v1 = recs.find((r) => r.type === 'vehicle' && r.order === 0);
 const rider = recs.find((r) => r.type === 'passenger' && r.vehicleId === v1.id && r.roomId);

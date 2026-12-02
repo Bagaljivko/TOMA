@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { seedData, sampleExtraction } from '../src/demo.js';
 
-const recs = seedData();
+const recs = seedData(new Date(2026, 11, 1));
 const by = (type) => recs.filter((r) => r.type === type);
 const ids = new Set(recs.map((r) => r.id));
 
@@ -22,7 +22,7 @@ test('ids are unique and references resolve', () => {
   for (const r of by('route')) { assert.ok(ids.has(r.vehicleId)); for (const s of r.stops) assert.ok(ids.has(s.ref), `${r.id} → ${s.ref}`); }
   for (const r of by('room')) { assert.ok(ids.has(r.hotelId)); assert.ok(ids.has(r.typeId)); }
 });
-test('deterministic', () => { assert.deepEqual(seedData(), seedData()); });
+test('deterministic', () => { assert.deepEqual(seedData(new Date(2026, 11, 1)), seedData(new Date(2026, 11, 1))); });
 test('seat capacity: only the van overflows into unserved', () => {
   const unserved = by('passenger').filter((p) => !p.vehicleId);
   assert.equal(unserved.length, 2);

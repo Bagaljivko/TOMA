@@ -9,7 +9,10 @@ const FOLDER_MIME = 'application/vnd.google-apps.folder';
 const q = (s) => encodeURIComponent(s);
 const esc = (s) => String(s).replace(/\\/g, '\\\\').replace(/'/g, "\\'");
 
-export function createDrive({ token, fetchFn = (...a) => fetch(...a), timeout = 20000 }) {
+export const SAMPLE_FOLDER = 'TOMA – Primer', SAMPLE_APP = 'toma-demo';
+/** space: 'demo' → the sample plan's OWN folder ("TOMA – Primer", marked app:'toma-demo' — the real lookup (app:'toma' / name 'TOMA') can never find it, and the reverse); anything else → the real folder. */
+export function createDrive({ token, fetchFn = (...a) => fetch(...a), timeout = 20000, space = 'real' }) {
+  const demo = space === 'demo', folderName = demo ? SAMPLE_FOLDER : FOLDER, folderApp = demo ? SAMPLE_APP : 'toma';
   async function req(url, opts = {}, size = 0, retried = false) {
     const tk = await token(retried);
     const ctrl = new AbortController(), ms = timeout + Math.ceil(size / 16384) * 1000;
@@ -26,7 +29,7 @@ export function createDrive({ token, fetchFn = (...a) => fetch(...a), timeout = 
       if (r.status === 429 || (r.status === 403 && /rateLimitExceeded|userRateLimitExceeded/.test(reasons + ' ' + (err?.message || '')))) {
         throw Object.assign(new Error(`drive ${r.status} rate limit`), { status: r.status, code: 'rate', retryAfter: (Number(r.headers.get('retry-after')) || 0) * 1000 });
       }
-      throw Object.assign(new Error(`drive ${r.status} ${err?.message || ''}`.trim()), { status: r.status });
+      throw Object.assign(new Error(`drive ${r.status} ${err?.message || ''}`.trim()), { status: r.status, reason: (err?.errors || [])[0]?.reason || err?.status || '', reasons });
     }
     return r;
   }
@@ -43,13 +46,21 @@ export function createDrive({ token, fetchFn = (...a) => fetch(...a), timeout = 
   return {
     /** The visible "TOMA" folder (found by its appProperties, else by name; created when missing). */
     async folder() {
-      const tries = [`appProperties has { key='app' and value='toma' } and mimeType='${FOLDER_MIME}' and trashed=false`, `name='${FOLDER}' and mimeType='${FOLDER_MIME}' and trashed=false`];
+      const tries = [`appProperties has { key='app' and value='${folderApp}' } and mimeType='${FOLDER_MIME}' and trashed=false`, `name='${folderName}' and mimeType='${FOLDER_MIME}' and trashed=false`];
       for (const s of tries) {
         const r = await json(`${API}/files?q=${q(s)}&fields=files(id)&spaces=drive&pageSize=10`);
         if (r.files?.[0]?.id) return r.files[0].id;
       }
-      const r = await json(`${API}/files?fields=id`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ name: FOLDER, mimeType: FOLDER_MIME, appProperties: { app: 'toma' }, description: 'TOMA — planovi, profili i rasporedi (sinhronizacija između uređaja). Ne menjaj ručno.' }) });
+      const r = await json(`${API}/files?fields=id`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ name: folderName, mimeType: FOLDER_MIME, appProperties: { app: folderApp }, description: demo ? 'TOMA — izmišljeni primer (sinhronizacija primera između uređaja). Briše se sa „Vrati primer“.' : 'TOMA — planovi, profili i rasporedi (sinhronizacija između uređaja). Ne menjaj ručno.' }) });
       return r.id;
+    },
+    /** "Vrati primer": the sample's folder goes to the Drive trash with everything in it. Only ever the sample folder (found by its own marker, re-checked by name); a missing folder counts as done. */
+    async trashSampleFolder() {
+      if (!demo) throw new Error('trashSampleFolder: sample space only');
+      const r = await json(`${API}/files?q=${q(`appProperties has { key='app' and value='${SAMPLE_APP}' } and mimeType='${FOLDER_MIME}' and trashed=false`)}&fields=files(id,name)&spaces=drive&pageSize=10`);
+      let n = 0;
+      for (const f of r.files || []) if (f.name === SAMPLE_FOLDER) { await req(`${API}/files/${q(f.id)}?fields=id`, { method: 'PATCH', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ trashed: true }) }); n++; }
+      return n;
     },
     /** Device files in the folder: id, name, modifiedTime, appProperties. */
     async list(fid) {

@@ -9,7 +9,7 @@ import { hhmm } from '../src/model.js';
 import { hhmm as solverClock } from '../src/solver.js';
 
 const mk = (recs) => ({ get: (id) => recs.find((r) => r.id === id && !r.deleted) || null, all: (type, f) => recs.filter((r) => r.type === type && !r.deleted && (!f || f(r))).sort((a, b) => (a.order ?? 0) - (b.order ?? 0)) });
-const seed = () => { const recs = seedData(); return { recs, db: mk(recs), plan: recs.find((r) => r.type === 'plan') }; };
+const seed = () => { const recs = seedData(new Date(2026, 11, 1)); return { recs, db: mk(recs), plan: recs.find((r) => r.type === 'plan') }; };
 
 test('days: departure, the days in between, return — a day trip turns its day into "trip"; no return date = one day; same-day return = two entries', () => {
   const { recs, db, plan } = seed();
