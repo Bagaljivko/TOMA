@@ -115,3 +115,29 @@ await t('Typing survives a background change — Rute (a day\'s leave time)', { 
   const r = await page.evaluate(() => ({ v: document.activeElement?.value, c: document.activeElement?.className }));
   expect(/al-num/.test(r.c || '') && r.v === before, `Rute: the time field keeps focus and what was typed ("${before}" → "${r.v}")`);
 });
+
+// QA findings of the speed release
+await t('Speed (QA): a tab that kept its drawing still follows changes that arrive from sync / another tab', { ...PHONE }, async (page) => {
+  await boot(page, '#/pregled'); await page.waitForTimeout(1500);
+  const recs = await page.evaluate(() => JSON.stringify(window.__toma.store.dump().filter((r) => r.type === 'passenger' && !r.deleted).slice(0, 5)));
+  for (let i = 0; i < 2; i++) { await page.evaluate(() => { location.hash = '#/podesavanja'; }); await page.waitForTimeout(400); await page.evaluate(() => { location.hash = '#/pregled'; }); await page.waitForTimeout(500); }
+  await page.waitForTimeout(2000);
+  const before = await page.locator('.v-pregled').innerText();
+  await page.evaluate((j) => { const s = window.__toma.store; s.applyRemote(JSON.parse(j).map((r) => ({ ...r, deleted: true, rev: s.tick() }))); }, recs);
+  await page.waitForTimeout(800);
+  expect((await page.locator('.v-pregled').innerText()) !== before, 'five travelers deleted by "another device": Pregled shows the new numbers');
+});
+
+await t('Speed (QA): the Rute map never keeps a ghost pin — two unserved places with the same spot and count are both drawn and both go away', { ...PHONE }, async (page) => {
+  await boot(page, '#/rute'); await page.waitForSelector('.leaflet-marker-icon .pin', { timeout: 15000 });
+  const n0 = await page.locator('.pin.unserved').count();
+  await page.evaluate(() => { const s = window.__toma.store, g = s.all('group')[0]; for (const nm of ['A', 'B']) { const pl = s.create('place', { name: 'Skola ' + nm, city: 'Čačak', lat: 43.89, lng: 20.35, kind: 'pickup' }); s.create('passenger', { groupId: g.id, firstName: 'Dbg' + nm, lastName: 'Test', age: 12, pickupId: pl.id }); } });
+  await page.waitForTimeout(900);
+  const n1 = await page.locator('.pin.unserved').count();
+  await page.evaluate(() => { const s = window.__toma.store; for (let i = 0; i < 3; i++) { for (const p of s.all('passenger').filter((x) => /^Dbg/.test(x.firstName))) s.update(p.id, { note: 'x' + i + Math.random() }); } });
+  await page.waitForTimeout(900);
+  const n2 = await page.locator('.pin.unserved').count();
+  await page.evaluate(() => { const s = window.__toma.store; s.removeMany(s.all('passenger').filter((x) => /^Dbg/.test(x.firstName)).map((x) => x.id)); }); await page.waitForTimeout(900);
+  const n3 = await page.locator('.pin.unserved').count();
+  expect(n1 === n0 + 2 && n2 === n1 && n3 === n0, `unserved pins: ${n0} → ${n1} → (edited) ${n2} → (deleted) ${n3}`);
+});

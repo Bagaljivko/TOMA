@@ -56,8 +56,8 @@ const DEFAULT = 'pregled';
 // Coming back to a main tab with nothing changed (no record, no preference, same link, language, day and window size) keeps what is drawn:
 // show() asks for a render, and the wrapper below answers only when something is different. Other screens always render (they show live state).
 const KEEP = new Set(['pregled', 'grupe', 'sobe', 'rute']);
-const drawnKey = new Map(); let showing = null;
-const keyNow = () => [storeApi.stampNow(), location.hash, getLang(), new Date().toDateString(), innerWidth, innerHeight].join('|');
+const drawnKey = new Map(), viewReads = new Map(); let showing = null; // viewReads: the record types each screen had read when it was left (restored when it is shown again unchanged)
+const keyNow = () => [storeApi.stampNow(), location.hash, getLang(), new Date().toDateString(), Math.floor(Date.now() / 60000), document.documentElement.classList.contains('is-dark'), innerWidth, innerHeight].join('|'); // minute: "pre 5 min" texts stay right; theme: line colours on the map
 for (const [id, , , v] of ROUTES) {
   if (!KEEP.has(id) || !v.render) continue;
   const draw = v.render;
@@ -116,7 +116,7 @@ function parse() {
   return { name: ROUTES.some(([id]) => id === name) ? name : DEFAULT, params, query: new URLSearchParams(qs) };
 }
 function route() {
-  const { name, params, query } = parse(); const cameFrom = active;
+  const { name, params, query } = parse(); const cameFrom = active; if (cameFrom) viewReads.set(cameFrom, new Set(readLog));
   const entry = ROUTES.find(([id]) => id === name);
   const v = entry[3];
   let sec = mounted.get(name);
@@ -137,7 +137,7 @@ function route() {
   document.title = `${t(entry[2])} · TOMA`;
   const keep = cameFrom !== name && KEEP.has(name) && drawnKey.get(name) === keyNow(); // only a return from another screen: a link inside the same screen may change what show() derives (group, day)
   v.skipped = keep; // true: this visit keeps the drawing
-  if (!keep) resetReads(); shownAt = Date.now();
+  resetReads(); if (keep) for (const x of viewReads.get(name) || ['*']) readLog.add(x); shownAt = Date.now();
   showing = v; try { v.show(params, query); } finally { showing = null; }
 }
 addEventListener('hashchange', route);

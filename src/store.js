@@ -52,7 +52,7 @@ export const events = new EventTarget();
 // so the redraw is skipped. Over-approximate on purpose (event handlers add to it too); '*' = a read that cannot be narrowed.
 export const readLog = new Set();
 const saw = (t) => { readLog.add(t); };
-const guess = (id) => { const k = String(id).split('_')[0], t = k === 'cfg' ? 'config' : Object.keys(PREFIX).find((x) => PREFIX[x] === k); return t || '*'; }; // a record that does not exist (yet): its type from the id
+const guess = (id) => { const k = String(id).split('_')[0], t = k === 'cfg' ? 'config' : Object.keys(PREFIX).find((x) => PREFIX[x] === k); return k === 'sta' ? '*' : t || '*'; }; // 'sta' is both status and staff: unknown. A record that does not exist (yet): its type from the id
 const sawGet = (r, id) => { if (r) readLog.add(r.type); else if (id) readLog.add(guess(id)); };
 export const resetReads = () => readLog.clear();
 let dataVer = 0, prefVer = 0;

@@ -405,6 +405,7 @@ function drawMap() {
   const casing = document.documentElement.classList.contains('is-dark') ? '#111113' : '#fff';
   const nextPins = new Map(); pinActs = new Map();
   const pin = (key, make, act) => { // keep the pin with this exact picture, or make it
+    let n = 0; const base = key; while (nextPins.has(key)) key = `${base}#${++n}`; // two pins with the same picture (same place, same count) are both kept
     if (act) pinActs.set(key, act);
     let l = pinLayers.get(key); if (l) pinLayers.delete(key); else { l = make().addTo(layers); if (act) l.on('click', (e) => { L.DomEvent.stop(e); pinActs.get(key)?.(); }); }
     nextPins.set(key, l);
@@ -459,8 +460,9 @@ function setSnap(s) { snap = s; root.querySelector('.psheet').dataset.snap = s; 
 /** The map area's height, for the sheet's CSS (it slides instead of resizing). Cheap: read once per show / resize. */
 function sheetBox() {
   const el = root?.querySelector('.psheet'); if (!el?.offsetParent) return;
-  const px = `${el.offsetParent.clientHeight}px`; if (el.style.getPropertyValue('--pc') === px) return;
-  el.style.transition = 'none'; el.style.setProperty('--pc', px); const c = el.offsetParent.clientHeight; for (const [k, f] of [['--p92', 0.92], ['--p86', 0.86], ['--p52', 0.52]]) el.style.setProperty(k, `${Math.round(c * f)}px`); // whole pixels: a sheet on a fraction of a pixel draws blurry text el.getBoundingClientRect(); // a new map height moves the sheet at once (only a change of snap slides)
+  const c = el.offsetParent.clientHeight, px = `${c}px`; if (el.style.getPropertyValue('--pc') === px) return;
+  el.style.transition = 'none'; el.style.setProperty('--pc', px); for (const [k, f] of [['--p92', 0.92], ['--p86', 0.86], ['--p52', 0.52]]) el.style.setProperty(k, `${Math.round(c * f)}px`); // whole pixels: a sheet on a fraction of a pixel draws blurry text
+  el.getBoundingClientRect(); // a new map height moves the sheet at once (only a change of snap slides)
   requestAnimationFrame(() => { el.style.transition = ''; });
 }
 addEventListener('resize', () => sheetBox());
