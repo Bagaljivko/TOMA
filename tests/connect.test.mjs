@@ -8,14 +8,21 @@ test('every connection has a tier, a direction, a need and unique id', () => {
   assert.equal(new Set(CONNECTIONS.map((c) => c.id)).size, CONNECTIONS.length);
   for (const c of CONNECTIONS) { assert.ok(TIERS.includes(c.tier), c.id + ' tier'); assert.ok(DIRS.includes(c.dir), c.id + ' dir'); assert.ok(['none', 'key', 'acct'].includes(c.needs), c.id + ' needs'); assert.ok(c.icon, c.id + ' icon'); }
 });
-test('every connection has its five texts in Serbian and English', () => {
+test('every connection has its eight texts (name, sub, what, needs, where, practice, how it works now, where else) in Serbian and English', () => {
   for (const lang of ['sr', 'en']) for (const c of CONNECTIONS) for (const k of KEYS) assert.ok(DICTS[lang][`cn.${c.id}.${k}`], `${lang} cn.${c.id}.${k}`);
 });
 test('the agreed items sit in the agreed tiers (review corrections)', () => {
   const ids = (tier) => byTier(tier).map((c) => c.id);
-  for (const id of ['login', 'wiki', 'nav', 'etur', 'forms', 'cal', 'msg', 'gem', 'wx', 'osm', 'drive', 'xls', 'mail']) assert.ok(ids('on').includes(id), id + ' works today');
-  assert.deepEqual(ids('wait'), ['gmail']);
-  for (const id of ['auto', 'bank', 'ips', 'book', 'eturd', 'fly']) assert.ok(ids('idea').includes(id), id + ' is an idea');
+  assert.deepEqual(ids('on'), ['drive', 'login', 'xls', 'forms', 'gem', 'link', 'osm', 'wiki', 'wx', 'etur', 'cal', 'msg', 'mail', 'nav'], 'Radi danas: 14');
+  assert.deepEqual(ids('wait'), ['live', 'file', 'ips', 'mup'], 'Na čekanju: 4');
+  assert.deepEqual(ids('idea'), ['gmail', 'auto', 'bank', 'book', 'nar', 'prog', 'osig', 'fly'], 'Ideje: 8 (no "eturd")');
+  assert.deepEqual(KEYS, ['n', 's', 'w', 'k', 'd', 'p', 'h', 'g']);
+  const by = Object.fromEntries(CONNECTIONS.map((c) => [c.id, c]));
+  assert.deepEqual([by.link.dir, by.link.icon, by.link.needs], ['both', 'link', 'none']);
+  assert.deepEqual([by.live.dir, by.live.icon, by.live.needs], ['both', 'bus', 'acct']);
+  assert.deepEqual([by.file.dir, by.file.icon], ['out', 'upload']); assert.deepEqual([by.mup.dir, by.mup.icon], ['out', 'shield']);
+  assert.deepEqual([by.nar.dir, by.nar.icon], ['out', 'bus']); assert.deepEqual([by.prog.dir, by.prog.icon], ['out', 'star']); assert.deepEqual([by.osig.dir, by.osig.icon], ['out', 'shield']);
+  assert.equal(DICTS.sr['cn.gmail.n'], 'Gmail integracija'); assert.equal(DICTS.sr['cn.link.n'], 'Linkovi i QR za put'); assert.equal(DICTS.sr['cn.live.n'], 'Roditelji prate put');
 });
 test('no text claims TOMA has "no server" — it says no database of its own; the footer and the sources are exact', () => {
   for (const lang of ['sr', 'en']) {
@@ -42,7 +49,7 @@ test('Povezivanja tells the truth (agency expert check of v0.66.0): who sees the
   assert.ok(!/mesta/.test(sr['cn.wiki.s']) && !/mesta/.test(sr['cn.wiki.w']), 'photos are looked up for hotels only');
   assert.ok(/pregledač/.test(sr['cn.foot']) && /nema svoju bazu .*Google-u, MET Norway-u, OpenStreetMap-u.*Wikimedia.*Microsoftu/.test(sr['cn.foot']), 'the footer names the browser’s speech recognition');
   assert.ok(/roditelje/.test(sr['cn.drive.w']) && /vodiča/.test(sr['cn.drive.w']), 'Drive also holds the parents’ page and the guide’s list');
-  assert.ok(!/prodavac/.test(sr['cn.login.w']) && /Gmail-u/.test(sr['cn.gmail.s']));
+  assert.ok(!/prodavac/.test(sr['cn.login.w']) && /Gmail/.test(sr['cn.gmail.n']));
   for (const k of ['cn.wx.w', 'cn.cal.w', 'cn.etur.w', 'cn.gem.d', 'cn.xls.w', 'cn.nav.d', 'cn.wiki.s', 'cn.foot', 'cn.drive.w']) assert.ok(en[k] && en[k] !== sr[k], 'en ' + k);
   assert.ok(!/in the plan and on/.test(en['cn.wx.w']) && /registers the guests/.test(en['cn.etur.w']) && /Google Maps/.test(en['cn.nav.d']) && !/hotels and places/.test(en['cn.wiki.w']));
 });

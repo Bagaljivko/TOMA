@@ -22,7 +22,7 @@ export const gemErr = (e) => t('gem.e.' + (e?.code || 'server'), { time: e?.rese
 import { playIntro, acronymHTML } from '../intro.js';
 import { startTour } from '../tour.js';
 import { tryPrimer } from '../primer.js';
-import { connectPage, connectSheet } from './connectui.js';
+import { connectPage, connectSheet, connectStart } from './connectui.js';
 import { STEPS, STEP_KEYS, textSize, setTextSize } from '../textsize.js';
 import { WHATS_NEW } from '../whatsnew.js';
 import { privacyBody, privacyWire } from './privacy.js';
@@ -78,7 +78,7 @@ const view = {
     if (!root) return;
     const a = authState(), s = syncStatus(), me = currentUser();
     if (this.sub === 'about') { root.innerHTML = aboutPage(); return; }
-    if (this.sub === 'conn') { root.innerHTML = connectPage(); return; }
+    if (this.sub === 'conn') { root.innerHTML = connectPage(); connectStart(root); return; }
     if (this.sub === 'gemini') { root.innerHTML = geminiPage(); if (geminiKey() && !ls.get('gemini-models', null)?.list?.length) listModels().then(() => { if (this.sub === 'gemini') view.render(); }, () => {}); return; }
     if (this.sub === 'feedback') { root.innerHTML = feedbackPage(); return; }
     if (this.sub === 'look') { root.innerHTML = lookPage(); return; }
