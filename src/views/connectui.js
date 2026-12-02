@@ -3,7 +3,7 @@
 // ("rotate for the full map") opens a full-screen map overlay that also opens by itself in landscape. A tap on a system opens "Šta radi / Šta treba / Kuda idu podaci"
 // + "Primer iz prakse / Kako radi sada / Gde još može". Honest labels only: nothing here sends or connects anything.
 import { t } from '../i18n.js';
-import { esc, icon, sheet, coarse } from '../ui.js';
+import { esc, icon, sheet, coarse, sheetOpen } from '../ui.js';
 import { CONNECTIONS, byTier } from '../connect.js';
 import { geom, stepPulses, PULSE } from '../connectgeom.js';
 
@@ -85,7 +85,7 @@ function watch(map) {
   io.observe(map); kick();
 }
 function unwatch(map) { loops.delete(map); io?.unobserve(map); }
-addEventListener('visibilitychange', () => { document.querySelectorAll('.cn-map').forEach((m) => m.classList.toggle('paused', document.hidden)); kick(); });
+document.addEventListener('visibilitychange', () => { document.querySelectorAll('.cn-map').forEach((m) => m.classList.toggle('paused', document.hidden)); kick(); });
 matchMedia('(prefers-reduced-motion: reduce)').addEventListener?.('change', () => { document.querySelectorAll('.cn-map').forEach((m) => m.classList.toggle('static', reduced())); kick(); });
 /** Called by settings.js after the page is in the DOM (again after it is replaced): start the loops for the maps now on screen. */
 export function connectStart(root) {
@@ -138,7 +138,7 @@ export function openOverlay() {
     const c = e.target.closest('[data-cn]'); if (c && !moved) connectSheet(c.dataset.cn);
   });
   addEventListener('resize', () => { if (ov === el) { const wasFit = k <= fit + 0.01; fit = Math.min(view.clientWidth / W, view.clientHeight / H); if (wasFit) toFit(); else apply(); } });
-  el._esc = (e) => { if (e.key === 'Escape') closeOverlay(); }; document.addEventListener('keydown', el._esc);
+  el._esc = (e) => { if (e.key === 'Escape' && !sheetOpen()) closeOverlay(); }; // (a sheet opened from a node closes first) document.addEventListener('keydown', el._esc);
   watch(map);
   try { if (coarse()) el.requestFullscreen?.().then(() => screen.orientation?.lock?.('landscape').catch(() => {})).catch(() => {}); } catch { /* never fails: an iPhone just shows the fit view */ }
 }

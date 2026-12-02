@@ -1,0 +1,100 @@
+// Povezivanja v2 (approved by the user): 14 / 4 / 8 items, the desktop map fits 1440 × 900, the animated loop, the phone teaser and full-screen map, the sheets with Primer / Kako radi / Gde još, and the "Uskoro" chip.
+import { t, expect, srv, PHONE, DESK } from '../lib.mjs';
+
+const go = async (page, h) => { await page.goto(srv.base + h); await page.waitForFunction(() => window.__toma?.store.all('group').length); await page.waitForTimeout(900); };
+
+await t('Povezivanja (desktop 1440×900): no legend bar; DANAS / SUTRA captions; 14 · 4 · 8; the whole map fits without scrolling; the hub sits between the column extents; no two nodes overlap; the direction key is at the bottom centre', { ...DESK }, async (page) => {
+  await go(page, '#/podesavanja/povezivanja');
+  const m = await page.evaluate(() => {
+    const map = document.querySelector('.cn-mapslot .cn-map'), r = map.getBoundingClientRect();
+    const nodes = [...map.querySelectorAll('.cn-n')].map((e) => { const b = e.getBoundingClientRect(); return { id: e.dataset.cn, l: b.left, r: b.right, t: b.top, b: b.bottom, side: b.left > r.left + 560 ? 'r' : 'l' }; });
+    const hub = map.querySelector('.cn-hub').getBoundingClientRect(), key = map.querySelector('.cn-keyrow .cn-dirs').getBoundingClientRect();
+    let overlap = 0; for (let i = 0; i < nodes.length; i++) for (let j = i + 1; j < nodes.length; j++) { const a = nodes[i], b = nodes[j]; if (a.l < b.r && b.l < a.r && a.t < b.b - 1 && b.t < a.b - 1) overlap++; }
+    const top = Math.min(...nodes.map((n) => n.t)), bot = Math.max(...nodes.map((n) => n.b));
+    return { legend: getComputedStyle(document.querySelector('.cn-leg')).display, caps: [...map.querySelectorAll('.cn-cap')].map((e) => e.innerText.trim()), heads: [...map.querySelectorAll('.cn-gh')].map((e) => e.innerText.replace(/\s+/g, ' ').trim()), n: nodes.length, left: nodes.filter((n) => n.side === 'l').length, overlap, mapBottom: r.bottom, vh: innerHeight, hubMid: (hub.top + hub.bottom) / 2, colMid: (top + bot) / 2, keyMid: (key.left + key.right) / 2, mapMid: (r.left + r.right) / 2, keyBottom: key.bottom };
+  });
+  expect(m.legend === 'none', 'the separate legend bar is gone at ≥ 1120');
+  expect(m.caps.join() === 'DANAS,SUTRA' && /Radi danas\s*14/.test(m.heads[0]) && /Na čekanju\s*4.*Ideje\s*8/.test(m.heads[1]), 'captions and counts: ' + JSON.stringify([m.caps, m.heads]));
+  expect(m.n === 26 && m.left === 14, `26 nodes, 14 on the left (${m.n}, ${m.left})`);
+  expect(m.overlap === 0, 'no two nodes overlap');
+  expect(m.mapBottom <= m.vh && m.keyBottom <= m.vh, `the map fits the window without scrolling: bottom ${Math.round(m.mapBottom)} of ${m.vh}`);
+  expect(Math.abs(m.hubMid - m.colMid) <= 10, `the hub is centred between the column extents: ${Math.round(m.hubMid)} vs ${Math.round(m.colMid)}`);
+  expect(Math.abs(m.keyMid - m.mapMid) <= 4, 'the direction key is at the bottom centre');
+});
+
+await t('Povezivanja: the loop — orange pulses travel the solid lines; it pauses when the page is hidden; under reduced motion everything is static', { ...DESK }, async (page) => {
+  await go(page, '#/podesavanja/povezivanja'); await page.waitForTimeout(800);
+  const pos = () => page.evaluate(() => [...document.querySelectorAll('.cn-mapslot .cn-pulse')].map((g) => g.getAttribute('transform') || '').join('|'));
+  const a = await pos(); await page.waitForTimeout(700); const b = await pos();
+  expect(a !== b, 'the pulses move');
+  const n = await page.evaluate(() => document.querySelectorAll('.cn-mapslot .cn-pulse').length);
+  expect(n === 14 + 6, `one pulse per solid line, two on the six two-way ones (drive, login, xls, forms, gem, link): ${n}`);
+  await page.evaluate(() => { Object.defineProperty(document, 'hidden', { configurable: true, get: () => true }); document.dispatchEvent(new Event('visibilitychange', { bubbles: true })); });
+  await page.waitForTimeout(300); const c = await pos(); await page.waitForTimeout(700); const d = await pos();
+  expect(c === d, 'hidden page: the loop stops');
+  await page.evaluate(() => { Object.defineProperty(document, 'hidden', { configurable: true, get: () => false }); document.dispatchEvent(new Event('visibilitychange', { bubbles: true })); });
+  await page.waitForTimeout(700); expect((await pos()) !== d, 'visible again: it runs again');
+});
+await t('Povezivanja: prefers-reduced-motion — no pulses, no breathing ring, nothing moves', { ...DESK, reducedMotion: 'reduce' }, async (page) => {
+  await go(page, '#/podesavanja/povezivanja'); await page.waitForTimeout(600);
+  const r = await page.evaluate(() => { const m = document.querySelector('.cn-mapslot .cn-map'); return { st: m.classList.contains('static'), pulse: getComputedStyle(m.querySelector('.cn-pulse')).display, br: getComputedStyle(m.querySelector('.cn-br')).animationName, ring: getComputedStyle(m.querySelector('.cn-ring')).display, t: [...m.querySelectorAll('.cn-pulse')].map((g) => g.getAttribute('transform')).join('') }; });
+  expect(r.st && r.pulse === 'none' && r.br === 'none' && r.ring === 'none' && r.t === '', 'static: ' + JSON.stringify(r));
+});
+await t('Povezivanja: a node opens its sheet with the three new sections (Primer iz prakse / Kako radi sada / Gde još može); "Roditelji prate put" opens the Uskoro sheet', { ...DESK }, async (page) => {
+  await go(page, '#/podesavanja/povezivanja');
+  await page.locator('.cn-mapslot [data-cn=link]').first().click(); const s = page.locator('.sheet'); await s.waitFor();
+  const txt = await s.innerText();
+  expect(/Primer iz prakse/i.test(txt) && /Kako radi sada/i.test(txt) && /Gde još može/i.test(txt) && /Marko iz agencije u Kragujevcu/.test(txt), 'link: the three sections are there');
+  await page.keyboard.press('Escape'); await page.waitForTimeout(400);
+  await page.locator('.cn-mapslot [data-cn=live]').first().click(); await s.waitFor();
+  const lt = await s.innerText();
+  expect(/Roditelji prate put uživo/.test(lt) && /Uskoro · posle prelaska na novi hosting/.test(lt) && /Kako će raditi/i.test(lt) && /Roditelji u svakom trenutku/i.test(lt) && /Šta je potrebno/i.test(lt) && /Ovo još ne radi\. Kad bude spremno, uključuješ ga za svako putovanje posebno\./.test(lt), 'the live sheet says what it will do');
+  expect(await s.locator('.lp-art').count() === 1 && await s.locator('.lp-need li').count() === 4, 'illustration and the four needs');
+});
+await t('Grupe: the quiet dashed "USKORO · Roditelji prate put uživo" chip under the action buttons opens the same sheet (phone and desktop)', { ...PHONE }, async (page) => {
+  await go(page, '#/grupe/grp_por');
+  const chip = page.locator('.lp-chip'); await chip.waitFor();
+  expect(/USKORO/.test(await chip.innerText()) && /Roditelji prate put uživo/.test(await chip.innerText()), 'the chip says what it is');
+  expect((await chip.evaluate((e) => getComputedStyle(e).borderTopStyle)) === 'dashed', 'dashed, quiet');
+  await chip.tap(); await page.locator('.sheet .lp-art').waitFor();
+  expect(/Roditelji prate put uživo/.test(await page.locator('.sheet').innerText()), 'the sheet opens');
+});
+await t('Povezivanja (phone, portrait): a teaser card instead of a shrunken map; "Otvori" / a tap opens a full-screen map that opens fit-to-screen; double-tap zooms in and back; a node opens its sheet; ✕ closes', { ...PHONE }, async (page) => {
+  await go(page, '#/podesavanja/povezivanja');
+  const tz = page.locator('.cn-tease'); await tz.waitFor();
+  expect(await page.locator('.cn-mapslot').evaluate((e) => getComputedStyle(e).display) === 'none' && /Mapa povezivanja/.test(await tz.innerText()) && /Okreni telefon — ili dodirni ovde/.test(await tz.innerText()) && /Otvori/.test(await tz.innerText()), 'the teaser card: title, hint, Otvori');
+  const h = await tz.evaluate((e) => e.getBoundingClientRect().height); expect(h >= 180 && h <= 220, 'about 200 px tall: ' + h);
+  expect(await page.locator('.cn-lists').evaluate((e) => getComputedStyle(e).display) !== 'none', 'the lists stay below');
+  await tz.tap(); const ov = page.locator('.cn-ov'); await ov.waitFor();
+  expect(/Povezivanja/.test(await ov.locator('.cn-ov-t').innerText()) && await ov.locator('.cn-ov-x').count() === 1 && /dvaput tapni/.test(await ov.locator('.cn-ov-h').innerText()), 'the pill, the ✕ and the hint');
+  const scale = () => ov.locator('.cn-ov-pan').evaluate((e) => new DOMMatrix(getComputedStyle(e).transform).a);
+  const fit = await scale(); const vw = await page.evaluate(() => innerWidth), vh = await page.evaluate(() => innerHeight);
+  expect(Math.abs(fit - Math.min(vw / 1120, vh / 812)) < 0.01, `opens fit-to-screen: ${fit.toFixed(3)}`);
+  const view = ov.locator('.cn-ov-view'); const bb = await view.boundingBox();
+  await page.touchscreen.tap(bb.x + bb.width / 2, bb.y + 20); await page.waitForTimeout(80); await page.touchscreen.tap(bb.x + bb.width / 2, bb.y + 20); await page.waitForTimeout(250);
+  const zoomed = await scale(); expect(zoomed > fit * 1.8, `double-tap zooms in: ${zoomed.toFixed(2)}`);
+  await page.touchscreen.tap(bb.x + bb.width / 2, bb.y + 20); await page.waitForTimeout(80); await page.touchscreen.tap(bb.x + bb.width / 2, bb.y + 20); await page.waitForTimeout(250);
+  expect(Math.abs((await scale()) - fit) < 0.01, 'double-tap again goes back to the fit view');
+  await ov.locator('[data-cn=drive]').first().dispatchEvent('click'); await page.locator('.sheet').first().waitFor(); await page.waitForTimeout(300);
+  expect(await page.locator('.sheet').count() === 1 && /Google Drive/.test(await page.locator('.sheet').innerText()), 'a node opens one sheet');
+  await page.keyboard.press('Escape'); await page.waitForTimeout(400);
+  await ov.locator('.cn-ov-x').tap(); await ov.waitFor({ state: 'detached' });
+});
+await t('Povezivanja (phone, landscape): the full-screen map opens by itself; rotating back to portrait closes it', { ...PHONE, viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true }, async (page) => {
+  await go(page, '#/podesavanja/povezivanja');
+  await page.locator('.cn-ov').waitFor({ timeout: 4000 });
+  expect(await page.locator('.cn-ov .cn-map').count() === 1, 'the overlay with the whole map is open');
+  await page.evaluate(() => document.fullscreenElement && document.exitFullscreen()); await page.waitForTimeout(300); // (the overlay asks for full screen on a touch device)
+  await page.setViewportSize({ width: 390, height: 844 }); await page.waitForTimeout(500);
+  expect(await page.locator('.cn-ov').count() === 0, 'back to portrait: the overlay is closed');
+});
+await t('Povezivanja (tablet 1024×768, light and dark; phone dark): lists in two columns, no map, nothing overflows; every item opens a sheet that fits', { ...DESK, viewport: { width: 1024, height: 768 } }, async (page) => {
+  for (const scheme of ['light', 'dark']) {
+    await page.emulateMedia({ colorScheme: scheme }); await go(page, '#/podesavanja/povezivanja');
+    const r = await page.evaluate(() => ({ map: getComputedStyle(document.querySelector('.cn-mapslot')).display, cols: getComputedStyle(document.querySelector('.cn-lists')).gridTemplateColumns.split(' ').length, over: document.documentElement.scrollWidth > innerWidth + 1, n: document.querySelectorAll('.cn-lists .cn-r').length }));
+    expect(r.map === 'none' && r.cols === 2 && !r.over && r.n === 26, `${scheme}: ${JSON.stringify(r)}`);
+  }
+  await page.locator('.cn-lists [data-cn=osig]').first().click(); const s = page.locator('.sheet'); await s.waitFor();
+  const fit = await s.evaluate((e) => { const b = e.getBoundingClientRect(); return b.bottom <= innerHeight + 1 && b.right <= innerWidth + 1; });
+  expect(fit && /Spisak za osiguranje/.test(await s.innerText()) && /Šabac|Šapca/.test(await s.innerText()), 'a new item opens a sheet that fits');
+});
