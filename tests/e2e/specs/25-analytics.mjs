@@ -119,7 +119,7 @@ await t('QA fixes (N10): erasing a traveler in an archived trip is refused and s
   await page.evaluate(() => { const S = window.__toma.store; S.update(S.currentTripId(), { archived: true, archivedAt: 1 }); });
   await page.locator('[data-privacy] [data-erase-q]').fill(pax.name);
   await page.locator(`[data-privacy] [data-erase="${pax.id}"]`).first().click();
-  await page.locator('.toast', { hasText: 'u arhivi' }).waitFor({ timeout: 4000 });
+  await page.locator('.toast', { hasText: 'u arhivi' }).first().waitFor({ timeout: 15000 }); // 4 s was too tight for three parallel browsers (the case differed between sequential and parallel in J's v0.69.0 trial)
   expect(await S(page, (s, id) => !!s.get(id), pax.id), 'the traveler is still there — nothing was erased, nothing was claimed');
   // plurals: 1 traveler / 1 cancellation
   await S(page, (s) => { s.update(s.currentTripId(), { archived: false, archivedAt: 0 }); const g = s.all('group')[0]; s.update(s.all('passenger')[1].id, { cancelled: '2027-01-01', kept: 0 }); });
