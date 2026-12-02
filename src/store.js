@@ -435,6 +435,17 @@ export async function reload() {
   return changed.length;
 }
 
+/** Like reload(), for the ids another tab says it wrote: reads just those records instead of the whole database. */
+export async function reloadIds(ids) {
+  await writing;
+  const os = (await open()).transaction('records').objectStore('records');
+  const recs = await Promise.all(ids.map((id) => reqP(os.get(id))));
+  const changed = [];
+  for (const r of recs) { if (!r) continue; observe(r.rev); const cur = cache.get(r.id); if (!cur || cur.rev < r.rev) { put(r.id, r); changed.push(r); } }
+  if (changed.length) emit(changed, true);
+  return changed.length;
+}
+
 /** Demo switch. On: a fresh copy of the sample plan; real data stays untouched in its own database. The caller reloads. */
 const beforeSwitch = [];
 /** Things that must stop before the open space changes (the sync round: it must never carry one space's files into the other). */
