@@ -11,7 +11,7 @@ const device = async (d, dev, opts = {}) => {
   await ctx.route('https://script.google.com/**', (r) => r.abort());
   await installDrive(ctx, d, dev); await ctx.addInitScript(deviceInit(dev, opts));
   const page = await ctx.newPage(); const errs = [];
-  page.on('pageerror', (e) => errs.push(dev + ': ' + e.message));
+  page.on('pageerror', (e) => errs.push(dev + ': ' + e.message + ' ' + String(e.stack || '').split('\n').slice(0, 4).join(' < ')));
   await page.goto(srv.base + '#/pregled'); await page.waitForFunction(() => window.__toma?.store.all('plan').length, null, { timeout: 10000 });
   return { ctx, page, errs };
 };

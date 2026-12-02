@@ -47,7 +47,7 @@ export function startSync({ onApplied } = {}) {
   // This round belongs to ONE space. Once the space is switched (or about to be) every store / Drive call of a round still in flight throws, so a round
   // started in the real space can never read the sample's records, clear the real outbox, or write into the other space's Drive folder (and the reverse).
   let dead = false;
-  const bound = (fn) => (...a) => { if (dead || demoMode() !== (sp === 'demo')) return Promise.reject(Object.assign(new Error('space-changed'), { code: 'space-changed' })); return fn(...a); };
+  const bound = (fn) => (...a) => { if (dead || demoMode() !== (sp === 'demo')) throw Object.assign(new Error('space-changed'), { code: 'space-changed' }); return fn(...a); }; // thrown, not rejected: store.dump is synchronous (a rejected promise would be taken for the record list)
   const guardAll = (o) => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, typeof v === 'function' ? bound(v) : v]));
   onBeforeSpaceSwitch(async () => { dead = true; await stopSync(); });
   const drive = guardAll(createDrive({ token: (force) => getToken({ force, silent: true }), space: sp }));
