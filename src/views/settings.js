@@ -21,6 +21,7 @@ export const gemErr = (e) => t('gem.e.' + (e?.code || 'server'), { time: e?.rese
 import { playIntro, acronymHTML } from '../intro.js';
 import { startTour } from '../tour.js';
 import { tryPrimer } from '../primer.js';
+import { connectPage, connectSheet } from './connectui.js';
 import { STEPS, STEP_KEYS, textSize, setTextSize } from '../textsize.js';
 import { WHATS_NEW } from '../whatsnew.js';
 import { privacyBody, privacyWire } from './privacy.js';
@@ -69,12 +70,13 @@ const view = {
     el.addEventListener('change', (e) => { if (e.target.matches('[data-navapp]')) { setNavApp(e.target.value); toast(t('common.saved')); } });
     if (!hooked) { hooked = true; onAuth(() => view.render()); onInstallChange(() => view.render()); onSync(() => { if (!root) return; if (view.sub === 'main') { view.render(); return; } const c = root.querySelector('[data-sync-card]'); if (c) c.outerHTML = syncCard(); }); }
   },
-  show(params) { this.sub = { 'o-aplikaciji': 'about', gemini: 'gemini', 'povratne-informacije': 'feedback', 'podaci-i-privatnost': 'privacy', 'izgled-i-jezik': 'look', napredno: 'adv', 'google-drive': 'drive' }[params?.[0]] || 'main'; this.render(); root.querySelector('.pane-scroll')?.scrollTo(0, 0); },
+  show(params) { this.sub = { 'o-aplikaciji': 'about', gemini: 'gemini', 'povratne-informacije': 'feedback', 'podaci-i-privatnost': 'privacy', 'izgled-i-jezik': 'look', napredno: 'adv', 'google-drive': 'drive', povezivanja: 'conn' }[params?.[0]] || 'main'; this.render(); root.querySelector('.pane-scroll')?.scrollTo(0, 0); },
   layoutChanged() { this.render(); },
   render() {
     if (!root) return;
     const a = authState(), s = syncStatus(), me = currentUser();
     if (this.sub === 'about') { root.innerHTML = aboutPage(); return; }
+    if (this.sub === 'conn') { root.innerHTML = connectPage(); return; }
     if (this.sub === 'gemini') { root.innerHTML = geminiPage(); if (geminiKey() && !ls.get('gemini-models', null)?.list?.length) listModels().then(() => { if (this.sub === 'gemini') view.render(); }, () => {}); return; }
     if (this.sub === 'feedback') { root.innerHTML = feedbackPage(); return; }
     if (this.sub === 'look') { root.innerHTML = lookPage(); return; }
@@ -272,7 +274,8 @@ function aboutPage() {
           <button type="button" class="set-row btnrow" data-act="tour"><span class="set-ic">${icon('play')}</span><div class="set-t"><b>${esc(t('tour.title'))}</b><small>${esc(t('tour.offerSub'))}</small></div>${icon('chevR', 'dim')}</button>
           <button type="button" class="set-row btnrow" data-act="whatsnew"><span class="set-ic">${icon('spark')}</span><div class="set-t"><b>${esc(t('about.wn', { v: WHATS_NEW[0].v }))}</b><small>${esc(t(WHATS_NEW[0].items[0]))}…</small></div>${icon('chevR', 'dim')}</button>
         </section>
-        <section class="set-sec"><div class="set-group"><button type="button" class="set-row btnrow" data-act="primer"><span class="set-ic">${icon('star')}</span><div class="set-t"><b>${esc(t('ex.try'))}</b><small>${esc(t('ex.trySub'))}</small></div>${icon('chevR', 'dim')}</button></div></section>
+        <section class="set-sec"><div class="set-group"><button type="button" class="set-row btnrow" data-act="primer"><span class="set-ic">${icon('star')}</span><div class="set-t"><b>${esc(t('ex.try'))}</b><small>${esc(t('ex.trySub'))}</small></div>${icon('chevR', 'dim')}</button>
+          <a class="set-row btnrow" href="#/podesavanja/povezivanja"><span class="set-ic">${icon('link')}</span><div class="set-t"><b>${esc(t('cn.row'))}</b><small>${esc(t('cn.rowSub'))}</small></div>${icon('chevR', 'dim')}</a></div></section>
 
         <section class="set-sec"><h2>${esc(t('set.app'))}</h2>
           ${isStandalone() ? `<div class="set-row"><span class="set-ic">${icon('check')}</span><div class="set-t"><b>${esc(t('set.installed'))}</b><small>${esc(t('set.installedHint'))}</small></div></div>`
@@ -298,6 +301,7 @@ function tsSeg() {
 }
 
 async function onClick(e) {
+  const cx = e.target.closest('[data-cx]'); if (cx) { connectSheet(cx.dataset.cx); return; }
   const b = e.target.closest('[data-act]'); if (!b) return;
   const act = b.dataset.act;
   if (act === 'myname') nameSheet();

@@ -36,6 +36,7 @@ export function openPalette(go) {
     { ic: 'moon', label: t('pal.theme'), run: () => { const order = ['system', 'light', 'dark']; local.set('theme', order[(order.indexOf(local.get('theme', 'system')) + 1) % 3]); applyTheme(); } },
     { ic: 'keyboard', label: t('set.shortcuts'), run: showShortcuts },
     { ic: 'star', label: t('ex.try'), run: () => tryPrimer() },
+    { ic: 'link', label: t('cn.title'), run: () => go('#/podesavanja/povezivanja') },
     ...(demoMode() ? [{ ic: 'undo', label: t('ex.reset'), run: resetPrimer }, { ic: 'back', label: t('ex.leave'), run: leavePrimer }] : []),
     { ic: 'play', label: t('tour.title'), run: () => startTour(go) },
     { ic: 'play', label: t('tour.moreTitle'), run: () => startTour(go, 'more') },

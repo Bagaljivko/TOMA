@@ -19,6 +19,7 @@ const TOURS = {
     { hash: '#/grupe/grp_lipa', sel: ['.v-grupe .gd-acts [data-act=remind]'], key: 'p4', trip: 'pln_lipa' },
     { hash: '#/grupe/grp_jelovac', sel: ['.v-grupe .gd-acts [data-act=pay]'], key: 'p5', trip: 'pln_jelovac' },
     { hash: '#/grupe/grp_lipa', sel: ['.v-grupe .gd-acts [data-act=parents]'], key: 'p6', trip: 'pln_lipa' },
+    { hash: '#/podesavanja/povezivanja', sel: ['.cx-map', '.cx-lists'], key: 'p7' },
   ],
   first: [
     { hash: '#/pregled', sel: ['.dash-hero'], key: 'trip' },

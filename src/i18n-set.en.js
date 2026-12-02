@@ -167,4 +167,6 @@ export default {
  'e3.s3': 'Vehicles and hotel',
  'e3.s3d': 'Buses and where travelers sleep',
  'e3.s3go': 'Add',
+ 'tour.p7.t': 'What TOMA works with',
+ 'tour.p7.d': 'Today it works with Google, maps, weather, Excel and messages; the rest is on hold or only an idea. Tap any system for details.',
 };

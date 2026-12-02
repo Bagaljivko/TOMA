@@ -19,6 +19,8 @@ import srCx from './i18n-cx.sr.js'; // E17 / E38 texts (cancelled traveler)
 import enCx from './i18n-cx.en.js';
 import srSet from './i18n-set.sr.js'; // S1 texts (calm Settings)
 import enSet from './i18n-set.en.js';
+import srConn from './i18n-conn.sr.js'; // Povezivanja texts
+import enConn from './i18n-conn.en.js';
 
 const sr = {
   'html.lang': 'sr-Latn',
@@ -919,7 +921,7 @@ const en = {
 Object.assign(sr, srIntake); Object.assign(en, enIntake); Object.assign(sr, srTpl); Object.assign(en, enTpl); Object.assign(sr, srFu); Object.assign(en, enFu); Object.assign(sr, srRc); Object.assign(en, enRc);
 Object.assign(sr, srTrips); Object.assign(en, enTrips);
 Object.assign(sr, srTour); Object.assign(en, enTour);
-Object.assign(sr, srSet); Object.assign(en, enSet);
+Object.assign(sr, srSet); Object.assign(en, enSet); Object.assign(sr, srConn); Object.assign(en, enConn);
 Object.assign(sr, srAn); Object.assign(en, enAn);
 Object.assign(sr, srCx); Object.assign(en, enCx);
 export const DICTS = { sr, en };

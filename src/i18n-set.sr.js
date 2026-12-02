@@ -159,4 +159,6 @@ export default {
  'e3.s3': 'Vozila i hotel',
  'e3.s3d': 'Autobusi i gde putnici spavaju',
  'e3.s3go': 'Dodaj',
+ 'tour.p7.t': 'Sa čim TOMA radi',
+ 'tour.p7.d': 'Danas radi sa Google-om, mapama, prognozom, Excelom i porukama; ostalo je na čekanju ili samo ideja. Dodirni bilo koji sistem za detalje.',
 };
