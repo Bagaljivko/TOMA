@@ -81,7 +81,7 @@ const ownData = async (page) => { // a fresh device with the agency's own (empty
 
 await t('trip details (plan 1.1): own plan asks for them on Pregled; saved name, dates and arrival show everywhere; return before departure refused', { ...DESK }, async (page) => {
   await ownData(page);
-  await page.goto(srv.base + '#/pregled'); await page.locator('.dash-trip').click();
+  await page.goto(srv.base + '#/pregled'); await page.locator('[data-e3] [data-act=trip], .dash-trip').first().click(); // an empty own plan shows the three steps (E3): step 1 is the trip details
   const f = (k) => page.locator(`[data-trip] [data-f=${k}]`);
   expect(await f('arriveBy').inputValue() === '11:00', 'arrival starts at the usual 11:00');
   await f('name').fill('Tara — ekskurzija'); await f('destination').fill('Tara, Kaluđerske Bare');
@@ -96,7 +96,10 @@ await t('trip details (plan 1.1): own plan asks for them on Pregled; saved name,
   await page.waitForFunction(() => window.__toma.store.all('plan')[0].date === '2027-06-10');
   const plan = await page.evaluate(() => window.__toma.store.all('plan')[0]);
   expect(plan.name === 'Tara — ekskurzija' && plan.arriveBy === '10:30' && plan.returnDate === '2027-06-12' && plan.agencyPhone === '+381 11 123 4567' && plan.destination === 'Tara, Kaluđerske Bare', 'all trip fields saved: ' + JSON.stringify(plan));
-  await page.locator('.dash-trip').waitFor({ state: 'detached' });
+  await page.locator('[data-e3] .e3-step.done .e3-name').waitFor();
+  expect((await page.locator('.e3-name').innerText()).includes('Tara — ekskurzija'), 'step 1 shows the saved trip name and dates');
+  await page.evaluate(() => { const S = window.__toma.store, pl = S.all('plan')[0], g = S.create('group', { name: 'G1', kind: 'school', planId: pl.id, order: 0 }); S.create('passenger', { firstName: 'Ana', lastName: 'Ilić', groupId: g.id, planId: pl.id, gender: 'f' }); }); // with travelers the normal Pregled (the hero) takes over
+  await page.locator('.dh-main h1').waitFor();
   expect((await page.locator('.dh-main h1').innerText()).includes('Tara — ekskurzija'), 'hero shows the trip name');
   expect(await page.locator('.dash-hero .hpill').count() > 0, 'hero shows the dates');
   // the pencil opens the same sheet with the saved values

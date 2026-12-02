@@ -159,18 +159,19 @@ function readinessHtml(x, items, score, tips) {
 function e3Html(plan, sum) {
   const done = [!tripIncomplete(plan) && !!plan.name, sum.pax.length > 0, all('vehicle').length > 0 && all('hotel').length > 0];
   const n = done.filter(Boolean).length;
-  const step = (i, ttl, sub, action) => `<li class="e3-step ${done[i] ? 'done' : ''}"><span class="e3-n">${done[i] ? icon('check') : i + 1}</span><span class="e3-t"><b>${esc(ttl)}</b><small>${esc(sub)}</small></span>${done[i] ? '' : action}</li>`;
+  const step = (i, ttl, sub, action) => `<li class="e3-step ${done[i] ? 'done' : ''}"><span class="e3-n">${done[i] ? icon('check') : i + 1}</span><span class="e3-t"><b>${esc(ttl)}</b><small ${i === 0 && done[0] ? 'class="e3-name"' : ''}>${esc(sub)}</small></span>${done[i] ? '' : action}</li>`;
   return `<div class="pane-scroll dash e3">
     <header class="dash-top only-phone"><div><b>${esc(t('nav.home'))}</b><a class="brand-trip" href="#/putovanja" data-go="#/putovanja" title="${esc(t('tr.title'))}"><small>${esc(plan.name || 'TOMA')}</small>${icon('chevD')}</a></div>${meBtn()}</header>
     <section class="e3-card" data-e3 aria-label="${esc(t('e3.title'))}">
       <header><h2>${esc(t('e3.title'))}</h2><span class="e3-of">${esc(t('e3.of', { n }))}</span></header>
       <span class="bar e3-bar"><i style="width:${Math.round(n / 3 * 100)}%"></i></span>
       <ol>
-        ${step(0, t('e3.s1'), t('e3.s1d'), `<button type="button" class="btn small" data-act="trip">${esc(t('e3.s1go'))}</button>`)}
-        ${step(1, t('e3.s2'), t('e3.s2d'), `<span class="e3-acts"><a class="btn primary" href="#/podaci" data-go="#/podaci">${esc(t('e3.s2go'))}</a><a class="btn ghost" href="#/grupe?new=1" data-go="#/grupe?new=1">${esc(t('e3.manual'))}</a></span>`)}
+        ${step(0, t('e3.s1'), done[0] ? [plan.name, dateRange(plan.date, plan.returnDate)].filter(Boolean).join(' · ') : t('e3.s1d'), `<button type="button" class="btn small" data-act="trip">${esc(t('e3.s1go'))}</button>`)}
+        ${step(1, t('e3.s2'), t('e3.s2d'), `<span class="e3-acts"><a class="btn primary" href="#/podaci" data-go="#/podaci">${esc(t('e3.s2go'))}</a>${all('group').length ? '' : `<a class="btn ghost" href="#/grupe?new=1" data-go="#/grupe?new=1">${esc(t('e3.manual'))}</a>`}</span>`)}
         ${step(2, t('e3.s3'), t('e3.s3d'), `<a class="btn small" href="#/rute" data-go="#/rute">${esc(t('e3.s3go'))}</a>`)}
       </ol>
     </section>
+    ${notesCardHtml()}
     <div class="set-group e3-more">
       <a class="set-row btnrow" href="#/reci-tomi" data-go="#/reci-tomi"><span class="set-ic">${icon('mic')}</span><div class="set-t"><b>${esc(t('rc.btn'))}</b><small>${esc(t('rt.say'))}</small></div>${icon('chevR', 'dim')}</a>
       <button type="button" class="set-row btnrow" data-act="primer"><span class="set-ic">${icon('star')}</span><div class="set-t"><b>${esc(t('ex.try'))}</b><small>${esc(t('ex.trySub'))}</small></div>${icon('chevR', 'dim')}</button>

@@ -59,3 +59,24 @@ await t('Isprobaj TOMA: the walkthrough walks seven real screens of the sample t
   await page.locator('.tour-primer [data-tour=leave]').click(); await page.locator('.sheet').waitFor();
   expect(/primera/i.test(await page.locator('.sheet').innerText()), 'the bar asks before leaving the sample');
 });
+await t('Isprobaj TOMA (QA): the PRIMER bar never covers what a step lights or the card, on desktop and phone; the browser Back ends the walk instead of leaving it pointing at a gone screen', { ...DESK }, async (page) => {
+  await FULL(page); await boot(page);
+  for (const [w, h] of [[1440, 900], [390, 844]]) {
+    await page.setViewportSize({ width: w, height: h });
+    await page.evaluate(async () => { const m = await import('./src/primer.js'); m.tryPrimer((x) => { location.hash = x; }); });
+    await page.locator('.tour-card').waitFor();
+    for (let i = 1; i <= 7; i++) {
+      await page.waitForFunction((k) => document.querySelector('.tour-n')?.textContent.startsWith(k + '/') && !document.querySelector('.tour-card.busy'), i, { timeout: 15000 });
+      await page.waitForTimeout(150);
+      const m = await page.evaluate(() => { const bar = document.querySelector('.tour-primer').getBoundingClientRect().bottom, hole = document.querySelector('.tour-hole'), card = document.querySelector('.tour-card').getBoundingClientRect().top; return { bar, hole: hole.style.display === 'none' ? null : hole.getBoundingClientRect().top, card }; });
+      expect((m.hole === null || m.hole >= m.bar - 1) && m.card >= m.bar - 1, `${w}px step ${i}: bar ${m.bar}, lit ${m.hole}, card ${m.card}`);
+      await page.locator('[data-tour=next]').click();
+    }
+    await page.waitForTimeout(300);
+  }
+  await page.evaluate(async () => { const m = await import('./src/primer.js'); m.tryPrimer((x) => { location.hash = x; }); });
+  await page.locator('.tour-card').waitFor(); await page.waitForFunction(() => !document.querySelector('.tour-card.busy')); await page.locator('[data-tour=next]').click();
+  await page.waitForFunction(() => document.querySelector('.tour-n')?.textContent.startsWith('2/') && !document.querySelector('.tour-card.busy'));
+  await page.goBack(); await page.waitForTimeout(500);
+  expect(await page.locator('.tour').count() === 0, 'Back ends the walk');
+});

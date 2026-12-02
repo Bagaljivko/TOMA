@@ -22,9 +22,9 @@ test('no text claims TOMA has "no server" — it says no database of its own; th
     const all = Object.entries(DICTS[lang]).filter(([k]) => k.startsWith('cn.'));
     for (const [k, v] of all) assert.ok(!/\b(nema svoj server|no server|has no server)\b/i.test(String(v)), `${lang} ${k}`);
   }
-  assert.match(DICTS.sr['cn.foot'], /nema svoju bazu .*Google-u, MET Norway-u i OpenStreetMap-u/);
+  assert.match(DICTS.sr['cn.foot'], /nema svoju bazu .*Google-u, MET Norway-u, OpenStreetMap-u.*Wikimedia.*Microsoftu/);
   assert.match(DICTS.sr['cn.osm.d'], /OpenFreeMap © OpenMapTiles © OpenStreetMap \(ODbL\)/);
   assert.match(DICTS.sr['cn.wx.d'], /CC BY 4\.0/);
-  assert.match(DICTS.sr['cn.cal.d'], /TOMA ništa ne šalje — otvara/); assert.match(DICTS.sr['cn.msg.d'], /TOMA ništa ne šalje — otvara/);
+  assert.match(DICTS.sr['cn.cal.d'], /TOMA ništa ne šalje — otvara tvoj kalendar.*Google i Outlook/); assert.match(DICTS.sr['cn.wiki.d'], /Naziv i grad hotela/); assert.match(DICTS.sr['cn.nav.d'], /sve stanice rute/); assert.match(DICTS.sr['cn.msg.d'], /TOMA ništa ne šalje — otvara/);
   assert.match(DICTS.sr['cn.gem.w'], /fotografije, PDF-ove i nalepljene spiskove/); assert.match(DICTS.sr['cn.gem.d'], /Samo delovi koje pošalješ/);
 });

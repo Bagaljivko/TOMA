@@ -54,9 +54,9 @@ await t('hotel from the internet (4.2–4.4): every field with its source, AI co
   expect(await sh.locator('[data-f=checkIn]').inputValue() === '14:00' && await sh.locator('[data-f=checkOut]').inputValue() === '11:00' && (await sh.locator('[data-f=blurb]').inputValue()).includes('jezero'), 'times + description in the form');
   expect(/43\.72680/.test(await sh.locator('[data-pin-tag]').innerText()), 'pin set from OSM');
   expect(/J\. Petrović/.test(await sh.locator('[data-photo]').innerText()), 'photo preview with its credit');
-  expect(await page.evaluate(() => window.__toma.store.all('hotel').some((h) => h.name === 'Hotel Palisad')) === false, 'nothing saved yet');
+  expect(await page.evaluate(() => window.__toma.store.all('hotel').filter((h) => h.name === 'Hotel Palisad').length) === 1, 'nothing saved yet (only the sample\'s own Hotel Palisad)');
   await sh.getByRole('button', { name: 'Sačuvaj' }).click();
-  const saved = await page.waitForFunction(() => window.__toma.store.all('hotel').find((h) => h.name === 'Hotel Palisad')).then((h) => h.jsonValue());
+  const saved = await page.waitForFunction(() => window.__toma.store.all('hotel').find((h) => h.name === 'Hotel Palisad' && h.id !== 'htl_vrh')).then((h) => h.jsonValue());
   expect(saved.lat === 43.7268 && saved.stars === 4 && /^data:image\/|^https:\/\/upload\.wikimedia\.org\//.test(saved.photo) && /J\. Petrović · CC BY-SA 4\.0/.test(saved.photoCredit), 'saved with location, photo and credit: ' + JSON.stringify({ ...saved, photo: String(saved.photo).slice(0, 30) }));
 });
 

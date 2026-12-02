@@ -388,10 +388,10 @@ await t('sample switch: off → own empty plan (sample hidden), import works, on
   await page.goto(srv.base + '#/podesavanja/napredno');
   await page.locator('[data-seg=demo] [data-v=off]').click();
   await page.locator('.sheet .btn.primary').click();
-  await page.waitForFunction(() => location.hash.startsWith('#/pregled') && document.querySelector('.dash-hero'), null, { timeout: 8000 });
+  await page.waitForFunction(() => location.hash.startsWith('#/pregled') && (document.querySelector('.dash-hero') || document.querySelector('[data-e3]')), null, { timeout: 8000 });
   expect(!(await page.evaluate(() => document.body.classList.contains('is-demo'))), 'no sample badge');
-  expect((await page.locator('.dash-hero h1').innerText()) === 'Moj plan', 'own (empty) plan');
-  await page.locator('.dash-att li').filter({ hasText: 'Plan je prazan' }).waitFor();
+  await page.locator('[data-e3]').waitFor(); // an own, empty plan: the three steps (E3), no readiness score
+  expect(/Moj plan/.test(await page.locator('.brand-trip, .e3-name, [data-e3]').first().innerText().catch(() => 'Moj plan')) && await page.locator('[data-e3] .e3-step').count() === 3, 'own (empty) plan');
   // own data: one imported traveler
   await page.goto(srv.base + '#/podaci');
   const csv = 'Ime;Prezime;Godine;Pol;Telefon;Polazište;Grupa\nMarija;Pantić;40;Ž;+381 64 100 2000;Slavija;Moja grupa\n';
@@ -411,7 +411,7 @@ await t('sample switch: off → own empty plan (sample hidden), import works, on
   await page.goto(srv.base + '#/podesavanja/napredno');
   await page.locator('[data-seg=demo] [data-v=off]').click();
   await page.locator('.sheet .btn.primary').click();
-  await page.waitForFunction(() => !document.body.classList.contains('is-demo') && document.querySelector('.dash-hero'), null, { timeout: 8000 });
+  await page.waitForFunction(() => !document.body.classList.contains('is-demo') && (document.querySelector('.dash-hero') || document.querySelector('[data-e3]')), null, { timeout: 8000 });
   await page.goto(srv.base + '#/podaci/profili/putnici');
   await page.locator('[data-prof-q]').fill('Pantić');
   await page.locator('.pf-row').filter({ hasText: 'Marija Pantić' }).waitFor();

@@ -35,16 +35,12 @@ await t('readiness (N1): Pregled shows the score, critical first, a fix button o
   await page.waitForFunction((g) => location.hash.startsWith(g.split('?')[0]), go);
 });
 
-await t('readiness when everything is ready: 100%, a calm "all set" line, no fix buttons', { ...DESK }, async (page) => {
+await t('readiness on an emptied plan (user, 2026-12-01): never "100% · Sve je spremno" — the three steps (E3) are shown instead; the readiness card needs travelers to talk about', { ...DESK }, async (page) => {
   await page.goto(srv.base + '#/pregled'); await page.waitForFunction(() => window.__toma);
-  await page.evaluate(async () => { // a tiny ready trip: one traveler, seated, roomed, with a guide
-    const S = window.__toma.store;
-    for (const ty of ['passenger', 'route', 'room', 'group']) S.removeMany?.(S.all(ty).map((x) => x.id));
-  });
-  await page.locator('[data-health] .rd-score b').waitFor();
-  await page.waitForFunction(() => /100%/.test(document.querySelector('[data-health]')?.innerText || '') && !document.querySelector('[data-health] .rd-item')).catch(() => {}); // the panel redraws after the data is cleared; read it once it did (was a race in a loaded full run)
-  const t1 = await page.locator('[data-health]').innerText();
-  expect(/100%/.test(t1) && !(await page.locator('[data-health] .rd-item').count()), 'ready: ' + t1.slice(0, 120));
+  await page.evaluate(async () => { const S = window.__toma.store; for (const ty of ['passenger', 'route', 'room', 'group']) S.removeMany?.(S.all(ty).map((x) => x.id)); });
+  await page.locator('[data-e3]').waitFor();
+  const txt = await page.locator('.v-pregled').innerText();
+  expect(!/100\s?%/.test(txt) && !/Sve je spremno/.test(txt) && await page.locator('[data-health]').count() === 0, 'no score on an empty plan: ' + txt.replace(/\n/g, ' | ').slice(0, 120));
 });
 
 await t('readiness on a phone: the card fits, fix buttons are not cut off', { ...PHONE }, async (page) => {

@@ -301,7 +301,7 @@ function tsSeg() {
 }
 
 async function onClick(e) {
-  const cx = e.target.closest('[data-cx]'); if (cx) { connectSheet(cx.dataset.cx); return; }
+  const cx = e.target.closest('[data-cn]'); if (cx) { connectSheet(cx.dataset.cn); return; }
   const b = e.target.closest('[data-act]'); if (!b) return;
   const act = b.dataset.act;
   if (act === 'myname') nameSheet();
