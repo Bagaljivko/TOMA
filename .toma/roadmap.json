@@ -1865,6 +1865,41 @@
         "payment provider",
         "fiscal receipts check"
       ]
+    },
+    {
+      "id": "SEND.FILE",
+      "src": "orchestrator 2026-12-02 (agency expert, Povezivanja check)",
+      "title": "\"Pošalji fajl\": rooming / kitchen / manifest Excel via the phone's share menu straight into Viber or mail (today Excel only downloads; the share menu is used for the plan copy only)",
+      "status": "proposed",
+      "effort": "S"
+    },
+    {
+      "id": "ORDER.BUS",
+      "src": "orchestrator 2026-12-02 (agency expert, Povezivanja check)",
+      "title": "\"Narudžbenica prevozniku\": order form for the carrier generated from the plan (vehicles, seats, times, route, price, confirmation deadline)",
+      "status": "proposed",
+      "effort": "S"
+    },
+    {
+      "id": "PROG.BOOK",
+      "src": "orchestrator 2026-12-02 (agency expert, Povezivanja check)",
+      "title": "\"Rezervacije programa\": bookings for program items (Šargan osmica, Drvengrad, Stopića pećina...) — status requested / confirmed / paid, time slot, headcount, group-booking letter",
+      "status": "proposed",
+      "effort": "S"
+    },
+    {
+      "id": "INSURE.LIST",
+      "src": "orchestrator 2026-12-02 (agency expert, Povezivanja check)",
+      "title": "\"Spisak za putno osiguranje\": travelers (name, date of birth, passport) as a file for the insurer; never in links; ties to E34 and ZZPL for children",
+      "status": "proposed",
+      "effort": "S"
+    },
+    {
+      "id": "POLICE.BUS",
+      "src": "orchestrator 2026-12-02 (agency expert, Povezivanja check)",
+      "title": "\"Najava pregleda autobusa saobraćajnoj policiji\": a ready letter from the plan (plates, drivers, route, dates, numbers); who sends it, to which police department and how many days ahead = to confirm",
+      "status": "proposed",
+      "effort": "S"
     }
   ],
   "done_recently": [
