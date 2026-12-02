@@ -411,7 +411,11 @@ export async function reload() {
 }
 
 /** Demo switch. On: a fresh copy of the sample plan; real data stays untouched in its own database. The caller reloads. */
+const beforeSwitch = [];
+/** Things that must stop before the open space changes (the sync round: it must never carry one space's files into the other). */
+export const onBeforeSpaceSwitch = (fn) => { beforeSwitch.push(fn); };
 export async function setDemo(on, seed) {
+  for (const f of beforeSwitch) { try { await f(); } catch { /* a stuck hook never blocks the switch */ } }
   await writing;
   if (on) { ls.set('demo', true); dbp?.then((db) => db.close()); dbp = null; await resetAll(seed); }
   else { ls.set('demo', false); dbp?.then((db) => db.close()); dbp = null; }

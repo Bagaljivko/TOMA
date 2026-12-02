@@ -1746,8 +1746,36 @@
       "id": "LK.short",
       "src": "user 2026-12-02",
       "title": "Short links everywhere: compact schema encoding, Drive-hosted package (short id+key link) with self-contained fallback, message with the link alone on the last line, size-budget test per link type; later toma.link/abc on the new hosting",
-      "status": "NEXT (v0.61.0), toma-qa inventory done 2026-12-02",
+      "status": "PARTLY BUILT in v0.63.0: the parents' page is a short hosted link (sealed Drive file, neutral name, updated in place, fallback #d=), messages end with the link alone (test), size budget test on the self-contained parents link. NOT built: driver sheet stays self-contained by the toma-tech-privacy review (boarding names); compact schema encoding / packing-list flag for the fallback links; intake form link; toma.link/abc on the new hosting.",
       "effort": "L"
+    },
+    {
+      "id": "LK.drv",
+      "src": "toma-tech-privacy review 2026-12-02",
+      "title": "Driver sheet on Drive as an OPT-IN toggle with explicit consent text (a Drive file with boarding names exists, who can open it, how to delete it); default stays the self-contained link",
+      "status": "proposed",
+      "effort": "M"
+    },
+    {
+      "id": "LK.compact",
+      "src": "toma-qa inventory 2026-12-02",
+      "title": "Smaller fallback links: default packing list as a 1-char flag (-10–15 %), short ids instead of grp_….pln_…, drop `v`, `at` in seconds, photo path as index, a static key table; SMS length warning for the driver message (a Serbian letter makes every SMS part 70 chars)",
+      "status": "proposed",
+      "effort": "M"
+    },
+    {
+      "id": "LK.expiry",
+      "src": "toma-tech-privacy review",
+      "title": "Hosted files outlive their `exp` until the planner's app deletes them: delete expired/archived trips' parents files on next app open (today only on group delete); check GOOGLE_API_KEY referrer restriction and quota (one key for every viewer)",
+      "status": "proposed",
+      "effort": "S"
+    },
+    {
+      "id": "SS.reset",
+      "src": "orchestrator 2026-12-02",
+      "title": "\"Vrati primer\" on one device should reset the sample on the other devices (a reset marker/epoch in the sample folder; today the other device would re-upload its old sample)",
+      "status": "proposed",
+      "effort": "S"
     }
   ],
   "done_recently": [
