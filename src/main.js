@@ -155,10 +155,22 @@ storeEvents.addEventListener('change', (e) => {
 // A store change redraws the open screen once per frame. A screen may answer `changed(types)` with true when it already handled the change itself
 // (the hotel catalogue redraws its own list; the whole Podaci screen — and the search field in it — stays as it is).
 const seenTypes = new Set(); let seenAll = false;
+// A background change (sync, another tab, a timer) redraws the open screen — but a person typing in one of its fields must keep the focus, the caret and the
+// text they have typed (they are not saved yet). The field is found again after the redraw by what it is (tag, type, attributes) and its place.
+const FIELD = 'input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=hidden]):not([type=button]):not([type=submit]), textarea';
+const fieldSig = (e) => `${e.tagName}|${[...e.attributes].filter((a) => /^(id|name|type|placeholder|aria-label|data-(?!1p|bw|lp|form-type))/.test(a.name)).map((a) => `${a.name}=${a.value}`).sort().join(';')}`; // what the field is (the no-autofill attributes are added a moment after a redraw, so they are left out)
+const typing = () => { const a = document.activeElement, sec = a?.matches?.(FIELD) && a.closest('.view'); if (!sec || sec.hidden) return null; const all = [...sec.querySelectorAll(FIELD)]; return { sec, sig: fieldSig(a), idx: all.indexOf(a), value: a.value, from: a.selectionStart, to: a.selectionEnd, scroll: sec.scrollTop }; };
+const resumeTyping = (k) => {
+  const all = [...k.sec.querySelectorAll(FIELD)].filter((e) => fieldSig(e) === k.sig); if (!all.length) return;
+  const el = all.find((e) => [...k.sec.querySelectorAll(FIELD)].indexOf(e) === k.idx) || all[0];
+  if (document.activeElement === el && el.value === k.value) return;
+  if (el.value !== k.value) el.value = k.value;
+  el.focus({ preventScroll: true }); try { el.setSelectionRange(k.from, k.to); } catch { /* a field without a caret (number, time) */ }
+};
 storeEvents.addEventListener('change', (e) => {
   const ty = e.detail?.types; if (!ty || ty.includes('*') || e.detail?.trip) seenAll = true; else ty.forEach((x) => seenTypes.add(x));
   cancelAnimationFrame(raf);
-  raf = requestAnimationFrame(() => { const v = ROUTES.find(([id]) => id === active)?.[3], types = [...seenTypes], all = seenAll; seenTypes.clear(); seenAll = false; if (!all && types.length) { if (v?.changed?.(types) === true) return; if (Date.now() - shownAt > 1500 && !readLog.has('*') && readLog.size && types.every((x) => !readLog.has(x))) return; } /* nothing this screen has read changed: no redraw */ v?.render(); });
+  raf = requestAnimationFrame(() => { const v = ROUTES.find(([id]) => id === active)?.[3], types = [...seenTypes], all = seenAll; seenTypes.clear(); seenAll = false; if (!all && types.length) { if (v?.changed?.(types) === true) return; if (Date.now() - shownAt > 1500 && !readLog.has('*') && readLog.size && types.every((x) => !readLog.has(x))) return; } /* nothing this screen has read changed: no redraw */ const k = typing(); v?.render(); if (k) resumeTyping(k); });
 });
 onLang(() => {
   resetReads();

@@ -1,5 +1,5 @@
 // Speed release: a screen that nothing changed for keeps its drawing, a change to a type it never read does not redraw it, the Rute map keeps unchanged pins.
-import { t, expect, srv, PHONE } from '../lib.mjs';
+import { t, expect, srv, PHONE, DESK } from '../lib.mjs';
 
 const boot = async (page, h) => { await page.goto(srv.base + h); await page.waitForFunction(() => window.__toma?.store.all('group').length); await page.waitForTimeout(600); };
 const mark = (page, sel) => page.evaluate((s) => { const e = document.querySelector(s); if (e) e.dataset.kept = '1'; return !!e; }, sel);
@@ -89,4 +89,29 @@ await t('Speed: sample photos load as thumbnails / WebP (srcset) and every size 
   const urls = await page.evaluate((s) => s.split(',').map((x) => x.trim().split(' ')[0]), r.srcset);
   const ok = []; for (const u of urls) ok.push((await page.request.get(srv.base + u)).status());
   expect(ok.every((x) => x === 200) && !bad.length, 'every size answers 200: ' + ok.join(',') + ' ' + bad.join(';'));
+});
+
+// Typing survives a background change: a record changes (sync, another tab) while a person is typing in an inline field of the screen — the focus, the caret and the unsaved text stay.
+const bg = (page) => page.evaluate(() => { const s = window.__toma.store; s.update(s.all('plan')[0].id, { agency: 'Bg ' + Math.random() }); const g = s.all('group')[0]; s.update(g.id, { note: 'bg' + Math.random() }); const h = s.all('hotel')[0]; if (h) s.update(h.id, { note: 'bg' + Math.random() }); const p = s.all('passenger')[0]; if (p) s.update(p.id, { note: 'bg' + Math.random() }); const v = s.all('vehicle')[0]; if (v) s.update(v.id, { note: 'bg' + Math.random() }); });
+const stays = async (page, loc, typed, why) => {
+  await loc.focus(); await page.keyboard.type(typed); await page.waitForTimeout(150);
+  await bg(page); await page.waitForTimeout(600);
+  const r = await page.evaluate(() => ({ v: document.activeElement?.value, tag: document.activeElement?.tagName }));
+  expect(r.v?.endsWith(typed) && /INPUT|TEXTAREA/.test(r.tag || ''), `${why}: still focused with the typed text (value "${r.v}")`);
+  await page.keyboard.type('x'); expect((await page.evaluate(() => document.activeElement?.value || '')).endsWith(typed + 'x'), `${why}: typing carries on`);
+};
+await t('Typing survives a background change — Podaci (profile search)', { ...PHONE }, async (page) => {
+  await boot(page, '#/podaci/profili/putnici'); await stays(page, page.locator('.view:not([hidden]) [data-prof-q]'), 'iv', 'Podaci search');
+});
+await t('Typing survives a background change — Sobe (desktop hotel search)', { ...DESK }, async (page) => {
+  await boot(page, '#/sobe'); await page.evaluate(() => { const s = window.__toma.store; for (let i = 0; i < 6; i++) s.create('hotel', { name: 'Hotel Probni ' + i, stars: 3 }); }); await page.waitForTimeout(600);
+  await stays(page, page.locator('.view:not([hidden]) [data-hs-q]'), 'pal', 'Sobe search');
+});
+await t('Typing survives a background change — Rute (a day\'s leave time)', { ...PHONE }, async (page) => {
+  await boot(page, '#/rute?d=2'); await page.waitForTimeout(600);
+  const f = page.locator('.view:not([hidden]) input.al-num').first(); await f.waitFor();
+  await f.focus(); await page.keyboard.press('End'); await page.keyboard.type('5'); await page.waitForTimeout(150);
+  const before = await f.inputValue(); await bg(page); await page.waitForTimeout(600);
+  const r = await page.evaluate(() => ({ v: document.activeElement?.value, c: document.activeElement?.className }));
+  expect(/al-num/.test(r.c || '') && r.v === before, `Rute: the time field keeps focus and what was typed ("${before}" → "${r.v}")`);
 });
