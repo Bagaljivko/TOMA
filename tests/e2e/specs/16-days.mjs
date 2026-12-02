@@ -173,6 +173,7 @@ await t('days (6.4): the return is edited like the departure (order, vehicle), g
   await page.evaluate(() => { const S = window.__toma.store, r = S.all('route').find((x) => x.stops.filter((s) => s.kind === 'pickup').length > 1), st = [...r.stops]; [st[0], st[1]] = [st[1], st[0]]; S.update(r.id, { stops: st }); });
   await left.locator('[data-dy-stale]').waitFor();
   await ready(page, '#/pregled');
+  await page.waitForFunction(() => document.querySelector('[data-program] [data-day-row="2"] [data-day-tag]')?.innerText === 'proveri', null, { timeout: 5000 }).catch(() => {}); // (the day row is drawn a moment after the screen: one built run read it too early)
   expect((await page.locator('[data-program] [data-day-row="2"] [data-day-tag]').innerText()) === 'proveri', 'Pregled says the return needs a look');
   await page.locator('[data-program] [data-day-row="2"]').click();
   await left.locator('[data-dy-stale] [data-act=remakeReturn]').click();
