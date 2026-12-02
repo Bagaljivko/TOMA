@@ -60,7 +60,8 @@ await t('Dodaj hotel (Sobe): "U ovom putovanju", destination chips, recent / fav
   expect(/Dodaj hotel/.test(await sh.innerText()) && /U ovom putovanju/.test(await sh.innerText()) && /nedavno korišćeni/i.test(await sh.innerText()), 'sections: ' + (await sh.innerText()).replace(/\s+/g, ' ').slice(0, 160));
   expect(await sh.locator('.hc-intrip .chip').count() >= 3 && await sh.locator('.hc-places .chip').count() >= 4, 'in-trip chips and destination chips');
   await sh.locator('[data-hc-q]').fill('kopaonik'); await page.waitForTimeout(250);
-  expect(await sh.locator('.hc-pr').count() === 2, 'search by place: ' + await sh.locator('.hc-pr b').allInnerTexts());
+  const names = await sh.locator('.hc-pr b').allInnerTexts();
+  expect(names.length >= 2 && /Grand Kopaonik/.test(names[0]) && /Putnik Kopaonik/.test(names[1]), 'search by place: the agency\'s own hotels come first (the offline list follows): ' + names.slice(0, 4));
   await sh.locator('.hc-pr').nth(0).click(); await sh.locator('.hc-pr').nth(1).click();
   const add = page.getByRole('button', { name: /Dodaj 2 hotela/ }); expect(await add.count() === 1, 'the button counts the picked hotels'); await add.click(); await page.waitForTimeout(500);
   const added = await page.evaluate((n0) => { const S = window.__toma.store, hs = S.all('hotel'); return { n: hs.length - n0, kop: hs.find((h) => h.name === 'Hotel Grand Kopaonik') }; }, n0);
@@ -128,4 +129,23 @@ await t('Dodaj hotel is reachable on desktop with one hotel and with up to four 
   await page.locator('.v-sobe [data-hs=add]').click(); await page.locator('.hc-pick').waitFor(); await page.keyboard.press('Escape'); await page.locator('.hc-pick').waitFor({ state: 'detached' });
   await page.evaluate(() => { const S = window.__toma.store; S.removeMany(S.all('hotel').slice(1).map((h) => h.id)); }); await page.waitForTimeout(400);
   expect(await page.locator('.v-sobe [data-hs=add]').count() === 1 && await page.locator('.v-sobe .hpc').count() === 0, 'one hotel: no cards, still an add button');
+});
+
+await t('Dodaj hotel with the REAL offline list (OpenStreetMap): "Zlatibor" and "Sokobanja" find places to stay, the ODbL attribution shows, the list loads only when searched, and the search still works offline', { ...DESK }, async (page) => {
+  await FULL(page);
+  const hits = []; page.on('request', (r) => { if (/data\/stays-rs\.json/.test(r.url())) hits.push(r.url()); });
+  await boot(page, '#/sobe');
+  expect(hits.length === 0, 'the list is not loaded with the app: ' + hits.length);
+  await openPicker(page);
+  const sh = page.locator('.hc-pick'); await sh.waitFor(); expect(hits.length === 0, 'nor when the picker opens, before anyone types');
+  await sh.locator('[data-hc-q]').fill('zlatibor'); await page.waitForFunction(() => document.querySelectorAll('.hc-pick [data-hc-pick^="osm:"]').length >= 3, null, { timeout: 8000 });
+  expect(hits.length === 1, 'loaded once, when searched: ' + hits.length);
+  expect(/OpenStreetMap/.test(await sh.innerText()) && /ODbL/.test(await sh.innerText()), 'the attribution is shown with the results');
+  expect(!/[Ѐ-ӿ]/.test(await sh.innerText()), 'no Cyrillic on the screen');
+  await sh.locator('[data-hc-q]').fill('sokobanja'); await page.waitForFunction(() => /sokobanj/i.test(document.querySelector('.hc-pick').innerText) && document.querySelectorAll('.hc-pick .hc-pr').length >= 2, null, { timeout: 8000 });
+  await page.context().setOffline(true);
+  await sh.locator('[data-hc-q]').fill('palisad'); await page.waitForTimeout(600);
+  const offline = await sh.locator('.hc-pr b').allInnerTexts();
+  expect(offline.length >= 1 && offline.some((x) => /Palisad/i.test(x)), 'offline: the list answers from memory: ' + offline.slice(0, 3));
+  await page.context().setOffline(false);
 });
