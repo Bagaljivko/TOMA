@@ -1979,3 +1979,10 @@ svg.ln.wait line { stroke: var(--muted); stroke-dasharray: 6 4; } svg.ln.idea li
   .v-sobe .vh-t { display: contents; } .v-sobe .vh-t h1 { grid-area: 1 / 1; } .v-sobe .vh-t .sub { grid-area: 2 / 1 / 3 / 3; white-space: normal; }
   .v-sobe .vh-a { grid-area: 1 / 2; flex-wrap: nowrap; gap: 6px; margin-right: 52px; } /* the gear (me-btn) is placed at the top right by the shell: keep clear of it */
 }
+
+/* Pitanja i odgovori */
+.faq { display: grid; gap: 8px; } .faq-i { border: 1px solid var(--line); border-radius: var(--r-row); background: var(--surface); }
+.faq-i summary { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 52px; padding: 8px 14px; cursor: pointer; font-weight: 620; list-style: none; } .faq-i summary::-webkit-details-marker { display: none; }
+.faq-i summary .ic { width: 18px; height: 18px; color: var(--muted); flex: none; transition: transform .15s; } .faq-i[open] summary .ic { transform: rotate(180deg); }
+.faq-i p { margin: 0; padding: 0 14px 14px; color: var(--text-2); line-height: 1.5; font-size: calc(14.5px * var(--ts)); }
+.faq-i summary:focus-visible { outline: 2px solid var(--text); outline-offset: -2px; border-radius: var(--r-row); }

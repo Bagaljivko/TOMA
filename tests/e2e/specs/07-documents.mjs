@@ -45,7 +45,7 @@ await t('documents (5.2/5.3): Podaci lists five documents; passenger list prints
 await t('documents (5.3): Excel is a real .xlsx — one sheet per hotel, read back by TOMA\'s own Excel reader with the same rows', { ...DESK }, async (page) => {
   await page.goto(srv.base + '#/podaci'); await page.waitForFunction(() => window.__toma);
   const [dl] = await Promise.all([page.waitForEvent('download'), page.locator('[data-dx-xlsx=rooming]').click()]);
-  expect(/^Rooming lista za hotel - Zlatibor .+\.xlsx$/.test(dl.suggestedFilename()), 'file name: ' + dl.suggestedFilename());
+  expect(/^PRIMER - Rooming lista za hotel - Zlatibor .+\.xlsx$/.test(dl.suggestedFilename()), 'file name (the sample says PRIMER): ' + dl.suggestedFilename());
   const bytes = readFileSync(await dl.path());
   expect(bytes[0] === 0x50 && bytes[1] === 0x4b, 'a zip (xlsx) file');
   const back = await page.evaluate(async (b64) => {
@@ -54,7 +54,7 @@ await t('documents (5.3): Excel is a real .xlsx — one sheet per hotel, read ba
     const first = await R.readXlsx(buf);
     const hs = S.all('hotel', (h) => S.all('group', (g) => g.hotelId === h.id).length).sort((a, b) => a.name.localeCompare(b.name, 'sr'));
     const r = D.rooming(hs[0].id, { db: S });
-    return { n: first.length, want: r.rows.length + 1, head: first[0], guest: first[1]?.[2], wantGuest: r.rows[0]?.[2] };
+    return { n: first.length, want: r.rows.length + 2, /* head + rows + the sample's PRIMER closing row */ head: first[0], guest: first[1]?.[2], wantGuest: r.rows[0]?.[2] };
   }, bytes.toString('base64'));
   expect(back.n === back.want && back.head[0] === 'Soba' && back.guest === back.wantGuest, 'same rows read back: ' + JSON.stringify(back));
 });

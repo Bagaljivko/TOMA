@@ -2,9 +2,10 @@
 // a permanent small 'Primer' marker, 'Vrati primer' (back to the starting state), 'Izađi iz primera' and a calm banner once the sample has been open for 24 hours.
 import { demoMode, setDemo, local } from './store.js';
 import { t } from './i18n.js';
-import { confirmSheet, esc } from './ui.js';
+import { confirmSheet, esc, toast } from './ui.js';
 import { seedAll } from './demo.js';
 import { startTour } from './tour.js';
+import { looksReal } from './realnum.js';
 
 const SINCE = 'primer-since', LATER = 'primer-later', DAY = 864e5;
 const go = () => { location.hash = '#/pregled'; location.reload(); };
@@ -36,10 +37,20 @@ function banner() {
   el.querySelector('[data-later]').onclick = () => { el.remove(); local.set(LATER, Date.now() + DAY); };
   document.body.append(el);
 }
+/** A real phone number or JMBG typed into the sample is a mistake worth a quiet word: the sample is not where real people's data belongs (it can be shown on a projector). One hint per visit. */
+let warned = false;
+function onTyped(e) {
+  if (warned || !demoMode()) return;
+  const el = e.target; if (!el || !/^(INPUT|TEXTAREA)$/.test(el.tagName) || el.type === 'password' || el.hasAttribute('data-own')) return;
+  if (!looksReal(el.value)) return;
+  warned = true;
+  toast(t('ex.realNo'), { action: t('ex.back'), onAction: leavePrimer, ms: 8000 });
+}
 /** Call once after the app has started. */
 export function startPrimer() {
   if (!demoMode()) { local.del(SINCE); local.del(LATER); return; } // the 24 h count starts again whenever the sample is switched on
   if (!document.querySelector('.primer-pill')) { const p = document.createElement('span'); p.className = 'primer-pill'; p.textContent = t('ex.pill'); p.title = t('ex.pillHint'); document.body.append(p); }
   if (local.get('primer-tour', 0)) { local.del('primer-tour'); setTimeout(() => startTour((h) => { location.hash = h; }, 'primer'), 700); } // right after 'Isprobaj TOMA' switched the sample on
+  document.addEventListener('change', onTyped, true); // a value the person typed and left
   banner(); document.addEventListener('visibilitychange', () => { if (!document.hidden) banner(); }); // back to the app after a day: the banner appears (no timer needed)
 }
