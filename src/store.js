@@ -41,6 +41,8 @@ const ls = {
   del: (k) => { try { localStorage.removeItem(`${NS}-${k}`); } catch {} },
   keys: (prefix = '') => { try { return Object.keys(localStorage).filter((k) => k.startsWith(`${NS}-${prefix}`)).map((k) => k.slice(NS.length + 1)); } catch { return []; } },
 };
+/** The space THIS page was opened in (fixed at load): another tab switching the sample on or off must not change where this tab sends things. */
+export const pageSpace = demoMode() ? 'demo' : 'real';
 export { ls as local }; // device-only preferences (language, theme, pane widths) — never synced
 
 export function deviceId() {
@@ -186,7 +188,8 @@ export function newId(type) { return `${PREFIX[type] || type.slice(0, 3)}_${Date
 function stamp(rec, by, isNew) {
   const now = Date.now();
   if (isNew) { rec.createdAt = rec.createdAt || now; rec.createdBy = rec.createdBy || by; }
-  rec.updatedAt = now; rec.updatedBy = by; rec.rev = tick(now);
+  rec.updatedAt = now; rec.updatedBy = by;
+  rec.rev = by === 'seed' ? `${pad(1, 16)}:0000:seed` : tick(now); // v0.60: a sample record nobody touched is the OLDEST version of itself, so a device that seeds later can never overwrite another device's edit or deletion when the sample syncs
   return rec;
 }
 // ---- one undo stack for the whole app (desktop Ctrl+Z / Ctrl+Shift+Z): the planner's own edits of the open trip, grouped per turn of the event loop

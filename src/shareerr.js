@@ -7,7 +7,7 @@ export function shareFailure(e, step = '') {
   if (e?.code === 'network' || e?.code === 'timeout') return { key: 'gl.e.net', reason };
   if (e?.status === 403 || e?.status === 401) {
     if (step === 'share' && POLICY.test(`${reason} ${e?.message || ''}`)) return { key: 'gl.e.share', reason };
-    return { key: 'gl.e.denied', reason: reason || String(e?.message || '').replace(/^drive \d+\s*/, '').slice(0, 80) || `HTTP ${e.status}` };
+    return { key: step === 'update' || step === 'revoke' ? 'gl.e.deniedKeep' : 'gl.e.denied', reason: reason || String(e?.message || '').replace(/^drive \d+\s*/, '').slice(0, 80) || `HTTP ${e.status}` };
   }
   return { key: 'gl.e.drive', reason };
 }

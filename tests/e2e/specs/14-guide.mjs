@@ -400,3 +400,17 @@ await t('v0.60: "Pogledaj kao vodič" shows the guide\'s page locally from the s
   expect(await S.page.evaluate(() => !window.__toma.store.get('grp_skola').guideLink), 'no link was made');
   await S.ctx.close();
 });
+
+await t('v0.60 (QA): a refused revoke never says "nothing was left on Drive" — the list is still there', { ...DESK }, async () => {
+  const d = createFakeDrive(), P = await planner(d);
+  await P.page.locator('[data-act=guideLink]').click();
+  const sh = P.page.locator('.gl-sheet'); await sh.waitFor();
+  await sh.locator('[data-act=glMake]').click(); await sh.locator('[data-qr] svg').waitFor({ timeout: 8000 });
+  d.fail = (dev, m) => (m === 'DELETE' ? 403 : 0); d.failReason = 'insufficientFilePermissions';
+  await sh.locator('[data-act=glRevoke]').click();
+  await P.page.locator('.sheet').last().getByRole('button', { name: 'Opozovi', exact: true }).click();
+  await P.page.waitForFunction(() => [...document.querySelectorAll('.toast')].some((x) => /insufficientFilePermissions/.test(x.innerText)), null, { timeout: 8000 });
+  const tx = (await P.page.locator('.toast').last().innerText());
+  expect(!/Ništa nije ostavljeno/.test(tx) && /ostala kakva je bila/.test(tx), 'the message does not claim the list is gone: ' + tx);
+  await P.ctx.close();
+});

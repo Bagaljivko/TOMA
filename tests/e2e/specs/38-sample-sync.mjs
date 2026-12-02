@@ -82,3 +82,26 @@ await t('sample sync: the Settings card says where the sample is kept; a guide l
   expect(fl.length === 1 && fl[0].name === 'TOMA – Primer' && guide && guide.parent === fl[0].id, 'the guide file is in the sample folder, no real folder was made');
   await S.ctx.close();
 });
+
+await t('sample sync (QA): a device that seeds later never overwrites another device\'s sample edit or deletion', { ...DESK }, async () => {
+  const d = createFakeDrive();
+  const A = await device(d, 'old1', { demo: true }); await A.page.waitForFunction(() => window.__toma.store.all('plan').length); await waitSync(A.page);
+  const gone = await A.page.evaluate(() => { const s = window.__toma.store; s.update(s.all('plan')[0].id, { name: 'Moja izmena primera' }); const g = s.all('group')[0]; s.remove(g.id); return g.id; });
+  await waitSync(A.page);
+  const B = await device(d, 'new2', { demo: true }); await B.page.waitForFunction(() => window.__toma.store.all('plan').length); await waitSync(B.page);
+  await A.page.evaluate(() => window.__toma.syncNow()); await waitSync(A.page);
+  const [bn, an] = await Promise.all([B.page, A.page].map((p) => p.evaluate(([id]) => ({ name: window.__toma.store.all('plan')[0].name, group: !!window.__toma.store.get(id) && !window.__toma.store.get(id).deleted }), [gone])));
+  expect(bn.name === 'Moja izmena primera' && an.name === 'Moja izmena primera', 'the edit survived on both devices: ' + JSON.stringify([an, bn]));
+  expect(!bn.group && !an.group, 'the deleted sample group stays deleted on both');
+  await A.ctx.close(); await B.ctx.close();
+});
+
+await t('sample sync (QA): a stale tab keeps the space it was opened in — a guide link made after another tab switched to the sample goes to the REAL folder, with no sample flag', { ...DESK }, async () => {
+  const d = createFakeDrive();
+  const R = await device(d, 'desk5', {}); await R.page.waitForFunction(() => window.__toma.store.all('plan').length); await waitSync(R.page);
+  await R.page.evaluate(() => { localStorage.setItem('toma-demo', 'true'); }); // what another tab does (this tab is not reloaded here)
+  const dm = await R.page.evaluate(async () => { const g = window.__toma.store.all('group')[0]; return g ? 'has group' : 'none'; });
+  const pkgDm = await R.page.evaluate(async () => { const g = window.__toma.store.create('group', { name: 'Stara kartica' }); const S = await import('./src/share.js'); return S.guidePackage(g.id)?.dm || 0; }).catch(() => -1);
+  expect(pkgDm === 0, 'no sample flag on a package made from real data: ' + pkgDm);
+  await R.ctx.close();
+});

@@ -155,6 +155,7 @@ function applyLayout() {
   if (!first) for (const [id] of mounted) { const v = ROUTES.find(([x]) => x === id)[3]; if (id === active) v.layoutChanged?.(); }
 }
 addEventListener('resize', applyLayout);
+addEventListener('storage', (e) => { if (e.key === 'toma-demo') location.reload(); }); // another tab switched between the sample and the real data: this tab follows it, never sends to the wrong space
 
 // ---------------- keyboard ----------------
 addEventListener('keydown', (e) => {

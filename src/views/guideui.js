@@ -3,7 +3,7 @@
 // only); the key is kept with the group and travels only after # in the link. Updating rewrites the same file, so the
 // guide's link never changes. Revoking deletes the file: the link stops working, and the guide's phone wipes its copy
 // the next time the page is opened.
-import { get, update, demoMode } from '../store.js';
+import { get, update, demoMode, pageSpace } from '../store.js';
 import { t } from '../i18n.js';
 import { esc, icon, sheet, toast, confirmSheet, fmtAgo, fmtDate } from '../ui.js';
 import { guidePackage, sealPkg, newKey, guideHash, pkgSig, sameSig } from '../share.js';
@@ -15,7 +15,7 @@ import { shareFailure } from '../shareerr.js';
 import { openPreview } from '../preview.js';
 import { local } from '../store.js';
 
-const drive = () => createDrive({ token: (force) => getToken({ force, silent: true }), space: demoMode() ? 'demo' : 'real' }); // the sample's guide link lives in the sample's own folder
+const drive = () => createDrive({ token: (force) => getToken({ force, silent: true }), space: pageSpace }); // the sample's guide link lives in the sample's own folder
 const linkOf = (gl) => new URL('v.html', location.href).href.replace(/[?#].*$/, '') + guideHash(gl.id, gl.k);
 const fileName = (g) => `vodic-${String(g.name || 'grupa').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'dj').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40) || 'grupa'}.toma-list`;
 
@@ -58,7 +58,7 @@ export function guideLinkSheet(g) {
 
   const make = () => run(async () => {
     const pkg = guidePackage(g.id), key = newKey(), d = drive();
-    const id = await d.create(await d.folder(), fileName(g), new Blob([await sealPkg(pkg, key)], { type: 'application/octet-stream' }), { kind: 'guide' });
+    const id = await d.create(await d.folder(), fileName(g), new Blob([await sealPkg(pkg, key)], { type: 'application/octet-stream' }), { kind: 'guide' }).catch((e) => { throw Object.assign(e, { step: 'create' }); });
     try { await d.share(id); } catch (e) { await d.remove(id).catch(() => {}); throw Object.assign(e, { step: 'share' }); } // sharing by link refused (some organisations forbid it): leave nothing behind
     update(g.id, { guideLink: { id, k: key, at: Date.now(), sig: pkgSig(pkg), exp: pkg.exp } });
     toast(t('gl.made'));
@@ -66,13 +66,13 @@ export function guideLinkSheet(g) {
   const refresh = () => run(async () => {
     const gl = get(g.id).guideLink, pkg = guidePackage(g.id);
     try { await drive().update(gl.id, new Blob([await sealPkg(pkg, gl.k)], { type: 'application/octet-stream' }), { kind: 'guide' }); }
-    catch (e) { if (e.status !== 404) throw e; update(g.id, { guideLink: null }); toast(t('gl.e.gone'), { kind: 'bad', ms: 6000 }); return; } // the file was deleted in Drive: the old link is dead
+    catch (e) { if (e.status !== 404) throw Object.assign(e, { step: 'update' }); update(g.id, { guideLink: null }); toast(t('gl.e.gone'), { kind: 'bad', ms: 6000 }); return; } // the file was deleted in Drive: the old link is dead
     update(g.id, { guideLink: { ...gl, at: Date.now(), sig: pkgSig(pkg), exp: pkg.exp } });
     toast(t('gl.updated'));
   });
   async function revoke() {
     if (!(await confirmSheet({ title: t('gl.revokeT'), text: t('gl.revokeText'), ok: t('gl.revokeOk'), danger: true }))) return;
-    run(async () => { await drive().remove(get(g.id).guideLink.id); update(g.id, { guideLink: null }); toast(t('gl.revoked')); });
+    run(async () => { await drive().remove(get(g.id).guideLink.id).catch((e) => { throw Object.assign(e, { step: 'revoke' }); }); update(g.id, { guideLink: null }); toast(t('gl.revoked')); });
   }
   async function copy() { const gl = get(g.id)?.guideLink; if (!gl) return; try { await navigator.clipboard.writeText(linkOf(gl)); toast(t('drv.copied')); } catch { toast(linkOf(gl)); } }
 

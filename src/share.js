@@ -4,7 +4,7 @@
 // Driver gets: trip, date, vehicle, stops (name, place, address, pin, time, who boards — full names, user's choice
 // 2026-11-28 — how many get off), the guides' and agency's phones. Never: travelers' phones, ages, notes, tags, rooms.
 import { live } from './cancel.js';
-import { all, get, demoMode } from './store.js';
+import { all, get, pageSpace } from './store.js';
 import { routeInfo } from './model.js';
 import { driverOf } from './schema.js';
 import { roomNo } from './allotment.js';
@@ -235,7 +235,7 @@ export function guidePackage(groupId, { today = new Date().toISOString().slice(0
     h: h ? [h.name || '', h.address || '', h.city || '', r5(h.lat), r5(h.lng), h.checkIn || '', h.phone || ''] : null,
     p: pax.map((p) => [fullName(p), Number.isFinite(p.age) ? p.age : 0, roomNo(get(p.roomId)), get(p.pickupId)?.name || '', p.health || special(p), p.guardianName || '', p.guardianPhone || '', flag(p)]),
     d: [...drivers.values()],
-    ...(demoMode() ? { dm: 1 } : {}), // made from the sample: the page says so
+    ...(pageSpace === 'demo' ? { dm: 1 } : {}), // made from the sample: the page says so
     ...brandOf(plan, { logo: true }),
   };
 }
