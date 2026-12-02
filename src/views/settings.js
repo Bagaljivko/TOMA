@@ -339,7 +339,7 @@ async function onClick(e) {
   else if (act === 'intro') playIntro();
   else if (act === 'primer') tryPrimer((h) => { location.hash = h; });
   else if (act === 'tour') startTour((h) => { location.hash = h; });
-  else if (act === 'whatsnew') sheet({ title: t('wn.title'), size: 'sm', body: `<div class="wn sel">${WHATS_NEW.map((r) => `<section><h3><span class="about-ver">v${esc(r.v)}</span></h3><ul>${r.items.map((k) => `<li>${esc(t(k))}</li>`).join('')}</ul></section>`).join('')}</div>`, actions: [{ label: t('common.close'), kind: 'primary' }] });
+  else if (act === 'whatsnew') sheet({ title: t('wn.title'), size: 'sm', body: `<div class="wn txt-sel">${WHATS_NEW.map((r) => `<section><h3><span class="about-ver">v${esc(r.v)}</span></h3><ul>${r.items.map((k) => `<li>${esc(t(k))}</li>`).join('')}</ul></section>`).join('')}</div>`, actions: [{ label: t('common.close'), kind: 'primary' }] });
 }
 
 export async function installFlow() {
