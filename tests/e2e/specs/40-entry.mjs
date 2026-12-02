@@ -162,7 +162,7 @@ for (const [label, ctxOpts] of [['phone 390×844 dark', { ...PHONE, colorScheme:
   });
 }
 
-await t('Isprobaj TOMA: from About, from Pregled and from Ctrl+K the walk starts at step 1/7; the ✕ in the walkthrough bar leaves and the real data is untouched', { ...DESK }, async (page) => {
+await t('Isprobaj TOMA: from About, from Pregled and from Ctrl+K the walk starts at step 1/7; the ✕ in the walkthrough bar leaves and the real data is untouched', { ...DESK, serial: true }, async (page) => {
   await FULL(page); await boot(page); await page.evaluate(() => localStorage.setItem('toma-demo', 'false')); await page.reload(); await page.waitForFunction(() => window.__toma?.store.allTrips('plan').length); // (a real reload: the store opens the real database)
   await page.evaluate(async () => { window.__toma.store.create('group', { name: 'ZZ-MOJA-GRUPA' }); await window.__toma.store.flushed(); });
   const settle = async () => { await page.waitForLoadState('load'); await page.waitForFunction(() => window.__toma); };
