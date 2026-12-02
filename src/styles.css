@@ -2022,3 +2022,4 @@ svg.ln.wait line { stroke: var(--muted); stroke-dasharray: 6 4; } svg.ln.idea li
 .hc-tbl td:nth-child(2) b { display: inline-block; max-width: 30ch; overflow: hidden; text-overflow: ellipsis; vertical-align: bottom; }
 .hc-open { all: unset; cursor: pointer; } .hc-open:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; border-radius: var(--r-xs); }
 .hc-add, .hc-in { flex: none; width: 36px; height: 36px; display: grid; place-items: center; } .hc-in { color: var(--muted); } .hc-in .ic, .hc-add .ic { width: 18px; height: 18px; }
+.hs-solo { padding: 4px 16px 8px; } .hs-solo .hs-add { min-height: 40px; }

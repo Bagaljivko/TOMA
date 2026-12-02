@@ -3,6 +3,12 @@ import { t, expect, srv, DESK, PHONE } from '../lib.mjs';
 
 const FULL = (page) => page.addInitScript(() => { localStorage.setItem('toma-sample-full', '1'); localStorage.setItem('toma-sample-warned', 'true'); });
 const boot = async (page, h) => { await page.goto(srv.base + h); await page.waitForFunction(() => window.__toma?.store.all('hotelcat').length); await page.waitForTimeout(500); };
+/** Opens "Dodaj hotel" the way a person does: the chip (2–5 hotels) or the button in the hotel sheet (6+). A dynamic import() of the hook would load a second module copy in the built app. */
+const openPicker = async (page) => {
+  const add = page.locator('[data-hs=add]');
+  if (await add.count()) { await add.first().click(); return; }
+  await page.locator('[data-hs=sheet]').click(); await page.locator('.hs-sheet').waitFor(); await page.locator('.hs-sheet').getByRole('button', { name: 'Dodaj hotel' }).click();
+};
 const live = (page) => page.evaluate(() => window.__toma.store.all('hotelcat').filter((c) => !c.mergedInto).length);
 
 await t('Katalog hotela (desktop): a table with name, place, stars, usage, contact, location; possible duplicates are tagged; filters; two rows → merge with the keeper chosen, undo brings it back', { ...DESK }, async (page) => {
@@ -49,7 +55,7 @@ await t('Dodaj hotel (Sobe): "U ovom putovanju", destination chips, recent / fav
   const n0 = await page.evaluate(() => window.__toma.store.all('hotel').length);
   await page.keyboard.press('Escape');
   await page.evaluate(() => { document.querySelector('[data-hs=add], .v-sobe').scrollIntoView(); });
-  await page.evaluate(async () => { const m = await import('./src/hotelhook.js'); m.addHotelHook(); });
+  await openPicker(page);
   const sh = page.locator('.hc-pick'); await sh.waitFor();
   expect(/Dodaj hotel/.test(await sh.innerText()) && /U ovom putovanju/.test(await sh.innerText()) && /nedavno korišćeni/i.test(await sh.innerText()), 'sections: ' + (await sh.innerText()).replace(/\s+/g, ' ').slice(0, 160));
   expect(await sh.locator('.hc-intrip .chip').count() >= 3 && await sh.locator('.hc-places .chip').count() >= 4, 'in-trip chips and destination chips');
@@ -60,7 +66,7 @@ await t('Dodaj hotel (Sobe): "U ovom putovanju", destination chips, recent / fav
   const added = await page.evaluate((n0) => { const S = window.__toma.store, hs = S.all('hotel'); return { n: hs.length - n0, kop: hs.find((h) => h.name === 'Hotel Grand Kopaonik') }; }, n0);
   expect(added.n === 2 && added.kop && added.kop.catalogId && added.kop.lat === 43.29 && !added.kop.notes && !added.kop.contact, 'two hotels added with their link; place data only, no notes/contact: ' + JSON.stringify(added));
   // the offline list module may be missing / not loaded: a search without results says so, the internet and manual rows stay
-  await page.evaluate(async () => { const m = await import('./src/hotelhook.js'); m.addHotelHook(); });
+  await openPicker(page);
   const s2 = page.locator('.hc-pick'); await s2.waitFor(); await s2.locator('[data-hc-q]').fill('zzzzz'); await page.waitForTimeout(500);
   expect(/Nema rezultata|nije učitana/.test(await s2.innerText()) && await s2.locator('[data-hc-act=web]').count() === 1 && await s2.locator('[data-hc-act=manual]').count() === 1, 'no results: the internet and manual rows stay');
   await s2.locator('[data-hc-act=manual]').click(); await page.locator('.pf-sheet').waitFor();
@@ -110,8 +116,16 @@ await t('Katalog hotela (QA): a merge works when an ARCHIVED trip uses one of th
   await page.locator('[data-cat-act=fromTrips]').click(); await page.waitForTimeout(400);
   expect(await page.evaluate(() => window.__toma.store.all('hotelcat').find((c) => c.name === 'Hotel Samo Ulica')?.city) === 'Beograd', 'the town comes from the address');
   // the picker: a hotel the trip already has is shown ticked and cannot be picked
-  await boot(page, '#/sobe'); await page.evaluate(async () => { const m = await import('./src/hotelhook.js'); m.addHotelHook(); });
+  await boot(page, '#/sobe'); await openPicker(page);
   const sh = page.locator('.hc-pick'); await sh.waitFor(); await sh.locator('[data-hc-q]').fill('mona'); await page.waitForTimeout(250);
   const dis = await sh.locator('.hc-pr').first().evaluate((b) => [b.disabled, b.getAttribute('aria-pressed')]);
   expect(dis[0] === true && dis[1] === 'true', 'already in the trip: ticked and disabled: ' + dis);
+});
+
+await t('Dodaj hotel is reachable on desktop with one hotel and with up to four cards (not only through chips)', { ...DESK }, async (page) => {
+  await FULL(page); await boot(page, '#/sobe');
+  expect(await page.locator('.v-sobe .hpc').count() === 4 && await page.locator('.v-sobe [data-hs=add]').count() === 1, 'four cards and an add button');
+  await page.locator('.v-sobe [data-hs=add]').click(); await page.locator('.hc-pick').waitFor(); await page.keyboard.press('Escape'); await page.locator('.hc-pick').waitFor({ state: 'detached' });
+  await page.evaluate(() => { const S = window.__toma.store; S.removeMany(S.all('hotel').slice(1).map((h) => h.id)); }); await page.waitForTimeout(400);
+  expect(await page.locator('.v-sobe [data-hs=add]').count() === 1 && await page.locator('.v-sobe .hpc').count() === 0, 'one hotel: no cards, still an add button');
 });

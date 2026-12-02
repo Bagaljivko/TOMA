@@ -140,7 +140,9 @@ function boardHtml(rooms) {
 }
 /** Hotel picker: one photo card per hotel with stars and beds taken (desktop/tablet left pane). */
 function hotelPickHtml(hotels) {
-  if (hotels.length < 2 || layout() !== 'desktop') return '';
+  if (layout() !== 'desktop') return '';
+  const addCard = `<button type="button" class="hs-add wide" data-hs="add">${icon('plus')}<span>${esc(t('hs.add'))}</span></button>`;
+  if (hotels.length < 2) return addCard; // one hotel: no switch, only the way to add the next one
   if (hotels.length > CARDS_MAX) return deskListHtml(swCtx(), hotelId); // more than four: a compact list with a search above it
 
   return `<div class="hpick" role="radiogroup" aria-label="${esc(t('rooms.hotels'))}">${hotels.map((h) => {
@@ -148,7 +150,7 @@ function hotelPickHtml(hotels) {
     return `<button type="button" class="hpc ${h.id === hotelId ? 'on' : ''}" role="radio" aria-checked="${h.id === hotelId}" data-hotel="${h.id}" title="${esc(h.name)} (H)">
       ${h.photo ? `<img src="${esc(h.photo)}" alt="" loading="lazy" decoding="async">` : ''}<span class="hpc-shade"></span>
       <span class="hpc-t"><b>${esc(h.name.replace(/^Hotel\s+/, ''))}</b><small>${'★'.repeat(h.stars)} · ${taken}/${cap}</small></span></button>`;
-  }).join('')}</div>`;
+  }).join('')}</div>${addCard}`;
 }
 /** What the hotel switch needs to know about every hotel (beds, rooms, problems). */
 function swCtx() {
