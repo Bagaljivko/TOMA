@@ -1,7 +1,7 @@
 {
   "name": "toma",
   "private": true,
-  "version": "0.58.0",
+  "version": "0.60.0",
   "type": "module",
   "description": "TOMA — Tour Optimization and Management Assistant. Static PWA, no build step.",
   "scripts": {

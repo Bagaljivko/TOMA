@@ -63,7 +63,7 @@ export function notesSheet({ groupId = null } = {}) {
       ${open.length ? `<ul class="nt-list">${open.map(row).join('')}</ul>` : `<p class="hint">${esc(t('nt.none'))}</p>`}
       ${done.length ? `<button type="button" class="link nt-doneT" data-act="done">${icon(showDone ? 'chevD' : 'chevR')} ${esc(tn('nt.doneN', done.length))}</button>${showDone ? `<ul class="nt-list">${done.map(row).join('')}</ul>` : ''}` : ''}
       <div class="sec-h"><h3>${esc(t('nt.notes'))}</h3></div>
-      ${notes.length ? `<ul class="nt-list">${notes.map((n) => `<li><button type="button" class="nt-note" data-note="${esc(n.id)}"><span class="set-ic">${icon(n.kind === 'meeting' ? 'text' : 'phone')}</span><span class="nt-t"><b>${esc(short(n.text))}</b><small>${esc([n.who, !groupId && n.groupId ? groupName(n.groupId) : '', n.at ? fmtAgo(n.at) : ''].filter(Boolean).join(' · '))}</small></span>${icon('chevR', 'dim')}</button></li>`).join('')}</ul>` : `<p class="hint">${esc(t('nt.noNotes'))}</p>`}
+      ${notes.length ? `<ul class="nt-list">${notes.map((n) => `<li><button type="button" class="nt-note" data-note="${esc(n.id)}"><span class="set-ic">${icon(n.kind === 'meeting' ? 'text' : n.kind === 'field' ? 'pin' : 'phone')}</span><span class="nt-t"><b>${esc(short(n.text))}</b><small>${esc([n.who, !groupId && n.groupId ? groupName(n.groupId) : '', n.at ? fmtAgo(n.at) : ''].filter(Boolean).join(' · '))}</small></span>${icon('chevR', 'dim')}</button></li>`).join('')}</ul>` : `<p class="hint">${esc(t('nt.noNotes'))}</p>`}
       ${callsCount() ? `<button type="button" class="link" data-act="calls">${esc(tn('cl.all', callsCount()))}</button>` : ''}
       <p class="hint">${esc(t('nt.where'))}</p>`;
   }
@@ -90,7 +90,7 @@ function noteViewSheet(id) {
   const n = get(id);
   if (!n) return;
   const s = sheet({
-    title: t(n.kind === 'meeting' ? 'nt.k.meeting' : 'nt.k.call'), sub: [n.who, n.groupId && groupName(n.groupId), n.at && fmtDate(new Date(n.at).toISOString().slice(0, 10) + 'T12:00', { day: 'numeric', month: 'long' })].filter(Boolean).join(' · '), size: 'md', className: 'nt-sheet',
+    title: t(n.kind === 'meeting' ? 'nt.k.meeting' : n.kind === 'field' ? 'nt.k.field' : 'nt.k.call'), sub: [n.who, n.groupId && groupName(n.groupId), n.at && fmtDate(new Date(n.at).toISOString().slice(0, 10) + 'T12:00', { day: 'numeric', month: 'long' })].filter(Boolean).join(' · '), size: 'md', className: 'nt-sheet',
     body: `<p class="nt-text">${esc(n.text)}</p>`,
     actions: [{ label: t('common.delete'), kind: 'ghost', onClick: () => { const gone = removeMany([id]); toast(t('nt.deleted'), { action: t('common.undo'), ms: 8000, onAction: () => restore(gone) }); } }, { label: t('common.close'), kind: 'primary' }],
   });
