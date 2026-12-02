@@ -1806,14 +1806,14 @@
       "id": "LIVE-PARENTS",
       "src": "user via orchestrator 2026-12-02 (~14:05 UTC): \"We do need a full working server for this, and I don't feel like making a simple one right now just to do it, but just add it as a coming up feature because it's a pretty good idea, and place it in the graphic that we're working, but also place it somewhere else where like when you click it, it'll give you a nice explanation what it's supposed to do, and it's going to be a fully automated message that like as we move, parents are notified and parents can check our location at any time\"",
       "title": "Roditelji prate put uživo — fully automatic status messages to parents as the trip moves (pauses, arrival estimates \"stižemo za ~20 min\", there and back) plus live location (bus / guide phone) that parents can check at any time. Merges the former NOTIFY and LIVE ideas. Needs a real server (fits the planned move to new hosting), a messaging business account, parental consent and a ZZPL / children's-data review. NOT the no-server \"simple\" version. Shown as a \"coming up\" node in the Povezivanja graphic and, on click, a short explanation of what it will do (waits for the orchestrator's mockups).",
-      "status": "planned — coming up (user decision 2026-12-02); explainer + map node wait for mockups",
+      "status": "planned — coming up (user decision 2026-12-02); explainer sheet + map node shipped in v0.70.0 (nothing is sent or tracked yet); the real feature waits for the server",
       "effort": "XL"
     },
     {
       "id": "CONN2",
       "src": "orchestrator 2026-12-02 (user: \"Throw them in the idea side and add them to the ideas into the roadmap anyway\")",
       "title": "Povezivanja v2: animated loop (pulses along lines in their data direction, breathing hub ring); phone-landscape full-screen map with pinch-zoom; phone-portrait animated mini-hub + \"rotate for the full map\" hint; balanced desktop layout; per item \"Primer iz prakse / Kako radi sada / Gde još može\"; Roditelji prate put uživo (LIVE-PARENTS) as a \"coming up\" node. Mockups shown to the user, NOT approved — do not build until the orchestrator sends the approved spec. No Google/Waze/Gemini brand logos without approval: TOMA's own pictograms.",
-      "status": "proposed",
+      "status": "built (branch claude/j-conn2, release v0.70.0): 14/4/8 items, animated loop, phone teaser + full-screen map, sheets with Primer / Kako radi / Gde još, Uskoro chip + sheet",
       "effort": "L"
     },
     {
