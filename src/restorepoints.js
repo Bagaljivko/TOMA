@@ -51,3 +51,5 @@ export function createRestorePoints(deps) {
 
 const real = createRestorePoints({ dump: () => store.dump(), snap: { put: store.snapPut, get: store.snapGet, del: store.snapDel, all: store.snapAll }, restoreTo: (r) => store.restoreTo(r), mark: (now) => store.local.set('rp-last', now) });
 export const { takeSnapshot, listSnapshots, prune, dailySnapshot, restoreSnapshot } = real;
+/** Every erase of personal data (a traveler, the contacts, the hotel catalogue, a full reset) also clears this space's restore points: they hold a copy of what was just erased. */
+export const clearAllSnapshots = () => store.snapClear();

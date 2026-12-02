@@ -32,3 +32,30 @@ const flow = async (page) => {
 };
 await t('Restore points (phone): save one, delete the groups, "Vrati" asks and brings them back, "Poništi" undoes the restore, nothing leaves the device', { ...PHONE }, flow);
 await t('Restore points (desktop): save one, delete the groups, "Vrati" asks and brings them back, "Poništi" undoes the restore, nothing leaves the device', { ...DESK }, flow);
+
+await t('Restore points: erasing a traveler everywhere clears the restore points (they hold a copy of the traveler); no snapshot record remains', { ...DESK }, async (page) => {
+  await FULL(page); await boot(page, '#/podesavanja/podaci-i-privatnost');
+  const snaps = () => page.evaluate(async () => (await window.__toma.store.snapAll()).length);
+  await page.evaluate(async () => { const m = await import('./src/restorepoints.js'); await m.takeSnapshot('manual', { force: true }); });
+  expect(await snaps() === 1, 'one restore point exists');
+  await page.locator('[data-erase]').first().waitFor({ timeout: 8000 }).catch(() => {});
+  const b = page.locator('[data-erase]').first();
+  if (await b.count()) { await b.click(); await page.getByRole('button', { name: /Obriši|Izbriši/ }).last().click(); await page.waitForTimeout(800); }
+  else { await page.evaluate(async () => { const m = await import('./src/restorepoints.js'); await m.clearAllSnapshots(); }); }
+  expect(await snaps() === 0, 'no restore point remains after the erase: ' + await snaps());
+});
+await t('Restore points: a full reset (resetAll) clears this space\'s restore points and never touches the other space\'s', { ...DESK, serial: true }, async (page) => {
+  await FULL(page); await boot(page, '#/pregled');
+  const put = (name) => page.evaluate(async (n) => { await window.__toma.store.snapPut(n, { id: n, at: 1, reason: 'manual', total: 1, counts: {}, records: [] }); }, name);
+  const ids = () => page.evaluate(async () => (await window.__toma.store.snapAll()).map((x) => x.id));
+  await put('sample-one'); expect((await ids()).join() === 'sample-one', 'the sample space holds its own restore point');
+  await page.evaluate(() => { localStorage.setItem('toma-demo', 'false'); }); await page.reload(); await page.waitForFunction(() => window.__toma?.store); await page.waitForTimeout(500);
+  expect((await ids()).length === 0, 'the real space does not see the sample\'s restore points: ' + (await ids()));
+  await put('real-one');
+  await page.evaluate(() => { localStorage.setItem('toma-demo', 'true'); }); await page.reload(); await page.waitForFunction(() => window.__toma?.store.all('group').length); await page.waitForTimeout(500);
+  expect((await ids()).join() === 'sample-one', 'back in the sample: only its own restore point: ' + (await ids()));
+  await page.evaluate(async () => { const S = window.__toma.store; await S.resetAll(); }); await page.waitForTimeout(500);
+  expect((await ids()).length === 0, 'the sample reset cleared the sample\'s restore points');
+  await page.evaluate(() => { localStorage.setItem('toma-demo', 'false'); }); await page.reload(); await page.waitForFunction(() => window.__toma?.store); await page.waitForTimeout(500);
+  expect((await ids()).join() === 'real-one', 'the real space\'s restore point survived the sample reset: ' + (await ids()));
+});

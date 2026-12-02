@@ -130,13 +130,17 @@ export const textAll = async () => { const [keys, vals] = await Promise.all([tex
 // ---------------- restore points (N9l) ----------------
 // Whole-plan snapshots kept on THIS device only (never synced, never in a link, never in Drive): a separate small IndexedDB like the audio and text stores, one per space,
 // every call fails soft. Key = snapshot id; value = { id, at, reason, total, counts, sig, bytes, records }. The logic lives in restorepoints.js.
-let snapDbp = null;
+const snapDbs = new Map(); // one connection per space NAME, looked up on every call: a live switch between the sample and the real data can never read or clear the other space's restore points
 export const snapDbName = (demo = demoMode()) => (demo ? `${NS}-snaps-demo` : `${NS}-snaps`);
-const snapDb = () => (snapDbp ||= new Promise((resolve, reject) => {
-  const req = indexedDB.open(snapDbName(), 1);
-  req.onupgradeneeded = () => { if (!req.result.objectStoreNames.contains('snaps')) req.result.createObjectStore('snaps'); };
-  req.onsuccess = () => resolve(req.result); req.onerror = () => reject(req.error);
-}));
+const snapDb = () => {
+  const name = snapDbName();
+  if (!snapDbs.has(name)) snapDbs.set(name, new Promise((resolve, reject) => {
+    const req = indexedDB.open(name, 1);
+    req.onupgradeneeded = () => { if (!req.result.objectStoreNames.contains('snaps')) req.result.createObjectStore('snaps'); };
+    req.onsuccess = () => resolve(req.result); req.onerror = () => reject(req.error);
+  }));
+  return snapDbs.get(name);
+};
 const snapTx = async (mode, fn, read = false) => { try { const db = await snapDb(); return await new Promise((res, rej) => { const tx = db.transaction('snaps', mode), r = fn(tx.objectStore('snaps')); tx.oncomplete = () => res(read ? (r?.result ?? null) : true); tx.onerror = tx.onabort = () => rej(tx.error); }); } catch { return read ? null : false; } };
 export const snapPut = (id, rec) => snapTx('readwrite', (s) => s.put(rec, id));
 export const snapGet = (id) => snapTx('readonly', (s) => s.get(id), true);
@@ -498,6 +502,7 @@ export async function resetAll(seed) {
   await done(tx);
   clearCache();
   await textClear(); // a full reset takes the kept call texts too
+  await snapClear(); // and the restore points of THIS space (a person who erases everything must not find the data in a restore point afterwards)
   await initStore({ seed });
   events.dispatchEvent(new CustomEvent('change', { detail: { ids: [], types: ['*'] } }));
 }
