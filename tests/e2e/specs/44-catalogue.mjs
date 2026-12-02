@@ -79,3 +79,36 @@ await t('Katalog hotela: the "dodaj ih u katalog" offer builds catalogue entries
   await page.locator('[data-act=eraseHcat]').click(); await page.locator('.sheet .btn.danger, .sheet .btn.primary').last().click(); await page.waitForTimeout(500);
   expect(await page.evaluate(() => window.__toma.store.all('hotelcat').length === 0 && window.__toma.store.all('hotel').length > 0 && window.__toma.store.all('hotel').every((h) => !h.catalogId)), 'the catalogue is gone; trip hotels stay without the link');
 });
+
+await t('Katalog hotela (QA): a merge works when an ARCHIVED trip uses one of the hotels; select-all follows the search; a hotel the trip already has cannot be picked again; home-trip usage shows its date; "dodaj ih u katalog" keeps the town; names are keyboard buttons', { ...DESK }, async (page) => {
+  await FULL(page); await boot(page, '#/podaci/profili/katalog');
+  // an archived trip with a hotel linked to the duplicate that will be merged away
+  const ids = await page.evaluate(() => { const S = window.__toma.store, home = S.currentTripId(), loser = S.all('hotelcat').find((c) => c.name === 'Hotel Palisad Zlatibor'); const arch = S.startTrip({ name: 'Stara tura' }); S.create('hotel', { name: 'Hotel Palisad Zlatibor', planId: arch.id, catalogId: loser.id, stars: 4, order: 0 }); S.setArchived(arch.id, true); S.setTrip(home); return { loser: loser.id }; });
+  await boot(page, '#/podaci/profili/katalog');
+  await page.locator('.hc-tbl tr', { has: page.locator('b', { hasText: /^Hotel Palisad$/ }) }).locator('[data-cat-sel]').check();
+  await page.locator('.hc-tbl tr', { has: page.locator('b', { hasText: /^Hotel Palisad Zlatibor$/ }) }).locator('[data-cat-sel]').check();
+  await page.locator('[data-cat-act=merge]').click(); await page.locator('.hc-merge').getByRole('button', { name: 'Spoji', exact: true }).click(); await page.waitForTimeout(500);
+  expect(await page.evaluate((id) => !!window.__toma.store.get(id).mergedInto, ids.loser), 'merged although an archived trip uses the duplicate (it follows the chain when read)');
+  // select-all follows the search; the header box shows the state
+  await page.locator('[data-prof-q]').fill('kopaonik'); await page.waitForTimeout(250);
+  expect(await page.locator('.hc-tbl tbody tr').count() === 2, 'two rows for "kopaonik"');
+  await page.locator('[data-cat-all]').check(); await page.waitForTimeout(200);
+  expect(/2 izabrano/.test(await page.locator('.hc-bar').innerText()) && await page.locator('[data-cat-all]').isChecked(), 'only the visible rows are selected, the header box is ticked: ' + await page.locator('.hc-bar').innerText());
+  await page.locator('[data-cat-all]').uncheck(); await page.waitForTimeout(200);
+  expect(await page.locator('.hc-bar').count() === 0, 'a second click clears the selection');
+  await page.locator('[data-prof-q]').fill('');
+  // usage of a home-trip hotel shows its date
+  expect(/\d+× · .*20\d\d/.test(await page.locator('.hc-tbl tr', { has: page.locator('b', { hasText: /^Hotel Palisad$/ }) }).innerText()), 'usage with a date');
+  // keyboard: the name is a button
+  await page.locator('.hc-open').first().focus(); await page.keyboard.press('Enter'); await page.locator('.pf-sheet').waitFor();
+  expect(/Hotel u katalogu/.test(await page.locator('.pf-sheet').innerText()), 'Enter on a name opens the hotel'); await page.keyboard.press('Escape'); await page.locator('.pf-sheet').waitFor({ state: 'detached' });
+  // a trip hotel with a street address: the import keeps the town
+  await page.evaluate(() => { const S = window.__toma.store; S.create('hotel', { name: 'Hotel Samo Ulica', planId: S.all('plan')[0].id, address: 'Kneza Miloša 1, Beograd', stars: 3, order: 98 }); }); await boot(page, '#/podaci/profili/katalog');
+  await page.locator('[data-cat-act=fromTrips]').click(); await page.waitForTimeout(400);
+  expect(await page.evaluate(() => window.__toma.store.all('hotelcat').find((c) => c.name === 'Hotel Samo Ulica')?.city) === 'Beograd', 'the town comes from the address');
+  // the picker: a hotel the trip already has is shown ticked and cannot be picked
+  await boot(page, '#/sobe'); await page.evaluate(async () => { const m = await import('./src/hotelhook.js'); m.addHotelHook(); });
+  const sh = page.locator('.hc-pick'); await sh.waitFor(); await sh.locator('[data-hc-q]').fill('mona'); await page.waitForTimeout(250);
+  const dis = await sh.locator('.hc-pr').first().evaluate((b) => [b.disabled, b.getAttribute('aria-pressed')]);
+  expect(dis[0] === true && dis[1] === 'true', 'already in the trip: ticked and disabled: ' + dis);
+});

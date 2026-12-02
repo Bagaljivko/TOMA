@@ -1,9 +1,9 @@
 // The agency's hotel catalogue: "Katalog hotela" (Podaci → Profili) and the "Dodaj hotel" sheet of Sobe (user: "ok go with the hotel mockups").
 // Logic lives in src/hotelcat.js (pure). Order of the search: the agency's catalogue → the offline list of places to stay (src/stays.js) → "Traži na internetu" → add by hand.
-import { all, allTrips, create, createMany, update, updateMany, get } from '../store.js';
+import { all, allTrips, create, createMany, update, updateMany, get, tripOf } from '../store.js';
 import { t, tn } from '../i18n.js';
 import { esc, icon, sheet, menu, toast, confirmSheet, fmtDate, layout } from '../ui.js';
-import { live, usage, sections, duplicates, mergePlan, tripHotelFields, entryFromStay, sameStay, key, fold } from '../hotelcat.js';
+import { live, usage, sections, duplicates, mergePlan, tripHotelFields, entryFromStay, sameStay, townOf, key, fold } from '../hotelcat.js';
 import { hotelWeb } from './hotelweb.js';
 import { setAddHotel } from '../hotelhook.js';
 
@@ -13,7 +13,10 @@ async function stays() { try { return await import('../stays.js'); } catch { ret
 
 const catalog = () => all('hotelcat');
 const dateOf = (pid) => allTrips('plan').find((p) => p.id === pid)?.date || '';
-const useMap = () => usage(catalog(), allTrips('hotel'), dateOf);
+const useMap = () => usage(catalog(), allTrips('hotel'), dateOf, (h) => tripOf(h.id)); // the trip that owns the hotel (older home-trip hotels carry no planId)
+const cityList = () => [...new Set(live(catalog()).map((c) => c.city).filter(Boolean))];
+/** Hotels of trips that can still be written to (an archived trip is read-only: a batch that touches it is refused whole). */
+const writable = (h) => !allTrips('plan').find((p) => p.id === tripOf(h.id))?.archived;
 const month = (d) => (d ? fmtDate(d, { month: 'short', year: 'numeric' }) : '');
 const stars = (n) => (n ? '★'.repeat(n) : '');
 const dupIds = () => { const s = new Set(); duplicates(catalog()).forEach(([a, b]) => { s.add(a.id); s.add(b.id); }); return s; };
@@ -37,19 +40,21 @@ export function catFiltersHtml() {
     ${noLoc ? chip('noloc', catState.noloc, `${icon('warn')}${esc(t('hc.f.noloc'))} <small>${noLoc}</small>`) : ''}${favs ? chip('fav', catState.fav, `${icon('star')}${esc(t('hc.f.fav'))} <small>${favs}</small>`) : ''}
     ${places.size ? '' : ''}</div>`;
 }
+/** Drop selected ids that the current search / filters hide. */
+export function pruneSel(q = '') { const vis = new Set(filtered(q).map(([c]) => c.id)); [...catState.sel].forEach((id) => { if (!vis.has(id)) catState.sel.delete(id); }); }
 /** The unmatched trip hotels offer ("U putovanjima ima hotela koji nisu u katalogu"). */
-const unmatched = () => { const shown = live(catalog()), seen = new Set(), out = []; for (const h of allTrips('hotel')) { if (h.catalogId || shown.some((c) => sameStay(h, c))) continue; const k = `${key(h.name)}|${fold(h.city || h.address || '')}`; if (seen.has(k) || !key(h.name)) continue; seen.add(k); out.push(h); } return out; };
+const unmatched = () => { const shown = live(catalog()), cities = cityList(), seen = new Set(), out = []; for (const h of allTrips('hotel')) { if (h.catalogId || shown.some((c) => sameStay(h, c, cities))) continue; const k = `${key(h.name)}|${fold(h.city || h.address || '')}`; if (seen.has(k) || !key(h.name)) continue; seen.add(k); out.push(h); } return out; };
 export function catalogListHtml(f = '') {
   const rows = filtered(f), dup = dupIds(), um = unmatched(), table = layout() === 'desktop';
   const hint = um.length && !f ? `<div class="hc-import"><span>${icon('info')}${esc(t('hc.fromTrips', { n: um.length }))}</span><button type="button" class="btn small" data-cat-act="fromTrips">${esc(t('hc.fromTripsGo'))}</button></div>` : '';
   if (!rows.length) return `${hint}<p class="hint">${esc(catalog().length ? t('common.noResults') : t('hc.empty'))}</p>`;
   const star = (c) => `<button type="button" class="hc-star ${c.favorite ? 'on' : ''}" data-cat-fav="${c.id}" aria-pressed="${!!c.favorite}" aria-label="${esc(t('hc.f.fav'))}: ${esc(c.name)}">${icon('star')}</button>`;
   const dupTag = (c) => (dup.has(c.id) ? `<span class="tag warn">${esc(t(table ? 'hc.dup' : 'hc.dupQ'))}</span>` : '');
-  if (table) return `${hint}<div class="tbl-wrap hc-wrap"><table class="tbl hc-tbl"><thead><tr><th><input type="checkbox" data-cat-all aria-label="${esc(t('hc.all'))}"></th><th>${esc(t('hc.c.name'))}</th><th>${esc(t('hc.c.city'))}</th><th>★</th><th>${esc(t('hc.c.used'))}</th><th>${esc(t('hc.c.contact'))}</th><th>${esc(t('hc.c.loc'))}</th><th></th></tr></thead><tbody>${rows.map(([c, u]) => `<tr data-prof="${c.id}" class="${catState.sel.has(c.id) ? 'sel' : ''}">
-    <td><input type="checkbox" data-cat-sel="${c.id}" ${catState.sel.has(c.id) ? 'checked' : ''} aria-label="${esc(c.name)}"></td><td><b>${esc(c.name)}</b> ${dupTag(c)}</td><td>${esc(c.city || '')}</td><td class="hc-st">${stars(c.stars)}</td><td>${esc(usedText(u))}</td><td class="mono">${esc(c.phone || '')}</td>
+  if (table) return `${hint}<div class="tbl-wrap hc-wrap"><table class="tbl hc-tbl"><thead><tr><th><input type="checkbox" data-cat-all ${rows.length && rows.every(([c]) => catState.sel.has(c.id)) ? 'checked' : ''} aria-label="${esc(t('hc.all'))}"></th><th>${esc(t('hc.c.name'))}</th><th>${esc(t('hc.c.city'))}</th><th>★</th><th>${esc(t('hc.c.used'))}</th><th>${esc(t('hc.c.contact'))}</th><th>${esc(t('hc.c.loc'))}</th><th></th></tr></thead><tbody>${rows.map(([c, u]) => `<tr data-prof="${c.id}" class="${catState.sel.has(c.id) ? 'sel' : ''}">
+    <td><input type="checkbox" data-cat-sel="${c.id}" ${catState.sel.has(c.id) ? 'checked' : ''} aria-label="${esc(c.name)}"></td><td><button type="button" class="linkbtn hc-open" data-prof="${c.id}"><b>${esc(c.name)}</b></button> ${dupTag(c)}</td><td>${esc(c.city || '')}</td><td class="hc-st">${stars(c.stars)}</td><td>${esc(usedText(u))}</td><td class="mono">${esc(c.phone || '')}</td>
     <td>${hasLoc(c) ? `<span class="hc-loc">${icon('pin')}${esc(t('hc.onMap'))}</span>` : `<span class="tag warn">${esc(t('hc.noLoc'))}</span>`}</td><td>${star(c)}</td></tr>`).join('')}</tbody></table></div>`;
   const byPlace = new Map(); rows.forEach(([c, u]) => { const p = c.city || '—'; (byPlace.get(p) || byPlace.set(p, []).get(p)).push([c, u]); });
-  return `${hint}${[...byPlace].map(([p, list]) => `<section class="hc-grp"><h3>${esc(p)}<em>${list.length}</em></h3><div class="hc-list">${list.map(([c, u]) => `<div class="hc-r ${catState.sel.has(c.id) ? 'sel' : ''}" data-prof="${c.id}"><span class="hc-ico">${icon('hotel')}</span><span class="tx"><b>${esc(c.name)} <small class="hc-st">${stars(c.stars)}</small></b><small>${esc(usedText(u, true))}</small></span>${dupTag(c)}${star(c)}</div>`).join('')}</div></section>`).join('')}`;
+  return `${hint}${[...byPlace].map(([p, list]) => `<section class="hc-grp"><h3>${esc(p)}<em>${list.length}</em></h3><div class="hc-list">${list.map(([c, u]) => `<div class="hc-r ${catState.sel.has(c.id) ? 'sel' : ''}" data-prof="${c.id}"><span class="hc-ico">${icon('hotel')}</span><span class="tx"><button type="button" class="linkbtn hc-open" data-prof="${c.id}"><b>${esc(c.name)} <small class="hc-st">${stars(c.stars)}</small></b></button><small>${esc(usedText(u, true))}</small></span>${dupTag(c)}${star(c)}</div>`).join('')}</div></section>`).join('')}`;
 }
 /** Selection bar (floating): shows with ≥1 row ticked. */
 export function catBarHtml() {
@@ -59,10 +64,10 @@ export function catBarHtml() {
   return `<div class="hc-bar" role="toolbar" aria-label="${esc(t('hc.sel', { n }))}"><b>${esc(t('hc.sel', { n }))}</b>${like ? `<small>${esc(like)}</small>` : ''}<button type="button" class="btn small" data-cat-act="toTrip">${icon('plus')}${esc(t('hc.toTrip'))}</button><button type="button" class="btn small" data-cat-act="merge" ${canMerge ? '' : 'disabled'}>${icon('link')}${esc(t('hc.merge'))}</button><button type="button" class="icon-btn" data-cat-act="clear" aria-label="${esc(t('hc.clear'))}" title="${esc(t('hc.clear'))}">${icon('x')}</button></div>`;
 }
 /** Click handling for the tab; returns true when it handled the event. redraw() rebuilds the list and the bar. */
-export function catClick(e, redraw) {
+export function catClick(e, redraw, q = '') {
   const sel = e.target.closest('[data-cat-sel]'), fav = e.target.closest('[data-cat-fav]'), fil = e.target.closest('[data-cat-fil]'), act = e.target.closest('[data-cat-act]'), all_ = e.target.closest('[data-cat-all]');
   if (sel) { e.stopPropagation(); sel.checked ? catState.sel.add(sel.dataset.catSel) : catState.sel.delete(sel.dataset.catSel); redraw(); return true; }
-  if (all_) { const ids = filtered().map(([c]) => c.id); if (all_.checked) ids.forEach((i) => catState.sel.add(i)); else catState.sel.clear(); redraw(); return true; }
+  if (all_) { const ids = filtered(q).map(([c]) => c.id); if (all_.checked) ids.forEach((i) => catState.sel.add(i)); else ids.forEach((i) => catState.sel.delete(i)); redraw(); return true; } // only the rows the search and filters show
   if (fav) { e.stopPropagation(); const c = get(fav.dataset.catFav); if (c) update(c.id, { favorite: c.favorite ? 0 : 1 }); redraw(); return true; }
   if (fil) {
     const a = fil.dataset.catFil;
@@ -76,7 +81,7 @@ export function catClick(e, redraw) {
     if (a === 'clear') { catState.sel.clear(); redraw(); }
     else if (a === 'toTrip') { const n = addToTrip(picked()); catState.sel.clear(); toast(t('hc.pick.added') + ` · ${n}`); redraw(); }
     else if (a === 'merge') mergeSheet(picked(), () => { catState.sel.clear(); redraw(); });
-    else if (a === 'fromTrips') { const um = unmatched(); const made = createMany(um.map((h) => ({ type: 'hotelcat', planId: 'agency', source: 'trip', name: h.name, ...(h.city ? { city: h.city } : {}), ...(h.stars ? { stars: h.stars } : {}), ...(h.address ? { address: h.address } : {}), ...(Number.isFinite(h.lat) && Number.isFinite(h.lng) ? { lat: h.lat, lng: h.lng } : {}) })));
+    else if (a === 'fromTrips') { const um = unmatched(); const made = createMany(um.map((h) => ({ type: 'hotelcat', planId: 'agency', source: 'trip', name: h.name, ...(townOf(h.address) ? { city: townOf(h.address) } : {}), ...(h.stars ? { stars: h.stars } : {}), ...(h.address ? { address: h.address } : {}), ...(Number.isFinite(h.lat) && Number.isFinite(h.lng) ? { lat: h.lat, lng: h.lng } : {}) })));
       toast(t('hc.fromTripsDone', { n: made.length })); redraw(); }
     return true;
   }
@@ -84,7 +89,7 @@ export function catClick(e, redraw) {
 }
 /** Selected catalogue entries → this trip's hotels (place data only; skips ones the trip already has). Returns how many were added. */
 function addToTrip(entries) {
-  const here = all('hotel'), fresh = entries.filter((c) => !here.some((h) => sameStay(h, c)));
+  const here = all('hotel'), cities = cityList(), fresh = entries.filter((c) => !here.some((h) => sameStay(h, c, cities)));
   if (!fresh.length) return 0;
   createMany(fresh.map((c, i) => ({ type: 'hotel', ...tripHotelFields(c), stars: c.stars || 3, address: c.address || c.city || '', checkIn: '14:00', checkOut: '10:00', amenities: [], order: here.length + i })));
   return fresh.length;
@@ -97,7 +102,7 @@ function mergeSheet(picked, done) {
     actions: [{ label: t('common.cancel'), kind: 'ghost' }, { label: t('hc.merge.ok'), kind: 'primary', onClick: () => go() }] });
   s.body.addEventListener('click', (e) => { const b = e.target.closest('[data-keep]'); if (!b) return; keeper = b.dataset.keep; s.body.querySelectorAll('[data-keep]').forEach((x) => { const on = x.dataset.keep === keeper; x.setAttribute('aria-checked', on); x.querySelector('.set-ic').innerHTML = icon(on ? 'check' : 'hotel'); }); });
   function go() {
-    const k = picked.find((c) => c.id === keeper), losers = picked.filter((c) => c.id !== keeper), plan = mergePlan(k, losers, allTrips('hotel'));
+    const k = picked.find((c) => c.id === keeper), losers = picked.filter((c) => c.id !== keeper), plan = mergePlan(k, losers, allTrips('hotel').filter(writable)); // archived trips are read-only: they follow the chain when read
     const pairs = [...(Object.keys(plan.keeperPatch).length ? [[k.id, plan.keeperPatch]] : []), ...plan.loserPatches, ...plan.repoint];
     // the app-wide undo journal leaves agency records out, so the merge keeps its own way back: the touched fields as they were
     const back = pairs.map(([id, patch]) => [id, Object.fromEntries(Object.keys(patch).map((f) => [f, get(id)?.[f] ?? '']))]), res = updateMany(pairs);
@@ -118,7 +123,8 @@ export async function openHotelPicker({ onAdded } = {}) {
   const row = (c, u, extra = {}) => { const k = c.id || extra.key, on = picked.has(k) || extra.inTrip; return `<button type="button" class="hc-pr ${on ? 'on' : ''}" data-hc-pick="${esc(k)}" aria-pressed="${!!on}" ${extra.inTrip ? 'disabled' : ''}><span class="hc-ck">${on ? icon('check') : ''}</span><span class="tx"><b>${esc(c.name)} <small class="hc-st">${stars(c.stars)}</small></b><small>${esc([c.city || c.town || '', extra.src === 'osm' ? t('hc.pick.osmRow') : usedText(u, true)].filter(Boolean).join(' · '))}</small></span></button>`; };
   function draw() {
     const cat = catalog(), use = useMap(), here = all('hotel'), sec = sections(cat, use, here, { q, place });
-    const sect = (title, list, ic = '') => (list.length ? `<section class="hc-sec"><h3>${ic}${esc(title)}</h3><div>${list.map((c) => row(c, use.get(c.id))).join('')}</div></section>` : '');
+    const cities = cityList(), mine = (c) => here.some((h) => sameStay(h, c, cities));
+    const sect = (title, list, ic = '') => (list.length ? `<section class="hc-sec"><h3>${ic}${esc(title)}</h3><div>${list.map((c) => row(c, use.get(c.id), { inTrip: mine(c) })).join('')}</div></section>` : '');
     const inTrip = sec.inTrip.length ? `<div class="hc-intrip"><span>${esc(t('hc.pick.inTrip'))}</span>${sec.inTrip.map((c) => `<span class="chip on">${icon('check')}${esc(c.name.replace(/^Hotel\s+/, ''))}</span>`).join('')}</div>` : '';
     const chips = sec.places.length ? `<div class="hc-places chips scroll-x">${sec.places.map((p) => `<button type="button" class="chip ${fold(place) === fold(p.place) ? 'on' : ''}" data-hc-place="${esc(p.place)}" aria-pressed="${fold(place) === fold(p.place)}">${icon('pin')}${esc(p.place)} <small>${p.n}</small></button>`).join('')}</div>` : '';
     const osm = staysRows.filter((r) => !cat.some((c) => c.osmId === r.id) && !live(cat).some((c) => key(c.name) === key(r.name) && (!c.city || !r.town || fold(c.city) === fold(r.town))));

@@ -13,7 +13,7 @@ import { intakeCardHtml, intakeClick } from './intakeui.js';
 import { esc, icon, layout, sheet, toast, fmtAgo, fmtDate, seg, onSeg, isTyping, coarse, meBtn } from '../ui.js';
 import { sampleExtraction } from '../demo.js';
 import { profilesHtml, listHtml, openProfile, TABS } from './profiles.js';
-import { catClick, catFiltersHtml, catBarHtml, catalogListHtml } from './hotelcatui.js';
+import { catClick, catFiltersHtml, catBarHtml, catalogListHtml, pruneSel } from './hotelcatui.js';
 import { planImport, applyImport } from '../importer.js';
 import { searchPlaces } from '../geo.js';
 import { toLatin } from '../translit.js';
@@ -258,11 +258,12 @@ function drawTable() {
 }
 /** The hotel catalogue tab redraws its filters, list and selection bar (not the whole screen: the search keeps focus). */
 function redrawCat() {
+  pruneSel(pq.trim()); // rows hidden by a filter or the search are no longer selected
   const set = (sel, html) => { const el = root.querySelector(sel); if (el) el.innerHTML = html; };
   set('[data-slot=catfil]', catFiltersHtml()); set('[data-slot=pflist]', catalogListHtml(pq.trim())); set('[data-slot=catbar]', catBarHtml());
 }
 function onInput(e) {
-  if (e.target.matches('[data-prof-q]')) { pq = e.target.value; const type = TABS.find(([k]) => k === ptab)[1]; root.querySelector('[data-slot=pflist]').innerHTML = listHtml(type, pq.trim().toLowerCase()); return; }
+  if (e.target.matches('[data-prof-q]')) { pq = e.target.value; if (ptab === 'katalog') { redrawCat(); return; } const type = TABS.find(([k]) => k === ptab)[1]; root.querySelector('[data-slot=pflist]').innerHTML = listHtml(type, pq.trim().toLowerCase()); return; }
   const c = e.target.closest('[data-cell]'); if (!c || !review) return;
   const [i, j] = c.dataset.cell.split(':').map(Number);
   review.rows[i][j] = c.value;
@@ -283,7 +284,7 @@ function onChange(e) {
   if (e.target.matches('[data-col]')) { review.columns[+e.target.dataset.col] = e.target.value; drawTable(); }
 }
 function onClick(e) {
-  if (ptab === 'katalog' && catClick(e, redrawCat)) return;
+  if (ptab === 'katalog' && catClick(e, redrawCat, pq.trim())) return;
   const pt = e.target.closest('[data-prof-tab],[data-prof],[data-prof-new]');
   if (pt) {
     if (pt.dataset.profTab) { ptab = pt.dataset.profTab; pq = ''; app.go(`#/podaci/profili/${ptab}`); }

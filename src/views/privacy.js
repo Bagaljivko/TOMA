@@ -1,7 +1,7 @@
 // Podešavanja › Podaci i privatnost (plan N2): where the data lives, who sees what in the shared links, a consent text for
 // parents to copy, and deleting one traveler everywhere. The delete leaves only an empty marker (id + type), which sync
 // carries to Drive and every team device so an old copy can't bring the traveler back.
-import { all, allTrips, get, update, updateMany, removeMany, local } from '../store.js';
+import { all, allTrips, get, update, updateMany, removeMany, local, tripOf } from '../store.js';
 import { paymentIdsOf } from '../payments.js';
 import { mentionsOf, namesPerson } from '../notes.js';
 import { dropWhere, sweepTranscripts } from '../transcripts.js';
@@ -64,7 +64,8 @@ export function privacyWire(root, rerender) {
     }
     if (e.target.closest('[data-act=eraseHcat]')) {
       const ids = all('hotelcat').map((c) => c.id); if (!ids.length || !(await confirmSheet({ title: t('pv.hcat'), text: t('pv.hcatConfirm'), ok: t('pv.hcatAll'), danger: true }))) return;
-      updateMany(allTrips('hotel', (h) => h.catalogId).map((h) => [h.id, { catalogId: '' }])); removeMany(ids, { force: true }); toast(t('pv.hcatGone')); rerender(); return;
+      const shut = new Set(allTrips('plan', (p) => p.archived).map((p) => p.id)); // an archived trip is read-only: its hotels keep a dangling link, which reads simply ignore
+      updateMany(allTrips('hotel', (h) => h.catalogId && !shut.has(tripOf(h.id))).map((h) => [h.id, { catalogId: '' }])); removeMany(ids, { force: true }); toast(t('pv.hcatGone')); rerender(); return;
     }
     if (e.target.closest('[data-act=eraseContacts]')) {
       const ids = allTrips('contact').map((c) => c.id); // every trip, archived ones too

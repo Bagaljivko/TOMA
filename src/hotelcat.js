@@ -16,23 +16,27 @@ export function resolve(id, byId) {
 export const live = (catalog) => catalog.filter((c) => !c.deleted && !c.mergedInto);
 
 /** Is this trip hotel the same place as that catalogue entry? Same `catalogId`, else the same name (and the same town when both have one). */
-export function sameStay(h, c) {
+export function sameStay(h, c, cities = []) {
   if (h.catalogId) return h.catalogId === c.id;
   if (key(h.name) !== key(c.name)) return false;
-  const a = fold(h.city || ''), b = fold(c.city || '');
-  return !a || !b || a === b;
+  // a trip hotel has an address, not a town: it is another place only when the address names a DIFFERENT known town and not this entry's
+  const addr = fold(h.address || ''), mine = fold(c.city || '');
+  if (addr && mine && !addr.includes(mine) && cities.some((x) => fold(x) !== mine && addr.includes(fold(x)))) return false;
+  const a = fold(h.city || ''); return !a || !mine || a === mine;
 }
+/** The town of a trip hotel from its address ("Kneza Miloša 1, Zlatibor" → "Zlatibor"; a plain town stays); '' when it looks like a street only. */
+export const townOf = (address) => { const last = String(address || '').split(',').pop().trim(); return last && !/\d/.test(last) ? last : ''; };
 /**
  * Usage per live catalogue id from the trips' hotels: { n: number of distinct trips, last: newest trip date (YYYY-MM-DD or '') }.
  * tripHotels: every trip's hotel records (allTrips('hotel')); dateOf(planId) → the trip's start date.
  */
-export function usage(catalog, tripHotels, dateOf = () => '') {
-  const byId = new Map(catalog.map((c) => [c.id, c])), shown = live(catalog), out = new Map(shown.map((c) => [c.id, { n: 0, trips: new Set(), last: '' }]));
+export function usage(catalog, tripHotels, dateOf = () => '', ownerOf = (h) => h.planId || '') {
+  const byId = new Map(catalog.map((c) => [c.id, c])), shown = live(catalog), cities = [...new Set(shown.map((c) => c.city).filter(Boolean))], out = new Map(shown.map((c) => [c.id, { n: 0, trips: new Set(), last: '' }]));
   for (const h of tripHotels) {
     if (h.deleted) continue;
-    const via = h.catalogId ? resolve(h.catalogId, byId) : null, c = via && out.has(via.id) ? via : shown.find((x) => sameStay(h, x));
+    const via = h.catalogId ? resolve(h.catalogId, byId) : null, c = via && out.has(via.id) ? via : shown.find((x) => sameStay(h, x, cities));
     if (!c) continue;
-    const u = out.get(c.id), pid = h.planId || '', d = dateOf(pid) || '';
+    const u = out.get(c.id), pid = ownerOf(h) || '', d = dateOf(pid) || '';
     if (!u.trips.has(pid)) { u.trips.add(pid); u.n++; }
     if (d > u.last) u.last = d;
   }
@@ -55,7 +59,7 @@ export function score(q, name, place = '') {
  * With a query, only `results` is filled (every match, best first); without one, `recent` (newest 4) and `favorites` (the rest of the stars).
  */
 export function sections(catalog, use, inTripHotels, { q = '', place = '' } = {}) {
-  const shown = live(catalog), inTrip = shown.filter((c) => inTripHotels.some((h) => sameStay(h, c)));
+  const shown = live(catalog), cities = [...new Set(shown.map((c) => c.city).filter(Boolean))], inTrip = shown.filter((c) => inTripHotels.some((h) => sameStay(h, c, cities)));
   const placeOf = (c) => c.city || '', inPlace = (c) => !place || fold(placeOf(c)) === fold(place);
   const counts = new Map(); shown.forEach((c) => { const p = placeOf(c); if (p) counts.set(p, (counts.get(p) || 0) + 1); });
   const places = [...counts].map(([p, n]) => ({ place: p, n })).sort((a, b) => b.n - a.n || a.place.localeCompare(b.place, 'sr'));

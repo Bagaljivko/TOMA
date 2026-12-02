@@ -2018,3 +2018,6 @@ svg.ln.wait line { stroke: var(--muted); stroke-dasharray: 6 4; } svg.ln.idea li
 .hc-web, .hc-manual { display: flex; align-items: center; gap: 12px; width: 100%; margin-top: 12px; padding: 12px 14px; border: 1px dashed var(--line-strong); border-radius: var(--r-row); background: none; color: var(--text); text-align: left; cursor: pointer; } .hc-web > span { flex: 1; display: flex; flex-direction: column; } .hc-web small { color: var(--muted); } .hc-web .ic, .hc-manual .ic { width: 18px; height: 18px; flex: none; color: var(--text-2); } .hc-manual { color: var(--text-2); } .hc-web:hover, .hc-manual:hover { background: var(--surface-2); }
 .hc-attr { margin: 6px 2px 0; }
 @media (max-width: 719px) { .hc-bar { bottom: calc(76px + env(safe-area-inset-bottom, 0px)); left: 12px; right: 12px; transform: none; width: auto; border-radius: var(--r-row); } }
+.pf-l-hotelcat { padding-bottom: 84px; } /* room for the floating selection bar */
+.hc-tbl td:nth-child(2) b { display: inline-block; max-width: 30ch; overflow: hidden; text-overflow: ellipsis; vertical-align: bottom; }
+.hc-open { all: unset; cursor: pointer; } .hc-open:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; border-radius: var(--r-xs); }

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { fold, key, resolve, live, sameStay, usage, score, sections, duplicates, mergePlan, tripHotelFields, tripHotelFields as _t, entryFromStay } from '../src/hotelcat.js';
+import { fold, key, resolve, live, sameStay, usage, score, sections, duplicates, mergePlan, tripHotelFields, entryFromStay, townOf } from '../src/hotelcat.js';
 const C = (id, name, o = {}) => ({ id, type: 'hotelcat', name, ...o });
 const cat = [C('a', 'Palisad', { city: 'Zlatibor', stars: 4, favorite: 1 }), C('b', 'Palisad Zlatibor', { city: 'Zlatibor' }), C('c', 'Hotel Grand Kopaonik', { city: 'Kopaonik', stars: 4 }), C('d', 'Moravica', { city: 'Sokobanja', favorite: 1 }), C('e', 'Hotel Omorika Tara', { city: 'Tara' })];
 
@@ -36,4 +36,12 @@ test('a trip hotel takes place data only — never notes, contact person or favo
   const f = tripHotelFields({ id: 'a', name: 'Palisad', city: 'Zlatibor', stars: 4, notes: 'secret', contact: 'Nenad', favorite: 1, phone: '+381 31 1', lat: 43.7, lng: 19.7 });
   assert.deepEqual(Object.keys(f).sort(), ['address', 'catalogId', 'lat', 'lng', 'name', 'phone', 'stars']); assert.equal(f.address, 'Zlatibor');
   assert.deepEqual(entryFromStay({ id: 'osm:node/1', name: 'Hotel X', town: 'Tara', stars: 3, street: 'Ulica 1', lat: 1, lng: 2, phone: '+381 1' }), { name: 'Hotel X', source: 'osm', city: 'Tara', stars: 3, address: 'Ulica 1', lat: 1, lng: 2, phone: '+381 1', osmId: 'osm:node/1' });
+});
+
+test('QA: a trip hotel is another place when its address names a different known town; the town of an address; usage uses the owning trip', () => {
+  const a = C('o1', 'Hotel Olimp', { city: 'Zlatibor' }), b = C('o2', 'Hotel Olimp', { city: 'Vrnjačka Banja' }), cities = ['Zlatibor', 'Vrnjačka Banja'];
+  const h = { id: 'h', name: 'Hotel Olimp', address: 'Vrnjačka Banja' };
+  assert.ok(!sameStay(h, a, cities) && sameStay(h, b, cities)); assert.ok(sameStay({ name: 'Hotel Olimp', address: 'Kneza Miloša 1' }, a, cities), 'a street only is not another town');
+  assert.equal(townOf('Kneza Miloša 1, Zlatibor'), 'Zlatibor'); assert.equal(townOf('Zlatibor'), 'Zlatibor'); assert.equal(townOf('Kneza Miloša 12'), ''); assert.equal(townOf(''), '');
+  const u = usage([a, b], [h], (p) => ({ T1: '2026-12-11' })[p], () => 'T1'); assert.deepEqual(u.get('o2'), { n: 1, last: '2026-12-11' }); assert.deepEqual(u.get('o1'), { n: 0, last: '' });
 });
