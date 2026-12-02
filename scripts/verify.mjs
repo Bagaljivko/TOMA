@@ -1,3 +1,4 @@
+// npm run verify -- <version>   e.g.  npm run verify -- 0.60.0   (the version bump of version.js + package.json is done HERE, before the hash; see scripts/versions.mjs)
 // npm run verify — the release protocol in one command (user rules, CLAUDE.md):
 //   1. npm run release (cache version), 2. npm test → e2e → e2e --built, one at a time, in order,
 //   3. a hash of the source tree is taken before and after; any change during the run fails it (start over),
@@ -8,9 +9,10 @@ import { readFileSync, writeFileSync, existsSync, unlinkSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { tmpdir } from 'node:os';
+import { SEMVER, readVersions, problems, setVersion } from './versions.mjs';
 import { compare, addRun, streak, gateQualified, emptyLedger } from '../tests/e2e/ledger.mjs';
 
-const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
+const ROOT = process.env.TOMA_VERIFY_ROOT || join(dirname(fileURLToPath(import.meta.url)), '..'); // (the env override is for the unit test only)
 const LOCK = join(ROOT, '.git', 'toma-verify.lock');
 const IGNORE = /^(tests\/e2e\/last-report\.txt|tests\/e2e\/parallel-ledger\.json|PROGRESS\.md)$/; // written by the run itself / the log
 
@@ -72,6 +74,14 @@ function browser(label, flags) {
   for (const d of c.differs.slice(0, 10)) console.log(`     differs: ${d.name} — sequential ${d.seq}, parallel ${d.par}`);
   return true;
 }
+
+// ---- before anything: the target version. `npm run verify -- 0.60.0` bumps version.js and package.json NOW, before the tree is hashed (sw.js is bumped by the release step below,
+// also before the hash). Without a target the versions must already agree. A mismatch refuses to start — it can never cost a second run.
+const target = process.argv.slice(2).find((a) => SEMVER.test(a)) || null;
+const bad = problems(readVersions(ROOT), target);
+if (bad.length) { console.error(`VERIFY REFUSED: ${bad.join('; ')}`); process.exit(1); }
+if (target) { const ch = setVersion(ROOT, target); if (ch.length) console.log(`version ${target}: ${ch.join(', ')}`); }
+if (process.env.TOMA_VERIFY_CHECK_ONLY === '1') { console.log(`versions agree: ${readVersions(ROOT).app}`); process.exit(0); }
 
 if (existsSync(LOCK)) { const pid = Number(readFileSync(LOCK, 'utf8')); let alive = false; try { process.kill(pid, 0); alive = true; } catch {} if (alive) { console.error(`VERIFY REFUSED: another run is going (pid ${pid})`); process.exit(2); } }
 writeFileSync(LOCK, String(process.pid));
