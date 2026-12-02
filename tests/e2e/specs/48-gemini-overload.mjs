@@ -4,7 +4,7 @@
 import { t, expect, srv, PHONE } from '../lib.mjs';
 
 const LEASE = 5 * 60 * 1000, SAID = 'Upravo sam pričao sa direktorkom škole. Obećao sam da ću do petka poslati ponudu sa cenom po detetu. Treba da potvrde broj učenika.';
-const seed = (page, takes) => page.addInitScript((tk) => { localStorage.setItem('toma-takes', JSON.stringify(tk)); localStorage.setItem('toma-sample-full', '1'); localStorage.setItem('toma-sample-warned', 'true'); }, takes);
+const seed = (page, takes) => page.addInitScript((tk) => { if (!localStorage.getItem('toma-takes')) localStorage.setItem('toma-takes', JSON.stringify(tk)); localStorage.setItem('toma-sample-full', '1'); localStorage.setItem('toma-sample-warned', 'true'); }, takes);
 const boot = async (page) => { await page.goto(srv.base + '#/reci-tomi'); await page.waitForFunction(() => window.__toma?.store.all('group').length); await page.waitForTimeout(400); };
 const clipped = (page, sel) => page.evaluate((s) => [...document.querySelectorAll(s)].filter((e) => e.getClientRects().length).map((e) => ({ t: e.textContent.slice(0, 40), over: e.scrollWidth > e.clientWidth + 1 || e.getBoundingClientRect().right > innerWidth + 1, ell: getComputedStyle(e).textOverflow === 'ellipsis' || getComputedStyle(e).whiteSpace === 'nowrap' })), sel);
 
