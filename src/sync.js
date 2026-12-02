@@ -134,6 +134,8 @@ export function createEngine(deps) {
       let recs = mergeRecords(...incoming);
       const local = new Map(store.records().map((r) => [r.id, r]));
       const n = deletions(local, recs), total = [...local.values()].filter((r) => !r.deleted).length;
+      const changedN = recs.filter((r) => { const c = local.get(r.id); return !c || String(r.rev) > String(c.rev); }).length;
+      if (!first && !opts.restore && (changedN > 20 || (n && massDelete(n, total)))) { try { await deps.beforeBulk?.({ changed: changedN, deletes: n }); } catch { /* a snapshot that fails never blocks the sync */ } } // N9l: a restore point BEFORE a pull that changes many records
       if (n && !first && !opts.restore && massDelete(n, total)) {
         const answer = deps.askDelete ? await deps.askDelete({ count: n, total }) : 'keep';
         if (answer !== 'apply') {

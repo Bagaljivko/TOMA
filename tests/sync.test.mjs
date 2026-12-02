@@ -8,7 +8,7 @@ const clock = () => T;
 function device(dev, drive, o = {}) {
   const store = o.store || new FakeStore(dev, clock), state = o.state || new FakeState(), asked = [];
   const acct = { id: o.acct || 'g-ana', email: 'ana@example.com' };
-  const engine = createEngine({ drive, store, state, dev, now: clock, gzip: gz, gunzip: gunz, label: dev, account: () => acct, askDelete: async (q) => { asked.push(q); return o.answer || 'keep'; }, log: () => {} });
+  const engine = createEngine({ drive, store, state, dev, now: clock, gzip: gz, gunzip: gunz, label: dev, account: () => acct, askDelete: async (q) => { asked.push(q); return o.answer || 'keep'; }, beforeBulk: o.beforeBulk, log: () => {} });
   return { dev, store, state, engine, asked, acct, sync: (opts) => engine.round(opts) };
 }
 const ids = (s) => s.live().map((r) => r.id).sort();
@@ -356,4 +356,18 @@ test('v0.67: two folders with the same name — the oldest is written to, the ne
   await C.sync();
   assert.equal(C.state.get('sync-folder'), 'fld_old');
   assert.ok([...d.files.values()].some((f) => f.appProperties.dev === 'ddd' && f.parent === 'fld_old'), 'C now writes to the oldest');
+});
+
+test('N9l: a restore point is taken BEFORE a pull that changes more than 20 records (or asks about deletes), never on the first sync, a small pull or a restore — and a failing snapshot never blocks the sync', async () => {
+  const d = new FakeDrive(), calls = [];
+  const A = device('aaa', d), B = device('bbb', d, { beforeBulk: async (i) => { calls.push({ ...i, seen: ids(B.store).length }); } });
+  for (let i = 0; i < 30; i++) A.store.create('p' + i);
+  await A.sync(); await B.sync(); assert.equal(calls.length, 0, 'the first sync takes none');
+  T += 1000; for (let i = 0; i < 3; i++) A.store.del('p' + i); await A.sync(); await B.sync(); assert.equal(calls.length, 0, 'three changes: no restore point');
+  T += 1000; for (let i = 3; i < 26; i++) A.store.del('p' + i); await A.sync(); await B.sync();
+  assert.equal(calls.length, 1, 'a big pull: one restore point'); assert.ok(calls[0].changed > 20 && calls[0].deletes >= 20, JSON.stringify(calls[0]));
+  assert.equal(calls[0].seen, 27, 'taken BEFORE the records were applied (the old state was still there)');
+  const F = device('fff', d, { beforeBulk: async () => { throw new Error('disk full'); } }); await F.sync();
+  T += 1000; for (let i = 26; i < 30; i++) A.store.del('p' + i); for (let i = 0; i < 25; i++) A.store.create('q' + i); await A.sync();
+  await F.sync(); assert.ok(ids(F.store).includes('q0'), 'the sync went on although the snapshot failed');
 });

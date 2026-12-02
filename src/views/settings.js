@@ -151,6 +151,7 @@ function advPage() {
       <div class="pane-scroll page narrow">
         <section class="set-sec"><div class="set-group">
           <div class="set-row demo-row"><span class="set-ic">${icon('star')}</span><div class="set-t"><b>${esc(t('demo.title'))}</b><small>${esc(t('demo.hint'))}</small></div>${seg('demo', [['on', t('set.on')], ['off', t('set.off')]], demoMode() ? 'on' : 'off')}</div>
+          <div class="set-row"><span class="set-ic">${icon('clock')}</span><div class="set-t"><b>${esc(t('rp.title'))}</b><small>${esc(t('rp.rowHint'))}</small></div><button type="button" class="btn small" data-act="restorePoints">${esc(t('rp.open'))}</button></div>
           ${demoMode() ? `<div class="set-row"><span class="set-ic">${icon('undo')}</span><div class="set-t"><b>${esc(t('ex.reset'))}</b><small>${esc(t('ex.resetHint'))}</small></div><button type="button" class="btn small" data-act="primerReset">${esc(t('ex.resetOk'))}</button></div>` : ''}
           <div class="set-row"><span class="set-ic">${icon('map')}</span><div class="set-t"><b>${esc(t('nav.setting'))}</b><small>${esc(t('nav.settingHint'))}</small></div><select data-navapp aria-label="${esc(t('nav.setting'))}">${nav.map(([v, l]) => `<option value="${v}" ${navApp() === v ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select></div>
           <div class="set-row"><span class="set-ic">${icon('mic')}</span><div class="set-t"><b>${esc(t('set.betterSpeech'))}</b><small>${esc(t('set.betterSpeechHint'))}</small></div>${seg('betterspeech', [['on', t('set.on')], ['off', t('set.off')]], betterSpeechOn() ? 'on' : 'off')}</div>
@@ -307,7 +308,8 @@ async function onClick(e) {
   const cx = e.target.closest('[data-cn]'); if (cx) { connectSheet(cx.dataset.cn); return; }
   const b = e.target.closest('[data-act]'); if (!b) return;
   const act = b.dataset.act;
-  if (act === 'myname') nameSheet();
+  if (act === 'restorePoints') { const m = await import('./restoreui.js'); m.openRestorePoints(); }
+  else if (act === 'myname') nameSheet();
   else if (act === 'syncNow') await busyRun(b, () => syncNow());
   else if (act === 'syncAdopt') await busyRun(b, () => adoptAccount());
   else if (act === 'connect') {

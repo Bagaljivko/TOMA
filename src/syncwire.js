@@ -1,6 +1,7 @@
 // Browser wiring for sync.js: the real store, Google Drive, sign-in, prompts and the Gemini key opt-in.
 // Two spaces, never mixed: the real data syncs to the folder "TOMA", the sample plan to its own folder "TOMA – Primer". Everything this file keeps
 // about a sync (folder id, file ids, what was seen, account, lease) is prefixed per space, so one space can never push into the other's folder.
+import { takeSnapshot } from './restorepoints.js';
 import * as store from './store.js';
 import { local, deviceId, demoMode, events as storeEvents, onBeforeSpaceSwitch, resetAll } from './store.js';
 import { seedAll } from './demo.js';
@@ -59,7 +60,7 @@ export function startSync({ onApplied } = {}) {
   const state = { get: (k, d) => local.get(spaceKey(k, sp), d), set: (k, v) => local.set(spaceKey(k, sp), v), del: (k) => local.del(spaceKey(k, sp)) };
   initSync({
     engineDeps: {
-      drive, store: storeAdapter, state, dev: deviceId(), gzip, gunzip, label: deviceLabel(), log, askDelete,
+      drive, store: storeAdapter, state, dev: deviceId(), gzip, gunzip, label: deviceLabel(), log, askDelete, beforeBulk: async (info) => { const m = await takeSnapshot('before-sync'); log({ k: 'restore-point', n: info.changed, d: info.deletes, ok: !!m }); },
       // The sample's Drive folder is gone while this device had synced it before: "Vrati primer" was pressed on another device. Start over with a fresh sample here too
       // (never re-create the folder with this device's old sample data). The real space is never touched: there a missing folder is simply made again.
       onFolderGone: async () => {

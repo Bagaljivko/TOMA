@@ -127,6 +127,37 @@ export const textDel = (id) => textTx('readwrite', (s) => s.delete(id));
 export const textClear = () => textTx('readwrite', (s) => s.clear());
 export const textAll = async () => { const [keys, vals] = await Promise.all([textTx('readonly', (s) => s.getAllKeys(), true), textTx('readonly', (s) => s.getAll(), true)]); return (keys || []).map((id, i) => ({ id, ...(vals?.[i] || {}) })); };
 
+// ---------------- restore points (N9l) ----------------
+// Whole-plan snapshots kept on THIS device only (never synced, never in a link, never in Drive): a separate small IndexedDB like the audio and text stores, one per space,
+// every call fails soft. Key = snapshot id; value = { id, at, reason, total, counts, sig, bytes, records }. The logic lives in restorepoints.js.
+let snapDbp = null;
+export const snapDbName = (demo = demoMode()) => (demo ? `${NS}-snaps-demo` : `${NS}-snaps`);
+const snapDb = () => (snapDbp ||= new Promise((resolve, reject) => {
+  const req = indexedDB.open(snapDbName(), 1);
+  req.onupgradeneeded = () => { if (!req.result.objectStoreNames.contains('snaps')) req.result.createObjectStore('snaps'); };
+  req.onsuccess = () => resolve(req.result); req.onerror = () => reject(req.error);
+}));
+const snapTx = async (mode, fn, read = false) => { try { const db = await snapDb(); return await new Promise((res, rej) => { const tx = db.transaction('snaps', mode), r = fn(tx.objectStore('snaps')); tx.oncomplete = () => res(read ? (r?.result ?? null) : true); tx.onerror = tx.onabort = () => rej(tx.error); }); } catch { return read ? null : false; } };
+export const snapPut = (id, rec) => snapTx('readwrite', (s) => s.put(rec, id));
+export const snapGet = (id) => snapTx('readonly', (s) => s.get(id), true);
+export const snapDel = (id) => snapTx('readwrite', (s) => s.delete(id));
+export const snapAll = async () => (await snapTx('readonly', (s) => s.getAll(), true)) || [];
+export const snapClear = () => snapTx('readwrite', (s) => s.clear());
+/** Put the data back to a snapshot: records that differ are rewritten as NEW versions (so every device follows), records the snapshot does not have are deleted. → how many changed. */
+export function restoreTo(records) {
+  const by = currentUser().id, want = new Map(records.map((r) => [r.id, r])), out = [];
+  const same = (a, b) => { const k = ({ rev, updatedAt, updatedBy, ...r }) => JSON.stringify(Object.keys(r).sort().map((x) => [x, r[x]])); return k(a) === k(b); };
+  for (const [id, cur] of cache) {
+    const w = want.get(id);
+    if (!w || w.deleted) { if (!cur.deleted) out.push(stamp({ id, type: cur.type, createdAt: cur.createdAt, createdBy: cur.createdBy, deleted: true }, by, false)); }
+    else if (cur.deleted || !same(cur, w)) out.push(stamp({ ...w }, by, false));
+  }
+  for (const [id, w] of want) if (!cache.has(id) && !w.deleted) out.push(stamp({ ...w }, by, false));
+  out.forEach((r) => put(r.id, r));
+  if (out.length) { persist(out); emit(out); }
+  return out.length;
+}
+
 // ---------------- IndexedDB ----------------
 let dbp = null;
 function open() {
