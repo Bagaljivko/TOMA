@@ -6,7 +6,7 @@ import { readFileSync, writeFileSync, mkdtempSync, rmSync } from 'node:fs';
 import { cpus, tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { emptyLedger, STRESS_RUNS } from './ledger.mjs';
+import { emptyLedger, STRESS_RUNS, workersOf } from './ledger.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const arg = (k) => process.argv.find((a) => a.startsWith(`--${k}=`))?.slice(k.length + 3);
@@ -18,7 +18,7 @@ let base = null, flakes = 0; const log = [];
 try {
   for (let i = 1; i <= RUNS; i++) {
     const out = join(tmp, `r${i}.json`), t0 = Date.now();
-    spawnSync('node', ['tests/e2e/parallel.mjs', `--json=${out}`, ...(arg('workers') ? [`--workers=${arg('workers')}`] : []), ...(built ? ['--built'] : [])], { cwd: ROOT, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
+    spawnSync('node', ['tests/e2e/parallel.mjs', `--json=${out}`, ...(arg('workers') ? [`--workers=${workersOf(arg('workers'))}`] : []), ...(built ? ['--built'] : [])], { cwd: ROOT, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
     let res = []; try { res = JSON.parse(readFileSync(out, 'utf8')).results; } catch { /* the runner died: counts as a flake */ }
     const failed = res.filter((x) => x.status === 'FAIL').map((x) => x.name);
     if (base === null && !failed.length && res.length) base = key(res);

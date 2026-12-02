@@ -3,6 +3,10 @@
 // Parallel becomes the gate only after STREAK_NEEDED identical runs in a row AND a stress run (STRESS_RUNS parallel runs under CPU load, zero flakes);
 // a test that ever differs is fixed or tagged serial, and the streak starts again.
 export const STREAK_NEEDED = 10, STRESS_RUNS = 10;
+/** A worker count from a flag or an environment variable: a whole number >= 1, else the default (a typo must not crash the runner or make zero workers). */
+export const workersOf = (v, def = 3) => { const n = Math.floor(Number(v)); return Number.isFinite(n) && n >= 1 ? n : def; };
+/** Does this spec source tag a test as serial? `serial: true`, `serial : true`, `'serial': true` — the same forms lib.mjs treats as serial (opts.serial === true). */
+export const hasSerialTag = (src) => /['"]?\bserial['"]?\s*:\s*true\b/.test(String(src));
 export const emptyLedger = () => ({ v: 1, runs: [], stress: null, specMs: {} });
 
 /** Compare two lists of results [{ status, name }]. A test missing on one side counts as a difference; the same name twice keeps both. */

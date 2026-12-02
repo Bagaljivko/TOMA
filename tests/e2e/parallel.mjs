@@ -8,18 +8,18 @@ import { spawn } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { shard, emptyLedger } from './ledger.mjs';
+import { shard, emptyLedger, workersOf, hasSerialTag } from './ledger.mjs';
 import { buildCopy } from './build.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const arg = (k) => process.argv.find((a) => a.startsWith(`--${k}=`))?.slice(k.length + 3);
 const built = process.argv.includes('--built');
-const WORKERS = Math.max(1, Number(arg('workers') || process.env.E2E_WORKERS || 3));
+const WORKERS = workersOf(arg('workers') || process.env.E2E_WORKERS, 3);
 if (process.env.E2E_PARALLEL === '0') { console.error('E2E_PARALLEL=0: the parallel runner is switched off — run tests/e2e/run.mjs (sequential)'); process.exit(2); }
 
 const dir = join(ROOT, 'tests/e2e/specs');
 const specs = readdirSync(dir).filter((x) => x.endsWith('.mjs')).map((f) => f.replace(/\.mjs$/, '')).sort();
-const hasSerial = (s) => /\bserial:\s*true\b/.test(readFileSync(join(dir, s + '.mjs'), 'utf8'));
+const hasSerial = (s) => hasSerialTag(readFileSync(join(dir, s + '.mjs'), 'utf8'));
 const serialSpecs = specs.filter(hasSerial);
 let ledger = emptyLedger(); try { ledger = { ...ledger, ...JSON.parse(readFileSync(join(ROOT, 'tests/e2e/parallel-ledger.json'), 'utf8')) }; } catch { /* first run */ }
 const weights = { ...Object.fromEntries(specs.map((s) => [s, readFileSync(join(dir, s + '.mjs'), 'utf8').split('\n').length * 1000])), ...(ledger.specMs || {}) }; // no history yet: the file's length is the guess

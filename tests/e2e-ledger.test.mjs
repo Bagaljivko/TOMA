@@ -55,3 +55,11 @@ test('sharing the spec files: every spec lands on exactly one worker, the load i
   assert.deepEqual(shard([], {}, 3), [], 'nothing to run');
   const unknown = shard(['a', 'b', 'x'], { a: 10, b: 10 }, 2); assert.deepEqual(unknown.flat().sort(), ['a', 'b', 'x']);
 });
+
+import { workersOf, hasSerialTag } from './e2e/ledger.mjs';
+test('QA: a bad worker count falls back to the default instead of crashing; the serial tag is found in every form lib.mjs honours', () => {
+  for (const [v, want] of [['abc', 3], [undefined, 3], ['', 3], ['0', 3], ['-2', 3], ['2', 2], [4, 4], ['2.9', 2]]) assert.equal(workersOf(v, 3), want, String(v));
+  assert.doesNotThrow(() => shard(['a', 'b'], {}, workersOf('x')));
+  for (const src of ["await t('x', { ...PHONE, serial: true }, f)", "t('x', { serial : true })", "t('x', { 'serial': true })", 'x = { "serial":true }']) assert.equal(hasSerialTag(src), true, src);
+  for (const src of ["t('x', { serial: false })", "t('x', { ...PHONE })", "// nothing serial here"]) assert.equal(hasSerialTag(src), false, src);
+});

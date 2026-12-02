@@ -8,7 +8,7 @@ import { readFileSync, writeFileSync, existsSync, unlinkSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { tmpdir } from 'node:os';
-import { compare, addRun, streak, gateQualified, emptyLedger, stressOk } from '../tests/e2e/ledger.mjs';
+import { compare, addRun, streak, gateQualified, emptyLedger } from '../tests/e2e/ledger.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const LOCK = join(ROOT, '.git', 'toma-verify.lock');
@@ -43,7 +43,8 @@ const jsonOf = (f) => { try { return JSON.parse(readFileSync(f, 'utf8')); } catc
 function browser(label, flags) {
   const tmp = join(tmpdir(), `toma-verify-${process.pid}`); try { execSync(`mkdir -p ${tmp}`); } catch {}
   const seqJson = join(tmp, 'seq.json'), parJson = join(tmp, 'par.json');
-  const gateParallel = process.env.E2E_GATE === 'parallel';
+  for (const f of [seqJson, parJson]) { try { unlinkSync(f); } catch { /* none yet */ } } // never read the file of an earlier run (the source run's, when the built run dies)
+  const gateParallel = process.env.E2E_GATE === 'parallel' && process.env.E2E_PARALLEL !== '0'; // E2E_PARALLEL=0 always wins: the instant way back to the sequential suite
   if (gateParallel) {
     const q = gateQualified(readLedger());
     if (!q.ok) { console.log(`FAIL ${label}: E2E_GATE=parallel is not allowed yet — ${q.why}`); return false; }
@@ -55,7 +56,12 @@ function browser(label, flags) {
   const seqMs = Date.now() - t0, p0 = Date.now();
   const r = spawnSync('node', ['tests/e2e/parallel.mjs', ...flags, `--json=${parJson}`], { cwd: ROOT, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
   const parMs = Date.now() - p0, seq = jsonOf(seqJson), par = jsonOf(parJson);
-  if (!seq || !par) { console.log(`TRIAL ${label}: the parallel run did not report (exit ${r.status}) — ${((r.stdout || '') + (r.stderr || '')).slice(-600)}`); return true; }
+  if (!seq || !par) { // a parallel run that died is a run that was NOT identical: it is written down and resets the streak
+    console.log(`WARN TRIAL ${label}: the parallel run did not report (exit ${r.status}) — ${((r.stdout || '') + (r.stderr || '')).slice(-600)}`);
+    const l = addRun(readLedger(), { at: new Date().toISOString(), label, seqMs, parMs, workers: 0, tests: seq?.length || 0, differs: [{ name: 'the parallel run did not report', seq: 'ok', par: 'died' }], seqFailed: 0, parFailed: 1 });
+    try { writeFileSync(LEDGER, JSON.stringify(l, null, 1) + '\n'); } catch {}
+    return true;
+  }
   const c = compare(seq, par.results), seqFailed = seq.filter((x) => x.status === 'FAIL').length, parFailed = par.results.filter((x) => x.status === 'FAIL').length;
   let ledger = readLedger();
   ledger = addRun(ledger, { at: new Date().toISOString(), label, seqMs, parMs, workers: par.workers, tests: c.tests, differs: c.differs.slice(0, 20), seqFailed, parFailed });
