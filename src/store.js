@@ -52,6 +52,8 @@ export const events = new EventTarget();
 // so the redraw is skipped. Over-approximate on purpose (event handlers add to it too); '*' = a read that cannot be narrowed.
 export const readLog = new Set();
 const saw = (t) => { readLog.add(t); };
+const guess = (id) => { const k = String(id).split('_')[0], t = k === 'cfg' ? 'config' : Object.keys(PREFIX).find((x) => PREFIX[x] === k); return t || '*'; }; // a record that does not exist (yet): its type from the id
+const sawGet = (r, id) => { if (r) readLog.add(r.type); else if (id) readLog.add(guess(id)); };
 export const resetReads = () => readLog.clear();
 let dataVer = 0, prefVer = 0;
 /** Changes whenever any record or device preference changes (a screen that was drawn at this stamp is still exactly right). */
@@ -255,9 +257,9 @@ function emit(recs, remote = false) {
 }
 
 /** A record of the current trip (or an agency / device record). A record of another trip is "not found" here, so a stale link or Back never shows it. */
-export const get = (id) => { const r = cache.get(id); readLog.add(r ? r.type : '*'); return r && !r.deleted && (UNSCOPED.includes(r.type) || ownerId(r) === M().cur) ? r : null; };
+export const get = (id) => { const r = cache.get(id); sawGet(r, id); return r && !r.deleted && (UNSCOPED.includes(r.type) || ownerId(r) === M().cur) ? r : null; };
 /** Any record of any trip (sweeps, sync-side checks). */
-export const getAny = (id) => { const r = cache.get(id); readLog.add(r ? r.type : '*'); return r && !r.deleted ? r : null; };
+export const getAny = (id) => { const r = cache.get(id); sawGet(r, id); return r && !r.deleted ? r : null; };
 /** Records of the CURRENT trip (agency / device types are shared). 'plan' answers with the current trip only, so every `all('plan')[0]` keeps meaning "this trip". */
 export function all(type, filter) {
   const out = [], m = M(), shared = UNSCOPED.includes(type); saw(type); saw('plan');

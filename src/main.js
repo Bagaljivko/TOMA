@@ -115,7 +115,7 @@ function parse() {
   return { name: ROUTES.some(([id]) => id === name) ? name : DEFAULT, params, query: new URLSearchParams(qs) };
 }
 function route() {
-  const { name, params, query } = parse();
+  const { name, params, query } = parse(); const cameFrom = active;
   const entry = ROUTES.find(([id]) => id === name);
   const v = entry[3];
   let sec = mounted.get(name);
@@ -134,7 +134,8 @@ function route() {
   document.body.dataset.view = name; // e.g. the sidebar trip photo hides on Pregled, whose hero already shows it
   markNav();
   document.title = `${t(entry[2])} · TOMA`;
-  const keep = KEEP.has(name) && drawnKey.get(name) === keyNow(); v.skipped = keep; // true: this visit keeps the drawing
+  const keep = cameFrom !== name && KEEP.has(name) && drawnKey.get(name) === keyNow(); // only a return from another screen: a link inside the same screen may change what show() derives (group, day)
+  v.skipped = keep; // true: this visit keeps the drawing
   if (!keep) resetReads(); shownAt = Date.now();
   showing = v; try { v.show(params, query); } finally { showing = null; }
 }
