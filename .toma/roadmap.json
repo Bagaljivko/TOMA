@@ -1789,6 +1789,20 @@
       "effort": "M"
     },
     {
+      "id": "4.5",
+      "src": "orchestrator / K+J agreed API",
+      "title": "Offline hotel list (OpenStreetMap, ODbL): src/stays.js searchStays/staysReady/STAYS_ATTRIBUTION, data/stays-rs.json built weekly by .github/workflows/stays.yml → pull request (scripts/build-stays.mjs), Latin names only",
+      "status": "BUILT in v0.66.0 except the DATA: the first data/stays-rs.json comes from the first run of the \"Refresh accommodation data\" workflow (run it from the Actions tab, review the PR) — this session has no network to Overpass. Attribution is on Podaci i privatnost (the guarded About region untouched); service-worker staging (LATER) after K's branch lands.",
+      "effort": "M"
+    },
+    {
+      "id": "V1c",
+      "src": "V1 design",
+      "title": "Dictation on the guide's incident / note fields",
+      "status": "built in v0.66.0",
+      "effort": "S"
+    },
+    {
       "id": "LIVE-PARENTS",
       "src": "user via orchestrator 2026-12-02 (~14:05 UTC): \"We do need a full working server for this, and I don't feel like making a simple one right now just to do it, but just add it as a coming up feature because it's a pretty good idea, and place it in the graphic that we're working, but also place it somewhere else where like when you click it, it'll give you a nice explanation what it's supposed to do, and it's going to be a fully automated message that like as we move, parents are notified and parents can check our location at any time\"",
       "title": "Roditelji prate put uživo — fully automatic status messages to parents as the trip moves (pauses, arrival estimates \"stižemo za ~20 min\", there and back) plus live location (bus / guide phone) that parents can check at any time. Merges the former NOTIFY and LIVE ideas. Needs a real server (fits the planned move to new hosting), a messaging business account, parental consent and a ZZPL / children's-data review. NOT the no-server \"simple\" version. Shown as a \"coming up\" node in the Povezivanja graphic and, on click, a short explanation of what it will do (waits for the orchestrator's mockups).",

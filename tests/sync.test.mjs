@@ -334,3 +334,26 @@ test('v0.65 (SS.reset): a missing folder on a device that synced before asks onF
   const r = await e2.round().catch((e) => ({ status: 'threw', e }));
   assert.notEqual(r.status, 'reset'); assert.equal(asked, 1, 'a first sync never asks');
 });
+
+test('v0.67: two folders with the same name — the oldest is written to, the newer is only READ, so a record that exists only there reaches every device (nothing deleted)', async () => {
+  const d = new FakeDrive();
+  d.siblings = async () => [...d.folders];
+  const A = device('aaa', d), B = device('bbb', d);
+  d.folders.push('fld_old');
+  A.store.create('p-old', { firstName: 'Ana' }); await A.sync(); // A writes to the OLDEST folder (fld_old)
+  d.folders.push('fld_new'); // a device that raced made a newer folder and wrote there
+  const lost = new FakeStore('ccc', clock); lost.create('p-new-only', { firstName: 'Lena' });
+  d.files.set('f_ccc', { id: 'f_ccc', name: 'dev-ccc.json.gz', parent: 'fld_new', body: await gz({ app: 'toma', v: 2, dev: 'ccc', at: 1, records: lost.records() }), appProperties: { app: 'toma', dev: 'ccc', v: '2' }, modifiedTime: d.tick() });
+  const r = await B.sync();
+  assert.equal(B.store.get('p-old')?.firstName, 'Ana', 'the oldest folder is read');
+  assert.equal(B.store.get('p-new-only')?.firstName, 'Lena', 'a record that only exists in the newer folder is merged in');
+  assert.equal(r.folders, 2); assert.equal(B.state.get('sync-extra', 0), 1);
+  const written = [...d.files.values()].filter((f) => f.appProperties.dev === 'bbb');
+  assert.ok(written.every((f) => f.parent === 'fld_old'), 'B writes only to the oldest folder');
+  assert.ok([...d.files.values()].every((f) => !f.trashed), 'nothing is deleted');
+  // a device that had remembered the NEWER folder joins the oldest one
+  const C = device('ddd', d); C.state.set('sync-folder', 'fld_new'); C.store.create('p-c', { firstName: 'Mira' });
+  await C.sync();
+  assert.equal(C.state.get('sync-folder'), 'fld_old');
+  assert.ok([...d.files.values()].some((f) => f.appProperties.dev === 'ddd' && f.parent === 'fld_old'), 'C now writes to the oldest');
+});

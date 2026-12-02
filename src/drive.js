@@ -11,7 +11,7 @@ const esc = (s) => String(s).replace(/\\/g, '\\\\').replace(/'/g, "\\'");
 
 export const SAMPLE_FOLDER = 'TOMA – Primer', SAMPLE_APP = 'toma-demo';
 /** space: 'demo' → the sample plan's OWN folder ("TOMA – Primer", marked app:'toma-demo' — the real lookup (app:'toma' / name 'TOMA') can never find it, and the reverse); anything else → the real folder. */
-export function createDrive({ token, fetchFn = (...a) => fetch(...a), timeout = 20000, space = 'real' }) {
+export function createDrive({ token, fetchFn = (...a) => fetch(...a), timeout = 20000, space = 'real', folderSettleMs = 500 }) {
   const demo = space === 'demo', folderName = demo ? SAMPLE_FOLDER : FOLDER, folderApp = demo ? SAMPLE_APP : 'toma';
   async function req(url, opts = {}, size = 0, retried = false) {
     const tk = await token(retried);
@@ -47,12 +47,22 @@ export function createDrive({ token, fetchFn = (...a) => fetch(...a), timeout = 
     /** The visible "TOMA" folder (found by its appProperties, else by name; created when missing). */
     async folder() {
       const tries = [`appProperties has { key='app' and value='${folderApp}' } and mimeType='${FOLDER_MIME}' and trashed=false`, `name='${folderName}' and mimeType='${FOLDER_MIME}' and trashed=false`];
-      for (const s of tries) {
-        const r = await json(`${API}/files?q=${q(s)}&fields=files(id)&spaces=drive&pageSize=10`);
-        if (r.files?.[0]?.id) return r.files[0].id;
-      }
+      const oldest = async (s) => (await json(`${API}/files?q=${q(s)}&fields=files(id,createdTime)&orderBy=createdTime&spaces=drive&pageSize=10`)).files?.[0]?.id || ''; // several folders (two devices made one at the same moment): everyone settles on the OLDEST
+      for (const s of tries) { const id = await oldest(s); if (id) return id; }
       const r = await json(`${API}/files?fields=id`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ name: folderName, mimeType: FOLDER_MIME, appProperties: { app: folderApp }, description: demo ? 'TOMA — izmišljeni primer (sinhronizacija primera između uređaja). Briše se sa „Vrati primer“.' : 'TOMA — planovi, profili i rasporedi (sinhronizacija između uređaja). Ne menjaj ručno.' }) });
+      // another device may have made its own at the same moment: keep the oldest, bin ours (it is still empty)
+      await new Promise((res) => setTimeout(res, folderSettleMs));
+      const first = await oldest(tries[0]).catch(() => '');
+      if (first && first !== r.id) { await req(`${API}/files/${q(r.id)}?fields=id`, { method: 'PATCH', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ trashed: true }) }).catch(() => {}); return first; }
       return r.id;
+    },
+    /** Every live folder of this kind (property OR name), oldest first — two devices that made one at the same moment, or an old build, leave more than one. [] when none. */
+    async siblings() {
+      const seen = new Map();
+      for (const s of [`appProperties has { key='app' and value='${folderApp}' } and mimeType='${FOLDER_MIME}' and trashed=false`, `name='${folderName}' and mimeType='${FOLDER_MIME}' and trashed=false`]) {
+        for (const f of (await json(`${API}/files?q=${q(s)}&fields=files(id,createdTime)&orderBy=createdTime&spaces=drive&pageSize=20`)).files || []) seen.set(f.id, f.createdTime || '');
+      }
+      return [...seen.entries()].sort((a, b) => String(a[1]).localeCompare(String(b[1]))).map(([id]) => id);
     },
     /** "Vrati primer": the sample's folder goes to the Drive trash with everything in it. Only ever the sample folder (found by its own marker, re-checked by name); a missing folder counts as done. */
     async trashSampleFolder() {

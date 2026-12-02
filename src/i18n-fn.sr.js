@@ -9,6 +9,8 @@ export default {
  'fn.text': 'Šta se desilo', 'fn.textPh': 'Upišite svojim rečima',
  'fn.back': 'Nazad', 'fn.save': 'Sačuvaj', 'fn.saved': 'Sačuvano', 'fn.deleted': 'Obrisano', 'fn.del': 'Obriši',
  'fn.told': 'Javljeno', 'fn.notTold': 'Nije javljeno', 'fn.markTold': 'Označi kao javljeno', 'fn.markUntold': 'Vrati na „nije javljeno“',
+ 'fn.dict.start': 'Diktiraj', 'fn.dict.stop': 'Zaustavi', 'fn.dict.listening': 'Slušam…', 'fn.dict.note': 'Diktiranje koristi prepoznavanje govora vašeg telefona (Google/Apple). Zvuk se ne čuva.',
+ 'fn.dict.denied': 'Mikrofon nije dozvoljen. Upišite tekst.', 'fn.dict.offline': 'Diktiranje traži vezu sa internetom. Ono što ste upisali je ostalo.', 'fn.dict.failed': 'Diktiranje je stalo. Ono što je već rečeno je u polju.', 'fn.dict.check': 'Proverite:',
  'fn.hintSend': 'Poruka se otvara u vašoj aplikaciji; ništa se ne šalje samo.',
  'fn.badCount': 'Proverite brojeve: prisutnih ne može biti više od ukupnog broja.', 'fn.needText': 'Upišite bar nekoliko reči.',
  'fn.countText': 'Prisutno {n} od {of}', 'fn.m.incident': 'Incident: {what}.',

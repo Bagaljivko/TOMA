@@ -50,6 +50,7 @@ export async function installDrive(ctx, d, device) {
     const dm = /^\/drive\/v3\/files\/([^/]+)$/.exec(path);
     if (dm && m === 'DELETE') { const had = d.files.delete(dm[1]); d.writes.push({ device, op: 'delete' }); return r.fulfill({ status: had ? 204 : 404, headers: cors, body: had ? '' : JSON.stringify({ error: { message: 'not found' } }) }); }
     if (m === 'GET' && path === '/drive/v3/files') {
+      if (d.lookupBarrier && /mimeType='application\/vnd.google-apps.folder'/.test(q) && !/toma-rec/.test(q)) await d.lookupBarrier(device); // tests: hold folder lookups until two devices have asked (the two-devices-at-once race)
       let list = [...d.files.values()].filter((f) => !f.trashed);
       if (/mimeType='application\/vnd.google-apps.folder'/.test(q)) list = list.filter((f) => f.folder && (/toma-rec/.test(q) ? f.appProperties?.app === 'toma-rec' && f.parents?.[0] === /'([^']+)' in parents/.exec(q)?.[1] : /appProperties/.test(q) ? f.appProperties?.app === (/key='app' and value='([^']+)'/.exec(q)?.[1] || 'toma') : f.name === (/name='([^']+)'/.exec(q)?.[1] || 'TOMA')));
       else if (/toma-rec/.test(q) && !/ in parents/.test(q)) { // VA: the kept recordings of one trip / take
@@ -62,9 +63,10 @@ export async function installDrive(ctx, d, device) {
         if (dev) list = list.filter((f) => f.appProperties?.dev === dev);
         if (name) list = list.filter((f) => f.name === name);
       }
+      if (/createdTime/.test(url.searchParams.get('orderBy') || '')) list.sort((x, y) => String(x.createdTime || '').localeCompare(String(y.createdTime || '')));
       return json(r, { files: list.map(({ id, name, modifiedTime, appProperties }) => ({ id, name, modifiedTime, appProperties })) });
     }
-    if (m === 'POST' && path === '/drive/v3/files') { const meta = JSON.parse(req.postData()); const id = 'fld_' + ++d.n; d.files.set(id, { id, ...meta, folder: true, modifiedTime: d.tick() }); return json(r, { id }); }
+    if (m === 'POST' && path === '/drive/v3/files') { const meta = JSON.parse(req.postData()); const id = 'fld_' + ++d.n; d.files.set(id, { id, ...meta, folder: true, modifiedTime: d.tick(), createdTime: new Date(d.tick()).toISOString() }); return json(r, { id }); }
     const fm = /^\/drive\/v3\/files\/([^/]+)$/.exec(path);
     if (m === 'GET' && fm) {
       const f = d.files.get(fm[1]); if (!f) return json(r, { error: { message: 'not found' } }, 404);

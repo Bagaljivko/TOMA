@@ -1,0 +1,10 @@
+The accommodation data in this folder (stays-*.json) is derived from OpenStreetMap.
+
+  © OpenStreetMap contributors
+  Licence: Open Data Commons Open Database License (ODbL) 1.0
+  https://www.openstreetmap.org/copyright
+  https://opendatacommons.org/licenses/odbl/1-0/
+
+You are free to copy, distribute, transmit and adapt the data, as long as you credit OpenStreetMap and its contributors, and, if you alter or build on it,
+share the result under the same licence. The full licence text is at the second address above.
+The data is rebuilt weekly by scripts/build-stays.mjs (a GitHub Action opens a pull request); TOMA's own code is not under this licence.
