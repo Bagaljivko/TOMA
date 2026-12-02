@@ -17,6 +17,7 @@ export default {
  'cn.whatIdea': 'What it would do',
  'cn.needs': 'What you need',
  'cn.where': 'Where the data goes',
+ 'cn.need.srv': 'TOMA\'s own server and the agency\'s access',
  'cn.need.none': 'Nothing',
  'cn.need.key': 'Your key',
  'cn.need.acct': 'Your Google account',
@@ -352,6 +353,5 @@ export default {
  'cn.eturista.tm': 'TOMA would fill in the pre-record from the plan once the trip is agreed, and the final one once the list is final. No double typing: 48 travelers, an hour becomes one click (estimate). Today instead: typing by hand.',
  'cn.eturista.no': 'It does not connect to eTurista. That needs TOMA\'s own server, the agency\'s access and a decision on keeping travelers\' addresses.',
  'cn.eturista.nx': 'Ask the ministry for the technical specification for agencies.',
- 'cn.eturista.k': 'TOMA\'s own server and the agency\'s eTurista access.',
  'cn.eturista.d': 'From TOMA to eTurista, through TOMA\'s own server — only once it exists.',
 };

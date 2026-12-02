@@ -1,6 +1,6 @@
 // "Povezivanja — danas i sutra": what TOMA connects to, honestly. Data only (the screen is views/connectui.js).
 // Every item has a tier — on (Radi danas) / wait (Na čekanju) / idea (Ideje) — and a direction: in = into TOMA, out = out of TOMA, both.
-// needs: none | key (the planner's own key) | acct (the planner's own Google account). Texts: i18n keys cn.<id>.n / .s / .w / .k / .d.
+// needs: none | key (the planner's own key) | acct (the planner's own Google account) | srv (TOMA's own server — not there yet). Texts: i18n keys cn.<id>.n / .s / .w / .k / .d.
 export const TIERS = ['on', 'wait', 'idea'];
 export const DIRS = ['in', 'out', 'both'];
 export const CONNECTIONS = [
@@ -33,7 +33,7 @@ export const CONNECTIONS = [
   { id: 'prog', tier: 'idea', dir: 'out', icon: 'star', needs: 'none' },
   { id: 'osig', tier: 'idea', dir: 'out', icon: 'shield', needs: 'none' },
   { id: 'fly', tier: 'idea', dir: 'in', icon: 'globe', needs: 'none' },
-  { id: 'eturista', tier: 'idea', dir: 'out', icon: 'docCheck', needs: 'acct' },
+  { id: 'eturista', tier: 'idea', dir: 'out', icon: 'docCheck', needs: 'srv' },
 ];
 export const byTier = (tier) => CONNECTIONS.filter((c) => c.tier === tier);
 export const KEYS = ['n', 's', 'pb', 'pt', 'tm', 'no', 'nx', 'd']; // required for every item: name, sub, story headline, story, what TOMA does (or would), what it does not do, next step, where the data goes. Optional: is (what it is), k (needs note), ex (example table), path (working items)

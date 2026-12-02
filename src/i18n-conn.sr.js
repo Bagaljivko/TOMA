@@ -17,6 +17,7 @@ export default {
  'cn.whatIdea': 'Šta bi radilo',
  'cn.needs': 'Šta treba',
  'cn.where': 'Kuda idu podaci',
+ 'cn.need.srv': 'TOMIN server i pristup agencije',
  'cn.need.none': 'Ništa',
  'cn.need.key': 'Tvoj ključ',
  'cn.need.acct': 'Tvoj Google nalog',
@@ -352,6 +353,5 @@ export default {
  'cn.eturista.tm': 'TOMA bi iz plana popunila predevidenciju kad se putovanje dogovori, a konačan zapis kad je spisak gotov. Nema dvostrukog kucanja; 48 putnika — sat kucanja postaje jedan klik (procena). Danas umesto toga: ručni unos, uz pomoć rooming liste i Excela.',
  'cn.eturista.no': 'Ne povezuje se sa eTuristom. Za to treba TOMIN server, pristup agencije i odluka o čuvanju adresa putnika.',
  'cn.eturista.nx': 'Zahtev ministarstvu za tehničku specifikaciju za agencije.',
- 'cn.eturista.k': 'TOMIN server i pristup agencije eTuristu.',
  'cn.eturista.d': 'Iz TOME na eTuristu, preko TOMINOG servera — tek kad se uvede.',
 };

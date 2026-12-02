@@ -6,7 +6,7 @@ import { DICTS } from '../src/i18n.js';
 
 test('every connection has a tier, a direction, a need and unique id', () => {
   assert.equal(new Set(CONNECTIONS.map((c) => c.id)).size, CONNECTIONS.length);
-  for (const c of CONNECTIONS) { assert.ok(TIERS.includes(c.tier), c.id + ' tier'); assert.ok(DIRS.includes(c.dir), c.id + ' dir'); assert.ok(['none', 'key', 'acct'].includes(c.needs), c.id + ' needs'); assert.ok(c.icon, c.id + ' icon'); }
+  for (const c of CONNECTIONS) { assert.ok(TIERS.includes(c.tier), c.id + ' tier'); assert.ok(DIRS.includes(c.dir), c.id + ' dir'); assert.ok(['none', 'key', 'acct', 'srv'].includes(c.needs), c.id + ' needs'); assert.ok(c.icon, c.id + ' icon'); }
 });
 test('every connection has its required texts (name, sub, story headline + story, what TOMA does, what it does not, next step, where the data goes) in Serbian and English', () => {
   for (const lang of ['sr', 'en']) for (const c of CONNECTIONS) for (const k of KEYS) assert.ok(DICTS[lang][`cn.${c.id}.${k}`], `${lang} cn.${c.id}.${k}`);

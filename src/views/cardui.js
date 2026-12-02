@@ -52,7 +52,7 @@ export const leaveFullscreen = () => { const out = () => { try { if (document.fu
 export function cardSheet(o) {
   leaveFullscreen();
   const pre = o.keyPrefix, working = o.tier === 'on', to = working ? o.open : null, where = txt(pre, 'path'), needs = o.needs || 'none', dir = o.dir || 'out';
-  const need = { none: 'check', key: 'lock', acct: 'user' }[needs];
+  const need = { none: 'check', key: 'lock', acct: 'user', srv: 'cloud' }[needs];
   const story = txt(pre, 'pb') || txt(pre, 'pt') ? `<div class="cn-story">${txt(pre, 'pb') ? `<b>${esc(txt(pre, 'pb'))}</b>` : ''}${para(txt(pre, 'pt'))}</div>` : '';
   const no = para(txt(pre, 'no')), nx = txt(pre, 'nx') ? `<p class="cn-next txt-sel"><b>${esc(t('cn.hNext'))}</b> ${esc(txt(pre, 'nx'))}</p>` : '';
   const dd = txt(pre, 'd'), nn = needNote(pre, needs);
