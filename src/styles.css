@@ -572,7 +572,7 @@ a.set-row { color: var(--text); text-decoration: none; }
 .ctx-row kbd { font-size: calc(10.5px * var(--ts)); }
 .toasts { position: fixed; z-index: 1200; left: 50%; bottom: 24px; transform: translateX(-50%); display: flex; flex-direction: column; gap: 8px; align-items: center; pointer-events: none; width: max-content; max-width: calc(100vw - 32px); }
 .toast { display: flex; align-items: center; gap: 14px; padding: 11px 14px 11px 16px; background: #161616; color: #EDEDEC; border-radius: var(--r-card); box-shadow: var(--shadow-2); font-size: calc(14px * var(--ts)); opacity: 0; transform: translateY(10px); transition: opacity .2s, transform .2s; pointer-events: auto; max-width: 560px; }
-.toast.in { opacity: 1; transform: none; } .toast.bad { background: #5A1517; }
+.toast.in { opacity: 1; transform: none; } .toast.nudge { animation: toastNudge .28s ease; } @keyframes toastNudge { 40% { transform: translateY(-4px); } } .toast.bad { background: #5A1517; }
 .toast-act { color: #FF8A70; font-weight: 700; padding: 4px 6px; margin: -4px -4px -4px 0; border-radius: var(--r-xs); }
 .offline-bar { position: fixed; top: var(--sat); left: 50%; transform: translateX(-50%); z-index: 900; background: var(--warn-soft); color: var(--warn); font-size: calc(12.5px * var(--ts)); font-weight: 600; padding: 4px 12px; border-radius: 0 0 var(--r-field) var(--r-field); }
 .update-bar { position: fixed; z-index: 950; right: 20px; bottom: 20px; display: flex; align-items: center; gap: 14px; background: #161616; color: #EDEDEC; border-radius: var(--r-row); padding: 8px 8px 8px 16px; box-shadow: var(--shadow-2), inset 0 0 0 1px rgba(255, 255, 255, .08); font-size: calc(14px * var(--ts)); font-weight: 500; }

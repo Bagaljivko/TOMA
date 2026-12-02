@@ -1,5 +1,6 @@
 // Shared UI building blocks: icons, bottom sheets / dialogs, context menus, toasts, resizable panes, formatting.
 import { local, currentUser } from './store.js';
+import { planToast } from './toastlogic.js';
 import { t, getLang } from './i18n.js';
 
 export const $ = (s, root = document) => root.querySelector(s);
@@ -122,17 +123,47 @@ export const initials = (p) => `${(p.firstName || '?')[0]}${(p.lastName || '')[0
 export const fullName = (p) => `${p.firstName} ${p.lastName}`.trim();
 
 // ---------------- toasts ----------------
+// Never a stack of the same message: a toast whose text is already on screen only restarts its timer (and nudges, transform only); at most two at once.
 let toastHost = null;
+const live = new Map(); // text → { el, close, timer, act }
 export function toast(msg, { action, onAction, ms = 3600, kind = '' } = {}) {
   if (!toastHost) { toastHost = h('<div class="toasts" role="status" aria-live="polite"></div>'); document.body.append(toastHost); }
+  const key = String(msg);
+  const plan = planToast([...live.keys()], key), same = plan.again ? live.get(key) : null;
+  if (same && same.el.isConnected) {
+    same.act = onAction; clearTimeout(same.timer); same.timer = setTimeout(same.close, ms);
+    same.el.classList.remove('nudge'); void same.el.offsetWidth; same.el.classList.add('nudge'); // a small hop: "yes, again"
+    return same.close;
+  }
+  for (const k of plan.evict) { live.get(k)?.close(true); live.delete(k); } // the oldest goes when a third arrives
   const el = h(`<div class="toast ${kind}"><span>${esc(msg)}</span>${action ? `<button type="button" class="toast-act">${esc(action)}</button>` : ''}</div>`);
   toastHost.append(el);
   requestAnimationFrame(() => el.classList.add('in'));
-  const close = () => { el.classList.remove('in'); setTimeout(() => el.remove(), 220); };
-  el.querySelector('.toast-act')?.addEventListener('click', () => { close(); onAction?.(); });
-  setTimeout(close, ms);
-  return close;
+  const rec = { el, act: onAction, timer: 0, close: null };
+  rec.close = (now) => { clearTimeout(rec.timer); if (live.get(key) === rec) live.delete(key); el.classList.remove('in'); if (now) el.remove(); else setTimeout(() => el.remove(), 220); };
+  live.set(key, rec);
+  el.querySelector('.toast-act')?.addEventListener('click', () => { rec.close(); rec.act?.(); });
+  rec.timer = setTimeout(rec.close, ms);
+  return rec.close;
 }
+
+// ---------------- repeated taps ----------------
+/** One shared busy guard for a button that starts async work: ignored while it runs; disabled + aria-busy so it also looks busy. fn gets nothing, may throw. */
+export async function busyRun(btn, fn) {
+  if (!btn || btn.dataset.busy === '1') return;
+  btn.dataset.busy = '1'; btn.setAttribute('aria-busy', 'true'); const was = btn.disabled; btn.disabled = true;
+  try { return await fn(); } finally { delete btn.dataset.busy; btn.removeAttribute('aria-busy'); if (btn.isConnected) btn.disabled = was; }
+}
+// Primary / saving buttons ignore a second tap on the same button within 450 ms (a frantic tap sequence made two records or two toasts). Steppers and navigation are not covered on purpose.
+const ONCE = '.btn.primary, .sheet-f .btn, button[type=submit], .btnrow, [data-once]';
+let lastTap = { sig: '', t: 0 };
+const tapSig = (b) => `${b.tagName}|${b.className}|${b.getAttribute('data-act') || ''}|${b.getAttribute('data-id') || ''}|${(b.textContent || '').trim().slice(0, 40)}`;
+document.addEventListener('click', (e) => {
+  const b = e.target?.closest?.(ONCE); if (!b) return;
+  const sig = tapSig(b), now = performance.now();
+  if (sig === lastTap.sig && now - lastTap.t < 450) { e.stopImmediatePropagation(); e.preventDefault(); return; }
+  lastTap = { sig, t: now };
+}, true);
 
 // ---------------- sheets (phone: bottom sheet; tablet/desktop: dialog or side drawer) ----------------
 const stack = [];
@@ -203,6 +234,10 @@ export function sheet({ title = '', sub = '', body = '', actions = [], size = 'm
     if (e.shiftKey && (document.activeElement === first || document.activeElement === panel)) { last.focus(); e.preventDefault(); }
     else if (!e.shiftKey && document.activeElement === last) { first.focus(); e.preventDefault(); }
   });
+  const top = stack[stack.length - 1];
+  // The same sheet asked for again within a moment (a repeated tap) is already open: this one stays unattached and silent (closed, never resolves, so a repeated "delete?" never runs twice).
+  if (title && top && top.title === title && performance.now() - (top.at || 0) < 700) { closed = true; return api; }
+  api.title = title; api.at = performance.now();
   document.body.append(back);
   stack.push(api); if (!noBack) navPush();
   requestAnimationFrame(() => { if (closed) return; back.classList.add('in'); if (!coarse() && !panel.contains(document.activeElement)) (panel.querySelector('[autofocus]') || panel.querySelector('.sheet-b input, .sheet-b select, .sheet-b textarea') || panel)?.focus?.({ preventScroll: true }); });
