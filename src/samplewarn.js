@@ -3,7 +3,7 @@
 import { demoMode, setDemo, local } from './store.js';
 import { t } from './i18n.js';
 import { sheet } from './ui.js';
-import { seedData } from './demo.js';
+import { seedAll } from './demo.js';
 
 const KEY = 'sample-warned';
 let armedAt = Infinity, open = false;
@@ -13,7 +13,7 @@ export function sampleSheet() {
   open = true; local.set(KEY, true);
   return new Promise((resolve) => {
     const s = sheet({ title: t('sw.title'), size: 'sm', className: 'sample-sheet', body: `<p>${t('sw.text')}</p>`,
-      actions: [{ label: t('sw.stay'), onClick: () => { resolve(true); } }, { label: t('sw.new'), kind: 'primary', onClick: async () => { await setDemo(false, seedData); location.hash = '#/pregled'; location.reload(); resolve(false); } }],
+      actions: [{ label: t('sw.stay'), onClick: () => { resolve(true); } }, { label: t('sw.new'), kind: 'primary', onClick: async () => { await setDemo(false, seedAll); location.hash = '#/pregled'; location.reload(); resolve(false); } }],
       onClose: () => { open = false; queueMicrotask(() => resolve(false)); } }); // × or a tap outside is NOT 'carry on': nothing starts (a button's own answer comes first)
     return s;
   });

@@ -54,7 +54,7 @@ test('passengers: groups and pickups matched, tags and "wants to be with" read, 
 
 test('rooming: rooms matched by number (O → 0), guests by name, unknown and over-capacity guests reported', () => {
   const p = ctx.passengers.find((x) => x.groupId === 'grp_skola');
-  const rows = [['Borova Kosa', '1O1', '2-krevetna', `${p.firstName} ${p.lastName}`, 'Niko Nepoznati', '', ''], ['Planinski Vrh', '999', '3-krevetna', '', '', '', '']];
+  const rows = [['Olimp', '1O1', '2-krevetna', `${p.firstName} ${p.lastName}`, 'Niko Nepoznati', '', ''], ['Palisad', '999', '3-krevetna', '', '', '', '']];
   const out = planImport('rooming', FIELDS.rooming, rows, ctx);
   assert.ok(out.updates.some(([id, patch]) => id === p.id && patch.roomId === 'rm_kosa_101') || ctx.passengers.filter((x) => norm(`${x.firstName} ${x.lastName}`) === norm(`${p.firstName} ${p.lastName}`)).length > 1);
   assert.ok(out.skipped.some((x) => x.row === 0 && x.reasons.includes('guest2/unknown')));
@@ -69,4 +69,10 @@ test('passengers: one new place per unknown pickup text (same text in several ro
   assert.equal(places.length, 1, 'one place for both spellings');
   assert.equal(pax[0].pickupId, places[0].ref); assert.equal(pax[1].pickupId, places[0].ref);
   assert.equal(pax[2].pickupId, null, 'no pickup text → no place');
+});
+
+test('QA: the sample rooming list (the photo a visitor can import) still matches the sample hotel — rows are updated, none skipped for an unknown hotel', () => {
+  const s = sampleExtraction('rooming'), out = planImport('rooming', FIELDS.rooming, s.rows, ctx);
+  assert.ok(out.updates.length > 0, 'rooms get their guests: ' + out.updates.length);
+  assert.ok(!out.skipped.some((x) => x.reasons.includes('hotel/ref')), 'no row is skipped for an unknown hotel');
 });

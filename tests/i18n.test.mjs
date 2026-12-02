@@ -50,3 +50,10 @@ test('wording rule (user, 2026-12-02): Reci Tomi is the rep\'s own recap, never 
   for (const lang of ['sr', 'en']) for (const [k, v] of Object.entries(DICTS[lang])) for (const s of [].concat(v)) if (typeof s === 'string' && bad[lang].test(s)) hits.push(`${lang} ${k}: ${s.slice(0, 70)}`);
   assert.deepEqual(hits, []);
 });
+
+test('Reci Tomi wording (user decision): "Snimi razgovor" / "Snimi prvi razgovor" / "Snimi poziv" never appear in the app texts', async () => {
+  const fs = await import('node:fs'), path = await import('node:path');
+  const dir = path.join(path.dirname(new URL(import.meta.url).pathname), '..', 'src');
+  const hits = fs.readdirSync(dir).filter((f) => /^i18n.*\.js$/.test(f)).filter((f) => /Snimi (prvi )?(razgovor|poziv)/i.test(fs.readFileSync(path.join(dir, f), 'utf8')));
+  assert.deepEqual(hits, []);
+});

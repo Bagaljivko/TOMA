@@ -1,7 +1,7 @@
 // v.html — the driver's sheet (plan 3a). Opened from the link the planner sends; nothing else of TOMA runs here
 // (no intro, tour, sync or sample data). The package is kept on the phone (device-only `local`), so it opens offline,
 // and wiped after its expiry (return date + 3 days).
-import { local } from './store.js';
+import { local as real } from './store.js';
 import { t, tn } from './i18n.js';
 import { esc, icon, sheet, toast, menu } from './ui.js';
 import { startNoAutofill } from './noautofill.js';
@@ -19,8 +19,19 @@ import { brandColors, initials } from './brand.js';
 import { statusRowHtml, statusSheet } from './views/statusui.js';
 import { fieldCardHtml, fieldSheet } from './views/fieldui.js';
 import { NOTES_PREFIX } from './fieldnotes.js';
-import { isPreviewHash, PREVIEW_KEY } from './preview.js';
 
+// Preview (the planner looking at what parents / the driver see): nothing is kept on this device — an in-memory copy stands in for the
+// phone's storage, so a preview never replaces a real sheet. A package made from the sample (demo) is treated the same way.
+const PV = () => /[#&]pv=1\b/.test(location.hash), BACK = () => /[#&]back=1\b/.test(location.hash), WAS = () => (/[#&]was=(\d+)\b/.exec(location.hash) || [])[1]; // read at each load: the hash can change under an open page
+const IN_FRAME = (() => { try { return window.top !== window; } catch { return true; } })();
+let volatile = PV();
+const memo = new Map();
+const local = {
+  get: (k, d) => (volatile ? (memo.has(k) ? memo.get(k) : d) : real.get(k, d)),
+  set: (k, v) => (volatile ? void memo.set(k, v) : real.set(k, v)),
+  del: (k) => (volatile ? void memo.delete(k) : real.del(k)),
+  keys: (pre = '') => (volatile ? [...memo.keys()].filter((k) => k.startsWith(pre)) : real.keys(pre)),
+};
 const el = document.getElementById('vw');
 const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; }; // the phone's local date (Serbia), not UTC
 const dark = () => matchMedia('(prefers-color-scheme: dark)').matches;
@@ -47,8 +58,17 @@ const KIND = { p: 'pickup', r: 'rest', d: 'drop' };
 let shownKey = ''; // the page on screen
 let wxNow = {}; // the forecast answer of this visit (loaded on a tap)
 let staleNow = null; // the newer package kept on this phone while an older link is shown
+let movedNow = null; // [old, new] first departure minute, when the link brings a changed time (a newer link, or the planner's preview)
 const firstMin = (p) => (p.k === 'trv' ? p.s?.[0]?.[5] : p.s?.[0]?.[6]);
+/** The first stop whose time changed between two versions of the same page (stops matched by name) → [old, new], else null. */
+const timeOf = (p, x) => (p.k === 'trv' ? x[5] : x[6]), nameOf = (p, x) => (p.k === 'trv' ? x[0] : x[1]);
+function movedOf(a, b) { for (const x of b.s || []) { const y = (a.s || []).find((z) => nameOf(a, z) === nameOf(b, x)); if (y && Number.isFinite(timeOf(a, y)) && Number.isFinite(timeOf(b, x)) && timeOf(a, y) !== timeOf(b, x)) return [timeOf(a, y), timeOf(b, x)]; } return null; }
 function banner() {
+  if (movedNow) {
+    const m = document.createElement('div'); m.className = 'vw-stale vw-moved'; m.setAttribute('role', 'status');
+    m.innerHTML = `<span>${icon('warn')} ${esc(t('trv.moved', { a: hhmm(movedNow[0]), b: hhmm(movedNow[1]) }))}</span>`;
+    el.prepend(m);
+  }
   if (!staleNow) return;
   const b = document.createElement('div'); b.className = 'vw-stale'; b.setAttribute('role', 'status');
   b.innerHTML = `<span>${icon('warn')} ${esc(t('trv.staleVer', { t: hhmm(firstMin(staleNow)) }))}</span><button type="button" class="btn small">${esc(t('trv.staleOpen'))}</button>`;
@@ -69,30 +89,21 @@ async function sweep() {
 }
 function wipe(key) { local.del('view-pkg-' + key); local.del('view-count-' + key); local.del('view-pack-' + key); local.del('view-chk-' + key); local.del('view-cal-' + key); local.del('view-stop-' + key); local.del(NOTES_PREFIX + key); if (local.get('view-last', '') === key) local.del('view-last'); }
 
-/** The planner's own preview (preview.js): shown with a top bar, never kept as a real sheet, wiped when the bar's button is used. */
-async function loadPreview() {
-  const rec = local.get(PREVIEW_KEY, null);
-  if (!rec?.p || Date.now() - (rec.at || 0) > 864e5) return fail(t('vw.none'));
-  let pkg; try { pkg = await decodePkg(rec.p); } catch { return fail(t('vw.bad')); }
-  document.body.classList.add('vw-preview');
-  const bar = document.createElement('div'); bar.className = 'vw-pv'; bar.setAttribute('data-pv', '');
-  bar.innerHTML = `<b>${esc(t(rec.demo ? 'pv.sample' : 'pv.real'))}</b><button type="button" class="link" data-act="pvBack">${esc(t('pv.back'))}</button>`;
-  bar.querySelector('button').addEventListener('click', () => { wipe(keyOf(pkg)); local.del(PREVIEW_KEY); if (window.opener) window.close(); setTimeout(() => { location.href = new URL('./', location.href).href; }, 150); });
-  el.before(bar);
-  render(pkg);
-}
 async function load() {
+  volatile = PV(); // a preview or a sample link keeps nothing; a real link after it keeps as usual
   await sweep();
-  if (isPreviewHash(location.hash)) return loadPreview();
   const gh = parseGuideHash(location.hash);
   if (gh) return loadGuide(gh);
   const m = /[#&]d=([\w.-]+)/.exec(location.hash);
   let pkg = null;
   if (m) {
     try { pkg = await decodePkg(m[1]); } catch (e) { return fail(t(e.code === 'newer' ? 'vw.newer' : 'vw.bad')); }
+    if (pkg.demo) volatile = true; // a sample link keeps nothing on this device
     if (expired(pkg)) { wipe(keyOf(pkg)); return fail(t('vw.expired')); } // an old link never replaces a valid sheet
+    movedNow = null; { const wv = WAS(), was = wv !== undefined ? +wv : null, now = firstMin(pkg); if (was !== null && Number.isFinite(now) && was !== now) movedNow = [was, now]; }
     const have = local.get('view-pkg-' + keyOf(pkg), null); let newer = null;
     if (have && !have.g) { try { const cur = await decodePkg(typeof have === 'string' ? have : have.p); if ((cur.at || 0) > (pkg.at || 0)) newer = cur; } catch { /* the kept copy is unreadable: the link wins */ } }
+    if (!newer && have && !have.g && !volatile) { try { const cur = await decodePkg(typeof have === 'string' ? have : have.p); if (cur.k === pkg.k && (pkg.at || 0) > (cur.at || 0)) movedNow = movedOf(cur, pkg); } catch { /* unreadable kept copy */ } }
     if (newer) { staleNow = newer; return render(pkg); } // an OLDER link never overwrites the newer page kept on this phone: it is shown with a notice and a way to the latest
     staleNow = null;
     local.set('view-pkg-' + keyOf(pkg), { p: m[1], at: Date.now() }); local.set('view-last', keyOf(pkg));
@@ -128,9 +139,15 @@ async function loadGuide({ id, key }) {
 }
 function fail(msg) { el.innerHTML = `<div class="vw-empty">${icon('warn')}<p>${esc(msg)}</p></div>`; }
 
-function render(pkg) { paintPkg(pkg); banner(); }
+function backBar(pkg) {
+  if (IN_FRAME || !(BACK() || pkg.demo)) return;
+  const b = document.createElement('div'); b.className = 'vw-backbar';
+  b.innerHTML = `<a href="./" data-back>${icon('chevL')}<span>${esc(t(pkg.demo ? 'pv.bar' : 'pv.barReal'))}</span></a>`;
+  b.querySelector('a').onclick = (e) => { e.preventDefault(); if (history.length > 1 && document.referrer) history.back(); else location.href = './'; };
+  el.prepend(b);
+}
+function render(pkg) { paintPkg(pkg); banner(); backBar(pkg); }
 function paintPkg(pkg) {
-  if (pkg.dm && !document.querySelector('[data-pv]')) { const b = document.createElement('div'); b.className = 'vw-pv'; b.setAttribute('data-pv', ''); b.innerHTML = `<b>${esc(t('pv.sample'))}</b><span>${esc(t('pv.sampleData'))}</span>`; el.before(b); } // a sample list says so on every phone that opens it
   brandId = pkg.ac || ''; paintBrand();
   document.title = t(pkg.k === 'gd' ? 'gl.v.title' : pkg.k === 'trv' ? (pkg.gk === 'school' ? 'vw.titleParents' : 'vw.titleTravelers') : 'vw.titleDriver');
   if (pkg.k === 'trv') return renderTrv(pkg);
@@ -396,7 +413,7 @@ function renderTrv(pkg) {
 }
 
 addEventListener('hashchange', load);
-addEventListener('keydown', (e) => { if (e.key === 'Escape' && closeTopSheet()) e.preventDefault(); }); // on a laptop: Esc closes the open sheet, as in the app
+addEventListener('keydown', (e) => { if (e.key === 'Escape') { if (closeTopSheet()) e.preventDefault(); else if (IN_FRAME) { try { parent.postMessage({ tomaPv: 'close' }, location.origin); } catch {} } } }); // on a laptop: Esc closes the open sheet, as in the app
 // A photo that cannot load (a deleted sample photo, a web photo while offline) is hidden — never a broken-image mark.
 document.addEventListener('error', (e) => { if (e.target?.tagName === 'IMG') e.target.style.display = 'none'; }, true);
 startNoAutofill(); // the traveler / driver / guide page never invites the browser to save anything either

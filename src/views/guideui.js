@@ -79,7 +79,7 @@ export function guideLinkSheet(g) {
   box.addEventListener('click', async (e) => {
     const b = e.target.closest('[data-act],[data-share]'); if (!b) return;
     if (b.dataset.act === 'glConnect') { try { await connect(); } catch (err) { toast(err?.message || t('gl.e.drive'), { kind: 'bad' }); } draw(); }
-    else if (b.dataset.act === 'glPreview') { if (!(await openPreview(guidePackage(g.id), { demo: demoMode() }))) toast(t('gl.e.drive'), { kind: 'bad' }); }
+    else if (b.dataset.act === 'glPreview') { await openPreview({ pkg: guidePackage(g.id), kind: 'guide' }); }
     else if (b.dataset.act === 'glMake') make();
     else if (b.dataset.act === 'glUpdate') refresh();
     else if (b.dataset.act === 'glRevoke') revoke();

@@ -2,7 +2,7 @@
 import { live } from './cancel.js';
 import { initStore, events as storeEvents, all, allTrips, create, createStarter, update, get, getAny, currentUser, currentTrip, setArchived, demoMode, local } from './store.js';
 import { dateRange } from './model.js';
-import { seedData, SEED_VERSION } from './demo.js';
+import { seedAll, SEED_VERSION } from './demo.js';
 import { t, tn, onLang, initLang } from './i18n.js';
 import { initEdgeFades, initPickers, esc, icon, layout, closeTopSheet, closeSheetsOffScreen, sheetOpen, closeMenu, isTyping, modKey, toast } from './ui.js';
 import { applyTheme, showShortcuts, openPalette, installBanner } from './shell.js';
@@ -36,6 +36,7 @@ import reciView from './views/reci.js';
 import { armSampleGuard, sampleNudge } from './samplewarn.js';
 import { forgetKeepSwitch } from './transcripts.js';
 import { startNoAutofill } from './noautofill.js';
+import { startPrimer } from './primer.js';
 import { refreshSummaries, restoreTrip } from './analytics.js';
 
 const NAV = [ // the tab bar / sidebar (keys 1–5)
@@ -268,7 +269,7 @@ async function boot() {
   initLang();
   document.documentElement.lang = t('html.lang');
   applyLayout();
-  await initStore({ seed: seedData, seedVersion: SEED_VERSION });
+  await initStore({ seed: seedAll, seedVersion: SEED_VERSION });
   ensurePlan();
   migratePacking(allTrips('plan'), storeApi.updateMany); // the old default medicine line leaves the saved packing lists
   document.body.classList.toggle('is-demo', demoMode());
@@ -285,6 +286,7 @@ async function boot() {
   if (window.__tomaBoot?.hide) window.__tomaBoot.hide(); else document.getElementById('boot')?.remove();
   updateOnline();
   registerSW();
+  startPrimer(); // the sample agency: a small 'Primer' marker and, after 24 h, a calm way out
   startNoAutofill(); // the browser never offers to save a password, address or name from TOMA
   const idle = window.requestIdleCallback || ((f) => setTimeout(f, 800));
   // N9k: ask for a newer version FIRST and switch to it before anything is written to the shared Drive folder (an outdated device must never sync)

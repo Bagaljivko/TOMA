@@ -14,6 +14,7 @@ import { healthInput, healthItems, healthScore } from '../health.js';
 import * as M from '../model.js';
 import { linkStale } from './groups.js';
 import { programHtml } from './daysui.js';
+import { tryPrimer } from '../primer.js';
 
 let root, app;
 const view = {
@@ -23,6 +24,7 @@ const view = {
     el.addEventListener('click', (e) => {
       if (notesCardClick(e)) return;
       if (e.target.closest('[data-act=trip]')) { tripSheet(); return; }
+      if (e.target.closest('[data-act=primer]')) { tryPrimer((h) => app.go(h)); return; }
       const b = e.target.closest('[data-go]');
       if (b) { e.preventDefault(); app.go(b.dataset.go); }
     });
@@ -55,6 +57,7 @@ const view = {
     ];
     const photo = (id) => get(id)?.photo || '';
     const tile = (go, label, sub, img, ic, cls = '') => `<a class="dt ${cls}" href="${go.replace(/\?.*/, '')}" data-go="${go}">${img ? `<img src="${esc(img)}" alt="" ${cls === 'big' ? '' : 'loading="lazy"'} decoding="async"><span class="dt-shade"></span>` : ''}<span class="dt-ic">${icon(ic)}</span><span class="dt-t"><b>${esc(label)}</b><small>${esc(sub)}</small></span></a>`;
+    if (!sum.pax.length) { root.innerHTML = e3Html(plan, sum); return; } // an empty plan: three steps, nothing else (no zero tiles, no "100% ready")
     root.innerHTML = `
       <div class="pane-scroll dash">
         <header class="dash-top only-phone"><div><b>${esc(t('nav.home'))}</b><a class="brand-trip" href="#/putovanja" data-go="#/putovanja" title="${esc(t('tr.title'))}"><small>${esc(plan.name || 'TOMA')}</small>${icon('chevD')}</a></div>${meBtn()}</header>
@@ -150,4 +153,28 @@ function readinessHtml(x, items, score, tips) {
     ${items.length ? `<ul>${items.map((it) => row(itemView(it, x), it.sev, it.key)).join('')}</ul>` : `<p class="dash-ok">${icon('check')}<span>${esc(t('rd.allSet'))}</span></p>`}
     ${tips.length ? `<ul class="rd-tips">${tips.map((a) => `<li class="rd-tip sev-${a.sev}"><span class="da-ic">${icon(a.ic)}</span><span class="da-t">${esc(a.text)}</span><a class="btn small da-act" href="${a.go.replace(/\?.*/, '')}" data-go="${a.go}">${esc(a.act)}${icon('chevR')}</a></li>`).join('')}</ul>` : ''}
   </section>`;
+}
+
+// ---- E3: the empty plan (user, 2026-12-01 "E3 go"): three steps; each ticks off as its data arrives; with travelers in it the normal Pregled takes over ----
+function e3Html(plan, sum) {
+  const done = [!tripIncomplete(plan) && !!plan.name, sum.pax.length > 0, all('vehicle').length > 0 && all('hotel').length > 0];
+  const n = done.filter(Boolean).length;
+  const step = (i, ttl, sub, action) => `<li class="e3-step ${done[i] ? 'done' : ''}"><span class="e3-n">${done[i] ? icon('check') : i + 1}</span><span class="e3-t"><b>${esc(ttl)}</b><small ${i === 0 && done[0] ? 'class="e3-name"' : ''}>${esc(sub)}</small></span>${done[i] ? '' : action}</li>`;
+  return `<div class="pane-scroll dash e3">
+    <header class="dash-top only-phone"><div><b>${esc(t('nav.home'))}</b><a class="brand-trip" href="#/putovanja" data-go="#/putovanja" title="${esc(t('tr.title'))}"><small>${esc(plan.name || 'TOMA')}</small>${icon('chevD')}</a></div>${meBtn()}</header>
+    <section class="e3-card" data-e3 aria-label="${esc(t('e3.title'))}">
+      <header><h2>${esc(t('e3.title'))}</h2><span class="e3-of">${esc(t('e3.of', { n }))}</span></header>
+      <span class="bar e3-bar"><i style="width:${Math.round(n / 3 * 100)}%"></i></span>
+      <ol>
+        ${step(0, t('e3.s1'), done[0] ? [plan.name, dateRange(plan.date, plan.returnDate)].filter(Boolean).join(' · ') : t('e3.s1d'), `<button type="button" class="btn small" data-act="trip">${esc(t('e3.s1go'))}</button>`)}
+        ${step(1, t('e3.s2'), t('e3.s2d'), `<span class="e3-acts"><a class="btn primary" href="#/podaci" data-go="#/podaci">${esc(t('e3.s2go'))}</a>${all('group').length ? '' : `<a class="btn ghost" href="#/grupe?new=1" data-go="#/grupe?new=1">${esc(t('e3.manual'))}</a>`}</span>`)}
+        ${step(2, t('e3.s3'), t('e3.s3d'), `<a class="btn small" href="#/rute" data-go="#/rute">${esc(t('e3.s3go'))}</a>`)}
+      </ol>
+    </section>
+    ${notesCardHtml()}
+    <div class="set-group e3-more">
+      <a class="set-row btnrow" href="#/reci-tomi" data-go="#/reci-tomi"><span class="set-ic">${icon('mic')}</span><div class="set-t"><b>${esc(t('rc.btn'))}</b><small>${esc(t('rt.say'))}</small></div>${icon('chevR', 'dim')}</a>
+      <button type="button" class="set-row btnrow" data-act="primer"><span class="set-ic">${icon('star')}</span><div class="set-t"><b>${esc(t('ex.try'))}</b><small>${esc(t('ex.trySub'))}</small></div>${icon('chevR', 'dim')}</button>
+    </div>
+  </div>`;
 }

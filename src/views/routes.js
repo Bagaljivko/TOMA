@@ -2,7 +2,8 @@
 // Desktop: vehicles + stops | map | groups + unserved (resizable). Tablet: list | map. Phone: map + draggable sheet.
 import { all, get, update, undoTop, local } from '../store.js';
 import { t, tn } from '../i18n.js';
-import { esc, icon, fmtNum, fmtClock, fmtDur, fmtDate, fullName, layout, sheet, menu, bindMenu, toast, resizer, isTyping, haptic, sheetOpen, meBtn } from '../ui.js';
+import { esc, icon, fmtNum, fmtClock, fmtDur, fmtDate, fullName, layout, sheet, menu, bindMenu, toast, resizer, isTyping, haptic, sheetOpen, meBtn, closeTopSheet } from '../ui.js';
+import { openPreview } from '../preview.js';
 import { planSummary, vehicleColor, groupColor, unservedReason } from '../model.js';
 import { loadLeaflet, addBaseMap } from '../map.js';
 import { driverOf } from '../schema.js';
@@ -474,12 +475,14 @@ export async function sendSheet(vehicleId, legId) {
     body: `${drv ? `<div class="set-row send-drv"><span class="avatar">${esc(drv.name.split(' ').map((x) => x[0]).join('').slice(0, 2))}</span><div class="set-t"><b>${esc(drv.name)}</b><small>${esc(t('role.driver'))}${drv.phone ? ' · ' + esc(drv.phone) : ''}</small></div></div>` : `<p class="hint">${esc(t('drv.noDriver'))}</p>`}
       <p class="hint">${esc(t('drv.gets'))}</p>
       <ul class="send-list"><li>${icon('check')}${esc(t('drv.g.stops'))}</li><li>${icon('check')}${esc(t('drv.g.names'))}</li><li>${icon('check')}${esc(t('drv.g.phones'))}</li><li class="no">${icon('x')}${esc(t('drv.g.no'))}</li></ul>
+      <button type="button" class="btn wide" data-act="preview">${icon('mobile')}<span>${esc(t('pv.menuDrv'))}</span></button>
       <div class="rem-apps">${[['viber', 'Viber', 'chat'], ['whatsapp', 'WhatsApp', 'chat'], ['sms', 'SMS', 'phone']].map(([k, l, ic]) => `<button type="button" class="btn" data-share="${k}">${icon(ic)}<span>${l}</span></button>`).join('')}</div>
       <p class="hint">${esc(t('drv.until', { d: fmtDate(pkg.exp, { day: 'numeric', month: 'long' }) }))}</p>`,
     actions: [{ label: t('common.close'), kind: 'ghost' }, { label: t('drv.copy'), kind: 'primary', onClick: () => { copy(); return false; } }],
   });
   async function copy() { mark(); try { await navigator.clipboard.writeText(url); toast(t('drv.copied')); } catch { toast(url); } }
   s.body.addEventListener('click', (e) => {
+    if (e.target.closest('[data-act=preview]')) { closeTopSheet(); openPreview({ pkg, kind: 'driver' }); return; } // "Pogledaj kao vozač": the driver's real page
     const b = e.target.closest('[data-share]'); if (!b) return;
     mark();
     const L = { viber: `viber://forward?text=${q}`, whatsapp: `https://wa.me/${ph.replace(/^\+/, '')}?text=${q}`, sms: `sms:${ph}?&body=${q}` };

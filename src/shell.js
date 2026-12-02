@@ -1,5 +1,6 @@
 // Shell helpers shared by main.js and the views: theme, keyboard shortcuts sheet, command palette, install banner.
-import { all, local, undoStep, redoStep, undoDepth } from './store.js';
+import { all, local, undoStep, redoStep, undoDepth, demoMode } from './store.js';
+import { resetPrimer, leavePrimer, tryPrimer } from './primer.js';
 import { t, setLang, getLang } from './i18n.js';
 import { esc, icon, sheet, layout, modKey, fullName, toast } from './ui.js';
 import { isStandalone, inAppBrowser } from './install.js';
@@ -34,6 +35,9 @@ export function openPalette(go) {
     { ic: 'globe', label: getLang() === 'sr' ? 'Switch to English' : 'Prebaci na srpski', run: () => setLang(getLang() === 'sr' ? 'en' : 'sr') },
     { ic: 'moon', label: t('pal.theme'), run: () => { const order = ['system', 'light', 'dark']; local.set('theme', order[(order.indexOf(local.get('theme', 'system')) + 1) % 3]); applyTheme(); } },
     { ic: 'keyboard', label: t('set.shortcuts'), run: showShortcuts },
+    { ic: 'star', label: t('ex.try'), run: () => tryPrimer() },
+    { ic: 'link', label: t('cn.title'), run: () => go('#/podesavanja/povezivanja') },
+    ...(demoMode() ? [{ ic: 'undo', label: t('ex.reset'), run: resetPrimer }, { ic: 'back', label: t('ex.leave'), run: leavePrimer }] : []),
     { ic: 'play', label: t('tour.title'), run: () => startTour(go) },
     { ic: 'play', label: t('tour.moreTitle'), run: () => startTour(go, 'more') },
   ];

@@ -53,7 +53,7 @@ function clean(p) {
     veh: [str(p.veh[0], 10), str(p.veh[1], 60), str(p.veh[2], 20)], drv: str(p.drv, 80),
     g: Array.isArray(p.g) ? p.g.slice(0, 10).map((x) => (Array.isArray(x) ? [str(x[0], 80), str(x[1], 30)] : ['', ''])) : [],
     s: p.s.slice(0, 60).map((x) => (Array.isArray(x) ? [['p', 'r', 'd'].includes(x[0]) ? x[0] : 'p', str(x[1], 120), str(x[2], 60), str(x[3], 120), num(x[4]), num(x[5]), int(x[6]), strs(x[7], 120), Math.max(0, int(x[8]))] : ['p', '', '', '', NaN, NaN, 0, [], 0])),
-    ...cleanBrand(p),
+    ...cleanBrand(p), ...(p.demo ? { demo: 1 } : {}),
   };
 }
 
@@ -98,7 +98,7 @@ function cleanTrv(p, bad) {
     h: h ? [str(h[0], 80), str(h[1], 120), str(h[2], 60), num(h[3]), num(h[4]), time(h[5])] : null,
     pk: strs(p.pk, 120).slice(0, 25), nt: str(p.nt, 1500), gd: gd ? [str(gd[0], 40), str(gd[1], 30)] : null,
     ph: typeof p.ph === 'string' && /^img\/[\w./-]+\.(jpe?g|png|webp)$/.test(p.ph) ? p.ph : '',
-    ...cleanBrand(p),
+    ...cleanBrand(p), ...(p.demo ? { demo: 1 } : {}),
   };
 }
 
@@ -142,6 +142,8 @@ export function pkgSigLegacy(pkg) { const { at, ...rest } = pkg || {}; return ha
 export const sameSig = (pkg, stored) => !!stored && (pkgSig(pkg) === stored || pkgSigLegacy(pkg) === stored);
 
 /** The link the planner sends: same folder as the app, light page, package in the fragment. */
+/** A package made from the SAMPLE: marked demo, valid for one day only (the viewer shows a "Primer" strip and keeps nothing). */
+export const demoPkg = (pkg, today = new Date().toISOString().slice(0, 10)) => ({ ...pkg, demo: 1, exp: addDays(today, 1) });
 export const viewerUrl = (payload, base = location.href) => new URL('v.html', base).href.replace(/[?#].*$/, '') + '#d=' + payload;
 
 // ---------------- what the driver taps ----------------
@@ -191,7 +193,7 @@ function cleanGd(p, bad) {
   if (!Array.isArray(p.s) || !Array.isArray(p.p)) bad();
   const h = Array.isArray(p.h) ? p.h : null;
   return {
-    ...(p.dm ? { dm: 1 } : {}), v: int(p.v), k: 'gd', id: str(p.id, 80), at: Math.max(0, int(p.at)), exp: date(p.exp), trip: str(p.trip, 120), date: date(p.date), rd: date(p.rd),
+    ...(p.demo ? { demo: 1 } : {}), v: int(p.v), k: 'gd', id: str(p.id, 80), at: Math.max(0, int(p.at)), exp: date(p.exp), trip: str(p.trip, 120), date: date(p.date), rd: date(p.rd),
     ag: str(p.ag, 80), ap: str(p.ap, 30), grp: str(p.grp, 120), gn: str(p.gn, 80), gk: str(p.gk, 20), rt: time(p.rt), rp: str(p.rp, 120),
     s: p.s.slice(0, 80).map((x) => (Array.isArray(x) ? [['p', 'r', 'd'].includes(x[0]) ? x[0] : 'p', str(x[1], 120), str(x[2], 60), str(x[3], 120), num(x[4]), num(x[5]), int(x[6]), strs(x[7], 120), Math.max(0, int(x[8])), str(x[9], 10)] : ['p', '', '', '', NaN, NaN, 0, [], 0, ''])),
     h: h ? [str(h[0], 80), str(h[1], 120), str(h[2], 60), num(h[3]), num(h[4]), time(h[5]), str(h[6], 30)] : null,
@@ -235,7 +237,7 @@ export function guidePackage(groupId, { today = new Date().toISOString().slice(0
     h: h ? [h.name || '', h.address || '', h.city || '', r5(h.lat), r5(h.lng), h.checkIn || '', h.phone || ''] : null,
     p: pax.map((p) => [fullName(p), Number.isFinite(p.age) ? p.age : 0, roomNo(get(p.roomId)), get(p.pickupId)?.name || '', p.health || special(p), p.guardianName || '', p.guardianPhone || '', flag(p)]),
     d: [...drivers.values()],
-    ...(pageSpace === 'demo' ? { dm: 1 } : {}), // made from the sample: the page says so
+    ...(pageSpace === 'demo' ? { demo: 1 } : {}), // made from the sample: the page says so and keeps nothing on the phone
     ...brandOf(plan, { logo: true }),
   };
 }

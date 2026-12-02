@@ -385,17 +385,20 @@ await t('v0.60: a refused guide link says the true reason — "pravilo organizac
   await P.ctx.close();
 });
 
-await t('v0.60: "Pogledaj kao vodič" shows the guide\'s page locally from the sample — no Drive call, no link, the group\'s travelers, a "Primer · Nazad u TOMA" bar', { ...DESK }, async () => {
+await t('v0.60: "Pogledaj kao vodič" shows the guide\'s page locally from the sample — no guide file, no link made, the real page in the preview frame, a sample flag', { ...DESK }, async () => {
   const d = createFakeDrive(), S = await planner(d, { real: false });
   await S.page.locator('[data-act=guideLink]').click();
   const sh = S.page.locator('.gl-sheet'); await sh.waitFor();
-  const [tab] = await Promise.all([S.ctx.waitForEvent('page'), sh.locator('[data-act=glPreview]').click()]);
-  await tab.waitForSelector('[data-pv]', { timeout: 8000 });
-  const bar = (await tab.locator('[data-pv]').textContent()); expect(bar.includes('Primer') && bar.includes('Nazad u TOMA'), 'the bar says it is a sample: ' + bar);
-  await tab.waitForFunction(() => document.querySelector('#vw')?.innerText.length > 200, null, { timeout: 8000 });
-  const txt = await tab.locator('#vw').innerText();
+  await sh.locator('[data-act=glPreview]').click();
+  const frame = S.page.locator('.pv-panel iframe');
+  await frame.waitFor({ timeout: 8000 });
+  const src = await frame.getAttribute('src');
+  expect(/pv=1/.test(src), 'the frame shows the page without keeping anything: ' + src);
+  const fr = S.page.frames().find((f) => f.url().includes('pv=1'));
+  await fr.waitForFunction(() => document.querySelector('#vw')?.innerText.length > 200, null, { timeout: 8000 });
   const n = await S.page.evaluate(() => window.__toma.store.all('passenger', (x) => x.groupId === 'grp_skola').length);
-  expect(txt.includes('Vuk Karadžić') && txt.includes(`${n} putnika`), 'the group and its travelers are on the page: ' + txt.slice(0, 200).replace(/\n/g, ' '));
+  const txt = await fr.locator('#vw').innerText();
+  expect(txt.includes('Vuk Karadžić') && txt.includes(`${n} putnika`), 'the group and its travelers are on the page: ' + txt.slice(0, 160).replace(/\n/g, ' '));
   expect([...d.files.values()].filter((f) => f.appProperties?.kind === 'guide').length === 0, 'no guide file was uploaded');
   expect(await S.page.evaluate(() => !window.__toma.store.get('grp_skola').guideLink), 'no link was made');
   await S.ctx.close();
