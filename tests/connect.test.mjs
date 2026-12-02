@@ -8,7 +8,7 @@ test('every connection has a tier, a direction, a need and unique id', () => {
   assert.equal(new Set(CONNECTIONS.map((c) => c.id)).size, CONNECTIONS.length);
   for (const c of CONNECTIONS) { assert.ok(TIERS.includes(c.tier), c.id + ' tier'); assert.ok(DIRS.includes(c.dir), c.id + ' dir'); assert.ok(['none', 'key', 'acct'].includes(c.needs), c.id + ' needs'); assert.ok(c.icon, c.id + ' icon'); }
 });
-test('every connection has its eight texts (name, sub, what, needs, where, practice, how it works now, where else) in Serbian and English', () => {
+test('every connection has its required texts (name, sub, story headline + story, what TOMA does, what it does not, next step, where the data goes) in Serbian and English', () => {
   for (const lang of ['sr', 'en']) for (const c of CONNECTIONS) for (const k of KEYS) assert.ok(DICTS[lang][`cn.${c.id}.${k}`], `${lang} cn.${c.id}.${k}`);
 });
 test('the agreed items sit in the agreed tiers (review corrections)', () => {
@@ -16,7 +16,7 @@ test('the agreed items sit in the agreed tiers (review corrections)', () => {
   assert.deepEqual(ids('on'), ['drive', 'login', 'xls', 'forms', 'gem', 'link', 'osm', 'wiki', 'wx', 'etur', 'cal', 'msg', 'mail', 'nav'], 'Radi danas: 14');
   assert.deepEqual(ids('wait'), ['live', 'file', 'ips', 'mup'], 'Na čekanju: 4');
   assert.deepEqual(ids('idea'), ['gmail', 'auto', 'bank', 'book', 'nar', 'prog', 'osig', 'fly'], 'Ideje: 8 (no "eturd")');
-  assert.deepEqual(KEYS, ['n', 's', 'w', 'k', 'd', 'p', 'h', 'g']);
+  assert.deepEqual(KEYS, ['n', 's', 'pb', 'pt', 'tm', 'no', 'nx', 'd']);
   const by = Object.fromEntries(CONNECTIONS.map((c) => [c.id, c]));
   assert.deepEqual([by.link.dir, by.link.icon, by.link.needs], ['both', 'link', 'none']);
   assert.deepEqual([by.live.dir, by.live.icon, by.live.needs], ['both', 'bus', 'acct']);
@@ -30,28 +30,24 @@ test('no text claims TOMA has "no server" — it says no database of its own; th
     for (const [k, v] of all) assert.ok(!/\b(nema svoj server|no server|has no server)\b/i.test(String(v)), `${lang} ${k}`);
   }
   assert.match(DICTS.sr['cn.foot'], /nema svoju bazu .*Google-u, MET Norway-u, OpenStreetMap-u.*Wikimedia.*Microsoftu/);
-  assert.match(DICTS.sr['cn.osm.d'], /OpenFreeMap © OpenMapTiles © OpenStreetMap \(ODbL\)/);
-  assert.match(DICTS.sr['cn.wx.d'], /CC BY 4\.0/);
-  assert.match(DICTS.sr['cn.cal.d'], /TOMA ništa ne šalje — otvara tvoj kalendar.*Google i Outlook/); assert.match(DICTS.sr['cn.wiki.d'], /Naziv i grad hotela/); assert.match(DICTS.sr['cn.nav.d'], /sve stanice rute/); assert.match(DICTS.sr['cn.msg.d'], /TOMA ništa ne šalje — otvara/);
-  assert.match(DICTS.sr['cn.gem.w'], /fotografije, PDF-ove i nalepljene spiskove/); assert.match(DICTS.sr['cn.gem.d'], /Samo delovi koje pošalješ/);
+  assert.match(DICTS.sr['cn.osm.d'], /OpenStreetMap/); assert.doesNotMatch(DICTS.sr['cn.osm.d'] + DICTS.sr['cn.wx.d'], /ODbL|OpenMapTiles|CC BY/);
+  assert.match(DICTS.sr['cn.cal.d'], /TOMA ništa ne šalje — otvara kalendar.*Google i Outlook/); assert.match(DICTS.sr['cn.wiki.d'], /Naziv i grad hotela/); assert.match(DICTS.sr['cn.nav.d'], /stanice rute/); assert.match(DICTS.sr['cn.msg.d'], /TOMA ništa ne šalje — otvara/);
+  assert.match(DICTS.sr['cn.gem.tm'], /fotografija, PDF ili nalepljen spisak/); assert.match(DICTS.sr['cn.gem.d'], /Google dobija samo ono što pošalješ/);
 });
 
-test('Povezivanja tells the truth (agency expert check of v0.66.0): who sees the forecast and the calendar buttons, who registers guests, what a key is, what is exported, what navigation opens', () => {
+test('Povezivanja tells the truth (agency expert check): who sees the forecast and the calendar buttons, who registers guests, what a key is, what is exported, what navigation opens', () => {
   const sr = DICTS.sr, en = DICTS.en;
-  assert.ok(!/u planu/.test(sr['cn.wx.w']) && /roditelje/.test(sr['cn.wx.w']), 'the forecast is on the parents’ page only');
-  assert.ok(!/^Polazak i povratak ubaciš/.test(sr['cn.cal.w']) && /roditelji i vozač/i.test(sr['cn.cal.w']), 'the calendar buttons are for parents and the driver');
-  assert.ok(!/njihova|njenu/.test(sr['cn.cal.d']), 'no awkward "njihova veb strana … njenu adresu"');
-  assert.ok(!/ti radiš sam/.test(sr['cn.etur.w']) && /hotel/.test(sr['cn.etur.w']) && /bez broja dokumenta/.test(sr['cn.etur.w']), 'the hotel registers guests; the list has no document number');
-  assert.ok(!/\(besplatan,/.test(sr['cn.gem.k']) && /plać/.test(sr['cn.gem.k']), 'the key is not just "free"');
-  assert.ok(/govor/.test(sr['cn.gem.d']) && /besplatnom ključu/.test(sr['cn.gem.d']) && /Drive/.test(sr['cn.gem.d']), 'speech goes to Gemini and is kept in Drive; a free key lets Google use it');
-  assert.ok(!/uplate izvezi/.test(sr['cn.xls.w']) && /zbirove uplata/.test(sr['cn.xls.w']), 'payments: totals only');
-  assert.ok(/Google Maps/.test(sr['cn.nav.d']) && /9 stanica/.test(sr['cn.nav.d']) && /sve stanice rute/.test(sr['cn.nav.d']), 'the full route only in Google Maps, 9 stops');
-  assert.ok(!/mesta/.test(sr['cn.wiki.s']) && !/mesta/.test(sr['cn.wiki.w']), 'photos are looked up for hotels only');
-  assert.ok(/pregledač/.test(sr['cn.foot']) && /nema svoju bazu .*Google-u, MET Norway-u, OpenStreetMap-u.*Wikimedia.*Microsoftu/.test(sr['cn.foot']), 'the footer names the browser’s speech recognition');
-  assert.ok(/roditelje/.test(sr['cn.drive.w']) && /vodiča/.test(sr['cn.drive.w']), 'Drive also holds the parents’ page and the guide’s list');
-  assert.ok(!/prodavac/.test(sr['cn.login.w']) && /Gmail/.test(sr['cn.gmail.n']));
-  for (const k of ['cn.wx.w', 'cn.cal.w', 'cn.etur.w', 'cn.gem.d', 'cn.xls.w', 'cn.nav.d', 'cn.wiki.s', 'cn.foot', 'cn.drive.w']) assert.ok(en[k] && en[k] !== sr[k], 'en ' + k);
-  assert.ok(!/in the plan and on/.test(en['cn.wx.w']) && /registers the guests/.test(en['cn.etur.w']) && /Google Maps/.test(en['cn.nav.d']) && !/hotels and places/.test(en['cn.wiki.w']));
+  assert.ok(/stranici za roditelje/.test(sr['cn.wx.tm']) && !/u planu/.test(sr['cn.wx.tm']), 'the forecast is on the parents’ page only');
+  assert.ok(/stranici za roditelje/.test(sr['cn.cal.tm']) && /vozačevoj/.test(sr['cn.cal.tm']), 'the calendar buttons are for parents and the driver');
+  assert.ok(/hotel/.test(sr['cn.etur.no']) && /ne TOMA/.test(sr['cn.etur.no']), 'the hotel registers guests in eTurista, not TOMA');
+  assert.ok(/plaćanje/.test(sr['cn.gem.k']) && /besplatnom ključu/.test(sr['cn.gem.d']) && /Drive/.test(sr['cn.gem.d']), 'the key is not just "free"; speech is kept in Drive; a free key lets Google use it');
+  assert.ok(/Google Maps/.test(sr['cn.nav.tm']) && /9 stanica/.test(sr['cn.nav.tm']) && /pregledaču na telefonu manje/.test(sr['cn.nav.tm']), 'the full route only in Google Maps, 9 stops, fewer in a phone browser');
+  assert.ok(/pregledač/.test(sr['cn.foot']) && /GitHub Pages/.test(sr['cn.foot']) && /SMS nije šifrovan/.test(sr['cn.foot']) && /nema svoju bazu .*Google-u, MET Norway-u, OpenStreetMap-u.*Wikimedia.*Microsoftu/.test(sr['cn.foot']), 'the footer names the browser, GitHub Pages, and that SMS is not encrypted');
+  assert.ok(/roditelje/.test(sr['cn.drive.tm']) && /vodiča/.test(sr['cn.drive.tm']), 'Drive also holds the parents’ page and the guide’s list');
+  assert.ok(/Gmail/.test(sr['cn.gmail.n']) && /strogu bezbednosnu proveru/.test(sr['cn.gmail.tm'] + sr['cn.gmail.no'] + sr['cn.gmail.is']), 'Gmail: a draft needs Google\'s strict check too');
+  assert.ok(/48 sati/.test(sr['cn.mup.is'] + sr['cn.mup.no']) && !/najmanje 3/.test(JSON.stringify(sr)), 'the police request: 48 hours, no guesses');
+  for (const k of ['cn.wx.tm', 'cn.cal.tm', 'cn.etur.no', 'cn.gem.d', 'cn.nav.tm', 'cn.foot', 'cn.drive.tm']) assert.ok(en[k] && en[k] !== sr[k], 'en ' + k);
+  assert.ok(/Google Maps/.test(en['cn.nav.tm']) && /GitHub Pages/.test(en['cn.foot']));
 });
 
 // ---- texts of the Povezivanja sheets (orchestrator review): no internal roadmap ids, no jargon, no doubled hedges
@@ -73,5 +69,37 @@ ctest('ZZPL is written out, "(treba proveriti)" is said once, no "(najmanje 3?)"
     if (/najmanje 3\?|at least 3\?/.test(v)) bad.push(`${l} ${k}: (najmanje 3?)`);
     if (/Feketi/.test(v)) bad.push(`${l} ${k}: Feketić`);
   }
+  cassert.deepEqual(bad, []);
+});
+
+// ---- explanation blocks: word limits (sr and en), tables, required texts, paths and pictures of the working ones
+import { words, LIMITS, parseEx, WHERE } from '../src/connect.js';
+import { existsSync, readFileSync as rf, statSync } from 'node:fs';
+ctest('every block of every connection stays within its word limit, in sr and en', () => {
+  const bad = [];
+  for (const [l, d] of CT) for (const c of CONNECTIONS) for (const [f, max] of Object.entries(LIMITS)) { const v = d[`cn.${c.id}.${f}`]; if (v && words(v) > max) bad.push(`${l} cn.${c.id}.${f}: ${words(v)} > ${max}`); }
+  cassert.deepEqual(bad, []);
+});
+ctest('the example tables: header + at most 3 rows × 5 columns, cells at most 3 words, same shape in sr and en; only the agreed items have one', () => {
+  const bad = [], have = [];
+  for (const c of CONNECTIONS) {
+    const s = parseEx(srConn[`cn.${c.id}.ex`]), e = parseEx(enConn[`cn.${c.id}.ex`]); if (!s && !e) continue; have.push(c.id);
+    if (!s || !e) { bad.push(`${c.id}: only one language`); continue; }
+    for (const [l, x] of [['sr', s], ['en', e]]) { if (x.rows.length > 3 || x.head.length > 5) bad.push(`${c.id} ${l}: too big`); for (const r of [x.head, ...x.rows]) { if (r.length !== x.head.length) bad.push(`${c.id} ${l}: ragged`); for (const cell of r) if (words(cell) > 3) bad.push(`${c.id} ${l}: “${cell}” > 3 words`); } }
+    if (s.rows.length !== e.rows.length || s.head.length !== e.head.length) bad.push(`${c.id}: sr/en shape differs`);
+  }
+  cassert.deepEqual(bad, []); cassert.deepEqual(have.sort(), ['bank', 'etur', 'ips', 'mup', 'nar', 'osig', 'prog', 'xls'].sort());
+});
+ctest('working connections have a path text and an address to open; the others do not', () => {
+  for (const c of CONNECTIONS) { const on = c.tier === 'on'; for (const [l, d] of CT) cassert.equal(!!d[`cn.${c.id}.path`], on, `${l} path ${c.id}`); cassert.equal(!!WHERE[c.id], on, `WHERE ${c.id}`); if (on) cassert.match(WHERE[c.id], /^#\//); }
+});
+ctest('no explanation text shows a guess, jargon or a license name', () => {
+  const bad = [];
+  for (const [l, d] of CT) for (const [k, v] of Object.entries(d)) if (/^cn\./.test(k) && /treba proveriti|to be checked|need checking|CC BY|ODbL|Nominatim|OpenFreeMap|Apps Script|trajni ključ|osetljiv[ao] ovlašć|bezbednosnu procenu/i.test(v) && !/cn\.gmail\./.test(k)) bad.push(`${l} ${k}`);
+  cassert.deepEqual(bad, []);
+});
+ctest('every working connection has its pictures (light and dark, sr and en), 472 px JPEGs of a sensible size', () => {
+  const bad = [];
+  for (const c of CONNECTIONS.filter((x) => x.tier === 'on')) for (const l of ['sr', 'en']) for (const th of ['l', 'd']) { const f = `img/explain/${c.id}-${th}-${l}.jpg`; if (!existsSync(f)) bad.push(`missing ${f}`); else { const n = statSync(f).size; if (n < 1500 || n > 60000) bad.push(`${f}: ${n} bytes`); } }
   cassert.deepEqual(bad, []);
 });

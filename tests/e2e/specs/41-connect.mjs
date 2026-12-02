@@ -19,13 +19,13 @@ await t('Povezivanja: a node or a line opens "Šta radi / Šta treba / Kuda idu 
   await boot(page, '#/podesavanja/povezivanja');
   await page.locator('.cn-mapslot .cn-map .cn-n[data-cn=gem]').click();
   const sh = page.locator('.cn-sh'); await sh.waitFor(); const txt = await sh.innerText();
-  expect(/Šta radi/i.test(txt) && /Šta treba/i.test(txt) && /Kuda idu podaci/i.test(txt) && /fotografije, PDF-ove i nalepljene spiskove/.test(txt) && /Samo delovi koje pošalješ/.test(txt), 'Gemini: ' + txt.replace(/\n/g, ' | ').slice(0, 260));
-  expect(await sh.locator('.cn-need').evaluate((e) => getComputedStyle(e).pointerEvents) === 'none' && await sh.locator('.cn-need button, .cn-need a').count() === 0, '"Šta treba" is not tappable');
+  expect(/Šta je to/i.test(txt) && /Šta treba/i.test(txt) && /Kuda idu podaci/i.test(txt) && /fotografija, PDF ili nalepljen spisak/.test(txt) && /Google dobija samo ono što pošalješ/.test(txt), 'Gemini: ' + txt.replace(/\n/g, ' | ').slice(0, 260));
+  expect((await sh.locator('.cn-need').evaluateAll((l) => l.map((e) => getComputedStyle(e).pointerEvents))).every((x) => x === 'none') && await sh.locator('.cn-need button, .cn-need a').count() === 0, '"Šta treba" is not tappable');
   await page.keyboard.press('Escape'); await page.locator('.cn-sh').waitFor({ state: 'detached' });
   await page.locator('.cn-mapslot .cn-map path.hit[data-cn=bank]').dispatchEvent('click'); await page.locator('.cn-sh').waitFor();
   expect(/Još ne radi/.test(await page.locator('.cn-sh').innerText()) && /Ideje/.test(await page.locator('.cn-sh').innerText()), 'a line opens the sheet; an idea says it does not work yet');
   await page.keyboard.press('Escape');
-  expect(/TOMA nema svoju bazu — podaci idu sa tvog uređaja direktno Google-u, MET Norway-u, OpenStreetMap-u i OpenFreeMap-u, Wikimedia Commons-u i, ako izabereš Outlook, Microsoftu\./.test(await page.locator('.cn-foot').last().innerText()), 'the footer is exact');
+  expect(/^TOMA nema svoju bazu — podaci idu sa tvog uređaja direktno Google-u, MET Norway-u, OpenStreetMap-u, Wikimedia Commons-u i, ako izabereš Outlook, Microsoftu\..*GitHub Pages.*SMS nije šifrovan/s.test(await page.locator('.cn-foot').last().innerText()), 'the footer is exact');
 });
 await t('Povezivanja (phone 390, light + dark): the grouped list, "Radi danas" first, the legend folded into one note below, no horizontal overflow', { ...PHONE }, async (page) => {
   await boot(page, '#/podesavanja/povezivanja');

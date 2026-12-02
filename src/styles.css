@@ -2080,3 +2080,37 @@ body.tour-bar #shell { top: 44px; } /* the walkthrough's DEMO bar: the page (and
 .e3 > * { flex: none; width: 100%; max-width: 640px; min-width: 0; box-sizing: border-box; }
 .e3-more .set-t b, .e3-more .set-t small { white-space: normal; overflow-wrap: anywhere; }
 body.tour-bar .dm-frame { display: none; } /* the walkthrough's bar already says DEMO */
+
+/* Povezivanja — the explanation sheet: a picture column on a wide screen, five short blocks, "Šta treba" / "Kuda idu podaci" side by side */
+.cn-wide .cn-x { display: block; }
+.cn-wide .cn-fig { display: none; margin: 0 0 12px; }
+.cn-col { min-width: 0; }
+.cn-b { margin: 0; } .cn-b + .cn-b { margin-top: 2px; }
+.cn-st .cn-path { color: var(--muted); font-size: calc(12.5px * var(--ts)); }
+.cn-story { padding: 12px 14px; border-radius: var(--r-field); background: var(--surface-2); margin: 0; } .cn-story b { display: block; margin: 0 0 4px; font-weight: 650; color: var(--text); } .cn-story .cn-p { margin: 0; }
+.cn-next { margin: 8px 2px 0; color: var(--text-2); font-size: calc(14px * var(--ts)); line-height: 1.5; } .cn-next b { color: var(--text); font-weight: 650; }
+.cn-ex { margin: 10px 2px 0; border-radius: var(--r-field); } .cn-ex .tbl { font-size: calc(12.5px * var(--ts)); font-variant-numeric: tabular-nums; } .cn-ex .tbl th, .cn-ex .tbl td { padding: 6px 9px; white-space: nowrap; }
+.cn-two { display: grid; grid-template-columns: 1fr; gap: 0 14px; align-items: start; }
+.cn-two .set-row { height: auto; align-items: flex-start; } .cn-two .set-t small { white-space: normal; }
+.cn-pathrow { margin-top: 12px; }
+.cn-wide .cn-shot { width: 100%; max-width: 472px; margin: 0 auto; border-radius: var(--r-field); overflow: hidden; background: var(--surface-2); box-shadow: 0 0 0 1px var(--line); display: grid; place-items: center; }
+.cn-wide .cn-shot img { display: block; width: 100%; height: auto; }
+.cn-wide .cn-shot.phone { width: min(100%, 236px); border-radius: var(--r-sheet); background: var(--surface-3); box-shadow: 0 0 0 1px var(--line-strong); padding: 8px; } .cn-wide .cn-shot.phone img { border-radius: var(--r-card); }
+.cn-wide .cn-shot.hint { background: none; box-shadow: none; max-width: 236px; }
+.cn-art { width: 100%; height: auto; display: block; }
+.cn-cap { margin: 8px 0 0; text-align: center; color: var(--muted); font-size: calc(12px * var(--ts)); }
+/* a figure column from 900 px; the phone bottom sheet (under 760 px) has none and the path is a row */
+@media (min-width: 760px) { .cn-pathrow { display: none; } .cn-wide .cn-fig { display: block; } .cn-wide .cn-shot:not(.hint) { max-height: 150px; } .cn-wide .cn-shot:not(.hint) img { object-fit: cover; object-position: top; max-height: 150px; } .cn-wide .cn-shot.phone { display: none; } }
+@media (min-width: 900px) {
+  .cn-wide .cn-x { display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: 22px; align-items: start; }
+  .cn-wide .cn-fig { display: block; position: sticky; top: 0; margin: 0; padding: 14px; border-radius: var(--r-card); background: var(--surface-2); }
+  .cn-wide .cn-shot { max-width: 180px; } .cn-wide .cn-shot:not(.hint), .cn-wide .cn-shot:not(.hint) img { max-height: none; } .cn-wide .cn-shot.phone { display: grid; width: 180px; }
+  .cn-two { grid-template-columns: 1fr 1fr; }
+}
+@media (min-width: 1180px) {
+  .sheet.cn-wide { max-width: min(1000px, calc(100vw - 96px)); }
+  .cn-wide .cn-x { grid-template-columns: 300px minmax(0, 1fr); }
+  .cn-wide .cn-shot { max-width: 236px; } .cn-wide .cn-shot.phone { width: 236px; }
+  .cn-col { max-width: 66ch; }
+}
+@media (max-width: 759px) { .cn-wide .cn-fig { display: none; } .cn-st .cn-path { display: none; } }

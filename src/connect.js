@@ -35,4 +35,21 @@ export const CONNECTIONS = [
   { id: 'fly', tier: 'idea', dir: 'in', icon: 'globe', needs: 'none' },
 ];
 export const byTier = (tier) => CONNECTIONS.filter((c) => c.tier === tier);
-export const KEYS = ['n', 's', 'w', 'k', 'd', 'p', 'h', 'g']; // name, sub, what, needs, where the data goes, practice example, how it works now, where else it could go
+export const KEYS = ['n', 's', 'pb', 'pt', 'tm', 'no', 'nx', 'd']; // required for every item: name, sub, story headline, story, what TOMA does (or would), what it does not do, next step, where the data goes. Optional: is (what it is), k (needs note), ex (example table), path (working items)
+
+/** Where a WORKING connection lives in the app: the address to open ("Otvori u TOMI") and the path words shown in the sheet header (i18n keys cn.<id>.path). Only tier 'on' items have one. */
+export const WHERE = {
+  drive: '#/podesavanja/google-drive', login: '#/podesavanja/google-drive', xls: '#/podaci', forms: '#/grupe', gem: '#/podesavanja/gemini', link: '#/grupe', osm: '#/rute',
+  wiki: '#/sobe', wx: '#/pregled', etur: '#/podaci', cal: '#/pregled', msg: '#/grupe', mail: '#/sobe', nav: '#/rute',
+};
+/** Features used by the driver / guide / parent on their phone get a phone frame in the explanation picture; the rest get a plain crop of the planner's card. */
+export const PHONE_FRAME = new Set(['link', 'nav', 'live']);
+/** The little example table of an item: "Head|Head\nCell|Cell" → { head: [...], rows: [[...]] } (or null). */
+export function parseEx(s) {
+  const rows = String(s || '').split('\n').map((r) => r.split('|').map((x) => x.trim())).filter((r) => r.some(Boolean));
+  return rows.length > 1 ? { head: rows[0], rows: rows.slice(1) } : null;
+}
+/** Words in a text (the unit test's measure). */
+export const words = (s) => String(s || '').trim().split(/\s+/).filter(Boolean).length;
+/** Word limits of the explanation blocks (sr and en). `is`, `pb`, `pt`, `tm`, `no`, `nx`, `d`. */
+export const LIMITS = { is: 25, pb: 10, pt: 40, tm: 40, no: 25, nx: 15, d: 30 };

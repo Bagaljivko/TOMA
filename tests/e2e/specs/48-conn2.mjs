@@ -40,11 +40,11 @@ await t('Povezivanja: prefers-reduced-motion — no pulses, no breathing ring, n
   const r = await page.evaluate(() => { const m = document.querySelector('.cn-mapslot .cn-map'); return { st: m.classList.contains('static'), pulse: getComputedStyle(m.querySelector('.cn-pulse')).display, br: getComputedStyle(m.querySelector('.cn-br')).animationName, ring: getComputedStyle(m.querySelector('.cn-ring')).display, t: [...m.querySelectorAll('.cn-pulse')].map((g) => g.getAttribute('transform')).join('') }; });
   expect(r.st && r.pulse === 'none' && r.br === 'none' && r.ring === 'none' && r.t === '', 'static: ' + JSON.stringify(r));
 });
-await t('Povezivanja: a node opens its sheet with the three new sections (Primer iz prakse / Kako radi sada / Gde još može); "Roditelji prate put" opens the Uskoro sheet', { ...DESK }, async (page) => {
+await t('Povezivanja: a node opens its sheet with its blocks (Šta je to / Primer iz prakse / U TOMI / Šta TOMA ne radi / Sledeći korak); "Roditelji prate put" opens the Uskoro sheet', { ...DESK }, async (page) => {
   await go(page, '#/podesavanja/povezivanja');
   await page.locator('.cn-mapslot [data-cn=link]').first().click(); const s = page.locator('.sheet'); await s.waitFor();
   const txt = await s.innerText();
-  expect(/Primer iz prakse/i.test(txt) && /Kako radi sada/i.test(txt) && /Gde još može/i.test(txt) && /Marko iz agencije u Kragujevcu/.test(txt), 'link: the three sections are there');
+  expect(/Šta je to/i.test(txt) && /Primer iz prakse/i.test(txt) && /U TOMI/i.test(txt) && /Šta TOMA ne radi \(još\)/i.test(txt) && /Sledeći korak/i.test(txt) && /Veče pred Zlatibor/.test(txt), 'link: the blocks are there: ' + txt.replace(/\n/g, ' | ').slice(0, 200));
   await page.keyboard.press('Escape'); await page.waitForTimeout(400);
   await page.locator('.cn-mapslot [data-cn=live]').first().click(); await s.waitFor();
   const lt = await s.innerText();
@@ -96,14 +96,14 @@ await t('Povezivanja (tablet 1024×768, light and dark; phone dark): lists in tw
   }
   await page.locator('.cn-lists [data-cn=osig]').first().click(); const s = page.locator('.sheet'); await s.waitFor();
   const fit = await s.evaluate((e) => { const b = e.getBoundingClientRect(); return b.bottom <= innerHeight + 1 && b.right <= innerWidth + 1; });
-  expect(fit && /Spisak za osiguranje/.test(await s.innerText()) && /Šabac|Šapca/.test(await s.innerText()), 'a new item opens a sheet that fits');
+  expect(fit && /Spisak za osiguranje/.test(await s.innerText()) && /Osiguravaču/.test(await s.innerText()), 'a new item opens a sheet that fits');
 });
 
 await t('Povezivanja: the "Šta treba" row says "Ništa" once (no "Ništa / Ništa"), also for "Ništa — samo fajl"', { ...PHONE }, async (page) => {
   await go(page, '#/podesavanja/povezivanja');
   for (const id of ['nav', 'xls']) {
-    await page.locator(`.cn-lists [data-cn="${id}"]`).first().click(); await page.locator('.sheet .cn-need').waitFor();
-    const txt = await page.locator('.sheet .cn-need .set-t').innerText();
+    await page.locator(`.cn-lists [data-cn="${id}"]`).first().click(); await page.locator('.sheet .cn-need').first().waitFor();
+    const txt = await page.locator('.sheet .cn-need .set-t').first().innerText();
     expect((txt.match(/Ništa/g) || []).length === 1, `${id}: "Ništa" appears once in that row (“${txt.replace(/\n/g, ' / ')}”)`);
     await page.keyboard.press('Escape'); await page.locator('.sheet').waitFor({ state: 'detached' });
   }

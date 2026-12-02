@@ -2,9 +2,11 @@
 // with a quiet animated loop (pulses travel along the solid lines in their data direction); below that: grouped lists. On a phone in portrait a teaser card
 // ("rotate for the full map") opens a full-screen map overlay that also opens by itself in landscape. A tap on a system opens "Šta radi / Šta treba / Kuda idu podaci"
 // + "Primer iz prakse / Kako radi sada / Gde još može". Honest labels only: nothing here sends or connects anything.
-import { t } from '../i18n.js';
+import { t, getLang } from '../i18n.js';
 import { esc, icon, sheet, coarse, sheetOpen } from '../ui.js';
-import { CONNECTIONS, byTier } from '../connect.js';
+import { CONNECTIONS, byTier, WHERE, PHONE_FRAME, parseEx } from '../connect.js';
+import { explainImg, W as EXW } from '../explainimg.js';
+const EXH = 340; // the pictures are 472 × 340 (see scripts/connect-shots.mjs)
 import { geom, stepPulses, PULSE } from '../connectgeom.js';
 
 const ARROW = {
@@ -157,24 +159,60 @@ export function closeOverlay() {
 }
 
 // ---------------- the sheet of one connection ----------------
-const sec = (id, k, head) => { const txt = t(`cn.${id}.${k}`); return txt && !txt.startsWith('cn.') ? `<h3 class="cn-h">${esc(t(head))}</h3><p class="cn-p txt-sel">${esc(txt)}</p>` : ''; };
+// Five blocks at most: Šta je to (+ a tiny example table) · Primer iz prakse · U TOMI / Šta bi TOMA radila · Šta TOMA ne radi (još) + Sledeći korak · Šta treba + Kuda idu podaci.
+// A picture on the left on a wide screen (the real screen for what works, a drawing for what is on hold or an idea); a phone shows no picture.
+const txt = (id, k) => { const v = t(`cn.${id}.${k}`); return v && !v.startsWith('cn.') ? v : ''; };
+const block = (head, inner) => (inner ? `<section class="cn-b"><h3 class="cn-h">${esc(head)}</h3>${inner}</section>` : '');
+const para = (v) => (v ? `<p class="cn-p txt-sel">${esc(v)}</p>` : '');
 /** The small line under the bold "Nothing / A key / An account": never repeats it ("Ništa — samo fajl" shows only "samo fajl"). */
-const needNote = (c) => { const head = t(`cn.need.${c.needs}`); let k = t(`cn.${c.id}.k`).trim(); if (k === head) return ''; if (k.startsWith(head + ' — ')) k = k.slice(head.length + 3); else if (k.startsWith(head)) k = k.slice(head.length).replace(/^[\s.,:;—-]+/, ''); return k ? `<small>${esc(k)}</small>` : ''; };
+const needNote = (c) => { const head = t(`cn.need.${c.needs}`); let k = txt(c.id, 'k').trim(); if (k === head) return ''; if (k.startsWith(head + ' — ')) k = k.slice(head.length + 3); else if (k.startsWith(head)) k = k.slice(head.length).replace(/^[\s.,:;—-]+/, ''); return k ? `<small>${esc(k)}</small>` : ''; };
+const exTable = (c) => { const ex = parseEx(txt(c.id, 'ex')); return ex ? `<div class="tbl-wrap cn-ex" aria-hidden="true"><table class="tbl compact"><thead><tr>${ex.head.map((x) => `<th>${esc(x)}</th>`).join('')}</tr></thead><tbody>${ex.rows.map((r) => `<tr>${r.map((x) => `<td>${esc(x)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>` : ''; };
+/** A drawing for what is on hold (dashed frame) or only an idea (dotted frame): never a fake screenshot. */
+const hintArt = (c) => `<svg class="cn-art ${c.tier}" viewBox="0 0 236 150" role="img" aria-label="${esc(name(c))}">
+  <rect x="3" y="3" width="230" height="144" rx="14" fill="var(--surface-2)" stroke="var(--line-strong)" stroke-width="1.5" stroke-dasharray="${c.tier === 'idea' ? '1 6' : '7 5'}" stroke-linecap="round"/>
+  <g transform="translate(98 34) scale(1.9)" fill="none" stroke="var(--text-2)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">${icon(c.icon).replace(/^<svg[^>]*>|<\/svg>$/g, '')}</g>
+  <rect x="52" y="104" width="132" height="7" rx="3.5" fill="var(--line-strong)"/><rect x="72" y="119" width="92" height="7" rx="3.5" fill="var(--line)"/></svg>`;
+const figCaption = (c) => (c.tier === 'on' ? (txt(c.id, 'path') ? `${t('cn.figOn')} · ${txt(c.id, 'path')}` : t('cn.figOn')) : t('cn.figHint'));
+function figure(c) {
+  const frame = PHONE_FRAME.has(c.id);
+  const inner = c.tier === 'on' ? `<div class="cn-shot ${frame ? 'phone' : 'crop'}" data-shot="${c.id}">${hintArt({ ...c, tier: 'on' })}</div>` : `<div class="cn-shot hint">${hintArt(c)}</div>`;
+  return `<aside class="cn-fig">${inner}<p class="cn-cap">${esc(figCaption(c))}</p></aside>`;
+}
+async function fillShot(root, c) {
+  const box = root.querySelector('[data-shot]'); if (!box) return;
+  const dark = document.documentElement.classList.contains('is-dark'), url = await explainImg(c.id, dark, getLang());
+  if (!url || !box.isConnected) return;
+  const img = new Image(); img.width = EXW; img.height = EXH; img.loading = 'lazy'; img.decoding = 'async'; img.alt = ''; img.src = url;
+  img.onload = () => { if (box.isConnected) { box.replaceChildren(img); box.classList.add('has-img'); } };
+}
 export function connectSheet(id) {
   const c = CONNECTIONS.find((x) => x.id === id); if (!c) return;
   if (c.id === 'live') { liveSheet(); return; }
-  const need = { none: 'check', key: 'lock', acct: 'user' }[c.needs];
-  sheet({
-    title: name(c), sub: t(`cn.${c.id}.s`), className: 'cn-sh', size: 'md',
-    actions: [{ label: t('common.close'), kind: 'ghost' }, ...(c.id === 'gem' ? [{ label: t('gem.setUp'), kind: 'primary', onClick: () => { location.hash = '#/podesavanja/gemini'; } }] : [])],
-    body: `<div class="cn-st">${tag(c.tier)}<span class="cn-dd">${dirIc(c.dir)}${esc(t(`cn.${c.dir}`))}</span></div>
-      <h3 class="cn-h">${esc(t(c.tier === 'on' ? 'cn.what' : 'cn.whatIdea'))}</h3><p class="cn-p txt-sel">${esc(t(`cn.${c.id}.w`))}</p>
-      <h3 class="cn-h">${esc(t('cn.needs'))}</h3><div class="set-row cn-need"><span class="set-ic">${icon(need)}</span><div class="set-t"><b>${esc(t(`cn.need.${c.needs}`))}</b>${needNote(c)}</div></div>
-      <h3 class="cn-h">${esc(t('cn.where'))}</h3><p class="cn-p txt-sel">${esc(t(`cn.${c.id}.d`))}</p>
-      ${sec(c.id, 'p', 'cn.hP')}${sec(c.id, 'h', 'cn.hK')}${sec(c.id, 'g', 'cn.hG')}
-      ${c.tier !== 'on' ? `<div class="cn-warn">${icon('info')}<span>${esc(t(c.tier === 'wait' ? 'cn.warnWait' : 'cn.warnIdea'))}</span></div>` : ''}`,
+  const need = { none: 'check', key: 'lock', acct: 'user' }[c.needs], working = c.tier === 'on', to = WHERE[c.id];
+  const where = txt(c.id, 'path');
+  const story = txt(c.id, 'pb') || txt(c.id, 'pt') ? `<div class="cn-story">${txt(c.id, 'pb') ? `<b>${esc(txt(c.id, 'pb'))}</b>` : ''}${para(txt(c.id, 'pt'))}</div>` : '';
+  const no = para(txt(c.id, 'no')), nx = txt(c.id, 'nx') ? `<p class="cn-next txt-sel"><b>${esc(t('cn.hNext'))}</b> ${esc(txt(c.id, 'nx'))}</p>` : '';
+  const dd = txt(c.id, 'd'), nn = needNote(c);
+  const pathRow = working && where && to ? `<button type="button" class="set-row btnrow cn-pathrow" data-cn-go="${esc(to)}"><span class="set-ic">${icon('pin')}</span><div class="set-t"><b>${esc(where)}</b></div>${icon('chevR', 'dim')}</button>` : '';
+  const s = sheet({
+    title: name(c), sub: t(`cn.${c.id}.s`), className: 'cn-sh cn-wide', size: 'lg',
+    actions: [{ label: t('common.close'), kind: 'ghost' }, ...(working && to ? [{ label: t('cn.open'), icon: 'chevR', kind: 'primary', onClick: () => { go(to); } }] : []), ...(c.id === 'gem' ? [{ label: t('gem.setUp'), kind: 'primary', onClick: () => { go('#/podesavanja/gemini'); } }] : [])],
+    body: `<div class="cn-x">${figure(c)}<div class="cn-col">
+      <div class="cn-st">${tag(c.tier)}<span class="cn-dd">${dirIc(c.dir)}${esc(t(`cn.${c.dir}`))}</span>${working && where ? `<span class="cn-path">${esc(where)}</span>` : ''}</div>
+      ${block(t('cn.hIs'), `${para(txt(c.id, 'is'))}${exTable(c)}`)}
+      ${block(t('cn.hP'), story)}
+      ${block(t(working ? 'cn.hTomi' : 'cn.hWould'), para(txt(c.id, 'tm')))}
+      ${block(t('cn.hNot'), `${no}${nx}`)}
+      ${!working ? `<div class="cn-warn">${icon('info')}<span>${esc(t(c.tier === 'wait' ? 'cn.warnWait' : 'cn.warnIdea'))}</span></div>` : ''}
+      <div class="cn-two"><section class="cn-b"><h3 class="cn-h">${esc(t('cn.needs'))}</h3><div class="set-row cn-need"><span class="set-ic">${icon(need)}</span><div class="set-t"><b>${esc(t(`cn.need.${c.needs}`))}</b>${nn}</div></div></section>
+      ${dd ? `<section class="cn-b"><h3 class="cn-h">${esc(t('cn.where'))}</h3><div class="set-row cn-need"><span class="set-ic">${icon(/Drive/i.test(dd) ? 'drive' : 'phone')}</span><div class="set-t"><b>${esc(t(`cn.dirB.${c.dir}`))}</b><small>${esc(dd)}</small></div></div></section>` : ''}</div>
+      ${pathRow}
+    </div></div>`,
   });
+  s.el.addEventListener('click', (e) => { const g = e.target.closest('[data-cn-go]'); if (g) { go(g.dataset.cnGo); s.close(); } });
+  fillShot(s.el, c);
 }
+function go(to) { closeOverlay(); location.hash = to; }
 
 // ---------------- "Roditelji prate put uživo" — coming up (also opened from the Grupe screen's chip and from the map node "live") ----------------
 const liveArt = () => `<svg class="lp-art" viewBox="0 0 320 120" role="img" aria-label="${esc(t('lp.title'))}">
