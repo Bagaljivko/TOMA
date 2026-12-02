@@ -1776,6 +1776,13 @@
       "title": "\"Vrati primer\" on one device should reset the sample on the other devices (a reset marker/epoch in the sample folder; today the other device would re-upload its old sample)",
       "status": "built (v0.65.0): a device that synced the sample before and finds its sample folder gone/trashed starts over with a fresh sample (never re-creates the folder with old data); real space untouched; its offline sample edits are discarded.",
       "effort": "S"
+    },
+    {
+      "id": "HC.phone",
+      "src": "orchestrator 2026-12-02 (J)",
+      "title": "Phone/tablet selection mode in Katalog hotela: long-press → select, bottom bar Dodaj u putovanje / Spoji duplikate (today multi-select is desktop-only; on phone and tablet a row adds one hotel at a time)",
+      "status": "proposed",
+      "effort": "M"
     }
   ],
   "done_recently": [

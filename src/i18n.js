@@ -23,6 +23,8 @@ import srSet from './i18n-set.sr.js'; // S1 texts (calm Settings)
 import enSet from './i18n-set.en.js';
 import srConn from './i18n-conn.sr.js'; // Povezivanja texts
 import enConn from './i18n-conn.en.js';
+import srHc from './i18n-hc.sr.js'; // Katalog hotela texts
+import enHc from './i18n-hc.en.js';
 
 const sr = {
   'html.lang': 'sr-Latn',
@@ -350,6 +352,7 @@ const sr = {
   'primer.remoteReset': 'Primer je vraćen na početak.',
   'wn.065.reset': '„Vrati primer“ sada vraća primer na početak na svim tvojim uređajima: drugi uređaj to primeti pri sledećoj sinhronizaciji i počinje iznova sa novim primerom.',
   'sync.r.scope': 'Google nije dao dozvolu za Drive. Prekini vezu, poveži ponovo i na ekranu Google-a obavezno označi pristup Drive-u.',
+  'wn.065.demo': 'Primer je sada samo mirna oznaka „DEMO“ na vrhu Pregleda sa ✕ za izlaz; obilazak više ne zastaje na poslednjem koraku; polje u koje kucaš u uređivaču putnika ne gubi tekst kad se nešto drugo promeni; greške Drive-a kažu pravi uzrok.',
   'gl.sample': 'Ovo je probni plan — link za vodiča se pravi tek u pravom planu, da probni podaci ne odu na tvoj Drive.',
   'gl.needDrive': 'List za vodiča se čuva šifrovan na tvom Google Drive-u — prvo poveži Google nalog.', 'gl.connect': 'Poveži Google Drive', 'gl.make': 'Napravi link', 'gl.making': 'Pravim…', 'gl.made': 'Link je spreman', 'gl.update': 'Ažuriraj', 'gl.updated': 'List je ažuriran — link je isti',
   'gl.same': 'Isti link, uvek sveže', 'gl.when': 'Ažurirano {ago} · ističe {exp}', 'gl.stale': 'Plan se promenio posle poslednjeg ažuriranja. Pritisni „Ažuriraj“ — link ostaje isti.',
@@ -801,6 +804,7 @@ const en = {
   'primer.remoteReset': 'The sample was reset to the start.',
   'wn.065.reset': '"Reset sample" now puts the sample back to the start on all your devices: another device notices at its next sync and starts over with a fresh sample.',
   'sync.r.scope': 'Google has not given permission for Drive. Disconnect, connect again and tick the Drive access on Google\'s screen.',
+  'wn.065.demo': 'The sample is now just a quiet "DEMO" mark at the top of Pregled with an ✕ to leave; the walkthrough no longer stalls on its last step; the field you type in the traveler editor keeps its text when something else changes; Drive errors name the real cause.',
   'gl.sample': 'This is the sample plan — the guide link is made in a real plan only, so sample data never goes to your Drive.',
   'gl.needDrive': 'The guide\'s list is kept encrypted on your Google Drive — connect your Google account first.', 'gl.connect': 'Connect Google Drive', 'gl.make': 'Create the link', 'gl.making': 'Creating…', 'gl.made': 'The link is ready', 'gl.update': 'Update', 'gl.updated': 'The list is updated — same link',
   'gl.same': 'Same link, always fresh', 'gl.when': 'Updated {ago} · expires {exp}', 'gl.stale': 'The plan changed after the last update. Press "Update" — the link stays the same.',
@@ -937,7 +941,7 @@ const en = {
 Object.assign(sr, srIntake); Object.assign(en, enIntake); Object.assign(sr, srTpl); Object.assign(en, enTpl); Object.assign(sr, srFu); Object.assign(en, enFu); Object.assign(sr, srFn); Object.assign(en, enFn); Object.assign(sr, srRc); Object.assign(en, enRc);
 Object.assign(sr, srTrips); Object.assign(en, enTrips);
 Object.assign(sr, srTour); Object.assign(en, enTour);
-Object.assign(sr, srSet); Object.assign(en, enSet); Object.assign(sr, srConn); Object.assign(en, enConn);
+Object.assign(sr, srSet); Object.assign(en, enSet); Object.assign(sr, srConn); Object.assign(en, enConn); Object.assign(sr, srHc); Object.assign(en, enHc);
 Object.assign(sr, srAn); Object.assign(en, enAn);
 Object.assign(sr, srCx); Object.assign(en, enCx);
 export const DICTS = { sr, en };

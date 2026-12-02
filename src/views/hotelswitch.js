@@ -24,7 +24,8 @@ const aria = (h, ctx) => { const l = ctx.load(h.id); return [t('rooms.hotelN', {
 
 /** The row under the header (phone and tablet). */
 export function switchHtml(ctx, hotelId) {
-  const hs = ctx.hotels; if (hs.length < 2) return '';
+  const hs = ctx.hotels;
+  if (hs.length < 2) return `<div class="hs-solo"><button type="button" class="hs-add" data-hs="add">${icon('plus')}<span>${esc(t('hs.add'))}</span></button></div>`; // one hotel: no switch, only the way to add the next one
   const cur = hs.find((h) => h.id === hotelId) || hs[0], idx = hs.indexOf(cur) + 1;
   if (hs.length > CHIPS_MAX) {
     const bad = problemHotels(ctx);
