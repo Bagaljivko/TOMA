@@ -57,7 +57,7 @@ export async function installDrive(ctx, d, device) {
         list = list.filter((f) => !f.folder && f.appProperties?.app === 'toma-rec' && pairs.every(([, k, v]) => f.appProperties[k] === v));
       } else {
         const parent = /'([^']+)' in parents/.exec(q)?.[1];
-        list = list.filter((f) => !f.folder && f.parent === parent);
+        list = list.filter((f) => !f.folder && f.parent === parent && !d.files.get(f.parent)?.trashed); // like Drive: the children of a trashed folder are gone with it
         const dev = /key='dev' and value='([^']+)'/.exec(q)?.[1], name = /name='([^']+)'/.exec(q)?.[1];
         if (dev) list = list.filter((f) => f.appProperties?.dev === dev);
         if (name) list = list.filter((f) => f.name === name);

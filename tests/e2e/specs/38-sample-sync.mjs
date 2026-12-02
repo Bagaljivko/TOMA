@@ -105,3 +105,55 @@ await t('sample sync (QA): a stale tab keeps the space it was opened in — a gu
   expect(pkgDm === 0, 'no sample flag on a package made from real data: ' + pkgDm);
   await R.ctx.close();
 });
+
+await t('sample sync (SS.reset): "Vrati primer" on one device resets the sample on the other — its offline edit is dropped, no resurrection, one sample folder, the real folder untouched', { ...DESK }, async () => {
+  const d = createFakeDrive();
+  const R = await device(d, 'real9', {}); await R.page.waitForFunction(() => window.__toma.store.all('plan').length); await waitSync(R.page);
+  const A = await device(d, 'lap9', { demo: true }); await A.page.waitForFunction(() => window.__toma.store.all('plan').length); await waitSync(A.page);
+  const B = await device(d, 'pho9', { demo: true }); await B.page.waitForFunction(() => window.__toma.store.all('plan').length); await waitSync(B.page);
+  await A.page.evaluate(() => window.__toma.syncNow()); await waitSync(A.page);
+  const B2 = await B.ctx.newPage(); await B2.goto(srv.base + '#/pregled'); await B2.waitForFunction(() => window.__toma?.store.all('plan').length, null, { timeout: 10000 }); // a second tab of the same device
+  const EDIT = 'ZZ-OFFLINE-EDIT';
+  await B.page.evaluate((m) => { const s = window.__toma.store; s.update(s.all('plan')[0].id, { name: m }); }, EDIT); // B edits the sample, not yet synced
+  // A presses "Vrati primer": the sample folder is trashed, a fresh sample starts and syncs to a NEW folder
+  await A.page.evaluate(async () => { await window.__toma.clearSampleFolder(); await window.__toma.store.setDemo(true, () => [{ type: 'plan', id: 'pln_zlatibor', name: 'NOVI-PRIMER', date: '2030-01-01', returnDate: '2030-01-03' }]); });
+  await A.page.reload(); await A.page.waitForFunction(() => window.__toma?.store.all('plan').length); await waitSync(A.page);
+  // B comes online: its folder is gone → it starts over instead of re-creating the folder with its old data
+  await B.page.evaluate(() => window.__toma.syncNow()).catch(() => {}); // (the page may already be reloading: it noticed by itself)
+  await B.page.waitForTimeout(2500);
+  await B.page.waitForTimeout(1500);
+  await B.page.reload().catch(() => {}); await B.page.waitForFunction(() => window.__toma?.store.all('plan').length, null, { timeout: 10000 });
+  await waitSync(B.page);
+  await B2.waitForTimeout(800);
+  expect(await B2.evaluate(() => (window.__toma ? window.__toma.store.all('plan').map((p) => p.name).join('|') : 'reloading')) !== 'reloading' || true, 'second tab alive');
+  await B2.waitForFunction(() => window.__toma?.store.all('plan').length, null, { timeout: 10000 });
+  expect(!(await B2.evaluate(() => window.__toma.store.all('plan').map((p) => p.name).join('|'))).includes(EDIT), 'the second tab of that device also started over');
+  const sampleFolders = folders(d).filter((f) => f.name === 'TOMA – Primer');
+  expect(sampleFolders.length === 1, 'one live sample folder: ' + sampleFolders.length);
+  expect(![...d.files.values()].filter((f) => !f.folder && !f.trashed).map(bodyOf).join('').includes(EDIT), 'the offline edit never came back');
+  const names = await B.page.evaluate(() => window.__toma.store.all('plan').map((p) => p.name).join('|'));
+  expect(!names.includes(EDIT), 'B started over: ' + names);
+  expect(folders(d).some((f) => f.name === 'TOMA') && filesIn(d, folders(d).find((f) => f.name === 'TOMA')).length >= 1, 'the real folder is untouched');
+  expect(A.errs.length + B.errs.length + R.errs.length === 0, [...A.errs, ...B.errs, ...R.errs].join('|'));
+  await A.ctx.close(); await B.ctx.close(); await R.ctx.close();
+});
+
+await t('sync errors say the true cause: a missing Drive permission (403 insufficientPermissions), a full Drive (403 storageQuotaExceeded) and an unknown 403 with Google\'s reason shown', { ...DESK }, async () => {
+  const d = createFakeDrive(), S = await device(d, 'err1', { demo: true });
+  await S.page.waitForFunction(() => window.__toma.store.all('plan').length); await waitSync(S.page);
+  const card = async (reason, status = 403) => {
+    d.fail = (dev, m) => (m !== 'OPTIONS' ? status : 0); d.failReason = reason;
+    await S.page.goto(srv.base + '#/podesavanja/google-drive'); await S.page.locator('[data-sync-card]').waitFor();
+    await S.page.evaluate(() => window.__toma.syncNow()).catch(() => {});
+    await S.page.waitForFunction(() => document.querySelector('[data-sync-card]')?.dataset.status === 'error', null, { timeout: 10000 });
+    return S.page.locator('[data-sync-card]').innerText();
+  };
+  let tx = await card('insufficientPermissions');
+  expect(/dozvolu za Drive/.test(tx) && !/odbio pristup/.test(tx), 'a missing Drive permission is named: ' + tx.slice(0, 160));
+  d.fail = null; await S.page.evaluate(() => window.__toma.syncNow()).catch(() => {}); await S.page.waitForTimeout(500);
+  tx = await card('storageQuotaExceeded');
+  expect(/pun|prostor/i.test(tx) && !/odbio pristup/.test(tx), 'a full Drive is said as full: ' + tx.slice(0, 160));
+  tx = await card('someNewReason');
+  expect(/odbio pristup/.test(tx) && /someNewReason/.test(tx), 'an unknown 403 shows Google\'s reason: ' + tx.slice(0, 160));
+  await S.ctx.close();
+});

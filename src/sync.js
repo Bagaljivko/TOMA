@@ -86,11 +86,17 @@ export function createEngine(deps) {
     const saved = state.get('sync-account', null);
     if (saved && acct?.id && saved.id !== acct.id && !opts.adoptAccount) return { status: 'account', saved, acct };
     const first = !state.get('sync-at', 0);
+    if (opts.adoptAccount && saved && acct?.id && saved.id !== acct.id) { state.del('sync-folder'); state.del('sync-file'); state.set('sync-seen', {}); } // another Google account: its folder is another one — never mistaken for "the folder is gone"
 
     let fid = await folderId();
     let files;
     try { files = await drive.list(fid); }
-    catch (e) { if (e.status !== 404) throw e; state.del('sync-folder'); state.del('sync-file'); state.set('sync-seen', {}); fid = await folderId(); files = await drive.list(fid); }
+    catch (e) {
+      if (e.status !== 404) throw e;
+      // the folder is gone (trashed / deleted). A device that had synced before may be told to start over instead of re-creating it with its old data (the sample: "Vrati primer" was pressed elsewhere)
+      if (deps.onFolderGone && !opts.adoptAccount && state.get('sync-at', 0) > 0 && (await deps.onFolderGone()) === 'reset') return { status: 'reset' };
+      state.del('sync-folder'); state.del('sync-file'); state.set('sync-seen', {}); fid = await folderId(); files = await drive.list(fid);
+    }
 
     // ---------- pull ----------
     const seen = { ...state.get('sync-seen', {}) };
@@ -259,15 +265,16 @@ export function initSync(w) {
     }).catch((e) => ({ status: 'error', error: e }));
     if (r === 'busy') { set({ busy: false }); await refreshStatus(); return 'busy'; }
     if (r?.error?.code === 'space-changed') { set({ busy: false }); return 'switched'; } // stopped on purpose by a space switch: no error, no retry
+    if (r.status === 'reset') { set({ busy: false }); return 'reset'; } // the sample was reset from another device: this device starts over (page reloads)
     if (r.status === 'account') { set({ busy: false, status: 'account', reason: r.acct?.email || '', savedEmail: r.saved?.email || '' }); return 'account'; }
     if (r.status === 'error') {
       const e = r.error || {};
-      const reason = e.code === 'rate' ? 'rate' : e.code === 'reconnect' || e.status === 401 ? 'auth' : e.status === 403 ? 'forbidden' : e.name === 'AbortError' || e.code === 'timeout' ? 'timeout' : e.status === 507 || /quota|storage/i.test(e.message || '') ? 'quota' : 'failed';
-      w.log?.({ k: 'sync-error', reason, status: e.status || 0, msg: String(e.message || '').slice(0, 120) });
+      const reason = e.code === 'rate' ? 'rate' : e.code === 'reconnect' || e.status === 401 ? 'auth' : e.status === 403 ? (/storageQuotaExceeded|quotaExceeded|dailyLimitExceeded|userStorage/i.test(`${e.reasons || e.reason || ''} ${e.message || ''}`) ? 'quota' : /insufficientPermissions|insufficientScope|SCOPE_INSUFFICIENT|insufficientFilePermissions/i.test(`${e.reasons || e.reason || ''} ${e.message || ''}`) ? 'scope' : 'forbidden') : e.name === 'AbortError' || e.code === 'timeout' ? 'timeout' : e.status === 507 || /quota|storage/i.test(e.message || '') ? 'quota' : 'failed'; // Google answers a full Drive with 403 too, and a missing Drive permission (unticked on the consent screen) is a 403 as well: say which
+      w.log?.({ k: 'sync-error', reason, status: e.status || 0, why: String(e.reason || '').slice(0, 60), msg: String(e.message || '').slice(0, 120) });
       failures++;
       const wait = Math.max(BACKOFF[Math.min(failures - 1, BACKOFF.length - 1)], reason === 'rate' ? (e.retryAfter || 30000) : 0);
       if (reason === 'rate') w.state.set('sync-cool', Date.now() + wait);
-      set({ busy: false, status: reason === 'auth' ? 'reconnect' : 'error', reason, until: Date.now() + wait });
+      set({ busy: false, status: reason === 'auth' ? 'reconnect' : 'error', reason, detail: String(e.reason || '').slice(0, 60), until: Date.now() + wait });
       if (reason !== 'auth') schedule(wait);
       return 'error';
     }
@@ -295,7 +302,7 @@ export function initSync(w) {
     refreshStatus();
     if (!baseStatus()) schedule(3000);
   });
-  ch?.addEventListener('message', async (m) => { if (m.data?.t === 'data') { try { await w.engineDeps.store.reload?.(); } catch { return; } refreshStatus(); } });
+  ch?.addEventListener('message', async (m) => { if (m.data?.t === 'reset') { location.reload(); return; } /* the sample was reset in another tab of this device: every tab starts over */ if (m.data?.t === 'data') { try { await w.engineDeps.store.reload?.(); } catch { return; } refreshStatus(); } });
   document.addEventListener('visibilitychange', () => { if (document.hidden) { clearTimeout(poll); return; } quiet = 0; sync(); startPoll(); });
   addEventListener('online', () => { refreshStatus(); sync(); });
   addEventListener('offline', () => refreshStatus());

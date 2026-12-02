@@ -786,3 +786,20 @@ await t('missing photo (user report): a device whose edited sample trip still po
   await page.waitForFunction(() => { const i = document.querySelector('.dash-hero img'); return i && getComputedStyle(i).display === 'none'; }, null, { timeout: 5000 }).catch(() => { throw new Error('a photo that cannot load is hidden'); });
   expect(await page.locator('.dash-hero h1').isVisible(), 'the screen still works without the photo');
 });
+
+await t('inline traveler editor (desktop): typed text and focus survive another change (a vehicle, a sync pull) — the redraw waits until the field is left', { ...DESK }, async (page) => {
+  await page.goto(srv.base + '#/grupe/grp_por');
+  await page.locator('.pax-tbl').waitFor();
+  await page.locator('.pax-tbl tr[data-p]').first().click();
+  const form = page.locator('.v-grupe [data-slot=editor] form'); await form.waitFor();
+  const field = form.locator('input[name=firstName], input[name=first], input').first();
+  const stored = await field.inputValue();
+  await field.click(); await field.fill(stored + ' — nova'); // typing, not yet saved
+  await page.evaluate(() => { const s = window.__toma.store; const v = s.all('vehicle')[0]; s.update(v.id, { name: v.name + ' ' }); }); // something else changes: every view redraws
+  await page.waitForTimeout(400);
+  expect(await field.inputValue() === stored + ' — nova', 'the typed text is still there: ' + await field.inputValue());
+  expect(await page.evaluate(() => document.activeElement?.closest('[data-slot=editor]') !== null && document.activeElement.matches('input')), 'and the field still has focus');
+  await page.locator('.v-grupe .vh h1, .v-grupe [data-slot=title]').first().click(); // leave the field
+  await page.waitForTimeout(400);
+  expect(await page.locator('.v-grupe [data-slot=editor] form').count() === 1, 'the form is drawn again after leaving the field');
+});

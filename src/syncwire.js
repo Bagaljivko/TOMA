@@ -2,7 +2,8 @@
 // Two spaces, never mixed: the real data syncs to the folder "TOMA", the sample plan to its own folder "TOMA – Primer". Everything this file keeps
 // about a sync (folder id, file ids, what was seen, account, lease) is prefixed per space, so one space can never push into the other's folder.
 import * as store from './store.js';
-import { local, deviceId, demoMode, events as storeEvents, onBeforeSpaceSwitch } from './store.js';
+import { local, deviceId, demoMode, events as storeEvents, onBeforeSpaceSwitch, resetAll } from './store.js';
+import { seedAll } from './demo.js';
 import { initSync, refreshSync, stopSync } from './sync.js';
 import { createDrive } from './drive.js';
 const space = () => (demoMode() ? 'demo' : 'real');
@@ -59,6 +60,18 @@ export function startSync({ onApplied } = {}) {
   initSync({
     engineDeps: {
       drive, store: storeAdapter, state, dev: deviceId(), gzip, gunzip, label: deviceLabel(), log, askDelete,
+      // The sample's Drive folder is gone while this device had synced it before: "Vrati primer" was pressed on another device. Start over with a fresh sample here too
+      // (never re-create the folder with this device's old sample data). The real space is never touched: there a missing folder is simply made again.
+      onFolderGone: async () => {
+        if (sp !== 'demo' || !demoMode()) return 'recreate';
+        dead = true; // nothing else of this round may touch the store or Drive
+        for (const k of SK) local.del(spaceKey(k, 'demo'));
+        await resetAll(seedAll);
+        local.set('primer-reset-note', 1);
+        try { new BroadcastChannel('toma-sync-demo').postMessage({ t: 'reset' }); } catch { /* single tab */ } // the other tabs of this device reload too
+        setTimeout(() => location.reload(), 50);
+        return 'reset';
+      },
       account: () => { const a = authState(); return { id: a.userId || a.email, email: a.email }; },
       now: () => Date.now(),
     },

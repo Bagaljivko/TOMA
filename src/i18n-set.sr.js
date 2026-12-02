@@ -132,6 +132,7 @@ export default {
  'wn.060.preview': "„Pogledaj kao roditelj“: vidiš tačno ono što roditelj vidi kad skenira QR — i upozorenje kad promeniš polazak.",
  'ex.try': 'Isprobaj TOMA',
  'ex.trySub': 'Primer agencije i kratak obilazak',
+ 'ex.demoRow': 'DEMO', 'ex.leaveDemo': 'Izađi iz demo primera',
  'ex.back': 'Nazad na moje podatke',
  'tour.pTitle': 'Obilazak primera',
  'tour.p1.t': 'Putokaz Travel — primer agencije',
