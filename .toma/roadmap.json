@@ -2098,6 +2098,7 @@
   ],
   "agent_check": {
     "trigger": "User asks 'all agents run a check' / 'svi agenti — provera' (or similar).",
+    "debate_roles": "toma-advocate, toma-skeptic and toma-inventor (in .claude/agents/) are debate roles for 'debata' (for / against / do it ourselves) on one proposal. They are NOT part of 'svi agenti — provera': skip them when running the check. Added 2026-12-02 at the user's request (via the orchestrator).",
     "how": "Spawn every agent in .claude/agents/ in parallel (read-only). Each reads CLAUDE.md, this file, PROGRESS.md and the current app (code + screenshots via Playwright), then reports findings ranked by value, each tagged: bug | design | product idea | risk. The main session merges results: confirmed bugs → fix list (fail-first tests); ideas → appended to 'roadmap' as status 'proposed' with source 'agent check <date>'; nothing reordered without the user's OK. Then reply to the user with a short summary and what needs their decision.",
     "agents": [
       {
