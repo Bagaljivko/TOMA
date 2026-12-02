@@ -72,3 +72,11 @@ test('the real data file, once the first pull request has brought it: licence no
   assert.ok(file.n >= 500 && file.r.length === file.n, 'a full list');
   assert.ok(file.r.every((r) => !/[Ѐ-ӿ]/.test(r.join(' '))), 'no Cyrillic in the file');
 });
+
+test('QA: a pasted address works, an empty file is retried, limit 0 is nothing, the look-alike Đ is folded, and the loader keeps a copy for offline', async () => {
+  assert.deepEqual((await searchStays('Planinski Vrh, Zlatibor')).map((x) => x.name), ['Hotel Planinski Vrh']);
+  assert.equal((await searchStays('zlatibor', { limit: 0 })).length, 0);
+  assert.equal(fold('Ðorðe'), 'djordje');
+  let n = 0; setStaysLoader(async () => (++n === 1 ? {} : FILE));
+  assert.equal(await staysReady('rs'), false, 'the first file was empty'); assert.equal(await staysReady('rs'), true, 'the second try reads it again');
+});

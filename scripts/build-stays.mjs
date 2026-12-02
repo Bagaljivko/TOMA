@@ -1,7 +1,7 @@
 // Builds data/stays-rs.json from OpenStreetMap (Overpass): hotels, motels, hostels, guest houses, apartments and chalets of Serbia.
 // Names: name:sr-Latn → name:latin → a transliteration of name — never the plain Cyrillic name. Run by .github/workflows/stays.yml (weekly) which opens a pull request.
 // Usage: node scripts/build-stays.mjs [out.json]   (needs network; ODbL data © OpenStreetMap contributors)
-import { writeFileSync } from 'node:fs';
+import { writeFileSync, readFileSync } from 'node:fs';
 import { gzipSync } from 'node:zlib';
 import { toLatin } from '../src/translit.js';
 import { STAYS_FIELDS } from '../src/stays.js';
@@ -31,6 +31,8 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   if (!res.ok) throw new Error('Overpass answered ' + res.status);
   const file = build((await res.json()).elements);
   if (file.n < 500) throw new Error('suspiciously few stays: ' + file.n + ' — not written');
-  const text = JSON.stringify(file); writeFileSync(out, text + '\n');
+  const text = JSON.stringify(file);
+  try { const old = JSON.parse(readFileSync(out, 'utf8')); if (JSON.stringify(old.r) === JSON.stringify(file.r)) { console.log(`unchanged (${file.n} stays) — nothing written`); process.exit(0); } } catch { /* first build */ }
+  writeFileSync(out, text + '\n');
   console.log(`${file.n} stays, ${(text.length / 1024).toFixed(0)} KB, ${(gzipSync(text).length / 1024).toFixed(0)} KB gzip → ${out}`);
 }

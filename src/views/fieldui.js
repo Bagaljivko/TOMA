@@ -43,7 +43,7 @@ const dictHtml = () => (speechCtor() ? `<div class="fn-dict"><button type="butto
     },
   };
   let dict = null;
-  const stopDict = () => { try { dict?.abort(); } catch { /* ignore */ } dict = null; };
+  const stopDict = (graceful = false) => { try { graceful ? dict?.stop() : dict?.abort(); } catch { /* ignore */ } dict = null; }; // the Stop button and Save let the engine deliver the phrase it is still recognising; closing the sheet drops it
   const draw = () => { stopDict(); B.innerHTML = html[view](); redraw(); };
   const num = (name) => { const raw = (B.querySelector(`[data-num=${name}]`)?.value ?? '').trim(), v = Number(raw); return raw !== '' && Number.isFinite(v) && v >= 0 ? Math.floor(v) : null; }; // empty stays empty (refused on save), never 0
   const keepForm = () => { if (view === 'count') { f.n = num('n'); f.of = num('of'); } else if (view === 'incident' || view === 'note') f.text = B.querySelector('[data-text]')?.value || ''; };
@@ -51,7 +51,7 @@ const dictHtml = () => (speechCtor() ? `<div class="fn-dict"><button type="butto
   const dictToggle = () => {
     const btn = B.querySelector('[data-dict]'), ta = B.querySelector('[data-text]'), st = B.querySelector('[data-dict-s]'), lab = B.querySelector('[data-dict-l]');
     if (!btn || !ta) return;
-    if (dict) { stopDict(); btn.setAttribute('aria-pressed', 'false'); lab.textContent = t('fn.dict.start'); st.textContent = ''; return; }
+    if (dict) { stopDict(true); btn.setAttribute('aria-pressed', 'false'); lab.textContent = t('fn.dict.start'); st.textContent = ''; return; }
     const msg = { denied: 'fn.dict.denied', nomic: 'fn.dict.denied', network: 'fn.dict.offline' };
     dict = createDictation({
       onFinal: (x) => { ta.value = appendSpoken(ta.value, x).slice(0, MAX_TEXT); keepForm(); showChecks(); },
@@ -71,7 +71,7 @@ const dictHtml = () => (speechCtor() ? `<div class="fn-dict"><button type="butto
     else if ((b = g('[data-open]'))) { openId = b.dataset.open; view = 'detail'; draw(); }
     else if (g('[data-fn=list]')) { view = 'list'; draw(); }
     else if (g('[data-fn=save]')) {
-      keepForm();
+      keepForm(); // (draw() below drops the engine; what it still says after Save is not added: Save is final)
       const x = addNote(key, view === 'count' ? { kind: 'count', n: f.n, of: f.of, stop: f.stop } : view === 'incident' ? { kind: 'incident', why: f.why, text: f.text } : { kind: 'note', text: f.text });
       if (!x) { toast(t(view === 'count' ? 'fn.badCount' : 'fn.needText')); return; }
       openId = x.id; view = 'detail'; draw(); toast(t('fn.saved'));
@@ -79,7 +79,7 @@ const dictHtml = () => (speechCtor() ? `<div class="fn-dict"><button type="butto
     else if ((b = g('[data-dec],[data-inc]'))) { keepForm(); const nm = b.dataset.dec || b.dataset.inc; f[nm] = Math.max(0, Math.min(999, (f[nm] ?? 0) + (b.dataset.inc ? 1 : -1))); draw(); }
     else if (g('[data-all]')) { keepForm(); f.n = f.of; draw(); }
     else if ((b = g('[data-stop]'))) { keepForm(); f.stop = f.stop === b.dataset.stop ? '' : b.dataset.stop; draw(); }
-    else if ((b = g('[data-why]'))) { keepForm(); f.why = b.dataset.why; draw(); }
+    else if ((b = g('[data-why]'))) { keepForm(); f.why = b.dataset.why; B.querySelectorAll('[data-why]').forEach((c) => c.classList.toggle('on', c === b)); } // no redraw: a dictation in progress goes on
     else if (g('[data-send]')) { const x = notes(key).find((q) => q.id === openId); if (x) send(buildNoteMessage(x, { grp: pkg.grp, trip: pkg.trip }), t('st.title')); }
     else if (g('[data-toggle]')) { const x = notes(key).find((q) => q.id === openId); if (x) { setTold(key, openId, x.state !== 'told'); draw(); } }
     else if (g('[data-del]')) { removeNote(key, openId); view = 'list'; draw(); toast(t('fn.deleted')); }

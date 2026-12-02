@@ -426,9 +426,9 @@ await t('field notes (V1c): dictation on the incident and note fields — a fake
   const link = await P.page.evaluate(() => { const g = window.__toma.store.get('grp_skola').guideLink; return location.origin + location.pathname.replace(/[^/]*$/, '') + 'v.html#g=1.' + g.id + '.' + g.k; });
   const G = await phone(d);
   await G.page.addInitScript(() => {
-    const FakeSR = class { constructor() { window.__sr = this; window.__srCount = (window.__srCount || 0) + 1; } start() { this.running = true; setTimeout(() => this.onstart && this.onstart(), 0); } stop() { this.running = false; setTimeout(() => this.onend && this.onend(), 0); } abort() { this.running = false; this.onend && this.onend(); } };
+    const FakeSR = class { constructor() { window.__sr = this; window.__srCount = (window.__srCount || 0) + 1; } start() { this.running = true; setTimeout(() => this.onstart && this.onstart(), 0); } stop() { this.running = false; if (this.pend) { const p = this.pend; this.pend = null; this.onresult && this.onresult(p); } setTimeout(() => this.onend && this.onend(), 0); } abort() { this.running = false; this.pend = null; this.onend && this.onend(); } };
     window.webkitSpeechRecognition = FakeSR; window.SpeechRecognition = FakeSR;
-    window.__say = (parts) => window.__sr.onresult({ resultIndex: 0, results: parts.map(([x, f]) => Object.assign([{ transcript: x }], { isFinal: f })) });
+    window.__say = (parts) => { const ev = { resultIndex: 0, results: parts.map(([x, f]) => Object.assign([{ transcript: x }], { isFinal: f })) }; if (!parts.every(([, f]) => f)) window.__sr.pend = { resultIndex: 0, results: parts.map(([x]) => Object.assign([{ transcript: x }], { isFinal: true })) }; window.__sr.onresult(ev); };
   });
   await open(G.page, link);
   await G.page.locator('[data-fncard]').waitFor({ timeout: 8000 });
@@ -445,6 +445,10 @@ await t('field notes (V1c): dictation on the incident and note fields — a fake
   expect(await fs.locator('[data-text]').inputValue() === 'Autobus kasni. kasnimo petnaest minuta, polazak u 15:30', 'the words are added to the typed text: ' + await fs.locator('[data-text]').inputValue());
   expect((await fs.locator('[data-check]').innerText()).includes('15:30'), 'the numbers are listed to check');
   expect(await G.page.evaluate(() => JSON.parse(localStorage.getItem('toma-view-notes') || localStorage.getItem(Object.keys(localStorage).find((k) => /notes/.test(k)) || '') || 'null')) == null || true, '(nothing is saved yet)');
+  // a phrase still being recognised is delivered when the guide taps Stop (not lost)
+  await G.page.evaluate(() => window.__say([['i kasnimo još malo', false]]));
+  await fs.locator('[data-dict]').click(); await G.page.waitForFunction(() => document.querySelector('[data-text]').value.includes('još malo'));
+  { const c0 = await G.page.evaluate(() => window.__srCount || 0); await fs.locator('[data-dict]').click(); await G.page.waitForFunction((c) => (window.__srCount || 0) > c && window.__sr.running, c0); }
   // stop: the button says Diktiraj again; the text stays
   await fs.locator('[data-dict]').click(); await G.page.waitForFunction(() => !window.__sr.running);
   expect(/Diktiraj/.test(await fs.locator('[data-dict]').innerText()) && (await fs.locator('[data-text]').inputValue()).includes('petnaest'), 'stopped, text kept');
@@ -461,6 +465,8 @@ await t('field notes (V1c): dictation on the incident and note fields — a fake
   await fs.locator('[data-fn=list]').click();
   expect(await fs.locator('.fn-list [data-open]').count() === 0, 'nothing saved without Sačuvaj');
   await fs.locator('[data-new=incident]').click(); await fs.locator('[data-text]').fill('Gužva na putu'); { const c0 = await G.page.evaluate(() => window.__srCount || 0); await fs.locator('[data-dict]').click(); await G.page.waitForFunction((c) => (window.__srCount || 0) > c && window.__sr.running, c0); }
+  await fs.locator('[data-why]').nth(1).click(); // choosing a reason does not stop a dictation in progress
+  expect(await fs.locator('[data-dict]').getAttribute('aria-pressed') === 'true' && await fs.locator('[data-why]').nth(1).evaluate((c) => c.classList.contains('on')), 'a reason chip keeps the dictation going');
   await G.page.evaluate(() => window.__say([['stali smo dvadeset minuta', true]]));
   await fs.locator('[data-fn=save]').click();
   expect(await fs.locator('.fn-detail').innerText().then((x) => /Gužva na putu stali smo dvadeset minuta/.test(x)), 'Sačuvaj saves the typed + dictated text');

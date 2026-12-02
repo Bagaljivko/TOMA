@@ -7,9 +7,14 @@ export const STAYS_ATTRIBUTION = 'Podaci o smeštaju © OpenStreetMap saradnici,
 export const STAYS_FIELDS = ['id', 'name', 'type', 'stars', 'street', 'town', 'lat', 'lng', 'phone', 'web'];
 
 /** "Đorđe", "ĐORĐE", "dj" → one form: lower case, no diacritics, đ = dj. */
-export const fold = (s) => String(s ?? '').toLowerCase().replace(/đ/g, 'dj').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/\s+/g, ' ').trim();
+export const fold = (s) => String(s ?? '').toLowerCase().replace(/[đð]/g, 'dj').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/\s+/g, ' ').trim();
 
-let loader = async (country) => { const r = await fetch(new URL(`../data/stays-${country}.json`, import.meta.url)); if (!r.ok) throw new Error('no stays file'); return r.json(); };
+// Network first (a refreshed list is picked up), kept in the browser's own cache 'toma-data' (not the app shell: a weekly data file should not weigh on the install); offline → that copy.
+let loader = async (country) => {
+  const url = new URL(`../data/stays-${country}.json`, import.meta.url).href, store = typeof caches !== 'undefined' ? await caches.open('toma-data').catch(() => null) : null;
+  try { const r = await fetch(url); if (!r.ok) throw new Error('no stays file'); const copy = r.clone(); const data = await r.json(); store?.put(url, copy).catch(() => {}); return data; }
+  catch (e) { const hit = await store?.match(url).catch(() => null); if (hit) return hit.json(); throw e; }
+};
 /** Tests (and the picker, if it ever needs another source) replace how the file is read: (country) → the parsed file. */
 export const setStaysLoader = (fn) => { loader = fn; cache.clear(); };
 const cache = new Map(); // country → Promise<rows[]> (kept in memory: a second search never reads the file again, so a lost connection does not matter)
@@ -24,7 +29,7 @@ function rowsOf(file) {
     return { id: `osm:${g('id')}`, name, type: String(g('type') || ''), stars: stars !== null && stars >= 1 && stars <= 5 ? stars : null, street, town, lat: num(g('lat')), lng: num(g('lng')), phone: String(g('phone') || ''), web: String(g('web') || ''), source: 'osm', _n: fold(name), _w: fold(name).split(/[^a-z0-9]+/).filter(Boolean), _t: fold(town) };
   }).filter(Boolean);
 }
-const load = (country) => { if (!cache.has(country)) cache.set(country, loader(country).then(rowsOf).catch((e) => { cache.delete(country); throw e; })); return cache.get(country); };
+const load = (country) => { if (!cache.has(country)) cache.set(country, loader(country).then(rowsOf).then((rows) => { if (!rows.length) cache.delete(country); return rows; }).catch((e) => { cache.delete(country); throw e; })); return cache.get(country); }; // an empty / broken file is not remembered: the next search tries again
 
 /** Is the list for this country available right now (loaded before, or loadable)? */
 export async function staysReady(country = 'rs') { try { return (await load(country)).length > 0; } catch { return false; } }
@@ -37,7 +42,7 @@ export async function staysReady(country = 'rs') { try { return (await load(coun
 export async function searchStays(query, { country = 'rs', limit = 20 } = {}) {
   let rows; try { rows = await load(country); } catch { return []; }
   const q = fold(query); if (q.length < 2) return [];
-  const words = q.split(' ').filter(Boolean);
+  const words = q.split(/[^a-z0-9]+/).filter(Boolean); // the same split as the names' words: a pasted "Hotel Moskva, Beograd" works
   const scored = [];
   for (const r of rows) {
     let rank = -1;
@@ -47,5 +52,5 @@ export async function searchStays(query, { country = 'rs', limit = 20 } = {}) {
     if (rank >= 0) scored.push([rank, r]);
   }
   scored.sort((a, b) => a[0] - b[0] || (b[1].stars ?? 0) - (a[1].stars ?? 0) || a[1].name.localeCompare(b[1].name, 'sr-Latn'));
-  return scored.slice(0, Math.max(1, limit)).map(([, { _n, _w, _t, ...r }]) => r);
+  return scored.slice(0, Math.max(0, limit | 0)).map(([, { _n, _w, _t, ...r }]) => r);
 }

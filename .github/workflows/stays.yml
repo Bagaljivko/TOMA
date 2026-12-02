@@ -19,7 +19,7 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          if git diff --quiet -- data/stays-rs.json; then echo "no change"; exit 0; fi
+          if [ -z "$(git status --porcelain data/stays-rs.json)" ]; then echo "no change"; exit 0; fi # (also true for a file that is not tracked yet)
           branch="data/stays-$(date +%Y%m%d)"
           git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git checkout -b "$branch"; git add data/stays-rs.json; git commit -m "Data: accommodation list refreshed from OpenStreetMap (ODbL)"
