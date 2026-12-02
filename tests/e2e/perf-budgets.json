@@ -50,6 +50,11 @@
     "scroll_longtask_ms_6x": {
       "record_only": true,
       "why": "recorded; becomes a gate (<= 50 ms) in the speed release"
+    },
+    "walkthrough_step_ms_4x": {
+      "max": 750,
+      "target": 500,
+      "why": "2026-12-02: from tapping Dalje to the next walkthrough card shown (opaque, not busy), 4x CPU on a phone, the slowest of the 6 step changes per run, median of 3 runs. Measured 554 ms on the built copy of v0.65.1 (steps: 1>2 takes 525-673 ms because it switches to the Lipa trip, the other five 237-405 ms). Set at 750 so a noisy run does not fail a release; the target is 500 ms (trip switching is the cost) and the budget is tightened to 500 in the release that gets there."
     }
   },
   "weight": {

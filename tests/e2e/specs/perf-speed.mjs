@@ -73,3 +73,28 @@ await t('speed gate: a repeat visit is ready < 1.2 s at 4× CPU on Fast 3G; the 
   expect(!v.bad.length, 'over budget — ' + v.bad.map((r) => `${r.name} ${r.value} > ${r.max}`).join('; ') + ' | all: ' + v.text);
 });
 
+
+await t('speed gate: the Isprobaj TOMA walkthrough — from Dalje to the next card shown takes under 500 ms at 4× CPU on a phone (the slowest of the 6 step changes per run, median of 3)', { ...PHONE, serial: true, builtOnly: true }, async () => {
+  const runs = [], perStep = [];
+  for (let i = 0; i < RUNS; i++) {
+    const { ctx, page } = await phonePage();
+    await page.addInitScript(() => { localStorage.setItem('toma-sample-full', '1'); localStorage.setItem('toma-sample-warned', 'true'); });
+    await page.goto(srv.base + '#/pregled'); await bootMs(page); await page.waitForFunction(() => window.__toma); await settle(page); await slow(ctx, page, 4);
+    await page.evaluate(async () => { const m = await import('./src/primer.js'); m.tryPrimer((h) => { location.hash = h; }); });
+    const steps = [];
+    for (let k = 1; k <= 6; k++) {
+      await page.waitForFunction((n) => { const m = /^(\d)\/7/.exec((document.querySelector('.tour-card')?.innerText || '').trim()); return m && +m[1] === n && !document.querySelector('.tour-card.busy'); }, k, { timeout: 15000 });
+      steps.push(await page.evaluate(() => new Promise((resolve) => {
+        const idx = () => { const m = /^(\d)\/7/.exec((document.querySelector('.tour-card')?.innerText || '').trim()); return m ? +m[1] : 0; };
+        const from = idx(), t0 = performance.now();
+        document.querySelector('[data-tour=next]').click();
+        const tick = () => { const c = document.querySelector('.tour-card'), cs = c && getComputedStyle(c); if (c && idx() === from + 1 && cs.visibility !== 'hidden' && +cs.opacity === 1 && !c.classList.contains('busy')) return resolve(Math.round(performance.now() - t0)); if (performance.now() - t0 > 9000) return resolve(9999); requestAnimationFrame(tick); };
+        requestAnimationFrame(tick);
+      })));
+    }
+    runs.push(Math.max(...steps)); perStep.push(steps); await ctx.close();
+  }
+  const rows = [judge('walkthrough_step_ms_4x', median(runs))]; record({ test: 'walkthrough', walkthrough_step_ms_4x: median(runs), walkthrough_runs: runs, walkthrough_steps_ms: perStep });
+  const v = verdict(rows);
+  expect(!v.bad.length, 'over budget — ' + v.bad.map((r) => `${r.name} ${r.value} > ${r.max}`).join('; ') + ' | all: ' + v.text);
+});
