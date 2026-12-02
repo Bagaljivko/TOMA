@@ -1808,6 +1808,63 @@
       "title": "Decline TOMA like the name Toma across all sr strings (\"u TOMU\", \"Nazad u TOMU\", \"Instaliraj TOMU\", \"Podeli TOMU\", \"noviju verziju TOME\", \"Ažuriraj TOMU\", \"u TOMI\", \"Prvi put u TOMI?\", \"zalepi u TOMU\", \"Ovo nije kopija plana iz TOME\"); the app stays feminine (\"TOMA je instalirana\"); the Reci Tomi persona unchanged. Unit test rejects \"u TOMA\\b\", \"TOMA-u\", \"TOMA-i\" in sr strings.",
       "status": "in progress (J, next release)",
       "effort": "S"
+    },
+    {
+      "id": "LY",
+      "src": "user 2026-12-02 (relayed by the orchestrator)",
+      "title": "Lojalnost — customer relationship layer: customer profile across trips (school/teacher, parent, adult, company), occasions (birthday, end of grade / mala matura / matura, New Year, Božić 25.12 and 7.1, Slava opt-in, welcome home, trip anniversary, next year's offer to the same teacher, referral thanks), rewards (sibling / loyal-school / early discounts, codes, gift cards) — FUTURE, NOT IMPLEMENTED",
+      "status": "proposed",
+      "effort": "L–XL",
+      "why": "Owner: \"loyalty program, you have your own profile on our platform as a customer. We send out gift cards, letters, congratulations on finishing up certain grade for kids, Happy New Year, happy birthdays, stuff like that is also in the upcoming, but like work that whole workflow out, how that will fly automatically\". Lifts three not_building items (automatic sending, self-hosted portal, accounts) and changes N9c retention — needs the user's approval before building.",
+      "parts": [
+        "LY.A no-server first",
+        "LY.B server automation",
+        "LY.C portal + gift cards"
+      ],
+      "depends": [
+        "new hosting",
+        "parent-notification server",
+        "lawyer hour (ZZPL marketing consent, minors, e-communications, gift-card terms)",
+        "accountant hour (gift card VAT/fiscal receipts)"
+      ]
+    },
+    {
+      "id": "LY.A",
+      "src": "user 2026-12-02 (relayed)",
+      "title": "Without a server: 'Danas' list (birthdays with consent, welcome home, 10 days before) with a ready message sent by hand; 'Prošle godine' next-grade offer to last year's teachers; separate marketing consent in Prikupi podatke; voucher record + payment kind 'voucher' + printable card",
+      "status": "proposed",
+      "effort": "M",
+      "depends": [
+        "N3",
+        "MI.5",
+        "N5",
+        "6.7"
+      ]
+    },
+    {
+      "id": "LY.B",
+      "src": "user 2026-12-02 (relayed)",
+      "title": "With the server: customer + org model linked across trips; daily cron → 'Jutarnji pregled' batch approval (automatic per occasion only by choice); e-mail then Viber Business/SMS; unsubscribe per occasion; sent log; frequency cap (≤1 marketing msg/month) and quiet hours (20–08, Sundays); cost per batch",
+      "status": "proposed",
+      "effort": "L",
+      "depends": [
+        "LY.A",
+        "new hosting",
+        "parent-notification server",
+        "Viber Business contract"
+      ]
+    },
+    {
+      "id": "LY.C",
+      "src": "user 2026-12-02 (relayed)",
+      "title": "'Moj profil' by magic link (trips, vouchers, consents, contact/diet/channel edits, data download) and gift cards sold and redeemed online",
+      "status": "proposed",
+      "effort": "L",
+      "depends": [
+        "LY.B",
+        "payment provider",
+        "fiscal receipts check"
+      ]
     }
   ],
   "done_recently": [
