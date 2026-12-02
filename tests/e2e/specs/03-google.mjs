@@ -26,7 +26,7 @@ await t('Google sign-in simulator (T1): closed window, blocked popup, refused, D
   const g = await installGoogle(ctx, HELPER);
   await page.clock.install();
   await page.goto(srv.base + '#/podesavanja'); await page.locator('[data-act=connect]').waitFor();
-  const toast = async (re) => { await page.locator('.toast', { hasText: re }).waitFor({ timeout: 4000 }); await page.evaluate(() => document.querySelectorAll('.toast').forEach((x) => x.remove())); };
+  const toast = async (re) => { await page.locator('.toast', { hasText: re }).first().waitFor({ timeout: 4000 }); await page.evaluate(() => document.querySelectorAll('.toast').forEach((x) => x.remove())); };
   const state = () => page.evaluate(() => ({ g: JSON.parse(localStorage.getItem('toma-google') || 'null'), rt: localStorage.getItem('toma-google-rt'), tok: localStorage.getItem('toma-google-token') }));
   const notConnected = async (why) => { const s = await state(); expect(!s.g?.connected && !s.rt && !s.tok, why + ': nothing half-connected ' + JSON.stringify(s)); };
   const tap = async () => { await page.locator('[data-act=connect]').click(); await page.clock.runFor(200); };

@@ -9,17 +9,17 @@ const verdict = (rows) => { const bad = rows.filter((r) => !r.ok); return { bad,
 await t('speed gate: a tap answers < 100 ms, a sheet opens < 150 ms, a tab switch stays under its budget (4× CPU; 6× recorded) — medians of 3', { ...PHONE, serial: true, builtOnly: true }, async (page0, ctx0) => {
   const rows = [], entry = { test: 'interactions' };
   for (const rate of [4, 6]) {
-    const tab = [], sheet = [], tap = [];
+    const tab = [], sheet = [], tap = [], detail = [];
     for (let i = 0; i < RUNS; i++) {
       const { ctx, page } = await phonePage();
       await page.goto(srv.base); await bootMs(page); await page.locator('.v-pregled .dash-hero').waitFor(); await slow(ctx, page, rate);
       await watchEvents(page); await settle(page);
-      const worst = [];
+      const worst = [], names = [];
       for (const [nav, view] of [['grupe', '.v-grupe .vh h1'], ['rute', '.v-rute .vh h1'], ['pregled', '.v-pregled .dash-hero'], ['sobe', '.v-sobe .vh h1']]) {
         const t0 = await page.evaluate(() => performance.now()), ready = readyAfter(page, view);
-        await page.locator(`[data-nav=${nav}]:visible`).first().click(); worst.push(Math.round((await ready) - t0)); await settle(page);
+        await page.locator(`[data-nav=${nav}]:visible`).first().click(); worst.push(Math.round((await ready) - t0)); names.push(nav); await settle(page);
       }
-      tab.push(Math.max(...worst));
+      tab.push(Math.max(...worst)); detail.push(Object.fromEntries(names.map((n, k) => [n, worst[k]])));
       await page.goto(srv.base + '#/grupe/grp_skola'); await page.locator('[data-act=guideLink]').waitFor(); await settle(page);
       const t0 = await page.evaluate(() => performance.now()), ready = readyAfter(page, '.gl-sheet');
       await page.locator('[data-act=guideLink]').click(); sheet.push(Math.round((await ready) - t0));
@@ -27,7 +27,7 @@ await t('speed gate: a tap answers < 100 ms, a sheet opens < 150 ms, a tab switc
     }
     rows.push(judge(`tab_switch_ms_${rate}x`, median(tab)), judge(`sheet_open_ms_${rate}x`, median(sheet)));
     if (rate === 4) rows.push(judge('tap_ms_4x', median(tap)));
-    Object.assign(entry, { [`tab_switch_ms_${rate}x`]: median(tab), [`tab_runs_${rate}x`]: tab, [`sheet_open_ms_${rate}x`]: median(sheet), [`tap_ms_${rate}x`]: median(tap) });
+    Object.assign(entry, { [`tab_switch_ms_${rate}x`]: median(tab), [`tab_runs_${rate}x`]: tab, [`tab_detail_${rate}x`]: detail, [`sheet_open_ms_${rate}x`]: median(sheet), [`tap_ms_${rate}x`]: median(tap) });
   }
   record(entry); const v = verdict(rows);
   expect(!v.bad.length, 'over budget — ' + v.bad.map((r) => `${r.name} ${r.value} > ${r.max}`).join('; ') + ' | all: ' + v.text);

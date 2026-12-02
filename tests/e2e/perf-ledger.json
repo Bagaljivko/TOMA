@@ -78,6 +78,321 @@
    "precache_files": 188,
    "later_raw_bytes": 3591294,
    "later_files": 27
+  },
+  {
+   "at": "2026-12-02T12:36:26.675Z",
+   "version": "170",
+   "test": "weight",
+   "first_load_gzip_bytes": 591593,
+   "first_load_raw_bytes": 1473761,
+   "first_load_files": 161,
+   "precache_raw_bytes": 1926208,
+   "precache_gzip_bytes": 815780,
+   "precache_files": 196,
+   "later_raw_bytes": 3591294,
+   "later_files": 27
+  },
+  {
+   "at": "2026-12-02T12:39:47.352Z",
+   "version": "170",
+   "test": "interactions",
+   "tab_switch_ms_4x": 366,
+   "tab_runs_4x": [
+    579,
+    364,
+    366
+   ],
+   "sheet_open_ms_4x": 111,
+   "tap_ms_4x": 56,
+   "tab_switch_ms_6x": 529,
+   "tab_runs_6x": [
+    529,
+    407,
+    563
+   ],
+   "sheet_open_ms_6x": 173,
+   "tap_ms_6x": 56
+  },
+  {
+   "at": "2026-12-02T12:40:05.897Z",
+   "version": "170",
+   "test": "scroll",
+   "scroll_longtask_ms_4x": 0,
+   "scroll_dropped_pct_4x": 1.7,
+   "scroll_runs_4x": {
+    "lt": [
+     0,
+     0,
+     56
+    ],
+    "drop": [
+     0,
+     1.7,
+     6.2
+    ]
+   },
+   "scroll_longtask_ms_6x": 68,
+   "scroll_dropped_pct_6x": 13.5,
+   "scroll_runs_6x": {
+    "lt": [
+     52,
+     68,
+     70
+    ],
+    "drop": [
+     14.3,
+     12.9,
+     13.5
+    ]
+   }
+  },
+  {
+   "at": "2026-12-02T12:41:06.226Z",
+   "version": "170",
+   "test": "start",
+   "cold_start_ms_4x_fastnet": 935,
+   "cold_start_ms_4x_fastnet_runs": [
+    854,
+    935,
+    946
+   ],
+   "cold_start_ms_4x_fast3g": 18083,
+   "cold_start_ms_4x_fast3g_runs": [
+    18083,
+    18140,
+    18035
+   ],
+   "warm_start_ms_4x_fast3g": 672,
+   "warm_runs": [
+    636,
+    672,
+    700
+   ]
+  },
+  {
+   "at": "2026-12-02T12:41:15.947Z",
+   "version": "170",
+   "test": "walkthrough",
+   "walkthrough_step_ms_4x": 434,
+   "walkthrough_runs": [
+    428,
+    440,
+    434
+   ],
+   "walkthrough_steps_ms": [
+    [
+     428,
+     393,
+     288,
+     388,
+     388,
+     241
+    ],
+    [
+     440,
+     381,
+     288,
+     389,
+     389,
+     240
+    ],
+    [
+     434,
+     325,
+     305,
+     403,
+     387,
+     256
+    ]
+   ]
+  },
+  {
+   "at": "2026-12-02T12:42:35.512Z",
+   "version": "170",
+   "test": "interactions",
+   "tab_switch_ms_4x": 408,
+   "tab_runs_4x": [
+    408,
+    396,
+    575
+   ],
+   "sheet_open_ms_4x": 89,
+   "tap_ms_4x": 56,
+   "tab_switch_ms_6x": 466,
+   "tab_runs_6x": [
+    484,
+    466,
+    457
+   ],
+   "sheet_open_ms_6x": 147,
+   "tap_ms_6x": 48
+  },
+  {
+   "at": "2026-12-02T12:42:53.174Z",
+   "version": "170",
+   "test": "scroll",
+   "scroll_longtask_ms_4x": 0,
+   "scroll_dropped_pct_4x": 0,
+   "scroll_runs_4x": {
+    "lt": [
+     0,
+     0,
+     65
+    ],
+    "drop": [
+     0,
+     0,
+     0.7
+    ]
+   },
+   "scroll_longtask_ms_6x": 0,
+   "scroll_dropped_pct_6x": 2.5,
+   "scroll_runs_6x": {
+    "lt": [
+     52,
+     0,
+     0
+    ],
+    "drop": [
+     2.4,
+     4.5,
+     2.5
+    ]
+   }
+  },
+  {
+   "at": "2026-12-02T12:43:52.885Z",
+   "version": "170",
+   "test": "start",
+   "cold_start_ms_4x_fastnet": 753,
+   "cold_start_ms_4x_fastnet_runs": [
+    750,
+    787,
+    753
+   ],
+   "cold_start_ms_4x_fast3g": 18080,
+   "cold_start_ms_4x_fast3g_runs": [
+    18080,
+    18082,
+    18059
+   ],
+   "warm_start_ms_4x_fast3g": 601,
+   "warm_runs": [
+    601,
+    674,
+    583
+   ]
+  },
+  {
+   "at": "2026-12-02T12:44:02.283Z",
+   "version": "170",
+   "test": "walkthrough",
+   "walkthrough_step_ms_4x": 443,
+   "walkthrough_runs": [
+    480,
+    425,
+    443
+   ],
+   "walkthrough_steps_ms": [
+    [
+     435,
+     480,
+     289,
+     386,
+     390,
+     241
+    ],
+    [
+     425,
+     361,
+     285,
+     387,
+     389,
+     240
+    ],
+    [
+     443,
+     342,
+     288,
+     388,
+     378,
+     254
+    ]
+   ]
+  },
+  {
+   "at": "2026-12-02T12:44:02.395Z",
+   "version": "170",
+   "test": "weight",
+   "first_load_gzip_bytes": 591593,
+   "first_load_raw_bytes": 1473761,
+   "first_load_files": 161,
+   "precache_raw_bytes": 1926208,
+   "precache_gzip_bytes": 815780,
+   "precache_files": 196,
+   "later_raw_bytes": 3591294,
+   "later_files": 27
+  },
+  {
+   "at": "2026-12-02T12:44:41.740Z",
+   "version": "170",
+   "test": "interactions",
+   "tab_switch_ms_4x": 540,
+   "tab_runs_4x": [
+    566,
+    358,
+    540
+   ],
+   "tab_detail_4x": [
+    {
+     "grupe": 162,
+     "rute": 160,
+     "pregled": 566,
+     "sobe": 144
+    },
+    {
+     "grupe": 157,
+     "rute": 210,
+     "pregled": 358,
+     "sobe": 182
+    },
+    {
+     "grupe": 211,
+     "rute": 191,
+     "pregled": 540,
+     "sobe": 166
+    }
+   ],
+   "sheet_open_ms_4x": 109,
+   "tap_ms_4x": 48,
+   "tab_switch_ms_6x": 429,
+   "tab_runs_6x": [
+    429,
+    483,
+    402
+   ],
+   "tab_detail_6x": [
+    {
+     "grupe": 266,
+     "rute": 429,
+     "pregled": 415,
+     "sobe": 214
+    },
+    {
+     "grupe": 294,
+     "rute": 269,
+     "pregled": 483,
+     "sobe": 230
+    },
+    {
+     "grupe": 254,
+     "rute": 371,
+     "pregled": 402,
+     "sobe": 243
+    }
+   ],
+   "sheet_open_ms_6x": 170,
+   "tap_ms_6x": 88
   }
  ]
 }

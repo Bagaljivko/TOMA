@@ -4,6 +4,9 @@
 import { t, expect, browser, APP_DIR, DESK, serve, mkdtempSync, cpSync, writeFileSync, tmpdir, join } from '../lib.mjs';
 import { readFileSync } from 'node:fs';
 
+// After SKIP_WAITING the app reloads itself into the new worker (controllerchange); an explicit page.reload() at the same moment can be aborted (ERR_ABORTED) — so reload, ignore that, and wait until the page is back.
+const reloaded = async (page) => { await page.reload().catch(() => {}); const t0 = Date.now(); for (;;) { try { if (await page.evaluate(() => !!window.__toma)) return; } catch { /* the page is navigating */ } if (Date.now() - t0 > 60000) throw new Error('the page did not come back after the release'); await page.waitForTimeout(300); } };
+
 await t('service worker: the install fetches only the core, the photos and the map library follow at idle, and a new release copies them from the old cache without downloading', { ...DESK, serial: true }, async () => {
   const dir = mkdtempSync(join(tmpdir(), 'toma-swl-')); cpSync(APP_DIR, dir, { recursive: true });
   const app = await serve(dir), hits = []; app.on('request', (req) => hits.push(req.url));
@@ -33,7 +36,7 @@ await t('service worker: the install fetches only the core, the photos and the m
     expect(await until(page, async () => !!(await navigator.serviceWorker.getRegistration()).waiting, null, 60000), 'the new worker is installed and waiting');
     await page.evaluate(async () => { (await navigator.serviceWorker.getRegistration()).waiting.postMessage('SKIP_WAITING'); });
     expect(await until(page, (nn) => caches.has(nn), newName, 30000), 'the new cache exists');
-    await page.reload(); await page.waitForFunction(() => window.__toma, null, { timeout: 60000 });
+    await reloaded(page);
     expect(await until(page, async ([nn, n]) => { if (!(await caches.has(nn))) return false; const keys = (await (await caches.open(nn)).keys()).filter((r) => /\?h=[0-9a-f]{8}$/.test(r.url)); return keys.length >= n; }, [newName, later.length]), 'the new cache is complete');
     expect(hitsOf(/vendor\/maplibre\/|img\/places\/[^/]+\.(jpe?g|webp)(\?|$)/, mark) === 0, 'the new release downloaded none of the photos or the map library — it copied them: ' + hits.slice(mark).filter((u) => /maplibre|img\/places/.test(u)).join(', '));
     expect(await until(page, async (on) => !(await caches.has(on)), oldName, 30000), 'the old cache is deleted afterwards');
@@ -61,7 +64,7 @@ await t('service worker: a file that does not have the bytes the release promise
     expect(await until(page, async () => !!(await navigator.serviceWorker.getRegistration()).waiting, null, 60000), 'the new worker is waiting');
     await page.evaluate(async () => { (await navigator.serviceWorker.getRegistration()).waiting.postMessage('SKIP_WAITING'); });
     expect(await until(page, (nn) => caches.has(nn), newName, 30000), 'the new cache exists');
-    await page.reload(); await page.waitForFunction(() => window.__toma, null, { timeout: 60000 });
+    await reloaded(page);
     expect(await until(page, async ([nn, n]) => { const keys = (await (await caches.open(nn)).keys()).filter((r) => /\?h=[0-9a-f]{8}$/.test(r.url)); return keys.length >= n; }, [newName, later.length - 1], 120000), 'all the other files were copied: ' + await count(newName));
     await page.waitForTimeout(6000); // time enough for a wrong clean-up to happen
     expect(await count(newName) === later.length - 1, 'the file with the wrong bytes was NOT stored: ' + await count(newName));

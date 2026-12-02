@@ -52,9 +52,8 @@
       "why": "recorded; becomes a gate (<= 50 ms) in the speed release"
     },
     "walkthrough_step_ms_4x": {
-      "max": 750,
-      "target": 500,
-      "why": "2026-12-02: from tapping Dalje to the next walkthrough card shown (opaque, not busy), 4x CPU on a phone, the slowest of the 6 step changes per run, median of 3 runs. Measured 554 ms on the built copy of v0.65.1 (steps: 1>2 takes 525-673 ms because it switches to the Lipa trip, the other five 237-405 ms). Set at 750 so a noisy run does not fail a release; the target is 500 ms (trip switching is the cost) and the budget is tightened to 500 in the release that gets there."
+      "max": 500,
+      "why": "2026-12-02: from tapping Dalje to the next walkthrough card shown (opaque, not busy), 4x CPU on a phone, slowest of the 6 step changes per run, median of 3. Was 554 ms on v0.65.1 (the step into the Lipa trip); 434 ms (428/440/434) on v0.66.0 after J's speed release, so the budget is tightened to 500 ms."
     }
   },
   "weight": {
@@ -67,12 +66,12 @@
       "why": "2026-12-02: 161 files on the first load today; ceiling = today + 4 (the speed release lowers this with lazy views)"
     },
     "precache_raw_bytes": {
-      "max": 1900000,
-      "why": "2026-12-02: the service worker INSTALL precache is now only the core: 1,862,321 bytes over 188 files (was 4,264,997 over 199 before photos and the map library moved to the idle fill); ceiling = today + 2%."
+      "max": 1965000,
+      "why": "2026-12-02: the install precache is 1,926,208 bytes over 196 files after J's speed release v0.66.0 (8 new 240 px thumbnails in img/places/t/ and the speed work in src); was 1,862,321 over 188 files. Ceiling = today + 2%."
     },
     "precache_files": {
-      "max": 192,
-      "why": "2026-12-02: 188 core files at install today; ceiling = today + 4"
+      "max": 200,
+      "why": "2026-12-02: 196 core files today after v0.66.0 (the 8 thumbnails); ceiling = today + 4."
     },
     "image_max_bytes": {
       "max": 150000,
