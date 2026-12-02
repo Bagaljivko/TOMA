@@ -24,6 +24,7 @@ const view = {
     el.addEventListener('click', (e) => {
       if (notesCardClick(e)) return;
       if (e.target.closest('[data-act=trip]')) { tripSheet(); return; }
+      if (e.target.closest('[data-act=leaveDemo]')) { import('../primer.js').then((m) => m.leavePrimer({ ask: false })); return; }
       if (e.target.closest('[data-act=primer]')) { tryPrimer((h) => app.go(h)); return; }
       const b = e.target.closest('[data-go]');
       if (b) { e.preventDefault(); app.go(b.dataset.go); }
@@ -61,6 +62,7 @@ const view = {
     root.innerHTML = `
       <div class="pane-scroll dash">
         <header class="dash-top only-phone"><div><b>${esc(t('nav.home'))}</b><a class="brand-trip" href="#/putovanja" data-go="#/putovanja" title="${esc(t('tr.title'))}"><small>${esc(plan.name || 'TOMA')}</small>${icon('chevD')}</a></div>${meBtn()}</header>
+        ${demoMode() ? `<div class="dm-frame" data-demo-row role="status"><b>${esc(t('ex.demoRow'))}</b><button type="button" class="icon-btn" data-act="leaveDemo" aria-label="${esc(t('ex.leaveDemo'))}" title="${esc(t('ex.leaveDemo'))}">${icon('x')}</button></div>` : ''}
         <section class="dash-hero">
           ${plan.photo ? `<img ${pimg(plan.photo, '100vw')} alt="" decoding="async">` : ''}<span class="th-shade"></span>
           <div class="dh-top">${plan.date ? `<span class="glass hpill"><i></i>${esc(dateRange(plan.date, plan.returnDate).replace(/ (\d{4})$/, ''))}<span class="hp-more">&nbsp;${esc((plan.returnDate || plan.date).slice(0, 4))}</span></span>` : '<span></span>'}${days != null && days >= 0 ? `<span class="glass hpill dh-count"><b>${days}</b>${esc(tn('dash.daysShort', days))}<span class="hp-more">&nbsp;${esc(t('dash.toGo'))}</span></span>` : ''}</div>

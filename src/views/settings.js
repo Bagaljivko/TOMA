@@ -239,7 +239,7 @@ function syncCard() {
   const i = syncInfo(), st = i.status;
   const reason = st === 'synced' ? t('sync.r.synced', { when: ago(i.at) }) : st === 'pending' ? (i.at ? t('sync.r.pending', { n: i.pending }) : t('sync.r.first'))
     : st === 'error' && i.reason === 'rate' ? t('sync.r.rate', { time: new Date(i.until || Date.now()).toLocaleTimeString(getLang() === 'sr' ? 'sr-Latn' : 'en', { hour: '2-digit', minute: '2-digit', second: '2-digit' }) })
-    : st === 'error' ? t('sync.r.' + (i.reason || 'failed')) : st === 'reconnect' ? t('sync.r.auth') : st === 'account' ? t('sync.r.account', { email: i.reason || '?', saved: i.savedEmail || '?' })
+    : st === 'error' ? t('sync.r.' + (i.reason || 'failed')) + (i.detail && ['forbidden', 'scope', 'failed'].includes(i.reason) ? ` (${i.detail})` : '') : st === 'reconnect' ? t('sync.r.auth') : st === 'account' ? t('sync.r.account', { email: i.reason || '?', saved: i.savedEmail || '?' })
     : t('sync.r.' + st);
   const ic = { synced: 'check', syncing: 'refresh', pending: 'cloud', offline: 'cloud', error: 'warn', reconnect: 'warn', account: 'warn', update: 'download', demo: 'star', off: 'lock' }[st] || 'cloud';
   const act = st === 'account' ? `<button type="button" class="btn small primary" data-act="syncAdopt">${esc(t('sync.useThis'))}</button>`

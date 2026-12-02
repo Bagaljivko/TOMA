@@ -20,10 +20,9 @@ await t('Isprobaj TOMA: the sample holds four trips (the Zlatibor weekend + OŠ 
   const txt = await page.locator('.v-putovanja').innerText();
   expect(/Lipa/.test(txt) && /Kopaonik/.test(txt) && /Sokobanja/.test(txt) && /Zlatibor/.test(txt), 'the Putovanja screen lists all four: ' + txt.replace(/\n/g, ' | ').slice(0, 200));
 });
-await t('Isprobaj TOMA: a permanent small "Primer" marker (phone dark, desktop light), never over the gear or the title, and none in real mode', { ...PHONE }, async (page) => {
+await t('Isprobaj TOMA: NO floating "Primer" pill in the sample (user: "Take out primer") — on a phone and on a desktop, and none in real mode either', { ...PHONE }, async (page) => {
   await FULL(page); await boot(page);
-  const m = await page.evaluate(() => { const p = document.querySelector('.primer-pill'), r = p?.getBoundingClientRect(), g = document.querySelector('.view:not([hidden]) .me-btn')?.getBoundingClientRect(); return p && { txt: p.textContent, top: Math.round(r.top), h: Math.round(r.height), cx: Math.round(r.left + r.width / 2), vw: innerWidth, pe: getComputedStyle(p).pointerEvents, overGear: g ? !(r.right < g.left || r.left > g.right || r.bottom < g.top || r.top > g.bottom) : false }; });
-  expect(m && m.txt === 'Primer' && Math.abs(m.cx - m.vw / 2) <= 2 && m.pe === 'none' && !m.overGear && m.h <= 22, 'the marker: ' + JSON.stringify(m));
+  expect(await page.locator('.primer-pill').count() === 0, 'sample mode: no floating pill');
   await page.evaluate(() => { localStorage.setItem('toma-demo', 'false'); }); await page.reload(); await page.waitForFunction(() => window.__toma); await page.waitForTimeout(400);
   expect(await page.locator('.primer-pill').count() === 0, 'real mode: no marker');
 });
@@ -39,18 +38,18 @@ await t('Isprobaj TOMA: "Vrati primer" (Ctrl+K and Napredno) puts the sample bac
   await boot(page, '#/podesavanja/napredno');
   expect(await page.locator('[data-act=primerReset]').count() === 1, 'and Podešavanja → Napredno has the same button');
 });
-await t('Isprobaj TOMA: after 24 h a calm banner offers "Izađi iz primera"; "Kasnije" hides it for a day; leaving starts the real, empty space', { ...DESK }, async (page) => {
+await t('Isprobaj TOMA: a quiet "DEMO" row at the top of Pregled whenever the sample is on (no floating banner, no pill); its ✕ leaves the sample for the real, empty space', { ...DESK }, async (page) => {
   await FULL(page); await boot(page);
-  expect(await page.locator('.primer-bar').count() === 0, 'no banner on the first day');
-  await page.evaluate(() => { localStorage.setItem('toma-primer-since', String(Date.now() - 25 * 36e5)); }); await page.reload(); await page.waitForFunction(() => window.__toma); await page.waitForTimeout(600);
-  expect(await page.locator('.primer-bar').count() === 1 && /Izađi iz primera/.test(await page.locator('.primer-bar').innerText()), 'the banner after 25 h');
-  await page.locator('.primer-bar [data-later]').click(); await page.waitForTimeout(200);
-  await page.reload(); await page.waitForFunction(() => window.__toma); await page.waitForTimeout(500);
-  expect(await page.locator('.primer-bar').count() === 0, '"Kasnije" hides it for a day');
-  await page.evaluate(() => { localStorage.setItem('toma-primer-later', '0'); }); await page.reload(); await page.waitForFunction(() => window.__toma); await page.waitForTimeout(500);
-  await page.locator('.primer-bar [data-leave]').click(); await page.locator('.sheet').getByRole('button', { name: 'Izađi' }).click();
+  const row = page.locator('[data-demo-row]');
+  expect(await row.count() === 1 && (await row.innerText()).trim() === 'DEMO', 'the row says DEMO from the first minute: ' + (await row.innerText().catch(() => '')));
+  expect(await page.locator('.primer-bar').count() === 0 && await page.locator('.primer-pill').count() === 0, 'no floating banner, no pill');
+  await page.evaluate(() => { localStorage.setItem('toma-primer-since', String(Date.now() - 49 * 36e5)); }); await page.reload(); await page.waitForFunction(() => window.__toma); await page.waitForTimeout(500);
+  expect(await page.locator('.primer-bar').count() === 0 && await page.locator('[data-demo-row]').count() === 1, 'still no banner after two days');
+  const x = page.locator('[data-demo-row] [data-act=leaveDemo]');
+  expect(await x.getAttribute('aria-label') === 'Izađi iz demo primera' && (await x.boundingBox()).height >= 44, 'a 44 px ✕ with a name');
+  await x.click();
   await page.waitForLoadState('load'); await page.waitForFunction(() => window.__toma); await page.waitForTimeout(600);
-  expect(await page.evaluate(() => localStorage.getItem('toma-demo')) === 'false' && await page.locator('.primer-pill').count() === 0, 'real mode, no marker');
+  expect(await page.evaluate(() => localStorage.getItem('toma-demo')) === 'false' && await page.locator('[data-demo-row]').count() === 0, 'real mode, no row');
 });
 
 // (the Sobe hotel switch is tested in 42-hotelswitch.mjs)

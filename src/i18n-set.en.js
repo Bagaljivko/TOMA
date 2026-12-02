@@ -140,6 +140,7 @@ export default {
  'wn.060.preview': "“See it as a parent”: you see exactly what a parent sees after scanning the QR — and a warning when you change the departure.",
  'ex.try': 'Try TOMA',
  'ex.trySub': 'A sample agency and a short tour',
+ 'ex.demoRow': 'DEMO', 'ex.leaveDemo': 'Leave the demo',
  'ex.back': 'Back to my data',
  'tour.pTitle': 'Sample tour',
  'tour.p1.t': 'Putokaz Travel — a sample agency',

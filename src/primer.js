@@ -1,5 +1,5 @@
 // 'Isprobaj TOMA' (user decision 2026-12-01, "the honest version"): the sample agency is real data of a fictional agency — every feature works on it. This file is only the frame around it:
-// a permanent small 'Primer' marker, 'Vrati primer' (back to the starting state), 'Izađi iz primera' and a calm banner once the sample has been open for 24 hours.
+// a permanent small 'Primer' marker, 'Vrati primer' (back to the starting state), 'Izađi iz primera' and (the floating 24-hour banner is gone: the DEMO row at the top of Pregled is the way out).
 import { demoMode, setDemo, local } from './store.js';
 import { t } from './i18n.js';
 import { confirmSheet, esc, toast } from './ui.js';
@@ -23,21 +23,9 @@ export async function tryPrimer(goTo = (h) => { location.hash = h; }) {
   location.hash = '#/pregled'; location.reload();
 }
 /** Leave the sample for real work: an empty trip, the real data space. The sample can be brought back in Podešavanja → Napredno. */
-export async function leavePrimer() {
-  if (!(await confirmSheet({ title: t('ex.leaveT'), text: t('ex.leaveText'), ok: t('ex.leaveOk') }))) return;
+export async function leavePrimer({ ask = true } = {}) {
+  if (ask && !(await confirmSheet({ title: t('ex.leaveT'), text: t('ex.leaveText'), ok: t('ex.leaveOk') }))) return; // the ✕ in the DEMO row leaves at once: nothing is lost (the sample stays in its own database and comes back from Podešavanja → Napredno)
   await setDemo(false, seedAll); go();
-}
-function banner() {
-  if (document.querySelector('.primer-bar') || !demoMode()) return;
-  const since = local.get(SINCE, 0), later = local.get(LATER, 0);
-  if (!since) { local.set(SINCE, Date.now()); return; }
-  if (Date.now() - since < DAY || Date.now() < later) return;
-  const el = document.createElement('div');
-  el.className = 'install-bar primer-bar'; el.setAttribute('role', 'status');
-  el.innerHTML = `<span><b>${esc(t('ex.bannerT'))}</b><small>${esc(t('ex.bannerS'))}</small></span><button type="button" class="btn small primary" data-leave>${esc(t('ex.leave'))}</button><button type="button" class="btn small ghost" data-later>${esc(t('ex.later'))}</button>`;
-  el.querySelector('[data-leave]').onclick = () => { el.remove(); leavePrimer(); };
-  el.querySelector('[data-later]').onclick = () => { el.remove(); local.set(LATER, Date.now() + DAY); };
-  document.body.append(el);
 }
 /** A real phone number or JMBG typed into the sample is a mistake worth a quiet word: the sample is not where real people's data belongs (it can be shown on a projector). One hint per visit. */
 let warned = false;
@@ -51,8 +39,7 @@ function onTyped(e) {
 /** Call once after the app has started. */
 export function startPrimer() {
   if (!demoMode()) { local.del(SINCE); local.del(LATER); return; } // the 24 h count starts again whenever the sample is switched on
-  if (!document.querySelector('.primer-pill')) { const p = document.createElement('span'); p.className = 'primer-pill'; p.textContent = t('ex.pill'); p.title = t('ex.pillHint'); document.body.append(p); }
+  document.querySelectorAll('.primer-pill').forEach((p) => p.remove()); // the floating "Primer" marker is gone (user: "Take out primer"); the strips, file names and the sample note stay
   if (local.get('primer-tour', 0)) { local.del('primer-tour'); setTimeout(() => startTour((h) => { location.hash = h; }, 'primer'), 700); } // right after 'Isprobaj TOMA' switched the sample on
   document.addEventListener('change', onTyped, true); // a value the person typed and left
-  banner(); document.addEventListener('visibilitychange', () => { if (!document.hidden) banner(); }); // back to the app after a day: the banner appears (no timer needed)
 }

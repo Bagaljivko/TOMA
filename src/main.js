@@ -321,6 +321,7 @@ async function boot() {
   armSampleGuard(); // the first traveler or call recorded in the sample plan asks once (the PRIMER badge is gone)
   forgetKeepSwitch(); // the old on/off flag of the full recording text is gone: it is always kept
   startTakes(); // MI.11: what was recorded and not yet processed is processed now (the safeguard) — never lost
+  if (local.get('primer-reset-note', 0)) { local.del('primer-reset-note'); setTimeout(() => toast(t('primer.remoteReset')), 900); } // this device's sample was reset from another device
   if (location.hostname === '127.0.0.1') window.__toma = { store: storeApi, syncNow, syncInfo, sampleNudge, clearSampleFolder }; // tests only
   let lastSync = '';
   onSync((i) => { if (i.status === 'synced') ensurePlan(); const k = i.status + i.pending; if (k !== lastSync) { lastSync = k; renderNav(); } });

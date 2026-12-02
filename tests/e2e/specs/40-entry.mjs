@@ -37,9 +37,11 @@ await t('Isprobaj TOMA: the About screen has the row in its own group below the 
   await page.locator('.pal-it').first().waitFor(); expect(/Isprobaj TOMA/.test(await page.locator('.pal-it').first().innerText()), 'Ctrl+K lists it'); await page.keyboard.press('Escape');
   await row.click();
   await page.waitForLoadState('load'); await page.waitForFunction(() => window.__toma); 
-  await page.locator('.tour-card h3').waitFor({ timeout: 10000 });
+  await page.locator('.tour-card h3').waitFor({ timeout: 5000 });
   expect(await page.evaluate(() => localStorage.getItem('toma-demo')) !== 'false' && /Putokaz Travel/.test(await page.locator('.tour-card h3').innerText()), 'the sample is on and the walkthrough has started');
-  expect(/PRIMER/.test(await page.locator('.tour-primer').innerText()) && /Nazad na moje podatke/.test(await page.locator('.tour-primer').innerText()), 'the bar "PRIMER · Nazad na moje podatke" above the walkthrough');
+  const bar = await page.locator('.tour-primer').innerText(), x = page.locator('.tour-primer [data-tour=leave]');
+  expect(bar.trim() === 'DEMO' && await x.getAttribute('aria-label') === 'Izađi iz demo primera', 'the bar says DEMO with an ✕ to leave: ' + bar);
+  expect(await page.evaluate(() => { const b = getComputedStyle(document.querySelector('.tour-primer')); return b.backgroundColor === getComputedStyle(document.body).backgroundColor || b.backgroundColor !== 'rgb(26, 26, 26)'; }), 'neutral colours, not the old bright / inverted strip');
 });
 await t('Isprobaj TOMA: the walkthrough walks seven real screens of the sample trips (seats, Reci Tomi, e-mail, payments, parents) and ends on the home trip; the bar leaves the sample', { ...DESK }, async (page) => {
   await FULL(page); await boot(page);
@@ -47,7 +49,7 @@ await t('Isprobaj TOMA: the walkthrough walks seven real screens of the sample t
   await page.locator('.tour-card').waitFor();
   const seen = [];
   for (let i = 1; i <= 7; i++) {
-    await page.waitForFunction((k) => document.querySelector('.tour-n')?.textContent.startsWith(k + '/') && !document.querySelector('.tour-card.busy'), i, { timeout: 15000 });
+    await page.waitForFunction((k) => document.querySelector('.tour-n')?.textContent.startsWith(k + '/') && !document.querySelector('.tour-card.busy'), i, { timeout: 3000 });
     seen.push(await page.locator('.tour-card h3').innerText());
     if (i === 2) expect(await page.evaluate(() => window.__toma.store.all('plan')[0].name.includes('Lipa')), 'step 2 shows the Lipa trip (the two children without a seat)');
     await page.locator('[data-tour=next]').click();
@@ -56,8 +58,9 @@ await t('Isprobaj TOMA: the walkthrough walks seven real screens of the sample t
   expect(seen.length === 7 && /Sa čim TOMA radi/.test(seen[6]) && /Popravi 2 deteta bez mesta/.test(seen[1]) && /Reci Tomi šta ste dogovorili/.test(seen[2]) && /Ko nije platio/.test(seen[4]), 'the steps: ' + seen.join(' | '));
   expect(await page.locator('.tour').count() === 0 && await page.evaluate(() => window.__toma.store.all('plan')[0].name.includes('Zlatibor')), 'the walk ends on the home trip');
   await page.evaluate(async () => { const m = await import('./src/primer.js'); m.tryPrimer((h) => { location.hash = h; }); });
-  await page.locator('.tour-primer [data-tour=leave]').click(); await page.locator('.sheet').waitFor();
-  expect(/primera/i.test(await page.locator('.sheet').innerText()), 'the bar asks before leaving the sample');
+  await page.locator('.tour-primer [data-tour=leave]').click();
+  await page.waitForLoadState('load'); await page.waitForFunction(() => window.__toma); await page.waitForTimeout(500);
+  expect(await page.evaluate(() => localStorage.getItem('toma-demo')) === 'false', 'the ✕ leaves the sample at once');
 });
 await t('Isprobaj TOMA (QA): the PRIMER bar never covers what a step lights or the card, on desktop and phone; the browser Back ends the walk instead of leaving it pointing at a gone screen', { ...DESK }, async (page) => {
   await FULL(page); await boot(page);
@@ -66,10 +69,10 @@ await t('Isprobaj TOMA (QA): the PRIMER bar never covers what a step lights or t
     await page.evaluate(async () => { const m = await import('./src/primer.js'); m.tryPrimer((x) => { location.hash = x; }); });
     await page.locator('.tour-card').waitFor();
     for (let i = 1; i <= 7; i++) {
-      await page.waitForFunction((k) => document.querySelector('.tour-n')?.textContent.startsWith(k + '/') && !document.querySelector('.tour-card.busy'), i, { timeout: 15000 });
+      await page.waitForFunction((k) => document.querySelector('.tour-n')?.textContent.startsWith(k + '/') && !document.querySelector('.tour-card.busy'), i, { timeout: 3000 });
       await page.waitForTimeout(150);
       const m = await page.evaluate(() => { const bar = document.querySelector('.tour-primer').getBoundingClientRect().bottom, hole = document.querySelector('.tour-hole'), card = document.querySelector('.tour-card').getBoundingClientRect().top; return { bar, hole: hole.style.display === 'none' ? null : hole.getBoundingClientRect().top, card }; });
-      expect((m.hole === null || m.hole >= m.bar - 1) && m.card >= m.bar - 1, `${w}px step ${i}: bar ${m.bar}, lit ${m.hole}, card ${m.card}`);
+      expect(m.hole !== null && m.hole >= m.bar - 1 && m.card >= m.bar - 1, `${w}px step ${i}: bar ${m.bar}, lit ${m.hole}, card ${m.card}`);
       await page.locator('[data-tour=next]').click();
     }
     await page.waitForTimeout(300);
@@ -79,4 +82,97 @@ await t('Isprobaj TOMA (QA): the PRIMER bar never covers what a step lights or t
   await page.waitForFunction(() => document.querySelector('.tour-n')?.textContent.startsWith('2/') && !document.querySelector('.tour-card.busy'));
   await page.goBack(); await page.waitForTimeout(500);
   expect(await page.locator('.tour').count() === 0, 'Back ends the walk');
+});
+
+await t('Isprobaj TOMA (phone, dark, 4× slower CPU): step 6/7 → 7/7 — the old card is gone at once, the new one is opaque, lights the connections list (not a row that is no target) and shows in well under a second', { ...PHONE, colorScheme: 'dark' }, async (page) => {
+  await FULL(page); await boot(page);
+  const cdp = await page.context().newCDPSession(page); await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 });
+  await page.evaluate(async () => { const m = await import('./src/primer.js'); m.tryPrimer((h) => { location.hash = h; }); });
+  const card = page.locator('.tour-card');
+  for (let i = 0; i < 8; i++) { await page.waitForFunction(() => /\d\/7/.test(document.querySelector('.tour-card')?.innerText || '') && !document.querySelector('.tour-card.busy'), null, { timeout: 3000 }); const tx = (await card.innerText()).trim(); if (/^6\/7/.test(tx)) break; const n = tx.slice(0, 3); await page.locator('[data-tour=next]').click(); await page.waitForFunction((k) => !(document.querySelector('.tour-card')?.innerText || '').startsWith(k) || document.querySelector('.tour-card.busy'), n, { timeout: 5000 }); }
+  expect(/^6\/7/.test((await card.innerText()).trim()), 'on step 6/7');
+  const res = await page.evaluate(() => new Promise((resolve) => {
+    const t0 = performance.now(), seen = { stale: 0, frames: 0, ok: null };
+    document.querySelector('[data-tour=next]').click();
+    const tick = () => {
+      const c = document.querySelector('.tour-card'), cs = c && getComputedStyle(c), txt = c?.innerText || '', shown = cs && cs.visibility !== 'hidden' && +cs.opacity > 0.01;
+      seen.frames++;
+      if (/^6\/7/.test(txt.trim()) && shown && location.hash.includes('povezivanja')) seen.stale++; // the old card still visible after the navigation
+      if (/^7\/7/.test(txt.trim()) && shown && +cs.opacity === 1 && !c.classList.contains('busy')) { const h = document.querySelector('.tour-hole'), hr = h.getBoundingClientRect(), tgt = document.querySelector('.v-podesavanja .cn-wrap, .v-podesavanja .cn-li, .v-podesavanja .cn-page')?.getBoundingClientRect(); seen.ok = { ms: Math.round(performance.now() - t0), bg: cs.backgroundColor, hole: hr.height > 0 && getComputedStyle(h).display !== 'none', overlap: tgt ? hr.top < tgt.bottom && hr.bottom > tgt.top : false }; return resolve(seen); }
+      if (performance.now() - t0 > 9000) return resolve(seen);
+      requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+  }));
+  expect(res.ok, 'the 7/7 card appeared');
+  expect(res.ok.ms < 500, 'from Dalje to the next card: ' + res.ok.ms + ' ms at 4× CPU');
+  expect(res.stale === 0, 'no frame shows the old 6/7 card after the page changed: ' + res.stale);
+  expect(/^rgb\(/.test(res.ok.bg) && res.ok.hole && res.ok.overlap, 'an opaque card and a hole on the connections list: ' + JSON.stringify(res.ok));
+});
+
+// Every tour, every step, on a phone (dark) and a desktop (light), both with the CPU 4× slower: the card shows within 1 s of Dalje, the hole sits on the step's OWN target,
+// the old card never shows after the screen changed, Back works, Preskoči / Esc end the tour. (A renamed class used to wait 6 s for nothing and the test accepted it.)
+for (const [label, ctxOpts] of [['phone 390×844 dark', { ...PHONE, colorScheme: 'dark' }], ['desktop 1440×900 light', { ...DESK, colorScheme: 'light' }]]) {
+  await t(`every step of every tour (first, more, primer) — ${label}, 4× CPU: card < 1 s, spotlight on its own target, no stale card, Back and Preskoči work`, ctxOpts, async (page) => {
+    await FULL(page); await boot(page);
+    const cdp = await page.context().newCDPSession(page); await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 });
+    const problems = [];
+    for (const id of ['primer', 'first', 'more']) {
+      const steps = await page.evaluate(async (tid) => { const m = await import('./src/tour.js'); const st = m.tourSteps(tid); m.startTour((h) => { location.hash = h; }, tid); return st; }, id);
+      const total = steps.length;
+      for (let i = 0; i < total; i++) {
+        const label2 = `${id} ${i + 1}/${total}`;
+        const res = await page.evaluate(({ i, total, sels, up }) => new Promise((resolve) => {
+          const t0 = performance.now(), h0 = location.hash, seen = { stale: 0 };
+          const num = () => (document.querySelector('.tour-card')?.innerText || '').trim().slice(0, 3);
+          const want = `${i + 1}/${total}`;
+          if (i > 0) document.querySelector('[data-tour=next]').click();
+          const tick = () => {
+            const c = document.querySelector('.tour-card'), cs = c && getComputedStyle(c), shown = cs && cs.visibility !== 'hidden' && +cs.opacity > 0.01;
+            if (i > 0 && shown && num() === `${i}/${total}` && location.hash !== h0) seen.stale++;
+            if (c && num() === want && !c.classList.contains('busy') && c.classList.contains('in') && +cs.opacity === 1) {
+              const hole = document.querySelector('.tour-hole'), hr = hole.getBoundingClientRect(), on = getComputedStyle(hole).display !== 'none' && hr.width > 0 && hr.height > 0;
+              let tgt = null; for (const q of sels) { const el = [...document.querySelectorAll(q)].find((e) => e.getClientRects().length); if (el) { tgt = up ? el.closest(up) || el : el; break; } }
+              const tr = tgt?.getBoundingClientRect();
+              return resolve({ ms: Math.round(performance.now() - t0), on, own: !!tr && hr.top < tr.bottom + 2 && hr.bottom > tr.top - 2 && hr.left < tr.right + 2 && hr.right > tr.left - 2, stale: seen.stale, bg: cs.backgroundColor });
+            }
+            if (performance.now() - t0 > 6000) return resolve({ ms: 6000, on: false, own: false, stale: seen.stale, timeout: true });
+            requestAnimationFrame(tick);
+          };
+          requestAnimationFrame(tick);
+        }), { i, total, sels: steps[i].sel, up: steps[i].up });
+        if (i > 0 && res.ms > 1000) problems.push(`${label2}: ${res.ms} ms after Dalje`);
+        if (i === 0 && res.timeout) problems.push(`${label2}: no card`);
+        if (!res.on) problems.push(`${label2}: no spotlight`); else if (!res.own) problems.push(`${label2}: spotlight not on its own target`);
+        if (res.stale) problems.push(`${label2}: the old card showed after the screen changed`);
+        if (/rgba\(.*,\s*0\)/.test(res.bg || '')) problems.push(`${label2}: card not opaque`);
+        if (i === 2 && total > 3) { // Back works: one step back, then forward again
+          await page.locator('[data-tour=back]').click();
+          await page.waitForFunction((k) => document.querySelector('.tour-card:not(.busy)')?.innerText.trim().startsWith(k), `${i}/${total}`, { timeout: 3000 }).catch(() => problems.push(`${label2}: Back did not go to ${i}/${total}`));
+          await page.locator('[data-tour=next]').click();
+          await page.waitForFunction((k) => document.querySelector('.tour-card:not(.busy)')?.innerText.trim().startsWith(k), `${i + 1}/${total}`, { timeout: 3000 }).catch(() => problems.push(`${label2}: Dalje after Back did not return`));
+        }
+      }
+      // Preskoči (the ✕ on the card) ends the walk at any step
+      await page.locator('[data-tour=close]').click(); await page.waitForTimeout(350);
+      if (await page.locator('.tour').count()) problems.push(`${id}: Preskoči did not end the tour`);
+      await page.evaluate(() => document.body.classList.remove('tour-bar'));
+    }
+    expect(problems.length === 0, 'tour problems: ' + problems.join(' | '));
+  });
+}
+
+await t('Isprobaj TOMA: from About, from Pregled and from Ctrl+K the walk starts at step 1/7; the ✕ in the walkthrough bar leaves and the real data is untouched', { ...DESK }, async (page) => {
+  await FULL(page); await boot(page); await page.evaluate(() => localStorage.setItem('toma-demo', 'false')); await page.reload(); await page.waitForFunction(() => window.__toma?.store.allTrips('plan').length); // (a real reload: the store opens the real database)
+  await page.evaluate(async () => { window.__toma.store.create('group', { name: 'ZZ-MOJA-GRUPA' }); await window.__toma.store.flushed(); });
+  const settle = async () => { await page.waitForLoadState('load'); await page.waitForFunction(() => window.__toma); };
+  const atStep1 = async (how) => { await settle(); await page.locator('.tour-card:not(.busy) .tour-n').waitFor({ timeout: 5000 }); const n = (await page.locator('.tour-n').innerText()).trim(); expect(/^1\/7/.test(n), `${how}: the walk starts at 1/7 (got ${n})`); expect(await page.evaluate(() => localStorage.getItem('toma-demo')) !== 'false', `${how}: the sample is on`); };
+  const leave = async (how) => {
+    await page.locator('.tour-primer [data-tour=leave]').click(); await settle(); await page.waitForTimeout(400);
+    expect(await page.evaluate(() => localStorage.getItem('toma-demo')) === 'false', `${how}: the ✕ leaves the sample`);
+    expect(await page.evaluate(() => window.__toma.store.allTrips('group').some((g) => g.name === 'ZZ-MOJA-GRUPA')), `${how}: the real data is untouched`);
+  };
+  await boot(page, '#/podesavanja/o-aplikaciji'); await page.locator('[data-act=primer]:visible').first().click(); await atStep1('About'); await leave('About');
+  await boot(page, '#/pregled'); await page.locator('[data-act=primer]:visible').first().click(); await atStep1('Pregled'); await leave('Pregled');
+  await boot(page); await page.keyboard.press('Control+k'); await page.locator('[data-pal]').fill('Isprobaj'); await page.locator('.pal-it').first().waitFor(); await page.keyboard.press('Enter'); await atStep1('Ctrl+K'); await leave('Ctrl+K');
 });

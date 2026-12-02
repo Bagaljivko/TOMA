@@ -19,7 +19,7 @@ const TOURS = {
     { hash: '#/grupe/grp_lipa', sel: ['.v-grupe .gd-acts [data-act=remind]'], key: 'p4', trip: 'pln_lipa' },
     { hash: '#/grupe/grp_jelovac', sel: ['.v-grupe .gd-acts [data-act=pay]'], key: 'p5', trip: 'pln_jelovac' },
     { hash: '#/grupe/grp_lipa', sel: ['.v-grupe .gd-acts [data-act=parents]'], key: 'p6', trip: 'pln_lipa' },
-    { hash: '#/podesavanja/povezivanja', sel: ['.cx-map', '.cx-lists'], key: 'p7' },
+    { hash: '#/podesavanja/povezivanja', sel: ['.v-podesavanja .cn-wrap', '.v-podesavanja .cn-li', '.v-podesavanja .cn-page'], key: 'p7' },
   ],
   first: [
     { hash: '#/pregled', sel: ['.dash-hero', '[data-e3]'], key: 'trip' },
@@ -43,13 +43,15 @@ const TOURS = {
 };
 /** A step that needs something this plan does not have is left out (a group's page without a group, the sample switch once the sample is off, 'Koga obavestiti' when nothing is out of date), so the counter never skips a number. */
 const stepsFor = (id) => TOURS[id].filter((s) => (s.trip ? true : s.needs === 'group' ? all('group').length > 0 : s.needs === 'demo' ? demoMode() : s.needs === 'tell' ? whoToTell().some((i) => i.kind !== 'parents') : true));
+/** The selectors of every step of a tour (tests walk them: a step that finds nothing must fail loudly, not wait). */
+export const tourSteps = (id) => stepsFor(id).map((s) => ({ sel: s.sel, up: s.up || '' }));
 const stepsOf = () => state.steps;
 const hashOf = (step) => (typeof step.hash === 'function' ? step.hash() : step.hash);
 
 let state = null;
 const visible = (el) => el && el.getClientRects().length && getComputedStyle(el).visibility !== 'hidden';
 const find = (step) => { for (const s of step.sel) { const el = [...document.querySelectorAll(s)].find(visible); if (el) return step.up ? el.closest(step.up) || el : el; } return null; };
-const wait = (step, ms = 6000) => new Promise((res) => { const t0 = Date.now(); const tick = () => { const el = find(step); if (el || Date.now() - t0 > ms) res(el); else setTimeout(tick, 60); }; tick(); });
+const wait = (step, ms = 1500) => new Promise((res) => { const t0 = Date.now(); const tick = () => { const el = find(step); if (el || Date.now() - t0 > ms) res(el); else setTimeout(tick, 60); }; tick(); });
 
 function place() {
   if (!state) return;
@@ -85,7 +87,8 @@ async function show(i) {
   if (step.trip && currentTripId() !== step.trip) { setTrip(step.trip); await new Promise((r) => setTimeout(r, 120)); } // the walk follows the sample's own trips
   if (location.hash.split('?')[0] !== want) state.go(want);
   const card = state.root.querySelector('.tour-card');
-  card.classList.add('busy');
+  card.classList.add('busy'); // the old card and its spotlight disappear AT ONCE: never stale text, never a hole on the wrong thing while the next screen is found
+  state.root.querySelector('.tour-hole').style.display = 'none';
   const el = await wait(step);
   if (!state || state.i !== i) return;
   el?.scrollIntoView({ block: 'center', behavior: 'instant' });
@@ -95,7 +98,7 @@ async function show(i) {
     <div class="tour-dots" aria-hidden="true">${stepsOf().map((_, k) => `<i class="${k === i ? 'on' : ''}"></i>`).join('')}</div>
     ${i === stepsOf().length - 1 && state.id === 'first' ? `<button type="button" class="btn tour-more" data-tour="more">${esc(t('tour.moreGo'))}</button>` : ''}<div class="tour-f"><button type="button" class="btn ghost" data-tour="skip">${esc(t('tour.skip'))}</button><span></span>${i ? `<button type="button" class="btn" data-tour="back">${esc(t('tour.back'))}</button>` : ''}<button type="button" class="btn primary" data-tour="next">${esc(i === stepsOf().length - 1 ? t('tour.done') : t('tour.next'))}</button></div>`;
   card.classList.remove('busy'); state.busy = false;
-  requestAnimationFrame(place);
+  place(); card.classList.remove('in'); void card.offsetWidth; card.classList.add('in'); // measured first, then shown: opacity + a small slide only
   card.querySelector('[data-tour=next]').focus({ preventScroll: true });
 }
 
@@ -104,6 +107,7 @@ export function endTour(done = false) {
   const { root, onKey, id, onHash } = state;
   state = null; if (onHash) removeEventListener('hashchange', onHash);
   removeEventListener('keydown', onKey, true); removeEventListener('resize', place); removeEventListener('scroll', place, true);
+  document.body.classList.remove('tour-bar');
   root.classList.add('out'); setTimeout(() => root.remove(), 200);
   if (id === 'primer' && currentTripId() !== 'pln_zlatibor') setTrip('pln_zlatibor'); // the walk ends where the sample starts
   if (id !== 'more' && id !== 'primer') local.set('tour-offered', true); // the second tour never uses up the first launch's offer
@@ -115,8 +119,9 @@ export function startTour(go, id = 'first') {
   if (state) return;
   document.querySelector('.tour-offer')?.remove();
   const root = document.createElement('div');
+  if (id === 'primer') document.body.classList.add('tour-bar'); // the page starts below the top bar
   root.className = 'tour'; root.setAttribute('role', 'dialog'); root.setAttribute('aria-modal', 'true'); root.setAttribute('aria-label', t(id === 'more' ? 'tour.moreTitle' : id === 'primer' ? 'tour.pTitle' : 'tour.title'));
-  root.innerHTML = `${id === 'primer' ? `<div class="tour-primer"><span>${esc(t('ex.pill').toUpperCase())}</span><button type="button" data-tour="leave">${esc(t('ex.back'))}</button></div>` : ''}<div class="tour-hole"></div><div class="tour-card"></div>`;
+  root.innerHTML = `${id === 'primer' ? `<div class="tour-primer"><span>${esc(t('ex.demoRow'))}</span><button type="button" data-tour="leave" aria-label="${esc(t('ex.leaveDemo'))}" title="${esc(t('ex.leaveDemo'))}">${icon('x')}</button></div>` : ''}<div class="tour-hole"></div><div class="tour-card"></div>`;
   document.body.append(root);
   const onKey = (e) => {
     if (!state) return;
@@ -128,7 +133,7 @@ export function startTour(go, id = 'first') {
   root.addEventListener('click', (e) => {
     const b = e.target.closest('[data-tour]'); if (!b) return;
     const a = b.dataset.tour;
-    if (a === 'next') { if (!state.busy) next(); } else if (a === 'back') { if (!state.busy) show(state.i - 1); } else if (a === 'leave') { endTour(); import('./primer.js').then((m) => m.leavePrimer()); } else if (a === 'more') { if (!state.busy) { const g = state.go; endTour(true); startTour(g, 'more'); } } else endTour();
+    if (a === 'next') { if (!state.busy) next(); } else if (a === 'back') { if (!state.busy) show(state.i - 1); } else if (a === 'leave') { endTour(); import('./primer.js').then((m) => m.leavePrimer({ ask: false })); } else if (a === 'more') { if (!state.busy) { const g = state.go; endTour(true); startTour(g, 'more'); } } else endTour();
   });
   const tid = TOURS[id] ? id : 'first';
   state = { root, go, id: tid, steps: stepsFor(tid), i: 0, busy: false, el: null, onKey };
