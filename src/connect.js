@@ -24,7 +24,7 @@ export const CONNECTIONS = [
   { id: 'file', tier: 'wait', dir: 'out', icon: 'upload', needs: 'none' },
   { id: 'ips', tier: 'wait', dir: 'out', icon: 'fit', needs: 'none' },
   { id: 'mup', tier: 'wait', dir: 'out', icon: 'shield', needs: 'none' },
-  // Ideje (9)
+  // Ideje (11)
   { id: 'gmail', tier: 'idea', dir: 'out', icon: 'mail', needs: 'acct' },
   { id: 'auto', tier: 'idea', dir: 'in', icon: 'refresh', needs: 'acct' },
   { id: 'bank', tier: 'idea', dir: 'in', icon: 'wallet', needs: 'none' },
@@ -34,6 +34,8 @@ export const CONNECTIONS = [
   { id: 'osig', tier: 'idea', dir: 'out', icon: 'shield', needs: 'none' },
   { id: 'fly', tier: 'idea', dir: 'in', icon: 'globe', needs: 'none' },
   { id: 'eturista', tier: 'idea', dir: 'out', icon: 'docCheck', needs: 'srv' },
+  { id: 'consent', tier: 'idea', dir: 'out', icon: 'check', needs: 'none' },
+  { id: 'papers', tier: 'idea', dir: 'out', icon: 'shield', needs: 'none' },
 ];
 export const byTier = (tier) => CONNECTIONS.filter((c) => c.tier === tier);
 export const KEYS = ['n', 's', 'pb', 'pt', 'tm', 'no', 'nx', 'd']; // required for every item: name, sub, story headline, story, what TOMA does (or would), what it does not do, next step, where the data goes. Optional: is (what it is), k (needs note), ex (example table), path (working items)

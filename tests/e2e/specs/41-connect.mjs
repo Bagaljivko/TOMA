@@ -30,7 +30,7 @@ await t('Povezivanja: a node or a line opens "Šta radi / Šta treba / Kuda idu 
 await t('Povezivanja (phone 390, light + dark): the grouped list, "Radi danas" first, the legend folded into one note below, no horizontal overflow', { ...PHONE }, async (page) => {
   await boot(page, '#/podesavanja/povezivanja');
   const m = await page.evaluate(() => ({ map: getComputedStyle(document.querySelector('.cn-mapslot')).display, firstTag: document.querySelector('.cn-grp .tag').textContent, groups: [...document.querySelectorAll('.cn-grp .tag')].map((x) => x.textContent), rows: document.querySelectorAll('.cn-r').length, leg: document.querySelector('.cn-leg') ? 'bar' : 'none', note: document.querySelectorAll('.cn-legend-line').length, over: document.documentElement.scrollWidth - innerWidth, top: document.querySelector('.cn-r').getBoundingClientRect().top, vh: innerHeight }));
-  expect(m.map === 'none' && m.groups.join('|') === 'Radi danas|Na čekanju|Ideje' && m.rows === 27 && m.leg === 'none' && m.note === 1 && m.over <= 0 && m.top < m.vh * 0.6, 'phone: ' + JSON.stringify(m));
+  expect(m.map === 'none' && m.groups.join('|') === 'Radi danas|Na čekanju|Ideje' && m.rows === 29 && m.leg === 'none' && m.note === 1 && m.over <= 0 && m.top < m.vh * 0.6, 'phone: ' + JSON.stringify(m));
   await page.locator('.cn-r[data-cn=etur]').click(); await page.locator('.cn-sh').waitFor();
   expect(/Rooming lista za eTuristu/.test(await page.locator('.cn-sh').innerText()), 'a row opens its sheet');
 });

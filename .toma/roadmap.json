@@ -1918,9 +1918,60 @@
     {
       "id": "ETURISTA.TRIP",
       "src": "user 2026-12-02, after the eTurista research (via orchestrator)",
-      "title": "\"eTurista — evidencija putovanja\": agencies have their own eTurista duty — every sold trip (school excursions too) is recorded with every traveller (name, phone, e-mail, home address); a trip can start as a 'predevidencija' and become final once the list is known; agencies log in via eID.gov.rs. TOMA would fill the record from the plan (no double typing). Needs a closed integration spec for agencies (code per agency, test + production, on request from the ministry) and TOMA's own server, the agency's access and a decision on keeping travellers' addresses. In Povezivanja as an idea (tier idea, direction out). First step: request the technical specification.",
+      "title": "\"eTurista — evidencija putovanja\": agencies have their own eTurista duty — every sold trip (school excursions too) is recorded with every traveller (name, phone, e-mail, home address); a trip can start as a 'predevidencija' and become final once the list is known; agencies log in via eID.gov.rs. TOMA would fill the record from the plan (no double typing). Needs a closed integration spec for agencies (code per agency, test + production, on request from the ministry) and TOMA's own server, the agency's access and a decision on keeping travellers' addresses. In Povezivanja as an idea (tier idea, direction out). First step: request the technical specification. USER DECISION 2 Dec: travellers may provide JMBG / address / contact for eTurista through the intake form (reverses the earlier 'no JMBG' choice for this purpose only); legal basis, retention and children's data still need the lawyer hour before anything is collected; other places that say TOMA never collects JMBG stay as they are for now. Note (orchestrator): the schema has no traveller address, e-mail or citizenship field — collect them via the N5 form rather than adding them to every child's record. Next step on the card: a sample file (format) from eTurista, then TOMA builds a document ready to upload.",
       "status": "proposed",
       "effort": "L"
+    },
+    {
+      "id": "PW1",
+      "src": "agency expert 2 Dec (after the eTurista idea; via orchestrator)",
+      "title": "Overeni spisak + potvrda za boravišnu taksu: one A4 per hotel (school, class, pupils and teachers, dates, nights, lines for signature and stamp); the same list for the bus. No server.",
+      "status": "proposed",
+      "effort": "S"
+    },
+    {
+      "id": "PW2",
+      "src": "agency expert 2 Dec (after the eTurista idea; via orchestrator)",
+      "title": "Saglasnosti roditelja + prag: a pre-filled slip per pupil, \"primljena\" per pupil, count per class against the threshold (rulebook %: verify), a readiness row. No server. ALSO an idea card in Povezivanja (id consent).",
+      "status": "proposed",
+      "effort": "S–M"
+    },
+    {
+      "id": "PW3",
+      "src": "agency expert 2 Dec (after the eTurista idea; via orchestrator)",
+      "title": "Isprave busa i vozača: expiry dates for inspection, registration and licence/tachograph card, a warning if any expires before the return date, feeding the mup dopis (which papers the police check: verify). No server. ALSO an idea card in Povezivanja (id papers), linked from the mup card.",
+      "status": "proposed",
+      "effort": "S"
+    },
+    {
+      "id": "PW4",
+      "src": "agency expert 2 Dec (after the eTurista idea; via orchestrator)",
+      "title": "Izveštaj školi posle puta: draft report with planned vs actual program, counts only, changes, delays; optional parents' rating. No server.",
+      "status": "proposed"
+    },
+    {
+      "id": "PW5",
+      "src": "agency expert 2 Dec (after the eTurista idea; via orchestrator)",
+      "title": "Zapisnik o događaju (illness, injury, loss): an offline guide form → structured message → report for insurer, school and parent. Keep health data out of shared files.",
+      "status": "proposed"
+    },
+    {
+      "id": "PW6",
+      "src": "agency expert 2 Dec (after the eTurista idea; via orchestrator)",
+      "title": "Pasoši/EES/ETIAS/putni list for trips abroad: expiry and citizenship fields, validity warnings, a passenger list for the bus company. Facts: verify.",
+      "status": "proposed"
+    },
+    {
+      "id": "PW7",
+      "src": "agency expert 2 Dec (after the eTurista idea; via orchestrator)",
+      "title": "Licenca + garancija putovanja na svakom papiru: policy number, insurer and expiry entered once, printed on the program, the confirmation and the parents' page, with an expiry warning. Relates to E16.",
+      "status": "proposed"
+    },
+    {
+      "id": "PW8",
+      "src": "agency expert 2 Dec (after the eTurista idea; via orchestrator)",
+      "title": "Ponuda školi sa prilozima: an offer from the plan with an attachments checklist.",
+      "status": "proposed"
     }
   ],
   "done_recently": [

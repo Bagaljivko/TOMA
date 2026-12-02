@@ -2,14 +2,14 @@
 // a drawing (dashed / dotted) for what does not; "Otvori u TOMI" only for working items and it navigates; offline with no picture shows the drawing and the path.
 import { t, expect, srv, PHONE, DESK, devices } from '../lib.mjs';
 
-const IDS = ['drive', 'login', 'xls', 'forms', 'gem', 'link', 'osm', 'wiki', 'wx', 'etur', 'cal', 'msg', 'mail', 'nav', 'live', 'file', 'ips', 'mup', 'gmail', 'auto', 'bank', 'book', 'nar', 'prog', 'osig', 'fly', 'eturista'];
+const IDS = ['drive', 'login', 'xls', 'forms', 'gem', 'link', 'osm', 'wiki', 'wx', 'etur', 'cal', 'msg', 'mail', 'nav', 'live', 'file', 'ips', 'mup', 'gmail', 'auto', 'bank', 'book', 'nar', 'prog', 'osig', 'fly', 'eturista', 'consent', 'papers'];
 const ON = IDS.slice(0, 14);
 const go = async (page, h) => { await page.goto(srv.base + h); await page.waitForFunction(() => window.__toma?.store.all('group').length); await page.waitForTimeout(250); };
 const open = async (page, id) => { await page.locator(`.cn-lists [data-cn="${id}"], .cn-mapslot [data-cn="${id}"]`).first().dispatchEvent('click'); await page.locator('.sheet').first().waitFor(); await page.waitForTimeout(320); };
 const close = async (page) => { await page.keyboard.press('Escape'); await page.locator('.sheet').waitFor({ state: 'detached' }); };
 
 for (const [name, opts] of [['desktop 1440×900', { ...DESK }], ['tablet 1024×768', { viewport: { width: 1024, height: 768 } }], ['phone 390×844', { ...PHONE }]]) {
-  await t(`Povezivanja explanations (${name}): all 27 sheets open, fit, no console errors, at most five blocks`, opts, async (page) => {
+  await t(`Povezivanja explanations (${name}): all 29 sheets open, fit, no console errors, at most five blocks`, opts, async (page) => {
     const errs = []; page.on('console', (m) => { if (m.type() === 'error') errs.push(m.text()); }); page.on('pageerror', (e) => errs.push(String(e)));
     await go(page, '#/podesavanja/povezivanja');
     const bad = [];

@@ -15,7 +15,7 @@ test('the agreed items sit in the agreed tiers (review corrections)', () => {
   const ids = (tier) => byTier(tier).map((c) => c.id);
   assert.deepEqual(ids('on'), ['drive', 'login', 'xls', 'forms', 'gem', 'link', 'osm', 'wiki', 'wx', 'etur', 'cal', 'msg', 'mail', 'nav'], 'Radi danas: 14');
   assert.deepEqual(ids('wait'), ['live', 'file', 'ips', 'mup'], 'Na čekanju: 4');
-  assert.deepEqual(ids('idea'), ['gmail', 'auto', 'bank', 'book', 'nar', 'prog', 'osig', 'fly', 'eturista'], 'Ideje: 9 (no "eturd")');
+  assert.deepEqual(ids('idea'), ['gmail', 'auto', 'bank', 'book', 'nar', 'prog', 'osig', 'fly', 'eturista', 'consent', 'papers'], 'Ideje: 11 (no "eturd")');
   assert.deepEqual(KEYS, ['n', 's', 'pb', 'pt', 'tm', 'no', 'nx', 'd']);
   const by = Object.fromEntries(CONNECTIONS.map((c) => [c.id, c]));
   assert.deepEqual([by.link.dir, by.link.icon, by.link.needs], ['both', 'link', 'none']);
