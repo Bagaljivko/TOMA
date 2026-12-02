@@ -157,7 +157,7 @@ export function closeOverlay() {
 }
 
 // ---------------- the sheet of one connection ----------------
-const sec = (id, k, head) => { const txt = t(`cn.${id}.${k}`); return txt && !txt.startsWith('cn.') ? `<h3 class="cn-h">${esc(t(head))}</h3><p class="cn-p">${esc(txt)}</p>` : ''; };
+const sec = (id, k, head) => { const txt = t(`cn.${id}.${k}`); return txt && !txt.startsWith('cn.') ? `<h3 class="cn-h">${esc(t(head))}</h3><p class="cn-p sel">${esc(txt)}</p>` : ''; };
 export function connectSheet(id) {
   const c = CONNECTIONS.find((x) => x.id === id); if (!c) return;
   if (c.id === 'live') { liveSheet(); return; }
@@ -166,9 +166,9 @@ export function connectSheet(id) {
     title: name(c), sub: t(`cn.${c.id}.s`), className: 'cn-sh', size: 'md',
     actions: [{ label: t('common.close'), kind: 'ghost' }, ...(c.id === 'gem' ? [{ label: t('gem.setUp'), kind: 'primary', onClick: () => { location.hash = '#/podesavanja/gemini'; } }] : [])],
     body: `<div class="cn-st">${tag(c.tier)}<span class="cn-dd">${dirIc(c.dir)}${esc(t(`cn.${c.dir}`))}</span></div>
-      <h3 class="cn-h">${esc(t(c.tier === 'on' ? 'cn.what' : 'cn.whatIdea'))}</h3><p class="cn-p">${esc(t(`cn.${c.id}.w`))}</p>
+      <h3 class="cn-h">${esc(t(c.tier === 'on' ? 'cn.what' : 'cn.whatIdea'))}</h3><p class="cn-p sel">${esc(t(`cn.${c.id}.w`))}</p>
       <h3 class="cn-h">${esc(t('cn.needs'))}</h3><div class="set-row cn-need"><span class="set-ic">${icon(need)}</span><div class="set-t"><b>${esc(t(`cn.need.${c.needs}`))}</b><small>${esc(t(`cn.${c.id}.k`))}</small></div></div>
-      <h3 class="cn-h">${esc(t('cn.where'))}</h3><p class="cn-p">${esc(t(`cn.${c.id}.d`))}</p>
+      <h3 class="cn-h">${esc(t('cn.where'))}</h3><p class="cn-p sel">${esc(t(`cn.${c.id}.d`))}</p>
       ${sec(c.id, 'p', 'cn.hP')}${sec(c.id, 'h', 'cn.hK')}${sec(c.id, 'g', 'cn.hG')}
       ${c.tier !== 'on' ? `<div class="cn-warn">${icon('info')}<span>${esc(t(c.tier === 'wait' ? 'cn.warnWait' : 'cn.warnIdea'))}</span></div>` : ''}`,
   });
@@ -187,8 +187,8 @@ export function liveSheet() {
     title: t('lp.title'), sub: t('lp.sub'), className: 'cn-sh lp-sh', size: 'md',
     actions: [{ label: t('common.close'), kind: 'primary' }],
     body: `${liveArt()}
-      <h3 class="cn-h">${esc(t('lp.how'))}</h3><p class="cn-p">${esc(t('lp.howT'))}</p>
-      <h3 class="cn-h">${esc(t('lp.any'))}</h3><p class="cn-p">${esc(t('lp.anyT'))}</p>
+      <h3 class="cn-h">${esc(t('lp.how'))}</h3><p class="cn-p sel">${esc(t('lp.howT'))}</p>
+      <h3 class="cn-h">${esc(t('lp.any'))}</h3><p class="cn-p sel">${esc(t('lp.anyT'))}</p>
       <h3 class="cn-h">${esc(t('lp.need'))}</h3><ul class="lp-need">${['lp.n1', 'lp.n2', 'lp.n3', 'lp.n4'].map((k) => `<li>${icon('check')}<span>${esc(t(k))}</span></li>`).join('')}</ul>
       <div class="cn-warn">${icon('info')}<span>${esc(t('lp.note'))}</span></div>`,
   });

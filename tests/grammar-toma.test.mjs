@@ -29,3 +29,9 @@ test('the feminine app and the Reci Tomi persona are left alone', () => {
   assert.match(all, /TOMA je instalirana/);
   assert.match(all, /Reci Tomi/);
 });
+
+test('the static HTML pages (privacy, viewer, index) never use TOMA in the wrong Serbian case, inline scripts included', () => {
+  const bad = [];
+  for (const f of ['privacy.html', 'v.html', 'index.html']) readFileSync(f, 'utf8').split('\n').forEach((line, i) => { for (const [re, why] of BAD) { const m = re.exec(line); if (m) bad.push(`${f}:${i + 1}: “${line.slice(Math.max(0, m.index - 25), m.index + 35).trim()}” — ${why}`); } });
+  assert.deepEqual(bad, []);
+});
