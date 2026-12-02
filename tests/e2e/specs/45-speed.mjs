@@ -6,13 +6,12 @@ const mark = (page, sel) => page.evaluate((s) => { const e = document.querySelec
 const kept = (page, sel) => page.evaluate((s) => document.querySelector(s)?.dataset.kept === '1', sel);
 
 await t('Speed: coming back to a main tab keeps the drawing when nothing changed, and redraws it when a record changed meanwhile', { ...PHONE }, async (page) => {
-  await boot(page, '#/pregled'); await page.waitForTimeout(1500); // start-up writes a few device preferences: one round trip settles them
-  await page.evaluate(() => { location.hash = '#/grupe'; }); await page.waitForTimeout(300);
-  await page.evaluate(() => { location.hash = '#/pregled'; }); await page.waitForTimeout(1500);
+  await boot(page, '#/pregled'); await page.waitForTimeout(2500); // start-up writes a few device preferences: they must not count as a change
   expect(await mark(page, '.v-pregled > *'), 'Pregled is drawn');
   await page.evaluate(() => { location.hash = '#/grupe'; }); await page.waitForTimeout(400);
+  await page.evaluate(() => { location.hash = '#/rute'; }); await page.waitForTimeout(1200);
   await page.evaluate(() => { location.hash = '#/pregled'; }); await page.waitForTimeout(400);
-  expect(await kept(page, '.v-pregled > *'), 'back on Pregled with nothing changed: the same drawing (no redraw)');
+  expect(await kept(page, '.v-pregled > *'), 'Pregled → Grupe → Rute → Pregled: back on Pregled with nothing changed: the same drawing (no redraw)');
   await page.evaluate(() => { location.hash = '#/grupe'; }); await page.waitForTimeout(300);
   await page.evaluate(() => { const s = window.__toma.store, p = s.all('plan')[0]; s.update(p.id, { name: 'Brza promena' }); });
   await page.evaluate(() => { location.hash = '#/pregled'; }); await page.waitForTimeout(500);
