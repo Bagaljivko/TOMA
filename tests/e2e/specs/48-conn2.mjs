@@ -98,3 +98,13 @@ await t('Povezivanja (tablet 1024×768, light and dark; phone dark): lists in tw
   const fit = await s.evaluate((e) => { const b = e.getBoundingClientRect(); return b.bottom <= innerHeight + 1 && b.right <= innerWidth + 1; });
   expect(fit && /Spisak za osiguranje/.test(await s.innerText()) && /Šabac|Šapca/.test(await s.innerText()), 'a new item opens a sheet that fits');
 });
+
+await t('Povezivanja: the "Šta treba" row says "Ništa" once (no "Ništa / Ništa"), also for "Ništa — samo fajl"', { ...PHONE }, async (page) => {
+  await go(page, '#/podesavanja/povezivanja');
+  for (const id of ['nav', 'xls']) {
+    await page.locator(`.cn-lists [data-cn="${id}"]`).first().click(); await page.locator('.sheet .cn-need').waitFor();
+    const txt = await page.locator('.sheet .cn-need .set-t').innerText();
+    expect((txt.match(/Ništa/g) || []).length === 1, `${id}: "Ništa" appears once in that row (“${txt.replace(/\n/g, ' / ')}”)`);
+    await page.keyboard.press('Escape'); await page.locator('.sheet').waitFor({ state: 'detached' });
+  }
+});

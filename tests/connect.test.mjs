@@ -53,3 +53,25 @@ test('Povezivanja tells the truth (agency expert check of v0.66.0): who sees the
   for (const k of ['cn.wx.w', 'cn.cal.w', 'cn.etur.w', 'cn.gem.d', 'cn.xls.w', 'cn.nav.d', 'cn.wiki.s', 'cn.foot', 'cn.drive.w']) assert.ok(en[k] && en[k] !== sr[k], 'en ' + k);
   assert.ok(!/in the plan and on/.test(en['cn.wx.w']) && /registers the guests/.test(en['cn.etur.w']) && /Google Maps/.test(en['cn.nav.d']) && !/hotels and places/.test(en['cn.wiki.w']));
 });
+
+// ---- texts of the Povezivanja sheets (orchestrator review): no internal roadmap ids, no jargon, no doubled hedges
+import srConn from '../src/i18n-conn.sr.js';
+import enConn from '../src/i18n-conn.en.js';
+import { test as ctest } from 'node:test';
+import cassert from 'node:assert/strict';
+const CT = [['sr', srConn], ['en', enConn]];
+ctest('no cn.* / lp.* text shows an internal roadmap id (E34, E26 …)', () => {
+  const bad = []; for (const [l, d] of CT) for (const [k, v] of Object.entries(d)) if (/^(cn|lp)\./.test(k) && /\bE\d{1,3}\b/.test(v)) bad.push(`${l} ${k}`);
+  cassert.deepEqual(bad, []);
+});
+ctest('ZZPL is written out, "(treba proveriti)" is said once, no "(najmanje 3?)", the live-parents example is not a Feketić stop', () => {
+  const bad = [];
+  for (const [l, d] of CT) for (const [k, v] of Object.entries(d)) {
+    if (!/^(cn|lp)\./.test(k)) continue;
+    if (/ZZPL/.test(v)) bad.push(`${l} ${k}: ZZPL`);
+    if ((v.match(/treba proveriti|to be checked|need checking|needs checking/g) || []).length > 1) bad.push(`${l} ${k}: hedge twice`);
+    if (/najmanje 3\?|at least 3\?/.test(v)) bad.push(`${l} ${k}: (najmanje 3?)`);
+    if (/Feketi/.test(v)) bad.push(`${l} ${k}: Feketić`);
+  }
+  cassert.deepEqual(bad, []);
+});

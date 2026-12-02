@@ -158,6 +158,8 @@ export function closeOverlay() {
 
 // ---------------- the sheet of one connection ----------------
 const sec = (id, k, head) => { const txt = t(`cn.${id}.${k}`); return txt && !txt.startsWith('cn.') ? `<h3 class="cn-h">${esc(t(head))}</h3><p class="cn-p txt-sel">${esc(txt)}</p>` : ''; };
+/** The small line under the bold "Nothing / A key / An account": never repeats it ("Ništa — samo fajl" shows only "samo fajl"). */
+const needNote = (c) => { const head = t(`cn.need.${c.needs}`); let k = t(`cn.${c.id}.k`).trim(); if (k === head) return ''; if (k.startsWith(head + ' — ')) k = k.slice(head.length + 3); else if (k.startsWith(head)) k = k.slice(head.length).replace(/^[\s.,:;—-]+/, ''); return k ? `<small>${esc(k)}</small>` : ''; };
 export function connectSheet(id) {
   const c = CONNECTIONS.find((x) => x.id === id); if (!c) return;
   if (c.id === 'live') { liveSheet(); return; }
@@ -167,7 +169,7 @@ export function connectSheet(id) {
     actions: [{ label: t('common.close'), kind: 'ghost' }, ...(c.id === 'gem' ? [{ label: t('gem.setUp'), kind: 'primary', onClick: () => { location.hash = '#/podesavanja/gemini'; } }] : [])],
     body: `<div class="cn-st">${tag(c.tier)}<span class="cn-dd">${dirIc(c.dir)}${esc(t(`cn.${c.dir}`))}</span></div>
       <h3 class="cn-h">${esc(t(c.tier === 'on' ? 'cn.what' : 'cn.whatIdea'))}</h3><p class="cn-p txt-sel">${esc(t(`cn.${c.id}.w`))}</p>
-      <h3 class="cn-h">${esc(t('cn.needs'))}</h3><div class="set-row cn-need"><span class="set-ic">${icon(need)}</span><div class="set-t"><b>${esc(t(`cn.need.${c.needs}`))}</b><small>${esc(t(`cn.${c.id}.k`))}</small></div></div>
+      <h3 class="cn-h">${esc(t('cn.needs'))}</h3><div class="set-row cn-need"><span class="set-ic">${icon(need)}</span><div class="set-t"><b>${esc(t(`cn.need.${c.needs}`))}</b>${needNote(c)}</div></div>
       <h3 class="cn-h">${esc(t('cn.where'))}</h3><p class="cn-p txt-sel">${esc(t(`cn.${c.id}.d`))}</p>
       ${sec(c.id, 'p', 'cn.hP')}${sec(c.id, 'h', 'cn.hK')}${sec(c.id, 'g', 'cn.hG')}
       ${c.tier !== 'on' ? `<div class="cn-warn">${icon('info')}<span>${esc(t(c.tier === 'wait' ? 'cn.warnWait' : 'cn.warnIdea'))}</span></div>` : ''}`,
