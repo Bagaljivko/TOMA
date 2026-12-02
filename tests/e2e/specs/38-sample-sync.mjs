@@ -105,3 +105,30 @@ await t('sample sync (QA): a stale tab keeps the space it was opened in — a gu
   expect(pkgDm === 0, 'no sample flag on a package made from real data: ' + pkgDm);
   await R.ctx.close();
 });
+
+await t('sample sync (SS.reset): "Vrati primer" on one device resets the sample on the other — its offline edit is dropped, no resurrection, one sample folder, the real folder untouched', { ...DESK }, async () => {
+  const d = createFakeDrive();
+  const R = await device(d, 'real9', {}); await R.page.waitForFunction(() => window.__toma.store.all('plan').length); await waitSync(R.page);
+  const A = await device(d, 'lap9', { demo: true }); await A.page.waitForFunction(() => window.__toma.store.all('plan').length); await waitSync(A.page);
+  const B = await device(d, 'pho9', { demo: true }); await B.page.waitForFunction(() => window.__toma.store.all('plan').length); await waitSync(B.page);
+  await A.page.evaluate(() => window.__toma.syncNow()); await waitSync(A.page);
+  const EDIT = 'ZZ-OFFLINE-EDIT';
+  await B.page.evaluate((m) => { const s = window.__toma.store; s.update(s.all('plan')[0].id, { name: m }); }, EDIT); // B edits the sample, not yet synced
+  // A presses "Vrati primer": the sample folder is trashed, a fresh sample starts and syncs to a NEW folder
+  await A.page.evaluate(async () => { await window.__toma.clearSampleFolder(); await window.__toma.store.setDemo(true, () => [{ type: 'plan', id: 'pln_zlatibor', name: 'NOVI-PRIMER', date: '2030-01-01', returnDate: '2030-01-03' }]); });
+  await A.page.reload(); await A.page.waitForFunction(() => window.__toma?.store.all('plan').length); await waitSync(A.page);
+  // B comes online: its folder is gone → it starts over instead of re-creating the folder with its old data
+  await B.page.evaluate(() => window.__toma.syncNow());
+  await B.page.waitForFunction(() => !window.__toma || window.__toma.store.all('plan').some((p) => p.name !== 'ZZ-OFFLINE-EDIT'), null, { timeout: 15000 }).catch(() => {});
+  await B.page.waitForTimeout(1500);
+  await B.page.reload().catch(() => {}); await B.page.waitForFunction(() => window.__toma?.store.all('plan').length, null, { timeout: 10000 });
+  await waitSync(B.page);
+  const sampleFolders = folders(d).filter((f) => f.name === 'TOMA – Primer');
+  expect(sampleFolders.length === 1, 'one live sample folder: ' + sampleFolders.length);
+  expect(![...d.files.values()].filter((f) => !f.folder && !f.trashed).map(bodyOf).join('').includes(EDIT), 'the offline edit never came back');
+  const names = await B.page.evaluate(() => window.__toma.store.all('plan').map((p) => p.name).join('|'));
+  expect(!names.includes(EDIT), 'B started over: ' + names);
+  expect(folders(d).some((f) => f.name === 'TOMA') && filesIn(d, folders(d).find((f) => f.name === 'TOMA')).length >= 1, 'the real folder is untouched');
+  expect(A.errs.length + B.errs.length + R.errs.length === 0, [...A.errs, ...B.errs, ...R.errs].join('|'));
+  await A.ctx.close(); await B.ctx.close(); await R.ctx.close();
+});

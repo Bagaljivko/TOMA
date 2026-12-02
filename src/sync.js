@@ -90,7 +90,12 @@ export function createEngine(deps) {
     let fid = await folderId();
     let files;
     try { files = await drive.list(fid); }
-    catch (e) { if (e.status !== 404) throw e; state.del('sync-folder'); state.del('sync-file'); state.set('sync-seen', {}); fid = await folderId(); files = await drive.list(fid); }
+    catch (e) {
+      if (e.status !== 404) throw e;
+      // the folder is gone (trashed / deleted). A device that had synced before may be told to start over instead of re-creating it with its old data (the sample: "Vrati primer" was pressed elsewhere)
+      if (deps.onFolderGone && state.get('sync-at', 0) > 0 && (await deps.onFolderGone()) === 'reset') return { status: 'reset' };
+      state.del('sync-folder'); state.del('sync-file'); state.set('sync-seen', {}); fid = await folderId(); files = await drive.list(fid);
+    }
 
     // ---------- pull ----------
     const seen = { ...state.get('sync-seen', {}) };
@@ -259,6 +264,7 @@ export function initSync(w) {
     }).catch((e) => ({ status: 'error', error: e }));
     if (r === 'busy') { set({ busy: false }); await refreshStatus(); return 'busy'; }
     if (r?.error?.code === 'space-changed') { set({ busy: false }); return 'switched'; } // stopped on purpose by a space switch: no error, no retry
+    if (r.status === 'reset') { set({ busy: false }); return 'reset'; } // the sample was reset from another device: this device starts over (page reloads)
     if (r.status === 'account') { set({ busy: false, status: 'account', reason: r.acct?.email || '', savedEmail: r.saved?.email || '' }); return 'account'; }
     if (r.status === 'error') {
       const e = r.error || {};
