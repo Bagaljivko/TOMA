@@ -434,6 +434,10 @@
     {
       "date": "2026-12-02",
       "what": "User: \"Allow sync even with demo data\". The sample syncs to its own folder \"TOMA – Primer\"; wording \"Reci Tomi is the rep's own recap, never a recording of the client conversation\" (A, ok — consent line gc.b2 changed: \"tvoj snimak\"); no approvals needed for link shortening."
+    },
+    {
+      "date": "2026-12-02",
+      "what": "User (via orchestrator): \"We do need a full working server for this, and I don't feel like making a simple one right now just to do it, but just add it as a coming up feature because it's a pretty good idea, and place it in the graphic that we're working, but also place it somewhere else where like when you click it, it'll give you a nice explanation what it's supposed to do, and it's going to be a fully automated message that like as we move, parents are notified and parents can check our location at any time\" — recorded as LIVE-PARENTS (\"Roditelji prate put uživo\"), planned / coming up, needs a server; no no-server version."
     }
   ],
   "now": "N9g built (v0.30.0): SYNC_V 2, on its own branch claude/n9g-syncv, waiting for N9h to ship first and for the flaky-aware runner. Then MI.3 after N9 is left to whoever continues.",
@@ -1781,7 +1785,7 @@
       "id": "HC.phone",
       "src": "orchestrator 2026-12-02 (J)",
       "title": "Phone/tablet selection mode in Katalog hotela: long-press → select, bottom bar Dodaj u putovanje / Spoji duplikate (today multi-select is desktop-only; on phone and tablet a row adds one hotel at a time)",
-      "status": "proposed",
+      "status": "done (branch claude/j-hcphone, pending release)",
       "effort": "M"
     },
     {
@@ -1796,6 +1800,119 @@
       "src": "V1 design",
       "title": "Dictation on the guide's incident / note fields",
       "status": "built in v0.66.0",
+      "effort": "S"
+    },
+    {
+      "id": "LIVE-PARENTS",
+      "src": "user via orchestrator 2026-12-02 (~14:05 UTC): \"We do need a full working server for this, and I don't feel like making a simple one right now just to do it, but just add it as a coming up feature because it's a pretty good idea, and place it in the graphic that we're working, but also place it somewhere else where like when you click it, it'll give you a nice explanation what it's supposed to do, and it's going to be a fully automated message that like as we move, parents are notified and parents can check our location at any time\"",
+      "title": "Roditelji prate put uživo — fully automatic status messages to parents as the trip moves (pauses, arrival estimates \"stižemo za ~20 min\", there and back) plus live location (bus / guide phone) that parents can check at any time. Merges the former NOTIFY and LIVE ideas. Needs a real server (fits the planned move to new hosting), a messaging business account, parental consent and a ZZPL / children's-data review. NOT the no-server \"simple\" version. Shown as a \"coming up\" node in the Povezivanja graphic and, on click, a short explanation of what it will do (waits for the orchestrator's mockups).",
+      "status": "planned — coming up (user decision 2026-12-02); explainer + map node wait for mockups",
+      "effort": "XL"
+    },
+    {
+      "id": "CONN2",
+      "src": "orchestrator 2026-12-02 (user: \"Throw them in the idea side and add them to the ideas into the roadmap anyway\")",
+      "title": "Povezivanja v2: animated loop (pulses along lines in their data direction, breathing hub ring); phone-landscape full-screen map with pinch-zoom; phone-portrait animated mini-hub + \"rotate for the full map\" hint; balanced desktop layout; per item \"Primer iz prakse / Kako radi sada / Gde još može\"; Roditelji prate put uživo (LIVE-PARENTS) as a \"coming up\" node. Mockups shown to the user, NOT approved — do not build until the orchestrator sends the approved spec. No Google/Waze/Gemini brand logos without approval: TOMA's own pictograms.",
+      "status": "proposed",
+      "effort": "L"
+    },
+    {
+      "id": "GRAMMAR",
+      "src": "orchestrator 2026-12-02 (user: \"Throw them in the idea side and add them to the ideas into the roadmap anyway\")",
+      "title": "Decline TOMA like the name Toma across all sr strings (\"u TOMU\", \"Nazad u TOMU\", \"Instaliraj TOMU\", \"Podeli TOMU\", \"noviju verziju TOME\", \"Ažuriraj TOMU\", \"u TOMI\", \"Prvi put u TOMI?\", \"zalepi u TOMU\", \"Ovo nije kopija plana iz TOME\"); the app stays feminine (\"TOMA je instalirana\"); the Reci Tomi persona unchanged. Unit test rejects \"u TOMA\\b\", \"TOMA-u\", \"TOMA-i\" in sr strings.",
+      "status": "in progress (J, next release)",
+      "effort": "S"
+    },
+    {
+      "id": "LY",
+      "src": "user 2026-12-02 (relayed by the orchestrator)",
+      "title": "Lojalnost — customer relationship layer: customer profile across trips (school/teacher, parent, adult, company), occasions (birthday, end of grade / mala matura / matura, New Year, Božić 25.12 and 7.1, Slava opt-in, welcome home, trip anniversary, next year's offer to the same teacher, referral thanks), rewards (sibling / loyal-school / early discounts, codes, gift cards) — FUTURE, NOT IMPLEMENTED",
+      "status": "proposed",
+      "effort": "L–XL",
+      "why": "Owner: \"loyalty program, you have your own profile on our platform as a customer. We send out gift cards, letters, congratulations on finishing up certain grade for kids, Happy New Year, happy birthdays, stuff like that is also in the upcoming, but like work that whole workflow out, how that will fly automatically\". Lifts three not_building items (automatic sending, self-hosted portal, accounts) and changes N9c retention — needs the user's approval before building.",
+      "parts": [
+        "LY.A no-server first",
+        "LY.B server automation",
+        "LY.C portal + gift cards"
+      ],
+      "depends": [
+        "new hosting",
+        "parent-notification server",
+        "lawyer hour (ZZPL marketing consent, minors, e-communications, gift-card terms)",
+        "accountant hour (gift card VAT/fiscal receipts)"
+      ]
+    },
+    {
+      "id": "LY.A",
+      "src": "user 2026-12-02 (relayed)",
+      "title": "Without a server: 'Danas' list (birthdays with consent, welcome home, 10 days before) with a ready message sent by hand; 'Prošle godine' next-grade offer to last year's teachers; separate marketing consent in Prikupi podatke; voucher record + payment kind 'voucher' + printable card",
+      "status": "proposed",
+      "effort": "M",
+      "depends": [
+        "N3",
+        "MI.5",
+        "N5",
+        "6.7"
+      ]
+    },
+    {
+      "id": "LY.B",
+      "src": "user 2026-12-02 (relayed)",
+      "title": "With the server: customer + org model linked across trips; daily cron → 'Jutarnji pregled' batch approval (automatic per occasion only by choice); e-mail then Viber Business/SMS; unsubscribe per occasion; sent log; frequency cap (≤1 marketing msg/month) and quiet hours (20–08, Sundays); cost per batch",
+      "status": "proposed",
+      "effort": "L",
+      "depends": [
+        "LY.A",
+        "new hosting",
+        "parent-notification server",
+        "Viber Business contract"
+      ]
+    },
+    {
+      "id": "LY.C",
+      "src": "user 2026-12-02 (relayed)",
+      "title": "'Moj profil' by magic link (trips, vouchers, consents, contact/diet/channel edits, data download) and gift cards sold and redeemed online",
+      "status": "proposed",
+      "effort": "L",
+      "depends": [
+        "LY.B",
+        "payment provider",
+        "fiscal receipts check"
+      ]
+    },
+    {
+      "id": "SEND.FILE",
+      "src": "orchestrator 2026-12-02 (agency expert, Povezivanja check)",
+      "title": "\"Pošalji fajl\": rooming / kitchen / manifest Excel via the phone's share menu straight into Viber or mail (today Excel only downloads; the share menu is used for the plan copy only)",
+      "status": "proposed",
+      "effort": "S"
+    },
+    {
+      "id": "ORDER.BUS",
+      "src": "orchestrator 2026-12-02 (agency expert, Povezivanja check)",
+      "title": "\"Narudžbenica prevozniku\": order form for the carrier generated from the plan (vehicles, seats, times, route, price, confirmation deadline)",
+      "status": "proposed",
+      "effort": "S"
+    },
+    {
+      "id": "PROG.BOOK",
+      "src": "orchestrator 2026-12-02 (agency expert, Povezivanja check)",
+      "title": "\"Rezervacije programa\": bookings for program items (Šargan osmica, Drvengrad, Stopića pećina...) — status requested / confirmed / paid, time slot, headcount, group-booking letter",
+      "status": "proposed",
+      "effort": "S"
+    },
+    {
+      "id": "INSURE.LIST",
+      "src": "orchestrator 2026-12-02 (agency expert, Povezivanja check)",
+      "title": "\"Spisak za putno osiguranje\": travelers (name, date of birth, passport) as a file for the insurer; never in links; ties to E34 and ZZPL for children",
+      "status": "proposed",
+      "effort": "S"
+    },
+    {
+      "id": "POLICE.BUS",
+      "src": "orchestrator 2026-12-02 (agency expert, Povezivanja check)",
+      "title": "\"Najava pregleda autobusa saobraćajnoj policiji\": a ready letter from the plan (plates, drivers, route, dates, numbers); who sends it, to which police department and how many days ahead = to confirm",
+      "status": "proposed",
       "effort": "S"
     }
   ],
@@ -1836,11 +1953,11 @@
   "not_building": [
     {
       "what": "Automatic WhatsApp/Viber/SMS/email sending",
-      "why": "Paid providers + approvals + a server for scheduling; breaks no-server model. Manual sending with prepared text instead (5.5, N3)."
+      "why": "Paid providers + approvals + a server for scheduling; breaks no-server model. Manual sending with prepared text instead (5.5, N3). User exception 2026-12-02: \"Roditelji prate put uživo\" (LIVE-PARENTS) — automatic messages to parents and live location — IS planned, on a real server; user: \"We do need a full working server for this, and I don't feel like making a simple one right now just to do it, but just add it as a coming up feature because it's a pretty good idea, and place it in the graphic that we're working, but also place it somewhere else where like when you click it, it'll give you a nice explanation what it's supposed to do, and it's going to be a fully automated message that like as we move, parents are notified and parents can check our location at any time\". Everything else here stays not built."
     },
     {
       "what": "Live tracking dashboard / real-time vehicle overview",
-      "why": "Drivers have no account to write status centrally without an endpoint; use structured messages (N4) instead."
+      "why": "Drivers have no account to write status centrally without an endpoint; use structured messages (N4) instead. User exception 2026-12-02: \"Roditelji prate put uživo\" (LIVE-PARENTS) — automatic messages to parents and live location — IS planned, on a real server; user: \"We do need a full working server for this, and I don't feel like making a simple one right now just to do it, but just add it as a coming up feature because it's a pretty good idea, and place it in the graphic that we're working, but also place it somewhere else where like when you click it, it'll give you a nice explanation what it's supposed to do, and it's going to be a fully automated message that like as we move, parents are notified and parents can check our location at any time\". Everything else here stays not built."
     },
     {
       "what": "Self-hosted passenger portal",
@@ -1860,7 +1977,7 @@
     },
     {
       "what": "Push notifications from TOMA",
-      "why": "Needs a push server; calendar reminders cover the driver case."
+      "why": "Needs a push server; calendar reminders cover the driver case. User exception 2026-12-02: \"Roditelji prate put uživo\" (LIVE-PARENTS) — automatic messages to parents and live location — IS planned, on a real server; user: \"We do need a full working server for this, and I don't feel like making a simple one right now just to do it, but just add it as a coming up feature because it's a pretty good idea, and place it in the graphic that we're working, but also place it somewhere else where like when you click it, it'll give you a nice explanation what it's supposed to do, and it's going to be a fully automated message that like as we move, parents are notified and parents can check our location at any time\". Everything else here stays not built."
     }
   ],
   "open_questions": [

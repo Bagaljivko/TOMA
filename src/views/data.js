@@ -13,7 +13,7 @@ import { intakeCardHtml, intakeClick } from './intakeui.js';
 import { esc, icon, layout, sheet, toast, fmtAgo, fmtDate, seg, onSeg, isTyping, coarse, meBtn } from '../ui.js';
 import { sampleExtraction } from '../demo.js';
 import { profilesHtml, listHtml, openProfile, TABS } from './profiles.js';
-import { catClick, catFiltersHtml, catBarHtml, catalogListHtml, pruneSel } from './hotelcatui.js';
+import { catClick, catFiltersHtml, catBarHtml, catalogListHtml, pruneSel, catPress } from './hotelcatui.js';
 import { planImport, applyImport } from '../importer.js';
 import { searchPlaces } from '../geo.js';
 import { toLatin } from '../translit.js';
@@ -36,6 +36,9 @@ const view = {
   id: 'podaci',
   mount(el, ctx) {
     root = el; app = ctx;
+    for (const ev of ['pointerdown', 'pointerup', 'pointercancel', 'pointermove']) el.addEventListener(ev, (e) => { if (ptab === 'katalog') catPress(e, redrawCat); }, { passive: true });
+    el.addEventListener('contextmenu', (e) => { if (ptab === 'katalog' && coarse() && e.target.closest('[data-cat-row]')) e.preventDefault(); }); // the long-press menu of the browser must not open over the selection
+    el.addEventListener('click', (e) => { if (ptab === 'katalog') catPress(e, redrawCat); }, true); // capture: the click that ends a long press is swallowed (stopPropagation) before anything opens
     el.addEventListener('click', onClick);
     el.addEventListener('change', onChange);
     el.addEventListener('input', onInput);

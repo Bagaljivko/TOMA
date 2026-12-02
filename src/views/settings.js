@@ -2,7 +2,7 @@
 import { navApp, setNavApp, platform } from '../nav.js';
 import { all, local, currentUser, setCurrentUser, demoMode, setDemo, deviceId } from '../store.js';
 import { t, tn, getLang, setLang } from '../i18n.js';
-import { esc, icon, seg, onSeg, sheet, toast, confirmSheet, layout, modKey, coarse } from '../ui.js';
+import { busyRun, esc, icon, seg, onSeg, sheet, toast, confirmSheet, layout, modKey, coarse } from '../ui.js';
 import { authState, onAuth, connect, disconnect } from '../auth.js';
 import { syncStatus, syncInfo, onSync, syncNow, adoptAccount } from '../sync.js';
 import { clearSampleFolder } from '../syncwire.js';
@@ -308,32 +308,29 @@ async function onClick(e) {
   const b = e.target.closest('[data-act]'); if (!b) return;
   const act = b.dataset.act;
   if (act === 'myname') nameSheet();
-  else if (act === 'syncNow') { b.disabled = true; await syncNow(); }
-  else if (act === 'syncAdopt') { await adoptAccount(); }
+  else if (act === 'syncNow') await busyRun(b, () => syncNow());
+  else if (act === 'syncAdopt') await busyRun(b, () => adoptAccount());
   else if (act === 'connect') {
-    try { await connect(); toast(t('set.drive.done')); }
-    catch (err) { if (err.code !== 'cancelled') toast(err.message || t('auth.e.failed'), { kind: 'bad', ms: 6000 }); }
+    await busyRun(b, async () => { try { await connect(); toast(t('set.drive.done')); } catch (err) { if (err.code !== 'cancelled') toast(err.message || t('auth.e.failed'), { kind: 'bad', ms: 6000 }); } });
   } else if (act === 'disconnect') {
     if (await confirmSheet({ title: t('set.drive.disconnect'), text: t('set.drive.disconnectText'), ok: t('set.drive.disconnect') })) { await disconnect(); toast(t('set.drive.disconnected')); }
   } else if (act === 'install') installFlow();
   else if (act === 'update') {
-    b.disabled = true;
-    const r = await checkForUpdate();
-    b.disabled = false;
-    toast(t(`update.${r}`));
+    await busyRun(b, async () => { const r = await checkForUpdate(); toast(t(`update.${r}`)); });
   } else if (act === 'primerReset') {
     resetPrimer();
   } else if (act === 'gemTest') {
     const f = root.querySelector('[data-gem-form]'), k = f.querySelector('[data-key]').value.trim(), key = k.startsWith('••') ? geminiKey() : k;
     if (!key) { toast(t('gem.e.nokey'), { kind: 'bad' }); return; }
-    b.disabled = true;
-    try { const m = await testKey(key, f.elements.model.value); toast(t('set.gemOk', { m })); if (key === geminiKey()) view.render(); }
-    catch (e) { toast(gemErr(e), { kind: 'bad', ms: 6000 }); }
-    finally { b.disabled = false; }
+    await busyRun(b, async () => {
+      try { const m = await testKey(key, f.elements.model.value); toast(t('set.gemOk', { m })); if (key === geminiKey()) view.render(); }
+      catch (e) { toast(gemErr(e), { kind: 'bad', ms: 6000 }); }
+    });
   } else if (act === 'gemModels') {
-    b.disabled = true;
-    try { const l = await listModels(geminiKey(), { force: true }); toast(t('set.gemListed', { n: l.length })); view.render(); }
-    catch (e) { toast(gemErr(e), { kind: 'bad' }); b.disabled = false; }
+    await busyRun(b, async () => {
+      try { const l = await listModels(geminiKey(), { force: true }); toast(t('set.gemListed', { n: l.length })); view.render(); }
+      catch (e) { toast(gemErr(e), { kind: 'bad' }); }
+    });
   } else if (act === 'fbSend') feedbackSheet();
   else if (act === 'fbDiag') diagSheet();
   else if (act === 'fbShare') shareSheet();

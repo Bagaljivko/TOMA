@@ -4,7 +4,7 @@ import { markName, markRows, markNote } from '../demomark.js';
 import { live } from '../cancel.js';
 import { all, get } from '../store.js';
 import { t, tn } from '../i18n.js';
-import { esc, icon, menu, fmtDate } from '../ui.js';
+import { busyRun, esc, icon, menu, fmtDate } from '../ui.js';
 import { routeInfo } from '../model.js';
 import { manifest, stopList, rooming, kitchen, allTravelers } from '../docs.js';
 import { writeXlsx } from '../xlsxw.js';
@@ -59,7 +59,7 @@ export function docsClick(e, rerender) {
     return true;
   }
   if (pr) { printDoc(pr.dataset.dxPrint); return true; }
-  if (xl) { saveXlsx(xl.dataset.dxXlsx); return true; }
+  if (xl) { busyRun(xl, () => saveXlsx(xl.dataset.dxXlsx)); return true; }
   return false;
 }
 

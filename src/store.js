@@ -60,10 +60,12 @@ let dataVer = 0, prefVer = 0;
 export const stampNow = () => `${dataVer}.${prefVer}.${demoMode()}`;
 
 // ---------------- device + user ----------------
+// Device preferences written by the app itself at start-up / in the background that no screen draws from: they do not count as a change (a tab keeps its drawing).
+const QUIET = new Set(['device', 'primer-since', 'keep-text']);
 const ls = {
   get: (k, d = null) => { try { const v = localStorage.getItem(`${NS}-${k}`); return v == null ? d : JSON.parse(v); } catch { return d; } },
-  set: (k, v) => { prefVer++; try { localStorage.setItem(`${NS}-${k}`, JSON.stringify(v)); } catch {} },
-  del: (k) => { prefVer++; try { localStorage.removeItem(`${NS}-${k}`); } catch {} },
+  set: (k, v) => { if (!QUIET.has(k)) prefVer++; try { localStorage.setItem(`${NS}-${k}`, JSON.stringify(v)); } catch {} },
+  del: (k) => { if (!QUIET.has(k)) prefVer++; try { localStorage.removeItem(`${NS}-${k}`); } catch {} },
   keys: (prefix = '') => { try { return Object.keys(localStorage).filter((k) => k.startsWith(`${NS}-${prefix}`)).map((k) => k.slice(NS.length + 1)); } catch { return []; } },
 };
 /** The space THIS page was opened in (fixed at load): another tab switching the sample on or off must not change where this tab sends things. */

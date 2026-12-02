@@ -6,13 +6,12 @@ const mark = (page, sel) => page.evaluate((s) => { const e = document.querySelec
 const kept = (page, sel) => page.evaluate((s) => document.querySelector(s)?.dataset.kept === '1', sel);
 
 await t('Speed: coming back to a main tab keeps the drawing when nothing changed, and redraws it when a record changed meanwhile', { ...PHONE }, async (page) => {
-  await boot(page, '#/pregled'); await page.waitForTimeout(1500); // start-up writes a few device preferences: one round trip settles them
-  await page.evaluate(() => { location.hash = '#/grupe'; }); await page.waitForTimeout(300);
-  await page.evaluate(() => { location.hash = '#/pregled'; }); await page.waitForTimeout(1500);
+  await boot(page, '#/pregled'); await page.waitForTimeout(2500); // start-up writes a few device preferences: they must not count as a change
   expect(await mark(page, '.v-pregled > *'), 'Pregled is drawn');
   await page.evaluate(() => { location.hash = '#/grupe'; }); await page.waitForTimeout(400);
+  await page.evaluate(() => { location.hash = '#/rute'; }); await page.waitForTimeout(1200);
   await page.evaluate(() => { location.hash = '#/pregled'; }); await page.waitForTimeout(400);
-  expect(await kept(page, '.v-pregled > *'), 'back on Pregled with nothing changed: the same drawing (no redraw)');
+  expect(await kept(page, '.v-pregled > *'), 'Pregled → Grupe → Rute → Pregled: back on Pregled with nothing changed: the same drawing (no redraw)');
   await page.evaluate(() => { location.hash = '#/grupe'; }); await page.waitForTimeout(300);
   await page.evaluate(() => { const s = window.__toma.store, p = s.all('plan')[0]; s.update(p.id, { name: 'Brza promena' }); });
   await page.evaluate(() => { location.hash = '#/pregled'; }); await page.waitForTimeout(500);
@@ -140,4 +139,16 @@ await t('Speed (QA): the Rute map never keeps a ghost pin — two unserved place
   await page.evaluate(() => { const s = window.__toma.store; s.removeMany(s.all('passenger').filter((x) => /^Dbg/.test(x.firstName)).map((x) => x.id)); }); await page.waitForTimeout(900);
   const n3 = await page.locator('.pin.unserved').count();
   expect(n1 === n0 + 2 && n2 === n1 && n3 === n0, `unserved pins: ${n0} → ${n1} → (edited) ${n2} → (deleted) ${n3}`);
+});
+
+await t('Reduced motion: a busy indicator keeps moving (slow rotation, never frozen or flickering) while other loops stop after one pass', { ...PHONE, reducedMotion: 'reduce' }, async (page) => {
+  await boot(page, '#/pregled');
+  await page.evaluate(() => { const d = document.createElement('div'); d.className = 'spin'; d.id = 'dbgspin'; document.body.append(d); const r = document.createElement('div'); r.className = 'room hl'; r.id = 'dbgroom'; document.body.append(r); });
+  const cs = await page.evaluate(() => { const g = (id) => { const c = getComputedStyle(document.getElementById(id)); return { name: c.animationName, dur: c.animationDuration, it: c.animationIterationCount }; }; return { spin: g('dbgspin'), hl: g('dbgroom'), reduce: matchMedia('(prefers-reduced-motion: reduce)').matches }; });
+  expect(cs.reduce, 'reduced motion is on');
+  expect(cs.spin.name === 'spin' && cs.spin.it === 'infinite' && parseFloat(cs.spin.dur) >= 1.2, 'the spinner rotates slowly and keeps going: ' + JSON.stringify(cs.spin));
+  expect(cs.hl.it === '1', 'a one-off highlight pulse still plays once, not on a loop: ' + JSON.stringify(cs.hl));
+  const a = await page.evaluate(() => getComputedStyle(document.getElementById('dbgspin')).transform); await page.waitForTimeout(500);
+  const b = await page.evaluate(() => getComputedStyle(document.getElementById('dbgspin')).transform);
+  expect(a !== b, 'the indicator changes while busy: ' + a + ' → ' + b);
 });

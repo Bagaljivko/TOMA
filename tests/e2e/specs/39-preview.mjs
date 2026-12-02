@@ -1,5 +1,5 @@
 // "Pogledaj kao roditelj" (user: "1 as shown"): the planner sees the REAL v.html page — a side panel with a phone frame + QR on a desktop,
-// the full page with a thin "Primer · Nazad u TOMA" bar on a phone. A preview keeps nothing on the device; a changed departure shows
+// the full page with a thin "Primer · Nazad u TOMU" bar on a phone. A preview keeps nothing on the device; a changed departure shows
 // "Polazak je pomeren a → b" in the page and a warning with "Pošalji izmenu" in the panel.
 import { t, expect, srv, DESK, PHONE } from '../lib.mjs';
 
@@ -34,12 +34,12 @@ await t('Pogledaj kao roditelj: a changed departure — the page says "Polazak j
   const fr = page.frameLocator('.pv-panel iframe'); await fr.locator('.vw-moved').waitFor();
   expect(/Polazak je pomeren \d\d:\d\d → \d\d:\d\d/.test(await fr.locator('.vw-moved').innerText()), 'the page: ' + await fr.locator('.vw-moved').innerText());
 });
-await t('Pogledaj kao roditelj (phone): the real page full screen with a thin "Primer · Nazad u TOMA" bar; nothing is kept; the bar leads back', { ...PHONE }, async (page) => {
+await t('Pogledaj kao roditelj (phone): the real page full screen with a thin "Primer · Nazad u TOMU" bar; nothing is kept; the bar leads back', { ...PHONE }, async (page) => {
   await boot(page, '#/grupe/grp_skola');
   expect(await page.locator('.pv-panel').count() === 0, 'no side panel on a phone');
   await page.locator('[data-act=parents]').click(); await page.locator('.trv-sheet [data-act=preview]').click();
   await page.waitForURL(/v\.html#d=/); await page.locator('.vw-backbar').waitFor();
-  expect(/Primer · Nazad u TOMA/.test(await page.locator('.vw-backbar').innerText()), 'the bar: ' + await page.locator('.vw-backbar').innerText());
+  expect(/Primer · Nazad u TOMU/.test(await page.locator('.vw-backbar').innerText()), 'the bar: ' + await page.locator('.vw-backbar').innerText());
   expect(await page.locator('#vw h1').count() === 1 && await kept(page) === 0, 'the real page, nothing kept');
   const h = await page.locator('.vw-backbar').evaluate((x) => x.getBoundingClientRect().height); expect(h <= 40, 'a thin bar: ' + h);
 });
