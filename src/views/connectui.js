@@ -147,9 +147,10 @@ export function openOverlay() {
     const c = e.target.closest('[data-cn]'); if (c && !moved) connectSheet(c.dataset.cn);
   });
   addEventListener('resize', () => { if (ov === el) { const wasFit = k <= fit + 0.01; fit = Math.min(view.clientWidth / W, view.clientHeight / H); if (wasFit) toFit(); else apply(); } });
-  el._esc = (e) => { if (e.key === 'Escape' && !sheetOpen()) closeOverlay(); }; // (a sheet opened from a node closes first) document.addEventListener('keydown', el._esc);
+  el._esc = (e) => { if (e.key === 'Escape' && !sheetOpen()) closeOverlay(); }; // (a sheet opened from a node closes first)
+  document.addEventListener('keydown', el._esc);
   watch(map);
-  try { if (coarse()) el.requestFullscreen?.().then(() => screen.orientation?.lock?.('landscape').catch(() => {})).catch(() => {}); } catch { /* never fails: an iPhone just shows the fit view */ }
+  try { if (coarse()) fsPending = el.requestFullscreen?.().then(() => screen.orientation?.lock?.('landscape').catch(() => {})).catch(() => {}); } catch { /* never fails: an iPhone just shows the fit view */ }
 }
 export function closeOverlay() {
   if (!ov) return; const el = ov; ov = null;
@@ -172,11 +173,11 @@ const hintArt = (c) => `<svg class="cn-art ${c.tier}" viewBox="0 0 236 150" role
   <rect x="3" y="3" width="230" height="144" rx="14" fill="var(--surface-2)" stroke="var(--line-strong)" stroke-width="1.5" stroke-dasharray="${c.tier === 'idea' ? '1 6' : '7 5'}" stroke-linecap="round"/>
   <g transform="translate(98 34) scale(1.9)" fill="none" stroke="var(--text-2)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">${icon(c.icon).replace(/^<svg[^>]*>|<\/svg>$/g, '')}</g>
   <rect x="52" y="104" width="132" height="7" rx="3.5" fill="var(--line-strong)"/><rect x="72" y="119" width="92" height="7" rx="3.5" fill="var(--line)"/></svg>`;
-const figCaption = (c) => (c.tier === 'on' ? (txt(c.id, 'path') ? `${t('cn.figOn')} · ${txt(c.id, 'path')}` : t('cn.figOn')) : t('cn.figHint'));
+const figCaption = (c) => t(c.tier === 'on' ? 'cn.figOn' : 'cn.figHint');
 function figure(c) {
   const frame = PHONE_FRAME.has(c.id);
   const inner = c.tier === 'on' ? `<div class="cn-shot ${frame ? 'phone' : 'crop'}" data-shot="${c.id}">${hintArt({ ...c, tier: 'on' })}</div>` : `<div class="cn-shot hint">${hintArt(c)}</div>`;
-  return `<aside class="cn-fig">${inner}<p class="cn-figcap">${esc(figCaption(c))}</p></aside>`;
+  return `<aside class="cn-fig"><div class="cn-fig-in">${inner}<p class="cn-figcap">${esc(figCaption(c))}</p></div></aside>`;
 }
 async function fillShot(root, c) {
   const box = root.querySelector('[data-shot]'); if (!box) return;
@@ -186,8 +187,10 @@ async function fillShot(root, c) {
   const art = box.firstElementChild; img.onerror = () => { if (box.isConnected && art) { box.replaceChildren(art); box.classList.remove('has-img'); } };
   box.replaceChildren(img); box.classList.add('has-img'); // (a detached lazy image never loads, so it goes in at once; the blob is local)
 }
+let fsPending = null; // the full-screen request of the map overlay, while it is still being granted
+const leaveFullscreen = () => { const out = () => { try { if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); } catch { /* ignore */ } }; if (fsPending) fsPending.finally(out); else out(); }; // a sheet lives on <body>: it cannot show above a full-screen map
 export function connectSheet(id) {
-  const c = CONNECTIONS.find((x) => x.id === id); if (!c) return;
+  const c = CONNECTIONS.find((x) => x.id === id); if (!c) return; leaveFullscreen();
   if (c.id === 'live') { liveSheet(); return; }
   const need = { none: 'check', key: 'lock', acct: 'user' }[c.needs], working = c.tier === 'on', to = WHERE[c.id];
   const where = txt(c.id, 'path');
@@ -197,7 +200,7 @@ export function connectSheet(id) {
   const pathRow = working && where && to ? `<button type="button" class="set-row btnrow cn-pathrow" data-cn-go="${esc(to)}"><span class="set-ic">${icon('pin')}</span><div class="set-t"><b>${esc(where)}</b></div>${icon('chevR', 'dim')}</button>` : '';
   const s = sheet({
     title: name(c), sub: t(`cn.${c.id}.s`), className: 'cn-sh cn-wide', size: 'lg',
-    actions: [{ label: t('common.close'), kind: 'ghost' }, ...(working && to ? [{ label: t('cn.open'), icon: 'chevR', kind: 'primary', onClick: () => { go(to); } }] : []), ...(c.id === 'gem' ? [{ label: t('gem.setUp'), kind: 'primary', onClick: () => { go('#/podesavanja/gemini'); } }] : [])],
+    actions: [{ label: t('common.close'), kind: 'ghost' }, ...(working && to && c.id !== 'gem' ? [{ label: t('cn.open'), icon: 'chevR', kind: 'primary', onClick: () => { leave(to); return false; } }] : []), ...(c.id === 'gem' ? [{ label: t('gem.setUp'), kind: 'primary', onClick: () => { leave('#/podesavanja/gemini'); return false; } }] : [])],
     body: `<div class="cn-x">${figure(c)}<div class="cn-col">
       <div class="cn-st">${tag(c.tier)}<span class="cn-dd">${dirIc(c.dir)}${esc(t(`cn.${c.dir}`))}</span>${working && where ? `<span class="cn-path">${esc(where)}</span>` : ''}</div>
       ${block(t('cn.hIs'), `${para(txt(c.id, 'is'))}${exTable(c)}`)}
@@ -206,14 +209,17 @@ export function connectSheet(id) {
       ${block(t('cn.hNot'), `${no}${nx}`)}
       ${!working ? `<div class="cn-warn">${icon('info')}<span>${esc(t(c.tier === 'wait' ? 'cn.warnWait' : 'cn.warnIdea'))}</span></div>` : ''}
       <div class="cn-two"><section class="cn-b"><h3 class="cn-h">${esc(t('cn.needs'))}</h3><div class="set-row cn-need"><span class="set-ic">${icon(need)}</span><div class="set-t"><b>${esc(t(`cn.need.${c.needs}`))}</b>${nn}</div></div></section>
-      ${dd ? `<section class="cn-b"><h3 class="cn-h">${esc(t('cn.where'))}</h3><div class="set-row cn-need"><span class="set-ic">${icon(/Drive/i.test(dd) ? 'drive' : 'phone')}</span><div class="set-t"><b>${esc(t(`cn.dirB.${c.dir}`))}</b><small>${esc(dd)}</small></div></div></section>` : ''}</div>
+      ${dd ? `<section class="cn-b"><h3 class="cn-h">${esc(t('cn.where'))}</h3><div class="set-row cn-need"><span class="set-ic">${icon(/Drive/i.test(dd) ? 'drive' : { in: 'download', out: 'upload', both: 'refresh' }[c.dir])}</span><div class="set-t"><b>${esc(t(`cn.dirB.${c.dir}`))}</b><small>${esc(dd)}</small></div></div></section>` : ''}</div>
       ${pathRow}
     </div></div>`,
   });
-  s.el.addEventListener('click', (e) => { const g = e.target.closest('[data-cn-go]'); if (g) { go(g.dataset.cnGo); s.close(); } });
+  sh = s; s.el.addEventListener('click', (e) => { const g = e.target.closest('[data-cn-go]'); if (g) leave(g.dataset.cnGo); });
   fillShot(s.el, c);
 }
+let sh = null; // the open explanation sheet
 function go(to) { closeOverlay(); location.hash = to; }
+/** Close the sheet first (it gives its history entry back), then go: one Back press returns to Povezivanja. */
+function leave(to) { sh?.close(); setTimeout(() => go(to), 160); }
 
 // ---------------- "Roditelji prate put uživo" — coming up (also opened from the Grupe screen's chip and from the map node "live") ----------------
 const liveArt = () => `<svg class="lp-art" viewBox="0 0 320 120" role="img" aria-label="${esc(t('lp.title'))}">
@@ -224,6 +230,7 @@ const liveArt = () => `<svg class="lp-art" viewBox="0 0 320 120" role="img" aria
   <g><rect x="190" y="88" width="100" height="26" rx="13" fill="var(--surface)" stroke="var(--line-strong)"/><text x="240" y="105" text-anchor="middle" font-size="11" fill="var(--text)">${esc(t('lp.bubble2'))}</text></g>
   <text x="30" y="108" text-anchor="middle" font-size="10" fill="var(--muted)">${esc(t('lp.from'))}</text><text x="296" y="54" text-anchor="middle" font-size="10" fill="var(--muted)">${esc(t('lp.to'))}</text></svg>`;
 export function liveSheet() {
+  leaveFullscreen();
   sheet({
     title: t('lp.title'), sub: t('lp.sub'), className: 'cn-sh lp-sh', size: 'md',
     actions: [{ label: t('common.close'), kind: 'primary' }],

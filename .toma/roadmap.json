@@ -1914,6 +1914,13 @@
       "title": "\"Najava pregleda autobusa saobraćajnoj policiji\": a ready letter from the plan (plates, drivers, route, dates, numbers); who sends it, to which police department and how many days ahead = to confirm",
       "status": "proposed",
       "effort": "S"
+    },
+    {
+      "id": "ETURISTA.TRIP",
+      "src": "user 2026-12-02, after the eTurista research (via orchestrator)",
+      "title": "\"eTurista — evidencija putovanja\": agencies have their own eTurista duty — every sold trip (school excursions too) is recorded with every traveller (name, phone, e-mail, home address); a trip can start as a 'predevidencija' and become final once the list is known; agencies log in via eID.gov.rs. TOMA would fill the record from the plan (no double typing). Needs a closed integration spec for agencies (code per agency, test + production, on request from the ministry) and TOMA's own server, the agency's access and a decision on keeping travellers' addresses. In Povezivanja as an idea (tier idea, direction out). First step: request the technical specification.",
+      "status": "proposed",
+      "effort": "L"
     }
   ],
   "done_recently": [

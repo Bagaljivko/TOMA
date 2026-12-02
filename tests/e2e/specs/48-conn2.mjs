@@ -3,7 +3,7 @@ import { t, expect, srv, PHONE, DESK } from '../lib.mjs';
 
 const go = async (page, h) => { await page.goto(srv.base + h); await page.waitForFunction(() => window.__toma?.store.all('group').length); await page.waitForTimeout(900); };
 
-await t('Povezivanja (desktop 1440×900): no legend bar; DANAS / SUTRA captions; 14 · 4 · 8; the whole map fits without scrolling; the hub sits between the column extents; no two nodes overlap; the direction key is at the bottom centre', { ...DESK }, async (page) => {
+await t('Povezivanja (desktop 1440×900): no legend bar; DANAS / SUTRA captions; 14 · 4 · 9; the whole map fits without scrolling; the hub sits between the column extents; no two nodes overlap; the direction key is at the bottom centre', { ...DESK }, async (page) => {
   await go(page, '#/podesavanja/povezivanja');
   const m = await page.evaluate(() => {
     const map = document.querySelector('.cn-mapslot .cn-map'), r = map.getBoundingClientRect();
@@ -14,8 +14,8 @@ await t('Povezivanja (desktop 1440×900): no legend bar; DANAS / SUTRA captions;
     return { legend: document.querySelector('.cn-leg') ? 'bar' : 'none', caps: [...map.querySelectorAll('.cn-cap')].map((e) => e.innerText.trim()), heads: [...map.querySelectorAll('.cn-gh')].map((e) => e.innerText.replace(/\s+/g, ' ').trim()), n: nodes.length, left: nodes.filter((n) => n.side === 'l').length, overlap, mapBottom: r.bottom, vh: innerHeight, hubMid: (hub.top + hub.bottom) / 2, colMid: (top + bot) / 2, keyMid: (key.left + key.right) / 2, mapMid: (r.left + r.right) / 2, keyBottom: key.bottom };
   });
   expect(m.legend === 'none', 'the separate legend bar is gone at ≥ 1120');
-  expect(m.caps.join() === 'DANAS,SUTRA' && /Radi danas\s*14/.test(m.heads[0]) && /Na čekanju\s*4.*Ideje\s*8/.test(m.heads[1]), 'captions and counts: ' + JSON.stringify([m.caps, m.heads]));
-  expect(m.n === 26 && m.left === 14, `26 nodes, 14 on the left (${m.n}, ${m.left})`);
+  expect(m.caps.join() === 'DANAS,SUTRA' && /Radi danas\s*14/.test(m.heads[0]) && /Na čekanju\s*4.*Ideje\s*9/.test(m.heads[1]), 'captions and counts: ' + JSON.stringify([m.caps, m.heads]));
+  expect(m.n === 27 && m.left === 14, `27 nodes, 14 on the left (${m.n}, ${m.left})`);
   expect(m.overlap === 0, 'no two nodes overlap');
   expect(m.mapBottom <= m.vh && m.keyBottom <= m.vh, `the map fits the window without scrolling: bottom ${Math.round(m.mapBottom)} of ${m.vh}`);
   expect(Math.abs(m.hubMid - m.colMid) <= 10, `the hub is centred between the column extents: ${Math.round(m.hubMid)} vs ${Math.round(m.colMid)}`);
@@ -92,7 +92,7 @@ await t('Povezivanja (tablet 1024×768, light and dark; phone dark): lists in tw
   for (const scheme of ['light', 'dark']) {
     await page.emulateMedia({ colorScheme: scheme }); await go(page, '#/podesavanja/povezivanja');
     const r = await page.evaluate(() => ({ map: getComputedStyle(document.querySelector('.cn-mapslot')).display, cols: getComputedStyle(document.querySelector('.cn-lists')).gridTemplateColumns.split(' ').length, over: document.documentElement.scrollWidth > innerWidth + 1, n: document.querySelectorAll('.cn-lists .cn-r').length }));
-    expect(r.map === 'none' && r.cols === 2 && !r.over && r.n === 26, `${scheme}: ${JSON.stringify(r)}`);
+    expect(r.map === 'none' && r.cols === 2 && !r.over && r.n === 27, `${scheme}: ${JSON.stringify(r)}`);
   }
   await page.locator('.cn-lists [data-cn=osig]').first().click(); const s = page.locator('.sheet'); await s.waitFor();
   const fit = await s.evaluate((e) => { const b = e.getBoundingClientRect(); return b.bottom <= innerHeight + 1 && b.right <= innerWidth + 1; });

@@ -2,14 +2,14 @@
 // a drawing (dashed / dotted) for what does not; "Otvori u TOMI" only for working items and it navigates; offline with no picture shows the drawing and the path.
 import { t, expect, srv, PHONE, DESK, devices } from '../lib.mjs';
 
-const IDS = ['drive', 'login', 'xls', 'forms', 'gem', 'link', 'osm', 'wiki', 'wx', 'etur', 'cal', 'msg', 'mail', 'nav', 'live', 'file', 'ips', 'mup', 'gmail', 'auto', 'bank', 'book', 'nar', 'prog', 'osig', 'fly'];
+const IDS = ['drive', 'login', 'xls', 'forms', 'gem', 'link', 'osm', 'wiki', 'wx', 'etur', 'cal', 'msg', 'mail', 'nav', 'live', 'file', 'ips', 'mup', 'gmail', 'auto', 'bank', 'book', 'nar', 'prog', 'osig', 'fly', 'eturista'];
 const ON = IDS.slice(0, 14);
 const go = async (page, h) => { await page.goto(srv.base + h); await page.waitForFunction(() => window.__toma?.store.all('group').length); await page.waitForTimeout(250); };
 const open = async (page, id) => { await page.locator(`.cn-lists [data-cn="${id}"], .cn-mapslot [data-cn="${id}"]`).first().dispatchEvent('click'); await page.locator('.sheet').first().waitFor(); await page.waitForTimeout(320); };
 const close = async (page) => { await page.keyboard.press('Escape'); await page.locator('.sheet').waitFor({ state: 'detached' }); };
 
 for (const [name, opts] of [['desktop 1440×900', { ...DESK }], ['tablet 1024×768', { viewport: { width: 1024, height: 768 } }], ['phone 390×844', { ...PHONE }]]) {
-  await t(`Povezivanja explanations (${name}): all 26 sheets open, fit, no console errors, at most five blocks`, opts, async (page) => {
+  await t(`Povezivanja explanations (${name}): all 27 sheets open, fit, no console errors, at most five blocks`, opts, async (page) => {
     const errs = []; page.on('console', (m) => { if (m.type() === 'error') errs.push(m.text()); }); page.on('pageerror', (e) => errs.push(String(e)));
     await go(page, '#/podesavanja/povezivanja');
     const bad = [];
@@ -29,7 +29,7 @@ await t('Povezivanja explanations: a working item has a lazy, fixed-size picture
   await open(page, 'etur'); await page.locator('.cn-shot img').waitFor();
   const im = await page.locator('.cn-shot img').evaluate((e) => ({ lazy: e.loading, w: e.getAttribute('width'), h: e.getAttribute('height'), nat: e.naturalWidth, async: e.decoding }));
   expect(im.lazy === 'lazy' && im.w === '472' && im.h === '340' && im.nat === 472 && im.async === 'async', 'the picture: ' + JSON.stringify(im));
-  expect(/Ovako izgleda u TOMI · Podaci › Dokumenti i izvoz/.test(await page.locator('.cn-figcap').innerText()), 'caption with the path');
+  expect(/^Ovako izgleda u TOMI$/.test((await page.locator('.cn-figcap').innerText()).trim()) && /Podaci › Dokumenti i izvoz/.test(await page.locator('.cn-st .cn-path').innerText()), 'caption, and the path in the header');
   expect(await page.locator('[data-cn-go], .sheet-f .btn.primary').count() >= 1, 'working: "Otvori u TOMI"'); await close(page);
   for (const [id, cls] of [['mup', 'wait'], ['bank', 'idea']]) {
     await open(page, id); await page.waitForTimeout(300);
@@ -55,7 +55,7 @@ await t('Povezivanja explanations: offline with no copy of the picture the drawi
   await ctx.route('**/img/explain/**', (r) => r.abort('internetdisconnected'));
   await open(page, 'cal'); await page.waitForTimeout(500);
   expect(await page.locator('.cn-shot img').count() === 0 && await page.locator('.cn-art').count() === 1, 'the drawing stays');
-  expect(/Pregled/.test(await page.locator('.cn-figcap').innerText()) && /Šta je to|U TOMI/i.test(await page.locator('.sheet').innerText()), 'the path and the text are there');
+  expect(/Grupe › Stranica za roditelje/.test(await page.locator('.cn-st .cn-path').innerText()) && /Šta je to|U TOMI/i.test(await page.locator('.sheet').innerText()), 'the path and the text are there');
 });
 
 await t('Povezivanja explanations (phone): no picture; the path is a tappable row that opens the screen', { ...PHONE }, async (page) => {
@@ -63,4 +63,30 @@ await t('Povezivanja explanations (phone): no picture; the path is a tappable ro
   expect(await page.locator('.cn-fig').evaluate((e) => getComputedStyle(e).display) === 'none', 'no figure on a phone');
   const row = page.locator('.cn-pathrow'); await row.waitFor(); expect(/Podaci › Dokumenti i izvoz/.test(await row.innerText()), 'the path row');
   await row.click(); await page.waitForFunction(() => location.hash === '#/podaci');
+});
+
+await t('Povezivanja explanations: Gemini has one primary button; "forms" opens Podaci; Back after "Otvori u TOMI" needs one press', { ...DESK }, async (page) => {
+  await go(page, '#/podesavanja/povezivanja'); await open(page, 'gem');
+  expect(await page.locator('.sheet-f .btn.primary').count() === 1 && /Podesi/.test(await page.locator('.sheet-f .btn.primary').innerText()), 'Gemini: only "Podesi" is primary');
+  await close(page); await open(page, 'forms'); await page.locator('.sheet-f .btn.primary').click(); await page.waitForFunction(() => location.hash === '#/podaci');
+  await page.goBack(); await page.waitForFunction(() => location.hash === '#/podesavanja/povezivanja', null, { timeout: 4000 });
+});
+
+await t('Povezivanja explanations (phone): a sheet opened from the full-screen map is on top of it; Escape closes the sheet, then the map', { ...PHONE }, async (page) => {
+  await go(page, '#/podesavanja/povezivanja');
+  await page.locator('[data-cn-open]').click(); await page.locator('.cn-ov').waitFor();
+  await page.locator('.cn-ov [data-cn=drive]').first().dispatchEvent('click'); await page.locator('.sheet').first().waitFor(); await page.waitForTimeout(400);
+  const top = await page.evaluate(() => { const s = document.querySelector('.sheet').getBoundingClientRect(), e = document.elementFromPoint(s.left + s.width / 2, s.top + s.height / 2); return !!e.closest('.sheet'); });
+  expect(top, 'the sheet is above the map');
+  await page.keyboard.press('Escape'); await page.locator('.sheet').waitFor({ state: 'detached' });
+  expect(await page.locator('.cn-ov').count() === 1, 'the map stays after the sheet closes');
+  await page.keyboard.press('Escape'); await page.locator('.cn-ov').waitFor({ state: 'detached' });
+});
+
+await t('Povezivanja explanations: a failed picture fetch is not remembered — back online the picture comes', { ...DESK }, async (page) => {
+  await go(page, '#/podesavanja/povezivanja');
+  await page.route('**/img/explain/**', (r) => r.abort('internetdisconnected'));
+  await open(page, 'cal'); await page.waitForTimeout(400); expect(await page.locator('.cn-shot img').count() === 0, 'offline: the drawing'); await close(page);
+  await page.unroute('**/img/explain/**');
+  await open(page, 'cal'); await page.locator('.cn-shot img').waitFor({ timeout: 5000 });
 });

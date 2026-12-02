@@ -24,7 +24,7 @@ export const CONNECTIONS = [
   { id: 'file', tier: 'wait', dir: 'out', icon: 'upload', needs: 'none' },
   { id: 'ips', tier: 'wait', dir: 'out', icon: 'fit', needs: 'none' },
   { id: 'mup', tier: 'wait', dir: 'out', icon: 'shield', needs: 'none' },
-  // Ideje (8)
+  // Ideje (9)
   { id: 'gmail', tier: 'idea', dir: 'out', icon: 'mail', needs: 'acct' },
   { id: 'auto', tier: 'idea', dir: 'in', icon: 'refresh', needs: 'acct' },
   { id: 'bank', tier: 'idea', dir: 'in', icon: 'wallet', needs: 'none' },
@@ -33,14 +33,15 @@ export const CONNECTIONS = [
   { id: 'prog', tier: 'idea', dir: 'out', icon: 'star', needs: 'none' },
   { id: 'osig', tier: 'idea', dir: 'out', icon: 'shield', needs: 'none' },
   { id: 'fly', tier: 'idea', dir: 'in', icon: 'globe', needs: 'none' },
+  { id: 'eturista', tier: 'idea', dir: 'out', icon: 'docCheck', needs: 'acct' },
 ];
 export const byTier = (tier) => CONNECTIONS.filter((c) => c.tier === tier);
 export const KEYS = ['n', 's', 'pb', 'pt', 'tm', 'no', 'nx', 'd']; // required for every item: name, sub, story headline, story, what TOMA does (or would), what it does not do, next step, where the data goes. Optional: is (what it is), k (needs note), ex (example table), path (working items)
 
 /** Where a WORKING connection lives in the app: the address to open ("Otvori u TOMI") and the path words shown in the sheet header (i18n keys cn.<id>.path). Only tier 'on' items have one. */
 export const WHERE = {
-  drive: '#/podesavanja/google-drive', login: '#/podesavanja/google-drive', xls: '#/podaci', forms: '#/grupe', gem: '#/podesavanja/gemini', link: '#/grupe', osm: '#/rute',
-  wiki: '#/sobe', wx: '#/pregled', etur: '#/podaci', cal: '#/pregled', msg: '#/grupe', mail: '#/sobe', nav: '#/rute',
+  drive: '#/podesavanja/google-drive', login: '#/podesavanja/google-drive', xls: '#/podaci', forms: '#/podaci', gem: '#/podesavanja/gemini', link: '#/grupe', osm: '#/rute',
+  wiki: '#/sobe', wx: '#/grupe', etur: '#/podaci', cal: '#/grupe', msg: '#/grupe', mail: '#/sobe', nav: '#/rute',
 };
 /** Features used by the driver / guide / parent on their phone get a phone frame in the explanation picture; the rest get a plain crop of the planner's card. */
 export const PHONE_FRAME = new Set(['link', 'nav', 'live']);

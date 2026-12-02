@@ -2103,7 +2103,7 @@ body.tour-bar .dm-frame { display: none; } /* the walkthrough's bar already says
 @media (min-width: 760px) { .cn-pathrow { display: none; } .cn-wide .cn-fig { display: block; } .cn-wide .cn-shot:not(.hint) { max-height: 150px; } .cn-wide .cn-shot:not(.hint) img { object-fit: cover; object-position: top; max-height: 150px; } .cn-wide .cn-shot.phone { display: none; } }
 @media (min-width: 900px) {
   .cn-wide .cn-x { display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: 22px; align-items: start; }
-  .cn-wide .cn-fig { display: block; position: sticky; top: 0; margin: 0; padding: 14px; border-radius: var(--r-card); background: var(--surface-2); }
+  .cn-wide .cn-fig { display: block; align-self: stretch; margin: 0; padding: 14px; border-radius: var(--r-card); background: transparent; box-shadow: inset 0 0 0 1px var(--line); } .cn-fig-in { position: sticky; top: 0; }
   .cn-wide .cn-shot { max-width: 180px; } .cn-wide .cn-shot:not(.hint), .cn-wide .cn-shot:not(.hint) img { max-height: none; } .cn-wide .cn-shot.phone { display: grid; width: 180px; }
   .cn-two { grid-template-columns: 1fr 1fr; }
 }
@@ -2113,4 +2113,6 @@ body.tour-bar .dm-frame { display: none; } /* the walkthrough's bar already says
   .cn-wide .cn-shot { max-width: 236px; } .cn-wide .cn-shot.phone { width: 236px; }
   .cn-col { max-width: 66ch; }
 }
-@media (max-width: 759px) { .cn-wide .cn-fig { display: none; } .cn-st .cn-path { display: none; } }
+@media (max-width: 759px) { .cn-wide .cn-fig { display: none; } .cn-st .cn-path { display: none; } .cn-ex .tbl th, .cn-ex .tbl td { padding: 6px 7px; } .cn-ex { -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 22px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 22px), transparent); } }
+/* a sheet opened from the full-screen map sits above it */
+body:has(.cn-ov) .sheet-back { z-index: 1400; }

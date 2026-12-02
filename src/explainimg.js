@@ -15,6 +15,6 @@ export async function explainImg(id, dark, lang) {
     if (!r) { const f = await fetch(u); if (f.ok && /^image\//.test(f.headers.get('content-type') || '')) { if (c) await c.put(u, f.clone()).catch(() => {}); r = f; } }
     if (r) out = URL.createObjectURL(await r.blob());
   } catch { /* offline or blocked: the drawing stays */ }
-  urls.set(u, out);
+  if (out) urls.set(u, out); // a miss is not remembered: back online the next opening tries again
   return out;
 }

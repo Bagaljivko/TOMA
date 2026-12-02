@@ -6,15 +6,15 @@ import { CONNECTIONS, byTier } from '../src/connect.js';
 
 test('the frame: span = the longer column, H = 52 + span + 46, the hub sits in the middle of the span', () => {
   const G = geom();
-  assert.equal(G.nL, 14); assert.equal(G.nR, 12);
-  assert.equal(G.span, Math.max(14 * 51, 12 * G.pitchR + 14));
+  assert.equal(G.nL, 14); assert.equal(G.nR, 13);
+  assert.equal(G.span, Math.max(14 * 51, 13 * G.pitchR + 14));
   assert.equal(G.H, 52 + G.span + 46); assert.equal(G.CY, 52 + G.span / 2);
   assert.ok(G.pitchR >= 51 && G.pitchR <= 62, 'pitchR is clamped to 51–62');
   assert.equal(G.H, 812); // 14 × 51 = 714
 });
 test('every node has a place; the hub is centred between the column extents (±10 px); no two nodes in a column overlap; the columns do not meet the hub', () => {
   const G = geom(), ys = Object.values(G.pos).map((p) => p.y);
-  assert.equal(Object.keys(G.pos).length, 26);
+  assert.equal(Object.keys(G.pos).length, 27);
   assert.ok(Math.abs((Math.min(...ys) - CH / 2 + Math.max(...ys) + CH / 2) / 2 - G.CY) <= 10, 'hub centred');
   for (const side of ['l', 'r']) {
     const col = CONNECTIONS.filter((c) => G.pos[c.id].side === side).map((c) => G.pos[c.id]).sort((a, b) => a.y - b.y);

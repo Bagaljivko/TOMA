@@ -8,48 +8,44 @@ import { serve } from '../tests/e2e/serve.mjs';
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const { chromium, devices } = createRequire(join(ROOT, 'package.json'))('playwright');
 export const W = 472, H = 340;
-// id: [address, [selectors tried in order, the first visible one is cropped], phone?]  — a phone frame is used for what the driver / guide / parent sees
+// id: { hash, click?: a selector tapped first (opens a sheet), sel: the element the crop is anchored to ('html' = the window), ox / oy: offset from its top-left corner, phone?: a phone-sized window }
+// The crop is CW × CH CSS px (aspect 472 : 340) taken at 2× and scaled to 472 × 340, so text keeps close to its real size. The sample plan only; no network.
+const CW = 320, CH = Math.round(320 * 340 / 472);
 export const SHOTS = {
-  drive: ['#/podesavanja/google-drive', ['.pane-scroll'], false, 760],
-  login: ['#/podesavanja/google-drive', ['.pane-scroll'], false, 760],
-  xls: ['#/podaci', ['.dropzone', '.data-drop', '.v-podaci .pane-scroll', '.pane-scroll']],
-  forms: ['#/grupe', ['.gd-head', '.v-grupe .pane-scroll', '.pane-scroll']],
-  gem: ['#/podesavanja/gemini', ['.set-card', '.pane-scroll']],
-  link: ['#/grupe/grp_skola', ['.gd-head', '.pane-scroll'], true],
-  osm: ['#/rute', ['.rt-card', '.v-rute .pane-scroll', '.pane-scroll']],
-  wiki: ['#/sobe', ['.hotel-card', '.room-hotel', '.v-sobe .pane-scroll', '.pane-scroll']],
-  wx: ['#/pregled', ['.wx', '.dash-weather', '.v-pregled .pane-scroll', '.pane-scroll']],
-  etur: ['#/podaci', ['.dx-card', '.v-podaci .pane-scroll', '.pane-scroll']],
-  cal: ['#/pregled', ['.dash-hero', '.pane-scroll'], false, 560],
-  msg: ['#/grupe/grp_skola', ['.gd-head', '.pane-scroll']],
-  mail: ['#/sobe', ['.hotel-card', '.v-sobe .pane-scroll', '.pane-scroll']],
-  nav: ['#/rute', ['.rt-card', '.v-rute .pane-scroll', '.pane-scroll'], true],
+  drive: { hash: '#/podesavanja', sel: 'html', ox: 370, oy: 92 },
+  login: { hash: '#/podesavanja', sel: 'html', ox: 370, oy: 178 },
+  xls: { hash: '#/podaci', sel: 'html', ox: 255, oy: 10 },
+  forms: { hash: '#/podaci', sel: 'html', ox: 262, oy: 585 },
+  gem: { hash: '#/podesavanja/gemini', sel: '.pane-scroll', ox: 0, oy: 0 },
+  link: { hash: '#/grupe/grp_skola', sel: 'html', ox: 35, oy: 70, phone: true },
+  osm: { hash: '#/rute', sel: '.pane-scroll', ox: 0, oy: 0 },
+  wiki: { hash: '#/sobe', sel: 'html', ox: 250, oy: 140 },
+  wx: { hash: '#/grupe/grp_skola', sel: 'html', ox: 250, oy: 520 },
+  etur: { hash: '#/podaci', sel: 'html', ox: 262, oy: 285 },
+  cal: { hash: '#/grupe/grp_skola', sel: 'html', ox: 250, oy: 520 },
+  msg: { hash: '#/grupe/grp_skola', click: '[data-act=remind], .gd-acts .btn:has-text("Poruke")', sel: '.sheet', ox: 0, oy: 0 },
+  mail: { hash: '#/sobe', click: '[data-act=kitchen]', sel: '.sheet', ox: 0, oy: 0 },
+  nav: { hash: '#/rute', sel: 'html', ox: 35, oy: 60, phone: true },
 };
 export async function makeShots(ids = Object.keys(SHOTS), out = join(ROOT, 'img', 'explain')) {
   mkdirSync(out, { recursive: true });
   const srv = await serve(ROOT), browser = await chromium.launch(), done = [], rz = await (await browser.newContext()).newPage();
   try {
-    for (const lang of ['sr', 'en']) for (const dark of [false, true]) {
-      for (const phone of [false, true]) {
-        const ctx = await browser.newContext(phone ? { ...devices['iPhone 13'], colorScheme: dark ? 'dark' : 'light', serviceWorkers: 'block' } : { viewport: { width: 1280, height: 820 }, deviceScaleFactor: 1, colorScheme: dark ? 'dark' : 'light', serviceWorkers: 'block' });
-        await ctx.addInitScript((l) => { try { localStorage.setItem('toma-lang', JSON.stringify(l)); localStorage.setItem('toma-theme', JSON.stringify('auto')); } catch { /* ignore */ } }, lang);
-        const page = await ctx.newPage();
-        for (const id of ids) {
-          const [hash, sels, isPhone, cropW] = SHOTS[id]; if (!!isPhone !== phone) continue;
-          await page.goto(srv.base + hash); await page.waitForFunction(() => window.__toma?.store.all('group').length, null, { timeout: 30000 }); await page.waitForTimeout(700);
-          let box = null;
-          for (const s of sels) { const l = page.locator(s + ':visible').first(); if (await l.count()) { box = await l.boundingBox(); if (box && box.height > 40) break; } }
-          const file = join(out, `${id}-${dark ? 'd' : 'l'}-${lang}.jpg`);
-          const clip = box ? { x: Math.max(0, box.x), y: Math.max(0, box.y), width: Math.min(box.width, cropW || (phone ? 390 : 1280)), height: Math.min(box.height, 4000) } : undefined;
-          // crop to the picture's aspect (472 × 340), anchored at the top-left of the card, then scale to 472 wide
-          const asp = W / H, w = clip ? clip.width : 1280, h = clip ? clip.height : 820, cw = Math.min(w, h * asp), ch = cw / asp;
-          const c2 = clip ? { x: clip.x, y: clip.y, width: Math.max(1, Math.round(cw)), height: Math.max(1, Math.round(ch)) } : { x: 0, y: 0, width: 640, height: 460 };
-          const buf = await page.screenshot({ type: 'png', clip: c2, scale: 'css' });
-          writeFileSync(file, await toJpeg(rz, buf));
-          done.push([id, lang, dark ? 'd' : 'l', statSync(file).size]);
-        }
-        await ctx.close();
+    for (const lang of ['sr', 'en']) for (const dark of [false, true]) for (const phone of [false, true]) {
+      const ctx = await browser.newContext(phone ? { ...devices['iPhone 13'], deviceScaleFactor: 2, colorScheme: dark ? 'dark' : 'light', serviceWorkers: 'block' } : { viewport: { width: 1280, height: 820 }, deviceScaleFactor: 2, colorScheme: dark ? 'dark' : 'light', serviceWorkers: 'block' });
+      await ctx.addInitScript((l) => { try { localStorage.setItem('toma-lang', JSON.stringify(l)); localStorage.setItem('toma-theme', JSON.stringify('auto')); } catch { /* ignore */ } }, lang);
+      const page = await ctx.newPage();
+      for (const id of ids) {
+        const c = SHOTS[id]; if (!!c.phone !== phone) continue;
+        await page.goto(srv.base + c.hash); await page.waitForFunction(() => window.__toma?.store.all('group').length, null, { timeout: 30000 }); await page.waitForTimeout(700);
+        if (c.click) { await page.locator(c.click).first().click(); await page.waitForTimeout(700); }
+        const box = await page.locator(c.sel + ':visible').first().boundingBox() || { x: 0, y: 0 };
+        const vp = page.viewportSize(), x = Math.max(0, Math.min(box.x + c.ox, vp.width - CW)), y = Math.max(0, Math.min(box.y + c.oy, vp.height - CH));
+        const png = await page.screenshot({ type: 'png', clip: { x, y, width: CW, height: CH } });
+        const file = join(out, `${id}-${dark ? 'd' : 'l'}-${lang}.jpg`); writeFileSync(file, await toJpeg(rz, png));
+        done.push([id, lang, dark ? 'd' : 'l', statSync(file).size]);
       }
+      await ctx.close();
     }
   } finally { await browser.close(); await srv.close?.(); }
   return done;
