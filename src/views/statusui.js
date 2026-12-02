@@ -10,6 +10,7 @@ import { removeMany } from '../store.js';
 import { KINDS, LATE_MIN, REASONS, PROBLEMS, buildStatus, parseStatus, matchWho, statusText, latestStatus, isDuplicate, reportedMs } from '../status.js';
 import { sendLinks } from '../links.js';
 import { go } from '../nav.js';
+import { parseFieldNote } from '../fieldnotes.js';
 
 const ICON = { left: 'play', arrived: 'pin', late: 'clock', problem: 'warn' };
 const nowHm = () => { const d = new Date(); return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; };
@@ -65,7 +66,7 @@ export function statusTagHtml(where) {
  */
 export function statusPlannerSheet({ vehicleId = null, groupId = null, dir = 'out' } = {}) {
   const owner = () => get(vehicleId) || get(groupId);
-  let parsed = null, target = null;
+  let parsed = null, target = null, fieldNote = null;
   const s = sheet({
     title: t('st.p.title'), sub: owner() ? owner().name : t('st.p.sub'), size: 'md', className: 'st-sheet st-planner',
     body: `<label class="fld"><span>${esc(t('st.p.paste'))}</span><textarea data-paste rows="3" placeholder="${esc(t('st.p.pastePh'))}"></textarea></label>
@@ -91,8 +92,16 @@ export function statusPlannerSheet({ vehicleId = null, groupId = null, dir = 'ou
   const label = (id, gid) => (id ? get(id)?.name : gid ? get(gid)?.name : '') || '';
   B.addEventListener('click', (e) => {
     if (e.target.closest('[data-act=read]')) {
-      parsed = parseStatus(B.querySelector('[data-paste]').value); target = null;
-      const box = B.querySelector('[data-found]');
+      const box = B.querySelector('[data-found]'), pastedText = B.querySelector('[data-paste]').value;
+      const fn = parseFieldNote(pastedText); fieldNote = null; // V1b: a note from the guide's page (head count, incident, note)
+      if (fn) {
+        parsed = null; target = matchWho(fn.who);
+        if (!target?.groupId) { target = null; box.innerHTML = `<p class="note">${icon('info')}<span>${esc(t('fn.p.unmatched', { who: fn.who }))}</span></p>`; return; }
+        fieldNote = { ...fn, groupId: target.groupId };
+        box.innerHTML = `<div class="st-found fn-found"><span><b>${esc(t('fn.p.found'))} · ${esc(get(target.groupId)?.name || '')}</b><small>${esc(fn.text)}${fn.at ? ` · ${esc(fn.at)}` : ''}</small><small class="muted">${esc(t('fn.p.unchecked'))}</small></span><button type="button" class="btn primary" data-act="applyNote">${esc(t('fn.p.save'))}</button></div>`;
+        return;
+      }
+      parsed = parseStatus(pastedText); target = null;
       if (!parsed) { box.innerHTML = `<p class="note">${icon('info')}<span>${esc(t('st.p.unknown'))}</span></p>`; return; }
       target = matchWho(parsed.who); // never "whatever is open": an unknown name stays unknown
       const st = { ...parsed, reportedAt: parsed.at };
@@ -100,6 +109,12 @@ export function statusPlannerSheet({ vehicleId = null, groupId = null, dir = 'ou
         ? `<div class="st-found"><span><b>${esc(label(target.vehicleId, target.groupId))}</b><small>${esc(statusText(st))}${parsed.dir === 'back' ? ` · ${esc(t('st.p.back'))}` : ''}</small></span><button type="button" class="btn primary" data-act="apply">${esc(t('st.p.apply'))}</button></div>`
         : `<p class="note">${icon('info')}<span>${esc(t('st.p.unmatched', { who: parsed.who }))}</span></p>`;
       return;
+    }
+    if (e.target.closest('[data-act=applyNote]') && fieldNote) {
+      const dup = all('note', (x) => x.kind === 'field' && x.groupId === fieldNote.groupId && x.text === fieldNote.text && Date.now() - (x.at || 0) < 36 * 3600e3);
+      if (dup.length) { toast(t('st.p.dup')); return; }
+      create('note', { kind: 'field', text: fieldNote.text.slice(0, 3000), who: '', groupId: fieldNote.groupId, at: Date.now() });
+      toast(t('fn.p.saved')); B.querySelector('[data-found]').innerHTML = ''; B.querySelector('[data-paste]').value = ''; fieldNote = null; return;
     }
     if (e.target.closest('[data-act=apply]') && parsed && target) {
       record({ kind: parsed.kind, ...target, min: parsed.min ?? undefined, eta: parsed.eta || undefined, reportedAt: parsed.at || nowHm(), why: parsed.why || undefined, dir: parsed.dir, src: 'paste' });

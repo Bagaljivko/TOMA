@@ -97,13 +97,14 @@ export function exportRows(list, labels = {}) {
 export { roundTo };
 
 // ---- archive / restore with the summary (the store's setArchived is the primitive) ----
-import { update, currentTripId } from './store.js';
+import { update, currentTripId, allTrips, tripOf, removeMany } from './store.js';
 import { eraseRecs, nudgeRecs } from './recs.js';
 import { sweepTranscripts } from './transcripts.js';
 /** Archive: the figures of the day are kept in plan.summary, so the trip still counts after its travelers' data is cleared. */
 /** Both answer whether it really happened, so a caller never says "archived" after a refused write. */
 export function archiveTrip(id) {
   const p = getAny(id), ok = !!p && update(id, { archived: true, archivedAt: Date.now(), summary: nextSummary(p, liveFigures(p)) })?.archived === true;
+  if (ok) { const gone = allTrips('note', (x) => x.kind === 'field').filter((x) => tripOf(x.id) === id).map((x) => x.id); if (gone.length) removeMany(gone, { force: true }); } // V1b: the guide's notes from the road leave with the trip (what they said is not kept after the trip)
   if (ok) sweepTranscripts().catch(() => {}); // the kept call texts of an archived trip go (they never outlive the recordings)
   if (ok) eraseRecs({ trip: id }).then(nudgeRecs, () => {}); // VA: the recordings of an archived trip go to the Drive trash (and any still waiting on this phone are dropped)
   return ok;
