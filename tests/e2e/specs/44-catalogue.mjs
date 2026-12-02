@@ -129,3 +129,26 @@ await t('Dodaj hotel is reachable on desktop with one hotel and with up to four 
   await page.evaluate(() => { const S = window.__toma.store; S.removeMany(S.all('hotel').slice(1).map((h) => h.id)); }); await page.waitForTimeout(400);
   expect(await page.locator('.v-sobe [data-hs=add]').count() === 1 && await page.locator('.v-sobe .hpc').count() === 0, 'one hotel: no cards, still an add button');
 });
+await t('Katalog hotela (phone / tablet): long-press a row → selection mode; taps toggle rows (they do not open the hotel); the bar offers "Dodaj u putovanje" and "Spoji duplikate"; × leaves the mode; the "Izaberi" chip does the same without a long-press', { ...PHONE }, async (page) => {
+  await FULL(page); await boot(page, '#/podaci/profili/katalog');
+  const row = (name) => page.locator('.hc-r', { hasText: name }).first();
+  const press = async (name) => { const r = row(name); await r.dispatchEvent('pointerdown', { pointerType: 'touch' }); await page.waitForTimeout(650); await r.dispatchEvent('pointerup', { pointerType: 'touch' }); await r.dispatchEvent('click'); };
+  await press('Hotel Palisad');
+  const bar = page.locator('.hc-bar'); await bar.waitFor();
+  expect(/1 izabrano/.test(await bar.innerText()) && await page.locator('.hc-pick-cb').count() === 12 && await page.locator('.pf-sheet').count() === 0, 'a long press selects the row and shows checkboxes; the press did not open the hotel: ' + (await bar.innerText()).replace(/\s+/g, ' '));
+  await row('Hotel Palisad Zlatibor').click();
+  expect(/2 izabrano/.test(await bar.innerText()) && await page.locator('.pf-sheet').count() === 0 && await bar.locator('[data-cat-act=merge]').isEnabled(), 'a tap toggles (2 selected, merge enabled, no sheet)');
+  await row('Hotel Palisad Zlatibor').click();
+  expect(/1 izabrano/.test(await bar.innerText()) && await bar.locator('[data-cat-act=merge]').isDisabled(), 'a second tap unselects');
+  const n0 = await page.evaluate(() => window.__toma.store.all('hotel').length);
+  await bar.locator('[data-cat-act=toTrip]').click(); await page.waitForTimeout(400);
+  expect(await page.evaluate(() => window.__toma.store.all('hotel').length) === n0, 'a hotel the trip already has is not added twice'); // Palisad is already in the sample trip: nothing added, the mode ends
+  expect(await page.locator('.hc-bar').count() === 0 && await page.locator('.hc-pick-cb').count() === 0, 'the mode ends after the action');
+  await page.locator('[data-cat-fil=select]').click(); await page.waitForTimeout(200);
+  expect(await page.locator('.hc-bar').count() === 1 && await page.locator('.hc-pick-cb').count() === 12, 'the "Izaberi" chip enters the mode without a long press');
+  await row('Hotel Omorika Tara').click(); await row('Hotel Putnik Kopaonik').click();
+  await bar.locator('[data-cat-act=toTrip]').click(); await page.waitForTimeout(400);
+  expect(await page.evaluate(() => window.__toma.store.all('hotel').length) === n0 + 2, 'two hotels added to the trip from the phone selection');
+  await page.locator('[data-cat-fil=select]').click(); await page.locator('.hc-bar').waitFor(); await bar.locator('[data-cat-act=clear]').click(); await page.waitForTimeout(200);
+  expect(await page.locator('.hc-bar').count() === 0, '× leaves the mode');
+});

@@ -28,3 +28,21 @@ test('no text claims TOMA has "no server" — it says no database of its own; th
   assert.match(DICTS.sr['cn.cal.d'], /TOMA ništa ne šalje — otvara tvoj kalendar.*Google i Outlook/); assert.match(DICTS.sr['cn.wiki.d'], /Naziv i grad hotela/); assert.match(DICTS.sr['cn.nav.d'], /sve stanice rute/); assert.match(DICTS.sr['cn.msg.d'], /TOMA ništa ne šalje — otvara/);
   assert.match(DICTS.sr['cn.gem.w'], /fotografije, PDF-ove i nalepljene spiskove/); assert.match(DICTS.sr['cn.gem.d'], /Samo delovi koje pošalješ/);
 });
+
+test('Povezivanja tells the truth (agency expert check of v0.66.0): who sees the forecast and the calendar buttons, who registers guests, what a key is, what is exported, what navigation opens', () => {
+  const sr = DICTS.sr, en = DICTS.en;
+  assert.ok(!/u planu/.test(sr['cn.wx.w']) && /roditelje/.test(sr['cn.wx.w']), 'the forecast is on the parents’ page only');
+  assert.ok(!/^Polazak i povratak ubaciš/.test(sr['cn.cal.w']) && /roditelji i vozač/i.test(sr['cn.cal.w']), 'the calendar buttons are for parents and the driver');
+  assert.ok(!/njihova|njenu/.test(sr['cn.cal.d']), 'no awkward "njihova veb strana … njenu adresu"');
+  assert.ok(!/ti radiš sam/.test(sr['cn.etur.w']) && /hotel/.test(sr['cn.etur.w']) && /bez broja dokumenta/.test(sr['cn.etur.w']), 'the hotel registers guests; the list has no document number');
+  assert.ok(!/\(besplatan,/.test(sr['cn.gem.k']) && /plać/.test(sr['cn.gem.k']), 'the key is not just "free"');
+  assert.ok(/govor/.test(sr['cn.gem.d']) && /besplatnom ključu/.test(sr['cn.gem.d']) && /Drive/.test(sr['cn.gem.d']), 'speech goes to Gemini and is kept in Drive; a free key lets Google use it');
+  assert.ok(!/uplate izvezi/.test(sr['cn.xls.w']) && /zbirove uplata/.test(sr['cn.xls.w']), 'payments: totals only');
+  assert.ok(/Google Maps/.test(sr['cn.nav.d']) && /9 stanica/.test(sr['cn.nav.d']) && /sve stanice rute/.test(sr['cn.nav.d']), 'the full route only in Google Maps, 9 stops');
+  assert.ok(!/mesta/.test(sr['cn.wiki.s']) && !/mesta/.test(sr['cn.wiki.w']), 'photos are looked up for hotels only');
+  assert.ok(/pregledač/.test(sr['cn.foot']) && /nema svoju bazu .*Google-u, MET Norway-u, OpenStreetMap-u.*Wikimedia.*Microsoftu/.test(sr['cn.foot']), 'the footer names the browser’s speech recognition');
+  assert.ok(/roditelje/.test(sr['cn.drive.w']) && /vodiča/.test(sr['cn.drive.w']), 'Drive also holds the parents’ page and the guide’s list');
+  assert.ok(!/prodavac/.test(sr['cn.login.w']) && /Gmail-u/.test(sr['cn.gmail.s']));
+  for (const k of ['cn.wx.w', 'cn.cal.w', 'cn.etur.w', 'cn.gem.d', 'cn.xls.w', 'cn.nav.d', 'cn.wiki.s', 'cn.foot', 'cn.drive.w']) assert.ok(en[k] && en[k] !== sr[k], 'en ' + k);
+  assert.ok(!/in the plan and on/.test(en['cn.wx.w']) && /registers the guests/.test(en['cn.etur.w']) && /Google Maps/.test(en['cn.nav.d']) && !/hotels and places/.test(en['cn.wiki.w']));
+});

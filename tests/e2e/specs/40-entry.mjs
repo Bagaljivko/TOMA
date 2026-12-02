@@ -12,7 +12,7 @@ await t('E3 (phone): an empty plan shows "3 koraka do plana" — one orange acti
   expect(/3 koraka do plana/.test(txt) && /Naziv i datum/.test(txt) && /Putnici/.test(txt) && /Vozila i hotel/.test(txt), 'the three steps: ' + txt.replace(/\n/g, ' | ').slice(0, 220));
   expect(!/100\s?%/.test(txt) && !/Sve je spremno/.test(txt) && await page.locator('.dash-kpis, .dash-hero, .dash-ready, .dash-tiles').count() === 0, 'no zero tiles, no readiness');
   expect(await e3.locator('.btn.primary').count() === 1 && /Uvezi spisak/.test(await e3.locator('.btn.primary').innerText()) && /Grupa ručno/.test(txt), 'one primary action: Uvezi spisak, plus Grupa ručno');
-  expect(/Ispričaj šta ste dogovorili — Toma beleži i sređuje dalje/.test(txt) && /Isprobaj TOMA/.test(txt) && !/Snimi/.test(txt), 'the rows below, Reci Tomi with the agreed wording');
+  expect(/Ispričaj šta ste dogovorili — Toma beleži i sređuje dalje/.test(txt) && /Isprobaj TOMU/.test(txt) && !/Snimi/.test(txt), 'the rows below, Reci Tomi with the agreed wording');
   const o = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth); expect(o <= 0, 'no horizontal overflow: ' + o);
 });
 await t('E3: each step ticks off as data arrives, "Grupa ručno" opens the group sheet, with travelers the normal Pregled takes over', { ...DESK }, async (page) => {
@@ -31,10 +31,10 @@ await t('E3: each step ticks off as data arrives, "Grupa ručno" opens the group
 await t('Isprobaj TOMA: the About screen has the row in its own group below the About card; from real work it switches to the sample and starts the walkthrough; Ctrl+K has the entry', { ...DESK }, async (page) => {
   await FULL(page); await boot(page); await page.evaluate(() => localStorage.setItem('toma-demo', 'false')); await boot(page, '#/podesavanja/o-aplikaciji'); // (not real(): its init script would switch the sample off again after the reload)
   const row = page.locator('[data-act=primer]'); await row.waitFor();
-  expect(/Isprobaj TOMA/.test(await row.innerText()) && /Primer agencije i kratak obilazak/.test(await row.innerText()), 'the row says what it is');
+  expect(/Isprobaj TOMU/.test(await row.innerText()) && /Primer agencije i kratak obilazak/.test(await row.innerText()), 'the row says what it is');
   expect(await row.evaluate((r) => !!r.closest('.set-group') && r.closest('.set-sec').previousElementSibling?.classList.contains('about')), 'in its own .set-group, directly below the About card');
   await page.keyboard.press('Control+k'); await page.locator('[data-pal]').fill('Isprobaj');
-  await page.locator('.pal-it').first().waitFor(); expect(/Isprobaj TOMA/.test(await page.locator('.pal-it').first().innerText()), 'Ctrl+K lists it'); await page.keyboard.press('Escape');
+  await page.locator('.pal-it').first().waitFor(); expect(/Isprobaj TOMU/.test(await page.locator('.pal-it').first().innerText()), 'Ctrl+K lists it'); await page.keyboard.press('Escape');
   await row.click();
   await page.waitForLoadState('load'); await page.waitForFunction(() => window.__toma); 
   await page.locator('.tour-card h3').waitFor({ timeout: 5000 });

@@ -3,7 +3,7 @@
 import { markName } from '../demomark.js';
 import { local, setTrip, currentTripId, demoMode } from '../store.js';
 import { t, tn } from '../i18n.js';
-import { esc, icon, seg, onSeg, toast, fmtNum, fmtDate } from '../ui.js';
+import { busyRun, esc, icon, seg, onSeg, toast, fmtNum, fmtDate } from '../ui.js';
 import { allFigures, totals, seasonOf, exportRows, EXPORT_COLUMNS } from '../analytics.js';
 import { money, todayIso } from '../payments.js';
 import { writeXlsx } from '../xlsxw.js';
@@ -50,7 +50,7 @@ const view = {
       const b = e.target.closest('[data-act]'); if (!b) return;
       if (b.dataset.act === 'open') { const id = b.closest('[data-trip]').dataset.trip; if (setTrip(id)) app.go('#/pregled'); }
       else if (b.dataset.act === 'back') app.go('#/putovanja');
-      else if (b.dataset.act === 'export') saveXlsx();
+      else if (b.dataset.act === 'export') busyRun(b, saveXlsx);
     });
   },
   show() { this.render(); },
