@@ -1,5 +1,6 @@
 // Dokumenti i izvoz (plans 5.2 / 5.3 / 6.2) — the card on Podaci: five lists from the plan, each printed (A4, ink only)
 // or saved as a real Excel file. Rows come from src/docs.js; the .xlsx from src/xlsxw.js. Nothing leaves the device.
+import { markName, markRows, markNote } from '../demomark.js';
 import { live } from '../cancel.js';
 import { all, get } from '../store.js';
 import { t, tn } from '../i18n.js';
@@ -102,7 +103,7 @@ function printDoc(k) {
     <table class="pd-tbl"><thead><tr>${p.columns.map((c) => `<th>${esc(c)}</th>`).join('')}</tr></thead><tbody>${p.rows.map((r) => `<tr>${r.map((v) => `<td>${esc(v)}</td>`).join('')}</tr>`).join('')}</tbody></table>
     ${p.foot.map((f) => `<p class="dx-foot">${esc(f)}</p>`).join('')}
     ${p.sign ? `<div class="dx-sign">${['dx.sign.driver', 'dx.sign.guide', 'dx.sign.agency'].map((s) => `<span>${esc(t(s))}</span>`).join('')}</div>` : ''}
-    <footer class="pd-f">${esc(t('trv.printed', { d: fmtDate(Date.now(), { day: 'numeric', month: 'long', year: 'numeric' }) }))}</footer></article>`).join('');
+    <footer class="pd-f">${esc([markNote(), t('trv.printed', { d: fmtDate(Date.now(), { day: 'numeric', month: 'long', year: 'numeric' }) })].filter(Boolean).join(' · '))}</footer></article>`).join('');
   document.body.append(doc);
   const done = () => { doc.remove(); removeEventListener('afterprint', done); };
   addEventListener('afterprint', done);
@@ -116,11 +117,11 @@ export const fileName = (s) => String(s).replace(/[đĐ]/g, (c) => (c === 'đ' ?
 async function saveXlsx(k) {
   const ps = pages(k);
   if (!ps.length) return;
-  const bytes = await writeXlsx(ps.map((p) => ({ name: p.sheet, rows: [p.columns, ...p.rows] })));
+  const bytes = await writeXlsx(ps.map((p) => ({ name: p.sheet, rows: [p.columns, ...markRows(p.rows, p.columns.length)] })));
   const plan = all('plan')[0] || {};
   const a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob([bytes], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }));
-  a.download = fileName(`${t(`dx.${k}`)} - ${plan.name || 'TOMA'}`) + '.xlsx';
+  a.download = fileName(markName(`${t(`dx.${k}`)} - ${plan.name || 'TOMA'}`)) + '.xlsx';
   a.click(); // not added to the page, so the app's link router never sees it
   setTimeout(() => URL.revokeObjectURL(a.href), 4000);
 }

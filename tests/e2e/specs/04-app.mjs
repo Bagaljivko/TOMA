@@ -227,10 +227,10 @@ await t('rooms: automatic assignment proposes, applies (everyone has a room) and
   await page.locator('.sheet .note').waitFor(); // explains the family of five
   await page.locator('.sheet .btn.primary').click();
   await page.locator('.toast').filter({ hasText: /primenjen/ }).waitFor();
-  await page.waitForFunction(() => document.querySelector('[data-act=issues][data-sev=error] b')?.textContent === '1', null, { timeout: 5000 });
+  await page.waitForFunction(() => document.querySelector('[data-act=onlyIssues] b')?.textContent === '1', null, { timeout: 5000 });
   expect(await page.locator('[data-act=unassigned] b').innerText() === '0', 'nobody without a room');
   await page.keyboard.press('Control+z');
-  await page.waitForFunction(() => document.querySelector('[data-act=issues][data-sev=error] b')?.textContent === '2', null, { timeout: 5000 });
+  await page.waitForFunction(() => document.querySelector('[data-act=onlyIssues] b')?.textContent === '2', null, { timeout: 5000 });
 });
 
 // a real .xlsx (zip of XML), built here with node's zlib

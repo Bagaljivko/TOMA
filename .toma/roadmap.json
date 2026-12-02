@@ -1746,7 +1746,7 @@
       "id": "LK.short",
       "src": "user 2026-12-02",
       "title": "Short links everywhere: compact schema encoding, Drive-hosted package (short id+key link) with self-contained fallback, message with the link alone on the last line, size-budget test per link type; later toma.link/abc on the new hosting",
-      "status": "PARTLY BUILT in v0.62.0: the parents' page is a short hosted link (sealed Drive file, neutral name, updated in place, fallback #d=), messages end with the link alone (test), size budget test on the self-contained parents link. NOT built: driver sheet stays self-contained by the toma-tech-privacy review (boarding names); compact schema encoding / packing-list flag for the fallback links; intake form link; toma.link/abc on the new hosting.",
+      "status": "PARTLY BUILT in v0.63.0: the parents' page is a short hosted link (sealed Drive file, neutral name, updated in place, fallback #d=), messages end with the link alone (test), size budget test on the self-contained parents link. NOT built: driver sheet stays self-contained by the toma-tech-privacy review (boarding names); compact schema encoding / packing-list flag for the fallback links; intake form link; toma.link/abc on the new hosting.",
       "effort": "L"
     },
     {

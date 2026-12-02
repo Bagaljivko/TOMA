@@ -1,6 +1,7 @@
 // Shell helpers shared by main.js and the views: theme, keyboard shortcuts sheet, command palette, install banner.
 import { all, local, undoStep, redoStep, undoDepth, demoMode } from './store.js';
 import { resetPrimer, leavePrimer, tryPrimer } from './primer.js';
+import { faqSheet } from './views/faqui.js';
 import { t, setLang, getLang } from './i18n.js';
 import { esc, icon, sheet, layout, modKey, fullName, toast } from './ui.js';
 import { isStandalone, inAppBrowser } from './install.js';
@@ -25,7 +26,7 @@ export function showShortcuts() {
     [t('nav.groups'), [['N', t('kbd.newGroup')], ['/', t('kbd.search')], ['↑ ↓  Enter', t('kbd.rows')], [`${modKey()}+A`, t('kbd.selectAll')], ['M', t('kbd.moveSel')], ['Del', t('kbd.deleteSel')]]],
     [t('nav.data'), [[`${modKey()}+Enter`, t('kbd.import')]]],
   ];
-  sheet({ title: t('set.shortcuts'), size: 'md', body: `<div class="kbd-grid">${groups.map(([title, rows]) => `<section><h3>${esc(title)}</h3>${rows.map(([key, d]) => `<div class="kbd-row"><span>${esc(d)}</span><span class="keys">${key.includes('+') ? k(key) : `<kbd>${esc(key)}</kbd>`}</span></div>`).join('')}</section>`).join('')}</div>` });
+  sheet({ title: t('set.shortcuts'), size: 'md', body: `<div class="kbd-grid">${groups.map(([title, rows]) => `<section><h3>${esc(title)}</h3>${rows.map(([key, d]) => `<div class="kbd-row"><span>${esc(d)}</span><span class="keys">${key.includes('+') ? k(key) : `<kbd>${esc(key)}</kbd>`}</span></div>`).join('')}</section>`).join('')}</div>`, actions: [{ label: t('fq.menu'), kind: 'ghost', onClick: () => { setTimeout(faqSheet, 0); } }, { label: t('common.close'), kind: 'primary' }] });
 }
 
 /** Command palette: screens, groups, passengers, quick actions. */
@@ -37,6 +38,7 @@ export function openPalette(go) {
     { ic: 'keyboard', label: t('set.shortcuts'), run: showShortcuts },
     { ic: 'star', label: t('ex.try'), run: () => tryPrimer() },
     { ic: 'link', label: t('cn.title'), run: () => go('#/podesavanja/povezivanja') },
+    { ic: 'info', label: t('fq.menu'), run: faqSheet },
     ...(demoMode() ? [{ ic: 'undo', label: t('ex.reset'), run: resetPrimer }, { ic: 'back', label: t('ex.leave'), run: leavePrimer }] : []),
     { ic: 'play', label: t('tour.title'), run: () => startTour(go) },
     { ic: 'play', label: t('tour.moreTitle'), run: () => startTour(go, 'more') },
