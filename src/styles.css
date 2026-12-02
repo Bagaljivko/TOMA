@@ -1104,9 +1104,9 @@ select { -webkit-appearance: none; appearance: none; background-image: url("data
 /* guided tour: spotlight (a hole in a dim layer) + card; one-time first-launch offer */
 .tour { position: fixed; inset: 0; z-index: 1400; pointer-events: auto; transition: opacity .2s; }
 .tour.out { opacity: 0; }
-.tour-hole { position: fixed; border-radius: var(--r-field); box-shadow: 0 0 0 9999px rgba(10, 10, 11, .58); outline: 2px solid rgba(255, 255, 255, .85); transition: top .25s, left .25s, width .25s, height .25s; pointer-events: none; display: none; }
-.tour-card { position: fixed; background: var(--surface); color: var(--text); border-radius: var(--r-row); padding: 14px 16px 14px; box-shadow: 0 24px 64px rgba(0, 0, 0, .3); transition: top .25s, left .25s, opacity .15s; }
-.tour-card.busy { opacity: .6; }
+.tour-hole { position: fixed; border-radius: var(--r-field); box-shadow: 0 0 0 9999px rgba(10, 10, 11, .58); outline: 2px solid rgba(255, 255, 255, .85); pointer-events: none; display: none; }
+.tour-card { position: fixed; background: var(--surface); color: var(--text); border-radius: var(--r-row); padding: 14px 16px 14px; box-shadow: 0 24px 64px rgba(0, 0, 0, .3); transition: opacity .15s; }
+.tour-card.busy { opacity: 0; visibility: hidden; transition: none; } /* between steps nothing of the old card shows */
 .tour-top { display: flex; align-items: center; justify-content: space-between; margin: -4px -6px 2px 0; } .tour-n { font: 600 calc(11.5px * var(--ts)) var(--mono); color: var(--muted); letter-spacing: .06em; }
 .tour-card h3 { margin: 0 0 4px; font-size: calc(17px * var(--ts)); font-weight: 650; } .tour-card p { margin: 0; color: var(--text-2); font-size: calc(14px * var(--ts)); line-height: 1.45; }
 .tour-dots { display: flex; gap: 5px; margin: 12px 0 10px; } .tour-dots i { width: 6px; height: 6px; border-radius: 50%; background: var(--muted); opacity: .4; } .tour-dots i.on { opacity: 1; background: var(--accent); width: 16px; border-radius: var(--r-pill); }
@@ -1999,3 +1999,5 @@ svg.ln.wait line { stroke: var(--muted); stroke-dasharray: 6 4; } svg.ln.idea li
 .dm-frame .icon-btn { min-width: 44px; min-height: 44px; color: var(--muted); }
 .tour-primer { position: fixed; top: 0; left: 0; right: 0; z-index: 2; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 0 4px 0 16px; min-height: 44px; background: var(--surface); color: var(--text); border-bottom: 1px solid var(--line); font-size: calc(12px * var(--ts)); letter-spacing: .08em; font-weight: 650; }
 .tour-primer button { all: unset; cursor: pointer; display: inline-grid; place-items: center; min-width: 44px; min-height: 44px; color: var(--muted); } .tour-primer button:focus-visible { outline: 2px solid currentColor; border-radius: var(--r-field); }
+
+body.tour-bar #shell { top: 44px; } /* the walkthrough's DEMO bar: the page (and its title) starts below it */

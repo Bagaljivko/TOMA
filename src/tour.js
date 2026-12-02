@@ -19,7 +19,7 @@ const TOURS = {
     { hash: '#/grupe/grp_lipa', sel: ['.v-grupe .gd-acts [data-act=remind]'], key: 'p4', trip: 'pln_lipa' },
     { hash: '#/grupe/grp_jelovac', sel: ['.v-grupe .gd-acts [data-act=pay]'], key: 'p5', trip: 'pln_jelovac' },
     { hash: '#/grupe/grp_lipa', sel: ['.v-grupe .gd-acts [data-act=parents]'], key: 'p6', trip: 'pln_lipa' },
-    { hash: '#/podesavanja/povezivanja', sel: ['.cx-map', '.cx-lists'], key: 'p7' },
+    { hash: '#/podesavanja/povezivanja', sel: ['.v-podesavanja .cn-wrap', '.v-podesavanja .cn-li', '.v-podesavanja .cn-page'], key: 'p7' },
   ],
   first: [
     { hash: '#/pregled', sel: ['.dash-hero', '[data-e3]'], key: 'trip' },
@@ -49,7 +49,7 @@ const hashOf = (step) => (typeof step.hash === 'function' ? step.hash() : step.h
 let state = null;
 const visible = (el) => el && el.getClientRects().length && getComputedStyle(el).visibility !== 'hidden';
 const find = (step) => { for (const s of step.sel) { const el = [...document.querySelectorAll(s)].find(visible); if (el) return step.up ? el.closest(step.up) || el : el; } return null; };
-const wait = (step, ms = 6000) => new Promise((res) => { const t0 = Date.now(); const tick = () => { const el = find(step); if (el || Date.now() - t0 > ms) res(el); else setTimeout(tick, 60); }; tick(); });
+const wait = (step, ms = 2500) => new Promise((res) => { const t0 = Date.now(); const tick = () => { const el = find(step); if (el || Date.now() - t0 > ms) res(el); else setTimeout(tick, 60); }; tick(); });
 
 function place() {
   if (!state) return;
@@ -85,7 +85,8 @@ async function show(i) {
   if (step.trip && currentTripId() !== step.trip) { setTrip(step.trip); await new Promise((r) => setTimeout(r, 120)); } // the walk follows the sample's own trips
   if (location.hash.split('?')[0] !== want) state.go(want);
   const card = state.root.querySelector('.tour-card');
-  card.classList.add('busy');
+  card.classList.add('busy'); // the old card and its spotlight disappear AT ONCE: never stale text, never a hole on the wrong thing while the next screen is found
+  state.root.querySelector('.tour-hole').style.display = 'none';
   const el = await wait(step);
   if (!state || state.i !== i) return;
   el?.scrollIntoView({ block: 'center', behavior: 'instant' });
@@ -104,6 +105,7 @@ export function endTour(done = false) {
   const { root, onKey, id, onHash } = state;
   state = null; if (onHash) removeEventListener('hashchange', onHash);
   removeEventListener('keydown', onKey, true); removeEventListener('resize', place); removeEventListener('scroll', place, true);
+  document.body.classList.remove('tour-bar');
   root.classList.add('out'); setTimeout(() => root.remove(), 200);
   if (id === 'primer' && currentTripId() !== 'pln_zlatibor') setTrip('pln_zlatibor'); // the walk ends where the sample starts
   if (id !== 'more' && id !== 'primer') local.set('tour-offered', true); // the second tour never uses up the first launch's offer
@@ -115,6 +117,7 @@ export function startTour(go, id = 'first') {
   if (state) return;
   document.querySelector('.tour-offer')?.remove();
   const root = document.createElement('div');
+  if (id === 'primer') document.body.classList.add('tour-bar'); // the page starts below the top bar
   root.className = 'tour'; root.setAttribute('role', 'dialog'); root.setAttribute('aria-modal', 'true'); root.setAttribute('aria-label', t(id === 'more' ? 'tour.moreTitle' : id === 'primer' ? 'tour.pTitle' : 'tour.title'));
   root.innerHTML = `${id === 'primer' ? `<div class="tour-primer"><span>${esc(t('ex.demoRow'))}</span><button type="button" data-tour="leave" aria-label="${esc(t('ex.leaveDemo'))}" title="${esc(t('ex.leaveDemo'))}">${icon('x')}</button></div>` : ''}<div class="tour-hole"></div><div class="tour-card"></div>`;
   document.body.append(root);

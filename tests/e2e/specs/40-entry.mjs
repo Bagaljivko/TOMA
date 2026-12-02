@@ -83,3 +83,29 @@ await t('Isprobaj TOMA (QA): the PRIMER bar never covers what a step lights or t
   await page.goBack(); await page.waitForTimeout(500);
   expect(await page.locator('.tour').count() === 0, 'Back ends the walk');
 });
+
+await t('Isprobaj TOMA (phone, dark, 4× slower CPU): step 6/7 → 7/7 — the old card is gone at once, the new one is opaque, lights the connections list (not a row that is no target) and shows in well under a second', { ...PHONE, colorScheme: 'dark' }, async (page) => {
+  await FULL(page); await boot(page);
+  const cdp = await page.context().newCDPSession(page); await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 });
+  await page.evaluate(async () => { const m = await import('./src/primer.js'); m.tryPrimer((h) => { location.hash = h; }); });
+  const card = page.locator('.tour-card');
+  for (let i = 0; i < 8; i++) { await page.waitForFunction(() => /\d\/7/.test(document.querySelector('.tour-card')?.innerText || '') && !document.querySelector('.tour-card.busy'), null, { timeout: 15000 }); const tx = (await card.innerText()).trim(); if (/^6\/7/.test(tx)) break; const n = tx.slice(0, 3); await page.locator('[data-tour=next]').click(); await page.waitForFunction((k) => !(document.querySelector('.tour-card')?.innerText || '').startsWith(k) || document.querySelector('.tour-card.busy'), n, { timeout: 5000 }); }
+  expect(/^6\/7/.test((await card.innerText()).trim()), 'on step 6/7');
+  const res = await page.evaluate(() => new Promise((resolve) => {
+    const t0 = performance.now(), seen = { stale: 0, frames: 0, ok: null };
+    document.querySelector('[data-tour=next]').click();
+    const tick = () => {
+      const c = document.querySelector('.tour-card'), cs = c && getComputedStyle(c), txt = c?.innerText || '', shown = cs && cs.visibility !== 'hidden' && +cs.opacity > 0.01;
+      seen.frames++;
+      if (/^6\/7/.test(txt.trim()) && shown && location.hash.includes('povezivanja')) seen.stale++; // the old card still visible after the navigation
+      if (/^7\/7/.test(txt.trim()) && shown && +cs.opacity === 1 && !c.classList.contains('busy')) { const h = document.querySelector('.tour-hole'), hr = h.getBoundingClientRect(), tgt = document.querySelector('.v-podesavanja .cn-wrap, .v-podesavanja .cn-li, .v-podesavanja .cn-page')?.getBoundingClientRect(); seen.ok = { ms: Math.round(performance.now() - t0), bg: cs.backgroundColor, hole: hr.height > 0 && getComputedStyle(h).display !== 'none', overlap: tgt ? hr.top < tgt.bottom && hr.bottom > tgt.top : false }; return resolve(seen); }
+      if (performance.now() - t0 > 9000) return resolve(seen);
+      requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+  }));
+  expect(res.ok, 'the 7/7 card appeared');
+  expect(res.ok.ms < 500, 'from Dalje to the next card: ' + res.ok.ms + ' ms at 4× CPU');
+  expect(res.stale === 0, 'no frame shows the old 6/7 card after the page changed: ' + res.stale);
+  expect(/^rgb\(/.test(res.ok.bg) && res.ok.hole && res.ok.overlap, 'an opaque card and a hole on the connections list: ' + JSON.stringify(res.ok));
+});
