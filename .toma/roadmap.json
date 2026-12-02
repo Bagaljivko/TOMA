@@ -1783,6 +1783,34 @@
       "title": "Phone/tablet selection mode in Katalog hotela: long-press → select, bottom bar Dodaj u putovanje / Spoji duplikate (today multi-select is desktop-only; on phone and tablet a row adds one hotel at a time)",
       "status": "done (branch claude/j-hcphone, pending release)",
       "effort": "M"
+    },
+    {
+      "id": "NOTIFY",
+      "src": "orchestrator 2026-12-02 (user: \"Throw them in the idea side and add them to the ideas into the roadmap anyway\")",
+      "title": "Automatic short status messages to parents and travelers in their messaging apps during a kids' trip, there and back (\"pravimo pauzu\", \"ovde smo sada\", \"stižemo za ~20 min\")",
+      "status": "proposed",
+      "effort": "L"
+    },
+    {
+      "id": "LIVE",
+      "src": "orchestrator 2026-12-02 (user: \"Throw them in the idea side and add them to the ideas into the roadmap anyway\")",
+      "title": "Live location of the bus or guide (from the driver's or guide's phone) for the agency and parents until arrival, both directions",
+      "status": "proposed",
+      "effort": "L"
+    },
+    {
+      "id": "CONN2",
+      "src": "orchestrator 2026-12-02 (user: \"Throw them in the idea side and add them to the ideas into the roadmap anyway\")",
+      "title": "Povezivanja v2: animated loop (pulses along lines in their data direction, breathing hub ring); phone-landscape full-screen map with pinch-zoom; phone-portrait animated mini-hub + \"rotate for the full map\" hint; balanced desktop layout; per item \"Primer iz prakse / Kako radi sada / Gde još može\"; NOTIFY and LIVE as idea nodes. Mockups shown to the user, NOT approved — do not build until the orchestrator sends the approved spec. No Google/Waze/Gemini brand logos without approval: TOMA's own pictograms.",
+      "status": "proposed",
+      "effort": "L"
+    },
+    {
+      "id": "GRAMMAR",
+      "src": "orchestrator 2026-12-02 (user: \"Throw them in the idea side and add them to the ideas into the roadmap anyway\")",
+      "title": "Decline TOMA like the name Toma across all sr strings (\"u TOMU\", \"Nazad u TOMU\", \"Instaliraj TOMU\", \"Podeli TOMU\", \"noviju verziju TOME\", \"Ažuriraj TOMU\", \"u TOMI\", \"Prvi put u TOMI?\", \"zalepi u TOMU\", \"Ovo nije kopija plana iz TOME\"); the app stays feminine (\"TOMA je instalirana\"); the Reci Tomi persona unchanged. Unit test rejects \"u TOMA\\b\", \"TOMA-u\", \"TOMA-i\" in sr strings.",
+      "status": "in progress (J, next release)",
+      "effort": "S"
     }
   ],
   "done_recently": [

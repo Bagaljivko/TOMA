@@ -159,7 +159,7 @@ const ONCE = '.btn.primary, .sheet-f .btn, button[type=submit], .btnrow, [data-o
 let lastTap = { sig: '', t: 0 };
 const tapSig = (b) => `${b.tagName}|${b.className}|${b.getAttribute('data-act') || ''}|${b.getAttribute('data-id') || ''}|${(b.textContent || '').trim().slice(0, 40)}`;
 document.addEventListener('click', (e) => {
-  const b = e.target?.closest?.(ONCE); if (!b) return;
+  const b = e.target?.closest?.(ONCE); if (!b || b.closest('.tour')) return; // the walkthrough's Next / Back are meant to be tapped one after the other
   const sig = tapSig(b), now = performance.now();
   if (sig === lastTap.sig && now - lastTap.t < 450) { e.stopImmediatePropagation(); e.preventDefault(); return; }
   lastTap = { sig, t: now };
