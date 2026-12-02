@@ -88,7 +88,7 @@ await t('who-with (MI.10): "Nije on?" re-chooses inline (rows, no trash); all co
   expect(wire[0] && !wire[1], 'in no template and in no trip copy (the address book is shared by every trip, see 33-contacts-shared)');
   expect(!/Petrović|marko@vuk/.test(await page.evaluate(() => { const hx = document.querySelector('.dash-health'); return hx ? hx.innerText : ''; })), 'not in the readiness list');
   // erase all on the privacy page; the notes stay
-  await page.goto(srv.base + '#/podesavanja/podaci-i-privatnost'); await page.waitForTimeout(400);
+  await page.evaluate(() => { location.hash = '#/podesavanja/podaci-i-privatnost'; }); await page.locator('[data-contacts-n]').waitFor({ timeout: 8000 }); // (a hash-only page.goto once did not take effect in a full run: the address stayed at #/reci-tomi)
   expect(/Sačuvanih kontakata: 2/.test(await page.locator('[data-contacts-n]').innerText()), 'the count is shown (no list)');
   await page.evaluate(() => { const S = window.__toma.store, c = S.all('contact')[0]; S.create('task', { title: 'Poslati ponudu', source: 'promise', contactId: c.id, who: c.name }); S.all('note').filter((n) => n.contactId).forEach((n) => S.update(n.id, { who: c.name })); });
   await page.locator('[data-act=eraseContacts]').click();
