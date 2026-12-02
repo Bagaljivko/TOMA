@@ -111,7 +111,7 @@ await t('payments (6.7): money is in no link — driver, guide, parents', { ...D
   await page.evaluate(({ id, pax }) => { const S = window.__toma.store; S.update(id, { price: 7777, rates: [{ date: '2020-01-01', amount: 1234 }, { date: '2099-01-01', amount: 0 }] }); S.update(pax[0], { price: 6543 }); S.create('payment', { groupId: id, paxId: pax[0], kind: 'in', amount: 4321, date: '2026-01-01', note: 'tajna beleška' }); }, g);
   const out = await page.evaluate(async ({ id }) => {
     const S = window.__toma.store, sh = await import('./src/share.js'), v = S.all('vehicle')[0];
-    return JSON.stringify([sh.travelerPackage(id), sh.guidePackage(id), sh.driverPackage(v.id)]);
+    return JSON.stringify([sh.travelerPackage(id), sh.guidePackage(id), sh.driverPackage(v.id)].map((p) => ({ ...p, at: 0 }))); // (`at` is the clock in milliseconds: its digits can spell 1234 or 4321 for a moment and fail this by chance)
   }, g);
   expect(out.length > 200 && !/7777|1234|6543|4321|tajna|price|payment/.test(out), 'no amount in the three packages');
   const doc = await page.evaluate(async () => { const D = await import('./src/docs.js'); return JSON.stringify(D.allTravelers ? D.allTravelers() : D); });
