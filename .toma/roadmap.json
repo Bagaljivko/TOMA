@@ -426,6 +426,10 @@
     {
       "date": "2026-12-01",
       "what": "User approved the desktop mockup ('Ok go for it'). v0.55.0 builds the Reci Tomi middle pane at >=1440 (list / selected call / Danas rail) from F's card pieces; the rest of the drawn desktop was already live in v0.49.0. The MI.5 nudge has a slot in the pane (F's)."
+    },
+    {
+      "date": "2026-12-01",
+      "what": "Playback with a canned recording is CANCELLED (honest version only). MI.16 parked until a real team uses TOMA and after the lawyer hour. Demo mode (rich data, reset, Pitanja sheet) is J's; F keeps relative sample dates (v0.59.0) and checks that a real recording in the sample space works."
     }
   ],
   "now": "N9g built (v0.30.0): SYNC_V 2, on its own branch claude/n9g-syncv, waiting for N9h to ship first and for the flaky-aware runner. Then MI.3 after N9 is left to whoever continues.",
@@ -1491,7 +1495,7 @@
       "id": "MI.16",
       "src": "user's word 2026-11-30 (relayed)",
       "title": "'Teme razgovora': a team-level overview of what the salespeople talk about most (topics, objections, budgets mentioned) across calls, in Pregled poslovanja / analytics, from the structured fields",
-      "status": "proposed — privacy review done 2026-12-01 (toma-tech-privacy): GO with conditions: on-device aggregate from fixed enumerated fields only (objection type, budget band, month bucket, call count; a keyword dictionary for free text), never card.brief/obstacles text, NEVER `important`; a theme shows only with >=5 calls and >=3 distinct trips/clients else 'Ostalo'; no names/per-rep split/ranking/drill-down/export/trends under 30 days; no model call, nothing stored; planner/owner only, otherwise a v5 consent line or default-off switch; flag the employee-monitoring question for the lawyer hour; mockup first. Not started: needs the user's OK + lawyer-hour sign-off",
+      "status": "PARKED (orchestrator, user choice 2026-12-01): build only once a real team uses TOMA and after the lawyer hour. Review result (toma-tech-privacy) stays: GO with the recorded conditions.",
       "effort": "M",
       "depends": [
         "MI.15"
@@ -1677,6 +1681,34 @@
       "depends": [
         "OP1.2"
       ]
+    },
+    {
+      "id": "F.v59",
+      "src": "orchestrator 2026-12-01 + toma-tech-privacy",
+      "title": "v0.59.0 privacy fixes: (1) recordings DB and recovery marker split by space (sample: toma-audio-demo; marker carries `space`; recovery never crosses spaces); (2) guide link refused in the sample plan (no Drive write); (3) sample trip dates relative to today (departure +10 days, SEED_VERSION 5)",
+      "status": "built in v0.59.0 (tests fail on the old code first)",
+      "effort": "S"
+    },
+    {
+      "id": "PB",
+      "src": "orchestrator 2026-12-01",
+      "title": "Scripted Reci Tomi playback in demo mode (canned recording)",
+      "status": "CANCELLED by the user — the honest version: no canned recording. F only makes sure a real recording in the sample space works end to end and shows the honest \"sačuvano\" state without internet/key.",
+      "effort": "—"
+    },
+    {
+      "id": "IP.2",
+      "src": "integrations agent",
+      "title": "Bank-statement import: match payments to \"poziv na broj\" (CSV/XML from the bank), mark instalments paid",
+      "status": "proposed (no build)",
+      "effort": "M"
+    },
+    {
+      "id": "IP.3",
+      "src": "integrations agent",
+      "title": "Accountant export (CSV) for Minimax / Pantheon: invoices and payments per trip",
+      "status": "proposed (no build)",
+      "effort": "M"
     }
   ],
   "done_recently": [

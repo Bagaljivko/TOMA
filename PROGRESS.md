@@ -802,3 +802,10 @@ User decision (relayed 2026-12-01): no popups after recording; everything happen
 - **MI.16 privacy review (toma-tech-privacy): GO with conditions** — see the roadmap item; nothing built, needs the user's OK and the lawyer hour.
 - Tests: e2e 37-inline (OP1.3 phone + pane, MI.5b no-reply), 36-nudge (keys); all fail on the old code.
 - **QA of OP1.3 / MI.5b, fixed fail-first:** the questions are asked on the feed card only when that card is visible and no other sheet is open (the group notes and Svi zadaci keep the old sheets — a hidden Reci Tomi card swallowed the tap); the Danas chip counts e-mails without a reply ("1 e-mail bez odgovora"); the reminder line reads "Nema odgovora na e-mail: {ime}" (no case problem). Known: e-mails marked sent before v0.56 have no time and are never listed; "Još ne" keeps the reminder daily (no snooze); the Danas rows are not tappable.
+
+## (next release) v0.59.0 — sample and real data stay apart
+- **Recovery never crosses spaces:** the recordings database is per space (`toma-audio-demo` for the sample, `toma-audio` for real data) and the recovery marker carries `space`; a cut-off call is only brought back in the space it was recorded in. Unit test in recovery.test.mjs fails on the old code.
+- **Guide link in the sample plan:** refused with a calm line ("probni plan…"), no button, nothing written to Drive. e2e 14-guide new test fails on the old code; the other guide tests now run on real data (sample records moved into the real space first).
+- **Sample dates relative to today** (departure +10 days, return +12; import log and "optimized" stamps too; SEED_VERSION 5). tests/sampledates.test.mjs fails on the old code.
+- Playback demo CANCELLED by the user; MI.16 parked; IP.2 / IP.3 proposed.
+- **Not covered:** clips recorded in the sample before this release stay in the real audio store (orphaned, never shown).

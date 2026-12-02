@@ -6,6 +6,7 @@ import { t, expect, srv, DESK, PHONE } from '../lib.mjs';
 const OSM = (lat, lon, name, village) => ({ lat: String(lat), lon: String(lon), name, type: 'attraction', address: { village } });
 const geo = (page) => page.route('https://nominatim.openstreetmap.org/**', (r) => { const q = decodeURIComponent(new URL(r.request().url()).searchParams.get('q') || '').toLowerCase(); r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(q.includes('sirog') ? [OSM(43.6858, 19.8872, 'Muzej na otvorenom Staro selo', 'Sirogojno')] : q.includes('stopi') ? [OSM(43.7029, 19.8542, 'Stopića pećina', 'Rožanstvo')] : []) }); });
 const ready = async (page, hash = '#/rute') => {
+  await page.context().clock.setFixedTime(new Date(2026, 11, 1, 12, 0)); // v0.59: the sample trip leaves 10 days after "today" — these tests are written for 11–13 December, so today is pinned to 1 December
   await page.goto(srv.base + hash); await page.waitForFunction(() => window.__toma?.store.all('route').length);
   // the screen is drawn a moment after the data is there — wait for it (reading the day strip too early failed one full run)
   await page.waitForFunction((rute) => (rute ? document.querySelector('.v-rute .vcard, .v-rute .stoplist') && document.querySelector('.v-rute [data-slot=sub]')?.textContent : document.querySelector('[data-health]')), hash.startsWith('#/rute'));
@@ -149,6 +150,7 @@ await t('days (6.4): the return is edited like the departure (order, vehicle), g
   await page.locator(`.dy-change [data-to="${spare}"]`).click();
   await page.waitForFunction((v) => window.__toma.store.all('leg', (l) => l.kind === 'back' && l.vehicleId === v && l.paxOf === 'veh_1').length === 1, spare);
   const card = left.locator(`.vcard[data-veh="${spare}"]:not(.idle)`); await card.waitFor();
+  await page.waitForFunction(([sel, n]) => document.querySelector(sel)?.innerText.startsWith(n), [`.vcard[data-veh="${spare}"]:not(.idle) .vload b`, String(riders)]).catch(() => {}); // the load figure is drawn a moment after the card
   expect((await card.locator('.vload b').innerText()).startsWith(String(riders)), `the other bus carries the same ${riders} travelers: ` + await card.locator('.vload b').innerText());
   expect(await page.evaluate(() => window.__toma.store.all('passenger', (p) => p.vehicleId === 'veh_1').length) === riders, 'nobody was reassigned on the departure');
   // the driver's sheet for the way home

@@ -104,3 +104,18 @@ test('QA-VA2-4: a clip that could not be stored is not thrown away after ten min
   const res = await recoverRecording({ store, ...io, now: () => 99999 + ENDED_KEEP_MS + 1, isLive: () => false, addTake: () => ({ id: 'tk' }) });
   assert.equal(res?.takeId, 'tk', 'recovered instead of cleaned up');
 });
+
+test('v0.59: a cut-off call is only recovered in the space it was recorded in (sample vs real never cross)', async () => {
+  const mkStore = (space) => { const s = mem(); s.set('rec-live', { sid: 'abc12xyz99', space, mime: 'audio/webm', startedAt: 1000, at: 1000, n: 1 }); return s; };
+  for (const [recordedIn, open] of [['real', 'demo'], ['demo', 'real']]) {
+    blobs.clear(); blobs.set('rcv_abc12xyz99_00000', new Blob([new Uint8Array(MIN_BYTES + 10)]));
+    const store = mkStore(recordedIn), added = [];
+    const r = await recoverRecording({ store, now: () => 1000 + STALE_MS + 5000, isLive: () => false, space: open, addTake: (x) => { added.push(x); return { id: 't1' }; }, ...io });
+    assert.equal(r, null, `${recordedIn} call must not come back inside ${open}`); assert.equal(added.length, 0);
+    assert.ok(store.get('rec-live'), 'marker kept for its own space'); assert.equal(blobs.size, 1);
+  }
+  blobs.clear(); blobs.set('rcv_abc12xyz99_00000', new Blob([new Uint8Array(MIN_BYTES + 10)]));
+  const store = mkStore('real'), added = [];
+  const r = await recoverRecording({ store, now: () => 1000 + STALE_MS + 5000, isLive: () => false, space: 'real', addTake: (x) => { added.push(x); return { id: 't1' }; }, ...io });
+  assert.ok(r?.takeId, 'same space recovers');
+});

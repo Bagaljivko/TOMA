@@ -5,8 +5,9 @@
 import { t, expect, srv, browser, DESK, PHONE, createFakeDrive, installDrive, settle } from '../lib.mjs';
 import { GOOGLE_API_KEY } from '../../../src/config.js';
 
-const signedIn = (dev) => `localStorage.setItem('toma-google', JSON.stringify({ connected: true, email: 'ana.test@example.com', name: 'Ana', userId: '1234' })); localStorage.setItem('toma-google-token', JSON.stringify({ t: 'at-${dev}', exp: Date.now() + 864e5 }));`;
-async function planner(d, { connected = true } = {}) {
+const signedIn = (dev) => `try { localStorage.setItem('toma-google', JSON.stringify({ connected: true, email: 'ana.test@example.com', name: 'Ana', userId: '1234' })); localStorage.setItem('toma-google-token', JSON.stringify({ t: 'at-${dev}', exp: Date.now() + 864e5 })); } catch {}`;
+async function planner(d, { connected = true, real = true } = {}) {
+  if (!d.__guideOnly) { const all = d.deviceFiles; d.deviceFiles = () => all().filter((f) => f.appProperties?.kind === 'guide'); d.__guideOnly = true; } // real data syncs to the fake Drive too: these tests count only the guide's file
   const ctx = await browser.newContext({ ...DESK, serviceWorkers: 'block' });
   await ctx.route('https://tiles.openfreemap.org/**', (r) => r.fulfill({ status: 204 }));
   await ctx.route('https://script.google.com/**', (r) => r.abort());
@@ -15,6 +16,13 @@ async function planner(d, { connected = true } = {}) {
   await ctx.grantPermissions(['clipboard-read', 'clipboard-write']);
   const page = await ctx.newPage(); const errs = []; page.on('pageerror', (e) => errs.push(e.message));
   await page.goto(srv.base + '#/grupe/grp_skola'); await page.waitForFunction(() => window.__toma?.store.all('plan').length);
+  if (!real) return { ctx, page, errs };
+  // v0.59: the guide link is refused in the sample plan, so these tests run on real data: the sample records are moved into the real space first
+  const sample = await page.evaluate(async () => window.__toma.store.dump());
+  await page.evaluate(() => localStorage.setItem('toma-demo', 'false')); await page.reload();
+  await page.waitForFunction(() => window.__toma?.store.all('plan').length);
+  await page.evaluate(async (recs) => { const S = window.__toma.store; S.restore(recs.filter((r) => !r.deleted)); S.setTrip?.('pln_zlatibor'); await S.flushed?.(); return S.all('group').length; }, sample);
+  await page.reload(); await page.waitForFunction(() => window.__toma?.store.all('group').length > 3);
   return { ctx, page, errs };
 }
 async function phone(d) {
@@ -226,4 +234,17 @@ await t('checklists (FA.3): the guide ticks hotel check-in tasks and hands child
   expect(await card.locator('[data-check=return]').count() === 0 && await card.locator('[data-check=hotel]').count() === 1, 'adults: hotel check only');
   expect(P.errs.length + G.errs.length === 0, 'no page errors: ' + [...P.errs, ...G.errs].join(' | '));
   await P.ctx.close(); await G.ctx.close();
+});
+
+await t('v0.59: in the sample plan the guide link is refused with a calm line — Drive connected, nothing is written to it', { ...DESK }, async () => {
+  const d = createFakeDrive(), S = await planner(d, { real: false });
+  const demo = await S.page.evaluate(() => window.__toma.store.demoMode?.() ?? localStorage.getItem('toma-demo') !== 'false');
+  expect(demo, 'this test runs in the sample space');
+  await S.page.locator('[data-act=guideLink]').click();
+  const sh = S.page.locator('.gl-sheet'); await sh.waitFor();
+  expect(await sh.locator('[data-act=glMake]').count() === 0 && await sh.locator('[data-act=glConnect]').count() === 0, 'no make / connect button in the sample');
+  expect((await sh.textContent()).includes('probni plan'), 'a calm line says why');
+  await S.page.evaluate(() => document.querySelector('.gl-sheet [data-act=glMake]')?.click());
+  expect(d.deviceFiles().length === 0 && [...d.files.values()].filter((f) => !f.folder).length === 0, 'nothing was written to Drive');
+  await S.ctx.close();
 });

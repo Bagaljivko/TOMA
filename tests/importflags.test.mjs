@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { planImport } from '../src/importer.js';
 import { seedData } from '../src/demo.js';
 
-const recs = seedData();
+const recs = seedData(new Date(2026, 11, 1));
 const by = (t) => recs.filter((r) => r.type === t);
 const ctx = { vehicles: by('vehicle'), staff: by('staff'), places: by('place'), groups: by('group'), passengers: by('passenger'), hotels: by('hotel'), rooms: by('room'), roomTypes: by('roomType'), planId: 'pln_zlatibor' };
 const PAX = ['firstName', 'lastName', 'age', 'gender', 'phone', 'pickup', 'group', 'note'];

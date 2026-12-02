@@ -3,7 +3,7 @@
 // only); the key is kept with the group and travels only after # in the link. Updating rewrites the same file, so the
 // guide's link never changes. Revoking deletes the file: the link stops working, and the guide's phone wipes its copy
 // the next time the page is opened.
-import { get, update } from '../store.js';
+import { get, update, demoMode } from '../store.js';
 import { t } from '../i18n.js';
 import { esc, icon, sheet, toast, confirmSheet, fmtAgo, fmtDate } from '../ui.js';
 import { guidePackage, sealPkg, newKey, guideHash, pkgSig, sameSig } from '../share.js';
@@ -33,6 +33,7 @@ export function guideLinkSheet(g) {
   async function draw() {
     const cur = get(g.id), gl = cur?.guideLink;
     const b = copyBtn(); if (b) b.hidden = !gl;
+    if (demoMode()) { box.innerHTML = `<p class="note">${icon('lock')} ${esc(t('gl.sample'))}</p>${what}`; return; } // the sample plan never goes to a real Drive
     if (!authState().connected) {
       box.innerHTML = `<p class="note">${icon('lock')} ${esc(t('gl.needDrive'))}</p>${what}<button type="button" class="btn wide" data-act="glConnect">${icon('drive')}<span>${esc(t('gl.connect'))}</span></button>`;
       return;
@@ -53,6 +54,7 @@ export function guideLinkSheet(g) {
   async function run(fn) { if (busy) return; busy = true; await draw(); try { await fn(); } catch (e) { fail(e); } busy = false; if (box.isConnected) await draw(); }
 
   const make = () => run(async () => {
+    if (demoMode()) { toast(t('gl.sample')); return; }
     const pkg = guidePackage(g.id), key = newKey(), d = drive();
     const id = await d.create(await d.folder(), fileName(g), new Blob([await sealPkg(pkg, key)], { type: 'application/octet-stream' }), { kind: 'guide' });
     try { await d.share(id); } catch (e) { await d.remove(id).catch(() => {}); throw e; } // sharing by link refused (some organisations forbid it): leave nothing behind

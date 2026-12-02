@@ -69,8 +69,9 @@ export function observe(rev) {
 // The planner's own recording of a take, kept on THIS device until it is processed (never synced, never in a link). A separate small IndexedDB so the main
 // database's version and migrations are untouched; named with the app's `toma` prefix. Every call fails soft (resolves null / false): audio is an extra, never a requirement.
 let audioDbp = null;
+export const audioDbName = (demo = demoMode()) => (demo ? `${NS}-audio-demo` : `${NS}-audio`); // v0.59: the sample's recordings never share a store with the real ones (a cut-off real call must not come back as a take inside the sample, or the reverse)
 const audioDb = () => (audioDbp ||= new Promise((resolve, reject) => {
-  const req = indexedDB.open(`${NS}-audio`, 1);
+  const req = indexedDB.open(audioDbName(), 1);
   req.onupgradeneeded = () => { if (!req.result.objectStoreNames.contains('clips')) req.result.createObjectStore('clips'); };
   req.onsuccess = () => resolve(req.result); req.onerror = () => reject(req.error);
 }));

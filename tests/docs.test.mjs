@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { seedData } from '../src/demo.js';
 import { manifest, rooming, kitchen, allTravelers, ageOn, taxBand } from '../src/docs.js';
 
-const recs = seedData();
+const recs = seedData(new Date(2026, 11, 1));
 const db = { get: (id) => recs.find((r) => r.id === id) || null, all: (type, f) => recs.filter((r) => r.type === type && !r.deleted && (!f || f(r))).sort((a, b) => (a.order ?? 0) - (b.order ?? 0)) };
 const v1 = recs.find((r) => r.type === 'vehicle' && r.order === 0);
 

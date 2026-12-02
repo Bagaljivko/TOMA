@@ -7,7 +7,7 @@ import { buildTemplate, homePlaceIds, buildCopy, packCopy, readCopy } from '../s
 
 const S = { guardian: 'ČuvarImeXQ', gPhone: '+381 69 111 2233', health: 'ZdravljeTajnaXQ', doc: 'DOCNO-XQ-77', birth: '2012-03-04', payNote: 'UplataNapomenaXQ', callNote: 'BeleškaPozivXQ', contact: 'KontaktOsobaXQ', cPhone: '+381 60 999 8877', guide: 'GUIDEKEYXQ', price: 48500 };
 function sensitive() {
-  const recs = seedData().map((r) => ({ ...r, rev: 'r1', createdBy: 'ana', updatedAt: 1 }));
+  const recs = seedData(new Date(2026, 11, 1)).map((r) => ({ ...r, rev: 'r1', createdBy: 'ana', updatedAt: 1 }));
   const pax = recs.find((r) => r.type === 'passenger');
   Object.assign(pax, { guardianName: S.guardian, guardianPhone: S.gPhone, health: S.health, docNo: S.doc, birthDate: S.birth, price: S.price, cancelled: '2026-11-01', kept: 10 });
   const grp = recs.find((r) => r.type === 'group');
