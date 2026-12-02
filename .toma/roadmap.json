@@ -1783,6 +1783,20 @@
       "title": "Phone/tablet selection mode in Katalog hotela: long-press → select, bottom bar Dodaj u putovanje / Spoji duplikate (today multi-select is desktop-only; on phone and tablet a row adds one hotel at a time)",
       "status": "proposed",
       "effort": "M"
+    },
+    {
+      "id": "4.5",
+      "src": "orchestrator / K+J agreed API",
+      "title": "Offline hotel list (OpenStreetMap, ODbL): src/stays.js searchStays/staysReady/STAYS_ATTRIBUTION, data/stays-rs.json built weekly by .github/workflows/stays.yml → pull request (scripts/build-stays.mjs), Latin names only",
+      "status": "BUILT in v0.66.0 except the DATA: the first data/stays-rs.json comes from the first run of the \"Refresh accommodation data\" workflow (run it from the Actions tab, review the PR) — this session has no network to Overpass. Attribution is on Podaci i privatnost (the guarded About region untouched); service-worker staging (LATER) after K's branch lands.",
+      "effort": "M"
+    },
+    {
+      "id": "V1c",
+      "src": "V1 design",
+      "title": "Dictation on the guide's incident / note fields",
+      "status": "built in v0.66.0",
+      "effort": "S"
     }
   ],
   "done_recently": [

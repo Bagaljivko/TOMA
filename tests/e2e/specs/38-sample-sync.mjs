@@ -157,3 +157,39 @@ await t('sync errors say the true cause: a missing Drive permission (403 insuffi
   expect(/odbio pristup/.test(tx) && /someNewReason/.test(tx), 'an unknown 403 shows Google\'s reason: ' + tx.slice(0, 160));
   await S.ctx.close();
 });
+
+await t('sample sync: two devices opening the sample at the same moment end up with ONE sample folder (the oldest), both files in it', { ...DESK }, async () => {
+  const d = createFakeDrive(); const asked = new Set(); let open; const gate = new Promise((r) => { open = r; });
+  d.lookupBarrier = async (dev) => { asked.add(dev); if (asked.size >= 2) open(); await Promise.race([gate, new Promise((r) => setTimeout(r, 6000))]); }; // both devices look for the folder, find none, and only then create — the race
+  const [A, B] = await Promise.all([device(d, 'twin1', { demo: true }), device(d, 'twin2', { demo: true })]);
+  await Promise.all([A, B].map((P) => P.page.waitForFunction(() => window.__toma.store.all('plan').length)));
+  await Promise.all([A, B].map((P) => P.page.evaluate(() => window.__toma.syncNow()).catch(() => {}))); // both look for the folder at once
+  await waitSync(A.page); await waitSync(B.page);
+  await A.page.evaluate(() => window.__toma.syncNow()); await waitSync(A.page); await B.page.evaluate(() => window.__toma.syncNow()); await waitSync(B.page);
+  const live = folders(d).filter((f) => f.name === 'TOMA – Primer');
+  expect(live.length === 1, 'one live sample folder: ' + live.length);
+  expect(filesIn(d, live[0]).length === 2, 'both devices\' files are in it: ' + filesIn(d, live[0]).length);
+  expect(A.errs.length + B.errs.length === 0, [...A.errs, ...B.errs].join('|'));
+  await A.ctx.close(); await B.ctx.close();
+});
+
+await t('sample sync: two "TOMA – Primer" folders — a record that only exists in the newer one still arrives, writes go to the oldest, nothing is deleted, and the Drive page says so calmly', { ...DESK }, async () => {
+  const { gzipSync } = await import('node:zlib');
+  const d = createFakeDrive(), A = await device(d, 'old7', { demo: true });
+  await A.page.waitForFunction(() => window.__toma.store.all('plan').length); await waitSync(A.page);
+  const oldest = folders(d).find((f) => f.name === 'TOMA – Primer');
+  const rev = '0000099999999999:0000:zz', rec = { id: 'pln_only_newer', type: 'plan', name: 'ZZ-ONLY-IN-NEWER', date: '2030-02-01', returnDate: '2030-02-03', rev, createdBy: 'zz', updatedBy: 'zz', createdAt: 1, updatedAt: 1 };
+  d.files.set('fld_newer', { id: 'fld_newer', name: 'TOMA – Primer', folder: true, appProperties: { app: 'toma-demo' }, createdTime: new Date(Date.now() + 5000).toISOString(), modifiedTime: d.tick() });
+  d.files.set('f_zz', { id: 'f_zz', name: 'dev-zz.json.gz', parent: 'fld_newer', appProperties: { app: 'toma', dev: 'zz', v: '2' }, body: gzipSync(JSON.stringify({ app: 'toma', v: 2, dev: 'zz', at: 1, records: [rec] })), modifiedTime: d.tick() });
+  const B = await device(d, 'new7', { demo: true });
+  await B.page.waitForFunction(() => window.__toma.store.all('plan').length); await waitSync(B.page);
+  await B.page.evaluate(() => window.__toma.syncNow()); await waitSync(B.page);
+  expect(await B.page.evaluate(() => window.__toma.store.allTrips('plan').some((p) => p.name === 'ZZ-ONLY-IN-NEWER')), 'the record that only existed in the newer folder arrived');
+  const mine = [...d.files.values()].filter((f) => !f.folder && ['old7', 'new7'].includes(f.appProperties?.dev));
+  expect(mine.length === 2 && mine.every((f) => f.parent === oldest.id), 'both devices write to the OLDEST folder');
+  expect([...d.files.values()].every((f) => !f.trashed) && d.files.has('f_zz'), 'nothing was deleted');
+  await B.page.goto(srv.base + '#/podesavanja/google-drive'); await B.page.locator('[data-sync-card]').waitFor();
+  expect(/Pronađena su 2 foldera „TOMA – Primer“; podaci su spojeni u najstariji\./.test(await B.page.locator('[data-folders-note]').innerText()), 'the Drive page says it in one calm line');
+  expect(A.errs.length + B.errs.length === 0, [...A.errs, ...B.errs].join('|'));
+  await A.ctx.close(); await B.ctx.close();
+});

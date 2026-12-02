@@ -9,6 +9,8 @@ export default {
  'fn.text': 'What happened', 'fn.textPh': 'Write in your own words',
  'fn.back': 'Back', 'fn.save': 'Save', 'fn.saved': 'Saved', 'fn.deleted': 'Deleted', 'fn.del': 'Delete',
  'fn.told': 'Reported', 'fn.notTold': 'Not reported', 'fn.markTold': 'Mark as reported', 'fn.markUntold': 'Back to "not reported"',
+ 'fn.dict.start': 'Dictate', 'fn.dict.stop': 'Stop', 'fn.dict.listening': 'Listening…', 'fn.dict.note': 'Dictation uses your phone\'s speech recognition (Google/Apple). The sound is not kept.',
+ 'fn.dict.denied': 'The microphone is not allowed. Type the text.', 'fn.dict.offline': 'Dictation needs an internet connection. What you typed is still there.', 'fn.dict.failed': 'Dictation stopped. What was already said is in the field.', 'fn.dict.check': 'Check:',
  'fn.hintSend': 'The message opens in your app; nothing is sent by itself.',
  'fn.badCount': 'Check the numbers: present cannot be more than the total.', 'fn.needText': 'Write at least a few words.',
  'fn.countText': 'Present {n} of {of}', 'fn.m.incident': 'Incident: {what}.',

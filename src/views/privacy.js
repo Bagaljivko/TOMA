@@ -1,6 +1,7 @@
 // Podešavanja › Podaci i privatnost (plan N2): where the data lives, who sees what in the shared links, a consent text for
 // parents to copy, and deleting one traveler everywhere. The delete leaves only an empty marker (id + type), which sync
 // carries to Drive and every team device so an old copy can't bring the traveler back.
+import { STAYS_ATTRIBUTION } from '../stays.js';
 import { all, allTrips, get, update, updateMany, removeMany, local, tripOf } from '../store.js';
 import { paymentIdsOf } from '../payments.js';
 import { mentionsOf, namesPerson } from '../notes.js';
@@ -25,7 +26,8 @@ const ul = (keys) => `<ul>${keys.map((k) => `<li>${esc(t(k))}</li>`).join('')}</
 
 export function privacyBody() {
   return `<div class="pv" data-privacy>
-    ${card(t('pv.where'), ul(['pv.where.device', 'pv.where.drive', 'pv.where.gemini', 'pv.where.osm', 'pv.where.commons', 'pv.where.guide', 'pv.where.pay', 'pv.where.notes']))}
+    ${card(t('pv.where'), ul(['pv.where.device', 'pv.where.dict', 'pv.where.drive', 'pv.where.gemini', 'pv.where.osm', 'pv.where.commons', 'pv.where.guide', 'pv.where.pay', 'pv.where.notes']))}
+    <p class="hint pv-attr" data-stays-attr>${esc(STAYS_ATTRIBUTION)}</p>
     ${card(t('pv.links'), ul(['pv.links.driver', 'pv.links.parents', 'pv.links.guide', 'pv.links.expire']))}
     ${card(t('pv.consentT'), `<p class="muted">${esc(t('pv.consentHint'))}</p><pre class="pv-consent">${esc(consentText())}</pre><button type="button" class="btn" data-act="copyConsent">${icon('file')}<span>${esc(t('pv.copy'))}</span></button>`)}
     ${card(t('pv.hcat'), `<p class="muted">${esc(t('pv.hcatHint'))}</p><p data-hcat-n>${esc(t('pv.hcatN', { n: all('hotelcat').length }))}</p><div class="row-btns"><button type="button" class="btn" data-act="eraseHcatPeople" ${all('hotelcat').some((c) => c.contact || c.phone || c.email || c.notes) ? '' : 'disabled'}>${icon('user')}<span>${esc(t('pv.hcatPeople'))}</span></button><button type="button" class="btn danger" data-act="eraseHcat" ${all('hotelcat').length ? '' : 'disabled'}>${icon('trash')}<span>${esc(t('pv.hcatAll'))}</span></button></div>`)}
