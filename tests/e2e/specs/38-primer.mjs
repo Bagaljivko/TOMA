@@ -26,7 +26,7 @@ await t('Isprobaj TOMA: NO floating "Primer" pill in the sample (user: "Take out
   await page.evaluate(() => { localStorage.setItem('toma-demo', 'false'); }); await page.reload(); await page.waitForFunction(() => window.__toma); await page.waitForTimeout(400);
   expect(await page.locator('.primer-pill').count() === 0, 'real mode: no marker');
 });
-await t('Isprobaj TOMA: "Vrati primer" (Ctrl+K and Napredno) puts the sample back to the start after a confirmation; real data is never touched', { ...DESK }, async (page) => {
+await t('Isprobaj TOMA: "Vrati primer" (Ctrl+K and Napredno) puts the sample back to the start after a confirmation; real data is never touched', { ...DESK, serial: true }, async (page) => {
   await FULL(page); await boot(page);
   const n0 = await page.evaluate(() => window.__toma.store.all('group').length);
   await page.evaluate(() => { const s = window.__toma.store; s.removeMany(s.all('group').map((g) => g.id)); }); await page.waitForTimeout(100);
