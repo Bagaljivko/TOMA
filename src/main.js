@@ -3,7 +3,7 @@ import { live } from './cancel.js';
 import { initStore, events as storeEvents, all, allTrips, create, createStarter, update, get, getAny, currentUser, currentTrip, setArchived, demoMode, local } from './store.js';
 import { dateRange } from './model.js';
 import { seedAll, SEED_VERSION } from './demo.js';
-import { t, tn, onLang, initLang } from './i18n.js';
+import { t, tn, onLang, initLang, getLang } from './i18n.js';
 import { initEdgeFades, initPickers, esc, icon, layout, closeTopSheet, closeSheetsOffScreen, sheetOpen, closeMenu, isTyping, modKey, toast } from './ui.js';
 import { applyTheme, showShortcuts, openPalette, installBanner } from './shell.js';
 import { initAuth, onAuth, authState, getToken } from './auth.js';
@@ -52,6 +52,16 @@ const NAV = [ // the tab bar / sidebar (keys 1–5)
 // Settings: from the photo (phone) or the gear next to your name (sidebar) — not a tab
 const ROUTES = [...NAV, ['podesavanja', 'settings', 'nav.settings', settingsView], ['putovanja', 'route', 'tr.title', tripsView], ['analitika', 'data', 'an.title', analyticsView]];
 const DEFAULT = 'pregled';
+// Coming back to a main tab with nothing changed (no record, no preference, same link, language, day and window size) keeps what is drawn:
+// show() asks for a render, and the wrapper below answers only when something is different. Other screens always render (they show live state).
+const KEEP = new Set(['pregled', 'grupe', 'sobe', 'rute']);
+const drawnKey = new Map(); let showing = null;
+const keyNow = () => [storeApi.stampNow(), location.hash, getLang(), new Date().toDateString(), innerWidth, innerHeight].join('|');
+for (const [id, , , v] of ROUTES) {
+  if (!KEEP.has(id) || !v.render) continue;
+  const draw = v.render;
+  v.render = function (...a) { if (showing === v && v.skipped) return; drawnKey.set(id, keyNow()); return draw.apply(this, a); };
+}
 const ALERT = ['error', 'reconnect', 'account', 'update']; // sync states that put a dot on Podešavanja
 const viewsEl = document.getElementById('views');
 const navEl = document.getElementById('nav');
@@ -124,8 +134,9 @@ function route() {
   document.body.dataset.view = name; // e.g. the sidebar trip photo hides on Pregled, whose hero already shows it
   markNav();
   document.title = `${t(entry[2])} · TOMA`;
-  resetReads(); shownAt = Date.now();
-  v.show(params, query);
+  const keep = KEEP.has(name) && drawnKey.get(name) === keyNow(); v.skipped = keep; // true: this visit keeps the drawing
+  if (!keep) resetReads(); shownAt = Date.now();
+  showing = v; try { v.show(params, query); } finally { showing = null; }
 }
 addEventListener('hashchange', route);
 

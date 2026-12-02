@@ -78,7 +78,7 @@ const view = {
     if (d != null) root.querySelector('.psheet').dataset.snap = snap;
     if (query?.get('o')) { history.replaceState(null, '', '#/rute'); if (dayI) { dayI = 0; sel = null; focusStop = null; this.render(); } requestAnimationFrame(() => optimize()); } // from an import: straight to the proposal — on the departure day, whichever day was open last
     await initMap();
-    requestAnimationFrame(() => map?.invalidateSize());
+    if (!view.skipped) requestAnimationFrame(() => map?.invalidateSize()); // a visit that kept the drawing has the same window size: nothing to re-measure
   },
   render() {
     if (!root) return;
@@ -386,42 +386,59 @@ async function initMap() {
   const L = await loadLeaflet();
   map = L.map(root.querySelector('#routeMap'), { zoomControl: false, attributionControl: true, preferCanvas: false });
   L.control.zoom({ position: 'topright' }).addTo(map);
-  layers = L.layerGroup().addTo(map);
+  layers = L.layerGroup().addTo(map); pinLayers = new Map(); lineSig = ''; lineLayers = [];
   map.on('click', () => { if (focusStop) { focusStop = null; rerender(); } });
   drawMap();
   fit(false);
   if (location.hostname === '127.0.0.1') window.__tomaMap = map; // tests only
   addBaseMap(map); // Serbian-Latin vector base map, loads after the routes are visible
 }
+// The map is drawn incrementally (speed): lines are redrawn only when any of them changed (their stacking order matters); every pin is kept while its
+// picture, tooltip and place are the same, so one edit no longer rebuilds the whole map. Click handlers look the current data up by key.
+const psig = (p) => `${p.length}:${p[0]}:${p.at(-1)}:${Math.round(p.reduce((a, q, i) => a + (q[0] * 31 + q[1] * 17) * ((i % 7) + 1), 0) * 1e4)}`; // a path's identity
+let pinLayers = new Map(), lineSig = '', lineLayers = [], pinActs = new Map();
 function drawMap() {
   if (!map || !sum) return;
   const L = window.L;
-  layers.clearLayers();
   const mk = (lat, lng, html, cls, z = 0) => L.marker([lat, lng], { icon: L.divIcon({ className: '', html, iconSize: null }), zIndexOffset: z, keyboard: false });
   const casing = document.documentElement.classList.contains('is-dark') ? '#111113' : '#fff';
+  const nextPins = new Map(); pinActs = new Map();
+  const pin = (key, make, act) => { // keep the pin with this exact picture, or make it
+    if (act) pinActs.set(key, act);
+    let l = pinLayers.get(key); if (l) pinLayers.delete(key); else { l = make().addTo(layers); if (act) l.on('click', (e) => { L.DomEvent.stop(e); pinActs.get(key)?.(); }); }
+    nextPins.set(key, l);
+  };
+  const lines = []; // [key, make]
   for (const r of sum.routes) {
     const on = !sel || sel === r.vehicle.id, c = vehicleColor(r.vehicle);
-    L.polyline(r.path, { color: casing, weight: on ? 8 : 5, opacity: on ? 0.9 : 0.35, interactive: false }).addTo(layers);
-    L.polyline(r.path, { color: c, weight: on ? 5 : 3, opacity: on ? 0.95 : 0.3 }).addTo(layers).on('click', (e) => { L.DomEvent.stop(e); select(r.vehicle.id); });
+    lines.push([`c|${on}|${casing}|${psig(r.path)}`, () => L.polyline(r.path, { color: casing, weight: on ? 8 : 5, opacity: on ? 0.9 : 0.35, interactive: false }).addTo(layers)]);
+    lines.push([`v|${on}|${c}|${r.vehicle.id}|${psig(r.path)}`, () => L.polyline(r.path, { color: c, weight: on ? 5 : 3, opacity: on ? 0.95 : 0.3 }).addTo(layers).on('click', (e) => { L.DomEvent.stop(e); select(r.vehicle.id); })]);
     if (!on) continue;
     r.stops.forEach((s) => {
       if (s.kind !== 'rest' && !pinNo(r, s)) return; // the hotel has its own pin
       const id = `${r.route.id}:${s.n}`;
       const html = `<div class="pin ${s.kind === 'rest' ? 'rest' : 'pickup'} ${focusStop === id ? 'focus' : ''}" style="--c:${c}">${s.kind === 'rest' ? icon('coffee') : pinNo(r, s)}</div>`;
-      mk(s.place.lat, s.place.lng, html, '', focusStop === id ? 1000 : 0).addTo(layers)
-        .bindTooltip(`<b>${esc(s.place.name)}</b><br>${fmtClock(s.arrive)} · ${s.board.length ? `+${s.board.length} · ` : ''}${esc(t('routes.loadShort', { n: s.load, of: r.vehicle.seats }))}`, { direction: 'top', offset: [0, -14] })
-        .on('click', (e) => { L.DomEvent.stop(e); focusOn({ ...s, info: r }); });
+      const tip = `<b>${esc(s.place.name)}</b><br>${fmtClock(s.arrive)} · ${s.board.length ? `+${s.board.length} · ` : ''}${esc(t('routes.loadShort', { n: s.load, of: r.vehicle.seats }))}`;
+      pin(`s|${s.place.lat}|${s.place.lng}|${focusStop === id}|${html}|${tip}`,
+        () => mk(s.place.lat, s.place.lng, html, '', focusStop === id ? 1000 : 0).bindTooltip(tip, { direction: 'top', offset: [0, -14] }),
+        () => focusOn({ ...s, info: r }));
     });
   }
   if (trip) { // a day trip: one line from the hotel through the places and back
     const ink = document.documentElement.classList.contains('is-dark') ? '#EDEDEC' : '#161616';
-    if (trip.path.length > 1) { L.polyline(trip.path, { color: casing, weight: 8, opacity: 0.9, interactive: false }).addTo(layers); L.polyline(trip.path, { color: ink, weight: 4, opacity: 0.9, interactive: false }).addTo(layers); }
-    trip.stops.filter((s) => s.located).forEach((s) => mk(s.place.lat, s.place.lng, `<div class="pin pickup" style="--c:${ink};color:${casing}">${s.n}</div>`, '', 600).addTo(layers).bindTooltip(`<b>${esc(s.place.name)}</b><br>${fmtClock(s.arrive)}`, { direction: 'top', offset: [0, -14] }));
+    if (trip.path.length > 1) {
+      lines.push([`t1|${casing}|${psig(trip.path)}`, () => L.polyline(trip.path, { color: casing, weight: 8, opacity: 0.9, interactive: false }).addTo(layers)]);
+      lines.push([`t2|${ink}|${psig(trip.path)}`, () => L.polyline(trip.path, { color: ink, weight: 4, opacity: 0.9, interactive: false }).addTo(layers)]);
+    }
+    trip.stops.filter((s) => s.located).forEach((s) => { const html = `<div class="pin pickup" style="--c:${ink};color:${casing}">${s.n}</div>`, tip = `<b>${esc(s.place.name)}</b><br>${fmtClock(s.arrive)}`; pin(`ts|${s.place.lat}|${s.place.lng}|${html}|${tip}`, () => mk(s.place.lat, s.place.lng, html, '', 600).bindTooltip(tip, { direction: 'top', offset: [0, -14] })); });
   }
-  for (const hgl of all('hotel').filter(hasLoc)) mk(hgl.lat, hgl.lng, `<div class="pin hotel">${icon('hotel')}</div>`, '', 500).addTo(layers).bindTooltip(`<b>${esc(hgl.name)}</b>`, { direction: 'top', offset: [0, -16] });
+  const lsig = lines.map((l) => l[0]).join('~');
+  if (lsig !== lineSig) { lineLayers.forEach((l) => layers.removeLayer(l)); lineLayers = lines.map((l) => l[1]()); lineSig = lsig; }
+  for (const hgl of all('hotel').filter(hasLoc)) pin(`h|${hgl.lat}|${hgl.lng}|${hgl.name}`, () => mk(hgl.lat, hgl.lng, `<div class="pin hotel">${icon('hotel')}</div>`, '', 500).bindTooltip(`<b>${esc(hgl.name)}</b>`, { direction: 'top', offset: [0, -16] }));
   const byPlace = new Map();
   sum.unserved.forEach((p) => byPlace.set(p.pickupId, (byPlace.get(p.pickupId) || 0) + 1));
-  for (const [pid, n] of byPlace) { const pl = get(pid); if (hasLoc(pl)) mk(pl.lat, pl.lng, `<div class="pin unserved">${n}</div>`, '', 800).addTo(layers).bindTooltip(esc(t('routes.unservedAt', { n, city: pl.city })), { direction: 'bottom', offset: [0, 14] }).on('click', () => { if (layout() === 'phone') { tab = 'groups'; setSnap('half'); rerender(); } }); }
+  for (const [pid, n] of byPlace) { const pl = get(pid); if (hasLoc(pl)) pin(`u|${pl.lat}|${pl.lng}|${n}|${pl.city}`, () => mk(pl.lat, pl.lng, `<div class="pin unserved">${n}</div>`, '', 800).bindTooltip(esc(t('routes.unservedAt', { n, city: pl.city })), { direction: 'bottom', offset: [0, 14] }), () => { if (layout() === 'phone') { tab = 'groups'; setSnap('half'); rerender(); } }); }
+  pinLayers.forEach((l) => layers.removeLayer(l)); pinLayers = nextPins; // pins that are no longer drawn
 }
 function fit(anim = true) {
   if (!map || !sum) return;
