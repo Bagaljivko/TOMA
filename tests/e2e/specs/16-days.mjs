@@ -15,7 +15,8 @@ const legs = (page, kind) => page.evaluate((k) => window.__toma.store.all('leg',
 const pickV1 = async (page) => { const c = page.locator('.v-rute [data-slot=left] .vcard[data-veh=veh_1]'); if (!(await page.locator('.v-rute [data-slot=left] .vcard[data-veh=veh_1].on').count())) await c.click(); await page.locator('.v-rute [data-slot=left] .vcard[data-veh=veh_1].on').waitFor(); };
 const hhmm = /^\d\d:\d\d$/;
 
-await t('days (6.4) on a phone: day strip → a free day gets a day trip with two places (times computed, seats chosen) → the return is made from the departure in one tap', { ...PHONE }, async (page) => {
+// serial: waits on the sheet's return time ([data-back]) changing across several earlier edits; failed once in 16 parallel runs under full CPU load (30 s timeout at the stay-time wait), never alone (14/14 under heavy load) — kept serial until the waits are made deterministic
+await t('days (6.4) on a phone: day strip → a free day gets a day trip with two places (times computed, seats chosen) → the return is made from the departure in one tap', { ...PHONE, serial: true }, async (page) => {
   await geo(page); await ready(page);
   const strip = page.locator('.v-rute .dy-seg');
   expect((await strip.locator('button span').allInnerTexts()).join('|') === 'Polazak|Slobodan dan|Povratak', 'three days from the trip dates: ' + await strip.locator('button span').allInnerTexts());
