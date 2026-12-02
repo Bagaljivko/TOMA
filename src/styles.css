@@ -2025,3 +2025,4 @@ svg.ln.wait line { stroke: var(--muted); stroke-dasharray: 6 4; } svg.ln.idea li
 .hs-solo { padding: 4px 16px 8px; } .hs-solo .hs-add { min-height: 40px; }
 /* long catalogue lists stay smooth on a weak phone: rows outside the screen are not laid out or painted */
 .hc-r { content-visibility: auto; contain-intrinsic-size: auto 58px; } .hc-grp { content-visibility: auto; contain-intrinsic-size: auto 240px; }
+.hc-pick-cb { width: 24px; height: 24px; flex: none; accent-color: var(--text); margin: 5px; }

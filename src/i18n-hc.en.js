@@ -68,4 +68,6 @@ export default {
  'pv.hcatAll': 'Erase the catalogue',
  'pv.hcatConfirm': 'The whole hotel catalogue is erased. Hotels in trips stay, they only lose their link to the catalogue.',
  'pv.hcatGone': 'The catalogue was updated.',
+ 'hc.select': 'Select',
+ 'hc.selNone': 'Select hotels',
 };

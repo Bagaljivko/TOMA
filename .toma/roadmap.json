@@ -1781,7 +1781,7 @@
       "id": "HC.phone",
       "src": "orchestrator 2026-12-02 (J)",
       "title": "Phone/tablet selection mode in Katalog hotela: long-press → select, bottom bar Dodaj u putovanje / Spoji duplikate (today multi-select is desktop-only; on phone and tablet a row adds one hotel at a time)",
-      "status": "proposed",
+      "status": "done (branch claude/j-hcphone, pending release)",
       "effort": "M"
     }
   ],
