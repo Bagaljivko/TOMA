@@ -141,3 +141,15 @@ await t('Speed (QA): the Rute map never keeps a ghost pin — two unserved place
   const n3 = await page.locator('.pin.unserved').count();
   expect(n1 === n0 + 2 && n2 === n1 && n3 === n0, `unserved pins: ${n0} → ${n1} → (edited) ${n2} → (deleted) ${n3}`);
 });
+
+await t('Reduced motion: a busy indicator keeps moving (slow rotation, never frozen or flickering) while other loops stop after one pass', { ...PHONE, reducedMotion: 'reduce' }, async (page) => {
+  await boot(page, '#/pregled');
+  await page.evaluate(() => { const d = document.createElement('div'); d.className = 'spin'; d.id = 'dbgspin'; document.body.append(d); const r = document.createElement('div'); r.className = 'room hl'; r.id = 'dbgroom'; document.body.append(r); });
+  const cs = await page.evaluate(() => { const g = (id) => { const c = getComputedStyle(document.getElementById(id)); return { name: c.animationName, dur: c.animationDuration, it: c.animationIterationCount }; }; return { spin: g('dbgspin'), hl: g('dbgroom'), reduce: matchMedia('(prefers-reduced-motion: reduce)').matches }; });
+  expect(cs.reduce, 'reduced motion is on');
+  expect(cs.spin.name === 'spin' && cs.spin.it === 'infinite' && parseFloat(cs.spin.dur) >= 1.2, 'the spinner rotates slowly and keeps going: ' + JSON.stringify(cs.spin));
+  expect(cs.hl.it === '1', 'a one-off highlight pulse still plays once, not on a loop: ' + JSON.stringify(cs.hl));
+  const a = await page.evaluate(() => getComputedStyle(document.getElementById('dbgspin')).transform); await page.waitForTimeout(500);
+  const b = await page.evaluate(() => getComputedStyle(document.getElementById('dbgspin')).transform);
+  expect(a !== b, 'the indicator changes while busy: ' + a + ' → ' + b);
+});
