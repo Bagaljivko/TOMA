@@ -6,10 +6,17 @@ export const $ = (s, root = document) => root.querySelector(s);
 export const $$ = (s, root = document) => [...root.querySelectorAll(s)];
 const ESC = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
 export const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ESC[c]);
+/** Attributes for a sample place photo: the small thumbnail where a small picture is enough, the WebP sizes for big ones; the original stays as `src` (any other picture: just src). */
+export function pimg(src, sizes = '100vw') {
+  const m = /^img\/places\/([\w-]+)\.jpg$/.exec(src || '');
+  return m ? `src="${esc(src)}" srcset="img/places/t/${m[1]}-240.jpg 240w, img/places/${m[1]}-600.webp 600w, img/places/${m[1]}-1200.webp 1200w" sizes="${sizes}"` : `src="${esc(src)}"`;
+}
 export function h(html) { const tpl = document.createElement('template'); tpl.innerHTML = html.trim(); return tpl.content.firstElementChild; }
 
 /** Screen class: phone (bottom tabs, sheets), tablet (rail, two panes), desktop (sidebar, three panes). */
-export const layout = () => (innerWidth >= 1180 ? 'desktop' : innerWidth >= 760 ? 'tablet' : 'phone');
+let lay = ''; // cached: reading innerWidth between page updates can force a layout; it only changes on resize
+addEventListener('resize', () => { lay = ''; });
+export const layout = () => lay || (lay = innerWidth >= 1180 ? 'desktop' : innerWidth >= 760 ? 'tablet' : 'phone');
 export const coarse = () => matchMedia('(pointer: coarse)').matches;
 export const isTyping = (e) => { const el = e.target; return !!el && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName)); };
 export const haptic = (ms = 8) => { try { navigator.vibrate?.(ms); } catch {} };
@@ -318,7 +325,12 @@ function fadeOne(el) {
 }
 export function initEdgeFades() {
   let raf = 0;
-  const run = () => { raf = 0; document.querySelectorAll(FADE_SEL).forEach(fadeOne); };
+  const run = () => { // only scrollers that are on screen (not in a hidden tab), all measurements first, then all class changes (no read/write alternating)
+    raf = 0;
+    const els = [...document.querySelectorAll(FADE_SEL)].filter((e) => !e.closest('[hidden]'));
+    const m = els.map((e) => { const max = e.scrollWidth - e.clientWidth, more = max > 2; return [more && e.scrollLeft > 2, more && e.scrollLeft < max - 2]; });
+    els.forEach((e, i) => { e.classList.toggle('fx-l', m[i][0]); e.classList.toggle('fx-r', m[i][1]); });
+  };
   const later = () => { if (!raf) raf = requestAnimationFrame(run); };
   document.addEventListener('scroll', (e) => { if (e.target instanceof Element && e.target.matches(FADE_SEL)) fadeOne(e.target); }, { capture: true, passive: true }); // passive: never holds up scrolling (P7)
   new MutationObserver(later).observe(document.getElementById('views') || document.body, { childList: true, subtree: true });

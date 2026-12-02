@@ -365,7 +365,7 @@ async function lookupPlaces(places, box) {
     if (!box.isConnected) return;
     const n = [...st.values()].filter((v) => v !== 'wait').length;
     box.hidden = false;
-    box.innerHTML = `<b>${esc(t('geo.progress', { n, of: places.length }))}</b><span class="bar"><i style="width:${Math.round((n / places.length) * 100)}%"></i></span>
+    box.innerHTML = `<b>${esc(t('geo.progress', { n, of: places.length }))}</b><span class="bar"><i style="transform:scaleX(${(n / places.length).toFixed(3)})"></i></span>
       <ul>${places.map((p) => { const v = st.get(p.id); return `<li class="${v}" data-geo-row="${p.id}" data-st="${v}">${icon(v === 'found' ? 'check' : v === 'wait' ? 'clock' : 'warn')}<span>${esc(p.name)}</span>${v === 'wait' ? `<span class="tag">${esc(t('geo.wait'))}</span>` : `<span class="tag ${v === 'found' ? '' : 'warn'}">${esc(t('geo.st.' + v))}</span>`}</li>`; }).join('')}</ul>
       ${n === places.length ? `<p class="hint">${esc(t('geo.checkHint'))}</p>` : ''}`;
   };
