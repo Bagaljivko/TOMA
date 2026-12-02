@@ -64,6 +64,8 @@ const view = {
     this.render();
   },
   layoutChanged() { this.render(); },
+  /** A change to catalogue records only: redraw the catalogue's own list, not the whole screen (one edit must not rebuild everything and drop the search field's focus). */
+  changed(types) { if (ptab === 'katalog' && types.every((x) => x === 'hotelcat') && root?.querySelector('[data-slot=pflist]')) { redrawCat(); return true; } return false; },
   render() {
     if (!root) return;
     root.innerHTML = this.mode === 'review' && review ? reviewHtml() : this.mode === 'profiles' ? profilesPage() : homeHtml();

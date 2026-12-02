@@ -9,7 +9,8 @@ import { setAddHotel } from '../hotelhook.js';
 
 const FALLBACK_ATTR = 'Podaci o smeštaju © OpenStreetMap saradnici, ODbL';
 /** The offline list of places to stay is another module (src/stays.js); until it exists the picker simply has no list rows. */
-async function stays() { try { return await import('../stays.js'); } catch { return { searchStays: async () => [], staysReady: async () => false, STAYS_ATTRIBUTION: FALLBACK_ATTR }; } }
+let staysP = null; // imported once (a missing file is not asked for again on every open)
+async function stays() { try { return await (staysP ||= import('../stays.js')); } catch { return { searchStays: async () => [], staysReady: async () => false, STAYS_ATTRIBUTION: FALLBACK_ATTR }; } }
 
 const catalog = () => all('hotelcat');
 const dateOf = (pid) => allTrips('plan').find((p) => p.id === pid)?.date || '';
@@ -19,7 +20,8 @@ const cityList = () => [...new Set(live(catalog()).map((c) => c.city).filter(Boo
 const writable = (h) => !allTrips('plan').find((p) => p.id === tripOf(h.id))?.archived;
 const month = (d) => (d ? fmtDate(d, { month: 'short', year: 'numeric' }) : '');
 const stars = (n) => (n ? '★'.repeat(n) : '');
-const dupIds = () => { const s = new Set(); duplicates(catalog()).forEach(([a, b]) => { s.add(a.id); s.add(b.id); }); return s; };
+let dupMemo = { sig: '', ids: new Set() };
+const dupIds = () => { const cat = catalog(), sig = cat.map((c) => `${c.id}${c.rev || ''}`).join('|'); if (sig !== dupMemo.sig) { const s = new Set(); duplicates(cat).forEach(([a, b]) => { s.add(a.id); s.add(b.id); }); dupMemo = { sig, ids: s }; } return dupMemo.ids; }; // recomputed only when the catalogue changed
 const usedText = (u, long = false) => (u?.n ? t(long ? 'hc.usedLong' : 'hc.used', { n: u.n, d: month(u.last) }) : t(long ? 'hc.usedNever' : 'hc.never'));
 
 // ---------------------------------------------------------------- Katalog hotela (the tab)
@@ -71,7 +73,7 @@ export function catClick(e, redraw, q = '') {
   const sel = e.target.closest('[data-cat-sel]'), fav = e.target.closest('[data-cat-fav]'), fil = e.target.closest('[data-cat-fil]'), act = e.target.closest('[data-cat-act]'), all_ = e.target.closest('[data-cat-all]');
   if (sel) { e.stopPropagation(); sel.checked ? catState.sel.add(sel.dataset.catSel) : catState.sel.delete(sel.dataset.catSel); redraw(); return true; }
   if (all_) { const ids = filtered(q).map(([c]) => c.id); if (all_.checked) ids.forEach((i) => catState.sel.add(i)); else ids.forEach((i) => catState.sel.delete(i)); redraw(); return true; } // only the rows the search and filters show
-  if (fav) { e.stopPropagation(); const c = get(fav.dataset.catFav); if (c) update(c.id, { favorite: c.favorite ? 0 : 1 }); redraw(); return true; }
+  if (fav) { e.stopPropagation(); const c = get(fav.dataset.catFav); if (c) { update(c.id, { favorite: c.favorite ? 0 : 1 }); fav.classList.toggle('on'); fav.setAttribute('aria-pressed', String(!c.favorite)); } return true; } // the store change redraws the list once; the star answers at once
   if (fil) {
     const a = fil.dataset.catFil;
     if (a === 'noloc') catState.noloc = !catState.noloc; else if (a === 'fav') catState.fav = !catState.fav;
@@ -118,7 +120,8 @@ function mergeSheet(picked, done) {
 export async function openHotelPicker({ onAdded } = {}) {
   const picked = new Map(); // key → { c } (catalogue entry) | { stay } (a row of the offline list)
   let q = '', place = '', staysRows = [], statusOffline = false;
-  const st = await stays();
+  let st = { searchStays: async () => [], staysReady: async () => false, STAYS_ATTRIBUTION: FALLBACK_ATTR }; // the offline list loads in the background: the sheet opens at once
+  stays().then((m) => { st = m; });
   const s = sheet({ title: t('hc.pick.title'), sub: t('hc.pick.sub', { n: tn('hc.count', live(catalog()).length) }), size: 'lg', className: 'hc-pick',
     body: `<label class="search big">${icon('search')}<input type="search" data-hc-q placeholder="${esc(t('hc.search'))}" aria-label="${esc(t('hc.search'))}" autocomplete="off"></label><div data-hc-body></div>`,
     actions: [{ label: t('common.cancel'), kind: 'ghost' }, { label: t('hc.pick.add', { n: 0 }), kind: 'primary', onClick: () => addPicked() }] });
@@ -141,7 +144,7 @@ export async function openHotelPicker({ onAdded } = {}) {
     if (!e.target.matches('[data-hc-q]')) return; q = e.target.value; draw();
     clearTimeout(timer); timer = setTimeout(async () => { // the offline list answers after a pause (it loads on demand)
       if (q.trim().length < 2) { staysRows = []; return draw(); }
-      try { statusOffline = !(await st.staysReady()); staysRows = await st.searchStays(q, { limit: 12 }); } catch { staysRows = []; }
+      try { const m = await stays(); st = m; statusOffline = !(await m.staysReady()); staysRows = await m.searchStays(q, { limit: 12 }); } catch { staysRows = []; }
       draw();
     }, 180);
   });

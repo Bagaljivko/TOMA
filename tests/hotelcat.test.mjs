@@ -45,3 +45,10 @@ test('QA: a trip hotel is another place when its address names a different known
   assert.equal(townOf('Kneza Miloša 1, Zlatibor'), 'Zlatibor'); assert.equal(townOf('Zlatibor'), 'Zlatibor'); assert.equal(townOf('Kneza Miloša 12'), ''); assert.equal(townOf(''), '');
   const u = usage([a, b], [h], (p) => ({ T1: '2026-12-11' })[p], () => 'T1'); assert.deepEqual(u.get('o2'), { n: 1, last: '2026-12-11' }); assert.deepEqual(u.get('o1'), { n: 0, last: '' });
 });
+
+test('SPEED: duplicate detection is linear-ish — 1500 entries in well under 150 ms (it was 130 ms on a phone for 212), and still finds the pair', () => {
+  const big = []; for (let i = 0; i < 1500; i++) big.push(C('x' + i, `Hotel ${['Alfa', 'Beta', 'Gama', 'Delta', 'Sunce', 'Mesec', 'Reka', 'Planina'][i % 8]} ${i}`, { city: ['Zlatibor', 'Tara', 'Niš'][i % 3] }));
+  big.push(C('p1', 'Palisad', { city: 'Zlatibor' }), C('p2', 'Hotel Palisad Zlatibor', { city: 'Zlatibor' }));
+  const t0 = performance.now(), d = duplicates(big), ms = performance.now() - t0;
+  assert.ok(d.some(([a, b]) => a.id === 'p1' && b.id === 'p2'), 'the Palisad pair is found'); assert.ok(ms < 150, `took ${Math.round(ms)} ms`);
+});

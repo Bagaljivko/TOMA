@@ -2023,3 +2023,5 @@ svg.ln.wait line { stroke: var(--muted); stroke-dasharray: 6 4; } svg.ln.idea li
 .hc-open { all: unset; cursor: pointer; } .hc-open:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; border-radius: var(--r-xs); }
 .hc-add, .hc-in { flex: none; width: 36px; height: 36px; display: grid; place-items: center; } .hc-in { color: var(--muted); } .hc-in .ic, .hc-add .ic { width: 18px; height: 18px; }
 .hs-solo { padding: 4px 16px 8px; } .hs-solo .hs-add { min-height: 40px; }
+/* long catalogue lists stay smooth on a weak phone: rows outside the screen are not laid out or painted */
+.hc-r { content-visibility: auto; contain-intrinsic-size: auto 58px; } .hc-grp { content-visibility: auto; contain-intrinsic-size: auto 240px; }

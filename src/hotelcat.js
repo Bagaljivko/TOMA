@@ -75,14 +75,14 @@ export function sections(catalog, use, inTripHotels, { q = '', place = '' } = {}
 
 /** Possible duplicates among live entries: the same place (or one of them has no town) whose names match after dropping "Hotel" — or one name contains the other. → [[a, b], …] */
 export function duplicates(catalog) {
-  const shown = live(catalog), out = [];
-  for (let i = 0; i < shown.length; i++) for (let j = i + 1; j < shown.length; j++) {
-    const a = shown[i], b = shown[j], ka = key(a.name), kb = key(b.name);
-    if (!ka || !kb) continue;
-    const ca = fold(a.city || ''), cb = fold(b.city || '');
-    if (ca && cb && ca !== cb) continue;
-    const near = ka === kb || ka.startsWith(kb + ' ') || kb.startsWith(ka + ' ');
-    if (near) out.push([a, b]);
+  // two names can only be "the same hotel" when they share their first word, so entries are bucketed by it first (linear, not every pair: a catalogue can hold hundreds)
+  const shown = live(catalog), out = [], buckets = new Map();
+  const info = shown.map((c) => ({ c, k: key(c.name), city: fold(c.city || '') }));
+  for (const x of info) { if (!x.k) continue; const first = x.k.split(' ')[0]; (buckets.get(first) || buckets.set(first, []).get(first)).push(x); }
+  for (const list of buckets.values()) for (let i = 0; i < list.length; i++) for (let j = i + 1; j < list.length; j++) {
+    const a = list[i], b = list[j];
+    if (a.city && b.city && a.city !== b.city) continue;
+    if (a.k === b.k || a.k.startsWith(b.k + ' ') || b.k.startsWith(a.k + ' ')) out.push([a.c, b.c]);
   }
   return out;
 }
