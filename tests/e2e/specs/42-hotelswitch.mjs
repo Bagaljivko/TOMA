@@ -47,7 +47,9 @@ await t('Sobe hotel sheet (6+): a search, "Sa problemom" first, then grouped by 
   await sh.locator('[data-hs-q]').fill('test5'); await page.waitForTimeout(150);
   await sh.locator('.hs-item').first().click(); await page.waitForTimeout(400);
   expect(await page.locator('.hs-sheet').count() === 0 && /Test5/.test(await page.locator('.v-sobe [data-slot=sub]').innerText()), 'a pick closes the sheet and switches: ' + await page.locator('.v-sobe [data-slot=sub]').innerText());
-  await page.evaluate(async () => { const m = await import('./src/hotelhook.js'); window.__added = 0; m.setAddHotel(() => { window.__added++; }); });
+  await page.locator('[data-hs=sheet]').click(); await page.locator('.hs-sheet').waitFor(); await page.getByRole('button', { name: 'Dodaj hotel' }).click(); await page.waitForTimeout(300);
+  expect(/#\/podaci\/profili\/hoteli/.test(await page.evaluate(() => location.hash)), '"Dodaj hotel" opens the hotels list until the catalogue sheet registers itself (tests/hotelhook.test.mjs covers the registration)');
+});
   await page.locator('[data-hs=sheet]').click(); await page.locator('.hs-sheet').waitFor(); await page.getByRole('button', { name: 'Dodaj hotel' }).click(); await page.waitForTimeout(200);
   expect(await page.evaluate(() => window.__added) === 1, '"Dodaj hotel" calls the hook the catalogue sheet registers');
 });
