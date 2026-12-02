@@ -269,12 +269,12 @@ export function initSync(w) {
     if (r.status === 'account') { set({ busy: false, status: 'account', reason: r.acct?.email || '', savedEmail: r.saved?.email || '' }); return 'account'; }
     if (r.status === 'error') {
       const e = r.error || {};
-      const reason = e.code === 'rate' ? 'rate' : e.code === 'reconnect' || e.status === 401 ? 'auth' : e.status === 403 ? 'forbidden' : e.name === 'AbortError' || e.code === 'timeout' ? 'timeout' : e.status === 507 || /quota|storage/i.test(e.message || '') ? 'quota' : 'failed';
-      w.log?.({ k: 'sync-error', reason, status: e.status || 0, msg: String(e.message || '').slice(0, 120) });
+      const reason = e.code === 'rate' ? 'rate' : e.code === 'reconnect' || e.status === 401 ? 'auth' : e.status === 403 ? (/storageQuotaExceeded|quotaExceeded|dailyLimitExceeded|userStorage/i.test(`${e.reasons || e.reason || ''} ${e.message || ''}`) ? 'quota' : /insufficientPermissions|insufficientScope|SCOPE_INSUFFICIENT|insufficientFilePermissions/i.test(`${e.reasons || e.reason || ''} ${e.message || ''}`) ? 'scope' : 'forbidden') : e.name === 'AbortError' || e.code === 'timeout' ? 'timeout' : e.status === 507 || /quota|storage/i.test(e.message || '') ? 'quota' : 'failed'; // Google answers a full Drive with 403 too, and a missing Drive permission (unticked on the consent screen) is a 403 as well: say which
+      w.log?.({ k: 'sync-error', reason, status: e.status || 0, why: String(e.reason || '').slice(0, 60), msg: String(e.message || '').slice(0, 120) });
       failures++;
       const wait = Math.max(BACKOFF[Math.min(failures - 1, BACKOFF.length - 1)], reason === 'rate' ? (e.retryAfter || 30000) : 0);
       if (reason === 'rate') w.state.set('sync-cool', Date.now() + wait);
-      set({ busy: false, status: reason === 'auth' ? 'reconnect' : 'error', reason, until: Date.now() + wait });
+      set({ busy: false, status: reason === 'auth' ? 'reconnect' : 'error', reason, detail: String(e.reason || '').slice(0, 60), until: Date.now() + wait });
       if (reason !== 'auth') schedule(wait);
       return 'error';
     }

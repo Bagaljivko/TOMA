@@ -51,7 +51,7 @@ function onTyped(e) {
 /** Call once after the app has started. */
 export function startPrimer() {
   if (!demoMode()) { local.del(SINCE); local.del(LATER); return; } // the 24 h count starts again whenever the sample is switched on
-  if (!document.querySelector('.primer-pill')) { const p = document.createElement('span'); p.className = 'primer-pill'; p.textContent = t('ex.pill'); p.title = t('ex.pillHint'); document.body.append(p); }
+  document.querySelectorAll('.primer-pill').forEach((p) => p.remove()); // the floating "Primer" marker is gone (user: "Take out primer"); the strips, file names and the sample note stay
   if (local.get('primer-tour', 0)) { local.del('primer-tour'); setTimeout(() => startTour((h) => { location.hash = h; }, 'primer'), 700); } // right after 'Isprobaj TOMA' switched the sample on
   document.addEventListener('change', onTyped, true); // a value the person typed and left
   banner(); document.addEventListener('visibilitychange', () => { if (!document.hidden) banner(); }); // back to the app after a day: the banner appears (no timer needed)
