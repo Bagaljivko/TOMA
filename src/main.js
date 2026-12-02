@@ -3,12 +3,15 @@ import { live } from './cancel.js';
 import { initStore, events as storeEvents, all, allTrips, create, createStarter, update, get, getAny, currentUser, currentTrip, setArchived, demoMode, local } from './store.js';
 import { dateRange } from './model.js';
 import { seedAll, SEED_VERSION } from './demo.js';
-import { t, tn, onLang, initLang } from './i18n.js';
+import { t, tn, onLang, initLang, getLang } from './i18n.js';
 import { initEdgeFades, initPickers, esc, icon, layout, closeTopSheet, closeSheetsOffScreen, sheetOpen, closeMenu, isTyping, modKey, toast } from './ui.js';
 import { applyTheme, showShortcuts, openPalette, installBanner } from './shell.js';
 import { initAuth, onAuth, authState, getToken } from './auth.js';
 import { syncStatus, onSync, syncNow, syncInfo } from './sync.js';
+import { warmMap } from './map.js';
 import * as storeApi from './store.js';
+import { readLog, resetReads } from './store.js';
+let shownAt = 0;
 import { orphanPayments } from './payments.js';
 import { orphanComms } from './comms.js';
 import { orphanStatuses } from './status.js';
@@ -50,6 +53,16 @@ const NAV = [ // the tab bar / sidebar (keys 1–5)
 // Settings: from the photo (phone) or the gear next to your name (sidebar) — not a tab
 const ROUTES = [...NAV, ['podesavanja', 'settings', 'nav.settings', settingsView], ['putovanja', 'route', 'tr.title', tripsView], ['analitika', 'data', 'an.title', analyticsView]];
 const DEFAULT = 'pregled';
+// Coming back to a main tab with nothing changed (no record, no preference, same link, language, day and window size) keeps what is drawn:
+// show() asks for a render, and the wrapper below answers only when something is different. Other screens always render (they show live state).
+const KEEP = new Set(['pregled', 'grupe', 'sobe', 'rute']);
+const drawnKey = new Map(), viewReads = new Map(); let showing = null; // viewReads: the record types each screen had read when it was left (restored when it is shown again unchanged)
+const keyNow = () => [storeApi.stampNow(), location.hash, getLang(), new Date().toDateString(), Math.floor(Date.now() / 60000), document.documentElement.classList.contains('is-dark'), innerWidth, innerHeight].join('|'); // minute: "pre 5 min" texts stay right; theme: line colours on the map
+for (const [id, , , v] of ROUTES) {
+  if (!KEEP.has(id) || !v.render) continue;
+  const draw = v.render;
+  v.render = function (...a) { if (showing === v && v.skipped) return; drawnKey.set(id, keyNow()); return draw.apply(this, a); };
+}
 const ALERT = ['error', 'reconnect', 'account', 'update']; // sync states that put a dot on Podešavanja
 const viewsEl = document.getElementById('views');
 const navEl = document.getElementById('nav');
@@ -103,7 +116,7 @@ function parse() {
   return { name: ROUTES.some(([id]) => id === name) ? name : DEFAULT, params, query: new URLSearchParams(qs) };
 }
 function route() {
-  const { name, params, query } = parse();
+  const { name, params, query } = parse(); const cameFrom = active; if (cameFrom) viewReads.set(cameFrom, new Set(readLog));
   const entry = ROUTES.find(([id]) => id === name);
   const v = entry[3];
   let sec = mounted.get(name);
@@ -122,7 +135,10 @@ function route() {
   document.body.dataset.view = name; // e.g. the sidebar trip photo hides on Pregled, whose hero already shows it
   markNav();
   document.title = `${t(entry[2])} · TOMA`;
-  v.show(params, query);
+  const keep = cameFrom !== name && KEEP.has(name) && drawnKey.get(name) === keyNow(); // only a return from another screen: a link inside the same screen may change what show() derives (group, day)
+  v.skipped = keep; // true: this visit keeps the drawing
+  resetReads(); if (keep) for (const x of viewReads.get(name) || ['*']) readLog.add(x); shownAt = Date.now();
+  showing = v; try { v.show(params, query); } finally { showing = null; }
 }
 addEventListener('hashchange', route);
 
@@ -139,12 +155,25 @@ storeEvents.addEventListener('change', (e) => {
 // A store change redraws the open screen once per frame. A screen may answer `changed(types)` with true when it already handled the change itself
 // (the hotel catalogue redraws its own list; the whole Podaci screen — and the search field in it — stays as it is).
 const seenTypes = new Set(); let seenAll = false;
+// A background change (sync, another tab, a timer) redraws the open screen — but a person typing in one of its fields must keep the focus, the caret and the
+// text they have typed (they are not saved yet). The field is found again after the redraw by what it is (tag, type, attributes) and its place.
+const FIELD = 'input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=hidden]):not([type=button]):not([type=submit]), textarea';
+const fieldSig = (e) => `${e.tagName}|${[...e.attributes].filter((a) => /^(id|name|type|placeholder|aria-label|data-(?!1p|bw|lp|form-type))/.test(a.name)).map((a) => `${a.name}=${a.value}`).sort().join(';')}`; // what the field is (the no-autofill attributes are added a moment after a redraw, so they are left out)
+const typing = () => { const a = document.activeElement, sec = a?.matches?.(FIELD) && a.closest('.view'); if (!sec || sec.hidden || sec.dataset.view === 'reci-tomi') return null; /* Reci Tomi guards its own typing (askbox) */ const all = [...sec.querySelectorAll(FIELD)]; return { sec, sig: fieldSig(a), idx: all.indexOf(a), value: a.value, from: a.selectionStart ?? a.value.length, to: a.selectionEnd ?? a.value.length, scroll: sec.scrollTop }; };
+const resumeTyping = (k) => {
+  const all = [...k.sec.querySelectorAll(FIELD)].filter((e) => fieldSig(e) === k.sig); if (!all.length) return;
+  const el = all.find((e) => [...k.sec.querySelectorAll(FIELD)].indexOf(e) === k.idx) || all[0];
+  if (document.activeElement === el && el.value === k.value) return;
+  if (el.value !== k.value) el.value = k.value;
+  el.focus({ preventScroll: true }); try { el.setSelectionRange(k.from, k.to); } catch { const ty = el.type; try { el.type = 'text'; el.setSelectionRange(k.from ?? el.value.length, k.to ?? el.value.length); } catch { /* no caret to restore */ } finally { el.type = ty; } } // number / email fields have no caret API: borrow a text field's
+};
 storeEvents.addEventListener('change', (e) => {
   const ty = e.detail?.types; if (!ty || ty.includes('*') || e.detail?.trip) seenAll = true; else ty.forEach((x) => seenTypes.add(x));
   cancelAnimationFrame(raf);
-  raf = requestAnimationFrame(() => { const v = ROUTES.find(([id]) => id === active)?.[3], types = [...seenTypes], all = seenAll; seenTypes.clear(); seenAll = false; if (!all && types.length && v?.changed?.(types) === true) return; v?.render(); });
+  raf = requestAnimationFrame(() => { const v = ROUTES.find(([id]) => id === active)?.[3], types = [...seenTypes], all = seenAll; seenTypes.clear(); seenAll = false; if (!all && types.length) { if (v?.changed?.(types) === true) return; if (Date.now() - shownAt > 1500 && !readLog.has('*') && readLog.size && types.every((x) => !readLog.has(x))) return; } /* nothing this screen has read changed: no redraw */ const k = typing(); v?.render(); if (k) resumeTyping(k); });
 });
 onLang(() => {
+  resetReads();
   document.documentElement.lang = t('html.lang');
   for (const [, el] of mounted) el.remove();
   mounted.clear();
@@ -295,6 +324,7 @@ async function boot() {
   if (window.__tomaBoot?.hide) window.__tomaBoot.hide(); else document.getElementById('boot')?.remove();
   updateOnline();
   registerSW();
+  warmMap(); // idle, after start-up: the map libraries are fetched and compiled before the first visit to Rute
   startPrimer(); // the sample agency: a small 'Primer' marker and, after 24 h, a calm way out
   startNoAutofill(); // the browser never offers to save a password, address or name from TOMA
   const idle = window.requestIdleCallback || ((f) => setTimeout(f, 800));

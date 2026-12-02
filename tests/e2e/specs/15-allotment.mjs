@@ -50,7 +50,7 @@ await t('allotment (6.3) on a phone: type the rooms the hotel holds → rooms wi
   const wait = page.locator('.floor[data-floor=wait]');
   await wait.scrollIntoViewIfNeeded();
   expect((await wait.locator('h3').innerText()).toLowerCase().includes('čekaju broj') && await wait.locator('.room').count() === 4, 'section "Čekaju broj sobe" with the four rooms');
-  expect((await wait.locator('.room-h b').allInnerTexts()).join('|') === 'Jednokrevetna 1|Jednokrevetna 2|Dvokrevetna 1|Dvokrevetna 2' || (await wait.locator('.room-h b').allInnerTexts()).sort().join('|') === 'Dvokrevetna 1|Dvokrevetna 2|Jednokrevetna 1|Jednokrevetna 2', 'names: ' + (await wait.locator('.room-h b').allInnerTexts()));
+  expect((await wait.locator('.room-h b').allTextContents()).join('|') === 'Jednokrevetna 1|Jednokrevetna 2|Dvokrevetna 1|Dvokrevetna 2' || (await wait.locator('.room-h b').allTextContents()).sort().join('|') === 'Dvokrevetna 1|Dvokrevetna 2|Jednokrevetna 1|Jednokrevetna 2', 'names: ' + (await wait.locator('.room-h b').allTextContents()));
   const ttl = await wait.locator('.room-h b').first().evaluate((b) => { const cs = getComputedStyle(b), num = getComputedStyle(document.querySelector('.floor:not([data-floor=wait]) .room-h b')); return { same: cs.fontFamily === num.fontFamily, fits: b.scrollWidth <= b.clientWidth + 1, oneLine: b.getBoundingClientRect().height < 30 }; });
   expect(!ttl.same && ttl.oneLine, 'a room waiting for its number is titled like a name (text font, one line), not like a number (designer): ' + JSON.stringify(ttl));
   // a guest goes in like in any room; lists call the room by its name

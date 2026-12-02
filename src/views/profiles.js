@@ -4,7 +4,7 @@
 import { live } from '../cancel.js';
 import { all, get, create, update, remove } from '../store.js';
 import { t, tn } from '../i18n.js';
-import { esc, icon, sheet, toast, fullName, confirmSheet } from '../ui.js';
+import { pimg, esc, icon, sheet, toast, fullName, confirmSheet } from '../ui.js';
 import { loadLeaflet, addBaseMap } from '../map.js';
 import { searchPlaces } from '../geo.js';
 import { navBtn, navigate } from './navui.js';
@@ -59,7 +59,7 @@ export function listHtml(type, f = '') {
   if (type === 'hotel') {
     return all('hotel').filter((h) => hit(h.name, h.address)).map((h) => {
       const beds = all('room', (r) => r.hotelId === h.id).reduce((s, r) => s + r.beds, 0);
-      return `<button type="button" class="pf-hotel" data-prof="${h.id}">${h.photo ? `<img src="${esc(h.photo)}" alt="" loading="lazy">` : ''}<span class="hpc-shade"></span>
+      return `<button type="button" class="pf-hotel" data-prof="${h.id}">${h.photo ? `<img ${pimg(h.photo, '(max-width: 600px) 50vw, 280px')} alt="" loading="lazy">` : ''}<span class="hpc-shade"></span>
         <span class="pf-ht"><b>${esc(h.name)}</b><small>${'★'.repeat(h.stars || 0)} · ${esc(tn('pf.beds', beds))}</small>${hasLoc(h) ? '' : `<span class="tag warn" data-noloc>${esc(t('pf.noLoc'))}</span>`}</span>
         <span class="pf-am">${(h.amenities || []).map((a) => `<i>${esc(t('am.' + a))}</i>`).join('')}</span></button>`;
     }).join('') || empty();
