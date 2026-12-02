@@ -453,7 +453,7 @@ function groupMenu(g) {
   ];
 }
 // ---------------- Stranica za roditelje (plan 3b) ----------------
-const pkgFor = (g) => { const p = travelerPackage(g.id, { packingFallback: packingTemplate(g.kind === 'school').split('\n').map((x) => x.replace(/^[-•*]\s*/, '').trim()).filter(Boolean) }); return pageSpace === 'demo' ? { ...p, demo: 1 } : p; }; // a link made from the sample says so and keeps nothing on the phone
+const pkgFor = (g) => { const p = travelerPackage(g.id, { packingFallback: packingTemplate(g.kind === 'school').split('\n').map((x) => x.replace(/^[-•*]\s*/, '').trim()).filter(Boolean) }); return p; };
 /** The planner told this group some other way (a phone call): the current version counts as sent (plan 6.8). */
 export const markParentsSent = (g) => { const k = pkgFor(g); update(g.id, { parentsLinkAt: Date.now(), parentsLinkSig: pkgSig(k), parentsLinkMin: firstMinOf(k) ?? null }); };
 /** The link sent to this group went out of date (times, places, dates, texts changed since). */

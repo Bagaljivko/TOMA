@@ -43,13 +43,14 @@ function geminiIn() {
 }
 
 export function startSync({ onApplied } = {}) {
-  const sp = space(), drive = guardAll(createDrive({ token: (force) => getToken({ force, silent: true }), space: sp }));
+  const sp = space();
   // This round belongs to ONE space. Once the space is switched (or about to be) every store / Drive call of a round still in flight throws, so a round
   // started in the real space can never read the sample's records, clear the real outbox, or write into the other space's Drive folder (and the reverse).
   let dead = false;
   const bound = (fn) => (...a) => { if (dead || demoMode() !== (sp === 'demo')) return Promise.reject(Object.assign(new Error('space-changed'), { code: 'space-changed' })); return fn(...a); };
   const guardAll = (o) => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, typeof v === 'function' ? bound(v) : v]));
   onBeforeSpaceSwitch(async () => { dead = true; await stopSync(); });
+  const drive = guardAll(createDrive({ token: (force) => getToken({ force, silent: true }), space: sp }));
   const storeAdapter = guardAll({
     records: store.dump, mine: store.mine, outbox: store.outbox, clearOutbox: store.clearOutbox,
     applyRemote: store.applyRemote, touch: store.touch, purge: store.purge, reload: store.reload,

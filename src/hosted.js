@@ -10,7 +10,8 @@ import { sealPkg, newKey, hostedHash, pkgSig } from './share.js';
 const base = () => new URL('v.html', location.href).href.replace(/[?#].*$/, '');
 export const hostedUrl = (h) => base() + hostedHash(h.id, h.k);
 const neutralName = () => `toma-${Math.random().toString(36).slice(2, 10)}.bin`;
-const blobOf = async (pkg, key) => new Blob([await sealPkg(pkg, key)], { type: 'application/octet-stream' });
+let sampleMark = false; // the sample's hosted page says so and keeps nothing on the phone (the signature below ignores it)
+const blobOf = async (pkg, key) => new Blob([await sealPkg(sampleMark ? { ...pkg, demo: 1 } : pkg, key)], { type: 'application/octet-stream' });
 const defaultDrive = (space) => createDrive({ token: (force) => getToken({ force, silent: true }), space });
 
 /** → the short link for this group's package, or null (caller falls back). `rec.parentsFile` = { id, k, sig, at }. */
@@ -22,6 +23,7 @@ export function hostedParentsUrl(rec, pkg, opts = {}) { // one upload per group 
 }
 async function hostedOnce(rec, pkg, { drive = null, space = 'real', connected = () => authState().connected } = {}) {
   if (!connected()) return null;
+  sampleMark = space === 'demo';
   const d = drive || defaultDrive(space), sig = pkgSig(pkg);
   try {
     const cur = rec.parentsFile;
