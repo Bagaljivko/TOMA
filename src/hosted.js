@@ -14,19 +14,25 @@ const blobOf = async (pkg, key) => new Blob([await sealPkg(pkg, key)], { type: '
 const defaultDrive = (space) => createDrive({ token: (force) => getToken({ force, silent: true }), space });
 
 /** → the short link for this group's package, or null (caller falls back). `rec.parentsFile` = { id, k, sig, at }. */
-export async function hostedParentsUrl(rec, pkg, { drive = null, space = 'real', connected = () => authState().connected } = {}) {
+const inflight = new Map();
+export function hostedParentsUrl(rec, pkg, opts = {}) { // one upload per group at a time: a double tap never makes two shared files
+  const k = rec?.id; if (!k) return Promise.resolve(null);
+  if (!inflight.has(k)) inflight.set(k, hostedOnce(rec, pkg, opts).finally(() => inflight.delete(k)));
+  return inflight.get(k);
+}
+async function hostedOnce(rec, pkg, { drive = null, space = 'real', connected = () => authState().connected } = {}) {
   if (!connected()) return null;
   const d = drive || defaultDrive(space), sig = pkgSig(pkg);
   try {
     const cur = rec.parentsFile;
     if (cur?.id && cur.k) {
-      if (cur.sig === sig) return hostedUrl(cur);
-      try { await d.update(cur.id, await blobOf(pkg, cur.k), { kind: 'pkg' }); update(rec.id, { parentsFile: { ...cur, sig, at: Date.now() } }); return hostedUrl(cur); }
+      if (cur.sig === sig && cur.exp === (pkg.exp || '')) return hostedUrl(cur); // same content AND same expiry (a trip without dates gets a new expiry each day)
+      try { await d.update(cur.id, await blobOf(pkg, cur.k), { kind: 'pkg' }); update(rec.id, { parentsFile: { ...cur, sig, exp: pkg.exp || '', at: Date.now() } }); return hostedUrl(cur); }
       catch (e) { if (e.status !== 404) throw e; /* the file was deleted in Drive: a new one below (the old link is dead) */ }
     }
     const key = newKey(), id = await d.create(await d.folder(), neutralName(), await blobOf(pkg, key), { kind: 'pkg' });
     try { await d.share(id); } catch (e) { await d.remove(id).catch(() => {}); throw e; } // sharing by link refused: leave nothing behind
-    const h = { id, k: key, sig, at: Date.now() };
+    const h = { id, k: key, sig, exp: pkg.exp || '', at: Date.now() };
     update(rec.id, { parentsFile: h });
     return hostedUrl(h);
   } catch { return null; } // any failure: the self-contained link

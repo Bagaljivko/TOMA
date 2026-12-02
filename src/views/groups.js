@@ -3,7 +3,7 @@
 // Desktop: groups | passengers | passenger editor. Tablet: groups | passengers (+ sheet). Phone: list → group → sheet.
 import { live, isCancelled } from '../cancel.js';
 import { field, formData } from '../fields.js';
-import { all, get, create, update, updateMany, removeMany, restore, undoTop, currentUser, local, pageSpace } from '../store.js';
+import { all, get, create, update, updateMany, removeMany, restore, undoTop, currentUser, local, pageSpace, dump } from '../store.js';
 import { hostedParentsUrl, revokeHostedParents } from '../hosted.js';
 import { t, tn } from '../i18n.js';
 import { esc, icon, fullName, layout, sheet, bindMenu, menu, toast, modKey, resizer, isTyping, fmtAgo, seg, onSeg, confirmSheet, meBtn, fmtDate, closeTopSheet } from '../ui.js';
@@ -452,11 +452,11 @@ function groupMenu(g) {
   ];
 }
 // ---------------- Stranica za roditelje (plan 3b) ----------------
-const pkgFor = (g) => travelerPackage(g.id, { packingFallback: packingTemplate(g.kind === 'school').split('\n').map((x) => x.replace(/^[-•*]\s*/, '').trim()).filter(Boolean) });
+const pkgFor = (g) => { const p = travelerPackage(g.id, { packingFallback: packingTemplate(g.kind === 'school').split('\n').map((x) => x.replace(/^[-•*]\s*/, '').trim()).filter(Boolean) }); return pageSpace === 'demo' ? { ...p, demo: 1 } : p; }; // a link made from the sample says so and keeps nothing on the phone
 /** The planner told this group some other way (a phone call): the current version counts as sent (plan 6.8). */
 export const markParentsSent = (g) => { const k = pkgFor(g); update(g.id, { parentsLinkAt: Date.now(), parentsLinkSig: pkgSig(k), parentsLinkMin: firstMinOf(k) ?? null }); };
 /** The link sent to this group went out of date (times, places, dates, texts changed since). */
-export const linkStale = (g) => { try { return !!(g?.parentsLinkSig && !sameSig(pkgFor(g), g.parentsLinkSig)); } catch { return false; } };
+export const linkStale = (g) => { try { return !!(g?.parentsLinkSig && !sameSig(pkgFor(g), g.parentsFile?.sig || g.parentsLinkSig)); } catch { return false; } }; // with a short link the page that parents see is the Drive file: it is outdated when ITS content differs
 
 /** "Pogledaj kao roditelj": the real page of this group (side panel on a desktop, full screen on a phone). Warns when the departure changed since the last send. */
 export function previewGroup(g) {
@@ -524,7 +524,7 @@ export function deleteGroup(g) {
   const px = all('passenger', (p) => p.groupId === g.id).map((p) => p.id) /* every traveler, cancelled ones too */, noted = [...all('note', (x) => x.groupId === g.id), ...all('task', (x) => x.groupId === g.id), ...all('comm', (x) => x.groupId === g.id)].map((x) => x.id), gone = removeMany([g.id, ...px, ...paymentIdsOf(px), ...noted]);
   if (gid === g.id) app.go('#/grupe');
   toast(t('groups.deleted', { name: g.name }), { action: t('common.undo'), ms: 8000, onAction: () => { restore(gone); toast(t('groups.restored')); } });
-  if (g.parentsFile) setTimeout(() => { const cur = get(g.id); if (!cur || cur.deleted) revokeHostedParents(g, { space: pageSpace }); }, 9000); // the parents' file on Drive goes with the group, after the undo window
+  if (g.parentsFile) setTimeout(() => { const cur = dump().find((r) => r.id === g.id); if (!cur || cur.deleted) revokeHostedParents(g, { space: pageSpace }); }, 9000); // the parents' file on Drive goes with the group, after the undo window
 }
 function paxMenu(p) {
   return [

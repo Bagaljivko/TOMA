@@ -63,3 +63,13 @@ test('FIX (QA): a copy without payments keeps who cancelled (a status), drops wh
   const back = await readCopy(await packCopy(lean));
   assert.equal(back.noPay, true);
 });
+
+test('v0.62: neither a trip copy nor a template carries the Drive file of the parents\' page (its key would let the next trip overwrite last year\'s)', async () => {
+  const withFile = recs.map((r) => (r.id === 'grp_skola' ? { ...r, parentsFile: { id: 'drive-file', k: 'key', sig: 'x' } } : r));
+  const database = { all: (type) => withFile.filter((r) => r.type === type && !r.deleted) };
+  const copy = buildCopy({ db: database });
+  assert.ok(!JSON.stringify(copy.records).includes('drive-file'), 'a copy');
+  const { buildTemplate } = await import('../src/plancopy.js');
+  const tpl = buildTemplate({ db: database });
+  assert.ok(!JSON.stringify(tpl.records).includes('drive-file'), 'a template');
+});

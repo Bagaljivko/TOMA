@@ -72,3 +72,41 @@ await t('short links: without Google, or when link sharing is refused, the link 
   expect(/#d=/.test(url2) && d2.files.size === 0, 'no Drive: the long link, no Drive call');
   await N.ctx.close();
 });
+
+await t('short links (QA): a short link made from the sample keeps nothing on the phone', { ...DESK }, async () => {
+  const d = createFakeDrive(), P = await device(d, 'plan9', { demo: true });
+  const url = await copyLink(P, 'grp_skola');
+  const N = await device(createFakeDrive(), 'plan10', { demo: true, connected: false });
+  const long = await copyLink(N, 'grp_skola');
+  expect(/#t=/.test(url) && /#d=/.test(long), 'a short and a long link for the same group');
+  const G = await phone(d);
+  await G.page.goto(url); await G.page.waitForFunction(() => document.querySelector('#vw')?.innerText.length > 100, null, { timeout: 10000 });
+  expect(await G.page.evaluate(() => Object.keys(localStorage).filter((k) => /^toma-view-pkg-/.test(k)).length) === 0, 'a link made from the sample keeps nothing on the phone');
+  expect(P.errs.length + G.errs.length === 0, [...P.errs, ...G.errs].join('|'));
+  await P.ctx.close(); await N.ctx.close(); await G.ctx.close();
+});
+
+// a real (not sample) planner: the sample records are moved into the real space first (the same way 14-guide does)
+const realDevice = async (d, dev, opts = {}) => {
+  const P = await device(d, dev, { demo: true, ...opts });
+  const sample = await P.page.evaluate(() => window.__toma.store.dump());
+  await P.page.evaluate(() => localStorage.setItem('toma-demo', 'false')); await P.page.reload();
+  await P.page.waitForFunction(() => window.__toma?.store.all('plan').length);
+  await P.page.evaluate(async (recs) => { const S = window.__toma.store; S.restore(recs.filter((r) => !r.deleted)); S.setTrip?.('pln_zlatibor'); await S.flushed?.(); }, sample);
+  await P.page.reload(); await P.page.waitForFunction(() => window.__toma?.store.all('group').length > 3, null, { timeout: 10000 });
+  return P;
+};
+await t('short links (QA): on a real phone an older long link from the chat never replaces the live short one', { ...DESK }, async () => {
+  const d = createFakeDrive(), P = await realDevice(d, 'plan12');
+  const url = await copyLink(P, 'grp_skola');
+  const N = await realDevice(createFakeDrive(), 'plan13', { connected: false });
+  const long = await copyLink(N, 'grp_skola');
+  expect(/#t=/.test(url) && /#d=/.test(long), 'a short and a long link: ' + url.slice(-20) + ' / ' + long.slice(-20));
+  const G = await phone(d);
+  await G.page.goto(url); await G.page.waitForFunction(() => document.querySelector('#vw')?.innerText.length > 100, null, { timeout: 10000 });
+  const kept = () => G.page.evaluate(() => Object.keys(localStorage).filter((k) => /^toma-view-pkg-trv/.test(k)).map((k) => JSON.parse(localStorage.getItem(k))).map((r) => !!r.g));
+  expect((await kept()).join() === 'true', 'the phone kept the live copy: ' + await kept());
+  await G.page.goto(long); await G.page.reload(); await G.page.waitForFunction(() => document.querySelector('#vw')?.innerText.length > 100, null, { timeout: 10000 });
+  expect((await kept()).join() === 'true', 'the old long link did not replace it: ' + await kept());
+  await P.ctx.close(); await N.ctx.close(); await G.ctx.close();
+});
