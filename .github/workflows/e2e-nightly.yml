@@ -1,0 +1,34 @@
+name: Nightly full browser run
+
+# A safety net for the parallel browser suite (plan "parallel e2e"): once a night the WHOLE suite runs SEQUENTIALLY, in order, on a clean machine —
+# the same tests as the release gate, none of the sharing. A failure here means the parallel run (or a release) missed something.
+# Needs the full git history: the "update from a real older build" tests extract old commits with `git archive`.
+# By hand: Actions → "Nightly full browser run" → Run workflow (or locally: npm test && node tests/e2e/run.mjs && node tests/e2e/run.mjs --built).
+on:
+  schedule:
+    - cron: '17 2 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  sequential:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm test
+      - name: Install the browser
+        run: |
+          npm install --no-save playwright
+          npx playwright install --with-deps chromium
+      - name: Browser suite, sequential (source)
+        run: node tests/e2e/run.mjs
+      - name: Browser suite, sequential (built copy)
+        run: node tests/e2e/run.mjs --built
