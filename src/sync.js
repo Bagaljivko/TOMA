@@ -283,6 +283,7 @@ export function initSync(w) {
   function sync(opts) { return running || (running = run(opts).finally(() => { running = null; })); }
 
   wiring.sync = sync;
+  wiring.stop = async () => { clearTimeout(timer); clearTimeout(poll); await Promise.race([running?.catch(() => {}), new Promise((r) => setTimeout(r, 8000))]); }; // a space switch: no new round, wait (at most 8 s) for the one in flight
   wiring.refresh = refreshStatus;
   wiring.adoptAccount = () => sync({ adoptAccount: true });
   wiring.engine = engine;
@@ -304,6 +305,8 @@ export function initSync(w) {
 }
 
 /** "Sync now" (Settings / status pill). */
+/** Before the open space changes: stop scheduling and wait for the round in flight. */
+export const stopSync = () => wiring?.stop?.() || Promise.resolve();
 export const syncNow = () => wiring?.sync?.() || Promise.resolve('off');
 /** Wrong-account prompt answered "use this account": merge with this account's Drive from now on. */
 export const adoptAccount = () => wiring?.adoptAccount?.() || Promise.resolve('off');

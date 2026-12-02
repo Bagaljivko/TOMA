@@ -2,8 +2,8 @@
 // Two spaces, never mixed: the real data syncs to the folder "TOMA", the sample plan to its own folder "TOMA – Primer". Everything this file keeps
 // about a sync (folder id, file ids, what was seen, account, lease) is prefixed per space, so one space can never push into the other's folder.
 import * as store from './store.js';
-import { local, deviceId, demoMode, events as storeEvents } from './store.js';
-import { initSync, refreshSync } from './sync.js';
+import { local, deviceId, demoMode, events as storeEvents, onBeforeSpaceSwitch } from './store.js';
+import { initSync, refreshSync, stopSync } from './sync.js';
 import { createDrive } from './drive.js';
 const space = () => (demoMode() ? 'demo' : 'real');
 const SK = ['sync-folder', 'sync-file', 'sync-seen', 'sync-at', 'sync-account', 'sync-devices', 'sync-cool', 'sync-lease', 'sync-fail'];
@@ -43,11 +43,17 @@ function geminiIn() {
 }
 
 export function startSync({ onApplied } = {}) {
-  const sp = space(), drive = createDrive({ token: (force) => getToken({ force, silent: true }), space: sp });
-  const storeAdapter = {
+  const sp = space(), drive = guardAll(createDrive({ token: (force) => getToken({ force, silent: true }), space: sp }));
+  // This round belongs to ONE space. Once the space is switched (or about to be) every store / Drive call of a round still in flight throws, so a round
+  // started in the real space can never read the sample's records, clear the real outbox, or write into the other space's Drive folder (and the reverse).
+  let dead = false;
+  const bound = (fn) => (...a) => { if (dead || demoMode() !== (sp === 'demo')) return Promise.reject(Object.assign(new Error('space-changed'), { code: 'space-changed' })); return fn(...a); };
+  const guardAll = (o) => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, typeof v === 'function' ? bound(v) : v]));
+  onBeforeSpaceSwitch(async () => { dead = true; await stopSync(); });
+  const storeAdapter = guardAll({
     records: store.dump, mine: store.mine, outbox: store.outbox, clearOutbox: store.clearOutbox,
     applyRemote: store.applyRemote, touch: store.touch, purge: store.purge, reload: store.reload,
-  };
+  });
   const state = { get: (k, d) => local.get(spaceKey(k, sp), d), set: (k, v) => local.set(spaceKey(k, sp), v), del: (k) => local.del(spaceKey(k, sp)) };
   initSync({
     engineDeps: {
