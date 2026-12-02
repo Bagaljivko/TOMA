@@ -65,7 +65,7 @@ export const expect = (cond, msg) => { if (!cond) throw new Error(msg); };
 export const DESK = { viewport: { width: 1440, height: 900 } };
 export const PHONE = { ...devices['iPhone 13'] };
 export const hash = (page, re) => page.waitForFunction((src) => new RegExp(src).test(location.hash), re.source, { timeout: 8000 });
-export const errCount = (page) => page.locator('[data-act=issues][data-sev=error] b').innerText().then(Number);
+export const errCount = (page) => page.locator('[data-act=onlyIssues] b').innerText().then(Number);
 // Scroll speed (P7 and the long-screens test): scrolls the element marked data-fps-el from top to bottom in a fixed time, once to warm up
 // (first-time layout / content-visibility work is not what a person feels), then `windows` measured passes. The result is the MEDIAN, so one
 // hiccup of the machine does not fail a run, while code that is really slower fails every pass (a planted 20 ms scroll handler still fails).

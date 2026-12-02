@@ -2,6 +2,7 @@
 // src/plancopy.js (whitelisted records, never the Gemini key). Since N9 a copy or template opens as a NEW trip next to the
 // others — nothing is replaced, so sync no longer blocks it. A backup kept by an earlier version can still be brought back
 // (it opens as a new trip too).
+import { markName } from '../demomark.js';
 import { all, local, currentUser } from '../store.js';
 import { openAsNewTrip } from '../tripnew.js';
 import { t } from '../i18n.js';
@@ -73,7 +74,7 @@ function saveSheet() {
     }
     const a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob([bytes], { type: 'application/octet-stream' }));
-    a.download = name; a.click(); // not added to the page, so the app's link router never sees it
+    a.download = markName(name); a.click(); // not added to the page, so the app's link router never sees it
     setTimeout(() => URL.revokeObjectURL(a.href), 4000);
     toast(t(isTpl ? 'tp.saved' : 'cp.saved'));
   });

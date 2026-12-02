@@ -1,6 +1,7 @@
 // Grupe i putnici — groups (kind, hotel, contact, pickups) and their passengers with tags:
 // family, child/age, gender, "wants to be with", free tags (diet, mobility…), note.
 // Desktop: groups | passengers | passenger editor. Tablet: groups | passengers (+ sheet). Phone: list → group → sheet.
+import { markNote } from '../demomark.js';
 import { live, isCancelled } from '../cancel.js';
 import { field, formData } from '../fields.js';
 import { all, get, create, update, updateMany, removeMany, restore, undoTop, currentUser, local } from '../store.js';
@@ -510,7 +511,7 @@ async function printNotice(pkg, url) {
     <p class="pd-med">${esc(t('trv.medNote'))}</p>
     ${pkg.nt ? `<h2>${esc(t('trv.notes'))}</h2><p class="pd-notes">${esc(pkg.nt)}</p>` : ''}
     <h2>${esc(t('trv.contacts'))}</h2><p>${pkg.gd?.[1] ? `${esc(t('trv.guide', { name: pkg.gd[0] }))}: <b>${esc(pkg.gd[1])}</b> · ` : ''}${esc(t('vw.agency'))}: <b>${esc(pkg.ap || '—')}</b></p>
-    <footer class="pd-f">${esc([pkg.lic && t('trv.licence', { l: pkg.lic }), t('trv.printed', { d: fmtDate(Date.now(), { day: 'numeric', month: 'long', year: 'numeric' }) }), t('vw.until', { d: fmtDate(pkg.exp, { day: 'numeric', month: 'long' }) })].filter(Boolean).join(' · '))}</footer>`;
+    <footer class="pd-f">${esc([pkg.lic && t('trv.licence', { l: pkg.lic }), markNote(), t('trv.printed', { d: fmtDate(Date.now(), { day: 'numeric', month: 'long', year: 'numeric' }) }), t('vw.until', { d: fmtDate(pkg.exp, { day: 'numeric', month: 'long' }) })].filter(Boolean).join(' · '))}</footer>`;
   document.body.append(doc);
   const done = () => { doc.remove(); removeEventListener('afterprint', done); };
   addEventListener('afterprint', done);

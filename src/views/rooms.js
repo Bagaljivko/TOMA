@@ -8,6 +8,8 @@ import { esc, icon, fmtNum, fullName, layout, sheet, menu, toast, resizer, isTyp
 import { kitchenSheet } from './kitchenui.js';
 import { allotHtml, allotSheet, numbersSheet } from './allotui.js';
 import { roomNo, hasNumber } from '../allotment.js';
+import { switchHtml, deskListHtml, hotelPickSheet, bindSearch, CARDS_MAX } from './hotelswitch.js';
+import { addHotelHook } from '../hotelhook.js';
 import { occupancy, roomChecks, worst, groupColor } from '../model.js';
 
 let root, app, hotelId = local.get('rm-hotel', 'htl_vrh'), side = 'issues', groupFilter = '', onlyIssues = false, selPax = null, hlRooms = new Set();
@@ -17,17 +19,18 @@ const view = {
   id: 'sobe',
   mount(el, ctx) {
     root = el; app = ctx;
+    bindSearch(el, swCtx, () => hotelId, true); // the desktop list's search
     el.innerHTML = `
       <header class="vh">
         <div class="vh-t"><h1>${esc(t('nav.rooms'))}</h1><p class="sub" data-slot="sub"></p></div>
         <div class="vh-a">
-          <div data-slot="hotels" class="only-phone"></div>
           <button type="button" class="btn icon-only-phone" data-act="undo" title="${esc(t('rooms.undo'))} (${modKey()}+Z)" disabled>${icon('undo')}<span>${esc(t('common.undo'))}</span></button>
           <button type="button" class="btn primary icon-only-phone" data-act="auto" title="${esc(t('rooms.auto'))} (A)">${icon('spark')}<span>${esc(t('rooms.auto'))}</span></button>
           <button type="button" class="btn only-narrow icon-only-phone" data-act="rules" title="${esc(t('rooms.rules'))}">${icon('rules')}<span>${esc(t('rooms.rules'))}</span></button>
           ${meBtn()}
         </div>
       </header>
+      <div class="hs-wrap" data-slot="hotelrow"></div>
       <div class="strip" data-slot="strip"></div>
       <div class="panes">
         <aside class="pane side" data-pane="left"><div class="pane-scroll" data-slot="left"></div></aside>
@@ -67,20 +70,19 @@ const view = {
     const hotel = get(hotelId);
     const rooms = all('room', (r) => r.hotelId === hotelId);
     const used = rooms.reduce((s, r) => s + (occ.byRoom.get(r.id)?.length || 0), 0), beds = rooms.reduce((s, r) => s + r.beds, 0);
-    root.querySelector('[data-slot=sub]').textContent = t('rooms.sub', { used, beds, rooms: rooms.length });
-    root.querySelector('[data-slot=hotels]').innerHTML = hotels.length < 2 ? (hotel ? `<p class="hotel-line">${icon('hotel')}<b>${esc(hotel.name)}</b></p>` : '') : seg('hotel', hotels.map((h) => [h.id, h.name.replace(/^Hotel\s+/, ''), 'hotel', /hotel/i.test(h.name) ? h.name : t('rooms.hotelN', { n: h.name })]), hotelId); // a building icon and an accessible name "Hotel …"; one hotel is a plain header line
+    root.querySelector('[data-slot=sub]').textContent = hotel ? t('rooms.subH', { hotel: hotel.name.replace(/^Hotel\s+/, ''), used, beds, rooms: tn('rooms.n', rooms.length) }) : '';
+    const hotelRow = root.querySelector('[data-slot=hotelrow]'); hotelRow.innerHTML = layout() === 'desktop' ? '' : switchHtml(swCtx(), hotelId); // desktop has the cards / list in the left pane
     root.querySelector('[data-act=undo]').disabled = !undoDepth();
     const n = { error: 0, warn: 0, info: 0 };
     checks.issues.forEach((i) => n[i.severity]++);
     root.querySelector('[data-slot=strip]').innerHTML = `${layout() === 'phone' ? `<button type="button" class="pill" data-act="hotelInfo">${icon('hotel')}<span>${esc(t('rooms.hotelInfo'))}</span></button>` : ''}
       <button type="button" class="pill ${occ.unassigned.length ? 'warn' : ''}" data-act="unassigned">${icon('user')}<b>${occ.unassigned.length}</b><span>${esc(t('rooms.noRoom'))}</span></button>
-      <button type="button" class="pill ${n.error ? 'bad' : ''}" data-act="issues" data-sev="error">${icon('error')}<b>${n.error}</b><span>${esc(t('sev.errors'))}</span></button>
+      <button type="button" class="pill ${n.error ? 'bad' : ''}" data-act="onlyIssues" aria-pressed="${onlyIssues}" title="${esc(t(onlyIssues ? 'hs.clearFilter' : 'rooms.onlyIssues'))}">${icon('error')}<b>${n.error}</b><span>${esc(t('sev.errors'))}${onlyIssues ? ` · ${esc(t('hs.onlyThose'))}` : ''}</span>${onlyIssues ? icon('x') : ''}</button>
       <button type="button" class="pill ${n.warn ? 'warn' : ''}" data-act="issues" data-sev="warn">${icon('warn')}<b>${n.warn}</b><span>${esc(t('sev.warns'))}</span></button>
       <button type="button" class="pill" data-act="issues" data-sev="info">${icon('info')}<b>${n.info}</b><span>${esc(t('sev.infos'))}</span></button>
       <button type="button" class="pill" data-act="kitchen">${icon('coffee')}<span>${esc(t('kt.title'))}</span></button>`;
     const groups = all('group').filter((g) => all('passenger', live((p) => p.groupId === g.id && get(p.roomId)?.hotelId === hotelId)).length);
-    root.querySelector('[data-slot=tools]').innerHTML = `<div class="chips scroll-x"><button type="button" class="chip ${!groupFilter ? 'on' : ''}" data-gf="">${esc(t('rooms.allGroups'))}</button>${groups.map((g) => `<button type="button" class="chip ${groupFilter === g.id ? 'on' : ''}" data-gf="${g.id}" style="--c:${groupColor(g)}"><i class="sw"></i>${esc(shortGroup(g))}</button>`).join('')}</div>
-      <label class="switch-row"><input type="checkbox" data-only ${onlyIssues ? 'checked' : ''}><span class="switch"></span><span>${esc(t('rooms.onlyIssues'))}</span></label>`;
+    root.querySelector('[data-slot=tools]').innerHTML = `<div class="chips scroll-x"><button type="button" class="chip ${!groupFilter ? 'on' : ''}" data-gf="">${esc(t('rooms.allGroups'))}</button>${groups.map((g) => `<button type="button" class="chip ${groupFilter === g.id ? 'on' : ''}" data-gf="${g.id}" style="--c:${groupColor(g)}"><i class="sw"></i>${esc(shortGroup(g))}</button>`).join('')}</div>`;
     root.querySelector('[data-slot=board]').innerHTML = boardHtml(rooms);
     const narrow = layout() !== 'desktop';
     root.querySelector('[data-slot=left]').innerHTML = hotelPickHtml(hotels) + hotelHtml(hotel, rooms) + (narrow && layout() === 'phone' ? '' : unassignedHtml());
@@ -91,7 +93,7 @@ const view = {
   keys(e) {
     if (isTyping(e) || e.metaKey || e.ctrlKey || e.altKey) return false;
     if ((e.key === 'a' || e.key === 'A') && !e.ctrlKey && !e.metaKey) { autoSheet(); return true; }
-    if (e.key === 'h' || e.key === 'H') { const hs = all('hotel'); setHotel(hs[(hs.findIndex((x) => x.id === hotelId) + 1) % hs.length].id); return true; }
+    if (e.key === 'h' || e.key === 'H') { const hs = all('hotel'); if (hs.length > 1) setHotel(hs[(hs.findIndex((x) => x.id === hotelId) + 1) % hs.length].id); return true; }
     if (!selPax) return false;
     const p = get(selPax);
     if ((e.key === 'Delete' || e.key === 'Backspace') && p?.roomId) { move([p], null); return true; }
@@ -123,7 +125,7 @@ function boardHtml(rooms) {
     const cards = list.map((r) => {
       const people = occ.byRoom.get(r.id) || [];
       const iss = checks.byRoom.get(r.id) || [];
-      if (onlyIssues && !iss.length) return '';
+      if (onlyIssues && !iss.some((i) => i.severity === 'error')) return ''; // the Greške pill filters by errors, as its label says
       const w = worst(iss), type = get(r.typeId);
       const dim = groupFilter && !people.some((p) => p.groupId === groupFilter);
       const dots = Array.from({ length: Math.max(r.beds, people.length) }, (_, i) => `<i class="${i < people.length ? (i >= r.beds ? 'x' : 'f') : ''}"></i>`).join('');
@@ -137,7 +139,9 @@ function boardHtml(rooms) {
 }
 /** Hotel picker: one photo card per hotel with stars and beds taken (desktop/tablet left pane). */
 function hotelPickHtml(hotels) {
-  if (hotels.length < 2) return '';
+  if (hotels.length < 2 || layout() !== 'desktop') return '';
+  if (hotels.length > CARDS_MAX) return deskListHtml(swCtx(), hotelId); // more than four: a compact list with a search above it
+
   return `<div class="hpick" role="radiogroup" aria-label="${esc(t('rooms.hotels'))}">${hotels.map((h) => {
     const { taken, cap } = hotelLoad(h.id);
     return `<button type="button" class="hpc ${h.id === hotelId ? 'on' : ''}" role="radio" aria-checked="${h.id === hotelId}" data-hotel="${h.id}" title="${esc(h.name)} (H)">
@@ -145,6 +149,14 @@ function hotelPickHtml(hotels) {
       <span class="hpc-t"><b>${esc(h.name.replace(/^Hotel\s+/, ''))}</b><small>${'★'.repeat(h.stars)} · ${taken}/${cap}</small></span></button>`;
   }).join('')}</div>`;
 }
+/** What the hotel switch needs to know about every hotel (beds, rooms, problems). */
+function swCtx() {
+  const hotels = all('hotel'), bad = new Map(hotels.map((h) => [h.id, { err: 0, warn: 0, unseated: 0 }]));
+  for (const i of checks.issues) for (const hid of new Set(i.roomIds.map((r) => get(r)?.hotelId))) { const b = bad.get(hid); if (b) { if (i.severity === 'error') b.err++; else if (i.severity === 'warn') b.warn++; } }
+  for (const p of occ.unassigned) { const b = bad.get(get(p.groupId)?.hotelId); if (b) b.unseated++; }
+  return { hotels, load: (id) => ({ ...hotelLoad(id), rooms: all('room', (r) => r.hotelId === id).length }), bad: (id) => bad.get(id) || { err: 0, warn: 0, unseated: 0 } };
+}
+function addHotel() { addHotelHook(); }
 function hotelLoad(id) {
   const rooms = all('room', (r) => r.hotelId === id);
   return { taken: rooms.reduce((s, r) => s + (occ.byRoom.get(r.id)?.length || 0), 0), cap: rooms.reduce((s, r) => s + r.beds, 0) };
@@ -272,11 +284,14 @@ function showIssue(i) {
   setTimeout(() => { hlRooms.clear(); root.querySelectorAll('.room.hl').forEach((r) => r.classList.remove('hl')); }, 2600);
 }
 function onClick(e) {
+  const hsb = e.target.closest('[data-hs]');
+  if (hsb) { const a = hsb.dataset.hs; if (a === 'add') addHotel(); else hotelPickSheet(swCtx, hotelId, { onPick: (id) => { setHotel(id); requestAnimationFrame(() => root.querySelector('.hs-one, .hs-chip.on')?.focus()); }, onAdd: addHotel, onlyProblems: a === 'problems' }); return; }
   const b = e.target.closest('[data-act],[data-gf],[data-side],[data-issue],[data-pax],[data-hotel]');
   if (!b) { if (selPax && !e.target.closest('.sheet')) { selPax = null; markRelated(); } return; }
   if (b.dataset.act === 'undo') undo();
   else if (b.dataset.act === 'auto') autoSheet();
   else if (b.dataset.act === 'rules') rulesSheet();
+  else if (b.dataset.act === 'onlyIssues') { onlyIssues = !onlyIssues; view.render(); }
   else if (b.dataset.act === 'kitchen') kitchenSheet(hotelId);
   else if (b.dataset.act === 'hotelInfo') hotelSheet();
   else if (b.dataset.act === 'allotEdit') allotSheet(hotelId);
@@ -290,7 +305,6 @@ function onClick(e) {
   else if (b.dataset.pax) { if (dragJustEnded) return; if (coarse()) paxActions(get(b.dataset.pax)); else selectPax(b.dataset.pax); }
 }
 function onChange(e) {
-  if (e.target.matches('[data-only]')) { onlyIssues = e.target.checked; view.render(); return; }
   const r = e.target.closest('[data-rule]'); if (!r) return;
   const rule = get(r.dataset.rule);
   if (e.target.matches('[data-rule-on]')) update(rule.id, { enabled: e.target.checked });

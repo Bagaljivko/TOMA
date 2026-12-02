@@ -1952,6 +1952,42 @@ svg.ln.wait line { stroke: var(--muted); stroke-dasharray: 6 4; } svg.ln.idea li
 .cn-warn { display: flex; gap: 10px; align-items: flex-start; margin-top: 14px; padding: 10px 12px; border-radius: var(--r-field); background: var(--surface-2); color: var(--text-2); font-size: calc(13.5px * var(--ts)); line-height: 1.45; } .cn-warn .ic { width: 17px; height: 17px; flex: none; margin-top: 1px; color: var(--muted); }
 .cn-page { max-width: none; width: 100%; container-type: inline-size; } /* the pane itself decides: map from 1160 px */
 
+/* Sobe — the adaptive hotel switch (chips, one chip + sheet, desktop list) */
+.hs-wrap:empty { display: none; }
+.hs-row { display: flex; align-items: center; gap: 8px; padding: 6px 16px 10px; overflow-x: auto; scrollbar-width: none; } .hs-row::-webkit-scrollbar { display: none; }
+.hs-chip, .hs-add, .hs-one, .hs-prob { flex: none; display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 16px; border-radius: var(--r-pill); background: var(--surface); box-shadow: inset 0 0 0 1px var(--line-strong); color: var(--text); font-size: calc(14px * var(--ts)); white-space: nowrap; cursor: pointer; border: 0; }
+.hs-chip b { font-weight: 620; } .hs-chip small { font: 500 calc(12px * var(--ts)) var(--mono); color: var(--muted); }
+.hs-chip.on { background: var(--text); color: var(--surface); box-shadow: none; } .hs-chip.on small { color: inherit; opacity: .75; }
+.hs-chip.muted { background: transparent; color: var(--text-2); box-shadow: inset 0 0 0 1px var(--line); }
+.hs-lbl { flex: none; font-size: calc(12px * var(--ts)); color: var(--muted); padding: 0 2px 0 6px; }
+.hs-add { background: transparent; border: 1px dashed var(--line-strong); box-shadow: none; color: var(--text-2); } .hs-add .ic { width: 16px; height: 16px; } .hs-add.wide { width: 100%; justify-content: center; margin-top: 8px; }
+.hs-many { flex-wrap: wrap; overflow: visible; } .hs-one { max-width: 100%; min-width: 0; } .hs-one b { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.hs-one { background: var(--text); color: var(--surface); box-shadow: none; } .hs-one span { opacity: .75; font: 500 calc(12px * var(--ts)) var(--mono); } .hs-one .ic { width: 16px; height: 16px; }
+.hs-prob { background: transparent; box-shadow: none; padding: 0 6px; color: var(--text-2); }
+.hs-dot { width: 8px; height: 8px; border-radius: var(--r-pill); flex: none; background: var(--muted); } .hs-dot.err { background: var(--bad, #D92D20); } .hs-dot.warn { background: var(--warn, #E08A00); }
+.hs-chip:focus-visible, .hs-one:focus-visible, .hs-add:focus-visible, .hs-item:focus-visible, .hs-prob:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
+.hs-lst { display: grid; gap: 4px; } .hs-sec h3 { display: flex; align-items: center; margin: 14px 2px 6px; font-size: calc(12px * var(--ts)); font-weight: 650; letter-spacing: .05em; text-transform: uppercase; color: var(--muted); } .hs-sec.bad h3 { color: var(--bad, #D92D20); } .hs-sec h3 em { margin-left: auto; font-style: normal; font-family: var(--mono); }
+.hs-sec > div { border: 1px solid var(--line); border-radius: var(--r-row); overflow: hidden; background: var(--surface); }
+.hs-item { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 56px; padding: 8px 12px; text-align: left; color: var(--text); background: none; border: 0; cursor: pointer; } .hs-item + .hs-item { border-top: 1px solid var(--line); } .hs-item:hover { background: var(--surface-2); }
+.hs-item .tx { flex: 1; min-width: 0; display: flex; flex-direction: column; } .hs-item b { font-weight: 620; } .hs-item small { color: var(--muted); font-size: calc(12px * var(--ts)); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hs-ck { width: 34px; height: 34px; border-radius: var(--r-xs); display: grid; place-items: center; background: var(--surface-2); color: var(--text-2); flex: none; } .hs-item.on .hs-ck { background: var(--text); color: var(--surface); } .hs-ck .ic { width: 18px; height: 18px; }
+.hs-n { font: 500 calc(13px * var(--ts)) var(--mono); color: var(--text-2); } .hs-item.muted { opacity: .7; }
+.hs-desk { display: grid; gap: 8px; margin-bottom: 14px; } .hs-desk .hs-lst { max-height: 320px; overflow-y: auto; }
+.pill[aria-pressed=true] { box-shadow: inset 0 0 0 1.5px currentColor; }
+/* Sobe on a phone: Poništi / Raspoređivanje / Pravila + the gear sit in the title row (icon only, never pushed off screen); the subtitle runs under the whole row */
+@media (max-width: 719px) {
+  .v-sobe .vh { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 8px; row-gap: 2px; }
+  .v-sobe .vh-t { display: contents; } .v-sobe .vh-t h1 { grid-area: 1 / 1; } .v-sobe .vh-t .sub { grid-area: 2 / 1 / 3 / 3; white-space: normal; }
+  .v-sobe .vh-a { grid-area: 1 / 2; flex-wrap: nowrap; gap: 6px; margin-right: 52px; } /* the gear (me-btn) is placed at the top right by the shell: keep clear of it */
+}
+
+/* Pitanja i odgovori */
+.faq { display: grid; gap: 8px; } .faq-i { border: 1px solid var(--line); border-radius: var(--r-row); background: var(--surface); }
+.faq-i summary { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 52px; padding: 8px 14px; cursor: pointer; font-weight: 620; list-style: none; } .faq-i summary::-webkit-details-marker { display: none; }
+.faq-i summary .ic { width: 18px; height: 18px; color: var(--muted); flex: none; transition: transform .15s; } .faq-i[open] summary .ic { transform: rotate(180deg); }
+.faq-i p { margin: 0; padding: 0 14px 14px; color: var(--text-2); line-height: 1.5; font-size: calc(14.5px * var(--ts)); }
+.faq-i summary:focus-visible { outline: 2px solid var(--text); outline-offset: -2px; border-radius: var(--r-row); }
+
 /* V1a — the guide's field notes */
 .fn-new { grid-template-columns: repeat(3, minmax(0, 1fr)); margin-bottom: 12px; }
 .fn-list { margin-top: 4px; } .fn-detail { padding: 14px; display: flex; flex-direction: column; gap: 8px; } .fn-detail p { margin: 0; font-size: calc(17px * var(--ts)); overflow-wrap: anywhere; }

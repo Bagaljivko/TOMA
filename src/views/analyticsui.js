@@ -1,5 +1,6 @@
 // Pregled poslovanja (N10) — the agency's trips in numbers. Computed on demand from what is on this device; read-only.
 // RSD and EUR are separate blocks (never added), there are no costs so no margin, and no traveler is named anywhere.
+import { markName } from '../demomark.js';
 import { local, setTrip, currentTripId, demoMode } from '../store.js';
 import { t, tn } from '../i18n.js';
 import { esc, icon, seg, onSeg, toast, fmtNum, fmtDate } from '../ui.js';
@@ -81,7 +82,7 @@ async function saveXlsx() {
   const bytes = await writeXlsx(sheets);
   const a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob([bytes], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }));
-  a.download = fileName(`${t('an.title')} ${todayIso()}`) + '.xlsx';
+  a.download = fileName(markName(`${t('an.title')} ${todayIso()}`)) + '.xlsx';
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 4000);
 }

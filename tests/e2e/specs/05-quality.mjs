@@ -10,7 +10,7 @@ const SCREENS = [['#/pregled', '.dash-hero'], ['#/grupe', '.v-grupe .tix, .v-gru
 const spill = () => {
   const vw = innerWidth, out = [];
   if (document.scrollingElement.scrollWidth > vw + 1) out.push('page scrolls sideways (' + document.scrollingElement.scrollWidth + ' > ' + vw + ')');
-  const SIDE = '.scroll-x, .tbl-wrap, .kpis, .map-chips, .chips, .menu-list, .strip'; // places meant to scroll sideways
+  const SIDE = '.scroll-x, .tbl-wrap, .kpis, .map-chips, .chips, .menu-list, .strip, .hs-row'; // places meant to scroll sideways
   const clipped = (el) => { for (let a = el.parentElement; a && a !== document.body; a = a.parentElement) { const c = getComputedStyle(a); if (a.matches(SIDE) || /(hidden|clip)/.test(c.overflowX)) return true; } return false; };
   for (const pane of document.querySelectorAll('#views section:not([hidden]) .pane-scroll, #views section:not([hidden]) .panes')) if (pane.getClientRects().length && pane.scrollWidth > pane.clientWidth + 1) out.push(`${String(pane.className).split(' ').slice(0, 2).join('.')} scrolls sideways (${pane.scrollWidth} > ${pane.clientWidth})`);
   for (const el of document.querySelectorAll('#views section:not([hidden]) *, .nav *')) {
