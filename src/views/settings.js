@@ -72,7 +72,7 @@ const view = {
     el.addEventListener('change', (e) => { if (e.target.matches('[data-navapp]')) { setNavApp(e.target.value); toast(t('common.saved')); } });
     if (!hooked) { hooked = true; onAuth(() => view.render()); onInstallChange(() => view.render()); onSync(() => { if (!root) return; if (view.sub === 'main') { view.render(); return; } const c = root.querySelector('[data-sync-card]'); if (c) c.outerHTML = syncCard(); }); }
   },
-  show(params) { this.sub = { 'o-aplikaciji': 'about', gemini: 'gemini', 'povratne-informacije': 'feedback', 'podaci-i-privatnost': 'privacy', 'izgled-i-jezik': 'look', napredno: 'adv', 'google-drive': 'drive', povezivanja: 'conn' }[params?.[0]] || 'main'; this.render(); root.querySelector('.pane-scroll')?.scrollTo(0, 0); },
+  show(params) { this.sub = { 'o-aplikaciji': 'about', gemini: 'gemini', 'povratne-informacije': 'feedback', 'podaci-i-privatnost': 'privacy', 'izgled-i-jezik': 'look', napredno: 'adv', 'google-drive': 'drive', povezivanja: 'conn' }[params?.[0]] || 'main'; this.render(); /* the page was just rebuilt: its scroll area is new and already at the top (no forced layout here) */ },
   layoutChanged() { this.render(); },
   render() {
     if (!root) return;
