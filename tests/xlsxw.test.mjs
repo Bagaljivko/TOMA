@@ -59,7 +59,7 @@ test('the document look: title and grey line, header at row 4 (filled, frozen, a
   assert.match(wb, /<definedName name="_xlnm\.Print_Titles" localSheetId="0">'Rooming lista'!\$4:\$4<\/definedName>/, 'the header row repeats on every printed page');
   assert.match(st, /<numFmt numFmtId="164" formatCode="dd\.mm\.yyyy\."\/>/); assert.match(st, /formatCode="#,##0\.00 &quot;RSD&quot;"/, 'money with the moneyUnit');
   assert.match(st, /<fgColor rgb="FFEFEEE8"\/>/, 'light neutral header fill (no orange)'); assert.match(st, /<color rgb="FFC9391C"\/>/, 'the agency colour only as the title underline');
-  assert.match(st, /<cellXfs count="14">/);
+  assert.match(st, /<cellXfs count="15">/);
   assert.match(s, /showGridLines="0"/);
 });
 test('the old export (no title) is unchanged: header bold in row 1, nothing else added', async () => {
@@ -75,4 +75,17 @@ test('sheet names: no leading / trailing apostrophe (Excel refuses it), duplicat
 test('a styled sheet whose last row is "Ukupno" bolds that row (totals) and the autofilter covers exactly the table', async () => {
   const f = unzip(await writeXlsx([{ name: 'T', title: 'T', total: true, rows: [['a', 'b'], ['x', 1], ['Ukupno', 1]] }])), s = f['xl/worksheets/sheet1.xml'];
   assert.match(s, /<c r="A6" s="12" t="inlineStr"><is><t xml:space="preserve">Ukupno/); assert.match(s, /<autoFilter ref="A4:B6"\/>/);
+});
+
+import { dropEmptyColumns, dashEmpty, DASH } from '../src/docshape.js';
+test('exports: a column empty in every row is left out; a partly empty column shows a light "—" (block-continuation columns stay blank on purpose)', () => {
+  const p = { columns: ['Soba', 'Tip', 'Gost', 'Datum rođenja', 'Napomena'], blank: [0, 1], rows: [['101', 'Dvokrevetna', 'Ana', '', 'alergija: orasi'], ['', '', 'Mia', '', ''], ['102', 'Trokrevetna', 'Luka', '', 'vegetarijanac']] };
+  const d = dropEmptyColumns(p); assert.deepEqual(d.columns, ['Soba', 'Tip', 'Gost', 'Napomena'], 'the all-empty birth-date column is gone'); assert.equal(d.rows[0].length, 4);
+  const h = dashEmpty(d); assert.equal(h.rows[1][3], DASH, 'a partly empty column: —'); assert.equal(h.rows[1][0], '', 'room continuation stays blank'); assert.equal(h.rows[1][1], '');
+  assert.equal(dashEmpty({ columns: ['a'], rows: [['x'], ['y']] }).rows[1][0], 'y', 'a full column is untouched'); assert.deepEqual(dropEmptyColumns({ columns: ['a', 'b'], rows: [] }).columns, ['a', 'b'], 'no rows: nothing to drop');
+});
+test('styled sheet: empty cells keep their border and band, "—" is grey, foot lines go under the table (outside the autofilter), the title can carry the hotel', async () => {
+  const f = unzip(await writeXlsx([{ name: 'H', title: 'Rooming lista — Hotel Olimp', notes: ['Gostiju: 51', 'Alergije: 2'], rows: [['a', 'b'], ['x', ''], ['y', '—']] }])), s = f['xl/worksheets/sheet1.xml'];
+  assert.match(s, /<c r="B5" s="2"\/>/, 'empty cell: styled, banded'); assert.match(s, /<c r="B6" s="14" t="inlineStr">/, 'the dash is grey');
+  assert.match(s, /<row r="8"><c r="A8" s="11" t="inlineStr"><is><t xml:space="preserve">Gostiju: 51/); assert.match(s, /<row r="9"><c r="A9"[^>]*>.*Alergije: 2/); assert.match(s, /<autoFilter ref="A4:B6"\/>/, 'the filter ends at the table');
 });

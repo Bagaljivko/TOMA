@@ -18,7 +18,7 @@ function crc32(u8) {
 async function deflate(u8) { return new Uint8Array(await new Response(new Blob([u8]).stream().pipeThrough(new CompressionStream('deflate-raw'))).arrayBuffer()); }
 
 const NF = { date: 164, money: 165, int: 166 };
-const XF = { head: 1, text: 2, textZ: 3, num: 4, numZ: 5, date: 6, dateZ: 7, money: 8, moneyZ: 9, title: 10, sub: 11, totT: 12, totN: 13 }; // cellXfs indexes (0 = plain, 1 = the old bold header)
+const XF = { head: 1, text: 2, textZ: 3, num: 4, numZ: 5, date: 6, dateZ: 7, money: 8, moneyZ: 9, title: 10, sub: 11, totT: 12, totN: 13, dash: 14 }; // cellXfs indexes (0 = plain, 1 = the old bold header)
 /** 'dd.mm.yyyy.' / 'yyyy-mm-dd' / a Date → an Excel date serial, or null. */
 export function dateSerial(v) {
   let y, m, d;
@@ -35,22 +35,23 @@ function sheetXml(sheet, wbAccent) {
   const cols = widths.length ? `<cols>${widths.map((w, i) => `<col min="${i + 1}" max="${i + 1}" width="${w}" customWidth="1"/>`).join('')}</cols>` : '';
   const fm = sheet.formats || {}, nData = rows.length - 1, lastR = top + rows.length;
   const cell = (v, ci, ri) => {
-    if (v === null || v === undefined || v === '') return '';
     const ref = colName(ci) + (top + ri + 1);
+    if (v === null || v === undefined || v === '') return styled && ri > 0 ? `<c r="${ref}" s="${sheet.total && ri === nData ? XF.totT : ri % 2 === 0 ? XF.textZ : XF.text}"/>` : ''; // an empty cell keeps its border and band
     if (!styled) { const st = ri === 0 ? ' s="1"' : ''; return typeof v === 'number' && Number.isFinite(v) ? `<c r="${ref}"${st}><v>${v}</v></c>` : `<c r="${ref}"${st} t="inlineStr"><is><t xml:space="preserve">${xmlEsc(v)}</t></is></c>`; }
     if (ri === 0) return `<c r="${ref}" s="${XF.head}" t="inlineStr"><is><t xml:space="preserve">${xmlEsc(v)}</t></is></c>`;
     const total = sheet.total && ri === nData, z = !total && ri % 2 === 0; // data rows 2, 4 … are banded
     const kind = fm[ci];
     if (kind === 'date') { const ser = dateSerial(v); if (ser !== null) return `<c r="${ref}" s="${z ? XF.dateZ : XF.date}"><v>${ser}</v></c>`; }
     if (typeof v === 'number' && Number.isFinite(v)) return `<c r="${ref}" s="${total ? XF.totN : kind === 'money' ? (z ? XF.moneyZ : XF.money) : (z ? XF.numZ : XF.num)}"><v>${v}</v></c>`;
-    return `<c r="${ref}" s="${total ? XF.totT : z ? XF.textZ : XF.text}" t="inlineStr"><is><t xml:space="preserve">${xmlEsc(v)}</t></is></c>`;
+    return `<c r="${ref}" s="${total ? XF.totT : v === '—' ? XF.dash : z ? XF.textZ : XF.text}" t="inlineStr"><is><t xml:space="preserve">${xmlEsc(v)}</t></is></c>`;
   };
   const head = styled ? `<row r="1" ht="26" customHeight="1">${sheet.title ? `<c r="A1" s="${XF.title}" t="inlineStr"><is><t xml:space="preserve">${xmlEsc(sheet.title)}</t></is></c>` : ''}${Array.from({ length: Math.max(0, (widths.length || 1) - 1) }, (_, i) => `<c r="${colName(i + 1)}1" s="${XF.title}"/>`).join('')}</row><row r="2">${sheet.sub ? `<c r="A2" s="${XF.sub}" t="inlineStr"><is><t xml:space="preserve">${xmlEsc(sheet.sub)}</t></is></c>` : ''}</row>` : '';
+  const noteRows = styled ? (sheet.notes || []).map((x, i) => `<row r="${lastR + 2 + i}"><c r="A${lastR + 2 + i}" s="${XF.sub}" t="inlineStr"><is><t xml:space="preserve">${xmlEsc(x)}</t></is></c></row>`).join('') : '';
   const body = rows.map((r, ri) => `<row r="${top + ri + 1}"${styled && ri === 0 ? ' ht="22" customHeight="1"' : ''}>${r.map((v, ci) => cell(v, ci, ri)).join('')}</row>`).join('');
   const ySplit = top + 1, view = rows.length ? `<sheetViews><sheetView workbookViewId="0"${styled ? ' showGridLines="0"' : ''}><pane ySplit="${ySplit - 0}" topLeftCell="A${ySplit + 1}" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>` : '<sheetViews><sheetView workbookViewId="0"/></sheetViews>';
   const lastCol = colName(Math.max(0, (widths.length || 1) - 1));
   const tail = styled && rows.length ? `<autoFilter ref="A${top + 1}:${lastCol}${lastR}"/><pageMargins left="0.5" right="0.5" top="0.6" bottom="0.6" header="0.3" footer="0.3"/><pageSetup paperSize="9" orientation="landscape" fitToWidth="1" fitToHeight="0"/><headerFooter><oddFooter>&amp;L&amp;8${xmlEsc(sheet.footer || '')}&amp;R&amp;8&amp;P / &amp;N</oddFooter></headerFooter>` : '';
-  return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">${styled ? '<sheetPr><pageSetUpPr fitToPage="1"/></sheetPr>' : ''}${view}${cols}<sheetData>${head}${body}</sheetData>${tail}</worksheet>`;
+  return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">${styled ? '<sheetPr><pageSetUpPr fitToPage="1"/></sheetPr>' : ''}${view}${cols}<sheetData>${head}${body}${noteRows}</sheetData>${tail}</worksheet>`;
 }
 /** styles.xml: the plain / bold-header cells of the old export first (indexes 0, 1), then the document look. `accent` = #rrggbb of the agency colour (title underline). */
 function stylesXml(accent, moneyUnit) {
@@ -64,8 +65,8 @@ function stylesXml(accent, moneyUnit) {
     + `<fills count="4"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFEFEEE8"/><bgColor indexed="64"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFF8F8F5"/><bgColor indexed="64"/></patternFill></fill></fills>`
     + `<borders count="4"><border><left/><right/><top/><bottom/><diagonal/></border><border>${bd}</border><border><left/><right/><top/><bottom style="medium"><color rgb="${acc}"/></bottom><diagonal/></border><border><left style="thin"><color rgb="FFDAD9D3"/></left><right style="thin"><color rgb="FFDAD9D3"/></right><top style="medium"><color rgb="FF161616"/></top><bottom style="thin"><color rgb="FFDAD9D3"/></bottom><diagonal/></border></borders>`
     + `<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>`
-    + `<cellXfs count="14"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1">${headAl}</xf>`
-    + [xf(0, 4, 0, 1, wrap), xf(0, 4, 3, 1, wrap), xf(NF.int, 4, 0, 1, right), xf(NF.int, 4, 3, 1, right), xf(NF.date, 4, 0, 1, right), xf(NF.date, 4, 3, 1, right), xf(NF.money, 4, 0, 1, right), xf(NF.money, 4, 3, 1, right), xf(0, 2, 0, 2, '<alignment vertical="center"/>'), xf(0, 3, 0, 0), xf(0, 1, 2, 3, wrap), xf(NF.int, 1, 2, 3, right)].join('')
+    + `<cellXfs count="15"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1">${headAl}</xf>`
+    + [xf(0, 4, 0, 1, wrap), xf(0, 4, 3, 1, wrap), xf(NF.int, 4, 0, 1, right), xf(NF.int, 4, 3, 1, right), xf(NF.date, 4, 0, 1, right), xf(NF.date, 4, 3, 1, right), xf(NF.money, 4, 0, 1, right), xf(NF.money, 4, 3, 1, right), xf(0, 2, 0, 2, '<alignment vertical="center"/>'), xf(0, 3, 0, 0), xf(0, 1, 2, 3, wrap), xf(NF.int, 1, 2, 3, right), xf(0, 3, 0, 1, wrap)].join('')
     + `</cellXfs></styleSheet>`;
 }
 

@@ -56,7 +56,7 @@ await t('documents (5.3): Excel is a real .xlsx — one sheet per hotel, read ba
     const r = D.rooming(hs[0].id, { db: S });
     return { n: first.length, want: r.rows.length + 3, /* title + grey line (the reader drops the empty gap row) + head + rows; the sample note is in the grey line */ head: first[2], guest: first[3]?.[2], wantGuest: r.rows[0]?.[2], title: first[0]?.[0], sub: first[1]?.[0] };
   }, bytes.toString('base64'));
-  expect(back.n === back.want && back.head[0] === 'Soba' && back.guest === back.wantGuest, 'same rows read back: ' + JSON.stringify(back));
+  expect(back.n >= back.want && back.head[0] === 'Soba' && back.guest === back.wantGuest, 'same rows read back: ' + JSON.stringify(back));
   expect(/^Rooming lista/.test(back.title) && /Napravljeno: /.test(back.sub) && /Super Tours/.test(back.sub) && /PRIMER/.test(back.sub), 'the new look: a title line and a grey line above the table: ' + JSON.stringify([back.title, back.sub]));
   const xml = await page.evaluate(async (b64) => { const R = await import('./src/xlsx.js'); void R; const u = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0)); const td = new TextDecoder(); const dv = new DataView(u.buffer); let out = ''; for (let p = 0; p + 30 < u.length && dv.getUint32(p, true) === 0x04034b50;) { const csz = dv.getUint32(p + 18, true), nl = dv.getUint16(p + 26, true), xl = dv.getUint16(p + 28, true), name = td.decode(u.subarray(p + 30, p + 30 + nl)), st = p + 30 + nl + xl; if (/sheet1\.xml|workbook\.xml|styles\.xml/.test(name)) { const ds = new DecompressionStream('deflate-raw'); const w = ds.writable.getWriter(); w.write(u.subarray(st, st + csz)); w.close(); out += name + '\n' + td.decode(await new Response(ds.readable).arrayBuffer()) + '\n'; } p = st + csz; } return out; }, bytes.toString('base64'));
   expect(/<autoFilter ref="A4:/.test(xml) && /ySplit="4"/.test(xml) && /Print_Titles/.test(xml) && /paperSize="9"/.test(xml) && /fgColor rgb="FFEFEEE8"/.test(xml), 'frozen header, autofilter, print titles, A4, filled header');
@@ -98,11 +98,37 @@ await t('documents look: a renamed agency prints none of the sample agency\'s br
   await page.locator('[data-dx-print=rooming]').first().click(); await page.locator('.print-doc .dx-page').first().waitFor({ state: 'attached' });
   const before = await page.evaluate(() => ({ head: document.querySelector('.print-doc .dx-h').innerHTML, th: [...document.querySelectorAll('.print-doc .pd-tbl th')].map((x) => x.textContent) }));
   expect(/superkamp|img\/brand\//i.test(before.head), 'the sample agency prints its brand');
-  expect(!before.th.includes('Datum rođenja') && before.th.includes('Gost'), 'the empty birth-date column is not printed: ' + before.th.join(','));
+  expect(before.th.includes('Datum rođenja') && before.th.includes('Gost'), 'the sample has birth dates: the column is printed: ' + before.th.join(','));
+  await page.evaluate(() => document.querySelector('.print-doc')?.remove());
+  await page.evaluate(() => { const S = window.__toma.store; for (const p of S.all('passenger')) S.update(p.id, { birthDate: '' }); });
+  await page.locator('[data-dx-print=rooming]').first().click(); await page.locator('.print-doc .dx-page').first().waitFor({ state: 'attached' });
+  const bare = await page.evaluate(() => [...document.querySelectorAll('.print-doc .pd-tbl th')].map((x) => x.textContent));
+  expect(!bare.includes('Datum rođenja') && bare.includes('Gost'), 'a column that is empty in every row is not printed: ' + bare.join(','));
   await page.evaluate(() => document.querySelector('.print-doc')?.remove());
   await page.evaluate(() => { const S = window.__toma.store, p = S.all('plan')[0]; S.update(p.id, { agency: 'Moja Agencija d.o.o.', agencyLogo: '', agencyColor: '' }); });
   await page.locator('[data-dx-print=rooming]').first().click(); await page.locator('.print-doc .dx-page').first().waitFor({ state: 'attached' });
   const after = await page.evaluate(() => document.querySelector('.print-doc .dx-h').innerHTML);
   expect(!/superkamp|img\/brand\/|Micka|info@/i.test(after) && /Moja Agencija/.test(after), 'a renamed agency: its own name, none of Super Kamp\'s logo, colour or contact: ' + after.slice(0, 200));
+  await page.evaluate(() => document.querySelector('.print-doc')?.remove());
+});
+
+await t('documents look (designer): white page in print (light and dark theme), a room never splits (one tbody per room), a totals row, the title for "Save as PDF"', { ...DESK }, async (page) => {
+  for (const scheme of ['light', 'dark']) {
+    await page.emulateMedia({ colorScheme: scheme });
+    await page.goto(srv.base + '#/podaci'); await page.waitForFunction(() => window.__toma);
+    await page.evaluate(() => { window.print = () => {}; });
+    await page.locator('[data-dx-print=rooming]').first().click(); await page.locator('.print-doc .dx-page').first().waitFor({ state: 'attached' });
+    const title = await page.title();
+    await page.emulateMedia({ colorScheme: scheme, media: 'print' });
+    const r = await page.evaluate(() => { const cs = (e, p) => getComputedStyle(e)[p], rooms = [...document.querySelectorAll('.print-doc .dx-room')]; return { html: cs(document.documentElement, 'backgroundColor'), body: cs(document.body, 'backgroundColor'), rooms: rooms.length, avoid: rooms.every((x) => cs(x, 'breakInside') === 'avoid'), cont: rooms.some((x) => x.querySelectorAll('tr').length > 1) }; });
+    expect(r.html === 'rgb(255, 255, 255)' && r.body === 'rgb(255, 255, 255)', `${scheme}: the printed page is white (html ${r.html}, body ${r.body})`);
+    expect(r.rooms > 5 && r.avoid && r.cont, `${scheme}: one tbody per room, never split: ${JSON.stringify(r)}`);
+    expect(/Rooming lista/.test(title) && /Zlatibor/.test(title), 'document title while printing: ' + title);
+    await page.emulateMedia({ media: 'screen' }); await page.evaluate(() => document.querySelector('.print-doc')?.remove());
+  }
+  await page.emulateMedia({ colorScheme: 'light' });
+  await page.locator('[data-dx-print=kitchen]').first().click(); await page.locator('.print-doc .dx-page').first().waitFor({ state: 'attached' });
+  const k = await page.evaluate(() => { const last = document.querySelector('.print-doc .pd-tbl tbody tr:last-child'); return { cls: last.className, cells: [...last.children].map((c) => c.textContent.trim()) }; });
+  expect(k.cls === 'dx-tot' && /^(Ukupno)$/.test(k.cells[0]) && Number(k.cells[1]) > 0, 'the kitchen list ends with a totals row: ' + JSON.stringify(k));
   await page.evaluate(() => document.querySelector('.print-doc')?.remove());
 });

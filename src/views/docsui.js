@@ -10,6 +10,7 @@ import { manifest, stopList, rooming, kitchen, allTravelers } from '../docs.js';
 import { writeXlsx, dateSerial } from '../xlsxw.js';
 import { swatch, validLogo, initials } from '../brand.js';
 import { AGENCY } from '../sampleagency.js';
+import { DASH, dropEmptyColumns, dashEmpty } from '../docshape.js';
 /** The sample agency's exact brand (hex, sharper logo, office contact) belongs to the sample agency only: once the agency name is changed, none of it is printed. */
 const isSampleAgency = (plan) => plan.agency === AGENCY.agency;
 /** The brand colour of a document header: the agency's own exact #rrggbb (documents only) or its swatch. */
@@ -37,14 +38,6 @@ const scopeLabel = (d) => {
   if (d.per === 'vehicle') return list.length === 1 ? `${vNo(list[0])} · ${list[0].name}` : `${vNo(list[0])}–${vNo(list[list.length - 1])}`;
   return list.length === 1 ? list[0].name : `${t('dx.allHotels')} (${list.length})`;
 };
-
-/** A column that is empty in every row of a document is not printed or exported (the sample has no birth dates yet). */
-export function dropEmptyColumns(p) {
-  const keep = p.columns.map((_, ci) => p.rows.length === 0 || p.rows.some((r) => String(r[ci] ?? '').trim() !== ''));
-  if (keep.every(Boolean)) return p;
-  const pick = (r) => r.filter((_, ci) => keep[ci]);
-  return { ...p, columns: pick(p.columns), rows: p.rows.map(pick) };
-}
 
 /** The card (Podaci › Uvoz, above the upload cards). */
 export function docsCardHtml() {
@@ -80,7 +73,7 @@ export function docsClick(e, rerender) {
 }
 
 // ---- what each document holds: [{ title, sub, side, columns, rows, foot }] — one entry per page / per Excel sheet ----
-const pages = (k) => pagesRaw(k).map(dropEmptyColumns);
+const pages = (k) => pagesRaw(k).map(dropEmptyColumns).map(dashEmpty);
 function pagesRaw(k) {
   const d = DOCS.find((x) => x.k === k), plan = all('plan')[0] || {};
   const trip = [plan.name, plan.date && fmtDate(plan.date + 'T12:00', { weekday: 'short', day: 'numeric', month: 'numeric', year: 'numeric' })].filter(Boolean).join(' · ');
@@ -99,15 +92,23 @@ function pagesRaw(k) {
     }
     if (k === 'rooming') {
       const r = rooming(x.id), nights = tn('dx.nights', r.nights);
-      return { sheet: x.name, title: r.title, kicker: x.name, sub: [trip, nights].join(' · '), columns: r.columns, rows: r.rows,
+      return { sheet: x.name, title: r.title, kicker: x.name, sub: [trip, nights].join(' · '), columns: r.columns, rows: r.rows, blank: [0, 1], byRoom: true, /* the room and type cells of a room's 2nd guest stay empty: a room is a block */
         foot: [['free', 'half', 'full'].map((b) => `${t('doc.tax.' + b)}: ${r.count[b]}`).join(' · '), r.count[''] ? `${t('doc.missing')}: ${r.count['']}` : '', t('dx.guestNights', { g: r.guests, n: r.guestNights }), t('dx.eturista')].filter(Boolean) };
     }
     const kk = kitchen(x.id);
-    return { sheet: x.name, title: t('dx.kitchenTitle'), kicker: x.name, sub: trip, columns: kk.columns, rows: kk.rows,
+    return { sheet: x.name, title: t('dx.kitchenTitle'), kicker: x.name, sub: trip, columns: kk.columns, rows: [...kk.rows, [t('dx.totalRow'), kk.total, kk.veg, kk.allergy]],
       foot: [tn('dx.guests', kk.total), ...kk.allergic.map(([n, why]) => `${t('doc.c.allergy')}: ${n}${why ? ` — ${why}` : ''}`)] };
   });
 }
 
+/** The table body: one <tbody> per room in the rooming list (a room never splits across pages), else one for all rows. */
+function bodies(p, num, tot) {
+  const cell = (v, ci) => `<td class="${num[ci] ? 'n ' : ''}${v === DASH ? 'dim' : ''}">${esc(v)}</td>`;
+  const row = (r, ri) => `<tr${ri === tot ? ' class="dx-tot"' : ''}>${r.map(cell).join('')}</tr>`;
+  if (!p.byRoom) return `<tbody>${p.rows.map(row).join('')}</tbody>`;
+  const groups = []; p.rows.forEach((r, ri) => { if (r[0] !== '' || !groups.length) groups.push([]); groups[groups.length - 1].push(row(r, ri)); });
+  return groups.map((g) => `<tbody class="dx-room">${g.join('')}</tbody>`).join('');
+}
 const cssStr = (x) => String(x).replace(/[\\"\n<]/g, ' '); // a string for a CSS `content:` (the page footer)
 async function printDoc(k) {
   const plan = all('plan')[0] || {}, ps = pages(k);
@@ -124,7 +125,7 @@ async function printDoc(k) {
     return `<article class="dx-page" style="--ac:${ac}">
     <header class="pd-h dx-h"><div class="dx-brand">${mark}<div><b>${esc(name)}</b>${lic ? `<small>${esc(lic)}</small>` : ''}${contact ? `<small>${esc(contact)}</small>` : ''}</div></div><div class="dx-made">${esc(t('dx.madeOn', { d: when }))}</div></header>
     <div class="dx-title"><div><small>${esc(p.kicker || '')}</small><h1>${esc(p.title)}</h1><p class="pd-trip">${esc(p.sub || '')}</p></div>${p.side?.length ? `<div class="dx-side">${p.side.map((x) => `<div>${esc(x)}</div>`).join('')}</div>` : ''}</div>
-    <table class="pd-tbl"><thead><tr>${p.columns.map((c, ci) => `<th${num[ci] ? ' class="n"' : ''}>${esc(c)}</th>`).join('')}</tr></thead><tbody>${p.rows.map((r, ri) => `<tr${ri === tot ? ' class="dx-tot"' : ''}>${r.map((v, ci) => `<td${num[ci] ? ' class="n"' : ''}>${esc(v)}</td>`).join('')}</tr>`).join('')}</tbody></table>
+    <table class="pd-tbl"><thead><tr>${p.columns.map((c, ci) => `<th${num[ci] ? ' class="n"' : ''}>${esc(c)}</th>`).join('')}</tr></thead>${bodies(p, num, tot)}</table>
     ${p.foot.map((f) => `<p class="dx-foot">${esc(f)}</p>`).join('')}
     ${p.sign ? `<div class="dx-sign">${['dx.sign.driver', 'dx.sign.guide', 'dx.sign.agency'].map((x) => `<span>${esc(t(x))}</span>`).join('')}</div>` : ''}</article>`;
   }).join('') + `<style>@page { @bottom-left { content: "${cssStr(t('dx.madeIn'))}"; font: 8pt sans-serif; color: #777; } @bottom-center { content: "${cssStr(markNote())}"; font: 8pt sans-serif; color: #999; } }</style>`;
@@ -132,6 +133,8 @@ async function printDoc(k) {
   await Promise.all([...doc.querySelectorAll('img')].map((i) => i.decode().catch(() => {}))); // the logo is on the page before the print dialog
   const done = () => { doc.remove(); removeEventListener('afterprint', done); };
   addEventListener('afterprint', done);
+  const oldTitle = document.title; document.title = [ps[0].title, ps.length === 1 ? ps[0].kicker : '', plan.name].filter(Boolean).join(' — '); // Save as PDF suggests this name
+  const restore = () => { document.title = oldTitle; removeEventListener('afterprint', restore); }; addEventListener('afterprint', restore);
   try { window.print(); } catch {}
 }
 
@@ -146,7 +149,7 @@ async function saveXlsx(k) {
   const when = fmtDate(Date.now(), { day: 'numeric', month: 'long', year: 'numeric' }), accent = docAccent(plan), contact = contactOf(plan);
   const kind = (rows, ci) => { const v = rows.map((r) => r[ci]).filter((x) => x !== '' && x != null); return v.length && v.filter((x) => dateSerial(x) !== null).length >= Math.ceil(v.length / 2) ? 'date' : undefined; };
   const bytes = await writeXlsx(ps.map((p) => ({
-    name: p.sheet, title: [p.title, p.sub].filter(Boolean).join(' — '), sub: [agency || 'TOMA', contact, markNote(), t('dx.madeOn', { d: when })].filter(Boolean).join(' · '), accent, footer: [t('dx.madeIn'), markNote()].filter(Boolean).join(' · '),
+    name: p.sheet, title: [p.title, p.kicker, p.sub].filter(Boolean).join(' — '), notes: p.foot || [], sub: [agency || 'TOMA', contact, markNote(), t('dx.madeOn', { d: when })].filter(Boolean).join(' · '), accent, footer: [t('dx.madeIn'), markNote()].filter(Boolean).join(' · '),
     formats: Object.fromEntries(p.columns.map((_, ci) => [ci, kind(p.rows, ci)]).filter(([, f]) => f)), total: p.rows.length > 0 && /^(Ukupno|Total)\b/i.test(String(p.rows[p.rows.length - 1][0] ?? '')),
     rows: [p.columns, ...p.rows], // (the sample note is in the grey line under the title, not a last row: a total stays the last row)
   })));

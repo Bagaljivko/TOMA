@@ -4,6 +4,7 @@
 // A few problems are placed on purpose, one per trip, so the first minutes have something to fix.
 
 import { AGENCY } from './sampleagency.js';
+import { bornOn } from './samplebirth.js';
 
 function rng(seed) { return () => { seed |= 0; seed = (seed + 0x6d2b79f5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 const MALE = ['Luka', 'Stefan', 'Nikola', 'Mihailo', 'Vuk', 'Lazar', 'Filip', 'Andrej', 'Maksim', 'Danilo', 'Pavle', 'Jovan', 'Marko', 'Uroš', 'Ognjen', 'Dušan', 'Vladimir', 'Radomir', 'Branko', 'Milorad'];
@@ -19,9 +20,10 @@ export function demoTrips(now = new Date()) {
   const day = (n) => { const d = new Date(day0.getFullYear(), day0.getMonth(), day0.getDate() + n); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; };
   const hoursAgo = (h) => now.getTime() - h * 36e5;
   const out = [];
-  const add = (type, o) => { const rec = { type, ...o }; out.push(rec); return rec; }; // the pushed record itself, so a later change (a seat, a room) lands in it
+  const planStart = new Map(); // plan id → first day (the age of a traveller counts from it)
+  const add = (type, o) => { const rec = { type, ...o }; if (type === 'plan') planStart.set(o.id, o.date); out.push(rec); return rec; }; // the pushed record itself, so a later change (a seat, a room) lands in it
   let pn = 0;
-  const person = (planId, p, o) => add('passenger', { id: `${planId}_p${String(++pn).padStart(3, '0')}`, firstName: o.firstName || pick(o.gender === 'f' ? FEMALE : MALE), lastName: o.lastName || pick(SURNAMES), gender: o.gender, age: o.age, phone: o.age >= 16 ? phone() : '', groupId: o.groupId, pickupId: o.pickupId, vehicleId: o.vehicleId || null, roomId: o.roomId || null, familyId: o.familyId || null, wantsWith: [], tags: o.tags || [], order: pn });
+  const person = (planId, p, o) => add('passenger', { id: `${planId}_p${String(++pn).padStart(3, '0')}`, firstName: o.firstName || pick(o.gender === 'f' ? FEMALE : MALE), lastName: o.lastName || pick(SURNAMES), gender: o.gender, age: o.age, birthDate: bornOn(o.age, planStart.get(planId) || day(10), pn), phone: o.age >= 16 ? phone() : '', groupId: o.groupId, pickupId: o.pickupId, vehicleId: o.vehicleId || null, roomId: o.roomId || null, familyId: o.familyId || null, wantsWith: [], tags: o.tags || [], order: pn });
   const rules = (planId, extra = {}) => [
     ['capacity', 'error', true, false, {}], ['familyTogether', 'error', true, false, {}], ['kidsWithAdult', 'error', true, false, { maxAge: 12 }], ['genderSeparate', 'warn', true, false, {}],
     ['groupsSeparate', 'warn', true, false, {}], ['wantsWith', 'info', true, false, {}], ['seniorsLowFloor', 'warn', !!extra.low, !extra.low, { age: 75 }], ['groupSameFloor', 'info', false, true, {}], ['teacherNearPupils', 'info', false, true, {}],
