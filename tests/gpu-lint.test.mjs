@@ -38,3 +38,22 @@ test('the full-screen map never uses the Fullscreen API or an orientation lock (
   for (const f of walk('src', ['.js'])) readFileSync(f, 'utf8').split('\n').forEach((l, i) => { if (!/^\s*(\/\/|\*)/.test(l) && /requestFullscreen|exitFullscreen|orientation\??\.lock|fullscreenElement/.test(l)) bad.push(`${f}:${i + 1}`); });
   assert.deepEqual(bad, [], bad.join('\n'));
 });
+
+// 3. Every element that blurs its backdrop is on a list with a reason. A NEW blur surface fails here: it must be justified (is anything animating under it or
+// is it itself sliding / animating? a blurred, animating layer starves a phone GPU: stuck-blurred cards, black tiles).
+const BLUR_OK = {
+  '.map-busy': 'a 2 px blur over the planner map while it loads (map idle)',
+  '.sheet-back': 'the scrim behind every sheet (off for Povezivanja cards, see the test above)',
+  '.sheet-back:has(.opt-panel)': 'the option panel scrim: transparent, no blur',
+  '.sheet-back:has(.cn-sh)': 'Povezivanja card scrim: blur off',
+  '.nav': 'the bottom tab bar (static)',
+  '.glass': 'white-on-photo chips (static)', '.glass-btn': 'photo overlay button (static)',
+  '.pf-am i': 'small tag chip (static)', '.dt.big .dt-ic': 'small icon chip (static)',
+  '.rt-chip': 'Reci Tomi chip (static, reduced-transparency off switch)', '.rt-fab': 'Reci Tomi floating button (static, reduced-transparency off switch)', '.rt-fab, .rt-chip': 'same',
+  '.sheet.rec-sheet.rt-from-pill': 'WATCH: a translucent blurred sheet that also slides out of the Reci Tomi pill (the rule .sheet-back.in/.out .sheet.rec-sheet.rt-from-pill animates it) — the one blur + motion combination left; check it first if cards look blurred on a phone',
+};
+test('every backdrop-blur surface is on the BLUR_OK list with a reason (a new one must be justified)', () => {
+  const found = new Set(); for (const r of rules) if (BLUR.test(r.body) || /backdrop-filter\s*:\s*none/.test(r.body)) found.add(r.sel.slice(0, 120));
+  const unlisted = [...found].filter((s) => !(s in BLUR_OK));
+  assert.deepEqual(unlisted, [], 'a new blur surface — add it to BLUR_OK with a reason (nothing animating under it, not animating itself):\n' + unlisted.join('\n'));
+});
