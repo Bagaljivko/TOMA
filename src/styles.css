@@ -2145,3 +2145,5 @@ body:has(.cn-ov) .sheet-back { z-index: 1400; }
 }
 @media (pointer: coarse) { .cn-samples .btn { min-height: 44px; } }
 .cn-need .set-t > span { font-weight: 400; color: var(--text); }
+/* N9l restore points: the lines under the date wrap instead of running off a phone */
+.rp-sheet .set-t { min-width: 0; } .rp-sheet .set-t small { white-space: normal; overflow-wrap: anywhere; }

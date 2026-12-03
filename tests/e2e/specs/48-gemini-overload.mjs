@@ -37,3 +37,23 @@ await t('Reci Tomi, a slow Google (phone 390, light): at 30 s the title wraps wh
 await t('Reci Tomi, a slow Google (phone 390, dark): at 30 s the title wraps whole; from 45 s the row says Google is slow and offers Prekini', { ...PHONE, colorScheme: 'dark', serial: true }, slow);
 await t('Reci Tomi, Google overloaded (phone 390, light): the plain message with the retry time, Pokušaj sada and Obriši, and Detalji stay', { ...PHONE, colorScheme: 'light' }, over);
 await t('Reci Tomi, Google overloaded (phone 390, dark): the plain message with the retry time, Pokušaj sada and Obriši, and Detalji stay', { ...PHONE, colorScheme: 'dark' }, over);
+const failedRow = async (page, take) => {
+  await seed(page, [take]); await boot(page);
+  const row = page.locator(`[data-take-row=${take.id}]`); await row.waitFor();
+  return { row, txt: (await row.innerText()).replace(/\s+/g, ' ') };
+};
+await t('Reci Tomi, a cut connection while ONLINE (phone 390): the first render says so plainly with the next retry — never "Nema interneta" and never a raw code; Detalji reads "Pokušaj 2 od 4 · veza prekinuta · …"', { ...PHONE }, async (page) => {
+  const { row, txt } = await failedRow(page, { id: 'tk_drop', state: 'failed', err: 'network', offline: false, retries: 1, attempts: 2, retryAt: Date.now() + 15_000, text: SAID, at: Date.now() - 60_000, errMsg: 'TypeError: Failed to fetch' });
+  expect(/Veza sa Google-om je prekinuta \(nije do tebe\)\. Snimak je sačuvan/.test(txt) && !/Nema interneta/.test(txt), 'plain, honest, with what happens next: ' + txt);
+  await row.locator('.rc-det summary').click();
+  expect(/Pokušaj 2 od 4 · veza prekinuta · TypeError: Failed to fetch/.test(await row.innerText()), 'Detalji: attempt · reason · the real error: ' + (await row.innerText()).replace(/\s+/g, ' '));
+  expect(!/\bnetwork\b|\btimeout\b|\boverload\b/.test(txt), 'no raw code on the screen');
+});
+await t('Reci Tomi, a slow Google (phone 390): a failed take that timed out names the reason from the first render, not a bare "nije uspeo"', { ...PHONE }, async (page) => {
+  const { txt } = await failedRow(page, { id: 'tk_to', state: 'failed', err: 'timeout', retries: 1, attempts: 1, retryAt: Date.now() + 5 * 60_000, text: SAID, at: Date.now() - 100_000 });
+  expect(/Toma je zauzet — pokušaće ponovo sam\./.test(txt) && /Snimak je sačuvan/.test(txt) && !/Toma nije uspeo/.test(txt), 'the reason and the next step: ' + txt);
+});
+await t('Reci Tomi, really offline (phone 390): "Nema interneta" appears only when the device is offline', { ...PHONE }, async (page) => {
+  const { txt } = await failedRow(page, { id: 'tk_off', state: 'failed', err: 'network', offline: true, retries: 1, attempts: 1, retryAt: Date.now() + 5 * 60_000, text: SAID, at: Date.now() - 60_000 });
+  expect(/Nema internet veze|Nema interneta/.test(txt), 'offline says so: ' + txt);
+});

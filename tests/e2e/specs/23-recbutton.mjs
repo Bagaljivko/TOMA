@@ -102,7 +102,7 @@ await t('record button (MI.11): never lost — a failure keeps the words and ret
   await page.evaluate(() => localStorage.setItem('toma-gemini-key', '"AIza-test-key-rec"'));
   await page.reload(); await page.waitForFunction(() => window.__toma?.store.all('group').length);
   await page.waitForFunction(() => (JSON.parse(localStorage.getItem('toma-takes') || '[]')[0] || {}).state === 'failed', null, { timeout: 15000 });
-  expect(/Toma nije uspeo\. Snimak je sačuvan/.test(await page.locator('[data-take-row].bad').innerText()) && /Upravo/.test((await queue(page))[0].text), 'a failed run keeps the words: Nije uspelo — pokušaj ponovo');
+  expect(/Snimak je sačuvan/.test(await page.locator('[data-take-row].bad').innerText()) && /Upravo/.test((await queue(page))[0].text), 'a failed run keeps the words: Nije uspelo — pokušaj ponovo');
   expect(log.posts >= 1, 'the app tried when it was opened with a key (the safeguard)');
   // retry succeeds
   await page.unroute('https://generativelanguage.googleapis.com/**');

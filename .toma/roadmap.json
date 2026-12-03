@@ -1486,7 +1486,7 @@
       "id": "N9l",
       "src": "user, relayed by the orchestrator 2026-11-30 (after the N9g reviews)",
       "title": "Restore points (before the first agency beta): before any sync that changes many records, and at least once a day, save a snapshot of the plan to the user's own Drive; one Settings row 'Vrati raniju verziju' (yesterday / before the last big change); snapshots older than about 30 days are deleted automatically; erasing a traveler must reach the snapshots (privacy check, consent and retention texts)",
-      "status": "planned",
+      "status": "built (device-only snapshots, user/orchestrator decision 2026-12-03: local only, not Drive) — shipping with SG; erasing a traveler / contacts / catalogue / full reset clears them; a restore never resurrects a record erased on purpose (tombstone erased:true)",
       "effort": "L",
       "why": "A safety net for every way a bad sync or a mistaken bulk change could cost data (including N9j). The user's own Drive only, drive.file scope; erase / retention must be honest about the copies."
     },
@@ -1644,7 +1644,7 @@
       "id": "SG",
       "src": "orchestrator, 2026-12-01 (after the v0.44.0 privacy review: an older build can erase shared contacts)",
       "title": "Sync minimum-version gate: a device on an older build than the oldest the data may be written by does not sync (shows \"Ažuriraj aplikaciju\") — done together with N9k (update-before-sync), before the beta. Closes the mixed-build window of shared contacts (an older build assigns a contact without a trip id to its home trip and would tombstone it with that trip)",
-      "status": "proposed — before-beta group, next to N9k; no gate now (no real users yet, the what's-new line asks to update every device)",
+      "status": "built (no guarded region touched): newer file format OR data/min-write.json above the build → read-only, status \"update\", outbox kept",
       "effort": "M",
       "depends": [
         "N9k"
@@ -1984,6 +1984,69 @@
       "src": "agency expert 2 Dec (after the eTurista idea; via orchestrator)",
       "title": "Ponuda školi sa prilozima: an offer from the plan with an attachments checklist.",
       "status": "proposed"
+    },
+    {
+      "id": "N9l.2",
+      "src": "QA + tech-privacy reviews of N9l, 2026-12-03",
+      "title": "Restore points: an erase on ANOTHER device cannot clear THIS device's older snapshots — only a restore is stopped from undoing a traveler erase (erased:true tombstones). Follow-ups: redact erased people from local snapshots when the tombstone arrives (carefully: a bad pull's tombstones must not erase the safety copy); per-Google-account snapshots; snapshot retention text in the privacy page",
+      "status": "proposed",
+      "effort": "M"
+    },
+    {
+      "id": "SG.2",
+      "src": "QA review of SG, 2026-12-03",
+      "title": "Min-version gate: other Drive writers (audio upload/trash in recs.js, hosted short links, guide links) are separate formats and are NOT gated — decide whether they should be; a self-block guard (min ≤ app version) exists as a unit test",
+      "status": "proposed",
+      "effort": "S"
+    },
+    {
+      "id": "VM1",
+      "src": "voice debate, 2 Dec (orchestrator, user approved)",
+      "title": "Hidden full transcript + 'Obradi ponovo': the same Gemini call also returns the full transcript in Serbian Latin (Cyrillic converted 1:1 on our side), stored on the take/memo through store.js, NEVER shown in the UI, deleted with its memo, diagnostics only length/word count/language/model; 'Obradi ponovo' uses it when the audio is gone",
+      "status": "proposed — queued after N9l + SG",
+      "effort": "M"
+    },
+    {
+      "id": "VM2",
+      "src": "voice debate, 2 Dec (orchestrator, user approved)",
+      "title": "Recording: silence prompt + hard cap — AnalyserNode level every ~100 ms with an adaptive threshold (noise + ~10 dB); after ~20 s silence vibrate + 'Završiti belešku?' [Završi] [Nastavi]; never stops on normal pauses; ~60 s silence unanswered → finish and keep everything; hard cap 10 min (warn 9:00, finish 10:00); wake lock keeps working",
+      "status": "proposed — queued after N9l + SG",
+      "effort": "M"
+    },
+    {
+      "id": "VM3",
+      "src": "voice debate, 2 Dec",
+      "title": "Search memos by their hidden transcripts (results show the note, never the transcript)",
+      "status": "proposed",
+      "effort": "S"
+    },
+    {
+      "id": "VM4",
+      "src": "voice debate, 2 Dec",
+      "title": "A 'check this' flag when the transcript has a date or a price that is missing from the notes",
+      "status": "proposed",
+      "effort": "M"
+    },
+    {
+      "id": "VM5",
+      "src": "voice debate, 2 Dec",
+      "title": "Do-it-ourselves speech-to-text (Whisper in the browser on laptops; phone only after a speed test; hide names before any vendor; later on TOMA's own server). Gate: a one-day benchmark on 2 real agency phones and 1 laptop",
+      "status": "proposed",
+      "effort": "L"
+    },
+    {
+      "id": "GF.1",
+      "src": "orchestrator 2026-12-03 (user phone test; MARLI ideas, read-only reference)",
+      "title": "Free-tier friendly Gemini, v0.71.0 part (built): Proveri = GET models, 'Probni zahtev' = one tiny request; a 429 tries one model of the other family then stops, retry after Google's retryDelay; Reci Tomi prefers flash-lite; stable before preview; retired models dropped per key; free-key line + billing link after the first 429; 'Danas: N zahteva'",
+      "status": "built — shipping in v0.71.0",
+      "effort": "M"
+    },
+    {
+      "id": "GF.2",
+      "src": "orchestrator 2026-12-03 (MARLI ideas, user wants a real solution on the FREE tier)",
+      "title": "Free-tier friendly Gemini, v0.71.1: (a) text-first when the live words are good, audio only when the words are missing or poor (compatible with VM1: the text is never shown); (b) calls per memo counted in Detalji; (c) streaming (streamGenerateContent?alt=sse) with stuck detection — no first token within seconds or an idle stream aborts that model and moves on; (d) optional hedged request after N s of silence; (e) per-model cool-down from RetryInfo (429 PerMinute = wait N s, PerDay = skip until tomorrow, 503 = 30 s) with quotaId read from the error details; (f) per-model memory of the accepted thinking variant and rejected media options; (g) 75 s per attempt with a 120 s whole-job deadline and fast switching on 'stuck'; (h) listModels cached 12 h. Never suggest rotating keys or projects. Fake SSE streams in the tests (stuck, idle, cut)",
+      "status": "proposed — next release after v0.71.0",
+      "effort": "L"
     },
     {
       "id": "GD1",

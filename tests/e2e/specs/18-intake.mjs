@@ -41,6 +41,7 @@ await t('Gemini notice (N6): shown before the first photo goes to Google, needs 
   await page.route('https://generativelanguage.googleapis.com/**', (r) => { hits++; r.abort(); });
   await page.addInitScript(() => localStorage.setItem('toma-gemini-key', '"AIza-test-key-consent"'));
   await page.goto(srv.base + '#/podaci'); await page.waitForFunction(() => window.__toma);
+  await page.waitForFunction(() => window.__toma.store.get('cfg_gemini'), null, { timeout: 5000 }).catch(() => {}); await page.waitForTimeout(300); // with a key the synced key record is made at start-up (also in the sample plan): the page redraws once, THEN the file is chosen
   await page.locator('[data-file=passengers]').first().setInputFiles({ name: 'spisak.png', mimeType: 'image/png', buffer: Buffer.from('89504e470d0a1a0a', 'hex') });
   const sh = page.locator('.gc-sheet'); await sh.waitFor();
   expect(await sh.getByRole('button', { name: 'Slažem se' }).isDisabled(), 'agree is disabled until the tick');

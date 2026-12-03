@@ -8,7 +8,7 @@ const clock = () => T;
 function device(dev, drive, o = {}) {
   const store = o.store || new FakeStore(dev, clock), state = o.state || new FakeState(), asked = [];
   const acct = { id: o.acct || 'g-ana', email: 'ana@example.com' };
-  const engine = createEngine({ drive, store, state, dev, now: clock, gzip: gz, gunzip: gunz, label: dev, account: () => acct, askDelete: async (q) => { asked.push(q); return o.answer || 'keep'; }, log: () => {} });
+  const engine = createEngine({ drive, store, state, dev, now: clock, gzip: gz, gunzip: gunz, label: dev, account: () => acct, askDelete: async (q) => { asked.push(q); return o.answer || 'keep'; }, beforeBulk: o.beforeBulk, writeBlocked: o.writeBlocked, log: () => {} });
   return { dev, store, state, engine, asked, acct, sync: (opts) => engine.round(opts) };
 }
 const ids = (s) => s.live().map((r) => r.id).sort();
@@ -356,4 +356,37 @@ test('v0.67: two folders with the same name — the oldest is written to, the ne
   await C.sync();
   assert.equal(C.state.get('sync-folder'), 'fld_old');
   assert.ok([...d.files.values()].some((f) => f.appProperties.dev === 'ddd' && f.parent === 'fld_old'), 'C now writes to the oldest');
+});
+
+test('N9l: a restore point is taken BEFORE a pull that changes more than 20 records (or asks about deletes), never on the first sync, a small pull or a restore — and a failing snapshot never blocks the sync', async () => {
+  const d = new FakeDrive(), calls = [];
+  const A = device('aaa', d), B = device('bbb', d, { beforeBulk: async (i) => { calls.push({ ...i, seen: ids(B.store).length }); } });
+  for (let i = 0; i < 30; i++) A.store.create('p' + i);
+  await A.sync(); await B.sync(); assert.equal(calls.length, 0, 'the first sync takes none');
+  T += 1000; for (let i = 0; i < 3; i++) A.store.del('p' + i); await A.sync(); await B.sync(); assert.equal(calls.length, 0, 'three changes: no restore point');
+  T += 1000; for (let i = 3; i < 26; i++) A.store.del('p' + i); await A.sync(); await B.sync();
+  assert.equal(calls.length, 1, 'a big pull: one restore point'); assert.ok(calls[0].changed > 20 && calls[0].deletes >= 20, JSON.stringify(calls[0]));
+  assert.equal(calls[0].seen, 27, 'taken BEFORE the records were applied (the old state was still there)');
+  const F = device('fff', d, { beforeBulk: async () => { throw new Error('disk full'); } }); await F.sync();
+  T += 1000; for (let i = 26; i < 30; i++) A.store.del('p' + i); for (let i = 0; i < 25; i++) A.store.create('q' + i); await A.sync();
+  await F.sync(); assert.ok(ids(F.store).includes('q0'), 'the sync went on although the snapshot failed');
+});
+
+test('SG: a build below the minimum READS but never WRITES — its edits stay on the device (status "update") until it is updated, then they go out; a newer file format in the folder blocks writing the same way', async () => {
+  const d = new FakeDrive(); let blocked = false;
+  const N = device('nnn', d), O = device('ooo', d, { writeBlocked: async () => blocked });
+  N.store.create('p0'); N.store.create('p1'); await N.sync(); await O.sync();
+  assert.equal(ids(O.store).length, 2, 'the old build reads what the new one wrote');
+  blocked = true; T += 1000; O.store.create('pOld'); N.store.create('p2'); await N.sync();
+  const r = await O.sync(); assert.equal(r.status, 'update'); assert.equal(r.pushed, 0); assert.equal(r.blocked, true);
+  assert.equal(O.state.get('sync-at'), T, 'a blocked round still records when it last looked'); assert.ok(O.state.get('sync-devices')?.some((x) => x.dev === 'ooo'), 'and keeps its place in the device list');
+  assert.equal(ids(O.store).includes('p2') || O.store.live().some((x) => x.id.startsWith('p2')) , true, 'it still READS: the new record arrived');
+  await N.sync(); assert.ok(!N.store.live().some((x) => x.type === 'pOld' || x.id === 'pOld'), 'but its own edit did not reach the shared folder');
+  assert.ok(O.store.outbox && (await O.store.outbox()).size > 0, 'the edit is kept in the outbox, not lost');
+  blocked = false; T += 1000; const r2 = await O.sync(); assert.equal(r2.status, 'ok'); assert.ok(r2.pushed > 0, 'updated: it writes again');
+  await N.sync(); assert.equal(N.store.live().filter((x) => x.id.length).length >= 4, true, 'the edit made while blocked arrived after the update');
+  // a file from a newer format: the old build must not write either
+  const d2 = new FakeDrive(), M = device('mmm', d2); M.store.create('x0'); await M.sync();
+  const f = await d2.folder(); await d2.create(f, 'dev-zzz.toma.gz', await gz({ app: 'toma', v: SYNC_V + 1, dev: 'zzz', at: T, records: [] }), { app: 'toma', dev: 'zzz', v: String(SYNC_V + 1) });
+  T += 1000; M.store.create('x1'); const rm = await M.sync(); assert.equal(rm.status, 'update'); assert.equal(rm.pushed, 0, 'a newer format in the folder: no write');
 });
