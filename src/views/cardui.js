@@ -30,6 +30,7 @@ const hintArt = (tier, ic, label) => `<svg class="cn-art ${tier}" viewBox="0 0 2
   <rect x="52" y="104" width="132" height="7" rx="3.5" fill="var(--line-strong)"/><rect x="72" y="119" width="92" height="7" rx="3.5" fill="var(--line)"/></svg>`;
 function figure(o) {
   const working = o.tier === 'on';
+  if (working && !o.shot) return ''; // a working card without a picture: no placeholder drawing
   if (!working && !o.preview) return ''; // nothing to show: no column (an idea card is a single column)
   const inner = working ? `<div class="cn-shot ${o.phoneFrame ? 'phone' : 'crop'}" data-shot="${esc(o.shot || '')}">${hintArt('on', o.icon || 'info', o.title)}</div>` : `${o.preview ? `<div class="cn-shot crop" data-shot="${esc(o.preview)}">${hintArt(o.tier, o.icon || 'info', o.title)}</div>` : `<div class="cn-shot hint">${hintArt(o.tier, o.icon || 'info', o.title)}</div>`}`;
   return `<aside class="cn-fig"><div class="cn-fig-in">${inner}<p class="cn-figcap">${esc(t(working ? 'cn.figOn' : o.preview ? 'cn.exHint' : 'cn.figHint'))}</p></div></aside>`;

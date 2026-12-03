@@ -1,456 +1,456 @@
 [
- {
-  "id": "grupe-nova",
-  "feat": "GR02",
-  "tier": "on",
-  "needs": "none",
-  "open": "#/grupe",
-  "kw": {
-   "sr": "nova grupa dodaj grupu škola penzioneri porodice kompanija vrsta noćenja kontakt",
-   "en": "new group add group school seniors families company type nights contact"
+  {
+    "id": "grupe-nova",
+    "feat": "GR02",
+    "tier": "on",
+    "needs": "none",
+    "open": "#/grupe",
+    "kw": {
+      "sr": "nova grupa dodaj grupu škola penzioneri porodice kompanija vrsta noćenja kontakt",
+      "en": "new group add group school seniors families company type nights contact"
+    },
+    "doc": [],
+    "rid": null,
+    "sr": {
+      "n": "Nova grupa",
+      "s": "Škola, penzioneri, firma, porodice",
+      "pb": "Planer: svaka škola ili firma je jedna grupa",
+      "pt": "Škola iz Čačka vodi dva odeljenja u Vrnjačku Banju, a penzioneri iz Kraljeva idu zasebno. Planer pravi tri grupe i svakoj upiše kontakt osobu, razrednu ili predsednika udruženja.",
+      "tm": "Pritisni Nova grupa (ili slovo N na računaru). Upiši naziv, izaberi vrstu (škola, penzioneri, porodice, kompanija, individualni), noćenja, hotel i kontakt osobu sa telefonom. Posle snimanja otvara se grupa.",
+      "no": "Ne pravi putnike sam: dodaješ ih ručno ili uvozom. Ne pravi ugovor ni prijavu.",
+      "d": "Na tvom uređaju, a ako povežeš Google Drive, i na tvom Drive-u.",
+      "path": "Grupe, Nova grupa",
+      "line": "Škola iz Čačka: odeljenja VII-1 i VII-2 su dve grupe, penzioneri iz Kraljeva treća.",
+      "is": "Grupa sa nazivom, vrstom, brojem noćenja, hotelom i kontakt osobom. Vrsta menja tekstove: škola ima roditelje, ostali putnike."
+    },
+    "en": {
+      "n": "New group",
+      "s": "School, seniors, company, families",
+      "pb": "Planner: every school or company is one group",
+      "pt": "A school from Cacak takes two classes to Vrnjacka Banja, and seniors from Kraljevo travel separately. The planner makes three groups and enters a contact for each: the class teacher or the club chair.",
+      "tm": "Press New group (or the N key on a computer). Enter the name, pick the type (school, seniors, families, company, individual), nights, hotel and a contact person with a phone. The group opens after saving.",
+      "no": "Does not create travelers by itself: you add them by hand or import. It makes no contract or application form.",
+      "d": "On your device, and on your Google Drive if you connect it.",
+      "path": "Groups, New group",
+      "line": "School from Cacak: classes VII-1 and VII-2 are two groups, seniors from Kraljevo a third.",
+      "is": "A group with a name, type, number of nights, hotel and contact person. The type changes the wording: schools have parents, the others have travelers."
+    }
   },
-  "doc": [],
-  "rid": null,
-  "sr": {
-   "n": "Nova grupa",
-   "s": "Škola, penzioneri, firma, porodice",
-   "pb": "Planer: svaka škola ili firma je jedna grupa",
-   "pt": "Škola iz Čačka vodi dva odeljenja u Vrnjačku Banju, a penzioneri iz Kraljeva idu zasebno. Planer pravi tri grupe i svakoj upiše kontakt osobu, razrednu ili predsednika udruženja.",
-   "tm": "Pritisni Nova grupa (ili slovo N na računaru). Upiši naziv, izaberi vrstu (škola, penzioneri, porodice, kompanija, individualni), noćenja, hotel i kontakt osobu sa telefonom. Posle snimanja otvara se grupa.",
-   "no": "Ne pravi putnike sam: dodaješ ih ručno ili uvozom. Ne pravi ugovor ni prijavu.",
-   "d": "Na tvom uređaju, a ako povežeš Google Drive, i na tvom Drive-u.",
-   "path": "Grupe, Nova grupa",
-   "line": "Škola iz Čačka: odeljenja VII-1 i VII-2 su dve grupe, penzioneri iz Kraljeva treća.",
-   "is": "Grupa sa nazivom, vrstom, brojem noćenja, hotelom i kontakt osobom. Vrsta menja tekstove: škola ima roditelje, ostali putnike."
+  {
+    "id": "grupe-izmeni-obrisi",
+    "feat": "GR03",
+    "tier": "on",
+    "needs": "none",
+    "open": "#/grupe",
+    "kw": {
+      "sr": "izmeni grupu obriši grupu brisanje poništi vrati grupu uredi naziv",
+      "en": "edit group delete group undo restore group rename"
+    },
+    "doc": [],
+    "rid": null,
+    "sr": {
+      "n": "Izmeni ili obriši grupu",
+      "s": "Ispravka podataka i brisanje",
+      "pb": "Planer koji je pogrešno uneo ili otkazao grupu",
+      "pt": "Odeljenje iz Valjeva odustane od izleta na Zlatibor. Planer u meniju grupe izabere Obriši grupu, potvrdi, a kad shvati da je pogrešila grupu, u narednih osam sekundi pritisne Poništi.",
+      "tm": "U meniju grupe izaberi Izmeni ili Obriši grupu. Brisanje prvo pita. Posle njega ostaje poruka sa dugmetom Poništi nekoliko sekundi; stranica za roditelje te grupe se zatim povlači sa Drive-a.",
+      "no": "Dugme Poništi traje samo nekoliko sekundi, pa pogrešno brisanje otkrij odmah.",
+      "d": "Briše se sa tvog uređaja; link grupe na tvom Drive-u opoziva se tek kad istekne vreme za poništavanje.",
+      "path": "Grupe, grupa, meni, Obriši grupu",
+      "line": "Odeljenje iz Valjeva odustalo: Obriši grupu, a ako je greška, Poništi u roku od osam sekundi.",
+      "is": "Menjaš naziv, vrstu, noćenja, hotel i kontakt. Brisanje uklanja grupu sa putnicima, uplatama i beleškama; „Poništi“ sve vraća."
+    },
+    "en": {
+      "n": "Edit or delete a group",
+      "s": "Fix details or remove a group",
+      "pb": "Planner who entered or cancelled a group by mistake",
+      "pt": "A class from Valjevo drops out of the Zlatibor trip. The planner picks Delete group in the group menu and confirms. Realizing it was the wrong group, she presses Undo within eight seconds.",
+      "tm": "In the group menu pick Edit or Delete group. Deleting asks first. A message with an Undo button stays for a few seconds; the parents' page of that group is withdrawn from Drive after that.",
+      "no": "The Undo button lasts only a few seconds, so notice a wrong deletion right away.",
+      "d": "Removed from your device; the group's link on your Drive is revoked only after the undo time has passed.",
+      "path": "Groups, group, menu, Delete group",
+      "line": "Class from Valjevo dropped out: Delete group, and if it was a mistake, Undo within eight seconds.",
+      "is": "Change the name, type, nights, hotel and contact. Deleting removes the group with its travelers, payments and notes; Undo brings it all back."
+    }
   },
-  "en": {
-   "n": "New group",
-   "s": "School, seniors, company, families",
-   "pb": "Planner: every school or company is one group",
-   "pt": "A school from Cacak takes two classes to Vrnjacka Banja, and seniors from Kraljevo travel separately. The planner makes three groups and enters a contact for each: the class teacher or the club chair.",
-   "tm": "Press New group (or the N key on a computer). Enter the name, pick the type (school, seniors, families, company, individual), nights, hotel and a contact person with a phone. The group opens after saving.",
-   "no": "Does not create travelers by itself: you add them by hand or import. It makes no contract or application form.",
-   "d": "On your device, and on your Google Drive if you connect it.",
-   "path": "Groups, New group",
-   "line": "School from Cacak: classes VII-1 and VII-2 are two groups, seniors from Kraljevo a third.",
-   "is": "A group with a name, type, number of nights, hotel and contact person. The type changes the wording: schools have parents, the others have travelers."
+  {
+    "id": "grupe-putnik",
+    "feat": "GR04",
+    "tier": "on",
+    "needs": "none",
+    "open": "#/grupe",
+    "kw": {
+      "sr": "novi putnik dodaj putnika ime prezime godine pol telefon mesto polaska oznaka napomena",
+      "en": "new traveler add passenger name age gender phone pickup tag note"
+    },
+    "doc": [],
+    "rid": "E33",
+    "sr": {
+      "n": "Novi putnik",
+      "s": "Jedan putnik, ručno",
+      "pb": "Planer: kad lista stigne telefonom ili na papiru",
+      "pt": "Penzionerka iz Kruševca nazove agenciju da se prijavi za Vrnjačku Banju. Planer odmah otvori grupu, upiše je, izabere polazište Kruševac i oznaku „otežano kretanje“, pa se to vidi u sobama.",
+      "tm": "U grupi pritisni Novi putnik, upiši ime, godine, telefon i mesto polaska (može i novo). Dodaj oznaku, napomenu i ko želi da sedi ili spava sa kim. Isti obrazac menja postojećeg putnika.",
+      "no": "Ne zahteva potvrdu od putnika. Ne vodi prijavni list; za više ljudi odjednom koristi uvoz.",
+      "nx": "štampan prijavni list za penzionere bez Google obrasca.",
+      "d": "Na tvom uređaju, a ako povežeš Google Drive, i na tvom Drive-u.",
+      "path": "Grupe, grupa, Novi putnik",
+      "line": "Penzionerka iz Kruševca zove da se prijavi: upis, polazište Kruševac, oznaka „otežano kretanje“.",
+      "is": "Kartica putnika: ime, prezime, godine, pol, telefon, mesto polaska, porodica, sa kim želi da bude, oznake i napomena."
+    },
+    "en": {
+      "n": "New traveler",
+      "s": "One traveler, by hand",
+      "pb": "Planner: when a sign-up comes by phone or on paper",
+      "pt": "A senior from Krusevac phones to join the Vrnjacka Banja trip. The planner opens the group, adds her, picks the Krusevac pickup and the tag \"reduced mobility\", and it shows up when rooms are planned.",
+      "tm": "In the group press New traveler, enter name, age, phone and pickup point (a new one is allowed). Add a tag, a note and who wants to sit or sleep with whom. The same form edits an existing traveler.",
+      "no": "Does not ask the traveler to confirm. It is not an application form; to add many people at once use import.",
+      "nx": "a printed application form for seniors without a Google Form.",
+      "d": "On your device, and on your Google Drive if you connect it.",
+      "path": "Groups, group, New traveler",
+      "line": "Senior from Krusevac phones to sign up: entry, Krusevac pickup, tag \"reduced mobility\".",
+      "is": "A traveler card: first and last name, age, gender, phone, pickup point, family, who they want to be with, tags and a note."
+    }
+  },
+  {
+    "id": "grupe-hitni",
+    "feat": "GR05",
+    "tier": "on",
+    "needs": "none",
+    "open": "#/grupe",
+    "kw": {
+      "sr": "za hitne slučajeve zdravlje alergija roditelj staratelj datum rođenja broj dokumenta hitni kontakt",
+      "en": "emergency details health allergy guardian date of birth document number emergency contact"
+    },
+    "doc": [],
+    "rid": "E34",
+    "sr": {
+      "n": "Za hitne slučajeve",
+      "s": "Zdravlje, staratelj, dokument",
+      "pb": "Vodič: da zna koga da pozove kad zatreba",
+      "pt": "Dete iz VII-2 ima alergiju na orahe. Razredna to upiše pod zdravlje, a vodič na putu u svom listu vidi alergiju i telefon majke. Vozač i drugi roditelji to ne vide.",
+      "tm": "Otvori putnika i popuni odeljak Za hitne slučajeve. Datum rođenja i broj dokumenta idu na manifest; datum rođenja i na rooming listu. Ime i zdravstvena napomena idu na listu za kuhinju.",
+      "no": "Ne proverava važenje pasoša. Zdravlje je slobodan tekst, bez šifre bolesti. Zdravstvene podatke čuvaš oprezno.",
+      "nx": "mesto za unos broja pasoša za putovanja u inostranstvo.",
+      "d": "Vidi ih samo planer i vodič te grupe u svom listu; vozač i roditelji ne. Ostaju na tvom uređaju i Drive-u.",
+      "path": "Grupe, grupa, putnik, Za hitne slučajeve",
+      "line": "Dete iz VII-2: alergija na orahe i majčin telefon, vidljivo samo vodiču grupe.",
+      "is": "Odeljak u kartici putnika: datum rođenja, broj dokumenta, roditelj ili staratelj sa telefonom i polje „Zdravlje i ishrana“."
+    },
+    "en": {
+      "n": "For emergencies",
+      "s": "Health, guardian, document",
+      "pb": "Guide: to know who to call when needed",
+      "pt": "A child in VII-2 is allergic to walnuts. The class teacher enters it under health, and on the trip the guide sees the allergy and the mother's phone in their own list. The driver and other parents do not.",
+      "tm": "Open a traveler and fill in For emergencies. Date of birth and document number go on the passenger list per vehicle; date of birth also on the rooming list. An allergy also goes on the kitchen list.",
+      "no": "Does not check passport validity. Health is free text, no diagnosis codes. Handle health data with care.",
+      "nx": "a place to enter the passport number for trips abroad.",
+      "d": "Only the planner and that group's guide (in their own list) see it; the driver and parents do not. It stays on your device and Drive.",
+      "path": "Groups, group, traveler, For emergencies",
+      "line": "Child in VII-2: walnut allergy and mother's phone, visible only to the group's guide.",
+      "is": "A section of the traveler card: date of birth, document number, parent or guardian with a phone, and a \"Health and diet\" field."
+    }
+  },
+  {
+    "id": "grupe-porodice",
+    "feat": "GR06",
+    "tier": "on",
+    "needs": "none",
+    "open": "#/grupe",
+    "kw": {
+      "sr": "porodice deca oznake filter putnika želi da bude sa napomene bez sobe vegetarijanac alergija",
+      "en": "families children tags filters traveler list wants to be with notes no room vegetarian allergy"
+    },
+    "doc": [],
+    "rid": "E51",
+    "sr": {
+      "n": "Porodice, deca i filteri",
+      "s": "Ko je s kim, ko je dete",
+      "pb": "Planer: da porodice ne razdvoji u sobama",
+      "pt": "Na proleće putuje deset porodica sa Divčibara. Planer ih poveže u porodice, a sa filterom Bez sobe odmah vidi ko još nema krevet. Dete je označeno godinama.",
+      "tm": "U kartici putnika izaberi ili napravi porodicu, upiši koga želi pored sebe i dodaj oznake: vođa grupe, vegetarijanac, alergija, otežano kretanje, dečje sedište, prizemlje. Iznad spiska biraš filter.",
+      "no": "Ne povezuje braću i sestre ni porodice sam; porodicu upisuješ ti.",
+      "nx": "predlog porodice po istom telefonu roditelja.",
+      "d": "Na tvom uređaju, a ako povežeš Google Drive, i na tvom Drive-u.",
+      "path": "Grupe, grupa, filteri iznad spiska",
+      "line": "Deset porodica sa Divčibara: porodica Ilić zajedno, filter Bez sobe pokaže ko još čeka krevet.",
+      "is": "Putnici iste porodice se prikazuju zajedno. Filteri spiska: porodice, deca, muški, ženski, želi sa, napomene i bez sobe."
+    },
+    "en": {
+      "n": "Families, children and filters",
+      "s": "Who is with whom, who is a child",
+      "pb": "Planner: to keep families together in rooms",
+      "pt": "Ten families travel to Divcibare in spring. The planner links them into families, and the No room filter instantly shows who still has no bed. A child is marked with an age.",
+      "tm": "In the traveler card pick or create a family, enter who they want next to them and add tags: group leader, vegetarian, allergy, reduced mobility, child seat, ground floor. Pick a filter above the list.",
+      "no": "Does not link siblings or families by itself; you enter the family.",
+      "nx": "suggesting a family from the same parent phone number.",
+      "d": "On your device, and on your Google Drive if you connect it.",
+      "path": "Groups, group, filters above the list",
+      "line": "Ten families from Divcibare: the Ilic family together, the No room filter shows who still needs a bed.",
+      "is": "Travelers of the same family are shown together. List filters: families, children, male, female, wants with, notes and no room."
+    }
+  },
+  {
+    "id": "grupe-izbor",
+    "feat": "GR07",
+    "tier": "on",
+    "needs": "none",
+    "open": "#/grupe",
+    "kw": {
+      "sr": "izbor više putnika premesti u grupu obriši putnike ctrl shift klik grupna radnja",
+      "en": "select several travelers move to group delete travelers ctrl shift click bulk action"
+    },
+    "doc": [],
+    "rid": null,
+    "sr": {
+      "n": "Izbor više putnika",
+      "s": "Premesti ili obriši odjednom (računar)",
+      "pb": "Planer za stolom: kad treba prebaciti mnogo ljudi",
+      "pt": "Petoro dece iz VII-1 se prebaci u VII-2 jer idu drugim autobusom. Planer drži Ctrl, klikne pet redova, pritisne M, izabere grupu, a ako pogreši, Poništi.",
+      "tm": "Štikliraj redove, ili Ctrl i Shift klikom, ili Ctrl+A za sve. Traka pokazuje Premesti u grupu (M), Obriši (Del) i Poništi izbor. Premeštenom putniku se brišu soba i sedište.",
+      "no": "Radi na računaru; na telefonu putnike menjaš jednog po jednog. Ne radi sa putnicima iz više grupa.",
+      "d": "Samo na tvom uređaju i Drive-u; ništa se ne šalje.",
+      "path": "Grupe, grupa, štikliraj redove",
+      "line": "Petoro dece iz VII-1 prelazi u VII-2: Ctrl-klik na pet redova, M, izbor grupe.",
+      "is": "Na računaru štikliraš više putnika pa ih odjednom premeštaš u drugu grupu ili brišeš. Oba koraka se mogu poništiti."
+    },
+    "en": {
+      "n": "Select several travelers",
+      "s": "Move or delete at once (computer)",
+      "pb": "Planner at a desk: when many people must move",
+      "pt": "Five children from VII-1 switch to VII-2 because they go by another bus. The planner holds Ctrl, clicks five rows, presses M, picks the group, and if it is wrong, presses Undo.",
+      "tm": "Tick rows, or use Ctrl and Shift click, or Ctrl+A for all. The bar offers Move to group (M), Delete (Del) and Clear selection. A moved traveler loses the room and seat.",
+      "no": "Works on a computer; on a phone you edit travelers one at a time. It does not work across several groups.",
+      "d": "Only on your device and Drive; nothing is sent.",
+      "path": "Groups, group, tick rows",
+      "line": "Five children move from VII-1 to VII-2: Ctrl-click five rows, M, pick the group.",
+      "is": "On a computer you tick several travelers and move them to another group or delete them in one go. Both steps can be undone."
+    }
+  },
+  {
+    "id": "grupe-vodic",
+    "feat": "GR08",
+    "tier": "on",
+    "needs": "none",
+    "open": "#/grupe",
+    "kw": {
+      "sr": "dodeli vodiča promeni vodiča vodič grupe slobodan jezici već vodi",
+      "en": "assign guide change guide group guide free languages already leads"
+    },
+    "doc": [],
+    "rid": null,
+    "sr": {
+      "n": "Vodič grupe",
+      "s": "Ko vodi koju grupu",
+      "pb": "Planer: da svaka grupa ima vodiča",
+      "pt": "Pregled javlja da penzioneri za Vrnjačku Banju nemaju vodiča. Planer otvori listu, vidi da Jelena govori engleski i već vodi VII-2, pa izabere Zorana koji je slobodan.",
+      "tm": "U grupi pritisni Dodeli vodiča ili Promeni vodiča. Izaberi iz profila osoblja; slobodni su prvi na listi. Kad je vodič izabran, poruke za njega idu direktno na njegov broj.",
+      "no": "Ne proverava slobodan termin vodiča, samo pokazuje druge grupe. Vodiče prvo dodaješ u profile osoblja.",
+      "d": "Na tvom uređaju, a ako povežeš Google Drive, i na tvom Drive-u.",
+      "path": "Grupe, grupa, Dodeli vodiča",
+      "line": "Penzioneri bez vodiča: izabran Zoran, slobodan; Jelena već vodi VII-2.",
+      "is": "Biraš vodiča iz profila osoblja; spisak pokazuje jezike i da li je slobodan ili već vodi drugu grupu."
+    },
+    "en": {
+      "n": "Group guide",
+      "s": "Who leads which group",
+      "pb": "Planner: so every group has a guide",
+      "pt": "The overview says the seniors for Vrnjacka Banja have no guide. The planner opens the list, sees that Jelena speaks English and already leads VII-2, and picks Zoran, who is free.",
+      "tm": "In the group press Assign guide or Change guide. Pick from the staff profiles; free guides come first. Once a guide is picked, messages to them go straight to their number.",
+      "no": "Does not check the guide's availability on dates, it only shows other groups. Add guides to the staff profiles first.",
+      "d": "On your device, and on your Google Drive if you connect it.",
+      "path": "Groups, group, Assign guide",
+      "line": "Seniors without a guide: Zoran picked, free; Jelena already leads VII-2.",
+      "is": "Pick a guide from the staff profiles; the list shows languages and whether the guide is free or already leads another group."
+    }
+  },
+  {
+    "id": "grupe-otkazao",
+    "feat": "GR09",
+    "tier": "on",
+    "needs": "none",
+    "open": "#/grupe",
+    "kw": {
+      "sr": "otkazao putnik otkazivanje odustao vrati u grupu razlog zadržano od uplate",
+      "en": "cancelled traveler cancellation dropped out restore reason kept from payment"
+    },
+    "doc": [],
+    "rid": null,
+    "sr": {
+      "n": "Otkazao",
+      "s": "Putnik odustaje, grupa ostaje tačna",
+      "pb": "Planer: kad neko odustane dan pred polazak",
+      "pt": "Dete iz VII-2 se razboli dan pre puta na Zlatibor. Planer ga označi kao otkazalo i upiše razlog. Sedište i soba se oslobađaju, a ako je sobu delilo, TOMA upozori.",
+      "tm": "U kartici putnika pritisni Otkazivanje putnika, upiši datum, razlog i zadržano od uplate. Ispod spiska stoji Otkazali (N); tamo ga vraćaš dugmetom Vrati. Soba i sedište vraćaju se ako još postoje.",
+      "no": "Ne računa povraćaj sam i ne šalje ništa osiguranju. Ne pamti razlog po kategorijama niti vodi listu čekanja.",
+      "d": "Na tvom uređaju, a ako povežeš Google Drive, i na tvom Drive-u. Uplate ostaju u Uplatama.",
+      "path": "Grupe, grupa, putnik, Otkazivanje putnika",
+      "line": "Dete iz VII-2 se razbolelo: Otkazao, razlog bolest, a sedište i soba se oslobađaju.",
+      "is": "Putnik koji odustane ostaje u grupi, sivo, ali ne ulazi u spiskove, sobe, sedišta, linkove ni brojeve. Beležiš datum, razlog i zadržani iznos."
+    },
+    "en": {
+      "n": "Cancelled",
+      "s": "A traveler drops out, the group stays right",
+      "pb": "Planner: when someone drops out the day before",
+      "pt": "A child in VII-2 falls ill the day before the Zlatibor trip. The planner marks them as cancelled and enters a reason. The seat and room are freed, and if they shared a room, TOMA warns.",
+      "tm": "In the traveler card press Traveler cancelled, enter the date, reason and amount kept from payment. Below the list is Cancelled (N); restore with Restore. Room and seat return if they still exist.",
+      "no": "Does not compute a refund and notifies no insurer. It has no reason categories and no waiting list.",
+      "d": "On your device, and on your Google Drive if you connect it. Payments stay in Payments.",
+      "path": "Groups, group, traveler, Traveler cancelled",
+      "line": "Child in VII-2 fell ill: Cancelled, reason illness, the seat and room are freed.",
+      "is": "A traveler who drops out stays in the group, greyed out, but leaves lists, rooms, seats, links and counts. You note date and reason."
+    }
+  },
+  {
+    "id": "grupe-poruke",
+    "feat": "GR17",
+    "tier": "on",
+    "needs": "none",
+    "open": "#/grupe",
+    "kw": {
+      "sr": "poruke dan pre izmena potvrda povratak hitno viber whatsapp sms roditeljima vodiču tekst poruke",
+      "en": "messages day before change confirmation return urgent viber whatsapp sms parents guide message text"
+    },
+    "doc": [],
+    "rid": null,
+    "sr": {
+      "n": "Poruke",
+      "s": "Gotovi tekstovi za roditelje i vodiča",
+      "pb": "Planer: da se poruka ne piše svaki put iznova",
+      "pt": "Veče pre puta u Vrnjačku Banju planer otvori Poruke, izabere Dan pre i roditeljima. Tekst već ima vremena polaska; on dopiše jednu rečenicu i pošalje u Viber grupu roditelja.",
+      "tm": "U grupi pritisni Poruke, izaberi vrstu i primaoca: roditelje ili putnike (u grupu), ili vodiča (direktno na njegov broj). Za Hitno upiši samo šta se dogodilo. Pripremljeno pamti vrstu i kanal, ne i tekst.",
+      "no": "TOMA ne šalje poruke sama; šalješ ih iz svoje aplikacije. Ne beleži da li je poruka stigla ili je pročitana.",
+      "d": "Tekst nastaje na tvom uređaju. U dnevnik ide samo vrsta, primalac, kanal i vreme; bez teksta i imena.",
+      "path": "Grupe, grupa, Poruke",
+      "line": "Veče pre puta u Vrnjačku Banju: Dan pre, roditeljima, u Viber grupu.",
+      "is": "Pet gotovih poruka iz plana: dan pre, izmena, potvrda, povratak i hitno. Menjaš tekst, pa ga kopiraš ili otvaraš u Viberu, WhatsApp-u ili SMS-u."
+    },
+    "en": {
+      "n": "Messages",
+      "s": "Ready texts for parents and the guide",
+      "pb": "Planner: so a message is not written from scratch",
+      "pt": "The evening before the Vrnjacka Banja trip the planner opens Messages, picks Day before for parents. The text already has the departure times; she adds one sentence and posts it in the parents' Viber group.",
+      "tm": "In the group press Messages, pick the kind and the audience: parents or travelers (to the group), or the guide (straight to their number). For Urgent type only what happened. Prepared remembers kind and channel, not the text.",
+      "no": "TOMA never sends messages itself; you send them from your own app. It does not record whether a message arrived or was read.",
+      "d": "The text is made on your device. The log keeps only kind, audience, channel and time; no text and no names.",
+      "path": "Groups, group, Messages",
+      "line": "Evening before the Vrnjacka Banja trip: Day before, to parents, into the Viber group.",
+      "is": "Five ready messages from the plan: day before, change, confirmation, return, urgent. Edit the text, then copy it or open it in Viber, WhatsApp, SMS."
+    }
+  },
+  {
+    "id": "grupe-javljeno",
+    "feat": "GR18",
+    "tier": "on",
+    "needs": "none",
+    "open": "#/grupe",
+    "kw": {
+      "sr": "javljeno sa puta status vozila krenuli stigli kasnimo problem oznaka na grupi",
+      "en": "reported from the road vehicle status left arrived late problem tag on group"
+    },
+    "doc": [],
+    "rid": "E56",
+    "sr": {
+      "n": "Javljeno sa puta",
+      "s": "Poslednji status na grupi",
+      "pb": "Planer u kancelariji: da vidi gde je grupa",
+      "pt": "Autobus za Zlatibor kasni zbog saobraćaja. Vodič preko liste pošalje poruku kancelariji, planer je nalepi u Rute, a na grupi se pojavi oznaka da kasne dvadeset minuta.",
+      "tm": "Vozač ili vodič pritisne Krenuli, Stigli, Kasnimo ili Problem; nastaje poruka za kancelariju. Ti je nalepiš u Rute, Javljanja sa puta, ili je uneseš ručno. Oznaka stoji na grupi i vozilu oko 36 sati.",
+      "no": "Nije praćenje uživo i ne ulazi u spremnost. Roditelji ne dobijaju ništa sami.",
+      "nx": "poruka roditeljima kad se zabeleži da vozilo kasni.",
+      "d": "Na tvom uređaju, a ako povežeš Google Drive, i na tvom Drive-u; poruku sa puta ti šalje vodič sam.",
+      "path": "Rute, Javljanja sa puta; oznaka na grupi",
+      "line": "Autobus za Zlatibor kasni dvadeset minuta zbog saobraćaja: oznaka „Kasnimo“ na grupi.",
+      "is": "Oznaka „Javljeno: …“ na grupi pokazuje poslednji status vozila ili vodiča: krenuli, stigli, kasnimo ili problem."
+    },
+    "en": {
+      "n": "Reported from the road",
+      "s": "Latest status on the group",
+      "pb": "Planner in the office: to see where the group is",
+      "pt": "The bus to Zlatibor is late because of traffic. The guide sends a message to the office from their list, the planner pastes it into Routes, and a tag shows on the group that they are twenty minutes late.",
+      "tm": "The driver or guide presses Left, Arrived, Late or Problem, which prepares a message for the office. Paste it into Routes, Reports from the road, or enter it by hand. The tag stays about 36 hours.",
+      "no": "It is not live tracking and does not count toward readiness. Parents get nothing on their own.",
+      "nx": "a message to parents when a vehicle is recorded as late.",
+      "d": "On your device, and on your Google Drive if you connect it; the guide sends the road message themself.",
+      "path": "Routes, Reports from the road; tag on the group",
+      "line": "Bus to Zlatibor twenty minutes late in traffic: a \"Late\" tag on the group.",
+      "is": "The tag \"Reported: ...\" on a group shows the last status of the vehicle or guide: left, arrived, late or problem."
+    }
+  },
+  {
+    "id": "grupe-precice",
+    "feat": "GR19",
+    "tier": "on",
+    "needs": "none",
+    "open": "#/grupe",
+    "kw": {
+      "sr": "prečice tastatura računar n nova grupa pretraga ctrl a m del strelice",
+      "en": "keyboard shortcuts computer n new group search ctrl a m del arrows"
+    },
+    "doc": [],
+    "rid": null,
+    "sr": {
+      "n": "Prečice za Grupe",
+      "s": "Tastatura na računaru",
+      "pb": "Planer za stolom: brzo bez miša",
+      "pt": "Planer kuca spisak od pedeset penzionera iz Kraljeva. Slovom N otvori novu grupu, sa kosom crtom traži putnika, a sa M prebacuje izabrane u drugu grupu.",
+      "tm": "N je nova grupa, / pretraga, Esc zatvara izbor, Ctrl+A bira sve putnike, M premesta, Del briše izabrane. Spisak svih prečica je u Podešavanjima, Prečice na tastaturi.",
+      "no": "Prečice rade samo na računaru, ne dok kucaš u polju. Na telefonu ih nema.",
+      "d": "Nigde: samo kretanje po ekranu.",
+      "path": "O aplikaciji, Prečice",
+      "line": "Spisak od pedeset penzionera: N nova grupa, / pretraga, M premešta izabrane.",
+      "is": "Na računaru N pravi novu grupu, / traži, strelice i Enter kreću se po spisku, a Ctrl+A, M i Del rade sa izabranim putnicima."
+    },
+    "en": {
+      "n": "Shortcuts for Groups",
+      "s": "Keyboard on a computer",
+      "pb": "Planner at a desk: fast without a mouse",
+      "pt": "The planner keys in a list of fifty seniors from Kraljevo. N opens a new group, the slash finds a traveler, and M moves the selected ones to another group.",
+      "tm": "N is new group, / search, Esc clears the selection, Ctrl+A selects all travelers, M moves, Del deletes the selected ones. All shortcuts are listed in Settings, Keyboard shortcuts.",
+      "no": "Shortcuts work only on a computer, not while you type in a field. There are none on a phone.",
+      "d": "Nowhere: they only move around the screen.",
+      "path": "About, Shortcuts",
+      "line": "List of fifty seniors: N new group, / search, M moves the selected.",
+      "is": "On a computer N makes a new group, / searches, arrows and Enter move through the list; Ctrl+A, M and Del act on selected travelers."
+    }
+  },
+  {
+    "id": "grupe-ips",
+    "feat": "GR16",
+    "tier": "idea",
+    "needs": "none",
+    "open": null,
+    "kw": {
+      "sr": "ips qr uplata roditelj skenira i plati kod za uplatu banka",
+      "en": "ips qr payment parent scans and pays payment code bank"
+    },
+    "doc": [],
+    "rid": null,
+    "sr": {
+      "n": "IPS QR za uplatu",
+      "s": "Roditelj skenira i plati",
+      "ex": "Za|Iznos|QR\nMarko P.|6.000|kod\nLena S.|6.000|kod",
+      "pb": "Knjigovođa: manje grešaka u računu i pozivu na broj",
+      "pt": "Roditelji VII-2 plaćaju drugu ratu za Zlatibor i često pogreše poziv na broj. Sa QR kodom skeniraju sliku iz Viber grupe, a knjigovođi uplate stižu sa pravim brojem.",
+      "tm": "IPS QR bi nastao iz iznosa rate i računa agencije i stajao bi uz podsetnik koji sam šalješ. Uplatu i dalje upisuješ ti.",
+      "no": "Nije napravljeno: nema koda ni dugmeta. TOMA ne prima novac, ne povezuje se sa bankom i ne vidi da li je plaćeno.",
+      "d": "Ne postoji; kad bude, QR bi nastajao na tvom uređaju iz podataka koje sam upišeš.",
+      "path": "Grupe, grupa, Uplate",
+      "line": "Roditelj VII-2 skenira QR iz Viber grupe i plaća drugu ratu, a iznos je već upisan.",
+      "is": "Zamisao: uz podsetnik ide IPS QR kod, pa roditelj skenira aplikacijom svoje banke i iznos i račun su već upisani."
+    },
+    "en": {
+      "n": "IPS QR for payments",
+      "s": "The parent scans and pays",
+      "ex": "For|Amount|QR\nMarko P.|6,000|code\nLena S.|6,000|code",
+      "pb": "Bookkeeper: fewer mistakes in account and reference",
+      "pt": "Parents of VII-2 pay the second Zlatibor instalment and often get the reference number wrong. With a QR code they scan the image from the Viber group, and the bookkeeper gets payments with the right number.",
+      "tm": "An IPS QR would be built from the instalment amount and the agency account and sit next to the reminder you send yourself. You would still record the payment yourself.",
+      "no": "Not built: no code and no button. TOMA takes no money, has no bank link and cannot see whether it was paid.",
+      "d": "Does not exist; if built, the QR would be made on your device from data you enter yourself.",
+      "path": "Groups, group, Payments",
+      "line": "A VII-2 parent scans the QR from the Viber group and pays the second instalment, amount filled in.",
+      "is": "An idea: a reminder carries an IPS QR code, and the parent scans it in their bank app with amount and account already filled in."
+    }
   }
- },
- {
-  "id": "grupe-izmeni-obrisi",
-  "feat": "GR03",
-  "tier": "on",
-  "needs": "none",
-  "open": "#/grupe",
-  "kw": {
-   "sr": "izmeni grupu obriši grupu brisanje poništi vrati grupu uredi naziv",
-   "en": "edit group delete group undo restore group rename"
-  },
-  "doc": [],
-  "rid": null,
-  "sr": {
-   "n": "Izmeni ili obriši grupu",
-   "s": "Ispravka podataka i brisanje",
-   "pb": "Planer koji je pogrešno uneo ili otkazao grupu",
-   "pt": "Odeljenje iz Valjeva odustane od izleta na Zlatibor. Planer u meniju grupe izabere Obriši grupu, potvrdi, a kad shvati da je pogrešila grupu, u narednih osam sekundi pritisne Poništi.",
-   "tm": "U meniju grupe izaberi Izmeni ili Obriši grupu. Brisanje prvo pita. Posle njega ostaje poruka sa dugmetom Poništi nekoliko sekundi; stranica za roditelje te grupe se zatim povlači sa Drive-a.",
-   "no": "Dugme Poništi traje samo nekoliko sekundi, pa pogrešno brisanje otkrij odmah.",
-   "d": "Briše se sa tvog uređaja; link grupe na tvom Drive-u opoziva se tek kad istekne vreme za poništavanje.",
-   "path": "Grupe, grupa, meni, Obriši grupu",
-   "line": "Odeljenje iz Valjeva odustalo: Obriši grupu, a ako je greška, Poništi u roku od osam sekundi.",
-   "is": "Menjaš naziv, vrstu, noćenja, hotel i kontakt. Brisanje uklanja grupu sa putnicima, uplatama i beleškama; „Poništi“ sve vraća."
-  },
-  "en": {
-   "n": "Edit or delete a group",
-   "s": "Fix details or remove a group",
-   "pb": "Planner who entered or cancelled a group by mistake",
-   "pt": "A class from Valjevo drops out of the Zlatibor trip. The planner picks Delete group in the group menu and confirms. Realizing it was the wrong group, she presses Undo within eight seconds.",
-   "tm": "In the group menu pick Edit or Delete group. Deleting asks first. A message with an Undo button stays for a few seconds; the parents' page of that group is withdrawn from Drive after that.",
-   "no": "The Undo button lasts only a few seconds, so notice a wrong deletion right away.",
-   "d": "Removed from your device; the group's link on your Drive is revoked only after the undo time has passed.",
-   "path": "Groups, group, menu, Delete group",
-   "line": "Class from Valjevo dropped out: Delete group, and if it was a mistake, Undo within eight seconds.",
-   "is": "Change the name, type, nights, hotel and contact. Deleting removes the group with its travelers, payments and notes; Undo brings it all back."
-  }
- },
- {
-  "id": "grupe-putnik",
-  "feat": "GR04",
-  "tier": "on",
-  "needs": "none",
-  "open": "#/grupe",
-  "kw": {
-   "sr": "novi putnik dodaj putnika ime prezime godine pol telefon mesto polaska oznaka napomena",
-   "en": "new traveler add passenger name age gender phone pickup tag note"
-  },
-  "doc": [],
-  "rid": "E33",
-  "sr": {
-   "n": "Novi putnik",
-   "s": "Jedan putnik, ručno",
-   "pb": "Planer: kad lista stigne telefonom ili na papiru",
-   "pt": "Penzionerka iz Kruševca nazove agenciju da se prijavi za Vrnjačku Banju. Planer odmah otvori grupu, upiše je, izabere polazište Kruševac i oznaku „otežano kretanje“, pa se to vidi u sobama.",
-   "tm": "U grupi pritisni Novi putnik, upiši ime, godine, telefon i mesto polaska (može i novo). Dodaj oznaku, napomenu i ko želi da sedi ili spava sa kim. Isti obrazac menja postojećeg putnika.",
-   "no": "Ne zahteva potvrdu od putnika. Ne vodi prijavni list; za više ljudi odjednom koristi uvoz.",
-   "nx": "štampan prijavni list za penzionere bez Google obrasca.",
-   "d": "Na tvom uređaju, a ako povežeš Google Drive, i na tvom Drive-u.",
-   "path": "Grupe, grupa, Novi putnik",
-   "line": "Penzionerka iz Kruševca zove da se prijavi: upis, polazište Kruševac, oznaka „otežano kretanje“.",
-   "is": "Kartica putnika: ime, prezime, godine, pol, telefon, mesto polaska, porodica, sa kim želi da bude, oznake i napomena."
-  },
-  "en": {
-   "n": "New traveler",
-   "s": "One traveler, by hand",
-   "pb": "Planner: when a sign-up comes by phone or on paper",
-   "pt": "A senior from Krusevac phones to join the Vrnjacka Banja trip. The planner opens the group, adds her, picks the Krusevac pickup and the tag \"reduced mobility\", and it shows up when rooms are planned.",
-   "tm": "In the group press New traveler, enter name, age, phone and pickup point (a new one is allowed). Add a tag, a note and who wants to sit or sleep with whom. The same form edits an existing traveler.",
-   "no": "Does not ask the traveler to confirm. It is not an application form; to add many people at once use import.",
-   "nx": "a printed application form for seniors without a Google Form.",
-   "d": "On your device, and on your Google Drive if you connect it.",
-   "path": "Groups, group, New traveler",
-   "line": "Senior from Krusevac phones to sign up: entry, Krusevac pickup, tag \"reduced mobility\".",
-   "is": "A traveler card: first and last name, age, gender, phone, pickup point, family, who they want to be with, tags and a note."
-  }
- },
- {
-  "id": "grupe-hitni",
-  "feat": "GR05",
-  "tier": "on",
-  "needs": "none",
-  "open": "#/grupe",
-  "kw": {
-   "sr": "za hitne slučajeve zdravlje alergija roditelj staratelj datum rođenja broj dokumenta hitni kontakt",
-   "en": "emergency details health allergy guardian date of birth document number emergency contact"
-  },
-  "doc": [],
-  "rid": "E34",
-  "sr": {
-   "n": "Za hitne slučajeve",
-   "s": "Zdravlje, staratelj, dokument",
-   "pb": "Vodič: da zna koga da pozove kad zatreba",
-   "pt": "Dete iz VII-2 ima alergiju na orahe. Razredna to upiše pod zdravlje, a vodič na putu u svom listu vidi alergiju i telefon majke. Vozač i drugi roditelji to ne vide.",
-   "tm": "Otvori putnika i popuni odeljak Za hitne slučajeve. Datum rođenja i broj dokumenta idu na putničku listu po vozilu; datum rođenja i na rooming listu. Alergija ide i na listu za kuhinju.",
-   "no": "Ne proverava važenje pasoša. Zdravlje je slobodan tekst, bez šifre bolesti. Zdravstvene podatke čuvaš oprezno.",
-   "nx": "mesto za unos broja pasoša za putovanja u inostranstvo.",
-   "d": "Vidi ih samo planer i vodič te grupe u svom listu; vozač i roditelji ne. Ostaju na tvom uređaju i Drive-u.",
-   "path": "Grupe, grupa, putnik, Za hitne slučajeve",
-   "line": "Dete iz VII-2: alergija na orahe i majčin telefon, vidljivo samo vodiču grupe.",
-   "is": "Odeljak u kartici putnika: datum rođenja, broj dokumenta, roditelj ili staratelj sa telefonom i polje „Zdravlje i ishrana“."
-  },
-  "en": {
-   "n": "For emergencies",
-   "s": "Health, guardian, document",
-   "pb": "Guide: to know who to call when needed",
-   "pt": "A child in VII-2 is allergic to walnuts. The class teacher enters it under health, and on the trip the guide sees the allergy and the mother's phone in their own list. The driver and other parents do not.",
-   "tm": "Open a traveler and fill in For emergencies. Date of birth and document number go on the passenger list per vehicle; date of birth also on the rooming list. An allergy also goes on the kitchen list.",
-   "no": "Does not check passport validity. Health is free text, no diagnosis codes. Handle health data with care.",
-   "nx": "a place to enter the passport number for trips abroad.",
-   "d": "Only the planner and that group's guide (in their own list) see it; the driver and parents do not. It stays on your device and Drive.",
-   "path": "Groups, group, traveler, For emergencies",
-   "line": "Child in VII-2: walnut allergy and mother's phone, visible only to the group's guide.",
-   "is": "A section of the traveler card: date of birth, document number, parent or guardian with a phone, and a \"Health and diet\" field."
-  }
- },
- {
-  "id": "grupe-porodice",
-  "feat": "GR06",
-  "tier": "on",
-  "needs": "none",
-  "open": "#/grupe",
-  "kw": {
-   "sr": "porodice deca oznake filter putnika želi da bude sa napomene bez sobe vegetarijanac alergija",
-   "en": "families children tags filters traveler list wants to be with notes no room vegetarian allergy"
-  },
-  "doc": [],
-  "rid": "E51",
-  "sr": {
-   "n": "Porodice, deca i filteri",
-   "s": "Ko je s kim, ko je dete",
-   "pb": "Planer: da porodice ne razdvoji u sobama",
-   "pt": "Na proleće putuje deset porodica sa Divčibara. Planer ih poveže u porodice, a sa filterom Bez sobe odmah vidi ko još nema krevet. Dete je označeno godinama.",
-   "tm": "U kartici putnika izaberi ili napravi porodicu, upiši koga želi pored sebe i dodaj oznake: vođa grupe, vegetarijanac, alergija, otežano kretanje, dečje sedište, prizemlje. Iznad spiska biraš filter.",
-   "no": "Ne povezuje braću i sestre ni porodice sam; porodicu upisuješ ti.",
-   "nx": "predlog porodice po istom telefonu roditelja.",
-   "d": "Na tvom uređaju, a ako povežeš Google Drive, i na tvom Drive-u.",
-   "path": "Grupe, grupa, filteri iznad spiska",
-   "line": "Deset porodica sa Divčibara: porodica Ilić zajedno, filter Bez sobe pokaže ko još čeka krevet.",
-   "is": "Putnici iste porodice se prikazuju zajedno. Filteri spiska: porodice, deca, muški, ženski, želi sa, napomene i bez sobe."
-  },
-  "en": {
-   "n": "Families, children and filters",
-   "s": "Who is with whom, who is a child",
-   "pb": "Planner: to keep families together in rooms",
-   "pt": "Ten families travel to Divcibare in spring. The planner links them into families, and the No room filter instantly shows who still has no bed. A child is marked with an age.",
-   "tm": "In the traveler card pick or create a family, enter who they want next to them and add tags: group leader, vegetarian, allergy, reduced mobility, child seat, ground floor. Pick a filter above the list.",
-   "no": "Does not link siblings or families by itself; you enter the family.",
-   "nx": "suggesting a family from the same parent phone number.",
-   "d": "On your device, and on your Google Drive if you connect it.",
-   "path": "Groups, group, filters above the list",
-   "line": "Ten families from Divcibare: the Ilic family together, the No room filter shows who still needs a bed.",
-   "is": "Travelers of the same family are shown together. List filters: families, children, male, female, wants with, notes and no room."
-  }
- },
- {
-  "id": "grupe-izbor",
-  "feat": "GR07",
-  "tier": "on",
-  "needs": "none",
-  "open": "#/grupe",
-  "kw": {
-   "sr": "izbor više putnika premesti u grupu obriši putnike ctrl shift klik grupna radnja",
-   "en": "select several travelers move to group delete travelers ctrl shift click bulk action"
-  },
-  "doc": [],
-  "rid": null,
-  "sr": {
-   "n": "Izbor više putnika",
-   "s": "Premesti ili obriši odjednom (računar)",
-   "pb": "Planer za stolom: kad treba prebaciti mnogo ljudi",
-   "pt": "Petoro dece iz VII-1 se prebaci u VII-2 jer idu drugim autobusom. Planer drži Ctrl, klikne pet redova, pritisne M, izabere grupu, a ako pogreši, Poništi.",
-   "tm": "Štikliraj redove, ili Ctrl i Shift klikom, ili Ctrl+A za sve. Traka pokazuje Premesti u grupu (M), Obriši (Del) i Poništi izbor. Premeštenom putniku se brišu soba i sedište.",
-   "no": "Radi na računaru; na telefonu putnike menjaš jednog po jednog. Ne radi sa putnicima iz više grupa.",
-   "d": "Samo na tvom uređaju i Drive-u; ništa se ne šalje.",
-   "path": "Grupe, grupa, štikliraj redove",
-   "line": "Petoro dece iz VII-1 prelazi u VII-2: Ctrl-klik na pet redova, M, izbor grupe.",
-   "is": "Na računaru štikliraš više putnika pa ih odjednom premeštaš u drugu grupu ili brišeš. Oba koraka se mogu poništiti."
-  },
-  "en": {
-   "n": "Select several travelers",
-   "s": "Move or delete at once (computer)",
-   "pb": "Planner at a desk: when many people must move",
-   "pt": "Five children from VII-1 switch to VII-2 because they go by another bus. The planner holds Ctrl, clicks five rows, presses M, picks the group, and if it is wrong, presses Undo.",
-   "tm": "Tick rows, or use Ctrl and Shift click, or Ctrl+A for all. The bar offers Move to group (M), Delete (Del) and Clear selection. A moved traveler loses the room and seat.",
-   "no": "Works on a computer; on a phone you edit travelers one at a time. It does not work across several groups.",
-   "d": "Only on your device and Drive; nothing is sent.",
-   "path": "Groups, group, tick rows",
-   "line": "Five children move from VII-1 to VII-2: Ctrl-click five rows, M, pick the group.",
-   "is": "On a computer you tick several travelers and move them to another group or delete them in one go. Both steps can be undone."
-  }
- },
- {
-  "id": "grupe-vodic",
-  "feat": "GR08",
-  "tier": "on",
-  "needs": "none",
-  "open": "#/grupe",
-  "kw": {
-   "sr": "dodeli vodiča promeni vodiča vodič grupe slobodan jezici već vodi",
-   "en": "assign guide change guide group guide free languages already leads"
-  },
-  "doc": [],
-  "rid": null,
-  "sr": {
-   "n": "Vodič grupe",
-   "s": "Ko vodi koju grupu",
-   "pb": "Planer: da svaka grupa ima vodiča",
-   "pt": "Pregled javlja da penzioneri za Vrnjačku Banju nemaju vodiča. Planer otvori listu, vidi da Jelena govori engleski i već vodi VII-2, pa izabere Zorana koji je slobodan.",
-   "tm": "U grupi pritisni Dodeli vodiča ili Promeni vodiča. Izaberi iz profila osoblja; slobodni su prvi na listi. Kad je vodič izabran, poruke za njega idu direktno na njegov broj.",
-   "no": "Ne proverava slobodan termin vodiča, samo pokazuje druge grupe. Vodiče prvo dodaješ u profile osoblja.",
-   "d": "Na tvom uređaju, a ako povežeš Google Drive, i na tvom Drive-u.",
-   "path": "Grupe, grupa, Dodeli vodiča",
-   "line": "Penzioneri bez vodiča: izabran Zoran, slobodan; Jelena već vodi VII-2.",
-   "is": "Biraš vodiča iz profila osoblja; spisak pokazuje jezike i da li je slobodan ili već vodi drugu grupu."
-  },
-  "en": {
-   "n": "Group guide",
-   "s": "Who leads which group",
-   "pb": "Planner: so every group has a guide",
-   "pt": "The overview says the seniors for Vrnjacka Banja have no guide. The planner opens the list, sees that Jelena speaks English and already leads VII-2, and picks Zoran, who is free.",
-   "tm": "In the group press Assign guide or Change guide. Pick from the staff profiles; free guides come first. Once a guide is picked, messages to them go straight to their number.",
-   "no": "Does not check the guide's availability on dates, it only shows other groups. Add guides to the staff profiles first.",
-   "d": "On your device, and on your Google Drive if you connect it.",
-   "path": "Groups, group, Assign guide",
-   "line": "Seniors without a guide: Zoran picked, free; Jelena already leads VII-2.",
-   "is": "Pick a guide from the staff profiles; the list shows languages and whether the guide is free or already leads another group."
-  }
- },
- {
-  "id": "grupe-otkazao",
-  "feat": "GR09",
-  "tier": "on",
-  "needs": "none",
-  "open": "#/grupe",
-  "kw": {
-   "sr": "otkazao putnik otkazivanje odustao vrati u grupu razlog zadržano od uplate",
-   "en": "cancelled traveler cancellation dropped out restore reason kept from payment"
-  },
-  "doc": [],
-  "rid": null,
-  "sr": {
-   "n": "Otkazao",
-   "s": "Putnik odustaje, grupa ostaje tačna",
-   "pb": "Planer: kad neko odustane dan pred polazak",
-   "pt": "Dete iz VII-2 se razboli dan pre puta na Zlatibor. Planer ga označi kao otkazalo i upiše razlog. Sedište i soba se oslobađaju, a ako je sobu delilo, TOMA upozori.",
-   "tm": "U kartici putnika pritisni Otkazivanje putnika, upiši datum, razlog i zadržano od uplate. Ispod spiska stoji Otkazali (N); tamo ga vraćaš dugmetom Vrati. Soba i sedište vraćaju se ako još postoje.",
-   "no": "Ne računa povraćaj sam i ne šalje ništa osiguranju. Ne pamti razlog po kategorijama niti vodi listu čekanja.",
-   "d": "Na tvom uređaju, a ako povežeš Google Drive, i na tvom Drive-u. Uplate ostaju u Uplatama.",
-   "path": "Grupe, grupa, putnik, Otkazivanje putnika",
-   "line": "Dete iz VII-2 se razbolelo: Otkazao, razlog bolest, a sedište i soba se oslobađaju.",
-   "is": "Putnik koji odustane ostaje u grupi, sivo, ali ne ulazi u spiskove, sobe, sedišta, linkove ni brojeve. Beležiš datum, razlog i zadržani iznos."
-  },
-  "en": {
-   "n": "Cancelled",
-   "s": "A traveler drops out, the group stays right",
-   "pb": "Planner: when someone drops out the day before",
-   "pt": "A child in VII-2 falls ill the day before the Zlatibor trip. The planner marks them as cancelled and enters a reason. The seat and room are freed, and if they shared a room, TOMA warns.",
-   "tm": "In the traveler card press Traveler cancelled, enter the date, reason and amount kept from payment. Below the list is Cancelled (N); restore with Restore. Room and seat return if they still exist.",
-   "no": "Does not compute a refund and notifies no insurer. It has no reason categories and no waiting list.",
-   "d": "On your device, and on your Google Drive if you connect it. Payments stay in Payments.",
-   "path": "Groups, group, traveler, Traveler cancelled",
-   "line": "Child in VII-2 fell ill: Cancelled, reason illness, the seat and room are freed.",
-   "is": "A traveler who drops out stays in the group, greyed out, but leaves lists, rooms, seats, links and counts. You note date and reason."
-  }
- },
- {
-  "id": "grupe-poruke",
-  "feat": "GR17",
-  "tier": "on",
-  "needs": "none",
-  "open": "#/grupe",
-  "kw": {
-   "sr": "poruke dan pre izmena potvrda povratak hitno viber whatsapp sms roditeljima vodiču tekst poruke",
-   "en": "messages day before change confirmation return urgent viber whatsapp sms parents guide message text"
-  },
-  "doc": [],
-  "rid": null,
-  "sr": {
-   "n": "Poruke",
-   "s": "Gotovi tekstovi za roditelje i vodiča",
-   "pb": "Planer: da se poruka ne piše svaki put iznova",
-   "pt": "Veče pre puta u Vrnjačku Banju planer otvori Poruke, izabere Dan pre i roditeljima. Tekst već ima vremena polaska; on dopiše jednu rečenicu i pošalje u Viber grupu roditelja.",
-   "tm": "U grupi pritisni Poruke, izaberi vrstu i primaoca: roditelje ili putnike (u grupu), ili vodiča (direktno na njegov broj). Za Hitno upiši samo šta se dogodilo. Pripremljeno pamti vrstu i kanal, ne i tekst.",
-   "no": "TOMA ne šalje poruke sama; šalješ ih iz svoje aplikacije. Ne beleži da li je poruka stigla ili je pročitana.",
-   "d": "Tekst nastaje na tvom uređaju. U dnevnik ide samo vrsta, primalac, kanal i vreme; bez teksta i imena.",
-   "path": "Grupe, grupa, Poruke",
-   "line": "Veče pre puta u Vrnjačku Banju: Dan pre, roditeljima, u Viber grupu.",
-   "is": "Pet gotovih poruka iz plana: dan pre, izmena, potvrda, povratak i hitno. Menjaš tekst, pa ga kopiraš ili otvaraš u Viberu, WhatsApp-u ili SMS-u."
-  },
-  "en": {
-   "n": "Messages",
-   "s": "Ready texts for parents and the guide",
-   "pb": "Planner: so a message is not written from scratch",
-   "pt": "The evening before the Vrnjacka Banja trip the planner opens Messages, picks Day before for parents. The text already has the departure times; she adds one sentence and posts it in the parents' Viber group.",
-   "tm": "In the group press Messages, pick the kind and the audience: parents or travelers (to the group), or the guide (straight to their number). For Urgent type only what happened. Prepared remembers kind and channel, not the text.",
-   "no": "TOMA never sends messages itself; you send them from your own app. It does not record whether a message arrived or was read.",
-   "d": "The text is made on your device. The log keeps only kind, audience, channel and time; no text and no names.",
-   "path": "Groups, group, Messages",
-   "line": "Evening before the Vrnjacka Banja trip: Day before, to parents, into the Viber group.",
-   "is": "Five ready messages from the plan: day before, change, confirmation, return, urgent. Edit the text, then copy it or open it in Viber, WhatsApp, SMS."
-  }
- },
- {
-  "id": "grupe-javljeno",
-  "feat": "GR18",
-  "tier": "on",
-  "needs": "none",
-  "open": "#/grupe",
-  "kw": {
-   "sr": "javljeno sa puta status vozila krenuli stigli kasnimo problem oznaka na grupi",
-   "en": "reported from the road vehicle status left arrived late problem tag on group"
-  },
-  "doc": [],
-  "rid": "E56",
-  "sr": {
-   "n": "Javljeno sa puta",
-   "s": "Poslednji status na grupi",
-   "pb": "Planer u kancelariji: da vidi gde je grupa",
-   "pt": "Autobus za Zlatibor kasni zbog saobraćaja. Vodič preko liste pošalje poruku kancelariji, planer je nalepi u Rute, a na grupi se pojavi oznaka da kasne dvadeset minuta.",
-   "tm": "Vozač ili vodič pritisne Krenuli, Stigli, Kasnimo ili Problem; nastaje poruka za kancelariju. Ti je nalepiš u Rute, Javljanja sa puta, ili je uneseš ručno. Oznaka stoji na grupi i vozilu oko 36 sati.",
-   "no": "Nije praćenje uživo i ne ulazi u spremnost. Roditelji ne dobijaju ništa sami.",
-   "nx": "poruka roditeljima kad se zabeleži da vozilo kasni.",
-   "d": "Na tvom uređaju, a ako povežeš Google Drive, i na tvom Drive-u; poruku sa puta ti šalje vodič sam.",
-   "path": "Rute, Javljanja sa puta; oznaka na grupi",
-   "line": "Autobus za Zlatibor kasni dvadeset minuta zbog saobraćaja: oznaka „Kasnimo“ na grupi.",
-   "is": "Oznaka „Javljeno: …“ na grupi pokazuje poslednji status vozila ili vodiča: krenuli, stigli, kasnimo ili problem."
-  },
-  "en": {
-   "n": "Reported from the road",
-   "s": "Latest status on the group",
-   "pb": "Planner in the office: to see where the group is",
-   "pt": "The bus to Zlatibor is late because of traffic. The guide sends a message to the office from their list, the planner pastes it into Routes, and a tag shows on the group that they are twenty minutes late.",
-   "tm": "The driver or guide presses Left, Arrived, Late or Problem, which prepares a message for the office. Paste it into Routes, Reports from the road, or enter it by hand. The tag stays about 36 hours.",
-   "no": "It is not live tracking and does not count toward readiness. Parents get nothing on their own.",
-   "nx": "a message to parents when a vehicle is recorded as late.",
-   "d": "On your device, and on your Google Drive if you connect it; the guide sends the road message themself.",
-   "path": "Routes, Reports from the road; tag on the group",
-   "line": "Bus to Zlatibor twenty minutes late in traffic: a \"Late\" tag on the group.",
-   "is": "The tag \"Reported: ...\" on a group shows the last status of the vehicle or guide: left, arrived, late or problem."
-  }
- },
- {
-  "id": "grupe-precice",
-  "feat": "GR19",
-  "tier": "on",
-  "needs": "none",
-  "open": "#/grupe",
-  "kw": {
-   "sr": "prečice tastatura računar n nova grupa pretraga ctrl a m del strelice",
-   "en": "keyboard shortcuts computer n new group search ctrl a m del arrows"
-  },
-  "doc": [],
-  "rid": null,
-  "sr": {
-   "n": "Prečice za Grupe",
-   "s": "Tastatura na računaru",
-   "pb": "Planer za stolom: brzo bez miša",
-   "pt": "Planer kuca spisak od pedeset penzionera iz Kraljeva. Slovom N otvori novu grupu, sa kosom crtom traži putnika, a sa M prebacuje izabrane u drugu grupu.",
-   "tm": "N je nova grupa, / pretraga, Esc zatvara izbor, Ctrl+A bira sve putnike, M premesta, Del briše izabrane. Spisak svih prečica je u Podešavanjima, Prečice na tastaturi.",
-   "no": "Prečice rade samo na računaru, ne dok kucaš u polju. Na telefonu ih nema.",
-   "d": "Nigde: samo kretanje po ekranu.",
-   "path": "Grupe, tastatura",
-   "line": "Spisak od pedeset penzionera: N nova grupa, / pretraga, M premešta izabrane.",
-   "is": "Na računaru N pravi novu grupu, / traži, strelice i Enter kreću se po spisku, a Ctrl+A, M i Del rade sa izabranim putnicima."
-  },
-  "en": {
-   "n": "Shortcuts for Groups",
-   "s": "Keyboard on a computer",
-   "pb": "Planner at a desk: fast without a mouse",
-   "pt": "The planner keys in a list of fifty seniors from Kraljevo. N opens a new group, the slash finds a traveler, and M moves the selected ones to another group.",
-   "tm": "N is new group, / search, Esc clears the selection, Ctrl+A selects all travelers, M moves, Del deletes the selected ones. All shortcuts are listed in Settings, Keyboard shortcuts.",
-   "no": "Shortcuts work only on a computer, not while you type in a field. There are none on a phone.",
-   "d": "Nowhere: they only move around the screen.",
-   "path": "Groups, keyboard",
-   "line": "List of fifty seniors: N new group, / search, M moves the selected.",
-   "is": "On a computer N makes a new group, / searches, arrows and Enter move through the list; Ctrl+A, M and Del act on selected travelers."
-  }
- },
- {
-  "id": "grupe-ips",
-  "feat": "GR16",
-  "tier": "idea",
-  "needs": "none",
-  "open": null,
-  "kw": {
-   "sr": "ips qr uplata roditelj skenira i plati kod za uplatu banka",
-   "en": "ips qr payment parent scans and pays payment code bank"
-  },
-  "doc": [],
-  "rid": null,
-  "sr": {
-   "n": "IPS QR za uplatu",
-   "s": "Roditelj skenira i plati",
-   "ex": "Za|Iznos|QR\nMarko P.|6.000|kod\nLena S.|6.000|kod",
-   "pb": "Knjigovođa: manje grešaka u računu i pozivu na broj",
-   "pt": "Roditelji VII-2 plaćaju drugu ratu za Zlatibor i često pogreše poziv na broj. Sa QR kodom skeniraju sliku iz Viber grupe, a knjigovođi uplate stižu sa pravim brojem.",
-   "tm": "TOMA bi sastavio IPS QR iz iznosa rate i računa agencije, pa ga stavio uz podsetnik koji ti sam šalješ. Uplatu i dalje upisuješ ti.",
-   "no": "Nije napravljeno: nema koda ni dugmeta. TOMA ne prima novac, ne povezuje se sa bankom i ne vidi da li je plaćeno.",
-   "d": "Ne postoji; kad bude, QR bi nastajao na tvom uređaju iz podataka koje sam upišeš.",
-   "path": "Grupe, grupa, Uplate",
-   "line": "Roditelj VII-2 skenira QR iz Viber grupe i plaća drugu ratu, a iznos je već upisan.",
-   "is": "Zamisao: uz podsetnik ide IPS QR kod, pa roditelj skenira aplikacijom svoje banke i iznos i račun su već upisani."
-  },
-  "en": {
-   "n": "IPS QR for payments",
-   "s": "The parent scans and pays",
-   "ex": "For|Amount|QR\nMarko P.|6,000|code\nLena S.|6,000|code",
-   "pb": "Bookkeeper: fewer mistakes in account and reference",
-   "pt": "Parents of VII-2 pay the second Zlatibor instalment and often get the reference number wrong. With a QR code they scan the image from the Viber group, and the bookkeeper gets payments with the right number.",
-   "tm": "TOMA would build an IPS QR from the instalment amount and the agency's account and place it next to the reminder that you send yourself. You would still record the payment yourself.",
-   "no": "Not built: no code and no button. TOMA takes no money, has no bank link and cannot see whether it was paid.",
-   "d": "Does not exist; if built, the QR would be made on your device from data you enter yourself.",
-   "path": "Groups, group, Payments",
-   "line": "A VII-2 parent scans the QR from the Viber group and pays the second instalment, amount filled in.",
-   "is": "An idea: a reminder carries an IPS QR code, and the parent scans it in their bank app with amount and account already filled in."
-  }
- }
 ]

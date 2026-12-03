@@ -161,7 +161,7 @@ await t('screen guide: the parents\' page, the guide\'s list and the driver link
   for (const [id, sheetRe, hashRe] of [['roditelji', /Stranica za roditelje|Pogledaj kao roditelj/, /^#\/grupe\/grp_/], ['vodic', /List za vodiča/, /^#\/grupe\/grp_/], ['vozac', /Pošalji vozaču|vozač/i, /^#\/rute/]]) {
     await go(page, '#/kako-radi'); await page.locator(`.how-page [data-guide=${id}]`).click(); const s = page.locator('.sheet.cn-sh'); await s.waitFor(); await page.waitForTimeout(400);
     await s.locator('.btn.primary').last().click(); await s.waitFor({ state: 'detached' });
-    await page.waitForFunction((src) => new RegExp(src).test(location.hash) || true, hashRe.source);
+    await page.waitForFunction((src) => new RegExp(src).test(location.hash), hashRe.source);
     const sh = page.locator('.sheet:not(.cn-sh)'); await sh.first().waitFor({ timeout: 8000 });
     expect(sheetRe.test(await sh.first().innerText()), `${id}: "Otvori u TOMI" opens the real sheet straight away (${(await sh.first().innerText()).slice(0, 50)})`);
   }
@@ -221,4 +221,13 @@ await t('screen guide release 2: Ctrl+K finds a feature card by its name or a wo
   await go(page, '#/kako-radi'); await page.locator('.how-all > summary').first().click(); await page.locator('.how-all[open] [data-guide]').first().click();
   const s = page.locator('.sheet.cn-sh'); await s.waitFor(); await page.waitForTimeout(400);
   if (await s.locator('.btn.primary', { hasText: 'Otvori u TOMI' }).count()) { await s.locator('.btn.primary', { hasText: 'Otvori u TOMI' }).click(); await page.waitForFunction(() => !/kako-radi/.test(location.hash), null, { timeout: 5000 }); }
+});
+
+await t('screen guide: a card with a link query opens the real sheet in the first group; a working card without a picture has no placeholder box', { ...DESK }, async (page) => {
+  await go(page, '#/kako-radi'); await page.locator('[data-how-all] summary').click();
+  await page.locator('.how-page [data-guide=stranice-kratki]').click(); const s = page.locator('.sheet.cn-sh'); await s.waitFor(); await page.waitForTimeout(400);
+  expect((await s.locator('.cn-fig').count()) === 0, 'no empty picture box on a working card without a picture');
+  await s.locator('.btn.primary').last().click(); await s.waitFor({ state: 'detached' });
+  await page.waitForFunction(() => /^#\/grupe\/grp_/.test(location.hash));
+  await page.locator('.sheet:not(.cn-sh)').first().waitFor({ timeout: 8000 });
 });

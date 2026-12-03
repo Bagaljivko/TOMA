@@ -103,3 +103,9 @@ test('prerequisite links point where the thing is done (product review): Rute â†
 test('"Razmatramo:" is followed by a noun phrase, never a full sentence that reads like a promise', () => {
   for (const l of LANGS) for (const g of GUIDE) { const nx = DICTS[l][`guide.${g.id}.nx`]; if (nx) assert.ok(!/^(Spremnost|Lock|Readiness|Warn|Upozorenje)\b/.test(nx) && nx === nx.toLowerCase().slice(0, 1) + nx.slice(1), `${l} ${g.id}.nx starts lower-case (a continuation of "Razmatramo:"): ${nx}`); }
 });
+
+test('cards with a link query open the group list and carry the query separately', async () => {
+  const { GUIDE } = await import('../src/guidelist.js');
+  for (const g of GUIDE.filter((x) => x.openQ)) assert.equal(g.open, '#/grupe', g.id);
+  assert.ok(GUIDE.filter((x) => x.openQ).length >= 10);
+});

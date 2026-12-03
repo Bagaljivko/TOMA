@@ -1,834 +1,831 @@
 [
- {
-  "id": "podesavanja-drive",
-  "feat": "PO01",
-  "tier": "on",
-  "needs": "acct",
-  "open": "#/podesavanja/google-drive",
-  "kw": {
-   "sr": "Google Drive poveži prekini vezu nalog prijava podaci na Drive pristup",
-   "en": "Google Drive connect disconnect account sign in access"
+  {
+    "id": "podesavanja-drive",
+    "feat": "PO01",
+    "tier": "on",
+    "needs": "acct",
+    "open": "#/podesavanja/google-drive",
+    "kw": {
+      "sr": "Google Drive poveži prekini vezu nalog prijava podaci na Drive pristup",
+      "en": "Google Drive connect disconnect account sign in access"
+    },
+    "doc": [],
+    "rid": "S4",
+    "sr": {
+      "n": "Google Drive",
+      "s": "Poveži jednom, podaci na tvom Drive-u",
+      "is": "Veza sa tvojim Google Drive-om: poveži jednom, pristup se posle obnavlja sam. Bez nje su podaci samo na ovom uređaju.",
+      "pb": "Planer koji radi sa telefona i sa računara",
+      "pt": "Planer u kancelariji u Čačku uveče poveže Drive. Sutra na terenu otvori TOMU na telefonu i vidi isti plan. Kad pristup istekne, jedan dodir na „Poveži ponovo“ je dovoljan.",
+      "tm": "Podešavanja, pa Google Drive: Poveži Google Drive, izaberi nalog. Vidiš da li ostaješ prijavljen ili je pristup kratkotrajan. „Prekini vezu“ gasi sinhronizaciju; „Poveži ponovo“ pojavi se kad pristup istekne.",
+      "no": "TOMA nema svoj server ni naloge. Bez Drive-a plan ostaje samo na ovom uređaju, bez rezervne kopije.",
+      "nx": "stalno obaveštenje kad su podaci samo na ovom uređaju",
+      "d": "Podaci idu u fasciklu „TOMA“ na tvom Google Drive-u; TOMA ih ne drži nigde drugde.",
+      "k": "Google nalog",
+      "path": "Podešavanja, Google Drive",
+      "line": "Kancelarija povezala Drive; isti plan Zlatibora otvoren na telefonu i na računaru."
+    },
+    "en": {
+      "n": "Google Drive",
+      "s": "Connect once, data on your own Drive",
+      "is": "The link to your Google Drive: connect once and access renews itself afterwards. Without it the data stays on this device only.",
+      "pb": "Planner who works on a phone and a computer",
+      "pt": "In the evening the planner in Čačak connects Drive in the office. Next day in the field she opens TOMA on her phone and sees the same plan. When access expires, one tap on Reconnect is enough.",
+      "tm": "Settings, then Google Drive: Connect Google Drive, choose the account. You see whether you stay signed in or access is short-lived. Disconnect stops syncing; Reconnect appears when access expires.",
+      "no": "TOMA has no server and no accounts. Without Drive the plan stays on this device only, with no backup.",
+      "nx": "a standing notice when data is only on this device",
+      "d": "Data goes to the \"TOMA\" folder on your own Google Drive; TOMA keeps it nowhere else.",
+      "k": "A Google account",
+      "path": "Settings, Google Drive",
+      "line": "Office connected Drive; the same Zlatibor plan is open on the phone and the computer."
+    }
   },
-  "doc": [],
-  "rid": "S4",
-  "sr": {
-   "n": "Google Drive",
-   "s": "Poveži jednom, podaci na tvom Drive-u",
-   "is": "Veza sa tvojim Google Drive-om: poveži jednom, pristup se posle obnavlja sam. Bez nje su podaci samo na ovom uređaju.",
-   "pb": "Planer koji radi sa telefona i sa računara",
-   "pt": "Planer u kancelariji u Čačku uveče poveže Drive. Sutra na terenu otvori TOMU na telefonu i vidi isti plan. Kad pristup istekne, jedan dodir na „Poveži ponovo“ je dovoljan.",
-   "tm": "Podešavanja, pa Google Drive: Poveži Google Drive, izaberi nalog. Vidiš da li ostaješ prijavljen ili je pristup kratkotrajan. „Prekini vezu“ gasi sinhronizaciju; „Poveži ponovo“ pojavi se kad pristup istekne.",
-   "no": "TOMA nema svoj server ni naloge. Bez Drive-a plan ostaje samo na ovom uređaju, bez rezervne kopije.",
-   "nx": "stalno obaveštenje kad su podaci samo na ovom uređaju",
-   "d": "Podaci idu u fasciklu „TOMA“ na tvom Google Drive-u; TOMA ih ne drži nigde drugde.",
-   "k": "Google nalog",
-   "path": "Podešavanja, Google Drive",
-   "line": "Kancelarija povezala Drive; isti plan Zlatibora otvoren na telefonu i na računaru."
+  {
+    "id": "podesavanja-sinhronizacija",
+    "feat": "PO02",
+    "tier": "on",
+    "needs": "acct",
+    "open": "#/podesavanja/google-drive",
+    "kw": {
+      "sr": "sinhronizacija uređaji sinhronizuj sada više uređaja tim spajanje izmena Drive",
+      "en": "sync devices sync now several devices team merge changes"
+    },
+    "doc": [],
+    "sr": {
+      "n": "Sinhronizacija i uređaji",
+      "s": "Isti plan na svim uređajima",
+      "is": "Izmene se spajaju preko Drive-a između tvojih uređaja, na istom Google nalogu. Vidiš stanje, uređaje i dugme „Sinhronizuj sada“.",
+      "pb": "Planer sa telefonom i računarom",
+      "pt": "Planer priprema maturu za Kopaonik u kancelariji, a dalje radi na telefonu. Sinhronizacija spaja izmene sa oba uređaja, a ako se sa jednog slučajno obriše mnogo podataka, TOMA pita pre nego što ih ukloni.",
+      "tm": "Stanje piše na vrhu: sinhronizovano, izmena na čekanju, nema interneta. „Sinhronizuj sada“ šalje odmah. Lista uređaja pokazuje ovaj i druge. Pre velikog brisanja sa drugog uređaja pita: „Zadrži“ ili „Obriši i ovde“.",
+      "no": "Ne sinhronizuje temu, jezik i veličinu teksta. Starija verzija aplikacije ne šalje izmene dok se ne ažurira.",
+      "d": "Plan, grupe, putnici, rute, sobe i profili idu u fasciklu „TOMA“ na Drive-u tvog Google naloga, jedan fajl po uređaju.",
+      "k": "Google nalog povezan u Podešavanjima",
+      "path": "Podešavanja, Google Drive",
+      "line": "Putnici dodati u kancelariji čekaju na telefonu na terenu."
+    },
+    "en": {
+      "n": "Sync and devices",
+      "s": "The same plan on every device",
+      "is": "Changes merge through Drive between your own devices, on the same Google account. You see the status, the devices and a Sync now button.",
+      "pb": "A planner with a phone and a computer",
+      "pt": "A planner prepares a graduation trip to Kopaonik in the office and carries on with the phone. Sync merges the changes from both, and if a lot of data is deleted by accident on one, TOMA asks before removing it.",
+      "tm": "The status is on top: synced, changes waiting, offline. Sync now sends at once. The device list shows this one and the others. Before a big delete from another device it asks: Keep or Delete here too.",
+      "no": "Theme, language and text size are not synced. An older app version does not send changes until it is updated.",
+      "d": "Plan, groups, travelers, routes, rooms and profiles go to the \"TOMA\" folder on the Drive of your Google account, one file per device.",
+      "k": "A Google account connected in Settings",
+      "path": "Settings, Google Drive",
+      "line": "Travelers added in the office wait on the phone in the field."
+    }
   },
-  "en": {
-   "n": "Google Drive",
-   "s": "Connect once, data on your own Drive",
-   "is": "The link to your Google Drive: connect once and access renews itself afterwards. Without it the data stays on this device only.",
-   "pb": "Planner who works on a phone and a computer",
-   "pt": "In the evening the planner in Čačak connects Drive in the office. Next day in the field she opens TOMA on her phone and sees the same plan. When access expires, one tap on Reconnect is enough.",
-   "tm": "Settings, then Google Drive: Connect Google Drive, choose the account. You see whether you stay signed in or access is short-lived. Disconnect stops syncing; Reconnect appears when access expires.",
-   "no": "TOMA has no server and no accounts. Without Drive the plan stays on this device only, with no backup.",
-   "nx": "a standing notice when data is only on this device",
-   "d": "Data goes to the \"TOMA\" folder on your own Google Drive; TOMA keeps it nowhere else.",
-   "k": "A Google account",
-   "path": "Settings, Google Drive",
-   "line": "Office connected Drive; the same Zlatibor plan is open on the phone and the computer."
+  {
+    "id": "podesavanja-ime",
+    "feat": "PO04",
+    "tier": "on",
+    "needs": "none",
+    "open": "#/podesavanja",
+    "kw": {
+      "sr": "moje ime ime planera ko je menjao izmenio uloga profil",
+      "en": "my name planner name who changed role profile"
+    },
+    "doc": [],
+    "rid": "S3",
+    "sr": {
+      "n": "Moje ime",
+      "s": "Ime koje se vidi uz izmene",
+      "is": "Tvoje ime u TOMI. Piše se uz izmene, pa tim vidi ko je šta promenio.",
+      "pb": "Tim od dvoje ili troje koji deli plan",
+      "pt": "Kolegina promeni sobu na Zlatiboru, a ti vidiš „Izmenio/la“ i njeno ime. Ako koristite isti telefon u kancelariji, ime treba da bude pravo, ne „Planer“.",
+      "tm": "Podešavanja: dodirni svoj red na vrhu, upiši ime i sačuvaj. Prazno ime se ne čuva.",
+      "no": "Nema naloga ni lozinke; ime je samo oznaka. Na zajedničkom uređaju ga menjaš ručno.",
+      "nx": "brza promena imena na zajedničkom uređaju",
+      "d": "Ime se upisuje uz tvoje izmene u planu, pa ga vide i uređaji tima preko Drive-a.",
+      "path": "Podešavanja, tvoje ime",
+      "line": "Izmenio/la: Jelena. Kolegina vidi ko je pomerio dete u drugu sobu."
+    },
+    "en": {
+      "n": "My name",
+      "s": "The name shown next to changes",
+      "is": "Your name in TOMA. It is written next to changes so the team sees who changed what.",
+      "pb": "A team of two or three sharing a plan",
+      "pt": "A colleague changes a room in Zlatibor and you see \"Changed by\" with her name. If you share a phone in the office, the name should be real, not \"Planner\".",
+      "tm": "Settings: tap your row at the top, type the name and save. An empty name is not saved.",
+      "no": "No account or password; the name is only a label. On a shared device you change it by hand.",
+      "nx": "a quick name switch on a shared device",
+      "d": "The name is written next to your changes in the plan, so team devices see it through Drive.",
+      "path": "Settings, your name",
+      "line": "Changed by: Jelena. A colleague sees who moved a child to another room."
+    }
+  },
+  {
+    "id": "podesavanja-izgled",
+    "feat": "PO05",
+    "tier": "on",
+    "needs": "none",
+    "open": "#/podesavanja/izgled-i-jezik",
+    "kw": {
+      "sr": "izgled jezik tema tamna svetla veličina teksta srpski english font veći tekst",
+      "en": "look language theme dark light text size serbian english larger text"
+    },
+    "doc": [],
+    "rid": null,
+    "sr": {
+      "n": "Izgled i jezik",
+      "s": "Jezik, tema i veličina teksta",
+      "is": "Biraš srpski ili engleski, svetlu ili tamnu temu i veličinu teksta. Važi na svim ekranima ovog uređaja.",
+      "pb": "Svako ko radi napolju ili ima slabiji vid",
+      "pt": "Vodič na autobuskoj stanici na suncu treba veća slova, a planer uveče tamnu temu. Kolega iz inostranstva prebaci aplikaciju na engleski. Svako podesi svoj uređaj.",
+      "tm": "Podešavanja, pa Izgled i jezik: Srpski / English, Sistem / Svetla / Tamna i veličina teksta od Male do Najveće. Na računaru Ctrl/⌘ plus, minus i 0 menjaju veličinu.",
+      "no": "Podešavanja važe samo za taj uređaj i ne sinhronizuju se. Nema drugih jezika osim srpskog i engleskog.",
+      "d": "Čuva se samo na ovom uređaju, ne ide na Drive.",
+      "path": "Podešavanja, Izgled i jezik",
+      "line": "Vodič na stanici povećao tekst; kolega iz Nemačke prebacio aplikaciju na engleski."
+    },
+    "en": {
+      "n": "Look and language",
+      "s": "Language, theme and text size",
+      "is": "Choose Serbian or English, a light or dark theme and the text size. It applies to every screen on this device.",
+      "pb": "Anyone working outdoors or with weaker eyesight",
+      "pt": "A guide at a sunny bus station needs bigger letters, and the planner wants a dark theme in the evening. A colleague from abroad switches the app to English. Everyone sets their own device.",
+      "tm": "Settings, then Look and language: Srpski / English, System / Light / Dark and text size from Small to Largest. On a computer Ctrl/Cmd plus, minus and 0 change the size.",
+      "no": "The settings apply to that device only and do not sync. There are no languages besides Serbian and English.",
+      "d": "Kept on this device only, never sent to Drive.",
+      "path": "Settings, Look and language",
+      "line": "Guide at the station enlarged the text; a colleague from Germany switched the app to English."
+    }
+  },
+  {
+    "id": "podesavanja-gemini",
+    "feat": "PO06",
+    "tier": "on",
+    "needs": "key",
+    "open": "#/podesavanja/gemini",
+    "kw": {
+      "sr": "gemini pametni asistent api ključ model ključ napravi besplatan ključ saglasnost dnevni limit",
+      "en": "gemini smart assistant api key model free key consent daily limit"
+    },
+    "doc": [],
+    "rid": null,
+    "sr": {
+      "n": "Pametni asistent (Gemini)",
+      "s": "Tvoj ključ pokreće čitanje i glas",
+      "is": "Ovde upisuješ svoj Gemini ključ. Bez njega ne rade uvoz iz fotografije, PDF-a i teksta, Reci Tomi, hotel sa interneta i sažeci.",
+      "pb": "Ko uvozi spiskove sa slike ili diktira beleške",
+      "pt": "Razredna pošalje fotografiju spiska sa trideset đaka. Planer prvi put upiše besplatan ključ, jednom odobri saglasnost, a TOMA pročita redove. Isti ključ može da ide na sve njegove uređaje.",
+      "tm": "Podešavanja, pa Pametni asistent: nalepi ključ, izaberi model (Automatski je preporučen), pritisni „Proveri“. Vidiš današnju potrošnju. Dugme za besplatan ključ vodi na Google. „Ukloni ključ“ gasi sve.",
+      "no": "TOMA ne daje ključ i ne plaća ga. Besplatni nivo Googlea može da koristi poslate sadržaje; ne šalji osetljive podatke.",
+      "d": "Ključ je na uređaju. Tek ako uključiš „Ključ na svim mojim uređajima“, ide preko tvog Drive-a. Sadržaj ide Googlu pri svakom korišćenju.",
+      "k": "Gemini API ključ (besplatan od Googlea)",
+      "path": "Podešavanja, Pametni asistent",
+      "line": "Planer upisao besplatan ključ; fotografija spiska petog razreda postala je tabela putnika."
+    },
+    "en": {
+      "n": "Smart assistant (Gemini)",
+      "s": "Your key powers reading and voice",
+      "is": "Enter your Gemini key here. Without it, import from photo, PDF or text, Tell Toma, hotel lookup and summaries do not work.",
+      "pb": "Anyone who imports lists from a photo or dictates notes",
+      "pt": "A class teacher sends a photo of a list with thirty pupils. The planner enters a free key for the first time, approves the consent once, and TOMA reads the rows. The same key can go to all his devices.",
+      "tm": "Settings, then Smart assistant: paste the key, choose a model (Automatic is recommended), press Check. You see today's usage. The free key button goes to Google. Remove key turns everything off.",
+      "no": "TOMA does not provide or pay for the key. Google's free tier may use submitted content; do not send sensitive data.",
+      "d": "The key is on the device. Only if you turn on \"Key on all my devices\" does it travel through your Drive. Content goes to Google at each use.",
+      "k": "A Gemini API key (free from Google)",
+      "path": "Settings, Smart assistant",
+      "line": "Planner entered a free key; a photo of the fifth-grade list became a traveler table."
+    }
+  },
+  {
+    "id": "podesavanja-privatnost",
+    "feat": "PO07",
+    "tier": "on",
+    "needs": "none",
+    "open": "#/podesavanja/podaci-i-privatnost",
+    "kw": {
+      "sr": "privatnost podaci gde su podaci ko šta vidi linkovi katalog hotela kontakti tekstovi snimaka politika privatnosti",
+      "en": "privacy data where is data who sees what links hotel catalogue contacts recording texts privacy policy"
+    },
+    "doc": [],
+    "rid": null,
+    "sr": {
+      "n": "Podaci i privatnost",
+      "s": "Gde su podaci i šta ko vidi",
+      "is": "Jedna strana koja kaže gde se šta čuva i šta vide vozač, vodič i roditelji. Ima dugmad za brisanje kataloga hotela, kontakata i tekstova snimaka.",
+      "pb": "Agencija koja čuva podatke dece",
+      "pt": "Roditelj pita ko sve vidi alergiju njegovog deteta. Planer otvori ovu stranu: vozač ne vidi telefone ni napomene, roditelji ne vide podatke o deci. Katalog hotela obriše jednim dodirom.",
+      "tm": "Podešavanja, pa Podaci i privatnost: čitaš gde su podaci (uređaj, Drive, Gemini, mape), šta vide linkovi i koliko dugo važe. Ispod su brisanje kontakt osoba i kataloga hotela, kontakata iz poziva i tekstova snimaka.",
+      "no": "Nije pravni savet. Politika privatnosti i tekst saglasnosti čekaju pregled advokata.",
+      "d": "Strana samo čita stanje sa tvog uređaja. Dugmad za brisanje brišu sa uređaja i, uz Drive, preko sinhronizacije i sa Drive-a.",
+      "path": "Podešavanja, Podaci i privatnost",
+      "line": "Roditelj pita ko vidi alergiju; planer pokaže šta vozač, vodič i roditelji vide."
+    },
+    "en": {
+      "n": "Data and privacy",
+      "s": "Where the data is and who sees what",
+      "is": "One page on where things are kept and what driver, guide and parents see, with buttons to delete the hotel catalogue, contacts and recording texts.",
+      "pb": "An agency that holds children's data",
+      "pt": "A parent asks who sees her child's allergy. The planner opens this page: the driver sees no phones or notes, parents see nothing about the children. The hotel catalogue can be deleted with one tap.",
+      "tm": "Settings, then Data and privacy: read where the data is (device, Drive, Gemini, maps), what links show and how long they last. Below: delete hotel contacts and catalogue, call contacts and recording texts.",
+      "no": "Not legal advice. The privacy policy and the consent text are waiting for a lawyer's review.",
+      "d": "The page only reads state from your device. The delete buttons delete on the device and, with Drive, through sync and from Drive.",
+      "path": "Settings, Data and privacy",
+      "line": "Parent asks who sees the allergy; the planner shows what driver, guide and parents see."
+    }
+  },
+  {
+    "id": "podesavanja-saglasnost",
+    "feat": "PO08",
+    "tier": "on",
+    "needs": "none",
+    "open": "#/podesavanja/podaci-i-privatnost",
+    "kw": {
+      "sr": "saglasnost roditelja staratelja tekst kopiraj gdpr zdravstveni podaci alergije obrada podataka",
+      "en": "parent guardian consent text copy gdpr health data allergies data processing"
+    },
+    "doc": [],
+    "rid": null,
+    "sr": {
+      "n": "Saglasnost roditelja",
+      "s": "Primer teksta koji kopiraš i menjaš",
+      "is": "Gotov primer teksta saglasnosti roditelja za obradu podataka deteta, sa nazivom agencije i putovanja. Kopiraš ga i prilagodiš.",
+      "pb": "Agencija koja skuplja alergije i lekove dece",
+      "pt": "Pre puta na Divčibare agencija traži od roditelja pristanak da obrađuje alergije i lekove deteta. Planer kopira tekst, ubaci ga u svoj dokument ili obrazac i prilagodi.",
+      "tm": "Podešavanja, Podaci i privatnost, Saglasnost roditelja: pročitaj tekst, pritisni „Kopiraj tekst“ i nalepi ga gde šalješ roditeljima. Naziv agencije i putovanja uzima iz plana, a kad ih nema, ostaje oznaka.",
+      "no": "Nije pravni savet i TOMA ne prikuplja potpise. Prilagodi ga pre slanja; pregled advokata još čeka.",
+      "d": "Tekst nastaje na tvom uređaju; nigde se ne šalje dok ga sam ne nalepiš.",
+      "path": "Podešavanja, Podaci i privatnost",
+      "line": "Planer kopira tekst saglasnosti za Divčibare i ubaci ga u poruku roditeljima."
+    },
+    "en": {
+      "n": "Parent consent",
+      "s": "A sample text you copy and edit",
+      "is": "A ready sample of a parent consent text for processing a child's data, with the agency and trip name. You copy it and adapt it.",
+      "pb": "An agency that collects children's allergies and medication",
+      "pt": "Before a trip to Divčibare the agency asks parents to agree to processing the child's allergies and medication. The planner copies the text, puts it in her own document or form and adapts it.",
+      "tm": "Settings, Data and privacy, Parent consent: read the text, press Copy text and paste it where you send things to parents. The agency and trip name come from the plan; if missing, a placeholder stays.",
+      "no": "Not legal advice and TOMA does not collect signatures. Adapt it before sending; a lawyer's review is still pending.",
+      "d": "The text is made on your device; nothing is sent until you paste it somewhere yourself.",
+      "path": "Settings, Data and privacy",
+      "line": "Planner copies the consent text for Divčibare and puts it into the message to parents."
+    }
+  },
+  {
+    "id": "podesavanja-brisanje",
+    "feat": "PO09",
+    "tier": "on",
+    "needs": "none",
+    "open": "#/podesavanja/podaci-i-privatnost",
+    "kw": {
+      "sr": "obriši putnika svuda brisanje putnika pravo na brisanje gdpr zaborav ukloni podatke deteta",
+      "en": "delete traveler everywhere erase traveler right to erasure gdpr remove child data"
+    },
+    "doc": [],
+    "rid": "N9c",
+    "sr": {
+      "n": "Obriši putnika svuda",
+      "s": "Putnik nestaje sa tvojih uređaja",
+      "is": "Pronađeš putnika po imenu i brišeš ga sa uređaja, sa Drive-a i sa tvojih drugih uređaja, zajedno sa beleškama koje ga pominju.",
+      "pb": "Kad roditelj traži da se podaci deteta obrišu",
+      "pt": "Posle ekskurzije roditelj traži da se podaci njegovog deteta obrišu. Planer upiše prezime, pročita šta se briše i šta ne dopire, i potvrdi. Ostaje samo prazan zapis da stara kopija ne vrati dete.",
+      "tm": "Podaci i privatnost, Obriši putnika svuda: upiši ime, izaberi putnika, pročitaj spisak onoga što ne dopire i potvrdi. Briše i uplate, beleške sa njegovim imenom i tačke vraćanja. Link vodiča možeš da osvežiš.",
+      "no": "Ne dopire do starih verzija fajlova na Drive-u, već poslatih linkova, preuzetih fajlova i poruka. Njih brišeš ručno. Arhivirano putovanje se ne dira.",
+      "nx": "brisanje podataka putnika posle određenog broja dana od arhiviranja",
+      "d": "Briše se na ovom uređaju i preko sinhronizacije na Drive-u i tvojim drugim uređajima. Ne vraća se.",
+      "path": "Podešavanja, Podaci i privatnost",
+      "line": "Roditelj traži brisanje podataka deteta; planer ga briše svuda i čita šta ostaje."
+    },
+    "en": {
+      "n": "Delete a traveler everywhere",
+      "s": "The traveler vanishes from your devices",
+      "is": "Find a traveler by name and delete them from the device, from Drive and from your other devices, together with the notes that mention them.",
+      "pb": "When a parent asks to delete a child's data",
+      "pt": "After the trip a parent asks that her child's data be deleted. The planner types the surname, reads what is not reached and confirms. Only an empty record stays, so an old copy cannot bring the child back.",
+      "tm": "Data and privacy, Delete a traveler everywhere: type a name, choose the traveler, read the list of what is not reached and confirm. It also deletes payments, notes with the name and restore points. You can refresh the guide link.",
+      "no": "It does not reach older Drive file versions, links already sent, downloaded files or messages; delete those by hand. Archived trips are not touched.",
+      "nx": "deleting traveler data a set number of days after archiving",
+      "d": "Deleted on this device and, through sync, on Drive and your other devices. It cannot be undone.",
+      "path": "Settings, Data and privacy",
+      "line": "Parent asks for the child's data to be erased; planner deletes everywhere and reads what remains."
+    }
+  },
+  {
+    "id": "podesavanja-vracanje",
+    "feat": "PO24",
+    "tier": "on",
+    "needs": "none",
+    "open": "#/podesavanja/napredno",
+    "kw": {
+      "sr": "tačke vraćanja vrati raniju verziju kopija plana poništi izmene greška obrisao sve restore point",
+      "en": "restore points go back earlier version plan copy undo mistake deleted everything"
+    },
+    "doc": [],
+    "rid": null,
+    "sr": {
+      "n": "Tačke vraćanja",
+      "s": "Kopije plana na ovom uređaju",
+      "is": "TOMA čuva do deset kopija celog plana na tvom uređaju. Ako nešto pođe naopako, vratiš plan na raniju verziju.",
+      "pb": "Svako ko je jednom greškom obrisao pola plana",
+      "pt": "Planer greškom obriše sobe za ceo smeštaj u Vrnjačkoj Banji, pa se to prenese na njegove uređaje. Otvori Tačke vraćanja, izabere jučerašnju kopiju i vrati je. Trenutno stanje se prvo sačuva.",
+      "tm": "Podešavanja, Napredno, Tačke vraćanja: lista sa datumom i brojem grupa i putnika. Kopija se pravi sama najmanje jednom dnevno i pre velike sinhronizacije, a „Sačuvaj sada“ je ručno. „Vrati“ pita, pa vraća i nudi „Poništi“.",
+      "no": "Nije rezervna kopija na Drive-u: ostaju samo na ovom uređaju i nestaju s njim. Obrisani putnici se ne vraćaju, jer brisanje čisti i kopije.",
+      "d": "Samo na ovom uređaju; ne idu na Drive i ne sinhronizuju se. Vraćanje se posle sinhronizuje kao obična izmena. Poslednjih deset.",
+      "path": "Podešavanja, Napredno, Tačke vraćanja",
+      "line": "Planer obrisao sobe u Banji i vratio jučerašnju kopiju plana jednim dodirom."
+    },
+    "en": {
+      "n": "Restore points",
+      "s": "Plan copies on this device",
+      "is": "TOMA keeps up to ten copies of the whole plan on your device. If something goes wrong, you restore an earlier one.",
+      "pb": "Anyone who once deleted half a plan by mistake",
+      "pt": "The planner deletes the rooms for the whole stay in Vrnjačka Banja by mistake, and it spreads to their devices. They open Restore points, pick yesterday's copy and restore it. The current state is saved first.",
+      "tm": "Settings, Advanced, Restore points: a list with date and number of groups and travelers. A copy is made by itself at least daily and before a big sync; Save now does it by hand. Restore asks first, then offers Undo.",
+      "no": "Not a Drive backup: they stay only on this device. Erased travelers do not come back, because erasing clears the copies too.",
+      "d": "Only on this device; not sent to Drive, not synced. A restore later syncs like any change. The last ten are kept.",
+      "path": "Settings, Advanced, Restore points",
+      "line": "The planner deleted the rooms in Banja and restored yesterday's copy with one tap."
+    }
+  },
+  {
+    "id": "podesavanja-primer",
+    "feat": "PO10",
+    "tier": "on",
+    "needs": "none",
+    "open": "#/podesavanja/napredno",
+    "kw": {
+      "sr": "primer plana demo isprobaj tomu izmišljena agencija pokaži nekome vrati primer izađi iz primera",
+      "en": "sample plan demo try toma fictional agency show someone reset sample leave sample"
+    },
+    "doc": [],
+    "rid": null,
+    "sr": {
+      "n": "Primer plana i Isprobaj TOMU",
+      "s": "Izmišljena agencija za pokazivanje",
+      "is": "Uključiš izmišljenu agenciju sa putovanjima, da TOMU pokažeš kolegi ili je sama isprobaš. Tvoji pravi podaci ostaju sakriveni.",
+      "pb": "Za demonstraciju kolegi ili vlasniku agencije",
+      "pt": "Vlasnik agencije u Nišu želi da vidi TOMU pre odluke. Planer uključi primer sa Zlatiborom i pokaže rute, sobe i dokumente. Kad završi, izađe iz primera, a njegovi podaci su netaknuti.",
+      "tm": "Napredno: Primer plana uključi ili isključi; „Vrati primer“ ga vraća na početak. „Isprobaj TOMU“ je i u O aplikaciji, na praznom Pregledu i u pretrazi. Traka DEMO nudi izlaz, a dokumenti nose reč PRIMER.",
+      "no": "Primer nije za pravu upotrebu: ne upisuj prave telefone ni JMBG. Hoteli su stvarni, rezervacije izmišljene.",
+      "d": "Uz povezan Drive primer ide u zasebnu fasciklu „TOMA – Primer“, odvojenu od tvojih podataka.",
+      "path": "Podešavanja, Napredno, Primer plana",
+      "line": "Vlasnik agencije u Nišu vidi Zlatibor u primeru; pravi podaci ostaju netaknuti."
+    },
+    "en": {
+      "n": "Sample plan and Try TOMA",
+      "s": "A fictional agency for showing",
+      "is": "Turn on a fictional agency with trips to show TOMA to a colleague or try it yourself. Your real data stays hidden.",
+      "pb": "For a demo to a colleague or the agency owner",
+      "pt": "An agency owner in Niš wants to see TOMA before deciding. The planner turns on the sample with Zlatibor and shows routes, rooms and documents. Afterwards she leaves the sample and her own data is untouched.",
+      "tm": "Advanced: turn the sample plan on or off; Reset sample returns it to the start. Try TOMA is also in About, on an empty Overview and in search. The DEMO bar offers the exit, and documents carry the word PRIMER.",
+      "no": "The sample is not for real use: do not enter real phones or ID numbers. Hotels are real, bookings are made up.",
+      "d": "With Drive connected, the sample goes to its own \"TOMA – Primer\" folder, separate from your data.",
+      "path": "Settings, Advanced, Sample plan",
+      "line": "An agency owner in Niš sees Zlatibor in the sample; real data stays untouched."
+    }
+  },
+  {
+    "id": "podesavanja-navigacija",
+    "feat": "PO12",
+    "tier": "on",
+    "needs": "none",
+    "open": "#/podesavanja/napredno",
+    "kw": {
+      "sr": "navigacija aplikacija za mape google maps waze apple mape otvori stanicu hotel",
+      "en": "navigation maps app google maps waze apple maps open stop hotel"
+    },
+    "doc": [],
+    "rid": null,
+    "sr": {
+      "n": "Navigacija",
+      "s": "Koja aplikacija za mape se otvara",
+      "is": "Biraš Google Maps, Waze ili Apple Mape za otvaranje stanice ili hotela. Na iPhone-u pita jednom.",
+      "pb": "Vozač i vodič koji već imaju omiljenu navigaciju",
+      "pt": "Vozač iz Kraljeva vozi samo uz Waze. Jednom ga izabere u Naprednom, pa se svaka stanica i svaki hotel iz TOME otvaraju u njemu, bez pitanja.",
+      "tm": "Napredno, Navigacija: izaberi aplikaciju. Podrazumevano telefon bira (Android), iPhone pita prvi put, a računar koristi Google Maps. Apple Mape se nude samo na iPhone-u.",
+      "no": "TOMA ne vodi turu: samo otvara adresu u aplikaciji koju izabereš.",
+      "d": "Izbor ostaje samo na ovom uređaju.",
+      "path": "Podešavanja, Napredno, Navigacija",
+      "line": "Vozač iz Kraljeva izabrao Waze; stanice se otvaraju u njemu bez pitanja."
+    },
+    "en": {
+      "n": "Navigation",
+      "s": "Which maps app opens",
+      "is": "Choose Google Maps, Waze or Apple Maps for opening a stop or a hotel. On an iPhone it asks once.",
+      "pb": "Driver and guide who already have a favorite navigation",
+      "pt": "A driver from Kraljevo drives only with Waze. He picks it once in Advanced, and every stop and hotel from TOMA opens in it, with no question.",
+      "tm": "Advanced, Navigation: choose the app. By default the phone chooses (Android), an iPhone asks the first time, and a computer uses Google Maps. Apple Maps is offered only on an iPhone.",
+      "no": "TOMA does not guide the trip: it only opens the address in the app you choose.",
+      "d": "The choice stays on this device only.",
+      "path": "Settings, Advanced, Navigation",
+      "line": "Driver from Kraljevo chose Waze; stops open in it with no question."
+    }
+  },
+  {
+    "id": "podesavanja-povratne",
+    "feat": "PO13",
+    "tier": "on",
+    "needs": "none",
+    "open": "#/podesavanja/povratne-informacije",
+    "kw": {
+      "sr": "javi nam problem ili ideju povratne informacije utisak dijagnostika podeli tomu prijavi grešku",
+      "en": "report a problem or idea feedback diagnostics share toma bug report"
+    },
+    "doc": [],
+    "rid": null,
+    "sr": {
+      "n": "Javi nam problem ili ideju",
+      "s": "Utisak, dijagnostika i podeli TOMU",
+      "is": "Tri radnje: pošalješ utisak, pošalješ ili kopiraš tehnički izveštaj kad nešto ne radi, i podeliš TOMU kolegi linkom ili QR kodom.",
+      "pb": "Kad nešto ne radi ili ti treba ideja",
+      "pt": "Na terenu na Tari uvoz fotografije ne radi. Planer izabere „Nešto ne radi“, napiše dve rečenice i ostavi tehničke podatke. Bez interneta poruka čeka i ode sama kad se mreža vrati.",
+      "tm": "Podešavanja, Javi nam problem ili ideju: Pošalji utisak (vrsta, poruka, e-mail za odgovor), Pošalji dijagnostiku (pregledaš izveštaj, dodaš napomenu, kopiraš) ili Podeli TOMU (QR, Kopiraj link, Podeli).",
+      "no": "Ne odgovara odmah i nema ticket sistema. Kad ostaviš e-mail, odgovor zavisi od autora.",
+      "d": "Poruka i tehnički podaci idu autoru aplikacije, ne na tvoj Drive. Nikad ključevi ni podaci putnika, samo brojevi.",
+      "path": "Podešavanja, Javi nam problem ili ideju",
+      "line": "Uvoz slike ne radi na terenu; planer pošalje utisak, a poruka čeka mrežu."
+    },
+    "en": {
+      "n": "Report a problem or idea",
+      "s": "Feedback, diagnostics and share TOMA",
+      "is": "Three actions: send feedback, send or copy a technical report when something fails, and share TOMA with a colleague by link or QR code.",
+      "pb": "When something fails or you have an idea",
+      "pt": "In the field on Tara, photo import does not work. The planner picks \"Something's broken\", writes two sentences and leaves the technical data on. Offline the message waits and goes by itself when the network returns.",
+      "tm": "Settings, Report a problem or idea: Send feedback (kind, message, e-mail for a reply), Send diagnostics (review the report, add a note, copy) or Share TOMA (QR, Copy link, Share).",
+      "no": "No instant reply and no ticket system. If you leave an e-mail, a reply depends on the author.",
+      "d": "The message and technical data go to the app's author, not to your Drive. Never keys or traveler data, only counts.",
+      "path": "Settings, Report a problem or idea",
+      "line": "Photo import fails in the field; the planner sends feedback and it waits for the network."
+    }
+  },
+  {
+    "id": "podesavanja-instalacija",
+    "feat": "PO16",
+    "tier": "on",
+    "needs": "none",
+    "open": "#/podesavanja/o-aplikaciji",
+    "kw": {
+      "sr": "instaliraj tomu početni ekran aplikacija bez interneta offline pwa dodaj na početni ekran iphone",
+      "en": "install toma home screen app offline pwa add to home screen iphone"
+    },
+    "doc": [],
+    "rid": null,
+    "sr": {
+      "n": "Instaliraj TOMU",
+      "s": "Kao prava aplikacija na telefonu",
+      "is": "TOMA se instalira iz pregledača na početni ekran ili u svoj prozor. Radi i bez interneta, osim mape.",
+      "pb": "Terenski planer i vodič sa slabim signalom",
+      "pt": "Na putu uz Taru signal često pada. Vodič je instalirao TOMU, pa lista putnika radi i tamo. Na iPhone-u je to Safari, Deli, Dodaj na početni ekran.",
+      "tm": "O aplikaciji, pa Instaliraj TOMU. Na Chrome-u i Edge-u pritisneš Instaliraj; na iPhone-u slediš korake Deli, pa Dodaj na početni ekran. Kad je već instalirana, red to potvrđuje.",
+      "no": "Instalacija nije obavezna; TOMA radi i u običnom pregledaču. Mapa i dalje traži internet.",
+      "d": "Aplikacija i podaci ostaju na uređaju; instalacija ništa ne šalje.",
+      "path": "Podešavanja, O aplikaciji, Instaliraj TOMU",
+      "line": "Vodič instalirao TOMU; lista putnika radi i tamo gde nema signala."
+    },
+    "en": {
+      "n": "Install TOMA",
+      "s": "Like a real app on the phone",
+      "is": "TOMA installs from the browser to the home screen or its own window. It works offline, except the map.",
+      "pb": "Field planner and guide with weak signal",
+      "pt": "On the road along Tara the signal often drops. The guide installed TOMA, so the traveler list works there too. On an iPhone that is Safari, Share, Add to Home Screen.",
+      "tm": "About, then Install TOMA. In Chrome and Edge press Install; on an iPhone follow Share, then Add to Home Screen. When already installed, the row says so.",
+      "no": "Installing is optional; TOMA also works in a normal browser. The map still needs internet.",
+      "d": "The app and data stay on the device; installing sends nothing.",
+      "path": "Settings, About, Install TOMA",
+      "line": "Guide installed TOMA; the traveler list works where there is no signal."
+    }
+  },
+  {
+    "id": "podesavanja-azuriranje",
+    "feat": "PO03",
+    "tier": "on",
+    "needs": "none",
+    "open": "#/podesavanja/o-aplikaciji",
+    "kw": {
+      "sr": "ažuriranje proveri ažuriranja nova verzija ažuriraj tomu verzija aplikacije",
+      "en": "update check for updates new version update toma app version"
+    },
+    "doc": [],
+    "rid": null,
+    "sr": {
+      "n": "Ažuriranje",
+      "s": "Nova verzija aplikacije",
+      "is": "TOMA se sama ažurira, a ti možeš ručno da proveriš da li postoji novija verzija. Vidiš i koju verziju imaš.",
+      "pb": "Svi u timu treba da imaju istu verziju",
+      "pt": "Kolegina ima staru verziju na telefonu i ne šalje izmene na Drive. Planer joj kaže da u O aplikaciji pritisne „Proveri ažuriranja“. Aplikacija se ponovo učita sa novom verzijom.",
+      "tm": "O aplikaciji, pa Proveri ažuriranja: TOMA traži noviju verziju i, ako je nađe, prelazi na nju. Ako je nema, kaže da si na najnovijoj. Kad sinhronizacija traži novu verziju, dugme „Ažuriraj TOMU“ je u kartici Drive-a.",
+      "no": "Ne radi bez interneta. Ne ažurira druge uređaje: svaki se ažurira za sebe.",
+      "d": "Nova verzija se preuzima sa adrese aplikacije; tvoji podaci se ne diraju.",
+      "path": "Podešavanja, O aplikaciji, Proveri ažuriranja",
+      "line": "Kolegina sa starom verzijom pritisne Proveri ažuriranja i opet sinhronizuje."
+    },
+    "en": {
+      "n": "Updating",
+      "s": "A new version of the app",
+      "is": "TOMA updates itself, and you can check by hand whether a newer version exists. You also see which version you have.",
+      "pb": "Everyone on the team should have the same version",
+      "pt": "A colleague has an old version on her phone and does not send changes to Drive. The planner tells her to press Check for updates in About. The app reloads with the new version.",
+      "tm": "About, then Check for updates: TOMA looks for a newer version and switches to it if found; otherwise it says you are up to date. When sync needs one, an Update TOMA button is in the Drive card.",
+      "no": "It does not work offline. It does not update other devices: each updates on its own.",
+      "d": "The new version is downloaded from the app's address; your data is not touched.",
+      "path": "Settings, About, Check for updates",
+      "line": "A colleague with an old version presses Check for updates and syncs again."
+    }
+  },
+  {
+    "id": "podesavanja-precice",
+    "feat": "PO17",
+    "tier": "on",
+    "needs": "none",
+    "open": "#/podesavanja/o-aplikaciji",
+    "kw": {
+      "sr": "prečice na tastaturi tasteri tastatura kratice ctrl računar brže",
+      "en": "keyboard shortcuts keys keyboard hotkeys ctrl computer faster"
+    },
+    "doc": [],
+    "rid": null,
+    "sr": {
+      "n": "Prečice na tastaturi",
+      "s": "Brži rad na računaru",
+      "is": "Tabela tastera za računar: ekrani, pretraga, Reci Tomi, poništavanje i prečice za Rute, Sobe, Grupe i Podatke.",
+      "pb": "Planer koji ceo dan sedi za računarom",
+      "pt": "Planer u kancelariji slaže sobe za ceo hotel. Umesto mišem, preko tastature menja ekrane, premešta putnika tasterom M i vraća potez sa Ctrl+Z. Pritisak na ? otvara tabelu.",
+      "tm": "Pritisni ? ili otvori O aplikaciji, pa Prečice na tastaturi. Opšte: 1 do 6 ekrani, R za Reci Tomi, Ctrl+K pretraga, Esc. Po ekranu: Rute [ ] F O, Sobe H M Del, Grupe N, Podaci Ctrl+Enter.",
+      "no": "Na telefonu nema prečica, tamo je dodir i glas. Prečice se ne menjaju.",
+      "d": "Prečice se ne čuvaju i ne šalju nigde.",
+      "path": "Pritisni ?, ili O aplikaciji",
+      "line": "Planer slaže sobe hotela tastaturom: M za premeštanje, Ctrl+Z za vraćanje."
+    },
+    "en": {
+      "n": "Keyboard shortcuts",
+      "s": "Faster work on a computer",
+      "is": "A table of keys for the computer: screens, search, Tell Toma, undo and shortcuts for Routes, Rooms, Groups and Data.",
+      "pb": "A planner who sits at a computer all day",
+      "pt": "The planner in the office arranges rooms for a whole hotel. Instead of the mouse she switches screens by keyboard, moves a traveler with M and takes a move back with Ctrl+Z. Pressing ? opens the table.",
+      "tm": "Press ? or open About, then Keyboard shortcuts. General: 1 to 6 screens, R for Tell Toma, Ctrl+K search, Esc. Per screen: Routes [ ] F O, Rooms H M Del, Groups N, Data Ctrl+Enter.",
+      "no": "There are no shortcuts on the phone, where touch and voice are used. The keys cannot be changed.",
+      "d": "Shortcuts are stored and sent nowhere.",
+      "path": "Press ?, or About",
+      "line": "Planner arranges hotel rooms by keyboard: M to move, Ctrl+Z to take back."
+    }
+  },
+  {
+    "id": "podesavanja-pretraga",
+    "feat": "PO18",
+    "tier": "on",
+    "needs": "none",
+    "open": "#/pregled",
+    "kw": {
+      "sr": "pretraga komandna paleta ctrl k traži putnika grupu ekran komanda brzo",
+      "en": "search command palette ctrl k find traveler group screen command quick"
+    },
+    "doc": [],
+    "rid": null,
+    "sr": {
+      "n": "Pretraga (Ctrl+K)",
+      "s": "Jedno polje za sve",
+      "is": "Jedna pretraga za ekrane, grupe, putnike, kartice pomoći i komande. Radi i bez slova sa kvačicama.",
+      "pb": "Planer koji traži putnika među stotinama",
+      "pt": "Roditelj zove da pita za dete iz VII-2. Planer pritisne Ctrl+K, ukuca „petrovic“ i odmah otvori karticu deteta, bez listanja kroz grupe.",
+      "tm": "Ctrl+K (⌘+K na Mac-u). Kucaj ekran, grupu, putnika (od dva slova) ili komandu: Optimizuj, Rasporedi, Novi putnik, Nova grupa, Poništi, Promeni izgled. Strelice i Enter biraju.",
+      "no": "Ne traži po sadržaju beleški ni po dokumentima. Prečica Ctrl+K je za računar.",
+      "d": "Pretražuje samo podatke na tvom uređaju; ništa se ne šalje.",
+      "path": "Ctrl+K ili ⌘+K",
+      "line": "Roditelj zove; planer ukuca prezime i odmah otvori dete iz VII-2."
+    },
+    "en": {
+      "n": "Search (Ctrl+K)",
+      "s": "One box for everything",
+      "is": "One search for screens, groups, travelers, help cards and commands. It also works without accented letters.",
+      "pb": "Planner looking for a traveler among hundreds",
+      "pt": "A parent calls about a child from VII-2. The planner presses Ctrl+K, types \"petrovic\" and opens the child's card at once, without browsing groups.",
+      "tm": "Ctrl+K (Cmd+K on a Mac). Type a screen, group, traveler (from two letters) or command: Optimize, Arrange, New traveler, New group, Undo, Change look. Arrows and Enter choose.",
+      "no": "It does not search note contents or documents. The Ctrl+K shortcut is for computers.",
+      "d": "It searches only data on your device; nothing is sent.",
+      "path": "Ctrl+K or Cmd+K",
+      "line": "A parent calls; the planner types the surname and opens the child from VII-2."
+    }
+  },
+  {
+    "id": "podesavanja-ponisti",
+    "feat": "PO19",
+    "tier": "on",
+    "needs": "none",
+    "open": "#/pregled",
+    "kw": {
+      "sr": "poništi vrati ctrl z ponovi greška undo redo vrati izmenu",
+      "en": "undo redo ctrl z take back change mistake"
+    },
+    "doc": [],
+    "rid": null,
+    "sr": {
+      "n": "Poništi i Vrati",
+      "s": "Jedan korak unazad, za celu aplikaciju",
+      "is": "Ctrl+Z poništava poslednju izmenu, Ctrl+Shift+Z je vraća. Isto radi dugme „Poništi“ u poruci posle izmene.",
+      "pb": "Svako ko se pomeri za jedan red previše",
+      "pt": "Planer slučajno izbriše stanicu u Rutama. Odmah pritisne „Poništi“ u poruci koja iskoči, i stanica je opet tu. Ista prečica radi i u Sobama i u Grupama.",
+      "tm": "Pritisni Ctrl+Z (⌘+Z) ili „Poništi“ u poruci posle izmene; Ctrl+Shift+Z je ponovo. Postoji jedan zajednički niz koraka za celu aplikaciju. U pretrazi je komanda „Poništi“.",
+      "no": "Nije rezervna kopija. Za veću grešku koristi Tačke vraćanja.",
+      "d": "Vraća se na uređaju, a izmena se sinhronizuje kao i svaka druga.",
+      "path": "Ctrl+Z, ili Poništi u poruci",
+      "line": "Planer slučajno obrisao stanicu; jedan dodir na Poništi i stanica se vraća."
+    },
+    "en": {
+      "n": "Undo and Redo",
+      "s": "One step back, for the whole app",
+      "is": "Ctrl+Z undoes the last change, Ctrl+Shift+Z redoes it. The Undo button in the message after a change does the same.",
+      "pb": "Anyone who moves one row too far",
+      "pt": "The planner deletes a stop in Routes by accident. She presses Undo in the message that pops up, and the stop is back. The same shortcut works in Rooms and in Groups.",
+      "tm": "Press Ctrl+Z (Cmd+Z) or Undo in the message after a change; Ctrl+Shift+Z is redo. There is one shared step list for the whole app. Search has an Undo command.",
+      "no": "Not a backup. For a bigger mistake use Restore points.",
+      "d": "It is undone on the device, and the change syncs like any other.",
+      "path": "Ctrl+Z, or Undo in the message",
+      "line": "Planner deleted a stop by accident; one tap on Undo and the stop is back."
+    }
+  },
+  {
+    "id": "podesavanja-pitanja",
+    "feat": "PO21",
+    "tier": "on",
+    "needs": "none",
+    "open": "#/pregled",
+    "kw": {
+      "sr": "pitanja i odgovori faq često pitanja gde su podaci offline eturista uplate ključ",
+      "en": "questions and answers faq frequent questions where is data offline eturista payments key"
+    },
+    "doc": [],
+    "rid": null,
+    "sr": {
+      "n": "Pitanja i odgovori",
+      "s": "Odgovori na ono što se najčešće pita",
+      "is": "Kratka lista pitanja koja kolege i vlasnici najčešće postave: gde su podaci, radi li bez interneta, šta je sa eTuristom.",
+      "pb": "Kad treba brz odgovor pred kolegom ili vlasnikom",
+      "pt": "Vlasnik agencije u Kragujevcu pita da li TOMA šalje poruke umesto planera. Planer otvori Pitanja i odgovori i pročita odgovor: ne šalje, poruke šalješ ti.",
+      "tm": "Otvori iz pretrage (Ctrl+K, „Pitanja i odgovori“) ili iz tabele prečica. Dodirni pitanje da se odgovor otvori: podaci, internet, poruke, linkovi, tim, eTurista, uplate, ključ.",
+      "no": "Nije priručnik niti podrška: to je osam kratkih odgovora, bez cena.",
+      "d": "Tekst je u aplikaciji; ništa se ne šalje.",
+      "path": "Ctrl+K, Pitanja i odgovori",
+      "line": "Vlasnik pita šalje li TOMA poruke; planer otvori odgovor: ne šalje, poruke šalješ ti."
+    },
+    "en": {
+      "n": "Questions and answers",
+      "s": "Answers to the most common questions",
+      "is": "A short list of questions colleagues and owners ask most: where the data is, does it work offline, what about eTurista.",
+      "pb": "When you need a quick answer for an owner",
+      "pt": "An agency owner in Kragujevac asks whether TOMA sends messages for the planner. The planner opens Questions and answers and reads: it does not, you send the messages.",
+      "tm": "Open it from search (Ctrl+K, Questions and answers) or from the shortcuts table. Tap a question to open the answer: data, internet, messages, links, team, eTurista, payments, key.",
+      "no": "Not a manual or support: it is eight short answers, with no prices.",
+      "d": "The text is in the app; nothing is sent.",
+      "path": "Ctrl+K, Questions and answers",
+      "line": "Owner asks if TOMA sends messages; planner opens the answer: it does not, you do."
+    }
+  },
+  {
+    "id": "podesavanja-obilazak",
+    "feat": "PO22",
+    "tier": "on",
+    "needs": "none",
+    "open": "#/podesavanja",
+    "kw": {
+      "sr": "obilazak vodič kroz aplikaciju prvi koraci uputstvo tour početak preskoči",
+      "en": "tour guided tour first steps walkthrough start skip"
+    },
+    "doc": [],
+    "rid": null,
+    "sr": {
+      "n": "Obilazak",
+      "s": "Kratak vodič kroz aplikaciju",
+      "is": "Obilazak od nekoliko koraka pokazuje gde šta stoji. Ima „počni ovde“, „sve ostalo“ i obilazak kroz primer.",
+      "pb": "Novi planer ili kolega pred prvo putovanje",
+      "pt": "Novi kolega u agenciji prvi put otvara TOMU. Pre prvog putovanja pređe Obilazak: počni ovde, oko dva minuta. Kad zatreba, preskoči ga tasterom Esc i vrati se kasnije.",
+      "tm": "Podešavanja, Obilazak: počni ovde. Prvi put se nudi sam. Obilazak „sve ostalo“ je u pretrazi (Ctrl+K), a obilazak primera ide uz primer. Dalje, Nazad i Preskoči vode kroz korake.",
+      "no": "Nije video ni uputstvo po funkcijama. Za svaku funkciju postoje kartice u „Kako agencija radi u TOMI“.",
+      "d": "Tekst obilaska je u aplikaciji; ništa se ne šalje.",
+      "path": "Podešavanja, Obilazak: počni ovde",
+      "line": "Novi kolega prelazi Obilazak od dva minuta pre prvog putovanja."
+    },
+    "en": {
+      "n": "Tour",
+      "s": "A short walk through the app",
+      "is": "A tour of a few steps shows where things are. There is \"start here\", \"everything else\" and a tour through the sample.",
+      "pb": "A new planner or colleague before the first trip",
+      "pt": "A new colleague opens TOMA in the agency for the first time. Before the first trip she goes through Tour: start here, about two minutes. When needed she skips it with Esc and returns later.",
+      "tm": "Settings, Tour: start here. It is offered by itself the first time. The \"everything else\" tour is in search (Ctrl+K), and the sample tour comes with the sample. Next, Back and Skip lead through the steps.",
+      "no": "Not a video or a per-feature manual. Every feature has cards in \"How the agency works in TOMA\".",
+      "d": "The tour text is in the app; nothing is sent.",
+      "path": "Settings, Tour: start here",
+      "line": "A new colleague goes through the two-minute tour before her first trip."
+    }
+  },
+  {
+    "id": "podesavanja-kakoradi",
+    "feat": "PO20",
+    "tier": "on",
+    "needs": "none",
+    "open": "#/kako-radi",
+    "kw": {
+      "sr": "kako agencija radi u tomi kartice ekrana objašnjenje šta je šta primer fajlovi",
+      "en": "how the agency works in toma screen cards explanation what is what sample files"
+    },
+    "doc": [],
+    "rid": null,
+    "sr": {
+      "n": "Kako agencija radi u TOMI",
+      "s": "Kartice sa objašnjenjem svakog dela",
+      "is": "Strana sa karticama: za svaki ekran i funkciju piše šta je, primer iz prakse, šta TOMA ne radi i šta sledi.",
+      "pb": "Pre nego što nešto uvedeš u rad agencije",
+      "pt": "Planer u Subotici želi da zna šta TOMA radi sa listom za hotel pre nego što je pošalje. Otvori karticu Dokumenti, pročita šta piše na listi i preuzme primer fajla.",
+      "tm": "Podešavanja, Kako agencija radi u TOMI: izaberi karticu, pročitaj Šta je to, Primer iz prakse, Šta TOMA ne radi (još) i Sledeći korak. Neke kartice nude „Preuzmi primer“. Kartice su i u pretrazi.",
+      "no": "Ne menja podatke: samo objašnjava. Primeri fajlova su izmišljeni.",
+      "d": "Tekst i primeri su u aplikaciji; ništa se ne šalje.",
+      "path": "Podešavanja, Kako agencija radi u TOMI",
+      "line": "Planer proveri šta piše na listi za hotel i preuzme primer pre slanja."
+    },
+    "en": {
+      "n": "How the agency works in TOMA",
+      "s": "Cards that explain every part",
+      "is": "A page of cards: for each screen and feature, what it is, a practice example, what TOMA does not do and what comes next.",
+      "pb": "Before you bring something into the agency's work",
+      "pt": "A planner in Subotica wants to know what TOMA puts on the hotel list before she sends it. She opens the Documents card, reads what is on the list and downloads a sample file.",
+      "tm": "Settings, How the agency works in TOMA: pick a card, read What it is, Example from practice, What TOMA does not do (yet) and Next step. Some cards offer Download sample. Cards are also in search.",
+      "no": "It does not change data: it only explains. The sample files are made up.",
+      "d": "Text and examples are in the app; nothing is sent.",
+      "path": "Settings, How the agency works in TOMA",
+      "line": "Planner checks what the hotel list contains and downloads a sample before sending."
+    }
+  },
+  {
+    "id": "podesavanja-onama",
+    "feat": "PO14",
+    "tier": "on",
+    "needs": "none",
+    "open": "#/podesavanja/o-aplikaciji",
+    "kw": {
+      "sr": "o aplikaciji verzija šta je novo uvodna animacija uloge u timu izvori mape fotografija",
+      "en": "about the app version what is new intro animation team roles map photo credits"
+    },
+    "doc": [],
+    "rid": null,
+    "sr": {
+      "n": "O aplikaciji i Šta je novo",
+      "s": "Verzija, izmene i uloge u timu",
+      "is": "Strana o aplikaciji: verzija, spisak izmena po verziji, uloge u timu, uvodna animacija i izvori mape i fotografija.",
+      "pb": "Kad treba da znaš koju verziju imaš",
+      "pt": "Planer prijavljuje grešku i mora da navede verziju. Otvori O aplikaciji i pročita je. Tu vidi i šta je novo u poslednjoj verziji i šta od funkcija je dodato.",
+      "tm": "Podešavanja, O aplikaciji: verzija pored naslova, „Šta je novo“ otvara spisak izmena, „Uloge u timu“ objašnjava planera, koordinatora, vodiča i vozača. Ikonica pušta uvodnu animaciju.",
+      "no": "Spisak izmena ne uključuje sve stare verzije. Uloge nisu nalozi: nema prijave ni dozvola.",
+      "d": "Tekst je u aplikaciji; ništa se ne šalje.",
+      "path": "Podešavanja, O aplikaciji",
+      "line": "Planer čita verziju pre prijave greške i vidi šta je novo."
+    },
+    "en": {
+      "n": "About and What is new",
+      "s": "Version, changes and team roles",
+      "is": "The About page: version, a list of changes per version, team roles, the intro animation and map and photo credits.",
+      "pb": "When you need to know which version you have",
+      "pt": "A planner reports a bug and must name the version. She opens About and reads it. There she also sees what is new in the latest version and what features were added.",
+      "tm": "Settings, About: the version is next to the title, What is new opens the list of changes, Team roles explains planner, coordinator, guide and driver. The icon plays the intro animation.",
+      "no": "The change list does not cover every old version. Roles are not accounts: there is no sign-in or permissions.",
+      "d": "The text is in the app; nothing is sent.",
+      "path": "Settings, About",
+      "line": "Planner reads the version before reporting a bug and sees what is new."
+    }
+  },
+  {
+    "id": "podesavanja-profil-agencije",
+    "feat": "PO25",
+    "tier": "idea",
+    "needs": "none",
+    "open": null,
+    "kw": {
+      "sr": "profil agencije naziv logo pib licenca podaci agencije zaglavlje dokumenata",
+      "en": "agency profile name logo tax id licence agency details document header"
+    },
+    "doc": [],
+    "rid": "S2",
+    "sr": {
+      "n": "Profil agencije",
+      "s": "Naziv, logo i licenca na dokumentima",
+      "is": "Jedno mesto u Podešavanjima za naziv, logo, telefon, e-mail, PIB i licencu agencije, koje bi išlo na liste i e-maila.",
+      "ex": "Polje|Primer\nNaziv|Turistička agencija\nPIB|12345678\nLicenca|OTP 000/2020",
+      "pb": "Agencija koja štampa liste sa svojim zaglavljem",
+      "pt": "Danas se naziv agencije čita iz prvog plana. Agencija koja šalje liste hotelu i e-maila roditeljima voli da na njima piše naziv, logo, PIB i broj licence, a ne mora da ih ručno dopisuje.",
+      "tm": "TOMA bi imala jednu karticu agencije u Podešavanjima. Podaci bi se upisali jednom i pojavili na putničkim listama, rooming listi i pismima roditeljima.",
+      "no": "Ne postoji. Naziv se danas uzima iz prvog plana, a PIB, logo i licenca se ne vode.",
+      "nx": "profil agencije sa nazivom, logom, PIB-om i licencom",
+      "d": "Ostalo bi na uređaju, a uz povezan Drive i na tvom Drive-u kao i ostali podaci.",
+      "path": "Podešavanja (nije izgrađeno)",
+      "line": "Hotelu ide rooming lista sa zaglavljem agencije, logom i brojem licence."
+    },
+    "en": {
+      "n": "Agency profile",
+      "s": "Name, logo and licence on documents",
+      "is": "One place in Settings for the agency's name, logo, phone, e-mail, tax number and licence, which would go on lists and letters.",
+      "ex": "Field|Example\nName|Travel agency\nTax ID|12345678\nLicence|OTP 000/2020",
+      "pb": "An agency that prints lists with its own header",
+      "pt": "Today the agency name is read from the first plan. An agency that sends lists to a hotel and letters to parents wants the name, logo, tax number and licence on them, without writing them in by hand.",
+      "tm": "TOMA would have one agency card in Settings. The details would be entered once and appear on traveler lists, the rooming list and letters to parents.",
+      "no": "It does not exist. The name is taken from the first plan today, and the tax number, logo and licence are not kept.",
+      "nx": "an agency profile with name, logo, tax number and licence",
+      "d": "It would stay on the device and, with Drive connected, on your Drive like the other data.",
+      "path": "Settings (not built)",
+      "line": "The hotel gets a rooming list with the agency header, logo and licence number."
+    }
   }
- },
- {
-  "id": "podesavanja-sinhronizacija",
-  "feat": "PO02",
-  "tier": "on",
-  "needs": "acct",
-  "open": "#/podesavanja/google-drive",
-  "kw": {
-   "sr": "sinhronizacija uređaji sinhronizuj sada više uređaja tim spajanje izmena Drive",
-   "en": "sync devices sync now several devices team merge changes"
-  },
-  "doc": [],
-  "rid": "SG",
-  "sr": {
-   "n": "Sinhronizacija i uređaji",
-   "s": "Isti plan na svim uređajima",
-   "is": "Izmene se spajaju preko Drive-a između tvojih uređaja i kolega istog tima. Vidiš stanje, uređaje i dugme „Sinhronizuj sada“.",
-   "pb": "Dvoje planera na istom putovanju",
-   "pt": "Dva planera pripremaju maturu za Kopaonik. Jedna dodaje putnike, druga sobe. Sinhronizacija spaja njihove izmene, a ako neko slučajno obriše mnogo podataka, TOMA pita pre nego što ih ukloni.",
-   "tm": "Stanje piše na vrhu: sinhronizovano, izmena na čekanju, nema interneta. „Sinhronizuj sada“ šalje odmah. Lista uređaja pokazuje ovaj i druge. Pre velikog brisanja sa drugog uređaja pita: „Zadrži“ ili „Obriši i ovde“.",
-   "no": "Ne sinhronizuje temu, jezik i veličinu teksta. Starija verzija aplikacije ne šalje izmene dok se ne ažurira.",
-   "nx": "provera najmanje verzije aplikacije pre sinhronizacije",
-   "d": "Plan, grupe, putnici, rute, sobe i profili idu u fasciklu „TOMA“ na tvom Drive-u, jedan fajl po uređaju.",
-   "k": "Google nalog povezan u Podešavanjima",
-   "path": "Podešavanja, Google Drive",
-   "line": "Jedna planer dodaje putnike, druga sobe; na Drive-u se izmene spoje."
-  },
-  "en": {
-   "n": "Sync and devices",
-   "s": "The same plan on every device",
-   "is": "Changes merge through Drive between your devices and teammates. You see the status, the devices and a Sync now button.",
-   "pb": "Two planners on the same trip",
-   "pt": "Two planners prepare a graduation trip to Kopaonik. One adds travelers, the other rooms. Sync merges their changes, and if someone deletes a lot of data by accident, TOMA asks before removing it.",
-   "tm": "The status is on top: synced, changes waiting, offline. Sync now sends at once. The device list shows this one and the others. Before a big delete from another device it asks: Keep or Delete here too.",
-   "no": "Theme, language and text size are not synced. An older app version does not send changes until it is updated.",
-   "nx": "a minimum app version check before syncing",
-   "d": "Plan, groups, travelers, routes, rooms and profiles go to the \"TOMA\" folder on your Drive, one file per device.",
-   "k": "A Google account connected in Settings",
-   "path": "Settings, Google Drive",
-   "line": "One planner adds travelers, the other rooms; the changes merge on Drive."
-  }
- },
- {
-  "id": "podesavanja-ime",
-  "feat": "PO04",
-  "tier": "on",
-  "needs": "none",
-  "open": "#/podesavanja",
-  "kw": {
-   "sr": "moje ime ime planera ko je menjao izmenio uloga profil",
-   "en": "my name planner name who changed role profile"
-  },
-  "doc": [],
-  "rid": "S3",
-  "sr": {
-   "n": "Moje ime",
-   "s": "Ime koje se vidi uz izmene",
-   "is": "Tvoje ime u TOMI. Piše se uz izmene, pa tim vidi ko je šta promenio.",
-   "pb": "Tim od dvoje ili troje koji deli plan",
-   "pt": "Kolegina promeni sobu na Zlatiboru, a ti vidiš „Izmenio/la“ i njeno ime. Ako koristite isti telefon u kancelariji, ime treba da bude pravo, ne „Planer“.",
-   "tm": "Podešavanja: dodirni svoj red na vrhu, upiši ime i sačuvaj. Prazno ime se ne čuva.",
-   "no": "Nema naloga ni lozinke; ime je samo oznaka. Na zajedničkom uređaju ga menjaš ručno.",
-   "nx": "brza promena imena na zajedničkom uređaju",
-   "d": "Ime se upisuje uz tvoje izmene u planu, pa ga vide i uređaji tima preko Drive-a.",
-   "path": "Podešavanja, tvoje ime",
-   "line": "Izmenio/la: Jelena. Kolegina vidi ko je pomerio dete u drugu sobu."
-  },
-  "en": {
-   "n": "My name",
-   "s": "The name shown next to changes",
-   "is": "Your name in TOMA. It is written next to changes so the team sees who changed what.",
-   "pb": "A team of two or three sharing a plan",
-   "pt": "A colleague changes a room in Zlatibor and you see \"Changed by\" with her name. If you share a phone in the office, the name should be real, not \"Planner\".",
-   "tm": "Settings: tap your row at the top, type the name and save. An empty name is not saved.",
-   "no": "No account or password; the name is only a label. On a shared device you change it by hand.",
-   "nx": "a quick name switch on a shared device",
-   "d": "The name is written next to your changes in the plan, so team devices see it through Drive.",
-   "path": "Settings, your name",
-   "line": "Changed by: Jelena. A colleague sees who moved a child to another room."
-  }
- },
- {
-  "id": "podesavanja-izgled",
-  "feat": "PO05",
-  "tier": "on",
-  "needs": "none",
-  "open": "#/podesavanja/izgled-i-jezik",
-  "kw": {
-   "sr": "izgled jezik tema tamna svetla veličina teksta srpski english font veći tekst",
-   "en": "look language theme dark light text size serbian english larger text"
-  },
-  "doc": [],
-  "rid": null,
-  "sr": {
-   "n": "Izgled i jezik",
-   "s": "Jezik, tema i veličina teksta",
-   "is": "Biraš srpski ili engleski, svetlu ili tamnu temu i veličinu teksta. Važi na svim ekranima ovog uređaja.",
-   "pb": "Svako ko radi napolju ili ima slabiji vid",
-   "pt": "Vodič na autobuskoj stanici na suncu treba veća slova, a planer uveče tamnu temu. Kolega iz inostranstva prebaci aplikaciju na engleski. Svako podesi svoj uređaj.",
-   "tm": "Podešavanja, pa Izgled i jezik: Srpski / English, Sistem / Svetla / Tamna i veličina teksta od Male do Najveće. Na računaru Ctrl/⌘ plus, minus i 0 menjaju veličinu.",
-   "no": "Podešavanja važe samo za taj uređaj i ne sinhronizuju se. Nema drugih jezika osim srpskog i engleskog.",
-   "d": "Čuva se samo na ovom uređaju, ne ide na Drive.",
-   "path": "Podešavanja, Izgled i jezik",
-   "line": "Vodič na stanici povećao tekst; kolega iz Nemačke prebacio aplikaciju na engleski."
-  },
-  "en": {
-   "n": "Look and language",
-   "s": "Language, theme and text size",
-   "is": "Choose Serbian or English, a light or dark theme and the text size. It applies to every screen on this device.",
-   "pb": "Anyone working outdoors or with weaker eyesight",
-   "pt": "A guide at a sunny bus station needs bigger letters, and the planner wants a dark theme in the evening. A colleague from abroad switches the app to English. Everyone sets their own device.",
-   "tm": "Settings, then Look and language: Srpski / English, System / Light / Dark and text size from Small to Largest. On a computer Ctrl/Cmd plus, minus and 0 change the size.",
-   "no": "The settings apply to that device only and do not sync. There are no languages besides Serbian and English.",
-   "d": "Kept on this device only, never sent to Drive.",
-   "path": "Settings, Look and language",
-   "line": "Guide at the station enlarged the text; a colleague from Germany switched the app to English."
-  }
- },
- {
-  "id": "podesavanja-gemini",
-  "feat": "PO06",
-  "tier": "on",
-  "needs": "key",
-  "open": "#/podesavanja/gemini",
-  "kw": {
-   "sr": "gemini pametni asistent api ključ model ključ napravi besplatan ključ saglasnost dnevni limit",
-   "en": "gemini smart assistant api key model free key consent daily limit"
-  },
-  "doc": [],
-  "rid": null,
-  "sr": {
-   "n": "Pametni asistent (Gemini)",
-   "s": "Tvoj ključ pokreće čitanje i glas",
-   "is": "Ovde upisuješ svoj Gemini ključ. Bez njega ne rade uvoz iz fotografije, PDF-a i teksta, Reci Tomi, hotel sa interneta i sažeci.",
-   "pb": "Ko uvozi spiskove sa slike ili diktira beleške",
-   "pt": "Razredna pošalje fotografiju spiska sa trideset đaka. Planer prvi put upiše besplatan ključ, jednom odobri saglasnost, a TOMA pročita redove. Isti ključ može da ide na sve njegove uređaje.",
-   "tm": "Podešavanja, pa Pametni asistent: nalepi ključ, izaberi model (Automatski je preporučen), pritisni „Proveri“. Vidiš današnju potrošnju. Dugme za besplatan ključ vodi na Google. „Ukloni ključ“ gasi sve.",
-   "no": "TOMA ne daje ključ i ne plaća ga. Besplatni nivo Googlea može da koristi poslate sadržaje; ne šalji osetljive podatke.",
-   "d": "Ključ je na uređaju. Tek ako uključiš „Ključ na svim mojim uređajima“, ide preko tvog Drive-a. Sadržaj ide Googlu pri svakom korišćenju.",
-   "k": "Gemini API ključ (besplatan od Googlea)",
-   "path": "Podešavanja, Pametni asistent",
-   "line": "Planer upisao besplatan ključ; fotografija spiska petog razreda postala je tabela putnika."
-  },
-  "en": {
-   "n": "Smart assistant (Gemini)",
-   "s": "Your key powers reading and voice",
-   "is": "Enter your Gemini key here. Without it, import from photo, PDF or text, Tell Toma, hotel lookup and summaries do not work.",
-   "pb": "Anyone who imports lists from a photo or dictates notes",
-   "pt": "A class teacher sends a photo of a list with thirty pupils. The planner enters a free key for the first time, approves the consent once, and TOMA reads the rows. The same key can go to all his devices.",
-   "tm": "Settings, then Smart assistant: paste the key, choose a model (Automatic is recommended), press Check. You see today's usage. The free key button goes to Google. Remove key turns everything off.",
-   "no": "TOMA does not provide or pay for the key. Google's free tier may use submitted content; do not send sensitive data.",
-   "d": "The key is on the device. Only if you turn on \"Key on all my devices\" does it travel through your Drive. Content goes to Google at each use.",
-   "k": "A Gemini API key (free from Google)",
-   "path": "Settings, Smart assistant",
-   "line": "Planner entered a free key; a photo of the fifth-grade list became a traveler table."
-  }
- },
- {
-  "id": "podesavanja-privatnost",
-  "feat": "PO07",
-  "tier": "on",
-  "needs": "none",
-  "open": "#/podesavanja/podaci-i-privatnost",
-  "kw": {
-   "sr": "privatnost podaci gde su podaci ko šta vidi linkovi katalog hotela kontakti tekstovi snimaka politika privatnosti",
-   "en": "privacy data where is data who sees what links hotel catalogue contacts recording texts privacy policy"
-  },
-  "doc": [],
-  "rid": null,
-  "sr": {
-   "n": "Podaci i privatnost",
-   "s": "Gde su podaci i šta ko vidi",
-   "is": "Jedna strana koja kaže gde se šta čuva i šta vide vozač, vodič i roditelji. Ima dugmad za brisanje kataloga hotela, kontakata i tekstova snimaka.",
-   "pb": "Agencija koja čuva podatke dece",
-   "pt": "Roditelj pita ko sve vidi alergiju njegovog deteta. Planer otvori ovu stranu: vozač ne vidi telefone ni napomene, roditelji ne vide podatke o deci. Katalog hotela obriše jednim dodirom.",
-   "tm": "Podešavanja, pa Podaci i privatnost: čitaš gde su podaci (uređaj, Drive, Gemini, mape), šta vide linkovi i koliko dugo važe. Ispod su brisanje kontakt osoba i kataloga hotela, kontakata iz poziva i tekstova snimaka.",
-   "no": "Nije pravni savet. Politika privatnosti i tekst saglasnosti čekaju pregled advokata.",
-   "d": "Strana samo čita stanje sa tvog uređaja. Dugmad za brisanje brišu sa uređaja i, uz Drive, preko sinhronizacije i sa Drive-a.",
-   "path": "Podešavanja, Podaci i privatnost",
-   "line": "Roditelj pita ko vidi alergiju; planer pokaže šta vozač, vodič i roditelji vide."
-  },
-  "en": {
-   "n": "Data and privacy",
-   "s": "Where the data is and who sees what",
-   "is": "One page on where things are kept and what driver, guide and parents see, with buttons to delete the hotel catalogue, contacts and recording texts.",
-   "pb": "An agency that holds children's data",
-   "pt": "A parent asks who sees her child's allergy. The planner opens this page: the driver sees no phones or notes, parents see nothing about the children. The hotel catalogue can be deleted with one tap.",
-   "tm": "Settings, then Data and privacy: read where the data is (device, Drive, Gemini, maps), what links show and how long they last. Below: delete hotel contacts and catalogue, call contacts and recording texts.",
-   "no": "Not legal advice. The privacy policy and the consent text are waiting for a lawyer's review.",
-   "d": "The page only reads state from your device. The delete buttons delete on the device and, with Drive, through sync and from Drive.",
-   "path": "Settings, Data and privacy",
-   "line": "Parent asks who sees the allergy; the planner shows what driver, guide and parents see."
-  }
- },
- {
-  "id": "podesavanja-saglasnost",
-  "feat": "PO08",
-  "tier": "on",
-  "needs": "none",
-  "open": "#/podesavanja/podaci-i-privatnost",
-  "kw": {
-   "sr": "saglasnost roditelja staratelja tekst kopiraj gdpr zdravstveni podaci alergije obrada podataka",
-   "en": "parent guardian consent text copy gdpr health data allergies data processing"
-  },
-  "doc": [],
-  "rid": null,
-  "sr": {
-   "n": "Saglasnost roditelja",
-   "s": "Primer teksta koji kopiraš i menjaš",
-   "is": "Gotov primer teksta saglasnosti roditelja za obradu podataka deteta, sa nazivom agencije i putovanja. Kopiraš ga i prilagodiš.",
-   "pb": "Agencija koja skuplja alergije i lekove dece",
-   "pt": "Pre puta na Divčibare agencija traži od roditelja pristanak da obrađuje alergije i lekove deteta. Planer kopira tekst, ubaci ga u svoj dokument ili obrazac i prilagodi.",
-   "tm": "Podešavanja, Podaci i privatnost, Saglasnost roditelja: pročitaj tekst, pritisni „Kopiraj tekst“ i nalepi ga gde šalješ roditeljima. Naziv agencije i putovanja uzima iz plana, a kad ih nema, ostaje oznaka.",
-   "no": "Nije pravni savet i TOMA ne prikuplja potpise. Prilagodi ga pre slanja; pregled advokata još čeka.",
-   "d": "Tekst nastaje na tvom uređaju; nigde se ne šalje dok ga sam ne nalepiš.",
-   "path": "Podešavanja, Podaci i privatnost",
-   "line": "Planer kopira tekst saglasnosti za Divčibare i ubaci ga u poruku roditeljima."
-  },
-  "en": {
-   "n": "Parent consent",
-   "s": "A sample text you copy and edit",
-   "is": "A ready sample of a parent consent text for processing a child's data, with the agency and trip name. You copy it and adapt it.",
-   "pb": "An agency that collects children's allergies and medication",
-   "pt": "Before a trip to Divčibare the agency asks parents to agree to processing the child's allergies and medication. The planner copies the text, puts it in her own document or form and adapts it.",
-   "tm": "Settings, Data and privacy, Parent consent: read the text, press Copy text and paste it where you send things to parents. The agency and trip name come from the plan; if missing, a placeholder stays.",
-   "no": "Not legal advice and TOMA does not collect signatures. Adapt it before sending; a lawyer's review is still pending.",
-   "d": "The text is made on your device; nothing is sent until you paste it somewhere yourself.",
-   "path": "Settings, Data and privacy",
-   "line": "Planner copies the consent text for Divčibare and puts it into the message to parents."
-  }
- },
- {
-  "id": "podesavanja-brisanje",
-  "feat": "PO09",
-  "tier": "on",
-  "needs": "none",
-  "open": "#/podesavanja/podaci-i-privatnost",
-  "kw": {
-   "sr": "obriši putnika svuda brisanje putnika pravo na brisanje gdpr zaborav ukloni podatke deteta",
-   "en": "delete traveler everywhere erase traveler right to erasure gdpr remove child data"
-  },
-  "doc": [],
-  "rid": "N9c",
-  "sr": {
-   "n": "Obriši putnika svuda",
-   "s": "Putnik nestaje sa svih uređaja tima",
-   "is": "Pronađeš putnika po imenu i brišeš ga sa uređaja, sa Drive-a i sa uređaja tima, zajedno sa beleškama koje ga pominju.",
-   "pb": "Kad roditelj traži da se podaci deteta obrišu",
-   "pt": "Posle ekskurzije roditelj traži da se podaci njegovog deteta obrišu. Planer upiše prezime, pročita šta se briše i šta ne dopire, i potvrdi. Ostaje samo prazan zapis da stara kopija ne vrati dete.",
-   "tm": "Podaci i privatnost, Obriši putnika svuda: upiši ime, izaberi putnika, pročitaj spisak onoga što ne dopire i potvrdi. Briše i uplate, beleške sa njegovim imenom i tačke vraćanja. Link vodiča možeš da osvežiš.",
-   "no": "Ne dopire do starih verzija fajlova na Drive-u, već poslatih linkova, preuzetih fajlova i poruka. Njih brišeš ručno. Arhivirano putovanje se ne dira.",
-   "nx": "brisanje podataka putnika posle određenog broja dana od arhiviranja",
-   "d": "Briše se na ovom uređaju i preko sinhronizacije na Drive-u i drugim uređajima tima. Ne vraća se.",
-   "path": "Podešavanja, Podaci i privatnost",
-   "line": "Roditelj traži brisanje podataka deteta; planer ga briše svuda i čita šta ostaje."
-  },
-  "en": {
-   "n": "Delete a traveler everywhere",
-   "s": "The traveler vanishes from every team device",
-   "is": "Find a traveler by name and delete them from the device, from Drive and from team devices, together with the notes that mention them.",
-   "pb": "When a parent asks to delete a child's data",
-   "pt": "After the trip a parent asks that her child's data be deleted. The planner types the surname, reads what is not reached and confirms. Only an empty record stays, so an old copy cannot bring the child back.",
-   "tm": "Data and privacy, Delete a traveler everywhere: type a name, choose the traveler, read the list of what is not reached and confirm. It also deletes payments, notes with the name and restore points. You can refresh the guide link.",
-   "no": "It does not reach older Drive file versions, links already sent, downloaded files or messages; delete those by hand. Archived trips are not touched.",
-   "nx": "deleting traveler data a set number of days after archiving",
-   "d": "Deleted on this device and, through sync, on Drive and the team's other devices. It cannot be undone.",
-   "path": "Settings, Data and privacy",
-   "line": "Parent asks for the child's data to be erased; planner deletes everywhere and reads what remains."
-  }
- },
- {
-  "id": "podesavanja-vracanje",
-  "feat": "PO24",
-  "tier": "on",
-  "needs": "none",
-  "open": "#/podesavanja/napredno",
-  "kw": {
-   "sr": "tačke vraćanja vrati raniju verziju kopija plana poništi izmene greška obrisao sve restore point",
-   "en": "restore points go back earlier version plan copy undo mistake deleted everything"
-  },
-  "doc": [],
-  "rid": null,
-  "sr": {
-   "n": "Tačke vraćanja",
-   "s": "Kopije plana na ovom uređaju",
-   "is": "TOMA čuva do deset kopija celog plana na tvom uređaju. Ako nešto pođe naopako, vratiš plan na raniju verziju.",
-   "pb": "Svako ko je jednom greškom obrisao pola plana",
-   "pt": "Kolega na zajedničkom Drive-u obriše sobe za ceo smeštaj u Vrnjačkoj Banji, pa se to prenese svima. Planer otvori Tačke vraćanja, izabere jučerašnju kopiju i vrati je. Trenutno stanje se prvo sačuva.",
-   "tm": "Podešavanja, Napredno, Tačke vraćanja: lista sa datumom i brojem grupa i putnika. Kopija se pravi sama najmanje jednom dnevno i pre velike sinhronizacije, a „Sačuvaj sada“ je ručno. „Vrati“ pita, pa vraća i nudi „Poništi“.",
-   "no": "Nije rezervna kopija na Drive-u: ostaju samo na ovom uređaju i nestaju s njim. Obrisani putnici se ne vraćaju, jer brisanje čisti i kopije.",
-   "d": "Samo na ovom uređaju; ne idu na Drive i ne sinhronizuju se. Vraćanje se posle sinhronizuje kao obična izmena. Poslednjih deset.",
-   "path": "Podešavanja, Napredno, Tačke vraćanja",
-   "line": "Kolega obrisao sobe u Banji; planer vratio jučerašnju kopiju plana jednim dodirom."
-  },
-  "en": {
-   "n": "Restore points",
-   "s": "Plan copies on this device",
-   "is": "TOMA keeps up to ten copies of the whole plan on your device. If something goes wrong, you restore an earlier one.",
-   "pb": "Anyone who once deleted half a plan by mistake",
-   "pt": "A colleague on the shared Drive deletes the rooms for the whole stay in Vrnjačka Banja, and it spreads to everyone. The planner opens Restore points, picks yesterday's copy and restores it. The current state is saved first.",
-   "tm": "Settings, Advanced, Restore points: a list with date and number of groups and travelers. A copy is made by itself at least daily and before a big sync; Save now does it by hand. Restore asks first, then offers Undo.",
-   "no": "Not a Drive backup: they stay only on this device. Erased travelers do not come back, because erasing clears the copies too.",
-   "d": "Only on this device; not sent to Drive, not synced. A restore later syncs like any change. The last ten are kept.",
-   "path": "Settings, Advanced, Restore points",
-   "line": "A colleague deleted the rooms in Banja; the planner restored yesterday's copy with one tap."
-  }
- },
- {
-  "id": "podesavanja-primer",
-  "feat": "PO10",
-  "tier": "on",
-  "needs": "none",
-  "open": "#/podesavanja/napredno",
-  "kw": {
-   "sr": "primer plana demo isprobaj tomu izmišljena agencija pokaži nekome vrati primer izađi iz primera",
-   "en": "sample plan demo try toma fictional agency show someone reset sample leave sample"
-  },
-  "doc": [],
-  "rid": null,
-  "sr": {
-   "n": "Primer plana i Isprobaj TOMU",
-   "s": "Izmišljena agencija za pokazivanje",
-   "is": "Uključiš izmišljenu agenciju sa putovanjima, da TOMU pokažeš kolegi ili je sama isprobaš. Tvoji pravi podaci ostaju sakriveni.",
-   "pb": "Za demonstraciju kolegi ili vlasniku agencije",
-   "pt": "Vlasnik agencije u Nišu želi da vidi TOMU pre odluke. Planer uključi primer sa Zlatiborom i pokaže rute, sobe i dokumente. Kad završi, izađe iz primera, a njegovi podaci su netaknuti.",
-   "tm": "Napredno: Primer plana uključi ili isključi; „Vrati primer“ ga vraća na početak. „Isprobaj TOMU“ je i u O aplikaciji, na praznom Pregledu i u pretrazi. Traka DEMO nudi izlaz, a dokumenti nose reč PRIMER.",
-   "no": "Primer nije za pravu upotrebu: ne upisuj prave telefone ni JMBG. Hoteli su stvarni, rezervacije izmišljene.",
-   "d": "Uz povezan Drive primer ide u zasebnu fasciklu „TOMA – Primer“, odvojenu od tvojih podataka.",
-   "path": "Podešavanja, Napredno, Primer plana",
-   "line": "Vlasnik agencije u Nišu vidi Zlatibor u primeru; pravi podaci ostaju netaknuti."
-  },
-  "en": {
-   "n": "Sample plan and Try TOMA",
-   "s": "A fictional agency for showing",
-   "is": "Turn on a fictional agency with trips to show TOMA to a colleague or try it yourself. Your real data stays hidden.",
-   "pb": "For a demo to a colleague or the agency owner",
-   "pt": "An agency owner in Niš wants to see TOMA before deciding. The planner turns on the sample with Zlatibor and shows routes, rooms and documents. Afterwards she leaves the sample and her own data is untouched.",
-   "tm": "Advanced: turn the sample plan on or off; Reset sample returns it to the start. Try TOMA is also in About, on an empty Overview and in search. The DEMO bar offers the exit, and documents carry the word PRIMER.",
-   "no": "The sample is not for real use: do not enter real phones or ID numbers. Hotels are real, bookings are made up.",
-   "d": "With Drive connected, the sample goes to its own \"TOMA – Primer\" folder, separate from your data.",
-   "path": "Settings, Advanced, Sample plan",
-   "line": "An agency owner in Niš sees Zlatibor in the sample; real data stays untouched."
-  }
- },
- {
-  "id": "podesavanja-navigacija",
-  "feat": "PO12",
-  "tier": "on",
-  "needs": "none",
-  "open": "#/podesavanja/napredno",
-  "kw": {
-   "sr": "navigacija aplikacija za mape google maps waze apple mape otvori stanicu hotel",
-   "en": "navigation maps app google maps waze apple maps open stop hotel"
-  },
-  "doc": [],
-  "rid": null,
-  "sr": {
-   "n": "Navigacija",
-   "s": "Koja aplikacija za mape se otvara",
-   "is": "Biraš Google Maps, Waze ili Apple Mape za otvaranje stanice ili hotela. Na iPhone-u pita jednom.",
-   "pb": "Vozač i vodič koji već imaju omiljenu navigaciju",
-   "pt": "Vozač iz Kraljeva vozi samo uz Waze. Jednom ga izabere u Naprednom, pa se svaka stanica i svaki hotel iz TOME otvaraju u njemu, bez pitanja.",
-   "tm": "Napredno, Navigacija: izaberi aplikaciju. Podrazumevano telefon bira (Android), iPhone pita prvi put, a računar koristi Google Maps. Apple Mape se nude samo na iPhone-u.",
-   "no": "TOMA ne vodi turu: samo otvara adresu u aplikaciji koju izabereš.",
-   "d": "Izbor ostaje samo na ovom uređaju.",
-   "path": "Podešavanja, Napredno, Navigacija",
-   "line": "Vozač iz Kraljeva izabrao Waze; stanice se otvaraju u njemu bez pitanja."
-  },
-  "en": {
-   "n": "Navigation",
-   "s": "Which maps app opens",
-   "is": "Choose Google Maps, Waze or Apple Maps for opening a stop or a hotel. On an iPhone it asks once.",
-   "pb": "Driver and guide who already have a favorite navigation",
-   "pt": "A driver from Kraljevo drives only with Waze. He picks it once in Advanced, and every stop and hotel from TOMA opens in it, with no question.",
-   "tm": "Advanced, Navigation: choose the app. By default the phone chooses (Android), an iPhone asks the first time, and a computer uses Google Maps. Apple Maps is offered only on an iPhone.",
-   "no": "TOMA does not guide the trip: it only opens the address in the app you choose.",
-   "d": "The choice stays on this device only.",
-   "path": "Settings, Advanced, Navigation",
-   "line": "Driver from Kraljevo chose Waze; stops open in it with no question."
-  }
- },
- {
-  "id": "podesavanja-povratne",
-  "feat": "PO13",
-  "tier": "on",
-  "needs": "none",
-  "open": "#/podesavanja/povratne-informacije",
-  "kw": {
-   "sr": "javi nam problem ili ideju povratne informacije utisak dijagnostika podeli tomu prijavi grešku",
-   "en": "report a problem or idea feedback diagnostics share toma bug report"
-  },
-  "doc": [],
-  "rid": null,
-  "sr": {
-   "n": "Javi nam problem ili ideju",
-   "s": "Utisak, dijagnostika i podeli TOMU",
-   "is": "Tri radnje: pošalješ utisak, pošalješ ili kopiraš tehnički izveštaj kad nešto ne radi, i podeliš TOMU kolegi linkom ili QR kodom.",
-   "pb": "Kad nešto ne radi ili ti treba ideja",
-   "pt": "Na terenu na Tari uvoz fotografije ne radi. Planer izabere „Nešto ne radi“, napiše dve rečenice i ostavi tehničke podatke. Bez interneta poruka čeka i ode sama kad se mreža vrati.",
-   "tm": "Podešavanja, Javi nam problem ili ideju: Pošalji utisak (vrsta, poruka, e-mail za odgovor), Pošalji dijagnostiku (pregledaš izveštaj, dodaš napomenu, kopiraš) ili Podeli TOMU (QR, Kopiraj link, Podeli).",
-   "no": "Ne odgovara odmah i nema ticket sistema. Kad ostaviš e-mail, odgovor zavisi od autora.",
-   "d": "Poruka i tehnički podaci idu autoru aplikacije, ne na tvoj Drive. Nikad ključevi ni podaci putnika, samo brojevi.",
-   "path": "Podešavanja, Javi nam problem ili ideju",
-   "line": "Uvoz slike ne radi na terenu; planer pošalje utisak, a poruka čeka mrežu."
-  },
-  "en": {
-   "n": "Report a problem or idea",
-   "s": "Feedback, diagnostics and share TOMA",
-   "is": "Three actions: send feedback, send or copy a technical report when something fails, and share TOMA with a colleague by link or QR code.",
-   "pb": "When something fails or you have an idea",
-   "pt": "In the field on Tara, photo import does not work. The planner picks \"Something's broken\", writes two sentences and leaves the technical data on. Offline the message waits and goes by itself when the network returns.",
-   "tm": "Settings, Report a problem or idea: Send feedback (kind, message, e-mail for a reply), Send diagnostics (review the report, add a note, copy) or Share TOMA (QR, Copy link, Share).",
-   "no": "No instant reply and no ticket system. If you leave an e-mail, a reply depends on the author.",
-   "d": "The message and technical data go to the app's author, not to your Drive. Never keys or traveler data, only counts.",
-   "path": "Settings, Report a problem or idea",
-   "line": "Photo import fails in the field; the planner sends feedback and it waits for the network."
-  }
- },
- {
-  "id": "podesavanja-instalacija",
-  "feat": "PO16",
-  "tier": "on",
-  "needs": "none",
-  "open": "#/podesavanja/o-aplikaciji",
-  "kw": {
-   "sr": "instaliraj tomu početni ekran aplikacija bez interneta offline pwa dodaj na početni ekran iphone",
-   "en": "install toma home screen app offline pwa add to home screen iphone"
-  },
-  "doc": [],
-  "rid": null,
-  "sr": {
-   "n": "Instaliraj TOMU",
-   "s": "Kao prava aplikacija na telefonu",
-   "is": "TOMA se instalira iz pregledača na početni ekran ili u svoj prozor. Radi i bez interneta, osim mape.",
-   "pb": "Terenski planer i vodič sa slabim signalom",
-   "pt": "Na putu uz Taru signal često pada. Vodič je instalirao TOMU, pa lista putnika radi i tamo. Na iPhone-u je to Safari, Deli, Dodaj na početni ekran.",
-   "tm": "O aplikaciji, pa Instaliraj TOMU. Na Chrome-u i Edge-u pritisneš Instaliraj; na iPhone-u slediš korake Deli, pa Dodaj na početni ekran. Kad je već instalirana, red to potvrđuje.",
-   "no": "Instalacija nije obavezna; TOMA radi i u običnom pregledaču. Mapa i dalje traži internet.",
-   "d": "Aplikacija i podaci ostaju na uređaju; instalacija ništa ne šalje.",
-   "path": "Podešavanja, O aplikaciji, Instaliraj TOMU",
-   "line": "Vodič instalirao TOMU; lista putnika radi i tamo gde nema signala."
-  },
-  "en": {
-   "n": "Install TOMA",
-   "s": "Like a real app on the phone",
-   "is": "TOMA installs from the browser to the home screen or its own window. It works offline, except the map.",
-   "pb": "Field planner and guide with weak signal",
-   "pt": "On the road along Tara the signal often drops. The guide installed TOMA, so the traveler list works there too. On an iPhone that is Safari, Share, Add to Home Screen.",
-   "tm": "About, then Install TOMA. In Chrome and Edge press Install; on an iPhone follow Share, then Add to Home Screen. When already installed, the row says so.",
-   "no": "Installing is optional; TOMA also works in a normal browser. The map still needs internet.",
-   "d": "The app and data stay on the device; installing sends nothing.",
-   "path": "Settings, About, Install TOMA",
-   "line": "Guide installed TOMA; the traveler list works where there is no signal."
-  }
- },
- {
-  "id": "podesavanja-azuriranje",
-  "feat": "PO03",
-  "tier": "on",
-  "needs": "none",
-  "open": "#/podesavanja/o-aplikaciji",
-  "kw": {
-   "sr": "ažuriranje proveri ažuriranja nova verzija ažuriraj tomu verzija aplikacije",
-   "en": "update check for updates new version update toma app version"
-  },
-  "doc": [],
-  "rid": null,
-  "sr": {
-   "n": "Ažuriranje",
-   "s": "Nova verzija aplikacije",
-   "is": "TOMA se sama ažurira, a ti možeš ručno da proveriš da li postoji novija verzija. Vidiš i koju verziju imaš.",
-   "pb": "Svi u timu treba da imaju istu verziju",
-   "pt": "Kolegina ima staru verziju na telefonu i ne šalje izmene na Drive. Planer joj kaže da u O aplikaciji pritisne „Proveri ažuriranja“. Aplikacija se ponovo učita sa novom verzijom.",
-   "tm": "O aplikaciji, pa Proveri ažuriranja: TOMA traži noviju verziju i, ako je nađe, prelazi na nju. Ako je nema, kaže da si na najnovijoj. Kad sinhronizacija traži novu verziju, dugme „Ažuriraj TOMU“ je u kartici Drive-a.",
-   "no": "Ne radi bez interneta. Ne ažurira druge uređaje: svaki se ažurira za sebe.",
-   "d": "Nova verzija se preuzima sa adrese aplikacije; tvoji podaci se ne diraju.",
-   "path": "Podešavanja, O aplikaciji, Proveri ažuriranja",
-   "line": "Kolegina sa starom verzijom pritisne Proveri ažuriranja i opet sinhronizuje."
-  },
-  "en": {
-   "n": "Updating",
-   "s": "A new version of the app",
-   "is": "TOMA updates itself, and you can check by hand whether a newer version exists. You also see which version you have.",
-   "pb": "Everyone on the team should have the same version",
-   "pt": "A colleague has an old version on her phone and does not send changes to Drive. The planner tells her to press Check for updates in About. The app reloads with the new version.",
-   "tm": "About, then Check for updates: TOMA looks for a newer version and switches to it if found; otherwise it says you are up to date. When sync needs one, an Update TOMA button is in the Drive card.",
-   "no": "It does not work offline. It does not update other devices: each updates on its own.",
-   "d": "The new version is downloaded from the app's address; your data is not touched.",
-   "path": "Settings, About, Check for updates",
-   "line": "A colleague with an old version presses Check for updates and syncs again."
-  }
- },
- {
-  "id": "podesavanja-precice",
-  "feat": "PO17",
-  "tier": "on",
-  "needs": "none",
-  "open": "#/podesavanja/o-aplikaciji",
-  "kw": {
-   "sr": "prečice na tastaturi tasteri tastatura kratice ctrl računar brže",
-   "en": "keyboard shortcuts keys keyboard hotkeys ctrl computer faster"
-  },
-  "doc": [],
-  "rid": null,
-  "sr": {
-   "n": "Prečice na tastaturi",
-   "s": "Brži rad na računaru",
-   "is": "Tabela tastera za računar: ekrani, pretraga, Reci Tomi, poništavanje i prečice za Rute, Sobe, Grupe i Podatke.",
-   "pb": "Planer koji ceo dan sedi za računarom",
-   "pt": "Planer u kancelariji slaže sobe za ceo hotel. Umesto mišem, preko tastature menja ekrane, premešta putnika tasterom M i vraća potez sa Ctrl+Z. Pritisak na ? otvara tabelu.",
-   "tm": "Pritisni ? ili otvori O aplikaciji, pa Prečice na tastaturi. Opšte: 1 do 6 ekrani, R za Reci Tomi, Ctrl+K pretraga, Esc. Po ekranu: Rute [ ] F O, Sobe H M Del, Grupe N, Podaci Ctrl+Enter.",
-   "no": "Na telefonu nema prečica, tamo je dodir i glas. Prečice se ne menjaju.",
-   "d": "Prečice se ne čuvaju i ne šalju nigde.",
-   "path": "Pritisni ?, ili O aplikaciji",
-   "line": "Planer slaže sobe hotela tastaturom: M za premeštanje, Ctrl+Z za vraćanje."
-  },
-  "en": {
-   "n": "Keyboard shortcuts",
-   "s": "Faster work on a computer",
-   "is": "A table of keys for the computer: screens, search, Tell Toma, undo and shortcuts for Routes, Rooms, Groups and Data.",
-   "pb": "A planner who sits at a computer all day",
-   "pt": "The planner in the office arranges rooms for a whole hotel. Instead of the mouse she switches screens by keyboard, moves a traveler with M and takes a move back with Ctrl+Z. Pressing ? opens the table.",
-   "tm": "Press ? or open About, then Keyboard shortcuts. General: 1 to 6 screens, R for Tell Toma, Ctrl+K search, Esc. Per screen: Routes [ ] F O, Rooms H M Del, Groups N, Data Ctrl+Enter.",
-   "no": "There are no shortcuts on the phone, where touch and voice are used. The keys cannot be changed.",
-   "d": "Shortcuts are stored and sent nowhere.",
-   "path": "Press ?, or About",
-   "line": "Planner arranges hotel rooms by keyboard: M to move, Ctrl+Z to take back."
-  }
- },
- {
-  "id": "podesavanja-pretraga",
-  "feat": "PO18",
-  "tier": "on",
-  "needs": "none",
-  "open": "#/pregled",
-  "kw": {
-   "sr": "pretraga komandna paleta ctrl k traži putnika grupu ekran komanda brzo",
-   "en": "search command palette ctrl k find traveler group screen command quick"
-  },
-  "doc": [],
-  "rid": null,
-  "sr": {
-   "n": "Pretraga (Ctrl+K)",
-   "s": "Jedno polje za sve",
-   "is": "Jedna pretraga za ekrane, grupe, putnike, kartice pomoći i komande. Radi i bez slova sa kvačicama.",
-   "pb": "Planer koji traži putnika među stotinama",
-   "pt": "Roditelj zove da pita za dete iz VII-2. Planer pritisne Ctrl+K, ukuca „petrovic“ i odmah otvori karticu deteta, bez listanja kroz grupe.",
-   "tm": "Ctrl+K (⌘+K na Mac-u). Kucaj ekran, grupu, putnika (od dva slova) ili komandu: Optimizuj, Rasporedi, Novi putnik, Nova grupa, Poništi, Promeni izgled. Strelice i Enter biraju.",
-   "no": "Ne traži po sadržaju beleški ni po dokumentima. Prečica Ctrl+K je za računar.",
-   "d": "Pretražuje samo podatke na tvom uređaju; ništa se ne šalje.",
-   "path": "Ctrl+K ili ⌘+K",
-   "line": "Roditelj zove; planer ukuca prezime i odmah otvori dete iz VII-2."
-  },
-  "en": {
-   "n": "Search (Ctrl+K)",
-   "s": "One box for everything",
-   "is": "One search for screens, groups, travelers, help cards and commands. It also works without accented letters.",
-   "pb": "Planner looking for a traveler among hundreds",
-   "pt": "A parent calls about a child from VII-2. The planner presses Ctrl+K, types \"petrovic\" and opens the child's card at once, without browsing groups.",
-   "tm": "Ctrl+K (Cmd+K on a Mac). Type a screen, group, traveler (from two letters) or command: Optimize, Arrange, New traveler, New group, Undo, Change look. Arrows and Enter choose.",
-   "no": "It does not search note contents or documents. The Ctrl+K shortcut is for computers.",
-   "d": "It searches only data on your device; nothing is sent.",
-   "path": "Ctrl+K or Cmd+K",
-   "line": "A parent calls; the planner types the surname and opens the child from VII-2."
-  }
- },
- {
-  "id": "podesavanja-ponisti",
-  "feat": "PO19",
-  "tier": "on",
-  "needs": "none",
-  "open": "#/pregled",
-  "kw": {
-   "sr": "poništi vrati ctrl z ponovi greška undo redo vrati izmenu",
-   "en": "undo redo ctrl z take back change mistake"
-  },
-  "doc": [],
-  "rid": null,
-  "sr": {
-   "n": "Poništi i Vrati",
-   "s": "Jedan korak unazad, za celu aplikaciju",
-   "is": "Ctrl+Z poništava poslednju izmenu, Ctrl+Shift+Z je vraća. Isto radi dugme „Poništi“ u poruci posle izmene.",
-   "pb": "Svako ko se pomeri za jedan red previše",
-   "pt": "Planer slučajno izbriše stanicu u Rutama. Odmah pritisne „Poništi“ u poruci koja iskoči, i stanica je opet tu. Ista prečica radi i u Sobama i u Grupama.",
-   "tm": "Pritisni Ctrl+Z (⌘+Z) ili „Poništi“ u poruci posle izmene; Ctrl+Shift+Z je ponovo. Postoji jedan zajednički niz koraka za celu aplikaciju. U pretrazi je komanda „Poništi“.",
-   "no": "Nije rezervna kopija. Za veću grešku koristi Tačke vraćanja.",
-   "d": "Vraća se na uređaju, a izmena se sinhronizuje kao i svaka druga.",
-   "path": "Ctrl+Z, ili Poništi u poruci",
-   "line": "Planer slučajno obrisao stanicu; jedan dodir na Poništi i stanica se vraća."
-  },
-  "en": {
-   "n": "Undo and Redo",
-   "s": "One step back, for the whole app",
-   "is": "Ctrl+Z undoes the last change, Ctrl+Shift+Z redoes it. The Undo button in the message after a change does the same.",
-   "pb": "Anyone who moves one row too far",
-   "pt": "The planner deletes a stop in Routes by accident. She presses Undo in the message that pops up, and the stop is back. The same shortcut works in Rooms and in Groups.",
-   "tm": "Press Ctrl+Z (Cmd+Z) or Undo in the message after a change; Ctrl+Shift+Z is redo. There is one shared step list for the whole app. Search has an Undo command.",
-   "no": "Not a backup. For a bigger mistake use Restore points.",
-   "d": "It is undone on the device, and the change syncs like any other.",
-   "path": "Ctrl+Z, or Undo in the message",
-   "line": "Planner deleted a stop by accident; one tap on Undo and the stop is back."
-  }
- },
- {
-  "id": "podesavanja-pitanja",
-  "feat": "PO21",
-  "tier": "on",
-  "needs": "none",
-  "open": "#/pregled",
-  "kw": {
-   "sr": "pitanja i odgovori faq često pitanja gde su podaci offline eturista uplate ključ",
-   "en": "questions and answers faq frequent questions where is data offline eturista payments key"
-  },
-  "doc": [],
-  "rid": null,
-  "sr": {
-   "n": "Pitanja i odgovori",
-   "s": "Odgovori na ono što se najčešće pita",
-   "is": "Kratka lista pitanja koja kolege i vlasnici najčešće postave: gde su podaci, radi li bez interneta, šta je sa eTuristom.",
-   "pb": "Kad treba brz odgovor pred kolegom ili vlasnikom",
-   "pt": "Vlasnik agencije u Kragujevcu pita da li TOMA šalje poruke umesto planera. Planer otvori Pitanja i odgovori i pročita odgovor: ne šalje, poruke šalješ ti.",
-   "tm": "Otvori iz pretrage (Ctrl+K, „Pitanja i odgovori“) ili iz tabele prečica. Dodirni pitanje da se odgovor otvori: podaci, internet, poruke, linkovi, tim, eTurista, uplate, ključ.",
-   "no": "Nije priručnik niti podrška: to je osam kratkih odgovora, bez cena.",
-   "d": "Tekst je u aplikaciji; ništa se ne šalje.",
-   "path": "Ctrl+K, Pitanja i odgovori",
-   "line": "Vlasnik pita šalje li TOMA poruke; planer otvori odgovor: ne šalje, poruke šalješ ti."
-  },
-  "en": {
-   "n": "Questions and answers",
-   "s": "Answers to the most common questions",
-   "is": "A short list of questions colleagues and owners ask most: where the data is, does it work offline, what about eTurista.",
-   "pb": "When you need a quick answer for an owner",
-   "pt": "An agency owner in Kragujevac asks whether TOMA sends messages for the planner. The planner opens Questions and answers and reads: it does not, you send the messages.",
-   "tm": "Open it from search (Ctrl+K, Questions and answers) or from the shortcuts table. Tap a question to open the answer: data, internet, messages, links, team, eTurista, payments, key.",
-   "no": "Not a manual or support: it is eight short answers, with no prices.",
-   "d": "The text is in the app; nothing is sent.",
-   "path": "Ctrl+K, Questions and answers",
-   "line": "Owner asks if TOMA sends messages; planner opens the answer: it does not, you do."
-  }
- },
- {
-  "id": "podesavanja-obilazak",
-  "feat": "PO22",
-  "tier": "on",
-  "needs": "none",
-  "open": "#/podesavanja",
-  "kw": {
-   "sr": "obilazak vodič kroz aplikaciju prvi koraci uputstvo tour početak preskoči",
-   "en": "tour guided tour first steps walkthrough start skip"
-  },
-  "doc": [],
-  "rid": null,
-  "sr": {
-   "n": "Obilazak",
-   "s": "Kratak vodič kroz aplikaciju",
-   "is": "Obilazak od nekoliko koraka pokazuje gde šta stoji. Ima „počni ovde“, „sve ostalo“ i obilazak kroz primer.",
-   "pb": "Novi planer ili kolega pred prvo putovanje",
-   "pt": "Nova koleginica u agenciji prvi put otvara TOMU. Pre prvog putovanja pređe Obilazak: počni ovde, oko dva minuta. Kad zatreba, preskoči ga tasterom Esc i vrati se kasnije.",
-   "tm": "Podešavanja, Obilazak: počni ovde. Prvi put se nudi sam. Obilazak „sve ostalo“ je u pretrazi (Ctrl+K), a obilazak primera ide uz primer. Dalje, Nazad i Preskoči vode kroz korake.",
-   "no": "Nije video ni uputstvo po funkcijama. Za svaku funkciju postoje kartice u „Kako agencija radi u TOMI“.",
-   "d": "Tekst obilaska je u aplikaciji; ništa se ne šalje.",
-   "path": "Podešavanja, Obilazak: počni ovde",
-   "line": "Nova koleginica prelazi Obilazak od dva minuta pre prvog putovanja."
-  },
-  "en": {
-   "n": "Tour",
-   "s": "A short walk through the app",
-   "is": "A tour of a few steps shows where things are. There is \"start here\", \"everything else\" and a tour through the sample.",
-   "pb": "A new planner or colleague before the first trip",
-   "pt": "A new colleague opens TOMA in the agency for the first time. Before the first trip she goes through Tour: start here, about two minutes. When needed she skips it with Esc and returns later.",
-   "tm": "Settings, Tour: start here. It is offered by itself the first time. The \"everything else\" tour is in search (Ctrl+K), and the sample tour comes with the sample. Next, Back and Skip lead through the steps.",
-   "no": "Not a video or a per-feature manual. Every feature has cards in \"How the agency works in TOMA\".",
-   "d": "The tour text is in the app; nothing is sent.",
-   "path": "Settings, Tour: start here",
-   "line": "A new colleague goes through the two-minute tour before her first trip."
-  }
- },
- {
-  "id": "podesavanja-kakoradi",
-  "feat": "PO20",
-  "tier": "on",
-  "needs": "none",
-  "open": "#/kako-radi",
-  "kw": {
-   "sr": "kako agencija radi u tomi kartice ekrana objašnjenje šta je šta primer fajlovi",
-   "en": "how the agency works in toma screen cards explanation what is what sample files"
-  },
-  "doc": [],
-  "rid": null,
-  "sr": {
-   "n": "Kako agencija radi u TOMI",
-   "s": "Kartice sa objašnjenjem svakog dela",
-   "is": "Strana sa karticama: za svaki ekran i funkciju piše šta je, primer iz prakse, šta TOMA ne radi i šta sledi.",
-   "pb": "Pre nego što nešto uvedeš u rad agencije",
-   "pt": "Planer u Subotici želi da zna šta TOMA radi sa listom za hotel pre nego što je pošalje. Otvori karticu Dokumenti, pročita šta piše na listi i preuzme primer fajla.",
-   "tm": "Podešavanja, Kako agencija radi u TOMI: izaberi karticu, pročitaj Šta je to, Primer iz prakse, Šta TOMA ne radi (još) i Sledeći korak. Neke kartice nude „Preuzmi primer“. Kartice su i u pretrazi.",
-   "no": "Ne menja podatke: samo objašnjava. Primeri fajlova su izmišljeni.",
-   "d": "Tekst i primeri su u aplikaciji; ništa se ne šalje.",
-   "path": "Podešavanja, Kako agencija radi u TOMI",
-   "line": "Planer proveri šta piše na listi za hotel i preuzme primer pre slanja."
-  },
-  "en": {
-   "n": "How the agency works in TOMA",
-   "s": "Cards that explain every part",
-   "is": "A page of cards: for each screen and feature, what it is, a practice example, what TOMA does not do and what comes next.",
-   "pb": "Before you bring something into the agency's work",
-   "pt": "A planner in Subotica wants to know what TOMA puts on the hotel list before she sends it. She opens the Documents card, reads what is on the list and downloads a sample file.",
-   "tm": "Settings, How the agency works in TOMA: pick a card, read What it is, Example from practice, What TOMA does not do (yet) and Next step. Some cards offer Download sample. Cards are also in search.",
-   "no": "It does not change data: it only explains. The sample files are made up.",
-   "d": "Text and examples are in the app; nothing is sent.",
-   "path": "Settings, How the agency works in TOMA",
-   "line": "Planner checks what the hotel list contains and downloads a sample before sending."
-  }
- },
- {
-  "id": "podesavanja-onama",
-  "feat": "PO14",
-  "tier": "on",
-  "needs": "none",
-  "open": "#/podesavanja/o-aplikaciji",
-  "kw": {
-   "sr": "o aplikaciji verzija šta je novo uvodna animacija uloge u timu izvori mape fotografija",
-   "en": "about the app version what is new intro animation team roles map photo credits"
-  },
-  "doc": [],
-  "rid": null,
-  "sr": {
-   "n": "O aplikaciji i Šta je novo",
-   "s": "Verzija, izmene i uloge u timu",
-   "is": "Strana o aplikaciji: verzija, spisak izmena po verziji, uloge u timu, uvodna animacija i izvori mape i fotografija.",
-   "pb": "Kad treba da znaš koju verziju imaš",
-   "pt": "Planer prijavljuje grešku i mora da navede verziju. Otvori O aplikaciji i pročita je. Tu vidi i šta je novo u poslednjoj verziji i šta od funkcija je dodato.",
-   "tm": "Podešavanja, O aplikaciji: verzija pored naslova, „Šta je novo“ otvara spisak izmena, „Uloge u timu“ objašnjava planera, koordinatora, vodiča i vozača. Ikonica pušta uvodnu animaciju.",
-   "no": "Spisak izmena ne uključuje sve stare verzije. Uloge nisu nalozi: nema prijave ni dozvola.",
-   "d": "Tekst je u aplikaciji; ništa se ne šalje.",
-   "path": "Podešavanja, O aplikaciji",
-   "line": "Planer čita verziju pre prijave greške i vidi šta je novo."
-  },
-  "en": {
-   "n": "About and What is new",
-   "s": "Version, changes and team roles",
-   "is": "The About page: version, a list of changes per version, team roles, the intro animation and map and photo credits.",
-   "pb": "When you need to know which version you have",
-   "pt": "A planner reports a bug and must name the version. She opens About and reads it. There she also sees what is new in the latest version and what features were added.",
-   "tm": "Settings, About: the version is next to the title, What is new opens the list of changes, Team roles explains planner, coordinator, guide and driver. The icon plays the intro animation.",
-   "no": "The change list does not cover every old version. Roles are not accounts: there is no sign-in or permissions.",
-   "d": "The text is in the app; nothing is sent.",
-   "path": "Settings, About",
-   "line": "Planner reads the version before reporting a bug and sees what is new."
-  }
- },
- {
-  "id": "podesavanja-profil-agencije",
-  "feat": "PO25",
-  "tier": "idea",
-  "needs": "none",
-  "open": null,
-  "kw": {
-   "sr": "profil agencije naziv logo pib licenca podaci agencije zaglavlje dokumenata",
-   "en": "agency profile name logo tax id licence agency details document header"
-  },
-  "doc": [],
-  "rid": "S2",
-  "sr": {
-   "n": "Profil agencije",
-   "s": "Naziv, logo i licenca na dokumentima",
-   "is": "Jedno mesto u Podešavanjima za naziv, logo, telefon, e-mail, PIB i licencu agencije, koje bi išlo na liste i e-maila.",
-   "ex": "Polje|Primer\nNaziv|Agencija Dunav\nPIB|12345678\nLicenca|OTP 000/2020",
-   "pb": "Agencija koja štampa liste sa svojim zaglavljem",
-   "pt": "Danas se naziv agencije čita iz prvog plana. Agencija koja šalje liste hotelu i e-maila roditeljima voli da na njima piše naziv, logo, PIB i broj licence, a ne mora da ih ručno dopisuje.",
-   "tm": "TOMA bi imala jednu karticu agencije u Podešavanjima. Podaci bi se upisali jednom i pojavili na putničkim listama, rooming listi i pismima roditeljima.",
-   "no": "Ne postoji. Naziv se danas uzima iz prvog plana, a PIB, logo i licenca se ne vode.",
-   "nx": "profil agencije sa nazivom, logom, PIB-om i licencom",
-   "d": "Ostalo bi na uređaju, a uz povezan Drive i na tvom Drive-u kao i ostali podaci.",
-   "path": "Podešavanja (nije izgrađeno)",
-   "line": "Hotelu ide rooming lista sa zaglavljem agencije, logom i brojem licence."
-  },
-  "en": {
-   "n": "Agency profile",
-   "s": "Name, logo and licence on documents",
-   "is": "One place in Settings for the agency's name, logo, phone, e-mail, tax number and licence, which would go on lists and letters.",
-   "ex": "Field|Example\nName|Agencija Dunav\nTax ID|12345678\nLicence|OTP 000/2020",
-   "pb": "An agency that prints lists with its own header",
-   "pt": "Today the agency name is read from the first plan. An agency that sends lists to a hotel and letters to parents wants the name, logo, tax number and licence on them, without writing them in by hand.",
-   "tm": "TOMA would have one agency card in Settings. The details would be entered once and appear on traveler lists, the rooming list and letters to parents.",
-   "no": "It does not exist. The name is taken from the first plan today, and the tax number, logo and licence are not kept.",
-   "nx": "an agency profile with name, logo, tax number and licence",
-   "d": "It would stay on the device and, with Drive connected, on your Drive like the other data.",
-   "path": "Settings (not built)",
-   "line": "The hotel gets a rooming list with the agency header, logo and licence number."
-  }
- }
 ]

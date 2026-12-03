@@ -1,382 +1,382 @@
 [
- {
-  "id": "rute-optimizuj",
-  "feat": "RU01",
-  "tier": "on",
-  "needs": "none",
-  "open": "#/rute",
-  "kw": {
-   "sr": "optimizuj rute predlog ruta vozila raspored putnika kapacitet automatski",
-   "en": "optimize routes proposal vehicles seating capacity automatic plan"
+  {
+    "id": "rute-optimizuj",
+    "feat": "RU01",
+    "tier": "on",
+    "needs": "none",
+    "open": "#/rute",
+    "kw": {
+      "sr": "optimizuj rute predlog ruta vozila raspored putnika kapacitet automatski",
+      "en": "optimize routes proposal vehicles seating capacity automatic plan"
+    },
+    "doc": [],
+    "rid": "E13",
+    "sr": {
+      "n": "Optimizuj",
+      "s": "Predlog vozila i redosleda stanica",
+      "is": "Računa koje vozilo koga pokupi i kojim redom, pa pokaže predlog sa ukupnim km. Ti biraš da li ćeš ga primeniti.",
+      "pb": "Planer: da ne slaže autobuse ručno",
+      "pt": "Tri autobusa kreću iz Beograda, Čačka i Kraljeva ka Zlatiboru, a ima dosta porodica. Planer pritisne Optimizuj, vidi koliko putnika menja vozilo, primeni predlog, a ako ne valja, pritisne Poništi.",
+      "tm": "Pritisni Optimizuj ili slovo O na danu polaska. Dobiješ Predlog ruta: ukupno km, vozila, putnici bez prevoza i „sada → predlog“. Primeni ga; Poništi vraća prethodno.",
+      "no": "Ne radi za dan povratka, tamo se redosled menja ručno. Ne zna za saobraćaj uživo.",
+      "nx": "optimizacija i za dan povratka",
+      "d": "Predlog ostaje na ekranu dok ga ne primeniš; tek tada se rute upisuju u plan na tvom uređaju ili Google Drive-u.",
+      "path": "Rute, Optimizuj",
+      "line": "Optimizuj: tri autobusa, porodice zajedno, svi putnici u vozilu, predlog se primeni jednim dodirom."
+    },
+    "en": {
+      "n": "Optimize",
+      "s": "Proposed vehicles and stop order",
+      "is": "Works out which vehicle picks up whom and in what order, then shows a proposal with total km. You decide whether to apply it.",
+      "pb": "Planner: no more arranging buses by hand",
+      "pt": "Three buses leave Belgrade, Čačak and Kraljevo for Zlatibor, with many families. The planner presses Optimize, sees how many travelers change vehicle, applies the proposal, and presses Undo if it is no good.",
+      "tm": "Press Optimize or the O key on the departure day. You get Proposed routes: total km, vehicles, travelers without transport and now → proposal. Apply it; Undo brings back the previous routes.",
+      "no": "Does not work for the return day, where you change the order by hand. Does not know live traffic.",
+      "nx": "optimizing the return day too",
+      "d": "The proposal stays on screen until you apply it; only then are the routes written to the plan on your device or Google Drive.",
+      "path": "Routes, Optimize",
+      "line": "Optimize: three buses, families together, everyone in a vehicle, the proposal applied with one tap."
+    }
   },
-  "doc": [],
-  "rid": "E13",
-  "sr": {
-   "n": "Optimizuj",
-   "s": "Predlog vozila i redosleda stanica",
-   "is": "Računa koje vozilo koga pokupi i kojim redom, pa pokaže predlog sa ukupnim km. Ti biraš da li ćeš ga primeniti.",
-   "pb": "Planer: da ne slaže autobuse ručno",
-   "pt": "Tri autobusa kreću iz Beograda, Čačka i Kraljeva ka Zlatiboru, a ima dosta porodica. Planer pritisne Optimizuj, vidi koliko putnika menja vozilo, primeni predlog, a ako ne valja, pritisne Poništi.",
-   "tm": "Pritisni Optimizuj ili slovo O na danu polaska. Dobiješ Predlog ruta: ukupno km, vozila, putnici bez prevoza i „sada → predlog“. Primeni ga; Poništi vraća prethodno.",
-   "no": "Ne radi za dan povratka, tamo se redosled menja ručno. Ne zna za saobraćaj uživo.",
-   "nx": "optimizacija i za dan povratka",
-   "d": "Predlog ostaje na ekranu dok ga ne primeniš; tek tada se rute upisuju u plan na tvom uređaju ili Google Drive-u.",
-   "path": "Rute, Optimizuj",
-   "line": "Optimizuj: tri autobusa, porodice zajedno, svi putnici u vozilu, predlog se primeni jednim dodirom."
+  {
+    "id": "rute-zakljucaj",
+    "feat": "RU02",
+    "tier": "on",
+    "needs": "none",
+    "open": "#/rute",
+    "kw": {
+      "sr": "zakljucaj vozilo katanac putnici ostaju redosled stanica otkljucaj sve",
+      "en": "lock vehicle padlock travelers stay stop order unlock all"
+    },
+    "doc": [],
+    "rid": "E14",
+    "sr": {
+      "n": "Zaključavanje",
+      "s": "Optimizuj ne sme da menja",
+      "is": "Katanac na vozilu: putnici ostaju u njemu i redosled stanica ostaje. Optimizuj slaže ostatak oko zaključanog vozila.",
+      "pb": "Planer: da ručni dogovor preživi Optimizuj",
+      "pt": "Dogovorila si sa školom iz Valjeva da njihov autobus ide svojim putem. Zaključaš ga, pa Optimizuj ostalim vozilima slaže putnike, a Valjevo ostaje tačno kako si složila.",
+      "tm": "Dodirni katanac pored vozila ili „Zaključavanje…“ u meniju. Izaberi „Putnici ostaju u ovom vozilu“ i/ili „Redosled stanica ostaje“. „Otključaj sve“ skida sve brave.",
+      "no": "Ne može da veže celu grupu za vozilo niti da zada ručno vreme polaska po vozilu.",
+      "nx": "vezivanje grupe za vozilo i ručno vreme polaska",
+      "d": "Brava se čuva u planu i važi dok je ne skineš, i posle novog uvoza putnika.",
+      "path": "Rute, vozilo, katanac",
+      "line": "Autobus iz Valjeva zaključan: putnici i redosled ostaju, Optimizuj slaže druga vozila."
+    },
+    "en": {
+      "n": "Locks",
+      "s": "What Optimize may not change",
+      "is": "A padlock on a vehicle: its travelers stay in it and its stop order stays. Optimize arranges the rest around the locked vehicle.",
+      "pb": "Planner: keep a manual deal through Optimize",
+      "pt": "You agreed with the Valjevo school that their bus keeps its own route. You lock it, Optimize rearranges the other vehicles, and Valjevo stays exactly as you set it.",
+      "tm": "Tap the padlock next to a vehicle or Locks… in its menu. Choose Travelers stay in this vehicle and/or The stop order stays. Unlock all removes every lock.",
+      "no": "Cannot tie a whole group to a vehicle or set a manual start time per vehicle.",
+      "nx": "tying a group to a vehicle and a manual start time",
+      "d": "The lock is kept in the plan and stays until you remove it, also after a new import of travelers.",
+      "path": "Routes, vehicle, padlock",
+      "line": "Valjevo bus locked: travelers and order stay, Optimize rearranges the other vehicles."
+    }
   },
-  "en": {
-   "n": "Optimize",
-   "s": "Proposed vehicles and stop order",
-   "is": "Works out which vehicle picks up whom and in what order, then shows a proposal with total km. You decide whether to apply it.",
-   "pb": "Planner: no more arranging buses by hand",
-   "pt": "Three buses leave Belgrade, Čačak and Kraljevo for Zlatibor, with many families. The planner presses Optimize, sees how many travelers change vehicle, applies the proposal, and presses Undo if it is no good.",
-   "tm": "Press Optimize or the O key on the departure day. You get Proposed routes: total km, vehicles, travelers without transport and now → proposal. Apply it; Undo brings back the previous routes.",
-   "no": "Does not work for the return day, where you change the order by hand. Does not know live traffic.",
-   "nx": "optimizing the return day too",
-   "d": "The proposal stays on screen until you apply it; only then are the routes written to the plan on your device or Google Drive.",
-   "path": "Routes, Optimize",
-   "line": "Optimize: three buses, families together, everyone in a vehicle, the proposal applied with one tap."
+  {
+    "id": "rute-redosled",
+    "feat": "RU05",
+    "tier": "on",
+    "needs": "none",
+    "open": "#/rute",
+    "kw": {
+      "sr": "redosled stanica pomeri ranije kasnije stanica vreme dolaska prečica",
+      "en": "stop order move earlier later stop arrival time shortcut keyboard"
+    },
+    "doc": [],
+    "rid": null,
+    "sr": {
+      "n": "Redosled stanica",
+      "s": "Pomeri stanicu ranije ili kasnije",
+      "is": "U meniju stanice biraš „Pomeri ranije“ ili „Pomeri kasnije“. Vremena dolaska se preračunavaju.",
+      "pb": "Planer: kad znaš bolji put od računara",
+      "pt": "Vozač iz Čačka javi da je most kod Ivanjice u radovima. Planer pomeri Gornji Milanovac pre Čačka, a vremena svih narednih stanica se sama preračunaju.",
+      "tm": "Dodirni stanicu pa Pomeri ranije ili Pomeri kasnije. Na računaru izaberi stanicu i pritisni Alt+↑ ili Alt+↓. Zaključano vozilo čuva redosled dok ga ne otključaš.",
+      "no": "Ne vuče stanice prstom i ne predlaže redosled; za predlog koristi Optimizuj.",
+      "d": "Novi redosled se upisuje u plan na tvom uređaju ili Google Drive-u, a vozač ga vidi pri sledećem slanju linka.",
+      "path": "Rute, stanica, Pomeri ranije",
+      "line": "Čačak pomeren iza Gornjeg Milanovca, vremena ostalih stanica se preračunala sama."
+    },
+    "en": {
+      "n": "Stop order",
+      "s": "Move a stop earlier or later",
+      "is": "In the stop menu you choose Move earlier or Move later. The arrival times are worked out again.",
+      "pb": "Planner: when you know a better way than the computer",
+      "pt": "The driver from Čačak reports roadworks near Ivanjica. The planner moves Gornji Milanovac before Čačak, and the times of all following stops are recalculated by themselves.",
+      "tm": "Tap a stop, then Move earlier or Move later. On a computer select the stop and press Alt+↑ or Alt+↓. A locked vehicle keeps its order until you unlock it.",
+      "no": "Does not drag stops with a finger and does not suggest an order; for a suggestion use Optimize.",
+      "d": "The new order is written to the plan on your device or Google Drive, and the driver sees it the next time you send the link.",
+      "path": "Routes, stop, Move earlier",
+      "line": "Čačak moved after Gornji Milanovac, the times of the other stops recalculated by themselves."
+    }
+  },
+  {
+    "id": "rute-dodeli",
+    "feat": "RU06",
+    "tier": "on",
+    "needs": "none",
+    "open": "#/rute",
+    "kw": {
+      "sr": "dodeli vozilu premesti putnika drugo vozilo slobodna mesta puno",
+      "en": "assign to vehicle move traveler other vehicle free seats full"
+    },
+    "doc": [],
+    "rid": null,
+    "sr": {
+      "n": "Dodeli vozilu…",
+      "s": "Premesti putnika u drugo vozilo",
+      "is": "Premešta jednog putnika u drugo vozilo koje prolazi kroz njegovo mesto polaska. Vidiš slobodna mesta, a puno vozilo piše „Puno“.",
+      "pb": "Planer: kad jedan putnik promeni plan",
+      "pt": "Baka iz Kraljeva ipak želi da putuje sa unukom iz drugog autobusa. Planer otvori njenu stanicu, izabere Dodeli vozilu i vidi koje vozilo ima slobodno mesto.",
+      "tm": "Dodirni putnika na stanici, izaberi „Dodeli vozilu…“. Lista „Vozilo za: ime“ nudi samo vozila koja staju kod njegovog polazišta, sa brojem slobodnih mesta.",
+      "no": "Ne nudi vozilo koje ne prolazi kroz putnikovo mesto polaska i ne premešta celu grupu odjednom.",
+      "d": "Promena se upisuje u plan na tvom uređaju ili Google Drive-u.",
+      "path": "Rute, stanica, Dodeli vozilu",
+      "line": "Putnica iz Kraljeva prebačena u autobus u kom putuje unuk; Puno označava ostale."
+    },
+    "en": {
+      "n": "Assign to vehicle…",
+      "s": "Move one traveler to another vehicle",
+      "is": "Moves one traveler to another vehicle that passes through their pickup place. You see the free seats, and a full vehicle says Full.",
+      "pb": "Planner: when one traveler changes plans",
+      "pt": "A grandmother from Kraljevo wants to travel with her grandson in another bus after all. The planner opens her stop, chooses Assign to vehicle and sees which vehicle has a free seat.",
+      "tm": "Tap the traveler at a stop and choose Assign to vehicle…. The list Vehicle for: name offers only vehicles that stop at their pickup place, with the number of free seats.",
+      "no": "Does not offer a vehicle that does not pass the traveler's pickup place and does not move a whole group at once.",
+      "d": "The change is written to the plan on your device or Google Drive.",
+      "path": "Routes, stop, Assign to vehicle",
+      "line": "Grandmother from Kraljevo moved to the bus her grandson rides; the other vehicles show Full."
+    }
+  },
+  {
+    "id": "rute-bez-prevoza",
+    "feat": "RU07",
+    "tier": "on",
+    "needs": "none",
+    "open": "#/rute",
+    "kw": {
+      "sr": "putnici bez prevoza nema vozila razlog porodica veca od vozila nema mesto polaska",
+      "en": "travelers without transport no vehicle reason family too big no pickup place"
+    },
+    "doc": [],
+    "rid": null,
+    "sr": {
+      "n": "Putnici bez prevoza",
+      "s": "Ko nema vozilo i zašto",
+      "is": "Lista putnika koje nijedno vozilo ne pokriva. Uz svakog piše razlog, na primer da nema mesto polaska ili nije u vozilu.",
+      "pb": "Planer: da nijedno dete ne ostane na stanici",
+      "pt": "Pred polazak planer otvori Rute i vidi petoro bez prevoza. Kod troje piše da nemaju mesto polaska, pa ga upiše u grupi, a za ostale pokrene Optimizuj.",
+      "tm": "Otvori Rute i pogledaj blok „Putnici bez prevoza“. Razlog kaže šta da ispraviš: dodaj mesto polaska, hotel sa lokacijom, vozilo ili pokreni Optimizuj. Broj se menja kad popraviš.",
+      "no": "Ne dodeljuje prevoz sama i ne obaveštava putnike; ispravku radiš ti.",
+      "d": "Lista se računa iz plana na uređaju; ništa se ne šalje ni čuva posebno.",
+      "path": "Rute, Putnici bez prevoza",
+      "line": "Pet putnika bez prevoza: troje bez mesta polaska, dvoje samo pokrenu Optimizuj."
+    },
+    "en": {
+      "n": "Passengers without transport",
+      "s": "Who has no vehicle and why",
+      "is": "A list of travelers that no vehicle covers. Each one shows the reason, for example no pickup place or not in a vehicle.",
+      "pb": "Planner: so no child is left at the stop",
+      "pt": "Before departure the planner opens Routes and sees five travelers without transport. Three have no pickup place, so she adds it in the group, and for the rest she runs Optimize.",
+      "tm": "Open Routes and look at the block Passengers without transport. The reason tells you what to fix: add a pickup place, a hotel with a location, a vehicle, or run Optimize. The count drops as you fix it.",
+      "no": "Does not assign transport by itself and does not notify travelers; you do the fixing.",
+      "d": "The list is worked out from the plan on your device; nothing is sent or stored separately.",
+      "path": "Routes, Passengers without transport",
+      "line": "Five travelers without transport: three lack a pickup place, two just need Optimize."
+    }
+  },
+  {
+    "id": "rute-dani",
+    "feat": "RU08",
+    "tier": "on",
+    "needs": "none",
+    "open": "#/rute",
+    "kw": {
+      "sr": "dani putovanja traka polazak povratak dan na odredistu slobodan dan",
+      "en": "days of the trip strip departure return free day at destination"
+    },
+    "doc": [],
+    "rid": null,
+    "sr": {
+      "n": "Dani putovanja",
+      "s": "Traka dana iznad mape",
+      "is": "Traka iznad mape: Polazak, dani na odredištu i Povratak. Pravi se sama od datuma polaska do datuma povratka.",
+      "pb": "Planer: jedan plan za sve dane puta",
+      "pt": "Ekskurzija na Zlatibor traje četiri dana. Traka pokazuje polazak, dva dana u hotelu i povratak. Na slobodnom danu piše da vožnje nema, a planer lako doda izlet.",
+      "tm": "Upiši datume polaska i povratka u Putovanjima; dani se prave sami. Dodirni dan da vidiš njegove rute. Na danu bez vožnje piše „grupa je u hotelu“.",
+      "no": "Ne pravi dane van datuma putovanja; izlet izvan tih datuma se briše.",
+      "d": "Dani se računaju iz datuma u planu na uređaju; ne čuvaju se posebno.",
+      "path": "Rute, Dani putovanja",
+      "line": "Zlatibor, četiri dana: polazak, dva dana u hotelu, povratak; vožnja samo prvog i poslednjeg."
+    },
+    "en": {
+      "n": "Days of the trip",
+      "s": "A day strip above the map",
+      "is": "A strip above the map: Departure, days at the destination and Return. It is made by itself from the departure date to the return date.",
+      "pb": "Planner: one plan for every day of the trip",
+      "pt": "A school trip to Zlatibor lasts four days. The strip shows departure, two days at the hotel and return. A free day says there is no driving, and the planner can easily add a day trip.",
+      "tm": "Enter the departure and return dates in Trips; the days are made by themselves. Tap a day to see its routes. A day without driving says the group is at the hotel.",
+      "no": "Does not make days outside the trip dates; a day trip outside those dates is removed.",
+      "d": "The days are worked out from the dates in the plan on your device; they are not stored separately.",
+      "path": "Routes, Days of the trip",
+      "line": "Zlatibor, four days: departure, two days at the hotel, return; driving only on the first and last."
+    }
+  },
+  {
+    "id": "rute-povratak",
+    "feat": "RU09",
+    "tier": "on",
+    "needs": "none",
+    "open": "#/rute",
+    "kw": {
+      "sr": "napravi povratak povratna ruta napravi ponovo promeni vozilo polazak iz hotela",
+      "en": "make return way home rebuild change vehicle leaving the hotel"
+    },
+    "doc": [],
+    "rid": "E13",
+    "sr": {
+      "n": "Napravi povratak",
+      "s": "Povratak iz polaska jednim dodirom",
+      "is": "Pravi povratak iz polaska: ista vozila, stanice obrnutim redom. Posle toga ga menjaš kao polazak. Vozač dobija svoj list.",
+      "pb": "Planer: da povratak ne računa ispočetka",
+      "pt": "Posle polaska za Zlatibor planer upiše vreme odjave iz hotela i pritisne Napravi povratak. Autobusi voze istim putnicima unazad, a vozač dobija posebnu stranicu sa datumom povratka.",
+      "tm": "Izaberi dan Povratak, upiši „Polazak iz hotela“ i pritisni Napravi povratak. Menjaš redosled u meniju stanice i vozilo kroz Promeni vozilo. Ako se polazak promeni, „Napravi ponovo“ pita pre brisanja izmena.",
+      "no": "Ne optimizuje povratak; redosled menjaš ručno. Ne pravi povratak bez prethodno napravljenog polaska.",
+      "nx": "optimizacija povratka",
+      "d": "Povratak se čuva u planu na uređaju ili Google Drive-u. Vozač ga dobija kao svoj link koji važi do tri dana posle povratka.",
+      "path": "Rute, Povratak, Napravi povratak",
+      "line": "Povratak sa Zlatibora napravljen iz polaska; vozač dobija stranicu sa datumom povratka."
+    },
+    "en": {
+      "n": "Make return",
+      "s": "Return built from departure in one tap",
+      "is": "Builds the return from the departure: same vehicles, stops in reverse order. Then you change it like the departure. The driver gets their own page.",
+      "pb": "Planner: so the way home is not planned from scratch",
+      "pt": "After the departure for Zlatibor, the planner enters the hotel check-out time and presses Make return. The buses carry the same travelers backwards, and the driver gets a separate page dated the return day.",
+      "tm": "Choose the Return day, enter Leaving the hotel and press Make return. Change the order in the stop menu and the vehicle through Change vehicle. If the departure changes, Make again asks before deleting your edits.",
+      "no": "Does not optimize the return; you change the order by hand. Cannot make a return before a departure exists.",
+      "nx": "optimizing the return",
+      "d": "The return is kept in the plan on your device or Google Drive. The driver gets it as their own link that is valid until three days after the return.",
+      "path": "Routes, Return, Make return",
+      "line": "Return from Zlatibor made from the departure; the driver gets a page with the return date."
+    }
+  },
+  {
+    "id": "rute-izlet",
+    "feat": "RU10",
+    "tier": "on",
+    "needs": "none",
+    "open": "#/rute",
+    "kw": {
+      "sr": "dodaj izlet dnevni izlet iz hotela mesta zadrzavanje vozila povratak u hotel",
+      "en": "add day trip excursion from hotel places stay vehicles back at hotel"
+    },
+    "doc": [],
+    "rid": "E7",
+    "sr": {
+      "n": "Dodaj izlet",
+      "s": "Dnevni izlet iz hotela i nazad",
+      "is": "Izlet iz hotela do jednog ili više mesta, sa zadržavanjem po mestu. Povratak u hotel se izračuna sam.",
+      "pb": "Planer: izleti na slobodne dane bez tabele",
+      "pt": "Drugog dana đaci idu iz hotela na Zlatiboru u Sirogojno i Stopića pećinu. Planer unese oba mesta i zadržavanje, izabere ko ide i vozila, a TOMA izračuna kad se vraćaju.",
+      "tm": "Na slobodnom danu dodirni „Dodaj izlet“. Upiši naziv, pronađi mesta preko „Traži“, zadaj zadržavanje, izaberi ko ide i vozila. Mesto bez lokacije možeš dodati, ali vožnja do njega se ne računa.",
+      "no": "Nema fiksno vreme „Stići do“, izlet sa cenom, dan prelaza u drugi hotel ni više izleta u danu.",
+      "nx": "fiksno vreme „Stići do“ za izlet",
+      "d": "Izlet se čuva u planu na uređaju ili Google Drive-u. Pretraga mesta koristi OpenStreetMap.",
+      "path": "Rute, slobodan dan, Dodaj izlet",
+      "line": "Sirogojno i Stopića pećina, dva sata zadržavanja po mestu, povratak u hotel izračunat."
+    },
+    "en": {
+      "n": "Add day trip",
+      "s": "A day trip from the hotel and back",
+      "is": "A trip from the hotel to one or more places, with a stay at each. The return to the hotel is worked out by itself.",
+      "pb": "Planner: day trips on free days without a spreadsheet",
+      "pt": "On day two the pupils go from the hotel on Zlatibor to Sirogojno and Stopića cave. The planner enters both places and the stay, chooses who goes and which vehicles, and TOMA works out when they are back.",
+      "tm": "On a free day tap Add day trip. Type a name, find places with Search, set the stay, choose who goes and the vehicles. You can add a place without a location, but the drive to it is not counted.",
+      "no": "No fixed Arrive-by time, no trip with a price, no transfer day to another hotel and no several trips in one day.",
+      "nx": "a fixed Arrive-by time for a day trip",
+      "d": "The trip is kept in the plan on your device or Google Drive. Place search uses OpenStreetMap.",
+      "path": "Routes, free day, Add day trip",
+      "line": "Sirogojno and Stopića cave, two hours at each place, return to the hotel calculated."
+    }
+  },
+  {
+    "id": "rute-navigacija",
+    "feat": "RU11",
+    "tier": "on",
+    "needs": "none",
+    "open": "#/rute",
+    "kw": {
+      "sr": "navigacija otvori u google maps waze apple mape kopiraj adresu stanica hotel",
+      "en": "navigation open in google maps waze apple maps copy address stop hotel"
+    },
+    "doc": [],
+    "rid": null,
+    "sr": {
+      "n": "Navigacija",
+      "s": "Stanica ili hotel u aplikaciji za mape",
+      "is": "Otvara stanicu ili hotel u aplikaciji za mape, po tačnoj igli. Možeš i da kopiraš adresu.",
+      "pb": "Planer i vozač: bez ukucavanja adrese",
+      "pt": "Vozač stigne u Kraljevo i ne zna tačno gde je stanica. Dodirne Navigacija, a Waze ili Google Maps otvori tačnu tačku, pa ne mora da kuca adresu.",
+      "tm": "Dodirni stanicu ili hotel, pa Navigacija. Izaberi Google Maps, Waze ili Apple Mape, ili Kopiraj adresu. Na iPhone-u se izbor pita jednom i pamti; na Androidu telefon bira aplikaciju.",
+      "no": "Ne vodi navigaciju sama i ne prati vozilo uživo.",
+      "d": "Zapamćen izbor aplikacije ostaje samo na tom uređaju; adresa se ne šalje nikome osim aplikaciji koju otvoriš.",
+      "path": "Rute, stanica, Navigacija",
+      "line": "Stanica u Kraljevu otvorena u Waze-u po tačnoj igli, bez ukucavanja adrese."
+    },
+    "en": {
+      "n": "Navigation",
+      "s": "A stop or hotel in your maps app",
+      "is": "Opens a stop or hotel in your maps app, on the exact pin. You can also copy the address.",
+      "pb": "Planner and driver: no typing of addresses",
+      "pt": "The driver arrives in Kraljevo and does not know exactly where the stop is. He taps Navigate, and Waze or Google Maps opens the exact point, so there is no address to type.",
+      "tm": "Tap a stop or hotel, then Navigate. Choose Google Maps, Waze or Apple Maps, or Copy address. On iPhone TOMA asks once and remembers; on Android the phone picks the app.",
+      "no": "Does not navigate by itself and does not track the vehicle live.",
+      "d": "The remembered app choice stays only on that device; the address goes nowhere except to the app you open.",
+      "path": "Routes, stop, Navigate",
+      "line": "Kraljevo stop opened in Waze on the exact pin, no address typed."
+    }
+  },
+  {
+    "id": "rute-javljanja",
+    "feat": "RU13",
+    "tier": "on",
+    "needs": "none",
+    "open": "#/rute",
+    "kw": {
+      "sr": "javljanja sa puta krenuli stigli kasnimo problem poruka vozaca TOMA/1 poslednja javljanja",
+      "en": "reports from the road left arrived running late problem driver message TOMA/1 latest reports"
+    },
+    "doc": [],
+    "rid": "E56",
+    "sr": {
+      "n": "Javljanja sa puta",
+      "s": "Vozač javi, ti upišeš",
+      "is": "Planer zalepi poruku vozača ili vodiča koja se završava sa [TOMA/1 …] ili ručno upiše Krenuli, Stigli, Kasnimo ili Problem.",
+      "pb": "Planer: da zna gde je autobus",
+      "pt": "Vozač sa Zlatibora pošalje Viberom da kasni pola sata zbog kolone. Planer zalepi poruku, pritisne Pročitaj i na vozilu piše „Kasni 30 min“, pa može da pozove hotel.",
+      "tm": "U meniju vozila izaberi „Javljanja sa puta“. Zalepi poruku i pritisni Pročitaj, ili upiši status ručno. „Poslednja javljanja“ čuvaju istoriju, a svako javljanje važi 36 sati.",
+      "no": "Ne prati vozilo uživo niti sama šalje poruke. Pripremljene poruke za roditelje posle „Kasnimo“ još nema.",
+      "nx": "pripremljena poruka roditeljima posle javljanja da kasnimo",
+      "d": "Javljanja se čuvaju u planu na uređaju ili Google Drive-u. Poruka stiže tvojom aplikacijom, a TOMA je samo pročita kad je zalepiš.",
+      "path": "Rute, vozilo, Javljanja sa puta",
+      "line": "Vozač javio kasnimo 30 min zbog kolone; planer zalepio poruku i zvao hotel."
+    },
+    "en": {
+      "n": "Reports from the road",
+      "s": "The driver reports, you record it",
+      "is": "The planner pastes a driver's or guide's message that ends with [TOMA/1 …], or enters Left, Arrived, Running late or Problem by hand.",
+      "pb": "Planner: to know where the bus is",
+      "pt": "A driver on the way from Zlatibor sends a Viber message that he is half an hour late. The planner pastes it, presses Read, and the vehicle shows Late 30 min, so she can call the hotel.",
+      "tm": "In the vehicle menu choose Reports from the road. Paste the message and press Read, or enter a status by hand. Latest reports keep the history, and each report is valid for 36 hours.",
+      "no": "Does not track the vehicle live or send messages by itself. A prepared parent message after Running late does not exist yet.",
+      "nx": "a prepared parent message after a running-late report",
+      "d": "Reports are kept in the plan on your device or Google Drive. The message arrives through your own app; TOMA only reads it when you paste it.",
+      "path": "Routes, vehicle, Reports from the road",
+      "line": "Driver reported running 30 min late because of a queue; planner pasted it and called the hotel."
+    }
   }
- },
- {
-  "id": "rute-zakljucaj",
-  "feat": "RU02",
-  "tier": "on",
-  "needs": "none",
-  "open": "#/rute",
-  "kw": {
-   "sr": "zakljucaj vozilo katanac putnici ostaju redosled stanica otkljucaj sve",
-   "en": "lock vehicle padlock travelers stay stop order unlock all"
-  },
-  "doc": [],
-  "rid": "E14",
-  "sr": {
-   "n": "Zaključavanje",
-   "s": "Optimizuj ne sme da menja",
-   "is": "Katanac na vozilu: putnici ostaju u njemu i redosled stanica ostaje. Optimizuj slaže ostatak oko zaključanog vozila.",
-   "pb": "Planer: da ručni dogovor preživi Optimizuj",
-   "pt": "Dogovorila si sa školom iz Valjeva da njihov autobus ide svojim putem. Zaključaš ga, pa Optimizuj ostalim vozilima slaže putnike, a Valjevo ostaje tačno kako si složila.",
-   "tm": "Dodirni katanac pored vozila ili „Zaključavanje…“ u meniju. Izaberi „Putnici ostaju u ovom vozilu“ i/ili „Redosled stanica ostaje“. „Otključaj sve“ skida sve brave.",
-   "no": "Ne može da veže celu grupu za vozilo niti da zada ručno vreme polaska po vozilu.",
-   "nx": "vezivanje grupe za vozilo i ručno vreme polaska",
-   "d": "Brava se čuva u planu i važi dok je ne skineš, i posle novog uvoza putnika.",
-   "path": "Rute, vozilo, katanac",
-   "line": "Autobus iz Valjeva zaključan: putnici i redosled ostaju, Optimizuj slaže druga vozila."
-  },
-  "en": {
-   "n": "Locks",
-   "s": "What Optimize may not change",
-   "is": "A padlock on a vehicle: its travelers stay in it and its stop order stays. Optimize arranges the rest around the locked vehicle.",
-   "pb": "Planner: keep a manual deal through Optimize",
-   "pt": "You agreed with the Valjevo school that their bus keeps its own route. You lock it, Optimize rearranges the other vehicles, and Valjevo stays exactly as you set it.",
-   "tm": "Tap the padlock next to a vehicle or Locks… in its menu. Choose Travelers stay in this vehicle and/or The stop order stays. Unlock all removes every lock.",
-   "no": "Cannot tie a whole group to a vehicle or set a manual start time per vehicle.",
-   "nx": "tying a group to a vehicle and a manual start time",
-   "d": "The lock is kept in the plan and stays until you remove it, also after a new import of travelers.",
-   "path": "Routes, vehicle, padlock",
-   "line": "Valjevo bus locked: travelers and order stay, Optimize rearranges the other vehicles."
-  }
- },
- {
-  "id": "rute-redosled",
-  "feat": "RU05",
-  "tier": "on",
-  "needs": "none",
-  "open": "#/rute",
-  "kw": {
-   "sr": "redosled stanica pomeri ranije kasnije stanica vreme dolaska prečica",
-   "en": "stop order move earlier later stop arrival time shortcut keyboard"
-  },
-  "doc": [],
-  "rid": null,
-  "sr": {
-   "n": "Redosled stanica",
-   "s": "Pomeri stanicu ranije ili kasnije",
-   "is": "U meniju stanice biraš „Pomeri ranije“ ili „Pomeri kasnije“. Vremena dolaska se preračunavaju.",
-   "pb": "Planer: kad znaš bolji put od računara",
-   "pt": "Vozač iz Čačka javi da je most kod Ivanjice u radovima. Planer pomeri Gornji Milanovac pre Čačka, a vremena svih narednih stanica se sama preračunaju.",
-   "tm": "Dodirni stanicu pa Pomeri ranije ili Pomeri kasnije. Na računaru izaberi stanicu i pritisni Alt+↑ ili Alt+↓. Zaključano vozilo čuva redosled dok ga ne otključaš.",
-   "no": "Ne vuče stanice prstom i ne predlaže redosled; za predlog koristi Optimizuj.",
-   "d": "Novi redosled se upisuje u plan na tvom uređaju ili Google Drive-u, a vozač ga vidi pri sledećem slanju linka.",
-   "path": "Rute, stanica, Pomeri ranije",
-   "line": "Čačak pomeren iza Gornjeg Milanovca, vremena ostalih stanica se preračunala sama."
-  },
-  "en": {
-   "n": "Stop order",
-   "s": "Move a stop earlier or later",
-   "is": "In the stop menu you choose Move earlier or Move later. The arrival times are worked out again.",
-   "pb": "Planner: when you know a better way than the computer",
-   "pt": "The driver from Čačak reports roadworks near Ivanjica. The planner moves Gornji Milanovac before Čačak, and the times of all following stops are recalculated by themselves.",
-   "tm": "Tap a stop, then Move earlier or Move later. On a computer select the stop and press Alt+↑ or Alt+↓. A locked vehicle keeps its order until you unlock it.",
-   "no": "Does not drag stops with a finger and does not suggest an order; for a suggestion use Optimize.",
-   "d": "The new order is written to the plan on your device or Google Drive, and the driver sees it the next time you send the link.",
-   "path": "Routes, stop, Move earlier",
-   "line": "Čačak moved after Gornji Milanovac, the times of the other stops recalculated by themselves."
-  }
- },
- {
-  "id": "rute-dodeli",
-  "feat": "RU06",
-  "tier": "on",
-  "needs": "none",
-  "open": "#/rute",
-  "kw": {
-   "sr": "dodeli vozilu premesti putnika drugo vozilo slobodna mesta puno",
-   "en": "assign to vehicle move traveler other vehicle free seats full"
-  },
-  "doc": [],
-  "rid": null,
-  "sr": {
-   "n": "Dodeli vozilu…",
-   "s": "Premesti putnika u drugo vozilo",
-   "is": "Premešta jednog putnika u drugo vozilo koje prolazi kroz njegovo mesto polaska. Vidiš slobodna mesta, a puno vozilo piše „Puno“.",
-   "pb": "Planer: kad jedan putnik promeni plan",
-   "pt": "Baka iz Kraljeva ipak želi da putuje sa unukom iz drugog autobusa. Planer otvori njenu stanicu, izabere Dodeli vozilu i vidi koje vozilo ima slobodno mesto.",
-   "tm": "Dodirni putnika na stanici, izaberi „Dodeli vozilu…“. Lista „Vozilo za: ime“ nudi samo vozila koja staju kod njegovog polazišta, sa brojem slobodnih mesta.",
-   "no": "Ne nudi vozilo koje ne prolazi kroz putnikovo mesto polaska i ne premešta celu grupu odjednom.",
-   "d": "Promena se upisuje u plan na tvom uređaju ili Google Drive-u.",
-   "path": "Rute, stanica, Dodeli vozilu",
-   "line": "Putnica iz Kraljeva prebačena u autobus u kom putuje unuk; Puno označava ostale."
-  },
-  "en": {
-   "n": "Assign to vehicle…",
-   "s": "Move one traveler to another vehicle",
-   "is": "Moves one traveler to another vehicle that passes through their pickup place. You see the free seats, and a full vehicle says Full.",
-   "pb": "Planner: when one traveler changes plans",
-   "pt": "A grandmother from Kraljevo wants to travel with her grandson in another bus after all. The planner opens her stop, chooses Assign to vehicle and sees which vehicle has a free seat.",
-   "tm": "Tap the traveler at a stop and choose Assign to vehicle…. The list Vehicle for: name offers only vehicles that stop at their pickup place, with the number of free seats.",
-   "no": "Does not offer a vehicle that does not pass the traveler's pickup place and does not move a whole group at once.",
-   "d": "The change is written to the plan on your device or Google Drive.",
-   "path": "Routes, stop, Assign to vehicle",
-   "line": "Grandmother from Kraljevo moved to the bus her grandson rides; the other vehicles show Full."
-  }
- },
- {
-  "id": "rute-bez-prevoza",
-  "feat": "RU07",
-  "tier": "on",
-  "needs": "none",
-  "open": "#/rute",
-  "kw": {
-   "sr": "putnici bez prevoza nema vozila razlog porodica veca od vozila nema mesto polaska",
-   "en": "travelers without transport no vehicle reason family too big no pickup place"
-  },
-  "doc": [],
-  "rid": null,
-  "sr": {
-   "n": "Putnici bez prevoza",
-   "s": "Ko nema vozilo i zašto",
-   "is": "Lista putnika koje nijedno vozilo ne pokriva. Uz svakog piše razlog, na primer da nema mesto polaska ili nije u vozilu.",
-   "pb": "Planer: da nijedno dete ne ostane na stanici",
-   "pt": "Pred polazak planer otvori Rute i vidi petoro bez prevoza. Kod troje piše da nemaju mesto polaska, pa ga upiše u grupi, a za ostale pokrene Optimizuj.",
-   "tm": "Otvori Rute i pogledaj blok „Putnici bez prevoza“. Razlog kaže šta da ispraviš: dodaj mesto polaska, hotel sa lokacijom, vozilo ili pokreni Optimizuj. Broj se menja kad popraviš.",
-   "no": "Ne dodeljuje prevoz sama i ne obaveštava putnike; ispravku radiš ti.",
-   "d": "Lista se računa iz plana na uređaju; ništa se ne šalje ni čuva posebno.",
-   "path": "Rute, Putnici bez prevoza",
-   "line": "Pet putnika bez prevoza: troje bez mesta polaska, dvoje samo pokrenu Optimizuj."
-  },
-  "en": {
-   "n": "Passengers without transport",
-   "s": "Who has no vehicle and why",
-   "is": "A list of travelers that no vehicle covers. Each one shows the reason, for example no pickup place or not in a vehicle.",
-   "pb": "Planner: so no child is left at the stop",
-   "pt": "Before departure the planner opens Routes and sees five travelers without transport. Three have no pickup place, so she adds it in the group, and for the rest she runs Optimize.",
-   "tm": "Open Routes and look at the block Passengers without transport. The reason tells you what to fix: add a pickup place, a hotel with a location, a vehicle, or run Optimize. The count drops as you fix it.",
-   "no": "Does not assign transport by itself and does not notify travelers; you do the fixing.",
-   "d": "The list is worked out from the plan on your device; nothing is sent or stored separately.",
-   "path": "Routes, Passengers without transport",
-   "line": "Five travelers without transport: three lack a pickup place, two just need Optimize."
-  }
- },
- {
-  "id": "rute-dani",
-  "feat": "RU08",
-  "tier": "on",
-  "needs": "none",
-  "open": "#/rute",
-  "kw": {
-   "sr": "dani putovanja traka polazak povratak dan na odredistu slobodan dan",
-   "en": "days of the trip strip departure return free day at destination"
-  },
-  "doc": [],
-  "rid": null,
-  "sr": {
-   "n": "Dani putovanja",
-   "s": "Traka dana iznad mape",
-   "is": "Traka iznad mape: Polazak, dani na odredištu i Povratak. Pravi se sama od datuma polaska do datuma povratka.",
-   "pb": "Planer: jedan plan za sve dane puta",
-   "pt": "Ekskurzija na Zlatibor traje četiri dana. Traka pokazuje polazak, dva dana u hotelu i povratak. Na slobodnom danu piše da vožnje nema, a planer lako doda izlet.",
-   "tm": "Upiši datume polaska i povratka u Putovanjima; dani se prave sami. Dodirni dan da vidiš njegove rute. Na danu bez vožnje piše „grupa je u hotelu“.",
-   "no": "Ne pravi dane van datuma putovanja; izlet izvan tih datuma se briše.",
-   "d": "Dani se računaju iz datuma u planu na uređaju; ne čuvaju se posebno.",
-   "path": "Rute, Dani putovanja",
-   "line": "Zlatibor, četiri dana: polazak, dva dana u hotelu, povratak; vožnja samo prvog i poslednjeg."
-  },
-  "en": {
-   "n": "Days of the trip",
-   "s": "A day strip above the map",
-   "is": "A strip above the map: Departure, days at the destination and Return. It is made by itself from the departure date to the return date.",
-   "pb": "Planner: one plan for every day of the trip",
-   "pt": "A school trip to Zlatibor lasts four days. The strip shows departure, two days at the hotel and return. A free day says there is no driving, and the planner can easily add a day trip.",
-   "tm": "Enter the departure and return dates in Trips; the days are made by themselves. Tap a day to see its routes. A day without driving says the group is at the hotel.",
-   "no": "Does not make days outside the trip dates; a day trip outside those dates is removed.",
-   "d": "The days are worked out from the dates in the plan on your device; they are not stored separately.",
-   "path": "Routes, Days of the trip",
-   "line": "Zlatibor, four days: departure, two days at the hotel, return; driving only on the first and last."
-  }
- },
- {
-  "id": "rute-povratak",
-  "feat": "RU09",
-  "tier": "on",
-  "needs": "none",
-  "open": "#/rute",
-  "kw": {
-   "sr": "napravi povratak povratna ruta napravi ponovo promeni vozilo polazak iz hotela",
-   "en": "make return way home rebuild change vehicle leaving the hotel"
-  },
-  "doc": [],
-  "rid": "E13",
-  "sr": {
-   "n": "Napravi povratak",
-   "s": "Povratak iz polaska jednim dodirom",
-   "is": "Pravi povratak iz polaska: ista vozila, stanice obrnutim redom. Posle toga ga menjaš kao polazak. Vozač dobija svoj list.",
-   "pb": "Planer: da povratak ne računa ispočetka",
-   "pt": "Posle polaska za Zlatibor planer upiše vreme odjave iz hotela i pritisne Napravi povratak. Autobusi voze istim putnicima unazad, a vozač dobija posebnu stranicu sa datumom povratka.",
-   "tm": "Izaberi dan Povratak, upiši „Polazak iz hotela“ i pritisni Napravi povratak. Menjaš redosled u meniju stanice i vozilo kroz Promeni vozilo. Ako se polazak promeni, „Napravi ponovo“ pita pre brisanja izmena.",
-   "no": "Ne optimizuje povratak; redosled menjaš ručno. Ne pravi povratak bez prethodno napravljenog polaska.",
-   "nx": "optimizacija povratka",
-   "d": "Povratak se čuva u planu na uređaju ili Google Drive-u. Vozač ga dobija kao svoj link koji važi do tri dana posle povratka.",
-   "path": "Rute, Povratak, Napravi povratak",
-   "line": "Povratak sa Zlatibora napravljen iz polaska; vozač dobija stranicu sa datumom povratka."
-  },
-  "en": {
-   "n": "Make return",
-   "s": "Return built from departure in one tap",
-   "is": "Builds the return from the departure: same vehicles, stops in reverse order. Then you change it like the departure. The driver gets their own page.",
-   "pb": "Planner: so the way home is not planned from scratch",
-   "pt": "After the departure for Zlatibor, the planner enters the hotel check-out time and presses Make return. The buses carry the same travelers backwards, and the driver gets a separate page dated the return day.",
-   "tm": "Choose the Return day, enter Leaving the hotel and press Make return. Change the order in the stop menu and the vehicle through Change vehicle. If the departure changes, Make again asks before deleting your edits.",
-   "no": "Does not optimize the return; you change the order by hand. Cannot make a return before a departure exists.",
-   "nx": "optimizing the return",
-   "d": "The return is kept in the plan on your device or Google Drive. The driver gets it as their own link that is valid until three days after the return.",
-   "path": "Routes, Return, Make return",
-   "line": "Return from Zlatibor made from the departure; the driver gets a page with the return date."
-  }
- },
- {
-  "id": "rute-izlet",
-  "feat": "RU10",
-  "tier": "on",
-  "needs": "none",
-  "open": "#/rute",
-  "kw": {
-   "sr": "dodaj izlet dnevni izlet iz hotela mesta zadrzavanje vozila povratak u hotel",
-   "en": "add day trip excursion from hotel places stay vehicles back at hotel"
-  },
-  "doc": [],
-  "rid": "E7",
-  "sr": {
-   "n": "Dodaj izlet",
-   "s": "Dnevni izlet iz hotela i nazad",
-   "is": "Izlet iz hotela do jednog ili više mesta, sa zadržavanjem po mestu. Povratak u hotel se izračuna sam.",
-   "pb": "Planer: izleti na slobodne dane bez tabele",
-   "pt": "Drugog dana đaci idu iz hotela na Zlatiboru u Sirogojno i Stopića pećinu. Planer unese oba mesta i zadržavanje, izabere ko ide i vozila, a TOMA izračuna kad se vraćaju.",
-   "tm": "Na slobodnom danu dodirni „Dodaj izlet“. Upiši naziv, pronađi mesta preko „Traži“, zadaj zadržavanje, izaberi ko ide i vozila. Mesto bez lokacije možeš dodati, ali vožnja do njega se ne računa.",
-   "no": "Nema fiksno vreme „Stići do“, izlet sa cenom, dan prelaza u drugi hotel ni više izleta u danu.",
-   "nx": "fiksno vreme „Stići do“ za izlet",
-   "d": "Izlet se čuva u planu na uređaju ili Google Drive-u. Pretraga mesta koristi OpenStreetMap.",
-   "path": "Rute, slobodan dan, Dodaj izlet",
-   "line": "Sirogojno i Stopića pećina, dva sata zadržavanja po mestu, povratak u hotel izračunat."
-  },
-  "en": {
-   "n": "Add day trip",
-   "s": "A day trip from the hotel and back",
-   "is": "A trip from the hotel to one or more places, with a stay at each. The return to the hotel is worked out by itself.",
-   "pb": "Planner: day trips on free days without a spreadsheet",
-   "pt": "On day two the pupils go from the hotel on Zlatibor to Sirogojno and Stopića cave. The planner enters both places and the stay, chooses who goes and which vehicles, and TOMA works out when they are back.",
-   "tm": "On a free day tap Add day trip. Type a name, find places with Search, set the stay, choose who goes and the vehicles. You can add a place without a location, but the drive to it is not counted.",
-   "no": "No fixed Arrive-by time, no trip with a price, no transfer day to another hotel and no several trips in one day.",
-   "nx": "a fixed Arrive-by time for a day trip",
-   "d": "The trip is kept in the plan on your device or Google Drive. Place search uses OpenStreetMap.",
-   "path": "Routes, free day, Add day trip",
-   "line": "Sirogojno and Stopića cave, two hours at each place, return to the hotel calculated."
-  }
- },
- {
-  "id": "rute-navigacija",
-  "feat": "RU11",
-  "tier": "on",
-  "needs": "none",
-  "open": "#/rute",
-  "kw": {
-   "sr": "navigacija otvori u google maps waze apple mape kopiraj adresu stanica hotel",
-   "en": "navigation open in google maps waze apple maps copy address stop hotel"
-  },
-  "doc": [],
-  "rid": null,
-  "sr": {
-   "n": "Navigacija",
-   "s": "Stanica ili hotel u aplikaciji za mape",
-   "is": "Otvara stanicu ili hotel u aplikaciji za mape, po tačnoj igli. Možeš i da kopiraš adresu.",
-   "pb": "Planer i vozač: bez ukucavanja adrese",
-   "pt": "Vozač stigne u Kraljevo i ne zna tačno gde je stanica. Dodirne Navigacija, a Waze ili Google Maps otvori tačnu tačku, pa ne mora da kuca adresu.",
-   "tm": "Dodirni stanicu ili hotel, pa Navigacija. Izaberi Google Maps, Waze ili Apple Mape, ili Kopiraj adresu. Na iPhone-u TOMU pita jednom i pamti izbor; na Androidu telefon bira aplikaciju.",
-   "no": "Ne vodi navigaciju sama i ne prati vozilo uživo.",
-   "d": "Zapamćen izbor aplikacije ostaje samo na tom uređaju; adresa se ne šalje nikome osim aplikaciji koju otvoriš.",
-   "path": "Rute, stanica, Navigacija",
-   "line": "Stanica u Kraljevu otvorena u Waze-u po tačnoj igli, bez ukucavanja adrese."
-  },
-  "en": {
-   "n": "Navigation",
-   "s": "A stop or hotel in your maps app",
-   "is": "Opens a stop or hotel in your maps app, on the exact pin. You can also copy the address.",
-   "pb": "Planner and driver: no typing of addresses",
-   "pt": "The driver arrives in Kraljevo and does not know exactly where the stop is. He taps Navigate, and Waze or Google Maps opens the exact point, so there is no address to type.",
-   "tm": "Tap a stop or hotel, then Navigate. Choose Google Maps, Waze or Apple Maps, or Copy address. On iPhone TOMA asks once and remembers; on Android the phone picks the app.",
-   "no": "Does not navigate by itself and does not track the vehicle live.",
-   "d": "The remembered app choice stays only on that device; the address goes nowhere except to the app you open.",
-   "path": "Routes, stop, Navigate",
-   "line": "Kraljevo stop opened in Waze on the exact pin, no address typed."
-  }
- },
- {
-  "id": "rute-javljanja",
-  "feat": "RU13",
-  "tier": "on",
-  "needs": "none",
-  "open": "#/rute",
-  "kw": {
-   "sr": "javljanja sa puta krenuli stigli kasnimo problem poruka vozaca TOMA/1 poslednja javljanja",
-   "en": "reports from the road left arrived running late problem driver message TOMA/1 latest reports"
-  },
-  "doc": [],
-  "rid": "E56",
-  "sr": {
-   "n": "Javljanja sa puta",
-   "s": "Vozač javi, ti upišeš",
-   "is": "Planer zalepi poruku vozača ili vodiča koja se završava sa [TOMA/1 …] ili ručno upiše Krenuli, Stigli, Kasnimo ili Problem.",
-   "pb": "Planer: da zna gde je autobus",
-   "pt": "Vozač sa Zlatibora pošalje Viberom da kasni pola sata zbog kolone. Planer zalepi poruku, pritisne Pročitaj i na vozilu piše „Kasni 30 min“, pa može da pozove hotel.",
-   "tm": "U meniju vozila izaberi „Javljanja sa puta“. Zalepi poruku i pritisni Pročitaj, ili upiši status ručno. „Poslednja javljanja“ čuvaju istoriju, a svako javljanje važi 36 sati.",
-   "no": "Ne prati vozilo uživo niti sama šalje poruke. Pripremljene poruke za roditelje posle „Kasnimo“ još nema.",
-   "nx": "pripremljena poruka roditeljima posle javljanja da kasnimo",
-   "d": "Javljanja se čuvaju u planu na uređaju ili Google Drive-u. Poruka stiže tvojom aplikacijom, a TOMA je samo pročita kad je zalepiš.",
-   "path": "Rute, vozilo, Javljanja sa puta",
-   "line": "Vozač javio kasnimo 30 min zbog kolone; planer zalepio poruku i zvao hotel."
-  },
-  "en": {
-   "n": "Reports from the road",
-   "s": "The driver reports, you record it",
-   "is": "The planner pastes a driver's or guide's message that ends with [TOMA/1 …], or enters Left, Arrived, Running late or Problem by hand.",
-   "pb": "Planner: to know where the bus is",
-   "pt": "A driver on the way from Zlatibor sends a Viber message that he is half an hour late. The planner pastes it, presses Read, and the vehicle shows Late 30 min, so she can call the hotel.",
-   "tm": "In the vehicle menu choose Reports from the road. Paste the message and press Read, or enter a status by hand. Latest reports keep the history, and each report is valid for 36 hours.",
-   "no": "Does not track the vehicle live or send messages by itself. A prepared parent message after Running late does not exist yet.",
-   "nx": "a prepared parent message after a running-late report",
-   "d": "Reports are kept in the plan on your device or Google Drive. The message arrives through your own app; TOMA only reads it when you paste it.",
-   "path": "Routes, vehicle, Reports from the road",
-   "line": "Driver reported running 30 min late because of a queue; planner pasted it and called the hotel."
-  }
- }
 ]

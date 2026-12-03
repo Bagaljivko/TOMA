@@ -1,849 +1,849 @@
 [
- {
-  "tier": "on",
-  "needs": "key",
-  "open": "#/podaci",
-  "doc": [],
-  "rid": null,
-  "id": "podaci-fotografisi",
-  "feat": "DA02",
-  "kw": {
-   "sr": "fotografisi spisak slika papir kamera telefon uvoz fotografija",
-   "en": "photograph list photo paper camera phone import picture"
+  {
+    "tier": "on",
+    "needs": "key",
+    "open": "#/podaci",
+    "doc": [],
+    "rid": null,
+    "id": "podaci-fotografisi",
+    "feat": "DA02",
+    "kw": {
+      "sr": "fotografisi spisak slika papir kamera telefon uvoz fotografija",
+      "en": "photograph list photo paper camera phone import picture"
+    },
+    "sr": {
+      "n": "Fotografiši spisak",
+      "s": "Papirni spisak postaje redovi za pregled",
+      "is": "Slikaš papirni spisak telefonom, a Gemini iz slike izvuče redove. Ti ih proveriš pre uvoza; ništa ne ulazi u plan samo.",
+      "ex": "Ime|Razred\nIva K.|VII-1\nNikola D.|VII-1",
+      "pb": "Razredna koja donosi samo papir",
+      "pt": "Razredna iz Kragujevca stavi spisak sa potpisima roditelja na sto. Planer ga slika telefonom, vidi redove, ispravi dva pogrešno pročitana imena i uveze.",
+      "tm": "Na telefonu dodirni Fotografiši na kartici Spisak putnika, slikaj papir. Slika se pre slanja smanji. Zatim proveri označena polja i uvezi.",
+      "no": "Ne čita rukopis bez greške. Ne radi bez tvog Gemini ključa; dugme se vidi samo na dodirnim ekranima.",
+      "d": "Slika ide Google-u (Gemini) tek posle tvoje saglasnosti, preko tvog ključa. Uvezeni redovi ostaju na uređaju, a po želji na tvom Drajvu.",
+      "k": "Tvoj Gemini ključ",
+      "path": "Podaci, Spisak putnika, Fotografiši",
+      "line": "Razredna VII-1 donese papirni spisak od 28 đaka, planer ga slika u hodniku škole."
+    },
+    "en": {
+      "n": "Photograph a list",
+      "s": "A paper list becomes rows to check",
+      "is": "You photograph a paper list and Gemini pulls rows out of the picture. You check them before the import; nothing enters the plan by itself.",
+      "ex": "Name|Class\nIva K.|VII-1\nNikola D.|VII-1",
+      "pb": "A class teacher who only has paper",
+      "pt": "A class teacher from Kragujevac puts the signed list on the desk. The planner photographs it, sees the rows, fixes two misread names and imports.",
+      "tm": "On a phone tap Photograph on the Passenger list card and shoot the paper. The picture is shrunk before sending. Then check the flagged fields and import.",
+      "no": "It does not read handwriting without errors. It needs your Gemini key; the button shows only on touch screens.",
+      "d": "The picture goes to Google (Gemini) only after your consent, with your key. Imported rows stay on the device, and optionally on your Drive.",
+      "k": "Your Gemini key",
+      "path": "Data, Passenger list, Photograph",
+      "line": "Class VII-1 brings a paper list of 28 pupils, the planner photographs it in the school corridor."
+    }
   },
-  "sr": {
-   "n": "Fotografiši spisak",
-   "s": "Papirni spisak postaje redovi za pregled",
-   "is": "Slikaš papirni spisak telefonom, a Gemini iz slike izvuče redove. Ti ih proveriš pre uvoza; ništa ne ulazi u plan samo.",
-   "ex": "Ime|Razred\nIva K.|VII-1\nNikola D.|VII-1",
-   "pb": "Razredna koja donosi samo papir",
-   "pt": "Razredna iz Kragujevca stavi spisak sa potpisima roditelja na sto. Planer ga slika telefonom, vidi redove, ispravi dva pogrešno pročitana imena i uveze.",
-   "tm": "Na telefonu dodirni Fotografiši na kartici Spisak putnika, slikaj papir. Slika se pre slanja smanji. Zatim proveri označena polja i uvezi.",
-   "no": "Ne čita rukopis bez greške. Ne radi bez tvog Gemini ključa; dugme se vidi samo na dodirnim ekranima.",
-   "d": "Slika ide Google-u (Gemini) tek posle tvoje saglasnosti, preko tvog ključa. Uvezeni redovi ostaju na uređaju, a po želji na tvom Drajvu.",
-   "k": "Tvoj Gemini ključ",
-   "path": "Podaci, Spisak putnika, Fotografiši",
-   "line": "Razredna VII-1 donese papirni spisak od 28 đaka, planer ga slika u hodniku škole."
+  {
+    "tier": "on",
+    "needs": "key",
+    "open": "#/podaci",
+    "doc": [],
+    "rid": null,
+    "id": "podaci-nalepi",
+    "feat": "DA03",
+    "kw": {
+      "sr": "nalepi tekst lepljenje poruka viber tabela excel kopiraj spisak",
+      "en": "paste text message viber table excel copy list"
+    },
+    "sr": {
+      "n": "Nalepi tekst",
+      "s": "Poruka ili tabela postaje spisak",
+      "is": "Nalepiš spisak iz poruke ili e-maila, a Gemini izvuče redove. Redovi nalepljeni iz Excela ulaze odmah, bez veštačke inteligencije.",
+      "ex": "Ime|Telefon\nPera M.|064 111\nSara T.|063 222",
+      "pb": "Spisak stigne kao poruka, ne kao fajl",
+      "pt": "Vođa seniorske ekskurzije u Sokobanju pošalje imena penzionera u jednoj Viber poruci. Planer je kopira, nalepi u TOMU, proveri redove i uveze.",
+      "tm": "Dodirni Nalepi tekst, nalepi poruku i Pročitaj. Na računaru nalepi redove iz Excela bilo gde na ekranu uvoza. Pregled je isti kao za fajl.",
+      "no": "Ne pogađa podatke kojih nema u tekstu. Čitanje poruke traži Gemini ključ; nalepljena tabela iz Excela ne traži.",
+      "d": "Nalepljena tabela iz Excela ostaje na uređaju. Tekst poruke ide Google-u (Gemini) tek posle tvoje saglasnosti, preko tvog ključa.",
+      "k": "Gemini ključ, samo za poruke",
+      "path": "Podaci, Nalepi tekst",
+      "line": "Vođa seniora pošalje imena u Viber poruci, planer je nalepi i dobije red za svakog."
+    },
+    "en": {
+      "n": "Paste text",
+      "s": "A message or table becomes a list",
+      "is": "You paste a list from a message or e-mail and Gemini pulls out rows. Rows pasted from Excel go in at once, without AI.",
+      "ex": "Name|Phone\nPera M.|064 111\nSara T.|063 222",
+      "pb": "The list arrives as a message, not a file",
+      "pt": "The leader of a seniors trip to Sokobanja sends the pensioners' names in one Viber message. The planner copies it, pastes it into TOMA, checks the rows and imports.",
+      "tm": "Tap Paste text, paste the message and Read. On a computer paste rows from Excel anywhere on the import screen. The review is the same as for a file.",
+      "no": "It cannot guess data that is not in the text. Reading a message needs a Gemini key; a table pasted from Excel does not.",
+      "d": "A table pasted from Excel stays on the device. Message text goes to Google (Gemini) only after your consent, with your key.",
+      "k": "Gemini key, only for messages",
+      "path": "Data, Paste text",
+      "line": "A seniors' leader sends names in a Viber message, the planner pastes it and gets one row per person."
+    }
   },
-  "en": {
-   "n": "Photograph a list",
-   "s": "A paper list becomes rows to check",
-   "is": "You photograph a paper list and Gemini pulls rows out of the picture. You check them before the import; nothing enters the plan by itself.",
-   "ex": "Name|Class\nIva K.|VII-1\nNikola D.|VII-1",
-   "pb": "A class teacher who only has paper",
-   "pt": "A class teacher from Kragujevac puts the signed list on the desk. The planner photographs it, sees the rows, fixes two misread names and imports.",
-   "tm": "On a phone tap Photograph on the Passenger list card and shoot the paper. The picture is shrunk before sending. Then check the flagged fields and import.",
-   "no": "It does not read handwriting without errors. It needs your Gemini key; the button shows only on touch screens.",
-   "d": "The picture goes to Google (Gemini) only after your consent, with your key. Imported rows stay on the device, and optionally on your Drive.",
-   "k": "Your Gemini key",
-   "path": "Data, Passenger list, Photograph",
-   "line": "Class VII-1 brings a paper list of 28 pupils, the planner photographs it in the school corridor."
+  {
+    "tier": "on",
+    "needs": "none",
+    "open": "#/podaci",
+    "doc": [],
+    "rid": null,
+    "id": "podaci-provera",
+    "feat": "DA04",
+    "kw": {
+      "sr": "proveri pre uvoza pregled uvoza duplikat greska dopuni preskoci crvena polja",
+      "en": "review before import check duplicate error update skip flagged fields"
+    },
+    "sr": {
+      "n": "Proveri pre uvoza",
+      "s": "Vidiš sve pre nego što uđe u plan",
+      "is": "Pre uvoza vidiš sve redove, sumnjiva polja sa razlogom i duplikate. Za svaki red biraš: dopuni postojećeg, dodaj kao novog ili preskoči.",
+      "ex": "Ime|Stanje|Izbor\nMarko P.|već u planu|dopuni\nLena S.|novo|uvezi",
+      "pb": "Planer koji ne sme da pomeša decu",
+      "pt": "Isto dete je već u grupi VII-2, a spisak ga ponovo nosi u VII-3. TOMA ga ne uvozi bez odluke, pa planer bira da dopuni postojećeg.",
+      "tm": "Prelistaj Svi redovi, Za proveru ili Isključeni. Ispravi oznaku na polju, izaberi šta raditi sa duplikatom i pritisni Uvezi (Ctrl+Enter). Na kraju piše koliko je novo, izmenjeno i preskočeno.",
+      "no": "Ne briše ništa iz plana. Ne rešava duplikate sam, to biraš ti.",
+      "d": "Pregled se računa na uređaju. Tek Uvezi upisuje podatke u plan, a istorija uvoza ostaje uz putovanje.",
+      "path": "Podaci, uvoz, Proveri pre uvoza",
+      "line": "Spisak ima 30 redova, dva datuma rođenja su pogrešna, planer ih ispravi pre uvoza."
+    },
+    "en": {
+      "n": "Check before import",
+      "s": "You see everything before it enters the plan",
+      "is": "You see every row, flagged fields with the reason, and duplicates before importing. Per row choose: update the existing one, add as new, or skip.",
+      "ex": "Name|State|Choice\nMarko P.|in plan|update\nLena S.|new|import",
+      "pb": "A planner who must not mix up children",
+      "pt": "The same child is already in group VII-2 and the list carries them again in VII-3. TOMA does not import them without a decision, so the planner chooses to update the existing one.",
+      "tm": "Browse All rows, To check or Excluded. Fix a flagged field, choose what to do with a duplicate and press Import (Ctrl+Enter). At the end it says how many are new, changed and skipped.",
+      "no": "It deletes nothing from the plan. It does not settle duplicates itself; you choose.",
+      "d": "The review is computed on the device. Only Import writes data into the plan, and the import history stays with the trip.",
+      "path": "Data, import, Check before import",
+      "line": "The list has 30 rows, two birth dates are wrong, the planner fixes them before importing."
+    }
+  },
+  {
+    "tier": "on",
+    "needs": "none",
+    "open": "#/podaci",
+    "doc": [],
+    "rid": null,
+    "id": "podaci-primer",
+    "feat": "DA05",
+    "kw": {
+      "sr": "primer uvoza probaj bez fajla probni redovi isprobaj",
+      "en": "sample import try without file test rows"
+    },
+    "sr": {
+      "n": "Primer uvoza",
+      "s": "Isprobaj uvoz bez svog fajla",
+      "is": "Dugme Primer na svakoj kartici za uvoz pokazuje pregled uvoza na izmišljenim redovima, pa vidiš kako izgleda pre nego što uvezeš pravi spisak.",
+      "ex": "Ime|Godine\nMarko P.|13\nLena S.|12",
+      "pb": "Novi planer koji se plaši uvoza",
+      "pt": "Novi kolega u agenciji prvi put uvozi spisak. Pritisne Primer, vidi crvena polja i izbor za duplikate, pa tek onda otvori pravi fajl.",
+      "tm": "Na kartici Vozni park, Spisak putnika ili Rooming lista pritisni Primer. Otvara se isti pregled kao za pravi fajl, sa primer redovima.",
+      "no": "Redovi su izmišljeni i ne dolaze iz tvog fajla ni plana.",
+      "d": "Primer se računa na uređaju i nigde ne ide.",
+      "path": "Podaci, kartica za uvoz, Primer",
+      "line": "Novi kolega pritisne Primer pa vidi kako izgleda pregled, pre pravog spiska."
+    },
+    "en": {
+      "n": "Import sample",
+      "s": "Try the import without your own file",
+      "is": "The Sample button on each import card shows the import review on made-up rows, so you see it before importing a real list.",
+      "ex": "Name|Age\nMarko P.|13\nLena S.|12",
+      "pb": "A new planner who fears the import",
+      "pt": "A new colleague imports a list for the first time. She presses Sample, sees the flagged fields and the duplicate choice, and only then opens the real file.",
+      "tm": "On the Fleet, Passenger list or Rooming list card press Sample. The same review opens as for a real file, with sample rows.",
+      "no": "The rows are made up and come from neither your file nor your plan.",
+      "d": "The sample is computed on the device and goes nowhere.",
+      "path": "Data, import card, Sample",
+      "line": "A new colleague presses Sample and sees the review before the real list."
+    }
+  },
+  {
+    "tier": "on",
+    "needs": "none",
+    "open": "#/podaci",
+    "doc": [
+      "sablon-uvoza-primer.csv"
+    ],
+    "rid": null,
+    "id": "podaci-sablon-csv",
+    "feat": "DA06",
+    "kw": {
+      "sr": "sablon uvoza csv prazan fajl zaglavlje kolone preuzmi sablon",
+      "en": "import template csv empty file header columns download template"
+    },
+    "sr": {
+      "n": "Šablon uvoza (CSV)",
+      "s": "Prazan fajl sa pravim kolonama",
+      "is": "Link Preuzmi šablon na kartici za uvoz daje prazan CSV sa zaglavljem polja i dva primer reda, da znaš koje kolone TOMA prepoznaje.",
+      "ex": "Ime;Godine;Grupa\nMarko P.;13;VII-2\nLena S.;12;VII-2",
+      "pb": "Razredna koja pravi spisak od nule",
+      "pt": "Planer pošalje razrednoj u Čačku prazan šablon. Ona upiše đake, vrati ga, a kolone se prepoznaju bez preusmeravanja.",
+      "tm": "Na kartici za uvoz dodirni Preuzmi šablon (CSV), otvori ga u Excelu, upiši redove i vrati ga u TOMU istom karticom.",
+      "no": "Šablon ne proverava unos dok ga popunjavaš; provera je tek pri uvozu.",
+      "d": "Fajl nastaje na uređaju i preuzima se u tvoje preuzimanje. Ništa ne ide na server.",
+      "path": "Podaci, kartica za uvoz, Preuzmi šablon",
+      "line": "Planer pošalje razrednoj prazan CSV, ona ga popuni i vrati."
+    },
+    "en": {
+      "n": "Import template (CSV)",
+      "s": "An empty file with the right columns",
+      "is": "The Download template link on an import card gives an empty CSV with the field header and two sample rows, showing which columns TOMA recognises.",
+      "ex": "Name;Age;Group\nMarko P.;13;VII-2\nLena S.;12;VII-2",
+      "pb": "A teacher who builds the list from scratch",
+      "pt": "The planner sends a class teacher in Čačak the empty template. She fills in the pupils, sends it back, and the columns are recognised without re-mapping.",
+      "tm": "On an import card tap Download template (CSV), open it in Excel, type the rows and bring it back to TOMA with the same card.",
+      "no": "The template does not check entries while you fill it; checking happens at import.",
+      "d": "The file is made on the device and saved to your downloads. Nothing goes to a server.",
+      "path": "Data, import card, Download template",
+      "line": "The planner sends the teacher an empty CSV, she fills it in and sends it back."
+    }
+  },
+  {
+    "tier": "on",
+    "needs": "none",
+    "open": "#/podaci",
+    "doc": [],
+    "rid": null,
+    "id": "podaci-istorija",
+    "feat": "DA07",
+    "kw": {
+      "sr": "istorija uvoza ko je uvezao fajl kada redova",
+      "en": "import history who imported file when rows"
+    },
+    "sr": {
+      "n": "Istorija uvoza",
+      "s": "Ko je uvezao šta i kada",
+      "is": "Tabela svih uvoza na putovanju: fajl, vrsta, broj redova, kada i ko. Korisna kad se pita odakle je došao neki spisak.",
+      "ex": "Fajl|Vrsta|Redova\nspisak.xlsx|putnici|30\nbusevi.csv|vozila|3",
+      "pb": "Dvoje planera na istom putovanju",
+      "pt": "Kolega pita zašto u grupi ima 30 đaka, a ne 28. Planer otvori istoriju i vidi da je spisak uvezen dvaput, različitim fajlovima.",
+      "tm": "Na dnu uvoza pogledaj tabelu Istorija uvoza. Svaki uvoz ima fajl, vrstu, broj redova, vreme i ime onoga ko ga je uradio.",
+      "no": "Istorija ne vraća uvoz unazad. Za to postoje poništavanje i tačke vraćanja.",
+      "d": "Zapisi uvoza su deo plana: na uređaju, a ako sinhronizuješ, i na tvom Drajvu.",
+      "path": "Podaci, Uvoz, Istorija uvoza",
+      "line": "Kolega pita odakle 30 đaka, a planer u istoriji vidi dva uvoza."
+    },
+    "en": {
+      "n": "Import history",
+      "s": "Who imported what and when",
+      "is": "A table of all imports on the trip: file, kind, number of rows, when and who. Useful when someone asks where a list came from.",
+      "ex": "File|Kind|Rows\nlist.xlsx|travelers|30\nbuses.csv|vehicles|3",
+      "pb": "Two planners on the same trip",
+      "pt": "A colleague asks why a group has 30 pupils, not 28. The planner opens the history and sees the list was imported twice from different files.",
+      "tm": "At the bottom of the import page look at the Import history table. Each import has a file, kind, number of rows, time and who did it.",
+      "no": "The history does not undo an import. Undo and restore points do that.",
+      "d": "Import records are part of the plan: on the device, and on your Drive if you sync.",
+      "path": "Data, Import, Import history",
+      "line": "A colleague asks where 30 pupils came from and the planner sees two imports."
+    }
+  },
+  {
+    "tier": "on",
+    "needs": "none",
+    "open": "#/podaci",
+    "doc": [],
+    "rid": null,
+    "id": "podaci-lokacije",
+    "feat": "DA08",
+    "kw": {
+      "sr": "postavi lokacije mesta polaska geokodiranje mapa lokacija adresa openstreetmap",
+      "en": "set locations departure places geocoding map address openstreetmap"
+    },
+    "sr": {
+      "n": "Postavi lokacije",
+      "s": "Nova mesta polaska dobijaju tačku na mapi",
+      "is": "Posle uvoza TOMA ponudi da potraži lokacije novih mesta polaska. Pronađene proveravaš na mapi, jer Optimizuj preskače mesto bez lokacije.",
+      "ex": "Mesto|Lokacija\nSlavija|nađena\nKod crkve|nema",
+      "pb": "Planer koji posle uvoza pravi rute",
+      "pt": "Spisak donosi tri nova mesta polaska iz Novog Sada. Planer pritisne Postavi lokacije, proveri tačke na mapi i tek onda pušta Optimizuj.",
+      "tm": "Posle uvoza pritisni Postavi lokacije. Traži se jedno mesto u sekundi. Pogledaj svaku pronađenu tačku na mapi i, ako treba, pomeri iglu u profilu mesta.",
+      "no": "Ne pogađa nejasne nazive poput Kod crkve. Takvo mesto postavljaš ručno iglom.",
+      "d": "Ka OpenStreetMap-u (Nominatim) ide samo ukucan naziv mesta, ništa drugo. Lokacija se čuva u planu.",
+      "path": "Podaci, uvoz, Postavi lokacije",
+      "line": "Posle uvoza tri nova polazišta dobiju tačku na mapi, pa Optimizuj može da ih složi."
+    },
+    "en": {
+      "n": "Set locations",
+      "s": "New departure places get a map point",
+      "is": "After an import TOMA offers to look up locations for new departure places. You check them; Optimise skips a place without a location.",
+      "ex": "Place|Location\nSlavija|found\nBy church|none",
+      "pb": "A planner who builds routes after the import",
+      "pt": "The list brings three new departure places in Novi Sad. The planner presses Set locations, checks the points on the map and only then runs Optimise.",
+      "tm": "After the import press Set locations. One place is looked up per second. Check each found point on the map and, if needed, move the pin in the place profile.",
+      "no": "It does not guess vague names like By the church. Such a place you set by hand with the pin.",
+      "d": "Only the typed place name goes to OpenStreetMap (Nominatim), nothing else. The location is kept in the plan.",
+      "path": "Data, import, Set locations",
+      "line": "After the import, three new departure places get a map point so Optimise can use them."
+    }
+  },
+  {
+    "tier": "on",
+    "needs": "none",
+    "open": "#/podaci",
+    "doc": [],
+    "rid": null,
+    "id": "podaci-nedostaje",
+    "feat": "DA09",
+    "kw": {
+      "sr": "sta jos nedostaje nedostajuci podaci roditelj zdravlje datum rodjenja polaziste podsetnik",
+      "en": "what is still missing missing data parent health birth date pickup reminder"
+    },
+    "sr": {
+      "n": "Šta još nedostaje",
+      "s": "Ko nema sve podatke i šta fali",
+      "is": "Posle uvoza TOMA izbroji osobe bez roditelja, zdravstvenih napomena, datuma rođenja ili polazišta. Možeš da kopiraš podsetnik za dopunu.",
+      "ex": "Ime|Fali\nIva K.|roditelj\nLuka B.|datum rođenja",
+      "pb": "Planer dve nedelje pred polazak",
+      "pt": "Pred polazak za Zlatibor planer vidi da petoro đaka nema broj roditelja. Kopira podsetnik i pošalje ga razrednoj da ga dopuni.",
+      "tm": "Posle uvoza pritisni Pogledaj spisak. Vidiš ko šta nema, pa Kopiraj podsetnik i pošalješ ga svojim kanalom (Viber, WhatsApp, SMS, e-mail).",
+      "no": "Ne šalje podsetnik sam. Ne zna šta je obavezno za tvoje putovanje, računa samo ova četiri polja.",
+      "d": "Spisak se računa iz podataka na uređaju. Tekst podsetnika kopiraš ti i šalješ sam.",
+      "path": "Podaci, Uvoz, Šta još nedostaje",
+      "line": "Planer vidi da petoro đaka nema broj roditelja i kopira podsetnik za razrednu."
+    },
+    "en": {
+      "n": "What is still missing",
+      "s": "Who lacks which data",
+      "is": "After an import TOMA counts people without a parent, health note, birth date or pickup place. You can copy a reminder asking for them.",
+      "ex": "Name|Missing\nIva K.|parent\nLuka B.|birth date",
+      "pb": "A planner two weeks before departure",
+      "pt": "Before the Zlatibor trip the planner sees five pupils have no parent number. She copies the reminder and sends it to the class teacher to fill in.",
+      "tm": "After the import press See the list. You see who lacks what, then Copy reminder and send it through your own channel (Viber, WhatsApp, SMS, e-mail).",
+      "no": "It does not send the reminder itself. It does not know what is required for your trip; it counts only these four fields.",
+      "d": "The list is computed from data on the device. You copy the reminder text and send it yourself.",
+      "path": "Data, Import, What is still missing",
+      "line": "The planner sees five pupils lack a parent number and copies a reminder for the teacher."
+    }
+  },
+  {
+    "tier": "on",
+    "needs": "none",
+    "open": "#/podaci",
+    "doc": [],
+    "rid": "E26",
+    "id": "podaci-prikupi",
+    "feat": "DA10",
+    "kw": {
+      "sr": "prikupi podatke google forms formular prijava link pitanja obavestenje odgovori",
+      "en": "collect data google forms form registration link questions notice answers"
+    },
+    "sr": {
+      "n": "Prikupi podatke",
+      "s": "Roditelji sami popune tvoj Google formular",
+      "is": "TOMA daje pitanja i obaveštenje za Google formular iz tvog naloga, po jedan link za svaku grupu, a odgovore uvezeš iz tabele.",
+      "ex": "Korak|Šta\n1|napravi formular\n4|uvezi odgovore",
+      "pb": "Planer koji ne želi da kuca podatke za 90 đaka",
+      "pt": "Agencija vodi tri odeljenja u Suboticu. Planer napravi formular, svakoj razrednoj pošalje link svog odeljenja, a odgovore posle uveze uz pregled.",
+      "tm": "Kopiraj pitanja (za maloletne ili odrasle) i obaveštenje, napravi formular u svom Google nalogu, nalepi unapred popunjen link, pošalji link grupi. Odgovore preuzmi kao CSV ili Excel i uvezi.",
+      "no": "Ne prima prijave sam; odgovore uvoziš ručno. Rok čuvanja podataka u obaveštenju upisuješ ti, tekst proveri.",
+      "d": "Formular i odgovori su u tvom Google nalogu. Link nosi samo naziv putovanja i grupe. Adresa formulara ostaje na ovom uređaju.",
+      "k": "Google nalog za formular",
+      "path": "Podaci, Prikupi podatke",
+      "line": "Planer pošalje tri linka za tri odeljenja, a odgovori stižu u njegovu tabelu.",
+      "nx": "drugi odgovor za isto dete, pokazan kao staro pa novo po polju"
+    },
+    "en": {
+      "n": "Collect data",
+      "s": "Parents fill in your own Google Form",
+      "is": "TOMA gives questions and a notice for a Google Form in your account, one link per group; you import the answers from the sheet.",
+      "ex": "Step|What\n1|make form\n4|import answers",
+      "pb": "A planner who will not type data for 90 pupils",
+      "pt": "The agency takes three classes to Subotica. The planner builds the form, sends each class teacher her own class link and imports the answers afterwards with a review.",
+      "tm": "Copy the questions (for minors or adults) and the notice, build the form in your Google account, paste the pre-filled link, send the link to the group. Download the answers as CSV or Excel and import.",
+      "no": "It does not receive registrations by itself; you import answers by hand. You type the retention period in the notice yourself; check the text.",
+      "d": "The form and the answers are in your Google account. The link carries only the trip and group name. The form address stays on this device.",
+      "k": "A Google account for the form",
+      "path": "Data, Collect data",
+      "line": "The planner sends three links for three classes and the answers arrive in his sheet.",
+      "nx": "a second answer for the same child, shown as old then new per field"
+    }
+  },
+  {
+    "tier": "on",
+    "needs": "none",
+    "open": "#/podaci",
+    "doc": [],
+    "rid": "E21",
+    "id": "podaci-kopija",
+    "feat": "DA11",
+    "kw": {
+      "sr": "posalji kopiju toma fajl kopija plana drugi planer predaja",
+      "en": "send copy toma file plan copy other planner handover"
+    },
+    "sr": {
+      "n": "Pošalji kopiju plana",
+      "s": "Ceo plan kao .toma fajl za kolegu",
+      "is": "Pravi .toma fajl sa grupama, putnicima, vozilima, rutama, sobama i beleškama, da ga drugi planer otvori kod sebe. Može i bez uplata.",
+      "ex": "Ide|Ne ide\nGrupe, putnici|Gemini ključ\nRute, sobe|podešavanja",
+      "pb": "Planer koji predaje putovanje kolegi",
+      "pt": "Planer odlazi na bolovanje pred polazak u Ohrid. Sačuva .toma fajl, pošalje ga kolegi Vajberom, a ona nastavlja gde je stao.",
+      "tm": "Na kartici kopije izaberi Sačuvaj .toma fajl ili Pošalji fajl. Ako novac ne treba, uključi Napravi kopiju bez uplata. Pročitaj upozorenje: kopija nosi zdravlje i beleške.",
+      "no": "Ne sinhronizuje dva uređaja; to je jednokratna kopija. Ne nosi tvoj Gemini ključ ni podešavanja uređaja.",
+      "d": "Fajl nastaje na uređaju i šalješ ga ti, kojim kanalom hoćeš. Nosi podatke o deci, pa ga šalji samo onome kome treba.",
+      "path": "Podaci, Kopija plana",
+      "line": "Planer pred polazak šalje kolegi .toma fajl, ona otvara isti plan kod sebe.",
+      "nx": "napomena o novcu na listu za kopiju"
+    },
+    "en": {
+      "n": "Send plan copy",
+      "s": "The whole plan as a .toma file",
+      "is": "Makes a .toma file with groups, travelers, vehicles, routes, rooms and notes, for another planner to open on their device. Can be made without payments.",
+      "ex": "Goes|Does not\nGroups, travelers|Gemini key\nRoutes, rooms|settings",
+      "pb": "A planner handing a trip to a colleague",
+      "pt": "A planner goes on sick leave before the Ohrid trip. She saves a .toma file, sends it to a colleague by Viber, and the colleague carries on where she stopped.",
+      "tm": "On the copy card choose Save .toma file or Send file. If money should not go, turn on Make a copy without payments. Read the warning: the copy carries health and notes.",
+      "no": "It does not sync two devices; it is a one-off copy. It does not carry your Gemini key or device settings.",
+      "d": "The file is made on the device and you send it through any channel. It holds children's data, so send it only to whoever needs it.",
+      "path": "Data, Plan copy",
+      "line": "Before departure a planner sends a .toma file and the colleague opens the same plan.",
+      "nx": "a note about money on the copy sheet"
+    }
+  },
+  {
+    "tier": "on",
+    "needs": "none",
+    "open": "#/podaci",
+    "doc": [],
+    "rid": null,
+    "id": "podaci-otvori-kopiju",
+    "feat": "DA12",
+    "kw": {
+      "sr": "otvori kopiju toma fajl otvaranje kopije novo putovanje",
+      "en": "open copy toma file opening copy new trip"
+    },
+    "sr": {
+      "n": "Otvori kopiju",
+      "s": "Primljeni .toma fajl postaje novo putovanje",
+      "is": "Otvara .toma fajl koji ti je neko poslao kao novo putovanje, posle pregleda. Tvoja postojeća putovanja se ne zamenjuju.",
+      "ex": "Fajl|Postaje\nohrid.toma|novo putovanje",
+      "pb": "Koleginica koja preuzima tuđe putovanje",
+      "pt": "Koleginica dobije fajl za Ohrid. Otvori ga u TOMI, pregleda šta nosi i dobije novo putovanje pored svojih, bez ičeg zamenjenog.",
+      "tm": "Na kartici kopije dodirni Otvori kopiju i izaberi .toma fajl. Pogledaj pregled šta nosi, pa potvrdi. Kopija bez uplata briše cene i uplate tek pri otvaranju.",
+      "no": "Ne spaja kopiju sa postojećim putovanjem i ne otvara fajlove drugih formata.",
+      "d": "Fajl se čita na uređaju. Novo putovanje se čuva kao i svako drugo: na uređaju, a po želji na tvom Drajvu.",
+      "path": "Podaci, Kopija plana, Otvori kopiju",
+      "line": "Koleginica otvori primljeni fajl i dobije novo putovanje pored svojih."
+    },
+    "en": {
+      "n": "Open a copy",
+      "s": "A received .toma file becomes a new trip",
+      "is": "Opens a .toma file someone sent you as a new trip, after a preview. Your existing trips are not replaced.",
+      "ex": "File|Becomes\nohrid.toma|new trip",
+      "pb": "A colleague taking over someone else's trip",
+      "pt": "A colleague gets the Ohrid file. She opens it in TOMA, previews what it carries and gets a new trip beside her own, with nothing replaced.",
+      "tm": "On the copy card tap Open copy and pick a .toma file. Look at the preview of what it carries, then confirm. A copy without payments clears prices and payments only on opening.",
+      "no": "It does not merge the copy into an existing trip and does not open files of other formats.",
+      "d": "The file is read on the device. The new trip is saved like any other: on the device, and on your Drive if you wish.",
+      "path": "Data, Plan copy, Open copy",
+      "line": "A colleague opens the file she received and gets a new trip beside her own."
+    }
+  },
+  {
+    "tier": "on",
+    "needs": "none",
+    "open": "#/podaci",
+    "doc": [],
+    "rid": "E44",
+    "id": "podaci-sablon-putovanja",
+    "feat": "DA13",
+    "kw": {
+      "sr": "sablon za sledece putovanje sacuvaj kao sablon struktura bez putnika ponavljanje",
+      "en": "template for next trip save as template structure without travelers repeat"
+    },
+    "sr": {
+      "n": "Šablon za sledeće putovanje",
+      "s": "Struktura bez putnika, uplata i datuma",
+      "is": "Čuva strukturu putovanja kao šablon, a bez putnika, uplata, beleški, datuma, kontakata, cena i poslatih linkova. Otvara se kao novo putovanje.",
+      "ex": "Ostaje|Ne ostaje\ngrupe, rute|putnici\nvozila, sobe|uplate",
+      "pb": "Agencija koja svake godine vodi istu ekskurziju",
+      "pt": "Svake godine isti sedmaci idu u Vrnjačku Banju. Planer sačuva šablon, a sledeće jeseni otvori novo putovanje sa istim rutama, vozilima i hotelima.",
+      "tm": "Na kartici šablona pritisni Sačuvaj kao šablon. Odluči da li zadržavaš nazive grupa i brišeš telefone vozača i vodiča. Fajl otvori kao novo putovanje, sa oznakom šablon.",
+      "no": "Nema biblioteke šablona; svaki šablon je poseban fajl. Slobodan tekst u beleškama može da ostane, pregledaj ga.",
+      "d": "Šablon je .toma fajl na tvom uređaju. Šalješ ga i čuvaš sam; TOMA ga nigde ne šalje.",
+      "path": "Podaci, Šablon za sledeće putovanje",
+      "line": "Isti sedmaci idu svake jeseni u Vrnjačku Banju, planer kreće od sačuvanog šablona.",
+      "nx": "biblioteka šablona na uređaju"
+    },
+    "en": {
+      "n": "Template for the next trip",
+      "s": "Structure without travelers, payments and dates",
+      "is": "Saves the trip structure as a template, without travelers, payments, notes, dates, contacts, prices and sent links. It opens as a new trip.",
+      "ex": "Stays|Does not\ngroups, routes|travelers\nvehicles, rooms|payments",
+      "pb": "An agency running the same trip every year",
+      "pt": "Every year the same seventh-graders go to Vrnjačka Banja. The planner saves a template, and next autumn starts a new trip with the same routes, vehicles and hotels.",
+      "tm": "On the template card press Save as template. Decide whether to keep group names and clear drivers' and guides' phones. Open the file as a new trip, tagged template.",
+      "no": "There is no template library; each template is its own file. Free text in notes may remain, so review it.",
+      "d": "A template is a .toma file on your device. You send and keep it yourself; TOMA sends it nowhere.",
+      "path": "Data, Template for the next trip",
+      "line": "The same seventh-graders go each autumn, the planner starts from a saved template.",
+      "nx": "a template library on the device"
+    }
+  },
+  {
+    "tier": "on",
+    "needs": "none",
+    "open": "#/podaci/profili/hoteli",
+    "doc": [],
+    "rid": null,
+    "id": "podaci-hotel-web",
+    "feat": "DA17",
+    "kw": {
+      "sr": "hotel sa interneta preuzmi podatke adresa zvezdice telefon fotografija openstreetmap",
+      "en": "hotel from the internet take details address stars phone photo openstreetmap"
+    },
+    "sr": {
+      "n": "Hotel sa interneta",
+      "s": "Podaci o hotelu uz izvor, ti biraš",
+      "is": "U profilu hotela traži adresu, lokaciju, zvezdice, telefon, vreme prijave i fotografiju. Svaki podatak ima izvor, a ti štikliraš šta preuzimaš.",
+      "ex": "Polje|Izvor\nAdresa|OSM\nTelefon|web",
+      "pb": "Planer koji ne kuca hotel iz glave",
+      "pt": "Planer dodaje hotel u Zlatiboru. Pritisne Sa interneta, štiklira adresu i telefon, preskoči pogrešnu fotografiju i dobije popunjen profil.",
+      "tm": "U profilu hotela upiši naziv i pritisni Sa interneta. Izaberi pravi hotel, štikliraj podatke, pa Preuzmi označeno i sačuvaj. Lokacija je uvek sa mape ili tvoje igle.",
+      "no": "Bez Gemini ključa nađe samo mapu i fotografiju. Ne zamenjuje poziv hotelu: cene i raspoloživost ne preuzima.",
+      "d": "Šalje se samo naziv hotela i mesto OpenStreetMap-u i Wikimedia Commons-u, a uz ključ i Google-u. Fotografija nosi autora. Sačuvani profil ostaje u planu.",
+      "path": "Podaci, Profili, Hoteli, Sa interneta",
+      "line": "Planer upiše naziv hotela na Zlatiboru, dobije adresu, telefon i fotografiju sa izvorom."
+    },
+    "en": {
+      "n": "Hotel from the internet",
+      "s": "Hotel details with a source, you choose",
+      "is": "In a hotel profile it looks up address, location, stars, phone, check-in time and a photo. Each has a source; you tick what to take.",
+      "ex": "Field|Source\nAddress|OSM\nPhone|web",
+      "pb": "A planner who does not type a hotel from memory",
+      "pt": "The planner adds a hotel on Zlatibor. She presses From the internet, ticks address and phone, skips a wrong photo and gets a filled profile.",
+      "tm": "In a hotel profile type the name and press From the internet. Pick the right hotel, tick the details, then Take the ticked ones and save. The location always comes from the map or your pin.",
+      "no": "Without a Gemini key it finds only the map and a photo. It does not replace calling the hotel: prices and availability are not taken.",
+      "d": "Only the hotel name and town go to OpenStreetMap and Wikimedia Commons, and to Google with a key. The photo carries its author. The saved profile stays in the plan.",
+      "path": "Data, Profiles, Hotels, From the internet",
+      "line": "The planner types a hotel name on Zlatibor and gets address, phone and a photo with sources."
+    }
+  },
+  {
+    "tier": "on",
+    "needs": "none",
+    "open": "#/podaci/profili/katalog",
+    "doc": [],
+    "rid": null,
+    "id": "podaci-katalog-hotela",
+    "feat": "DA18",
+    "kw": {
+      "sr": "katalog hotela spoji duplikate dodaj u putovanje omiljeni hoteli agencije",
+      "en": "hotel catalogue merge duplicates add to trip favourite agency hotels"
+    },
+    "sr": {
+      "n": "Katalog hotela",
+      "s": "Hoteli agencije za sva putovanja",
+      "is": "Jedan katalog hotela za sva tvoja putovanja. Filtriraš po mestu i zvezdicama, spajaš duplikate i dodaješ izabrane hotele u putovanje.",
+      "ex": "Hotel|Mesto|Zvezdice\nPanorama|Zlatibor|3\nPark|Vrnjci|4",
+      "pb": "Planer sa istim hotelima iz godine u godinu",
+      "pt": "Agencija godinama vodi đake u iste hotele. Planer iz kataloga izabere tri hotela u Vrnjačkoj Banji i doda ih u novo putovanje jednim potezom.",
+      "tm": "Otvori tab Katalog hotela, filtriraj po mestu, zvezdicama ili omiljenima. Izaberi hotele (na telefonu dugim pritiskom), pa Dodaj u putovanje ili Spoji duplikate. Moguć duplikat je označen.",
+      "no": "Katalog ne prati cene ni raspoloživost soba. Kontakt osoba i beleške ostaju u katalogu, ne idu u plan.",
+      "d": "Katalog je na tvom uređaju i, ako sinhronizuješ, na tvom Drajvu. Spajanje možeš da poništiš.",
+      "path": "Podaci, Profili, Katalog hotela",
+      "line": "Planer izabere tri hotela iz kataloga i doda ih u novo putovanje."
+    },
+    "en": {
+      "n": "Hotel catalogue",
+      "s": "The agency's hotels for all trips",
+      "is": "One hotel catalogue for all your trips. Filter by place and stars, merge duplicates and add chosen hotels to a trip.",
+      "ex": "Hotel|Place|Stars\nPanorama|Zlatibor|3\nPark|Vrnjci|4",
+      "pb": "A planner using the same hotels year after year",
+      "pt": "The agency takes pupils to the same hotels for years. The planner picks three Vrnjačka Banja hotels from the catalogue and adds them to a new trip in one go.",
+      "tm": "Open the Hotel catalogue tab, filter by place, stars or favourites. Select hotels (long press on a phone), then Add to trip or Merge duplicates. A possible duplicate is marked.",
+      "no": "The catalogue does not track prices or room availability. The contact person and notes stay in the catalogue, not in the plan.",
+      "d": "The catalogue is on your device and, if you sync, on your Drive. A merge can be undone.",
+      "path": "Data, Profiles, Hotel catalogue",
+      "line": "The planner picks three hotels from the catalogue and adds them to a new trip."
+    }
+  },
+  {
+    "tier": "on",
+    "needs": "none",
+    "open": "#/sobe",
+    "doc": [],
+    "rid": null,
+    "id": "podaci-smestaj",
+    "feat": "DA19",
+    "kw": {
+      "sr": "lista smestaja offline hoteli srbije pretraga bez mreze dodaj hotel",
+      "en": "accommodation list offline hotels serbia search without network add hotel"
+    },
+    "sr": {
+      "n": "Lista smeštaja (bez mreže)",
+      "s": "Hoteli Srbije u pretrazi, bez interneta",
+      "is": "U Dodaj hotel biraš Sa liste smeštaja i pretražuješ smeštaj u Srbiji iz liste koja je već na uređaju. Radi i bez mreže.",
+      "ex": "Naziv|Mesto\nHotel Vila|Zlatibor\nPansion Bor|Kopaonik",
+      "pb": "Planer na terenu bez signala",
+      "pt": "Planer u autobusu ka Kopaoniku mora da doda hotel. Bez signala pretraži listu na telefonu i unese naziv i mesto.",
+      "tm": "U Dodaj hotel dodirni Sa liste smeštaja, ukucaj naziv ili mesto, izaberi smeštaj. Dopuni sobe i kontakt, a po želji pritisni Sa interneta.",
+      "no": "Lista nema cene, sobe ni raspoloživost, a podaci su iz OpenStreetMap-a i mogu biti zastareli. Lista se jednom učita.",
+      "d": "Lista je fajl u aplikaciji, pretraga je na uređaju. Podaci su iz OpenStreetMap-a (ODbL), izvor je naveden u aplikaciji.",
+      "path": "Sobe, Dodaj hotel, Sa liste smeštaja",
+      "line": "Planer bez signala pretraži hotele na Kopaoniku iz liste na telefonu."
+    },
+    "en": {
+      "n": "Accommodation list (offline)",
+      "s": "Serbian hotels in search, no internet",
+      "is": "In Add hotel choose From the accommodation list and search stays in Serbia from a list on the device. It works without a network.",
+      "ex": "Name|Place\nHotel Vila|Zlatibor\nPansion Bor|Kopaonik",
+      "pb": "A planner in the field without signal",
+      "pt": "A planner on a bus to Kopaonik must add a hotel. With no signal she searches the list on the phone and enters the name and town.",
+      "tm": "In Add hotel tap From the accommodation list, type a name or town, pick a stay. Fill in rooms and contact, and optionally press From the internet.",
+      "no": "The list has no prices, rooms or availability, and the data comes from OpenStreetMap and may be out of date. The list is loaded once.",
+      "d": "The list is a file in the app and the search runs on the device. Data is from OpenStreetMap (ODbL), credited in the app.",
+      "path": "Rooms, Add hotel, From the accommodation list",
+      "line": "A planner without signal searches Kopaonik hotels from the list on her phone."
+    }
+  },
+  {
+    "tier": "on",
+    "needs": "none",
+    "open": "#/podaci",
+    "doc": [
+      "putnicka-lista-po-vozilu-primer.xlsx"
+    ],
+    "rid": "E34",
+    "id": "dokumenti-putnicka-lista",
+    "feat": "DO01",
+    "kw": {
+      "sr": "putnicka lista po vozilu manifest spisak za granicu policiju bus",
+      "en": "passenger list per vehicle manifest border police bus"
+    },
+    "sr": {
+      "n": "Putnička lista po vozilu",
+      "s": "Spisak putnika za policiju i granicu",
+      "is": "Jedan list po vozilu: ime, godine, datum rođenja, broj dokumenta i mesto ulaska. Piše i koliko putnika nema broj dokumenta ili datum rođenja.",
+      "ex": "Ime|Godine|Dokument\nMarko P.|13|nedostaje\nLena S.|12|123456",
+      "pb": "Vozač i vodič pri kontroli na putu",
+      "pt": "Autobus za Ohrid staje na granici. Vodič pokaže odštampanu listu za taj bus, a planer je dan ranije proverio ko nema broj dokumenta.",
+      "tm": "Na kartici Dokumenti i izvoz izaberi Putnička lista po vozilu i opseg, pa Štampaj ili Excel. Potpisi su za vozača, vodiča i agenciju. Šta fali, piše nedostaje.",
+      "no": "Ne podnosi spisak policiji i ne proverava tačnost brojeva. Je li ovaj oblik dovoljan za tvoju granicu, proveri.",
+      "d": "Nigde: štampa i Excel nastaju na tvom uređaju. Dokument sadrži podatke o deci, čuvaj ga pažljivo.",
+      "path": "Podaci, Dokumenti i izvoz, Putnička lista",
+      "line": "Pred Ohrid planer štampa listu za svaki bus, a vodič je nosi na granicu.",
+      "nx": "mesto za unos broja pasoša za putovanja u inostranstvo"
+    },
+    "en": {
+      "n": "Passenger list per vehicle",
+      "s": "A traveler list for police and the border",
+      "is": "One sheet per vehicle: name, age, birth date, document number and boarding place. It says how many travelers lack a document number or birth date.",
+      "ex": "Name|Age|Document\nMarko P.|13|missing\nLena S.|12|123456",
+      "pb": "Driver and guide at a road check",
+      "pt": "The Ohrid bus stops at the border. The guide shows the printed list for that bus, and the planner checked the day before who lacks a document number.",
+      "tm": "On the Documents and export card pick Passenger list per vehicle and the scope, then Print or Excel. Signatures are for the driver, guide and agency. What is missing says missing.",
+      "no": "It does not submit the list to the police or check the numbers. Whether this form is enough for your border, to confirm.",
+      "d": "Nowhere: print and Excel are made on your device. The document holds children's data, so keep it carefully.",
+      "path": "Data, Documents and export, Passenger list",
+      "line": "Before Ohrid the planner prints a list for each bus and the guide carries it to the border.",
+      "nx": "a place to enter the passport number for trips abroad"
+    }
+  },
+  {
+    "tier": "on",
+    "needs": "none",
+    "open": "#/podaci",
+    "doc": [
+      "lista-stanica-primer.xlsx"
+    ],
+    "rid": null,
+    "id": "dokumenti-lista-stanica",
+    "feat": "DO02",
+    "kw": {
+      "sr": "lista stanica za vozilo vozac papir vremena adrese ko ulazi",
+      "en": "stop list per vehicle driver paper times addresses who boards"
+    },
+    "sr": {
+      "n": "Lista stanica za vozilo",
+      "s": "Vozač na papiru: vremena i adrese",
+      "is": "Za svako vozilo spisak stanica sa vremenima, adresama i brojem ljudi koji ulaze na svakoj. Za vozača koji voli papir.",
+      "ex": "Vreme|Stanica|Ulazi\n06:30|Slavija|12\n07:10|Zemun|9",
+      "pb": "Vozač koji ne gleda telefon u vožnji",
+      "pt": "Vozač ima tri polazna mesta u Beogradu. Planer mu štampa listu stanica da ima redosled i vremena i kad nema signala.",
+      "tm": "Izaberi Lista stanica za vozilo i vozilo, pa Štampaj ili Excel. Redosled i vremena su oni iz Ruta; ako ih menjaš, odštampaj ponovo.",
+      "no": "Ne prati vozilo uživo i ne menja se sama kad promeniš rutu.",
+      "d": "Nigde: štampa i Excel nastaju na tvom uređaju.",
+      "path": "Podaci, Dokumenti i izvoz, Lista stanica",
+      "line": "Vozač dobije papir sa tri polazišta u Beogradu i vremenima."
+    },
+    "en": {
+      "n": "Stop list per vehicle",
+      "s": "Driver on paper: times and addresses",
+      "is": "For each vehicle a list of stops with times, addresses and how many people board at each. For a driver who likes paper.",
+      "ex": "Time|Stop|Boards\n06:30|Slavija|12\n07:10|Zemun|9",
+      "pb": "A driver who prefers paper to a phone",
+      "pt": "A driver has three pickup places in Belgrade. The planner prints him the stop list so he has the order and times even without signal.",
+      "tm": "Pick Stop list per vehicle and the vehicle, then Print or Excel. Order and times come from Routes; if you change them, print again.",
+      "no": "It does not track the vehicle live and does not update itself when you change the route.",
+      "d": "Nowhere: print and Excel are made on your device.",
+      "path": "Data, Documents and export, Stop list",
+      "line": "The driver gets a paper with three Belgrade pickups and times."
+    }
+  },
+  {
+    "tier": "on",
+    "needs": "none",
+    "open": "#/podaci",
+    "doc": [
+      "rooming-lista-primer.xlsx"
+    ],
+    "rid": null,
+    "id": "dokumenti-rooming",
+    "feat": "DO03",
+    "kw": {
+      "sr": "rooming lista za hotel recepcija boravisna taksa eturista sobe kategorije",
+      "en": "rooming list for hotel reception tourist tax eturista rooms bands"
+    },
+    "sr": {
+      "n": "Rooming lista za hotel",
+      "s": "Raspored po sobama za recepciju",
+      "is": "Jedan list po hotelu: ko je u kojoj sobi, kategorije boravišne takse (do 7, 7 do 15, preko 15 godina) i redovi za eTuristu.",
+      "ex": "Soba|Ime|Taksa\n101|Marko P.|7-15\n101|Lena S.|7-15",
+      "pb": "Recepcija koja prima 60 đaka odjednom",
+      "pt": "Autobus sa 60 đaka stiže u hotel na Zlatiboru. Planer je dan ranije poslao rooming listu, pa recepcija ima sobe i uzraste pred sobom.",
+      "tm": "Izaberi Rooming lista za hotel i hotel, pa Štampaj ili Excel. Kategorije takse su već podeljene po godinama. Za domaće goste hotel upisuje JMBG, TOMA ga ne čuva.",
+      "no": "Ne prijavljuje goste u eTuristu; to radi hotel. Iznos takse i važenje pragova proveri.",
+      "d": "Nigde: štampa i Excel nastaju na tvom uređaju. Šalješ ih sam, a podaci o deci su u dokumentu.",
+      "path": "Podaci, Dokumenti i izvoz, Rooming lista",
+      "line": "Planer pošalje rooming listu hotelu, a recepcija ima sobe i kategorije takse."
+    },
+    "en": {
+      "n": "Rooming list for the hotel",
+      "s": "Room layout for reception",
+      "is": "One sheet per hotel: who is in which room, tourist tax bands (up to 7, 7 to 15, over 15 years) and rows for eTurista.",
+      "ex": "Room|Name|Tax\n101|Marko P.|7-15\n101|Lena S.|7-15",
+      "pb": "A reception receiving 60 pupils at once",
+      "pt": "A bus with 60 pupils reaches a hotel on Zlatibor. The planner sent the rooming list the day before, so reception has rooms and ages at hand.",
+      "tm": "Pick Rooming list for the hotel and the hotel, then Print or Excel. Tax bands are already split by age. For domestic guests the hotel enters the personal ID number; TOMA does not keep it.",
+      "no": "It does not register guests in eTurista; the hotel does. The tax amount and the age limits, to confirm.",
+      "d": "Nowhere: print and Excel are made on your device. You send them yourself; the document holds children's data.",
+      "path": "Data, Documents and export, Rooming list",
+      "line": "The planner sends the rooming list to the hotel and reception has rooms and tax bands."
+    }
+  },
+  {
+    "tier": "on",
+    "needs": "none",
+    "open": "#/podaci",
+    "doc": [
+      "lista-za-kuhinju-primer.xlsx"
+    ],
+    "rid": null,
+    "id": "dokumenti-kuhinja",
+    "feat": "DO04",
+    "kw": {
+      "sr": "lista za kuhinju obroci vegetarijanci alergije hotel ishrana",
+      "en": "kitchen list meals vegetarian allergies hotel diet"
+    },
+    "sr": {
+      "n": "Lista za kuhinju",
+      "s": "Obroci, vegetarijanci i alergije po hotelu",
+      "is": "Po hotelu: koliko je gostiju, koliko vegetarijanaca i ko ima alergije. Za kuhinju koja mora da zna unapred.",
+      "ex": "Obroka|Vegetarijanci|Alergija\n58|6|2",
+      "pb": "Kuhinja koja sprema za 60 gostiju",
+      "pt": "Dete iz VII-2 ne sme orašaste plodove. Planer pošalje hotelu listu za kuhinju, pa kuvar zna za alergiju pre dolaska.",
+      "tm": "Izaberi Lista za kuhinju i hotel, pa Štampaj ili Excel. Za brzu poruku hotelu postoji i tekst za e-mail, Viber ili WhatsApp.",
+      "no": "Ne proverava sastav jela i ne garantuje da je kuhinja alergiju uzela u obzir. To potvrdi sa hotelom.",
+      "d": "Nigde: štampa i Excel nastaju na tvom uređaju. Zdravstveni podaci su u dokumentu, šalji ga samo hotelu.",
+      "path": "Podaci, Dokumenti i izvoz, Lista za kuhinju",
+      "line": "Hotel dobije listu sa 58 obroka, šest vegetarijanaca i dve alergije."
+    },
+    "en": {
+      "n": "Kitchen list",
+      "s": "Meals, vegetarians and allergies per hotel",
+      "is": "Per hotel: how many meals, how many vegetarians and who has allergies. For a kitchen that must know in advance.",
+      "ex": "Meals|Vegetarian|Allergies\n58|6|2",
+      "pb": "A kitchen preparing for 60 guests",
+      "pt": "A pupil from VII-2 must avoid nuts. The planner sends the hotel the kitchen list, so the cook knows about the allergy before arrival.",
+      "tm": "Pick Kitchen list and the hotel, then Print or Excel. For a quick message to the hotel there is also text for e-mail, Viber or WhatsApp.",
+      "no": "It does not check the recipes and does not guarantee the kitchen took the allergy into account. Confirm that with the hotel.",
+      "d": "Nowhere: print and Excel are made on your device. Health data is in the document, send it only to the hotel.",
+      "path": "Data, Documents and export, Kitchen list",
+      "line": "The hotel gets a list with 58 meals, six vegetarians and two allergies."
+    }
+  },
+  {
+    "tier": "on",
+    "needs": "none",
+    "open": "#/podaci",
+    "doc": [
+      "spisak-putnika-primer.xlsx"
+    ],
+    "rid": null,
+    "id": "dokumenti-spisak-putnika",
+    "feat": "DO05",
+    "kw": {
+      "sr": "spisak putnika svi putnici sve grupe jedna tabela excel",
+      "en": "all travelers list all groups one table excel"
+    },
+    "sr": {
+      "n": "Spisak putnika (svi)",
+      "s": "Sve grupe i putnici u jednoj tabeli",
+      "is": "Svi putnici svih grupa u jednoj tabeli, za štampu ili Excel. Dobro za pregled celog putovanja i za knjigovodstvo ili školu.",
+      "ex": "Grupa|Ime|Godine\nVII-1|Iva K.|12\nVII-2|Lena S.|12",
+      "pb": "Direktor i planer pred polazak",
+      "pt": "Direktor škole traži celu listu sedmaka pred polazak za Kopaonik. Planer izveze jednu tabelu sa svim odeljenjima.",
+      "tm": "Izaberi Spisak putnika (svi), pa Štampaj ili Excel. Tabela ima sve grupe i putnike jednog putovanja.",
+      "no": "Nije spisak za granicu, to je Putnička lista po vozilu. Nema posebnog oblika za školu ili osiguranje.",
+      "d": "Nigde: štampa i Excel nastaju na tvom uređaju. Dokument nosi podatke o deci.",
+      "path": "Podaci, Dokumenti i izvoz, Spisak putnika",
+      "line": "Direktor traži celu listu sedmaka, planer izveze jednu tabelu."
+    },
+    "en": {
+      "n": "Traveler list (all)",
+      "s": "All groups and travelers in one table",
+      "is": "All travelers of all groups in one table, for print or Excel. Good for an overview of the whole trip or for the school.",
+      "ex": "Group|Name|Age\nVII-1|Iva K.|12\nVII-2|Lena S.|12",
+      "pb": "A school head and a planner before departure",
+      "pt": "The school head asks for the full list of seventh-graders before the Kopaonik trip. The planner exports one table with all classes.",
+      "tm": "Pick Traveler list (all), then Print or Excel. The table has all groups and travelers of one trip.",
+      "no": "It is not the border list; that is the Passenger list per vehicle. It has no special form for a school or insurer.",
+      "d": "Nowhere: print and Excel are made on your device. The document holds children's data.",
+      "path": "Data, Documents and export, Traveler list",
+      "line": "The head asks for the whole list, the planner exports one table."
+    }
+  },
+  {
+    "tier": "idea",
+    "needs": "none",
+    "open": null,
+    "doc": [],
+    "rid": "PW1",
+    "id": "dokumenti-nova-ideja",
+    "feat": "DA20",
+    "kw": {
+      "sr": "novi dokumenti narudzbenica bus osiguranje saglasnost potvrda uplata izvestaj skoli eturista izvoz knjigovodja",
+      "en": "new documents bus order insurance consent payment receipt school report eturista accountant export"
+    },
+    "sr": {
+      "n": "Dokumenti koji još ne postoje",
+      "s": "Šta bi još moglo da se štampa",
+      "is": "Nisu napravljeni: narudžbenica za bus, spisak za osiguranje, saglasnosti roditelja, potvrda o uplati, izveštaj školi i izvoz za knjigovođu.",
+      "ex": "Dokument|Za koga\nNarudžbenica|prevoznik\nSaglasnost|roditelj",
+      "pb": "Planer koji danas ove papire kuca ručno",
+      "pt": "Pred polazak u Prag planer u Wordu ponovo kuca narudžbenicu busa i spisak za osiguranje, iako sva imena već stoje u planu.",
+      "tm": "TOMA bi iz plana napravila nacrt tog papira za štampu ili Excel, a ti bi ga proverio i poslao sam. Redosled bi zavisio od toga šta agencije najviše traže.",
+      "no": "Ništa od ovoga još ne postoji, a TOMA ni za jedno ne bi podnosila papir institucijama umesto tebe.",
+      "d": "Kao i sad: nacrti bi nastajali na uređaju, a ti ih šalješ sam.",
+      "path": "Podaci, Dokumenti i izvoz",
+      "line": "Planer kuca narudžbenicu busa u Wordu iako su podaci već u planu.",
+      "nx": "overeni spisak i potvrda za boravišnu taksu"
+    },
+    "en": {
+      "n": "Documents that do not exist yet",
+      "s": "What else could be printed",
+      "is": "Not built: a bus order, an insurance list, parents' consents, a payment receipt, a school report and an export for the accountant.",
+      "ex": "Document|For whom\nBus order|carrier\nConsent|parent",
+      "pb": "A planner who types these papers by hand today",
+      "pt": "Before the Prague trip the planner retypes a bus order and an insurance list in Word, though every name is already in the plan.",
+      "tm": "TOMA would draw up such a paper from the plan for print or Excel, and you would check and send it yourself. The order would depend on what agencies ask for most.",
+      "no": "None of these exist yet, and for none would TOMA hand the paper to an institution for you.",
+      "d": "As today: drafts would be made on the device and you send them yourself.",
+      "path": "Data, Documents and export",
+      "line": "The planner types a bus order in Word though the data is already in the plan.",
+      "nx": "a verified list and a tourist tax confirmation"
+    }
   }
- },
- {
-  "tier": "on",
-  "needs": "key",
-  "open": "#/podaci",
-  "doc": [],
-  "rid": null,
-  "id": "podaci-nalepi",
-  "feat": "DA03",
-  "kw": {
-   "sr": "nalepi tekst lepljenje poruka viber tabela excel kopiraj spisak",
-   "en": "paste text message viber table excel copy list"
-  },
-  "sr": {
-   "n": "Nalepi tekst",
-   "s": "Poruka ili tabela postaje spisak",
-   "is": "Nalepiš spisak iz poruke ili e-maila, a Gemini izvuče redove. Redovi nalepljeni iz Excela ulaze odmah, bez veštačke inteligencije.",
-   "ex": "Ime|Telefon\nPera M.|064 111\nSara T.|063 222",
-   "pb": "Spisak stigne kao poruka, ne kao fajl",
-   "pt": "Vođa seniorske ekskurzije u Sokobanju pošalje imena penzionera u jednoj Viber poruci. Planer je kopira, nalepi u TOMU, proveri redove i uveze.",
-   "tm": "Dodirni Nalepi tekst, nalepi poruku i Pročitaj. Na računaru nalepi redove iz Excela bilo gde na ekranu uvoza. Pregled je isti kao za fajl.",
-   "no": "Ne pogađa podatke kojih nema u tekstu. Čitanje poruke traži Gemini ključ; nalepljena tabela iz Excela ne traži.",
-   "d": "Nalepljena tabela iz Excela ostaje na uređaju. Tekst poruke ide Google-u (Gemini) tek posle tvoje saglasnosti, preko tvog ključa.",
-   "k": "Gemini ključ, samo za poruke",
-   "path": "Podaci, Nalepi tekst",
-   "line": "Vođa seniora pošalje imena u Viber poruci, planer je nalepi i dobije red za svakog."
-  },
-  "en": {
-   "n": "Paste text",
-   "s": "A message or table becomes a list",
-   "is": "You paste a list from a message or e-mail and Gemini pulls out rows. Rows pasted from Excel go in at once, without AI.",
-   "ex": "Name|Phone\nPera M.|064 111\nSara T.|063 222",
-   "pb": "The list arrives as a message, not a file",
-   "pt": "The leader of a seniors trip to Sokobanja sends the pensioners' names in one Viber message. The planner copies it, pastes it into TOMA, checks the rows and imports.",
-   "tm": "Tap Paste text, paste the message and Read. On a computer paste rows from Excel anywhere on the import screen. The review is the same as for a file.",
-   "no": "It cannot guess data that is not in the text. Reading a message needs a Gemini key; a table pasted from Excel does not.",
-   "d": "A table pasted from Excel stays on the device. Message text goes to Google (Gemini) only after your consent, with your key.",
-   "k": "Gemini key, only for messages",
-   "path": "Data, Paste text",
-   "line": "A seniors' leader sends names in a Viber message, the planner pastes it and gets one row per person."
-  }
- },
- {
-  "tier": "on",
-  "needs": "none",
-  "open": "#/podaci",
-  "doc": [],
-  "rid": null,
-  "id": "podaci-provera",
-  "feat": "DA04",
-  "kw": {
-   "sr": "proveri pre uvoza pregled uvoza duplikat greska dopuni preskoci crvena polja",
-   "en": "review before import check duplicate error update skip flagged fields"
-  },
-  "sr": {
-   "n": "Proveri pre uvoza",
-   "s": "Vidiš sve pre nego što uđe u plan",
-   "is": "Pre uvoza vidiš sve redove, sumnjiva polja sa razlogom i duplikate. Za svaki red biraš: dopuni postojećeg, dodaj kao novog ili preskoči.",
-   "ex": "Ime|Stanje|Izbor\nMarko P.|već u planu|dopuni\nLena S.|novo|uvezi",
-   "pb": "Planer koji ne sme da pomeša decu",
-   "pt": "Isto dete je već u grupi VII-2, a spisak ga ponovo nosi u VII-3. TOMA ga ne uvozi bez odluke, pa planer bira da dopuni postojećeg.",
-   "tm": "Prelistaj Svi redovi, Za proveru ili Isključeni. Ispravi oznaku na polju, izaberi šta raditi sa duplikatom i pritisni Uvezi (Ctrl+Enter). Na kraju piše koliko je novo, izmenjeno i preskočeno.",
-   "no": "Ne briše ništa iz plana. Ne rešava duplikate sam, to biraš ti.",
-   "d": "Pregled se računa na uređaju. Tek Uvezi upisuje podatke u plan, a istorija uvoza ostaje uz putovanje.",
-   "path": "Podaci, uvoz, Proveri pre uvoza",
-   "line": "Spisak ima 30 redova, dva datuma rođenja su pogrešna, planer ih ispravi pre uvoza."
-  },
-  "en": {
-   "n": "Check before import",
-   "s": "You see everything before it enters the plan",
-   "is": "You see every row, flagged fields with the reason, and duplicates before importing. Per row choose: update the existing one, add as new, or skip.",
-   "ex": "Name|State|Choice\nMarko P.|in plan|update\nLena S.|new|import",
-   "pb": "A planner who must not mix up children",
-   "pt": "The same child is already in group VII-2 and the list carries them again in VII-3. TOMA does not import them without a decision, so the planner chooses to update the existing one.",
-   "tm": "Browse All rows, To check or Excluded. Fix a flagged field, choose what to do with a duplicate and press Import (Ctrl+Enter). At the end it says how many are new, changed and skipped.",
-   "no": "It deletes nothing from the plan. It does not settle duplicates itself; you choose.",
-   "d": "The review is computed on the device. Only Import writes data into the plan, and the import history stays with the trip.",
-   "path": "Data, import, Check before import",
-   "line": "The list has 30 rows, two birth dates are wrong, the planner fixes them before importing."
-  }
- },
- {
-  "tier": "on",
-  "needs": "none",
-  "open": "#/podaci",
-  "doc": [],
-  "rid": null,
-  "id": "podaci-primer",
-  "feat": "DA05",
-  "kw": {
-   "sr": "primer uvoza probaj bez fajla probni redovi isprobaj",
-   "en": "sample import try without file test rows"
-  },
-  "sr": {
-   "n": "Primer uvoza",
-   "s": "Isprobaj uvoz bez svog fajla",
-   "is": "Dugme Primer na svakoj kartici za uvoz pokazuje pregled uvoza na izmišljenim redovima, pa vidiš kako izgleda pre nego što uvezeš pravi spisak.",
-   "ex": "Ime|Godine\nMarko P.|13\nLena S.|12",
-   "pb": "Novi planer koji se plaši uvoza",
-   "pt": "Nova koleginica u agenciji prvi put uvozi spisak. Pritisne Primer, vidi crvena polja i izbor za duplikate, pa tek onda otvori pravi fajl.",
-   "tm": "Na kartici Vozni park, Spisak putnika ili Rooming lista pritisni Primer. Otvara se isti pregled kao za pravi fajl, sa primer redovima.",
-   "no": "Redovi su izmišljeni i ne dolaze iz tvog fajla ni plana.",
-   "d": "Primer se računa na uređaju i nigde ne ide.",
-   "path": "Podaci, kartica za uvoz, Primer",
-   "line": "Nova koleginica pritisne Primer pa vidi kako izgleda pregled, pre pravog spiska."
-  },
-  "en": {
-   "n": "Import sample",
-   "s": "Try the import without your own file",
-   "is": "The Sample button on each import card shows the import review on made-up rows, so you see it before importing a real list.",
-   "ex": "Name|Age\nMarko P.|13\nLena S.|12",
-   "pb": "A new planner who fears the import",
-   "pt": "A new colleague imports a list for the first time. She presses Sample, sees the flagged fields and the duplicate choice, and only then opens the real file.",
-   "tm": "On the Fleet, Passenger list or Rooming list card press Sample. The same review opens as for a real file, with sample rows.",
-   "no": "The rows are made up and come from neither your file nor your plan.",
-   "d": "The sample is computed on the device and goes nowhere.",
-   "path": "Data, import card, Sample",
-   "line": "A new colleague presses Sample and sees the review before the real list."
-  }
- },
- {
-  "tier": "on",
-  "needs": "none",
-  "open": "#/podaci",
-  "doc": [
-   "sablon-uvoza-primer.csv"
-  ],
-  "rid": null,
-  "id": "podaci-sablon-csv",
-  "feat": "DA06",
-  "kw": {
-   "sr": "sablon uvoza csv prazan fajl zaglavlje kolone preuzmi sablon",
-   "en": "import template csv empty file header columns download template"
-  },
-  "sr": {
-   "n": "Šablon uvoza (CSV)",
-   "s": "Prazan fajl sa pravim kolonama",
-   "is": "Link Preuzmi šablon na kartici za uvoz daje prazan CSV sa zaglavljem polja i dva primer reda, da znaš koje kolone TOMA prepoznaje.",
-   "ex": "Ime;Godine;Grupa\nMarko P.;13;VII-2\nLena S.;12;VII-2",
-   "pb": "Razredna koja pravi spisak od nule",
-   "pt": "Planer pošalje razrednoj u Čačku prazan šablon. Ona upiše đake, vrati ga, a kolone se prepoznaju bez preusmeravanja.",
-   "tm": "Na kartici za uvoz dodirni Preuzmi šablon (CSV), otvori ga u Excelu, upiši redove i vrati ga u TOMU istom karticom.",
-   "no": "Šablon ne proverava unos dok ga popunjavaš; provera je tek pri uvozu.",
-   "d": "Fajl nastaje na uređaju i preuzima se u tvoje preuzimanje. Ništa ne ide na server.",
-   "path": "Podaci, kartica za uvoz, Preuzmi šablon",
-   "line": "Planer pošalje razrednoj prazan CSV, ona ga popuni i vrati."
-  },
-  "en": {
-   "n": "Import template (CSV)",
-   "s": "An empty file with the right columns",
-   "is": "The Download template link on an import card gives an empty CSV with the field header and two sample rows, showing which columns TOMA recognises.",
-   "ex": "Name;Age;Group\nMarko P.;13;VII-2\nLena S.;12;VII-2",
-   "pb": "A teacher who builds the list from scratch",
-   "pt": "The planner sends a class teacher in Čačak the empty template. She fills in the pupils, sends it back, and the columns are recognised without re-mapping.",
-   "tm": "On an import card tap Download template (CSV), open it in Excel, type the rows and bring it back to TOMA with the same card.",
-   "no": "The template does not check entries while you fill it; checking happens at import.",
-   "d": "The file is made on the device and saved to your downloads. Nothing goes to a server.",
-   "path": "Data, import card, Download template",
-   "line": "The planner sends the teacher an empty CSV, she fills it in and sends it back."
-  }
- },
- {
-  "tier": "on",
-  "needs": "none",
-  "open": "#/podaci",
-  "doc": [],
-  "rid": null,
-  "id": "podaci-istorija",
-  "feat": "DA07",
-  "kw": {
-   "sr": "istorija uvoza ko je uvezao fajl kada redova",
-   "en": "import history who imported file when rows"
-  },
-  "sr": {
-   "n": "Istorija uvoza",
-   "s": "Ko je uvezao šta i kada",
-   "is": "Tabela svih uvoza na putovanju: fajl, vrsta, broj redova, kada i ko. Korisna kad se pita odakle je došao neki spisak.",
-   "ex": "Fajl|Vrsta|Redova\nspisak.xlsx|putnici|30\nbusevi.csv|vozila|3",
-   "pb": "Dvoje planera na istom putovanju",
-   "pt": "Kolega pita zašto u grupi ima 30 đaka, a ne 28. Planer otvori istoriju i vidi da je spisak uvezen dvaput, različitim fajlovima.",
-   "tm": "Na dnu uvoza pogledaj tabelu Istorija uvoza. Svaki uvoz ima fajl, vrstu, broj redova, vreme i ime onoga ko ga je uradio.",
-   "no": "Istorija ne vraća uvoz unazad. Za to postoje poništavanje i tačke vraćanja.",
-   "d": "Zapisi uvoza su deo plana: na uređaju, a ako sinhronizuješ, i na tvom Drajvu.",
-   "path": "Podaci, Uvoz, Istorija uvoza",
-   "line": "Kolega pita odakle 30 đaka, a planer u istoriji vidi dva uvoza."
-  },
-  "en": {
-   "n": "Import history",
-   "s": "Who imported what and when",
-   "is": "A table of all imports on the trip: file, kind, number of rows, when and who. Useful when someone asks where a list came from.",
-   "ex": "File|Kind|Rows\nlist.xlsx|travelers|30\nbuses.csv|vehicles|3",
-   "pb": "Two planners on the same trip",
-   "pt": "A colleague asks why a group has 30 pupils, not 28. The planner opens the history and sees the list was imported twice from different files.",
-   "tm": "At the bottom of the import page look at the Import history table. Each import has a file, kind, number of rows, time and who did it.",
-   "no": "The history does not undo an import. Undo and restore points do that.",
-   "d": "Import records are part of the plan: on the device, and on your Drive if you sync.",
-   "path": "Data, Import, Import history",
-   "line": "A colleague asks where 30 pupils came from and the planner sees two imports."
-  }
- },
- {
-  "tier": "on",
-  "needs": "none",
-  "open": "#/podaci",
-  "doc": [],
-  "rid": null,
-  "id": "podaci-lokacije",
-  "feat": "DA08",
-  "kw": {
-   "sr": "postavi lokacije mesta polaska geokodiranje mapa lokacija adresa openstreetmap",
-   "en": "set locations departure places geocoding map address openstreetmap"
-  },
-  "sr": {
-   "n": "Postavi lokacije",
-   "s": "Nova mesta polaska dobijaju tačku na mapi",
-   "is": "Posle uvoza TOMA ponudi da potraži lokacije novih mesta polaska. Pronađene proveravaš na mapi, jer Optimizuj preskače mesto bez lokacije.",
-   "ex": "Mesto|Lokacija\nSlavija|nađena\nKod crkve|nema",
-   "pb": "Planer koji posle uvoza pravi rute",
-   "pt": "Spisak donosi tri nova mesta polaska iz Novog Sada. Planer pritisne Postavi lokacije, proveri tačke na mapi i tek onda pušta Optimizuj.",
-   "tm": "Posle uvoza pritisni Postavi lokacije. Traži se jedno mesto u sekundi. Pogledaj svaku pronađenu tačku na mapi i, ako treba, pomeri iglu u profilu mesta.",
-   "no": "Ne pogađa nejasne nazive poput Kod crkve. Takvo mesto postavljaš ručno iglom.",
-   "d": "Ka OpenStreetMap-u (Nominatim) ide samo ukucan naziv mesta, ništa drugo. Lokacija se čuva u planu.",
-   "path": "Podaci, uvoz, Postavi lokacije",
-   "line": "Posle uvoza tri nova polazišta dobiju tačku na mapi, pa Optimizuj može da ih složi."
-  },
-  "en": {
-   "n": "Set locations",
-   "s": "New departure places get a map point",
-   "is": "After an import TOMA offers to look up locations for new departure places. You check them; Optimise skips a place without a location.",
-   "ex": "Place|Location\nSlavija|found\nBy church|none",
-   "pb": "A planner who builds routes after the import",
-   "pt": "The list brings three new departure places in Novi Sad. The planner presses Set locations, checks the points on the map and only then runs Optimise.",
-   "tm": "After the import press Set locations. One place is looked up per second. Check each found point on the map and, if needed, move the pin in the place profile.",
-   "no": "It does not guess vague names like By the church. Such a place you set by hand with the pin.",
-   "d": "Only the typed place name goes to OpenStreetMap (Nominatim), nothing else. The location is kept in the plan.",
-   "path": "Data, import, Set locations",
-   "line": "After the import, three new departure places get a map point so Optimise can use them."
-  }
- },
- {
-  "tier": "on",
-  "needs": "none",
-  "open": "#/podaci",
-  "doc": [],
-  "rid": null,
-  "id": "podaci-nedostaje",
-  "feat": "DA09",
-  "kw": {
-   "sr": "sta jos nedostaje nedostajuci podaci roditelj zdravlje datum rodjenja polaziste podsetnik",
-   "en": "what is still missing missing data parent health birth date pickup reminder"
-  },
-  "sr": {
-   "n": "Šta još nedostaje",
-   "s": "Ko nema sve podatke i šta fali",
-   "is": "Posle uvoza TOMA izbroji osobe bez roditelja, zdravstvenih napomena, datuma rođenja ili polazišta. Možeš da kopiraš podsetnik za dopunu.",
-   "ex": "Ime|Fali\nIva K.|roditelj\nLuka B.|datum rođenja",
-   "pb": "Planer dve nedelje pred polazak",
-   "pt": "Pred polazak za Zlatibor planer vidi da petoro đaka nema broj roditelja. Kopira podsetnik i pošalje ga razrednoj da ga dopuni.",
-   "tm": "Posle uvoza pritisni Pogledaj spisak. Vidiš ko šta nema, pa Kopiraj podsetnik i pošalješ ga svojim kanalom (Viber, WhatsApp, SMS, e-mail).",
-   "no": "Ne šalje podsetnik sam. Ne zna šta je obavezno za tvoje putovanje, računa samo ova četiri polja.",
-   "d": "Spisak se računa iz podataka na uređaju. Tekst podsetnika kopiraš ti i šalješ sam.",
-   "path": "Podaci, Uvoz, Šta još nedostaje",
-   "line": "Planer vidi da petoro đaka nema broj roditelja i kopira podsetnik za razrednu."
-  },
-  "en": {
-   "n": "What is still missing",
-   "s": "Who lacks which data",
-   "is": "After an import TOMA counts people without a parent, health note, birth date or pickup place. You can copy a reminder asking for them.",
-   "ex": "Name|Missing\nIva K.|parent\nLuka B.|birth date",
-   "pb": "A planner two weeks before departure",
-   "pt": "Before the Zlatibor trip the planner sees five pupils have no parent number. She copies the reminder and sends it to the class teacher to fill in.",
-   "tm": "After the import press See the list. You see who lacks what, then Copy reminder and send it through your own channel (Viber, WhatsApp, SMS, e-mail).",
-   "no": "It does not send the reminder itself. It does not know what is required for your trip; it counts only these four fields.",
-   "d": "The list is computed from data on the device. You copy the reminder text and send it yourself.",
-   "path": "Data, Import, What is still missing",
-   "line": "The planner sees five pupils lack a parent number and copies a reminder for the teacher."
-  }
- },
- {
-  "tier": "on",
-  "needs": "none",
-  "open": "#/podaci",
-  "doc": [],
-  "rid": "E26",
-  "id": "podaci-prikupi",
-  "feat": "DA10",
-  "kw": {
-   "sr": "prikupi podatke google forms formular prijava link pitanja obavestenje odgovori",
-   "en": "collect data google forms form registration link questions notice answers"
-  },
-  "sr": {
-   "n": "Prikupi podatke",
-   "s": "Roditelji sami popune tvoj Google formular",
-   "is": "TOMA daje pitanja i obaveštenje za Google formular iz tvog naloga, po jedan link za svaku grupu, a odgovore uvezeš iz tabele.",
-   "ex": "Korak|Šta\n1|napravi formular\n4|uvezi odgovore",
-   "pb": "Planer koji ne želi da kuca podatke za 90 đaka",
-   "pt": "Agencija vodi tri odeljenja u Suboticu. Planer napravi formular, svakoj razrednoj pošalje link svog odeljenja, a odgovore posle uveze uz pregled.",
-   "tm": "Kopiraj pitanja (za maloletne ili odrasle) i obaveštenje, napravi formular u svom Google nalogu, nalepi unapred popunjen link, pošalji link grupi. Odgovore preuzmi kao CSV ili Excel i uvezi.",
-   "no": "Ne prima prijave sam; odgovore uvoziš ručno. Rok čuvanja podataka u obaveštenju upisuješ ti, tekst proveri.",
-   "d": "Formular i odgovori su u tvom Google nalogu. Link nosi samo naziv putovanja i grupe. Adresa formulara ostaje na ovom uređaju.",
-   "k": "Google nalog za formular",
-   "path": "Podaci, Prikupi podatke",
-   "line": "Planer pošalje tri linka za tri odeljenja, a odgovori stižu u njegovu tabelu.",
-   "nx": "drugi odgovor za isto dete, pokazan kao staro pa novo po polju"
-  },
-  "en": {
-   "n": "Collect data",
-   "s": "Parents fill in your own Google Form",
-   "is": "TOMA gives questions and a notice for a Google Form in your account, one link per group; you import the answers from the sheet.",
-   "ex": "Step|What\n1|make form\n4|import answers",
-   "pb": "A planner who will not type data for 90 pupils",
-   "pt": "The agency takes three classes to Subotica. The planner builds the form, sends each class teacher her own class link and imports the answers afterwards with a review.",
-   "tm": "Copy the questions (for minors or adults) and the notice, build the form in your Google account, paste the pre-filled link, send the link to the group. Download the answers as CSV or Excel and import.",
-   "no": "It does not receive registrations by itself; you import answers by hand. You type the retention period in the notice yourself; check the text.",
-   "d": "The form and the answers are in your Google account. The link carries only the trip and group name. The form address stays on this device.",
-   "k": "A Google account for the form",
-   "path": "Data, Collect data",
-   "line": "The planner sends three links for three classes and the answers arrive in his sheet.",
-   "nx": "a second answer for the same child, shown as old then new per field"
-  }
- },
- {
-  "tier": "on",
-  "needs": "none",
-  "open": "#/podaci",
-  "doc": [],
-  "rid": "E21",
-  "id": "podaci-kopija",
-  "feat": "DA11",
-  "kw": {
-   "sr": "posalji kopiju toma fajl kopija plana drugi planer predaja",
-   "en": "send copy toma file plan copy other planner handover"
-  },
-  "sr": {
-   "n": "Pošalji kopiju plana",
-   "s": "Ceo plan kao .toma fajl za kolegu",
-   "is": "Pravi .toma fajl sa grupama, putnicima, vozilima, rutama, sobama i beleškama, da ga drugi planer otvori kod sebe. Može i bez uplata.",
-   "ex": "Ide|Ne ide\nGrupe, putnici|Gemini ključ\nRute, sobe|podešavanja",
-   "pb": "Planer koji predaje putovanje koleginici",
-   "pt": "Planer odlazi na bolovanje pred polazak u Ohrid. Sačuva .toma fajl, pošalje ga koleginici Vajberom, a ona nastavlja gde je stao.",
-   "tm": "Na kartici kopije izaberi Sačuvaj .toma fajl ili Pošalji fajl. Ako novac ne treba, uključi Napravi kopiju bez uplata. Pročitaj upozorenje: kopija nosi zdravlje i beleške.",
-   "no": "Ne sinhronizuje dva uređaja; to je jednokratna kopija. Ne nosi tvoj Gemini ključ ni podešavanja uređaja.",
-   "d": "Fajl nastaje na uređaju i šalješ ga ti, kojim kanalom hoćeš. Nosi podatke o deci, pa ga šalji samo onome kome treba.",
-   "path": "Podaci, Kopija plana",
-   "line": "Planer pred polazak šalje koleginici .toma fajl, ona otvara isti plan kod sebe.",
-   "nx": "napomena o novcu na listu za kopiju"
-  },
-  "en": {
-   "n": "Send plan copy",
-   "s": "The whole plan as a .toma file",
-   "is": "Makes a .toma file with groups, travelers, vehicles, routes, rooms and notes, for another planner to open on their device. Can be made without payments.",
-   "ex": "Goes|Does not\nGroups, travelers|Gemini key\nRoutes, rooms|settings",
-   "pb": "A planner handing a trip to a colleague",
-   "pt": "A planner goes on sick leave before the Ohrid trip. She saves a .toma file, sends it to a colleague by Viber, and the colleague carries on where she stopped.",
-   "tm": "On the copy card choose Save .toma file or Send file. If money should not go, turn on Make a copy without payments. Read the warning: the copy carries health and notes.",
-   "no": "It does not sync two devices; it is a one-off copy. It does not carry your Gemini key or device settings.",
-   "d": "The file is made on the device and you send it through any channel. It holds children's data, so send it only to whoever needs it.",
-   "path": "Data, Plan copy",
-   "line": "Before departure a planner sends a .toma file and the colleague opens the same plan.",
-   "nx": "a note about money on the copy sheet"
-  }
- },
- {
-  "tier": "on",
-  "needs": "none",
-  "open": "#/podaci",
-  "doc": [],
-  "rid": null,
-  "id": "podaci-otvori-kopiju",
-  "feat": "DA12",
-  "kw": {
-   "sr": "otvori kopiju toma fajl otvaranje kopije novo putovanje",
-   "en": "open copy toma file opening copy new trip"
-  },
-  "sr": {
-   "n": "Otvori kopiju",
-   "s": "Primljeni .toma fajl postaje novo putovanje",
-   "is": "Otvara .toma fajl koji ti je neko poslao kao novo putovanje, posle pregleda. Tvoja postojeća putovanja se ne zamenjuju.",
-   "ex": "Fajl|Postaje\nohrid.toma|novo putovanje",
-   "pb": "Koleginica koja preuzima tuđe putovanje",
-   "pt": "Koleginica dobije fajl za Ohrid. Otvori ga u TOMI, pregleda šta nosi i dobije novo putovanje pored svojih, bez ičeg zamenjenog.",
-   "tm": "Na kartici kopije dodirni Otvori kopiju i izaberi .toma fajl. Pogledaj pregled šta nosi, pa potvrdi. Kopija bez uplata briše cene i uplate tek pri otvaranju.",
-   "no": "Ne spaja kopiju sa postojećim putovanjem i ne otvara fajlove drugih formata.",
-   "d": "Fajl se čita na uređaju. Novo putovanje se čuva kao i svako drugo: na uređaju, a po želji na tvom Drajvu.",
-   "path": "Podaci, Kopija plana, Otvori kopiju",
-   "line": "Koleginica otvori primljeni fajl i dobije novo putovanje pored svojih."
-  },
-  "en": {
-   "n": "Open a copy",
-   "s": "A received .toma file becomes a new trip",
-   "is": "Opens a .toma file someone sent you as a new trip, after a preview. Your existing trips are not replaced.",
-   "ex": "File|Becomes\nohrid.toma|new trip",
-   "pb": "A colleague taking over someone else's trip",
-   "pt": "A colleague gets the Ohrid file. She opens it in TOMA, previews what it carries and gets a new trip beside her own, with nothing replaced.",
-   "tm": "On the copy card tap Open copy and pick a .toma file. Look at the preview of what it carries, then confirm. A copy without payments clears prices and payments only on opening.",
-   "no": "It does not merge the copy into an existing trip and does not open files of other formats.",
-   "d": "The file is read on the device. The new trip is saved like any other: on the device, and on your Drive if you wish.",
-   "path": "Data, Plan copy, Open copy",
-   "line": "A colleague opens the file she received and gets a new trip beside her own."
-  }
- },
- {
-  "tier": "on",
-  "needs": "none",
-  "open": "#/podaci",
-  "doc": [],
-  "rid": "E44",
-  "id": "podaci-sablon-putovanja",
-  "feat": "DA13",
-  "kw": {
-   "sr": "sablon za sledece putovanje sacuvaj kao sablon struktura bez putnika ponavljanje",
-   "en": "template for next trip save as template structure without travelers repeat"
-  },
-  "sr": {
-   "n": "Šablon za sledeće putovanje",
-   "s": "Struktura bez putnika, uplata i datuma",
-   "is": "Čuva strukturu putovanja kao šablon, a bez putnika, uplata, beleški, datuma, kontakata, cena i poslatih linkova. Otvara se kao novo putovanje.",
-   "ex": "Ostaje|Ne ostaje\ngrupe, rute|putnici\nvozila, sobe|uplate",
-   "pb": "Agencija koja svake godine vodi istu ekskurziju",
-   "pt": "Svake godine isti sedmaci idu u Vrnjačku Banju. Planer sačuva šablon, a sledeće jeseni otvori novo putovanje sa istim rutama, vozilima i hotelima.",
-   "tm": "Na kartici šablona pritisni Sačuvaj kao šablon. Odluči da li zadržavaš nazive grupa i brišeš telefone vozača i vodiča. Fajl otvori kao novo putovanje, sa oznakom šablon.",
-   "no": "Nema biblioteke šablona; svaki šablon je poseban fajl. Slobodan tekst u beleškama može da ostane, pregledaj ga.",
-   "d": "Šablon je .toma fajl na tvom uređaju. Šalješ ga i čuvaš sam; TOMA ga nigde ne šalje.",
-   "path": "Podaci, Šablon za sledeće putovanje",
-   "line": "Isti sedmaci idu svake jeseni u Vrnjačku Banju, planer kreće od sačuvanog šablona.",
-   "nx": "biblioteka šablona na uređaju"
-  },
-  "en": {
-   "n": "Template for the next trip",
-   "s": "Structure without travelers, payments and dates",
-   "is": "Saves the trip structure as a template, without travelers, payments, notes, dates, contacts, prices and sent links. It opens as a new trip.",
-   "ex": "Stays|Does not\ngroups, routes|travelers\nvehicles, rooms|payments",
-   "pb": "An agency running the same trip every year",
-   "pt": "Every year the same seventh-graders go to Vrnjačka Banja. The planner saves a template, and next autumn starts a new trip with the same routes, vehicles and hotels.",
-   "tm": "On the template card press Save as template. Decide whether to keep group names and clear drivers' and guides' phones. Open the file as a new trip, tagged template.",
-   "no": "There is no template library; each template is its own file. Free text in notes may remain, so review it.",
-   "d": "A template is a .toma file on your device. You send and keep it yourself; TOMA sends it nowhere.",
-   "path": "Data, Template for the next trip",
-   "line": "The same seventh-graders go each autumn, the planner starts from a saved template.",
-   "nx": "a template library on the device"
-  }
- },
- {
-  "tier": "on",
-  "needs": "none",
-  "open": "#/podaci/profili/hoteli",
-  "doc": [],
-  "rid": null,
-  "id": "podaci-hotel-web",
-  "feat": "DA17",
-  "kw": {
-   "sr": "hotel sa interneta preuzmi podatke adresa zvezdice telefon fotografija openstreetmap",
-   "en": "hotel from the internet take details address stars phone photo openstreetmap"
-  },
-  "sr": {
-   "n": "Hotel sa interneta",
-   "s": "Podaci o hotelu uz izvor, ti biraš",
-   "is": "U profilu hotela traži adresu, lokaciju, zvezdice, telefon, vreme prijave i fotografiju. Svaki podatak ima izvor, a ti štikliraš šta preuzimaš.",
-   "ex": "Polje|Izvor\nAdresa|OSM\nTelefon|web",
-   "pb": "Planer koji ne kuca hotel iz glave",
-   "pt": "Planer dodaje hotel u Zlatiboru. Pritisne Sa interneta, štiklira adresu i telefon, preskoči pogrešnu fotografiju i dobije popunjen profil.",
-   "tm": "U profilu hotela upiši naziv i pritisni Sa interneta. Izaberi pravi hotel, štikliraj podatke, pa Preuzmi označeno i sačuvaj. Lokacija je uvek sa mape ili tvoje igle.",
-   "no": "Bez Gemini ključa nađe samo mapu i fotografiju. Ne zamenjuje poziv hotelu: cene i raspoloživost ne preuzima.",
-   "d": "Šalje se samo naziv hotela i mesto, OpenStreetMap-u, a uz ključ i Google-u. Fotografija nosi autora. Sačuvani profil ostaje u planu.",
-   "path": "Podaci, Profili, Hoteli, Sa interneta",
-   "line": "Planer upiše naziv hotela na Zlatiboru, dobije adresu, telefon i fotografiju sa izvorom."
-  },
-  "en": {
-   "n": "Hotel from the internet",
-   "s": "Hotel details with a source, you choose",
-   "is": "In a hotel profile it looks up address, location, stars, phone, check-in time and a photo. Each has a source; you tick what to take.",
-   "ex": "Field|Source\nAddress|OSM\nPhone|web",
-   "pb": "A planner who does not type a hotel from memory",
-   "pt": "The planner adds a hotel on Zlatibor. She presses From the internet, ticks address and phone, skips a wrong photo and gets a filled profile.",
-   "tm": "In a hotel profile type the name and press From the internet. Pick the right hotel, tick the details, then Take the ticked ones and save. The location always comes from the map or your pin.",
-   "no": "Without a Gemini key it finds only the map and a photo. It does not replace calling the hotel: prices and availability are not taken.",
-   "d": "Only the hotel name and town are sent, to OpenStreetMap, and with a key to Google. A photo carries its author. The saved profile stays in the plan.",
-   "path": "Data, Profiles, Hotels, From the internet",
-   "line": "The planner types a hotel name on Zlatibor and gets address, phone and a photo with sources."
-  }
- },
- {
-  "tier": "on",
-  "needs": "none",
-  "open": "#/podaci/profili/katalog",
-  "doc": [],
-  "rid": null,
-  "id": "podaci-katalog-hotela",
-  "feat": "DA18",
-  "kw": {
-   "sr": "katalog hotela spoji duplikate dodaj u putovanje omiljeni hoteli agencije",
-   "en": "hotel catalogue merge duplicates add to trip favourite agency hotels"
-  },
-  "sr": {
-   "n": "Katalog hotela",
-   "s": "Hoteli agencije za sva putovanja",
-   "is": "Jedan katalog hotela za sva tvoja putovanja. Filtriraš po mestu i zvezdicama, spajaš duplikate i dodaješ izabrane hotele u putovanje.",
-   "ex": "Hotel|Mesto|Zvezdice\nPanorama|Zlatibor|3\nPark|Vrnjci|4",
-   "pb": "Planer sa istim hotelima iz godine u godinu",
-   "pt": "Agencija godinama vodi đake u iste hotele. Planer iz kataloga izabere tri hotela u Vrnjačkoj Banji i doda ih u novo putovanje jednim potezom.",
-   "tm": "Otvori tab Katalog hotela, filtriraj po mestu, zvezdicama ili omiljenima. Izaberi hotele (na telefonu dugim pritiskom), pa Dodaj u putovanje ili Spoji duplikate. Moguć duplikat je označen.",
-   "no": "Katalog ne prati cene ni raspoloživost soba. Kontakt osoba i beleške ostaju u katalogu, ne idu u plan.",
-   "d": "Katalog je na tvom uređaju i, ako sinhronizuješ, na tvom Drajvu. Spajanje možeš da poništiš.",
-   "path": "Podaci, Profili, Katalog hotela",
-   "line": "Planer izabere tri hotela iz kataloga i doda ih u novo putovanje."
-  },
-  "en": {
-   "n": "Hotel catalogue",
-   "s": "The agency's hotels for all trips",
-   "is": "One hotel catalogue for all your trips. Filter by place and stars, merge duplicates and add chosen hotels to a trip.",
-   "ex": "Hotel|Place|Stars\nPanorama|Zlatibor|3\nPark|Vrnjci|4",
-   "pb": "A planner using the same hotels year after year",
-   "pt": "The agency takes pupils to the same hotels for years. The planner picks three Vrnjačka Banja hotels from the catalogue and adds them to a new trip in one go.",
-   "tm": "Open the Hotel catalogue tab, filter by place, stars or favourites. Select hotels (long press on a phone), then Add to trip or Merge duplicates. A possible duplicate is marked.",
-   "no": "The catalogue does not track prices or room availability. The contact person and notes stay in the catalogue, not in the plan.",
-   "d": "The catalogue is on your device and, if you sync, on your Drive. A merge can be undone.",
-   "path": "Data, Profiles, Hotel catalogue",
-   "line": "The planner picks three hotels from the catalogue and adds them to a new trip."
-  }
- },
- {
-  "tier": "on",
-  "needs": "none",
-  "open": "#/sobe",
-  "doc": [],
-  "rid": null,
-  "id": "podaci-smestaj",
-  "feat": "DA19",
-  "kw": {
-   "sr": "lista smestaja offline hoteli srbije pretraga bez mreze dodaj hotel",
-   "en": "accommodation list offline hotels serbia search without network add hotel"
-  },
-  "sr": {
-   "n": "Lista smeštaja (bez mreže)",
-   "s": "Hoteli Srbije u pretrazi, bez interneta",
-   "is": "U Dodaj hotel biraš Sa liste smeštaja i pretražuješ smeštaj u Srbiji iz liste koja je već na uređaju. Radi i bez mreže.",
-   "ex": "Naziv|Mesto\nHotel Vila|Zlatibor\nPansion Bor|Kopaonik",
-   "pb": "Planer na terenu bez signala",
-   "pt": "Planer u autobusu ka Kopaoniku mora da doda hotel. Bez signala pretraži listu na telefonu i unese naziv i mesto.",
-   "tm": "U Dodaj hotel dodirni Sa liste smeštaja, ukucaj naziv ili mesto, izaberi smeštaj. Dopuni sobe i kontakt, a po želji pritisni Sa interneta.",
-   "no": "Lista nema cene, sobe ni raspoloživost, a podaci su iz OpenStreetMap-a i mogu biti zastareli. Lista se jednom učita.",
-   "d": "Lista je fajl u aplikaciji, pretraga je na uređaju. Podaci su iz OpenStreetMap-a (ODbL), izvor je naveden u aplikaciji.",
-   "path": "Sobe, Dodaj hotel, Sa liste smeštaja",
-   "line": "Planer bez signala pretraži hotele na Kopaoniku iz liste na telefonu."
-  },
-  "en": {
-   "n": "Accommodation list (offline)",
-   "s": "Serbian hotels in search, no internet",
-   "is": "In Add hotel choose From the accommodation list and search stays in Serbia from a list on the device. It works without a network.",
-   "ex": "Name|Place\nHotel Vila|Zlatibor\nPansion Bor|Kopaonik",
-   "pb": "A planner in the field without signal",
-   "pt": "A planner on a bus to Kopaonik must add a hotel. With no signal she searches the list on the phone and enters the name and town.",
-   "tm": "In Add hotel tap From the accommodation list, type a name or town, pick a stay. Fill in rooms and contact, and optionally press From the internet.",
-   "no": "The list has no prices, rooms or availability, and the data comes from OpenStreetMap and may be out of date. The list is loaded once.",
-   "d": "The list is a file in the app and the search runs on the device. Data is from OpenStreetMap (ODbL), credited in the app.",
-   "path": "Rooms, Add hotel, From the accommodation list",
-   "line": "A planner without signal searches Kopaonik hotels from the list on her phone."
-  }
- },
- {
-  "tier": "on",
-  "needs": "none",
-  "open": "#/podaci",
-  "doc": [
-   "putnicka-lista-po-vozilu-primer.xlsx"
-  ],
-  "rid": "E34",
-  "id": "dokumenti-putnicka-lista",
-  "feat": "DO01",
-  "kw": {
-   "sr": "putnicka lista po vozilu manifest spisak za granicu policiju bus",
-   "en": "passenger list per vehicle manifest border police bus"
-  },
-  "sr": {
-   "n": "Putnička lista po vozilu",
-   "s": "Spisak putnika za policiju i granicu",
-   "is": "Jedan list po vozilu: ime, godine, datum rođenja, broj dokumenta i mesto ulaska. Piše i koliko putnika nema broj dokumenta ili datum rođenja.",
-   "ex": "Ime|Godine|Dokument\nMarko P.|13|nedostaje\nLena S.|12|123456",
-   "pb": "Vozač i vodič pri kontroli na putu",
-   "pt": "Autobus za Ohrid staje na granici. Vodič pokaže odštampanu listu za taj bus, a planer je dan ranije proverio ko nema broj dokumenta.",
-   "tm": "Na kartici Dokumenti i izvoz izaberi Putnička lista po vozilu i opseg, pa Štampaj ili Excel. Potpisi su za vozača, vodiča i agenciju. Šta fali, piše nedostaje.",
-   "no": "Ne podnosi spisak policiji i ne proverava tačnost brojeva. Je li ovaj oblik dovoljan za tvoju granicu, proveri.",
-   "d": "Nigde: štampa i Excel nastaju na tvom uređaju. Dokument sadrži podatke o deci, čuvaj ga pažljivo.",
-   "path": "Podaci, Dokumenti i izvoz, Putnička lista",
-   "line": "Pred Ohrid planer štampa listu za svaki bus, a vodič je nosi na granicu.",
-   "nx": "mesto za unos broja pasoša za putovanja u inostranstvo"
-  },
-  "en": {
-   "n": "Passenger list per vehicle",
-   "s": "A traveler list for police and the border",
-   "is": "One sheet per vehicle: name, age, birth date, document number and boarding place. It says how many travelers lack a document number or birth date.",
-   "ex": "Name|Age|Document\nMarko P.|13|missing\nLena S.|12|123456",
-   "pb": "Driver and guide at a road check",
-   "pt": "The Ohrid bus stops at the border. The guide shows the printed list for that bus, and the planner checked the day before who lacks a document number.",
-   "tm": "On the Documents and export card pick Passenger list per vehicle and the scope, then Print or Excel. Signatures are for the driver, guide and agency. What is missing says missing.",
-   "no": "It does not submit the list to the police or check the numbers. Whether this form is enough for your border, to confirm.",
-   "d": "Nowhere: print and Excel are made on your device. The document holds children's data, so keep it carefully.",
-   "path": "Data, Documents and export, Passenger list",
-   "line": "Before Ohrid the planner prints a list for each bus and the guide carries it to the border.",
-   "nx": "a place to enter the passport number for trips abroad"
-  }
- },
- {
-  "tier": "on",
-  "needs": "none",
-  "open": "#/podaci",
-  "doc": [
-   "lista-stanica-primer.xlsx"
-  ],
-  "rid": null,
-  "id": "dokumenti-lista-stanica",
-  "feat": "DO02",
-  "kw": {
-   "sr": "lista stanica za vozilo vozac papir vremena adrese ko ulazi",
-   "en": "stop list per vehicle driver paper times addresses who boards"
-  },
-  "sr": {
-   "n": "Lista stanica za vozilo",
-   "s": "Vozač na papiru: vremena i adrese",
-   "is": "Za svako vozilo spisak stanica sa vremenima, adresama i brojem ljudi koji ulaze na svakoj. Za vozača koji voli papir.",
-   "ex": "Vreme|Stanica|Ulazi\n06:30|Slavija|12\n07:10|Zemun|9",
-   "pb": "Vozač koji ne gleda telefon u vožnji",
-   "pt": "Vozač ima tri polazna mesta u Beogradu. Planer mu štampa listu stanica da ima redosled i vremena i kad nema signala.",
-   "tm": "Izaberi Lista stanica za vozilo i vozilo, pa Štampaj ili Excel. Redosled i vremena su oni iz Ruta; ako ih menjaš, odštampaj ponovo.",
-   "no": "Ne prati vozilo uživo i ne menja se sama kad promeniš rutu.",
-   "d": "Nigde: štampa i Excel nastaju na tvom uređaju.",
-   "path": "Podaci, Dokumenti i izvoz, Lista stanica",
-   "line": "Vozač dobije papir sa tri polazišta u Beogradu i vremenima."
-  },
-  "en": {
-   "n": "Stop list per vehicle",
-   "s": "Driver on paper: times and addresses",
-   "is": "For each vehicle a list of stops with times, addresses and how many people board at each. For a driver who likes paper.",
-   "ex": "Time|Stop|Boards\n06:30|Slavija|12\n07:10|Zemun|9",
-   "pb": "A driver who prefers paper to a phone",
-   "pt": "A driver has three pickup places in Belgrade. The planner prints him the stop list so he has the order and times even without signal.",
-   "tm": "Pick Stop list per vehicle and the vehicle, then Print or Excel. Order and times come from Routes; if you change them, print again.",
-   "no": "It does not track the vehicle live and does not update itself when you change the route.",
-   "d": "Nowhere: print and Excel are made on your device.",
-   "path": "Data, Documents and export, Stop list",
-   "line": "The driver gets a paper with three Belgrade pickups and times."
-  }
- },
- {
-  "tier": "on",
-  "needs": "none",
-  "open": "#/podaci",
-  "doc": [
-   "rooming-lista-primer.xlsx"
-  ],
-  "rid": null,
-  "id": "dokumenti-rooming",
-  "feat": "DO03",
-  "kw": {
-   "sr": "rooming lista za hotel recepcija boravisna taksa eturista sobe kategorije",
-   "en": "rooming list for hotel reception tourist tax eturista rooms bands"
-  },
-  "sr": {
-   "n": "Rooming lista za hotel",
-   "s": "Raspored po sobama za recepciju",
-   "is": "Jedan list po hotelu: ko je u kojoj sobi, kategorije boravišne takse (do 7, 7 do 15, preko 15 godina) i redovi za eTuristu.",
-   "ex": "Soba|Ime|Taksa\n101|Marko P.|7-15\n101|Lena S.|7-15",
-   "pb": "Recepcija koja prima 60 đaka odjednom",
-   "pt": "Autobus sa 60 đaka stiže u hotel na Zlatiboru. Planer je dan ranije poslao rooming listu, pa recepcija ima sobe i uzraste pred sobom.",
-   "tm": "Izaberi Rooming lista za hotel i hotel, pa Štampaj ili Excel. Kategorije takse su već podeljene po godinama. Za domaće goste hotel upisuje JMBG, TOMA ga ne čuva.",
-   "no": "Ne prijavljuje goste u eTuristu; to radi hotel. Iznos takse i važenje pragova proveri.",
-   "d": "Nigde: štampa i Excel nastaju na tvom uređaju. Šalješ ih sam, a podaci o deci su u dokumentu.",
-   "path": "Podaci, Dokumenti i izvoz, Rooming lista",
-   "line": "Planer pošalje rooming listu hotelu, a recepcija ima sobe i kategorije takse."
-  },
-  "en": {
-   "n": "Rooming list for the hotel",
-   "s": "Room layout for reception",
-   "is": "One sheet per hotel: who is in which room, tourist tax bands (up to 7, 7 to 15, over 15 years) and rows for eTurista.",
-   "ex": "Room|Name|Tax\n101|Marko P.|7-15\n101|Lena S.|7-15",
-   "pb": "A reception receiving 60 pupils at once",
-   "pt": "A bus with 60 pupils reaches a hotel on Zlatibor. The planner sent the rooming list the day before, so reception has rooms and ages at hand.",
-   "tm": "Pick Rooming list for the hotel and the hotel, then Print or Excel. Tax bands are already split by age. For domestic guests the hotel enters the personal ID number; TOMA does not keep it.",
-   "no": "It does not register guests in eTurista; the hotel does. The tax amount and the age limits, to confirm.",
-   "d": "Nowhere: print and Excel are made on your device. You send them yourself; the document holds children's data.",
-   "path": "Data, Documents and export, Rooming list",
-   "line": "The planner sends the rooming list to the hotel and reception has rooms and tax bands."
-  }
- },
- {
-  "tier": "on",
-  "needs": "none",
-  "open": "#/podaci",
-  "doc": [
-   "lista-za-kuhinju-primer.xlsx"
-  ],
-  "rid": null,
-  "id": "dokumenti-kuhinja",
-  "feat": "DO04",
-  "kw": {
-   "sr": "lista za kuhinju obroci vegetarijanci alergije hotel ishrana",
-   "en": "kitchen list meals vegetarian allergies hotel diet"
-  },
-  "sr": {
-   "n": "Lista za kuhinju",
-   "s": "Obroci, vegetarijanci i alergije po hotelu",
-   "is": "Po hotelu: koliko je obroka, koliko vegetarijanaca i ko ima alergije. Za kuhinju koja mora da zna unapred.",
-   "ex": "Obroka|Vegeta.|Alergija\n58|6|2",
-   "pb": "Kuhinja koja sprema za 60 gostiju",
-   "pt": "Dete iz VII-2 ne sme orašaste plodove. Planer pošalje hotelu listu za kuhinju, pa kuvar zna za alergiju pre dolaska.",
-   "tm": "Izaberi Lista za kuhinju i hotel, pa Štampaj ili Excel. Za brzu poruku hotelu postoji i tekst za e-mail, Viber ili WhatsApp.",
-   "no": "Ne proverava sastav jela i ne garantuje da je kuhinja alergiju uzela u obzir. To potvrdi sa hotelom.",
-   "d": "Nigde: štampa i Excel nastaju na tvom uređaju. Zdravstveni podaci su u dokumentu, šalji ga samo hotelu.",
-   "path": "Podaci, Dokumenti i izvoz, Lista za kuhinju",
-   "line": "Hotel dobije listu sa 58 obroka, šest vegetarijanaca i dve alergije."
-  },
-  "en": {
-   "n": "Kitchen list",
-   "s": "Meals, vegetarians and allergies per hotel",
-   "is": "Per hotel: how many meals, how many vegetarians and who has allergies. For a kitchen that must know in advance.",
-   "ex": "Meals|Veg.|Allergies\n58|6|2",
-   "pb": "A kitchen preparing for 60 guests",
-   "pt": "A pupil from VII-2 must avoid nuts. The planner sends the hotel the kitchen list, so the cook knows about the allergy before arrival.",
-   "tm": "Pick Kitchen list and the hotel, then Print or Excel. For a quick message to the hotel there is also text for e-mail, Viber or WhatsApp.",
-   "no": "It does not check the recipes and does not guarantee the kitchen took the allergy into account. Confirm that with the hotel.",
-   "d": "Nowhere: print and Excel are made on your device. Health data is in the document, send it only to the hotel.",
-   "path": "Data, Documents and export, Kitchen list",
-   "line": "The hotel gets a list with 58 meals, six vegetarians and two allergies."
-  }
- },
- {
-  "tier": "on",
-  "needs": "none",
-  "open": "#/podaci",
-  "doc": [
-   "spisak-putnika-primer.xlsx"
-  ],
-  "rid": null,
-  "id": "dokumenti-spisak-putnika",
-  "feat": "DO05",
-  "kw": {
-   "sr": "spisak putnika svi putnici sve grupe jedna tabela excel",
-   "en": "all travelers list all groups one table excel"
-  },
-  "sr": {
-   "n": "Spisak putnika (svi)",
-   "s": "Sve grupe i putnici u jednoj tabeli",
-   "is": "Svi putnici svih grupa u jednoj tabeli, za štampu ili Excel. Dobro za pregled celog putovanja i za knjigovodstvo ili školu.",
-   "ex": "Grupa|Ime|Godine\nVII-1|Iva K.|12\nVII-2|Lena S.|12",
-   "pb": "Direktor i planer pred polazak",
-   "pt": "Direktor škole traži celu listu sedmaka pred polazak za Kopaonik. Planer izveze jednu tabelu sa svim odeljenjima.",
-   "tm": "Izaberi Spisak putnika (svi), pa Štampaj ili Excel. Tabela ima sve grupe i putnike jednog putovanja.",
-   "no": "Nije spisak za granicu, to je Putnička lista po vozilu. Nema posebnog oblika za školu ili osiguranje.",
-   "d": "Nigde: štampa i Excel nastaju na tvom uređaju. Dokument nosi podatke o deci.",
-   "path": "Podaci, Dokumenti i izvoz, Spisak putnika",
-   "line": "Direktor traži celu listu sedmaka, planer izveze jednu tabelu."
-  },
-  "en": {
-   "n": "Traveler list (all)",
-   "s": "All groups and travelers in one table",
-   "is": "All travelers of all groups in one table, for print or Excel. Good for an overview of the whole trip or for the school.",
-   "ex": "Group|Name|Age\nVII-1|Iva K.|12\nVII-2|Lena S.|12",
-   "pb": "A school head and a planner before departure",
-   "pt": "The school head asks for the full list of seventh-graders before the Kopaonik trip. The planner exports one table with all classes.",
-   "tm": "Pick Traveler list (all), then Print or Excel. The table has all groups and travelers of one trip.",
-   "no": "It is not the border list; that is the Passenger list per vehicle. It has no special form for a school or insurer.",
-   "d": "Nowhere: print and Excel are made on your device. The document holds children's data.",
-   "path": "Data, Documents and export, Traveler list",
-   "line": "The head asks for the whole list, the planner exports one table."
-  }
- },
- {
-  "tier": "idea",
-  "needs": "none",
-  "open": null,
-  "doc": [],
-  "rid": "PW1",
-  "id": "dokumenti-nova-ideja",
-  "feat": "DA20",
-  "kw": {
-   "sr": "novi dokumenti narudzbenica bus osiguranje saglasnost potvrda uplata izvestaj skoli eturista izvoz knjigovodja",
-   "en": "new documents bus order insurance consent payment receipt school report eturista accountant export"
-  },
-  "sr": {
-   "n": "Dokumenti koji još ne postoje",
-   "s": "Šta bi još moglo da se štampa",
-   "is": "Nisu napravljeni: narudžbenica za bus, spisak za osiguranje, saglasnosti roditelja, potvrda o uplati, izveštaj školi i izvoz za knjigovođu.",
-   "ex": "Dokument|Za koga\nNarudžbenica|prevoznik\nSaglasnost|roditelj",
-   "pb": "Planer koji danas ove papire kuca ručno",
-   "pt": "Pred polazak u Prag planer u Wordu ponovo kuca narudžbenicu busa i spisak za osiguranje, iako sva imena već stoje u planu.",
-   "tm": "TOMA bi iz plana napravila nacrt tog papira za štampu ili Excel, a ti bi ga proverio i poslao sam. Redosled bi zavisio od toga šta agencije najviše traže.",
-   "no": "Ništa od ovoga još ne postoji, a TOMA ni za jedno ne bi podnosila papir institucijama umesto tebe.",
-   "d": "Kao i sad: nacrti bi nastajali na uređaju, a ti ih šalješ sam.",
-   "path": "Podaci, Dokumenti i izvoz",
-   "line": "Planer kuca narudžbenicu busa u Wordu iako su podaci već u planu.",
-   "nx": "overeni spisak i potvrda za boravišnu taksu"
-  },
-  "en": {
-   "n": "Documents that do not exist yet",
-   "s": "What else could be printed",
-   "is": "Not built: a bus order, an insurance list, parents' consents, a payment receipt, a school report and an export for the accountant.",
-   "ex": "Document|For whom\nBus order|carrier\nConsent|parent",
-   "pb": "A planner who types these papers by hand today",
-   "pt": "Before the Prague trip the planner retypes a bus order and an insurance list in Word, though every name is already in the plan.",
-   "tm": "TOMA would draw up such a paper from the plan for print or Excel, and you would check and send it yourself. The order would depend on what agencies ask for most.",
-   "no": "None of these exist yet, and for none would TOMA hand the paper to an institution for you.",
-   "d": "As today: drafts would be made on the device and you send them yourself.",
-   "path": "Data, Documents and export",
-   "line": "The planner types a bus order in Word though the data is already in the plan.",
-   "nx": "a verified list and a tourist tax confirmation"
-  }
- }
 ]

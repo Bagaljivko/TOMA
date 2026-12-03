@@ -1,819 +1,810 @@
 [
- {
-  "id": "reci-obrada",
-  "feat": "RT02",
-  "tier": "on",
-  "needs": "key",
-  "open": "#/reci-tomi",
-  "kw": {
-   "sr": "automatska obrada razgovora beleške zadaci nacrt e-maila Gemini Toma radi",
-   "en": "automatic processing call notes tasks e-mail draft Gemini Toma working"
+  {
+    "id": "reci-obrada",
+    "feat": "RT02",
+    "tier": "on",
+    "needs": "key",
+    "open": "#/reci-tomi",
+    "kw": {
+      "sr": "automatska obrada razgovora beleške zadaci nacrt e-maila Gemini Toma radi",
+      "en": "automatic processing call notes tasks e-mail draft Gemini Toma working"
+    },
+    "doc": [],
+    "rid": null,
+    "sr": {
+      "n": "Automatska obrada razgovora",
+      "s": "Posle „Završi“ sve ide samo",
+      "is": "Kad pritisneš „Završi“, Gemini sa tvojim ključem pravi detaljne beleške, zadatke i nacrt e-maila. Ako ne uspe, TOMA sama pokušava ponovo.",
+      "pb": "Planer koji se vozi između škola",
+      "pt": "Razredna vodi decu u Viminacijum, a planer iz auta završi snimak tvog izveštaja sa autobuskom firmom. Pored vidi „Toma radi…“, a posle „Sačuvano — možeš da zaključaš telefon“. Beleške stoje kad stigne do kancelarije.",
+      "tm": "Završiš snimanje i zaključaš telefon. Toma radi u pozadini, pa red razgovora dobije beleške, zadatke i nacrt e-maila. Ako obrada zapne, vidiš „Pokušaj ponovo“ ili „Prekini“.",
+      "no": "Ne radi bez Gemini ključa i ne šalje ništa; bez mreže razgovor čeka, pa se obrađuje kad se mreža vrati.",
+      "d": "Tekst (ili snimak) ide Gemini-ju, Google-u, tvojim ključem. Beleške, zadaci i nacrt ostaju u tvom planu na uređaju.",
+      "k": "Gemini ključ",
+      "path": "Reci Tomi, Završi",
+      "line": "Posle poziva sa autobuskom firmom: Završi, zaključaš telefon, a zadaci i nacrt e-maila čekaju."
+    },
+    "en": {
+      "n": "Automatic call processing",
+      "s": "After Finish, it runs by itself",
+      "is": "When you press Finish, Gemini with your key makes detailed notes, tasks and an e-mail draft. If it fails, TOMA tries again on its own.",
+      "pb": "Planner driving between schools",
+      "pt": "A teacher takes kids to Viminacijum, and the planner finishes a recording about the bus firm from the car. She sees “Toma is working…”, then “Saved — you can lock the phone”. The notes wait at the office.",
+      "tm": "You finish recording and lock the phone. Toma works in the background, then the call row gets notes, tasks and an e-mail draft. If it stalls, you see “Try again” or “Cancel”.",
+      "no": "It does not work without a Gemini key and sends nothing; with no network the call waits and is processed when the network returns.",
+      "d": "The text (or recording) goes to Gemini, Google, with your key. Notes, tasks and the draft stay in your plan on the device.",
+      "k": "Gemini key",
+      "path": "Reci Tomi, Finish",
+      "line": "After a call with the bus firm: Finish, lock the phone, and tasks plus an e-mail draft wait."
+    }
   },
-  "doc": [],
-  "rid": null,
-  "sr": {
-   "n": "Automatska obrada razgovora",
-   "s": "Posle „Završi“ sve ide samo",
-   "is": "Kad pritisneš „Završi“, Gemini sa tvojim ključem pravi detaljne beleške, zadatke i nacrt e-maila. Ako ne uspe, TOMA sama pokušava ponovo.",
-   "pb": "Planer koji se vozi između škola",
-   "pt": "Razredna vodi decu u Viminacijum, a planer iz auta završi snimak tvog izveštaja sa autobuskom firmom. Pored vidi „Toma radi…“, a posle „Sačuvano — možeš da zaključaš telefon“. Beleške stoje kad stigne do kancelarije.",
-   "tm": "Završiš snimanje i zaključaš telefon. Toma radi u pozadini, pa red razgovora dobije beleške, zadatke i nacrt e-maila. Ako obrada zapne, vidiš „Pokušaj ponovo“ ili „Prekini“.",
-   "no": "Ne radi bez Gemini ključa i ne šalje ništa; bez mreže razgovor čeka, pa se obrađuje kad se mreža vrati.",
-   "d": "Tekst (ili snimak) ide Gemini-ju, Google-u, tvojim ključem. Beleške, zadaci i nacrt ostaju u tvom planu na uređaju.",
-   "k": "Gemini ključ",
-   "path": "Reci Tomi, Završi",
-   "line": "Posle poziva sa autobuskom firmom: Završi, zaključaš telefon, a zadaci i nacrt e-maila čekaju."
+  {
+    "id": "reci-prepoznavanje",
+    "feat": "RT03",
+    "tier": "on",
+    "needs": "key",
+    "open": "#/podesavanja/napredno",
+    "kw": {
+      "sr": "bolje prepoznavanje govora probno doslovan prepis snimak glas Gemini",
+      "en": "better speech recognition trial verbatim transcript voice recording Gemini"
+    },
+    "doc": [],
+    "rid": null,
+    "sr": {
+      "n": "Bolje prepoznavanje govora",
+      "s": "Probno, za tačnije imena i brojeve",
+      "is": "Uz diktiranje TOMA snima i tvoj glas, pa Gemini na „Završi“ pravi doslovan prepis. Ako ne uspe, važi tekst viđen uživo.",
+      "pb": "Planer koji izgovara imena hotela i mesta",
+      "pt": "Planer diktira ime hotela „Mona“ na Zlatiboru i nekoliko brojeva soba. Preglednik ponekad pogrešno čuje, pa snimak pomogne da prepis bude tačniji, a ako zakaže, ostaje tekst koji je video uživo.",
+      "tm": "U Podešavanja, Napredno, uključiš „Bolje prepoznavanje govora (probno)“. Posle toga priča i završavanje idu kao i do sada; razlika je samo u tačnijem prepisu.",
+      "no": "Ništa ne menja kod pisanja tekstom. Ne garantuje savršen prepis; proveri imena i brojeve na kartici.",
+      "d": "Snimak glasa ide Gemini-ju tvojim ključem i do beleški ostaje na uređaju. Dalje važi pravilo o čuvanju snimaka na Drive-u.",
+      "k": "Gemini ključ",
+      "path": "Podešavanja, Napredno",
+      "line": "Planer diktira „Mona, Zlatibor, sobe 201 do 214“ i prepis stigne bez pogrešnih imena."
+    },
+    "en": {
+      "n": "Better speech recognition",
+      "s": "A trial for names and numbers",
+      "is": "With dictation TOMA also records your voice, and Gemini makes a word-for-word transcript on Finish. If that fails, the text seen live is used.",
+      "pb": "Planner who says hotel and place names",
+      "pt": "The planner dictates a hotel on Zlatibor and several room numbers. The browser sometimes mishears, so the recording helps the transcript be more exact, and if it fails the text seen live stays.",
+      "tm": "In Settings, Advanced, switch on “Better speech recognition (trial)”. After that, talking and finishing work as before; the only difference is a more exact transcript.",
+      "no": "It changes nothing when you type. It does not promise a perfect transcript; check names and numbers on the card.",
+      "d": "The voice recording goes to Gemini with your key and until the notes exist stays on the device. Keeping recordings on Drive has its own rule.",
+      "k": "Gemini key",
+      "path": "Settings, Advanced",
+      "line": "Planner dictates “Mona, Zlatibor, rooms 201 to 214” and the transcript arrives without wrong names."
+    }
   },
-  "en": {
-   "n": "Automatic call processing",
-   "s": "After Finish, it runs by itself",
-   "is": "When you press Finish, Gemini with your key makes detailed notes, tasks and an e-mail draft. If it fails, TOMA tries again on its own.",
-   "pb": "Planner driving between schools",
-   "pt": "A teacher takes kids to Viminacijum, and the planner finishes a recording about the bus firm from the car. She sees “Toma is working…”, then “Saved — you can lock the phone”. The notes wait at the office.",
-   "tm": "You finish recording and lock the phone. Toma works in the background, then the call row gets notes, tasks and an e-mail draft. If it stalls, you see “Try again” or “Cancel”.",
-   "no": "It does not work without a Gemini key and sends nothing; with no network the call waits and is processed when the network returns.",
-   "d": "The text (or recording) goes to Gemini, Google, with your key. Notes, tasks and the draft stay in your plan on the device.",
-   "k": "Gemini key",
-   "path": "Reci Tomi, Finish",
-   "line": "After a call with the bus firm: Finish, lock the phone, and tasks plus an e-mail draft wait."
+  {
+    "id": "reci-drive",
+    "feat": "RT04",
+    "tier": "on",
+    "needs": "acct",
+    "open": "#/podesavanja/napredno",
+    "kw": {
+      "sr": "snimci na Drive čuvaj snimke Drive TOMA Snimci audio arhiva čeka na slanje",
+      "en": "recordings on Drive keep clips Drive TOMA Snimci audio archive waiting to upload"
+    },
+    "doc": [],
+    "rid": null,
+    "sr": {
+      "n": "Snimci na Drive-u",
+      "s": "Snimak ostaje u tvom Drive-u",
+      "is": "Uz povezan Drive snimak tvog izveštaja se čuva u tvom Google Drive-u, u folderu TOMA/Snimci, dok se putovanje ne arhivira. Možeš da isključiš.",
+      "pb": "Planer koji želi dokaz šta je dogovoreno",
+      "pt": "Hotel posle meseca tvrdi da je cena bila drugačija. Planer otvori razgovor sa ekskurzije u Sokobanju i vrati se na snimak koji čuva njegov Drive. Link se nikad ne deli.",
+      "tm": "Povežeš Drive i ostaviš „Čuvaj snimke na Drive-u“ uključeno. Snimci koji nisu mogli odmah da stignu čekaju, a vidiš „Čeka na slanje na Drive: N“ i sami odu kad može.",
+      "no": "Ne deli snimak linkom i nema ga bez povezanog Drive-a; kad se putovanje arhivira, snimak se više ne čuva.",
+      "d": "Snimak ide u folder TOMA/Snimci na tvom Google Drive-u. TOMA nema svoju bazu.",
+      "k": "Google nalog sa povezanim Drive-om",
+      "path": "Podešavanja, Napredno",
+      "line": "Hotel osporava cenu iz marta, a snimak tvog izveštaja se i dalje nalazi u TOMU/Snimci."
+    },
+    "en": {
+      "n": "Recordings on Drive",
+      "s": "The recording stays in your Drive",
+      "is": "With Drive connected, your recap recording is kept in your Google Drive, in TOMA/Snimci, until the trip is archived. You can switch it off.",
+      "pb": "Planner who wants proof of what was agreed",
+      "pt": "Months later a hotel claims the price was different. The planner opens the call about the Sokobanja trip and goes back to the recording kept in their own Drive. The link is never shared.",
+      "tm": "Connect Drive and leave “Keep recordings on Drive” on. Recordings that could not upload at once wait; you see “Waiting to upload to Drive: N” and they go when possible.",
+      "no": "It does not share a recording by link and does not work without Drive; once the trip is archived the recording is no longer kept.",
+      "d": "The recording goes to the TOMA/Snimci folder in your Google Drive. TOMA has no database of its own.",
+      "k": "Google account with Drive connected",
+      "path": "Settings, Advanced",
+      "line": "A hotel disputes the March price, and the recording of your recap is still in TOMA/Snimci."
+    }
+  },
+  {
+    "id": "reci-oporavak",
+    "feat": "RT05",
+    "tier": "on",
+    "needs": "key",
+    "open": "#/reci-tomi",
+    "kw": {
+      "sr": "oporavak snimka obradi ponovo iz snimka prekinut snimak zatvoren tab",
+      "en": "recover recording reprocess from recording interrupted closed tab"
+    },
+    "doc": [],
+    "rid": null,
+    "sr": {
+      "n": "Oporavak i ponovna obrada",
+      "s": "Prekinut snimak se ne gubi",
+      "is": "Ako se snimanje prekine (zatvoren tab, prazan telefon), snimak se oporavlja. „Obradi ponovo iz snimka“ pravi novu belešku i zadatke.",
+      "pb": "Planer kome je telefon ostao bez baterije",
+      "pt": "Usred razgovora o prevozu u Niš telefonu pukne baterija. Kad ga ponovo upali, snimak se oporavi i planer ga obradi. Posle ispravke imena može da obradi ponovo.",
+      "tm": "Otvoriš razgovor i izabereš „Obradi ponovo iz snimka“. TOMA pita „Obraditi ponovo?“ jer nova beleška, zadaci i dopune zamenjuju stare, i ono što si sam menjao.",
+      "no": "Ne oporavlja snimak koji nije sačuvan ni na telefonu ni na Drive-u; ako ga nema, TOMA to kaže.",
+      "d": "Snimak je na tvom uređaju, a uz Drive i u TOMU/Snimci. Nova obrada ide Gemini-ju tvojim ključem.",
+      "k": "Gemini ključ",
+      "path": "Reci Tomi, razgovor, Obradi ponovo",
+      "line": "Telefonu pukne baterija usred razgovora; posle paljenja snimak se oporavi i obradi."
+    },
+    "en": {
+      "n": "Recovery and reprocessing",
+      "s": "An interrupted recording is not lost",
+      "is": "If recording is cut off (closed tab, dead phone), the recording is recovered. “Reprocess from recording” makes a new note and tasks.",
+      "pb": "Planner whose phone ran out of battery",
+      "pt": "Mid-call about transport to Niš the phone dies. When it turns on again the recording is recovered and the planner processes it. After fixing a name they can reprocess.",
+      "tm": "Open the call and choose “Reprocess from recording”. TOMA asks “Reprocess?” because the new note, tasks and additions replace the old ones, including what you edited yourself.",
+      "no": "It cannot recover a recording kept neither on the phone nor on Drive; if there is none, TOMA says so.",
+      "d": "The recording is on your device, and with Drive also in TOMA/Snimci. A new run goes to Gemini with your key.",
+      "k": "Gemini key",
+      "path": "Reci Tomi, call, Reprocess",
+      "line": "The phone dies mid-call; after turning on, the recording is recovered and processed."
+    }
+  },
+  {
+    "id": "reci-nalepi",
+    "feat": "RT06",
+    "tier": "on",
+    "needs": "key",
+    "open": "#/reci-tomi",
+    "kw": {
+      "sr": "nalepi tekst upiši ručno e-mail poruka beleške obradi kao snimak",
+      "en": "paste text type by hand e-mail message notes process like a recording"
+    },
+    "doc": [],
+    "rid": null,
+    "sr": {
+      "n": "Nalepi tekst / Upiši ručno",
+      "s": "Obrada bez glasa",
+      "is": "Zalepi e-mail, poruku ili beleške pa ih TOMA obradi kao snimak. „Upiši ručno“ otvara običnu belešku bez veštačke inteligencije.",
+      "pb": "Planer kome je klijent odgovorio e-mailom",
+      "pt": "Direktorka škole iz Kragujevca pošalje dugačak e-mail sa željama za maturski izlet. Planer ga zalepi i dobije kratku belešku sa zadacima, bez prepisivanja. Na računaru je to prirodno.",
+      "tm": "U Reci Tomi izaberi „Nalepi tekst“, zalepi ili ukucaj beleške i pritisni „Obradi“. Nastaje isti razgovor sa belešku, zadacima i nacrtom. Ili izaberi „Upiši ručno“.",
+      "no": "Ne čita priloge ni slike iz e-maila; radi samo sa tekstom koji zalepiš.",
+      "d": "Zalepljen tekst ide Gemini-ju tvojim ključem. Beleška i zadaci ostaju u tvom planu na uređaju.",
+      "k": "Gemini ključ (ručno ide bez njega)",
+      "path": "Reci Tomi, Nalepi tekst",
+      "line": "Školin e-mail sa željama za maturski izlet: zalepiš ga i dobiješ zadatke."
+    },
+    "en": {
+      "n": "Paste text / Type by hand",
+      "s": "Processing without a voice",
+      "is": "Paste an e-mail, a message or notes and TOMA processes it like a recording. “Type by hand” opens a plain note with no AI.",
+      "pb": "Planner whose client answered by e-mail",
+      "pt": "A school principal in Kragujevac sends a long e-mail with wishes for the graduation trip. The planner pastes it and gets a short note with tasks, no retyping. On a computer this comes naturally.",
+      "tm": "In Reci Tomi choose “Paste text”, paste or type notes and press “Process”. The same call appears with a note, tasks and a draft. Or choose “Type by hand”.",
+      "no": "It does not read attachments or images from the e-mail; it only works with the text you paste.",
+      "d": "Pasted text goes to Gemini with your key. The note and tasks stay in your plan on the device.",
+      "k": "Gemini key (typing by hand works without it)",
+      "path": "Reci Tomi, Paste text",
+      "line": "The school’s e-mail with graduation trip wishes: paste it and get tasks."
+    }
+  },
+  {
+    "id": "reci-kartica",
+    "feat": "RT07",
+    "tier": "on",
+    "needs": "none",
+    "open": "#/reci-tomi",
+    "kw": {
+      "sr": "kartica razgovora nacrt e-maila ukratko ključne tačke sledeći koraci proveri pre slanja kopiraj e-mail",
+      "en": "call card e-mail draft summary key points next steps check before sending copy e-mail"
+    },
+    "doc": [],
+    "sr": {
+      "n": "Kartica razgovora i e-mail",
+      "s": "Sažetak poziva i nacrt e-maila",
+      "is": "Svaki razgovor ima karticu: ukratko, ključne tačke, sledeći koraci, budžet, datumi i nacrt e-maila koji otvaraš u svom e-mail programu ili kopiraš.",
+      "pb": "Planer koji posle poziva mora da pošalje e-mail",
+      "pt": "Posle poziva sa hotelom u Vrnjačkoj Banji planer otvori karticu, vidi stavke označene „proveri“ jer ih nije potvrdio rečima, ispravi ih i dodirne „E-mail“. Alergije se čuvaju kao „Važno“.",
+      "tm": "Otvori razgovor, pročitaj „Proveri pre slanja“ i pritisni „E-mail“ ili „Kopiraj e-mail“. Posle slanja izaberi „Označi kao poslato“, ili „Ukloni iz liste“. „Ceo tekst snimka“ je pod dodirom.",
+      "no": "TOMA ništa ne šalje; slanje je tvoje. E-mail je uvek na srpskom i piše da ponuda nije obavezujuća. Primalac je prazan dok ga ne upišeš.",
+      "d": "Kartica ostaje u tvom planu na uređaju. E-mail ide samo kroz tvoj e-mail program.",
+      "path": "Reci Tomi, razgovor, e-mail",
+      "line": "Hotel u Vrnjačkoj Banji: proveriš stavke, pritisneš e-mail i e-mail je spreman za slanje."
+    },
+    "en": {
+      "n": "Call card and e-mail",
+      "s": "Call summary and a e-mail draft",
+      "is": "Each call has a card: summary, key points, next steps, budget, dates and an e-mail draft that opens in your e-mail app or is copied.",
+      "pb": "Planner who must send an e-mail after the call",
+      "pt": "After a call with a hotel in Vrnjačka Banja the planner opens the card, sees items marked “check” because the call did not confirm them, fixes them and taps “E-mail”. Allergies are kept as “Important”.",
+      "tm": "Open the call, read “Check before sending” and press “E-mail” or “Copy e-mail”. After sending choose “Mark as sent”, or “Remove from list”. “Full recording text” is behind a tap.",
+      "no": "TOMA sends nothing; sending is yours. The e-mail is always Serbian and says the offer is not binding. No recipient until you type one.",
+      "d": "The card stays in your plan on the device. The e-mail goes only through your own e-mail app.",
+      "path": "Reci Tomi, call, E-mail",
+      "line": "Hotel in Vrnjačka Banja: you check the items, press E-mail and the e-mail is ready to send."
+    }
+  },
+  {
+    "id": "reci-kontakt",
+    "feat": "RT08",
+    "tier": "on",
+    "needs": "none",
+    "open": "#/reci-tomi",
+    "kw": {
+      "sr": "s kim ste razgovarali kontakt izaberi nije on bez kontakta kome ide e-mail",
+      "en": "who did you talk to contact pick not him no contact who gets the e-mail"
+    },
+    "doc": [],
+    "rid": null,
+    "sr": {
+      "n": "S kim ste razgovarali",
+      "s": "TOMA prepozna ime i nađe kontakt",
+      "is": "TOMA prepozna izgovoreno ime i nađe kontakt: ime, školu ili firmu, e-mail i telefon. Pitanja se postavljaju na kartici razgovora.",
+      "pb": "Planer koji priča sa više Ana i Marka",
+      "pt": "Planer pomene „Ana iz škole u Čačku“, a u kontaktima ima dve Ane. TOMA pita „Koja Ana?“, pa pri e-mailu pita „Kome ide e-mail?“ i upamti adresu za sledeći put.",
+      "tm": "Na kartici izaberi osobu, ili „Nije on?“ ako je pogrešna, ili „Bez kontakta“. Za e-mail upiši adresu jednom; sledeći put je TOMA nađe sama. Kontakt važi za sva putovanja.",
+      "no": "Nije spisak klijenata niti CRM: nema liste kontakata, samo osobe iz razgovora. Spisak osoba nikad ne ide u link ni kopiju putovanja.",
+      "d": "Kontakti ostaju na uređaju, kao zapis bez veze sa jednim putovanjem; ostaju i kad putovanje obrišeš.",
+      "path": "Reci Tomi, razgovor, Izaberi",
+      "line": "Dve Ane u kontaktima: Toma pita „Koja Ana?“ i pamti adresu za sledeći put."
+    },
+    "en": {
+      "n": "Who did you talk to",
+      "s": "TOMA recognises the name, finds a contact",
+      "is": "TOMA recognises a spoken name and finds a contact: name, school or firm, e-mail and phone. The questions are asked on the call card.",
+      "pb": "Planner talking to several Anas and Markos",
+      "pt": "The planner mentions “Ana from the school in Čačak” and the contacts hold two Anas. TOMA asks “Which Ana?”, then for the e-mail asks “Who gets the e-mail?” and remembers the address for next time.",
+      "tm": "On the card pick the person, or “Not him?” if wrong, or “No contact”. For e-mail type the address once; next time TOMA finds it. A contact applies to all trips.",
+      "no": "Not a CRM and no contact list, only people from calls. That list never goes into a link or a trip copy.",
+      "d": "Contacts stay on the device, as a record not tied to one trip; they stay after you delete the trip.",
+      "path": "Reci Tomi, call, Pick",
+      "line": "Two Anas in contacts: Toma asks “Which Ana?” and remembers the address for next time."
+    }
+  },
+  {
+    "id": "reci-poruka",
+    "feat": "RT09",
+    "tier": "on",
+    "needs": "none",
+    "open": "#/reci-tomi",
+    "kw": {
+      "sr": "kratka poruka uz e-mail Viber WhatsApp SMS pitaj za e-mail poslato stigao odgovor",
+      "en": "short message with e-mail Viber WhatsApp SMS ask for e-mail sent reply arrived"
+    },
+    "doc": [],
+    "rid": null,
+    "sr": {
+      "n": "Kratka poruka uz e-mail",
+      "s": "Viber, WhatsApp ili SMS",
+      "is": "Uz e-mail dobijaš poruku od dva-tri reda koja upućuje na e-mail i traži pisani odgovor, bez cena, datuma, dece i zdravlja.",
+      "pb": "Planer koji čeka odgovor od hotela",
+      "pt": "Planer posle poziva pošalje e-mail hotelu u Zlatiboru, a kratku poruku preko Vibera: „Poslao sam e-mail, javi se pisanim putem.“ Posle tri dana TOMA tiho opomene da hotel nije odgovorio.",
+      "tm": "Na kartici izaberi Viber, WhatsApp ili SMS i otvori poruku u toj aplikaciji, a na računaru V, W ili S pa Enter. Posle slanja potvrdi „Poslato?“, kasnije „Stigao je odgovor?“.",
+      "no": "TOMA ne šalje poruke: otvara tvoju aplikaciju, a ti pritisneš Pošalji. Ne piše cene, datume, decu ni zdravlje.",
+      "d": "Tekst poruke se pravi na uređaju, a odlazi samo kroz aplikaciju koju ti izabereš.",
+      "path": "Reci Tomi, razgovor, Viber / WhatsApp / SMS",
+      "line": "E-mail ode hotelu, a kratka poruka na Viber traži da odgovore pisanim putem."
+    },
+    "en": {
+      "n": "Short message with the e-mail",
+      "s": "Viber, WhatsApp or SMS",
+      "is": "With the e-mail you get a two-to-three-line message pointing to it and asking for a written reply, with no prices, dates, children or health.",
+      "pb": "Planner waiting for a hotel’s answer",
+      "pt": "After a call the planner e-mails a hotel in Zlatibor and sends a short Viber: “I sent an e-mail, please answer in writing.” After three days TOMA quietly notes that the hotel has not answered.",
+      "tm": "On the card pick Viber, WhatsApp or SMS and open the message in that app; on a computer press V, W or S then Enter. After sending confirm “Sent?”, later “Did a reply arrive?”.",
+      "no": "TOMA does not send messages: it opens your app and you press Send. It does not write prices, dates, children or health.",
+      "d": "The message text is made on the device and leaves only through the app you pick.",
+      "path": "Reci Tomi, call, Viber / WhatsApp / SMS",
+      "line": "The e-mail goes to the hotel and a short Viber message asks them to answer in writing."
+    }
+  },
+  {
+    "id": "reci-obecanja",
+    "feat": "RT10",
+    "tier": "on",
+    "needs": "key",
+    "open": "#/reci-tomi",
+    "kw": {
+      "sr": "obećao sam zadatak obećanje rok kome je obećano posle razgovora",
+      "en": "I promised task promise deadline promised to after the call"
+    },
+    "doc": [],
+    "rid": null,
+    "sr": {
+      "n": "Obećao sam → zadatak",
+      "s": "Obećanja iz razgovora postaju zadaci",
+      "is": "Svako obećanje koje izgovoriš u razgovoru postaje zadatak, sa rokom ako si ga pomenuo i sa imenom osobe kojoj si obećao.",
+      "pb": "Planer koji obeća a zaboravi",
+      "pt": "U pozivu planer kaže direktorki škole iz Valjeva: „Poslaću vam program do petka.“ To postaje zadatak sa rokom petak i njenim imenom. U ponedeljak ga TOMA pominje u „Tvom danu“.",
+      "tm": "Posle obrade u Reci Tomi vidiš sekciju „Obećao sam“. Svaki red je zadatak; završi ga kad je gotov. Rok možeš i da dodaš u kalendar.",
+      "no": "Ne pamti ono što nisi izgovorio, i nikoga ne podseća van TOME.",
+      "d": "Zadaci ostaju u tvom planu na uređaju. Tekst razgovora ide Gemini-ju tvojim ključem.",
+      "k": "Gemini ključ",
+      "path": "Reci Tomi, Obećao sam",
+      "line": "„Poslaću program do petka“ postaje zadatak sa rokom petak i imenom direktorke."
+    },
+    "en": {
+      "n": "I promised → task",
+      "s": "Promises from calls become tasks",
+      "is": "Every promise you say in a call becomes a task, with a deadline if you named one and the name of the person you promised.",
+      "pb": "Planner who promises and forgets",
+      "pt": "In a call the planner tells a principal in Valjevo: “I’ll send you the program by Friday.” That becomes a task due Friday with her name. On Monday TOMA mentions it in “Your day”.",
+      "tm": "After processing in Reci Tomi you see the “I promised” section. Each row is a task; finish it when done. You can also put the deadline in the calendar.",
+      "no": "It does not remember what you did not say, and it reminds nobody outside TOMA.",
+      "d": "Tasks stay in your plan on the device. The call text goes to Gemini with your key.",
+      "k": "Gemini key",
+      "path": "Reci Tomi, I promised",
+      "line": "“I’ll send the program by Friday” becomes a task due Friday with the principal’s name."
+    }
+  },
+  {
+    "id": "reci-danas",
+    "feat": "RT11",
+    "tier": "on",
+    "needs": "none",
+    "open": "#/reci-tomi",
+    "kw": {
+      "sr": "tvoj dan danas rok danas obećao sam nedelja u brojkama sakrij do sutra nema odgovora",
+      "en": "your day today deadline today I promised week in numbers hide until tomorrow no reply"
+    },
+    "doc": [],
+    "rid": null,
+    "sr": {
+      "n": "Tvoj dan / Danas",
+      "s": "Šta danas ne sme da zaboraviš",
+      "is": "Ujutru prvi balončić do tri stvari po imenu, a list „Danas“ ima rokove, obećanja i e-mailove bez odgovora. Dodaje i „Nedelju u brojkama“.",
+      "pb": "Planer koji ujutru ne zna odakle da krene",
+      "pt": "Ponedeljak ujutru TOMA kaže: „Rok danas: lista za autobus.“ Planer otvori „Danas“ i vidi i hotel u Divčibarama koji tri dana nije odgovorio, pa ga pozove.",
+      "tm": "Otvori Reci Tomi, pogledaj „Tvoj dan“ ili dodirni „Danas“ za rokove, obećanja i e-mailove bez odgovora. „Sakrij do sutra“ skloni balončić. Posle 3 dana bez odgovora piše „Pozovi“.",
+      "no": "Ne šalje obaveštenja kad je aplikacija zatvorena i ne zakazuje pozive; samo prikazuje ono što je u tvom planu.",
+      "d": "Sve se računa na uređaju iz tvojih zadataka i razgovora, ništa ne izlazi.",
+      "path": "Reci Tomi, Tvoj dan, Danas",
+      "line": "Ujutru: rok danas je lista za autobus, a hotel nije odgovorio tri dana."
+    },
+    "en": {
+      "n": "Your day / Today",
+      "s": "What you must not forget today",
+      "is": "In the morning the first bubble names up to three things; the “Today” sheet shows deadlines, promises, unanswered e-mails and “Week in numbers”.",
+      "pb": "Planner unsure where to start in the morning",
+      "pt": "On Monday morning TOMA says: “Due today: the bus list.” The planner opens “Today” and also sees a hotel in Divčibare that has not answered for three days, and calls them.",
+      "tm": "Open Reci Tomi, look at “Your day” or tap “Today” for deadlines, promises and unanswered e-mails. “Hide until tomorrow” hides the bubble. After 3 days without a reply it says “Call”.",
+      "no": "It sends no notifications while the app is closed and schedules no calls; it only shows what is in your plan.",
+      "d": "Everything is calculated on the device from your tasks and calls; nothing leaves it.",
+      "path": "Reci Tomi, Your day, Today",
+      "line": "Morning: due today is the bus list, and a hotel has not answered for three days."
+    }
+  },
+  {
+    "id": "reci-kalendar",
+    "feat": "RT12",
+    "tier": "on",
+    "needs": "none",
+    "open": "#/reci-tomi",
+    "kw": {
+      "sr": "zadatak u kalendar rok Google kalendar Outlook ics podsetnik",
+      "en": "task to calendar deadline Google calendar Outlook ics reminder"
+    },
+    "doc": [],
+    "rid": null,
+    "sr": {
+      "n": "Zadaci u Kalendar",
+      "s": "Rok zadatka u tvom kalendaru",
+      "is": "Uz rok zadatka je dugme „Kalendar“: dodaje rok u Google, Outlook ili .ics kalendar. U događaj idu samo naslov i datum, uvek u 09:00.",
+      "pb": "Planer koji živi u kalendaru",
+      "pt": "Zadatak „Pošalji ponudu školi u Nišu“ ima rok u sredu. Planer dodirne „Kalendar“, a rok se pojavi u njegovom kalendaru na telefonu i podseća ga kao i svaka druga obaveza.",
+      "tm": "Pored roka zadatka dodirni „Kalendar“ i izaberi svoj kalendar. Događaj se otvara u njemu, a ti ga potvrdiš; ide samo naslov i datum, u 09:00. Koji kalendari se nude zavisi od uređaja.",
+      "no": "Ne šalje ni beleške ni imena putnika u kalendar, i ne sinhronizuje promene nazad u TOMU.",
+      "d": "Događaj ide u kalendar koji izabereš (ili u .ics fajl). Zadatak ostaje u tvom planu.",
+      "path": "Reci Tomi, zadatak, Kalendar",
+      "line": "Zadatak „Pošalji ponudu školi u Nišu“ do srede ide jednim dodirom u kalendar."
+    },
+    "en": {
+      "n": "Tasks to Calendar",
+      "s": "A task deadline in your calendar",
+      "is": "Next to a task deadline, Calendar adds it to Google, Outlook or an .ics calendar. Only the title and date go, always at 09:00.",
+      "pb": "Planner who lives in the calendar",
+      "pt": "The task “Send the offer to the school in Niš” is due Wednesday. The planner taps “Calendar” and the deadline appears in the phone calendar and reminds them like any other appointment.",
+      "tm": "Next to a task deadline tap Calendar and pick yours. The event opens there and you confirm it; only the title and date go, at 09:00. Which calendars are offered depends on the device.",
+      "no": "It sends neither notes nor traveler names to the calendar, and does not sync changes back into TOMA.",
+      "d": "The event goes to the calendar you pick (or an .ics file). The task stays in your plan.",
+      "path": "Reci Tomi, task, Calendar",
+      "line": "Task “Send the offer to the school in Niš” due Wednesday goes into the calendar in one tap."
+    }
+  },
+  {
+    "id": "reci-svi",
+    "feat": "RT13",
+    "tier": "on",
+    "needs": "none",
+    "open": "#/reci-tomi",
+    "kw": {
+      "sr": "svi razgovori pretraga ljudi traži osobu putovanje reč sastanci svi pozivi",
+      "en": "all calls search people find person trip word meetings all conversations"
+    },
+    "doc": [],
+    "rid": null,
+    "sr": {
+      "n": "Svi razgovori i pretraga",
+      "s": "Traži kroz sva putovanja",
+      "is": "List „Svi razgovori“ ima Razgovore, Sastanke i Sve, i polje „Traži osobu, putovanje ili reč“ kroz sva putovanja.",
+      "pb": "Planer koji se seća da je neko nešto rekao",
+      "pt": "Direktorka iz Kruševca pita da li je ranije pominjala doplatu za jednokrevetnu sobu. Planer ukuca njeno ime u „Svi razgovori“ i nađe razgovor od pre dva meseca, sa druge ekskurzije.",
+      "tm": "U Reci Tomi dodirni „Svi razgovori (N)“, izaberi Razgovori, Sastanci ili Sve i ukucaj ime, putovanje ili reč. Dodirom otvoriš karticu razgovora.",
+      "no": "Traži samo kroz razgovore i sastanke. Spisak osoba nije CRM.",
+      "d": "Pretraga radi na uređaju, nad razgovorima koji su na njemu.",
+      "path": "Reci Tomi, Svi razgovori",
+      "line": "Ime direktorke iz Kruševca u pretrazi vraća razgovor od pre dva meseca."
+    },
+    "en": {
+      "n": "All calls and search",
+      "s": "Search across all trips",
+      "is": "The “All calls” sheet has Calls, Meetings and All, and a field “Search for a person, trip or word” across all trips.",
+      "pb": "Planner who remembers someone said something",
+      "pt": "A principal in Kruševac asks whether she mentioned a single-room supplement. The planner types her name in “All calls” and finds the call from two months ago, from another trip.",
+      "tm": "In Reci Tomi tap “All calls (N)”, pick Calls, Meetings or All and type a name, trip or word. Tap a result to open the call card.",
+      "no": "It searches only calls and meetings. The list of people is not a CRM.",
+      "d": "The search runs on the device, over the calls that are on it.",
+      "path": "Reci Tomi, All calls",
+      "line": "The Kruševac principal’s name in search returns a call from two months ago."
+    }
+  },
+  {
+    "id": "reci-sazetak-poziva",
+    "feat": "RT14",
+    "tier": "on",
+    "needs": "key",
+    "open": "#/reci-tomi",
+    "kw": {
+      "sr": "sažetak poziva napravi sažetak i nacrt e-maila dalje e-mail sastavi ponovo ukucaj zalepi",
+      "en": "call summary make summary and e-mail draft next e-mail compose again type paste"
+    },
+    "doc": [],
+    "rid": null,
+    "sr": {
+      "n": "Sažetak poziva (ručni tok)",
+      "s": "Pregled pre čuvanja",
+      "is": "Stariji list: ukucaš ili zalepiš šta je dogovoreno, pogledaš sažetak, pa tek onda čuvaš. Glavna putanja je dugme „Reci Tomi“.",
+      "pb": "Planer koji želi da sve pročita pre čuvanja",
+      "pt": "Posle poziva sa autobuskom firmom planer ukuca nekoliko rečenica, pritisne „Napravi sažetak i nacrt e-maila“, ispravi tekst, pa „Dalje: e-mail“. Tek na kraju „Sačuvaj sažetak i zadatke“.",
+      "tm": "Otvori list sažetka poziva, ukucaj ili zalepi beleške, pa „Napravi sažetak i nacrt e-maila“. Pregledaj, po potrebi „Sastavi ponovo“, pa „Sačuvaj sažetak i zadatke“.",
+      "no": "Ne snima glas i ništa ne čuva dok ne potvrdiš. Bez Gemini ključa sažetak pišeš ručno.",
+      "d": "Tekst ide Gemini-ju tvojim ključem, a sažetak i zadaci se čuvaju u planu na uređaju.",
+      "k": "Gemini ključ za automatski sažetak; ručno ide bez njega",
+      "path": "Reci Tomi, Napiši umesto toga",
+      "line": "Planer ukuca par rečenica o pozivu, pregleda sažetak i tek onda sačuva zadatke."
+    },
+    "en": {
+      "n": "Call summary (manual flow)",
+      "s": "Review before saving",
+      "is": "The older sheet: you type or paste what was agreed, check the summary, and only then save. The main path is the “Reci Tomi” button.",
+      "pb": "Planner who wants to read everything before saving",
+      "pt": "After a call with the bus firm the planner types a few sentences, presses “Make a summary and e-mail draft”, fixes the text, then “Next: e-mail”. Only at the end “Save summary and tasks”.",
+      "tm": "Open the call summary sheet, type or paste notes, then “Make a summary and e-mail draft”. Review, “Compose again” if needed, then “Save summary and tasks”.",
+      "no": "It does not record your voice and saves nothing until you confirm. Without a Gemini key you write the summary by hand.",
+      "d": "The text goes to Gemini with your key, and the summary and tasks are saved in the plan on the device.",
+      "k": "Gemini key for the automatic summary; by hand works without it",
+      "path": "Reci Tomi, Type instead",
+      "line": "Planner types a few sentences about the call, reviews the summary and only then saves tasks."
+    }
+  },
+  {
+    "id": "reci-beleska",
+    "feat": "RT15",
+    "tier": "on",
+    "needs": "none",
+    "open": "#/reci-tomi",
+    "kw": {
+      "sr": "beleška o pozivu par rečenica bez snimanja ko je zvao dogovoreno",
+      "en": "call note few sentences no recording who called agreed"
+    },
+    "doc": [],
+    "rid": null,
+    "sr": {
+      "n": "Beleška o pozivu",
+      "s": "Par rečenica, bez snimanja",
+      "is": "Kratka beleška: ko je zvao, o kojoj grupi i šta je dogovoreno. Traje desetak sekundi i ništa se ne snima.",
+      "pb": "Planer koji ne sme da zaboravi poziv",
+      "pt": "Majka učenika iz Kraljeva zove da pita za doplatu za izlet. Planer za deset sekundi upiše ko je zvao, o kojoj grupi i šta je rečeno, dok se poziv još nije ohladio.",
+      "tm": "U Zadaci i beleške izaberi „Beleška o pozivu“, upiši par rečenica i po želji zadatak za posle poziva sa rokom. Sačuvaj; beleška ostaje uz grupu.",
+      "no": "Ne snima poziv i ne obrađuje tekst. Brojeve dokumenata i privatne stvari o putnicima ne upisuj ovde.",
+      "d": "Beleška ostaje u tvom planu na uređaju, uz grupu.",
+      "path": "Zadaci i beleške, Beleška o pozivu",
+      "line": "Majka pita za doplatu; planer za deset sekundi upiše ko je zvao i šta je rečeno."
+    },
+    "en": {
+      "n": "Call note",
+      "s": "A few sentences, no recording",
+      "is": "A short note: who called, about which group and what was agreed. It takes about ten seconds and nothing is recorded.",
+      "pb": "Planner who must not forget a call",
+      "pt": "The mother of a pupil in Kraljevo calls about the trip surcharge. In ten seconds the planner writes who called, about which group and what was said, while the call is still fresh.",
+      "tm": "In Tasks and notes choose “Call note”, write a few sentences and optionally a follow-up task with a due date. Save; the note stays with the group.",
+      "no": "It does not capture the conversation and does not process the text. Do not put document numbers or private things about travelers here.",
+      "d": "The note stays in your plan on the device, with the group.",
+      "path": "Tasks and notes, Call note",
+      "line": "A mother asks about the surcharge; the planner notes who called and what was said in ten seconds."
+    }
+  },
+  {
+    "id": "reci-sastanak",
+    "feat": "RT16",
+    "tier": "on",
+    "needs": "key",
+    "open": "#/reci-tomi",
+    "kw": {
+      "sr": "sažetak sastanka beleške sa sastanka zadaci potvrdi Gemini",
+      "en": "meeting summary meeting notes tasks confirm Gemini"
+    },
+    "doc": [],
+    "rid": null,
+    "sr": {
+      "n": "Sažetak sastanka",
+      "s": "Beleške, sažetak, zadaci koje potvrdiš",
+      "is": "Ukucaš ili zalepiš beleške sa sastanka, dobiješ sažetak i predložene zadatke, pa potvrđuješ šta se čuva. Sirov tekst se ne čuva.",
+      "pb": "Planer posle sastanka sa školom",
+      "pt": "Posle roditeljskog sastanka u Subotici planer zalepi beleške sa telefona. Dobija sažetak i tri zadatka, jedan izbaci, ostala dva potvrdi. Dugi tekst ne ostaje nigde.",
+      "tm": "U Zadaci i beleške izaberi „Sažetak sastanka“, zalepi beleške i „Napravi sažetak“. Pregledaj sažetak i zadatke i potvrdi. Ili „Napiši sažetak i zadatke ručno“.",
+      "no": "Ne snima sastanak i ne čuva zalepljen tekst; čuvaju se samo sažetak i zadaci koje potvrdiš. Bez ključa pišeš ručno.",
+      "d": "Tekst ide Gemini-ju tvojim ključem samo da napravi sažetak. U planu ostaju sažetak i potvrđeni zadaci.",
+      "k": "Gemini ključ; ručno ide bez njega",
+      "path": "Zadaci i beleške, Sažetak sastanka",
+      "line": "Posle roditeljskog sastanka: zalepiš beleške, potvrdiš dva zadatka, a sirov tekst ne ostaje."
+    },
+    "en": {
+      "n": "Meeting summary",
+      "s": "Notes, summary, tasks you confirm",
+      "is": "Type or paste notes from a meeting, get a summary and proposed tasks, then confirm what is kept. The raw text is not stored.",
+      "pb": "Planner after a meeting with a school",
+      "pt": "After a parents’ meeting in Subotica the planner pastes notes from the phone. A summary and three tasks come back; one is dropped, two confirmed. The long text stays nowhere.",
+      "tm": "In Tasks and notes choose “Meeting summary”, paste notes and “Make a summary”. Review the summary and tasks and confirm. Or “Write the summary and tasks by hand”.",
+      "no": "It does not record the meeting or keep the pasted text; only the summary and tasks you confirm are saved. No key: write by hand.",
+      "d": "The text goes to Gemini with your key only to make the summary. The summary and confirmed tasks stay in the plan.",
+      "k": "Gemini key; by hand works without it",
+      "path": "Tasks and notes, Meeting summary",
+      "line": "After a parents’ meeting: paste notes, confirm two tasks, and the raw text is not kept."
+    }
+  },
+  {
+    "id": "reci-obavestenje",
+    "feat": "RT17",
+    "tier": "on",
+    "needs": "none",
+    "open": "#/podesavanja/gemini",
+    "kw": {
+      "sr": "obaveštenje kad je spremno notifikacija pregledač pozadina obrada gotova",
+      "en": "notification when ready browser background processing done"
+    },
+    "doc": [],
+    "rid": null,
+    "sr": {
+      "n": "Obaveštenje kad je spremno",
+      "s": "Javi kad je beleška gotova",
+      "is": "Preglednik te obavesti kad je obrada razgovora gotova, dok je aplikacija otvorena u pozadini. Kad je zatvorena, obaveštenje ne stiže.",
+      "pb": "Planer koji posle snimka radi nešto drugo",
+      "pt": "Planer završi snimak i pređe u Viber da odgovori grupi iz Šapca. Kad je beleška spremna, stigne obaveštenje, pa se vraća na karticu razgovora.",
+      "tm": "U Podešavanjima, u delu Pametni asistent, uključi „Obaveštenje kad je spremno“ i dozvoli obaveštenja u pregledaču. Aplikaciju ostavi otvorenu u pozadini.",
+      "no": "Ne radi kad je aplikacija zatvorena; preglednik možda ne podržava obaveštenja, a tada TOMA to kaže.",
+      "d": "Obaveštenje pravi tvoj preglednik na uređaju; ništa ne ide na server.",
+      "path": "Podešavanja, Pametni asistent",
+      "line": "Planer odgovara u Viberu dok se obrađuje razgovor, pa stigne obaveštenje da je gotovo."
+    },
+    "en": {
+      "n": "Notification when ready",
+      "s": "Tell me when the note is done",
+      "is": "The browser notifies you when a call is processed, while the app is open in the background. When it is closed, no notification arrives.",
+      "pb": "Planner doing something else after recording",
+      "pt": "The planner finishes a recording and switches to Viber to answer a group from Šabac. When the note is ready a notification arrives, and they go back to the call card.",
+      "tm": "In Settings, in the Smart assistant part, switch on “Notification when ready” and allow notifications in the browser. Leave the app open in the background.",
+      "no": "It does not work when the app is closed; the browser may not support notifications, and then TOMA says so.",
+      "d": "Your browser creates the notification on the device; nothing goes to a server.",
+      "path": "Settings, Smart assistant",
+      "line": "The planner answers in Viber while a call is processed, then a notification says it is done."
+    }
+  },
+  {
+    "id": "reci-gmail",
+    "feat": "RT18",
+    "tier": "wait",
+    "needs": "acct",
+    "open": null,
+    "kw": {
+      "sr": "Gmail nacrt pravi nacrt u Gmail-u skripta agencije e-mail nacrt u sandučetu",
+      "en": "Gmail draft make draft in Gmail agency script e-mail draft in mailbox"
+    },
+    "doc": [],
+    "sr": {
+      "n": "Nacrt direktno u Gmail-u",
+      "s": "Na čekanju",
+      "is": "E-mail posle razgovora bi se pojavio kao pravi nacrt u tvom Gmail-u, spremno za pregled i slanje. Trenutno je na čekanju.",
+      "ex": "Razgovor|Gmail nacrt\nHotel Zlatibor|nacrt čeka\nŠkola Niš|nacrt čeka",
+      "pb": "Planer koji svu poštu vodi u Gmail-u",
+      "pt": "Posle poziva planer ne bi otvarao e-mail program: nacrt za hotel već stoji u Gmail-u. Pogleda ga, ispravi i pošalje, kao da ga je sam napisao.",
+      "tm": "Bio bi jedan pristup nacrtu u tvom sandučetu, preko skripte agencije. Ti i dalje čitaš i šalješ; TOMA ne bi slala poruke sama.",
+      "no": "Nije napravljeno. Dugme „E-mail“ i dalje otvara tvoj e-mail program ili kopira tekst.",
+      "d": "Nacrt bi nastao u tvom Gmail-u; TOMA nema svoju bazu ni server.",
+      "k": "Google nalog",
+      "path": "Reci Tomi, razgovor",
+      "line": "Posle poziva sa hotelom nacrt bi već čekao u tvom Gmail-u."
+    },
+    "en": {
+      "n": "Draft straight into Gmail",
+      "s": "On hold",
+      "is": "The e-mail after a call would appear as a real draft in your Gmail, ready to review and send. For now it is on hold.",
+      "ex": "Call|Gmail draft\nHotel Zlatibor|draft waits\nSchool Niš|draft waits",
+      "pb": "Planner who runs all e-mail in Gmail",
+      "pt": "After a call the planner would not open a e-mail app: the hotel draft is already in Gmail. They look at it, fix it and send it, as if they had written it themselves.",
+      "tm": "It would be one access to a draft in your mailbox, through the agency’s script. You still read and send; TOMA would not send messages itself.",
+      "no": "Not built. The “E-mail” button still opens your e-mail app or copies the text.",
+      "d": "The draft would be made in your Gmail; TOMA has no database or server.",
+      "k": "Google account",
+      "path": "Reci Tomi, call",
+      "line": "After a hotel call the draft would already wait in your Gmail."
+    }
+  },
+  {
+    "id": "reci-varijante",
+    "feat": "RT19",
+    "tier": "wait",
+    "needs": "none",
+    "open": null,
+    "kw": {
+      "sr": "jezičke varijante e-maila Hrvatski Bosanski English jezik e-mail",
+      "en": "language variants letter Croatian Bosnian English language e-mail"
+    },
+    "doc": [],
+    "sr": {
+      "n": "Jezičke varijante e-maila",
+      "s": "Na čekanju",
+      "is": "E-mail posle razgovora bi mogao da se prebaci na hrvatski, bosanski ili engleski. Odluka je za sada da je e-mail uvek na srpskom.",
+      "ex": "E-mail|Jezik\nHotel Budva|Srpski\nAgencija Zagreb|Hrvatski",
+      "pb": "Planer koji piše partnerima iz regiona",
+      "pt": "Planer posle poziva sa agencijom iz Zagreba mogao bi da izabere hrvatski izraz e-maila. Danas to nije moguće: e-mail je uvek na srpskom, a govor razume i druge jezike.",
+      "tm": "Dugme bi menjalo jezik nacrta, ne i ono što si izgovorio; imena i mesta se ne bi prevodila. Danas se jezik biranja odnosi samo na diktiranje.",
+      "no": "Nije napravljeno i nema ga na planu: e-mail ostaje na srpskom, latinicom, ekavicom.",
+      "d": "Nacrt bi nastajao na uređaju kao i sada; ništa novo ne bi izlazilo.",
+      "path": "Reci Tomi, razgovor",
+      "line": "E-mail agenciji iz Zagreba bi mogao da bude na hrvatskom, ali sada je uvek na srpskom."
+    },
+    "en": {
+      "n": "Letter language variants",
+      "s": "On hold",
+      "is": "The e-mail after a call could be switched to Croatian, Bosnian or English. For now the decision is that the e-mail is always in Serbian.",
+      "ex": "Letter|Language\nHotel Budva|Serbian\nAgency Zagreb|Croatian",
+      "pb": "Planner writing to partners in the region",
+      "pt": "After a call with an agency from Zagreb the planner could choose a Croatian wording of the e-mail. Today that is not possible: the e-mail is always Serbian, while speech input understands other languages.",
+      "tm": "A button would change the language of the draft, not what you said; names and places would not be translated. Today the language choice only applies to dictation.",
+      "no": "Not built and not planned: the e-mail stays Serbian, Latin script, ekavica.",
+      "d": "The draft would be made on the device as now; nothing new would leave it.",
+      "path": "Reci Tomi, call",
+      "line": "An e-mail to an agency from Zagreb could be in Croatian, but today it is always Serbian."
+    }
+  },
+  {
+    "id": "reci-cuvaj-nacrt",
+    "feat": "RT20-MI.7",
+    "tier": "idea",
+    "needs": "none",
+    "open": null,
+    "kw": {
+      "sr": "čuvanje nacrta e-maila uz belešku nacrt e-maila sačuvaj subject",
+      "en": "keep draft letter with note save e-mail draft subject"
+    },
+    "doc": [],
+    "rid": "MI.7",
+    "sr": {
+      "n": "Čuvanje nacrta e-maila",
+      "s": "Ideja, nije napravljeno",
+      "is": "Nacrt e-maila (naslov i tekst, bez adrese) bi mogao da ostane uz belešku, pa ga kasnije otvoriš ili ponovo pošalješ.",
+      "ex": "Razgovor|Nacrt\nHotel Zlatibor|sačuvan\nŠkola Niš|sačuvan",
+      "pb": "Planer koji pošalje e-mail tek sutradan",
+      "pt": "Planer u petak uveče završi razgovor, a e-mail pošalje u ponedeljak. Sačuvan nacrt čeka uz belešku, pa ne mora ponovo da ga sastavlja.",
+      "tm": "Uz belešku bi stajao naslov i tekst e-maila. Otvorio bi ga kad treba, bez ponovnog sastavljanja; adresa se ne bi čuvala.",
+      "no": "Nije napravljeno. Danas se e-mail sastavlja iz kartice kad ga otvoriš.",
+      "nx": "čuvanje nacrta e-maila uz belešku",
+      "d": "Nacrt bi stajao u tvom planu na uređaju, uz razgovor, a ne na serveru.",
+      "path": "Reci Tomi, razgovor",
+      "line": "Razgovor u petak, e-mail u ponedeljak, a nacrt čeka uz belešku."
+    },
+    "en": {
+      "n": "Keeping the e-mail draft",
+      "s": "An idea, not built",
+      "is": "The e-mail draft (subject and text, no address) could stay with the note, so you open or resend it later.",
+      "ex": "Call|Draft\nHotel Zlatibor|kept\nSchool Niš|kept",
+      "pb": "Planner who sends the e-mail only next day",
+      "pt": "On Friday evening the planner finishes a call and sends the e-mail on Monday. A kept draft waits with the note, so there is no need to compose it again.",
+      "tm": "The subject and text of the e-mail would stay with the note. You would open it when needed, with no recomposing; the address would not be kept.",
+      "no": "Not built. Today the e-mail is composed from the card when you open it.",
+      "nx": "keeping the e-mail draft with the note",
+      "d": "The draft would sit in your plan on the device, with the call, not on a server.",
+      "path": "Reci Tomi, call",
+      "line": "A call on Friday, the e-mail on Monday, and the draft waits with the note."
+    }
+  },
+  {
+    "id": "reci-prilozi",
+    "feat": "RT20-MI.8",
+    "tier": "idea",
+    "needs": "none",
+    "open": null,
+    "kw": {
+      "sr": "prilozi uz e-mail ponuda program ugovor čeklista prilog e-mail",
+      "en": "attachments with e-mail offer program contract checklist attachment letter"
+    },
+    "doc": [],
+    "rid": "MI.8",
+    "sr": {
+      "n": "Prilozi uz e-mail",
+      "s": "Ideja, nije napravljeno",
+      "is": "U e-mailu bi mogao da stoji podsetnik koje priloge treba dodati (ponuda, program, ugovor), izabrane iz kratke liste.",
+      "ex": "Prilog|Dodaj\nPonuda|da\nProgram|da",
+      "pb": "Planer koji zaboravi priloge u e-mailu",
+      "pt": "Planer u e-mailu školi napiše „u prilogu je ponuda“, a pošalje bez nje. Kratka lista bi pre slanja podsetila da doda ponudu i program.",
+      "tm": "Pre slanja bi izabrao ponudu, program ili ugovor, a e-mail bi ih pomenulo. Fajl bi i dalje dodao sam u svom e-mail programu.",
+      "no": "Nije napravljeno. TOMA ne bi sama prilagala fajlove.",
+      "nx": "izbor priloga uz e-mail iz kratke liste",
+      "d": "Izbor bi ostao u tvom planu na uređaju; ništa se ne šalje.",
+      "path": "Reci Tomi, razgovor, e-mail",
+      "line": "E-mail školi pomene ponudu i program, a podsetnik traži da ih priložiš."
+    },
+    "en": {
+      "n": "Attachments with the e-mail",
+      "s": "An idea, not built",
+      "is": "The e-mail could carry a reminder of which attachments to add (offer, program, contract), picked from a short list.",
+      "ex": "Attachment|Add\nOffer|yes\nProgram|yes",
+      "pb": "Planner who forgets attachments in an e-mail",
+      "pt": "The planner writes “the offer is attached” to a school and sends without it. A short list would remind them before sending to add the offer and the program.",
+      "tm": "Before sending you would pick the offer, program or contract, and the e-mail would mention them. You would still attach the file yourself in your e-mail app.",
+      "no": "Not built. TOMA would not attach files itself.",
+      "nx": "picking attachments for the e-mail from a short list",
+      "d": "The choice would stay in your plan on the device; nothing is sent.",
+      "path": "Reci Tomi, call, E-mail",
+      "line": "The e-mail to the school mentions offer and program, and a reminder asks you to attach them."
+    }
+  },
+  {
+    "id": "reci-crm",
+    "feat": "RT20-MI.14",
+    "tier": "idea",
+    "needs": "none",
+    "open": null,
+    "kw": {
+      "sr": "izvoz beleški CRM prebaci razgovor u drugi sistem beleške transkript link",
+      "en": "export notes CRM move call to another system notes transcript link"
+    },
+    "doc": [],
+    "rid": "MI.14",
+    "sr": {
+      "n": "Izvoz beleški za CRM",
+      "s": "Ideja, nije napravljeno",
+      "is": "Očišćene beleške razgovora bi mogle da se izvezu kao tekst ili tabela za tvoj sistem ili za agenciju koja ima CRM.",
+      "ex": "Razgovor|Izvoz\nHotel Zlatibor|tekst\nŠkola Niš|tekst",
+      "pb": "Agencija koja već ima svoj CRM",
+      "pt": "Agencija iz Beograda vodi klijente u svom sistemu. Posle poziva planer ne bi prepisivao beleške: izveo bi ih iz TOME i nalepio u zapis klijenta.",
+      "tm": "Razgovor bi imao izvoz očišćenih beleški kao tekst za kopiranje. Ti bi ga nalepio u svoj sistem, a TOMA se ne bi povezivala sa njim.",
+      "no": "Nije napravljeno i TOMA nije CRM. Danas beleške čitaš na kartici i kopiraš ručno.",
+      "nx": "izvoz očišćenih beleški razgovora",
+      "d": "Izvoz bi nastajao na uređaju, a odlazi samo tamo gde ga ti nalepiš.",
+      "path": "Reci Tomi, razgovor",
+      "line": "Planer bi izvezao beleške poziva i nalepio ih u klijentov zapis u svom CRM-u."
+    },
+    "en": {
+      "n": "Notes export for a CRM",
+      "s": "An idea, not built",
+      "is": "Cleaned call notes could be exported as text or a table for your own system or an agency that uses a CRM.",
+      "ex": "Call|Export\nHotel Zlatibor|text\nSchool Niš|text",
+      "pb": "Agency that already has its own CRM",
+      "pt": "A Belgrade agency keeps clients in its own system. After a call the planner would not retype notes: they would export them from TOMA and paste them into the client record.",
+      "tm": "A call would have an export of cleaned notes as text to copy. You would paste it into your system; TOMA would not connect to it.",
+      "no": "Not built and TOMA is not a CRM. Today you read the notes on the card and copy them by hand.",
+      "nx": "an export of cleaned call notes",
+      "d": "The export would be made on the device and goes only where you paste it.",
+      "path": "Reci Tomi, call",
+      "line": "The planner would export call notes and paste them into the client record in their CRM."
+    }
   }
- },
- {
-  "id": "reci-prepoznavanje",
-  "feat": "RT03",
-  "tier": "on",
-  "needs": "key",
-  "open": "#/podesavanja",
-  "kw": {
-   "sr": "bolje prepoznavanje govora probno doslovan prepis snimak glas Gemini",
-   "en": "better speech recognition trial verbatim transcript voice recording Gemini"
-  },
-  "doc": [],
-  "rid": null,
-  "sr": {
-   "n": "Bolje prepoznavanje govora",
-   "s": "Probno, za tačnije imena i brojeve",
-   "is": "Uz diktiranje TOMA snima i tvoj glas, pa Gemini na „Završi“ pravi doslovan prepis. Ako ne uspe, važi tekst viđen uživo.",
-   "pb": "Planer koji izgovara imena hotela i mesta",
-   "pt": "Planer diktira ime hotela „Mona“ na Zlatiboru i nekoliko brojeva soba. Preglednik ponekad pogrešno čuje, pa snimak pomogne da prepis bude tačniji, a ako zakaže, ostaje tekst koji je video uživo.",
-   "tm": "U Podešavanja, Napredno, uključiš „Bolje prepoznavanje govora (probno)“. Posle toga priča i završavanje idu kao i do sada; razlika je samo u tačnijem prepisu.",
-   "no": "Ništa ne menja kod pisanja tekstom. Ne garantuje savršen prepis; proveri imena i brojeve na kartici.",
-   "d": "Snimak glasa ide Gemini-ju tvojim ključem i do beleški ostaje na uređaju. Dalje važi pravilo o čuvanju snimaka na Drive-u.",
-   "k": "Gemini ključ",
-   "path": "Podešavanja, Napredno",
-   "line": "Planer diktira „Mona, Zlatibor, sobe 201 do 214“ i prepis stigne bez pogrešnih imena."
-  },
-  "en": {
-   "n": "Better speech recognition",
-   "s": "A trial for names and numbers",
-   "is": "With dictation TOMA also records your voice, and Gemini makes a word-for-word transcript on Finish. If that fails, the text seen live is used.",
-   "pb": "Planner who says hotel and place names",
-   "pt": "The planner dictates a hotel on Zlatibor and several room numbers. The browser sometimes mishears, so the recording helps the transcript be more exact, and if it fails the text seen live stays.",
-   "tm": "In Settings, Advanced, switch on “Better speech recognition (trial)”. After that, talking and finishing work as before; the only difference is a more exact transcript.",
-   "no": "It changes nothing when you type. It does not promise a perfect transcript; check names and numbers on the card.",
-   "d": "The voice recording goes to Gemini with your key and until the notes exist stays on the device. Keeping recordings on Drive has its own rule.",
-   "k": "Gemini key",
-   "path": "Settings, Advanced",
-   "line": "Planner dictates “Mona, Zlatibor, rooms 201 to 214” and the transcript arrives without wrong names."
-  }
- },
- {
-  "id": "reci-drive",
-  "feat": "RT04",
-  "tier": "on",
-  "needs": "acct",
-  "open": "#/podesavanja",
-  "kw": {
-   "sr": "snimci na Drive čuvaj snimke Drive TOMA Snimci audio arhiva čeka na slanje",
-   "en": "recordings on Drive keep clips Drive TOMA Snimci audio archive waiting to upload"
-  },
-  "doc": [],
-  "rid": null,
-  "sr": {
-   "n": "Snimci na Drive-u",
-   "s": "Snimak ostaje u tvom Drive-u",
-   "is": "Uz povezan Drive snimak tvog izveštaja se čuva u tvom Google Drive-u, u folderu TOMA/Snimci, dok se putovanje ne arhivira. Možeš da isključiš.",
-   "pb": "Planer koji želi dokaz šta je dogovoreno",
-   "pt": "Hotel posle meseca tvrdi da je cena bila drugačija. Planer otvori razgovor sa ekskurzije u Sokobanju i vrati se na snimak koji čuva njegov Drive. Link se nikad ne deli.",
-   "tm": "Povežeš Drive i ostaviš „Čuvaj snimke na Drive-u“ uključeno. Snimci koji nisu mogli odmah da stignu čekaju, a vidiš „Čeka na slanje na Drive: N“ i sami odu kad može.",
-   "no": "Ne deli snimak linkom i nema ga bez povezanog Drive-a; kad se putovanje arhivira, snimak se više ne čuva.",
-   "d": "Snimak ide u folder TOMA/Snimci na tvom Google Drive-u. TOMA nema svoju bazu.",
-   "k": "Google nalog sa povezanim Drive-om",
-   "path": "Podešavanja, Napredno",
-   "line": "Hotel osporava cenu iz marta, a snimak tvog izveštaja se i dalje nalazi u TOMU/Snimci."
-  },
-  "en": {
-   "n": "Recordings on Drive",
-   "s": "The recording stays in your Drive",
-   "is": "With Drive connected, your recap recording is kept in your Google Drive, in TOMA/Snimci, until the trip is archived. You can switch it off.",
-   "pb": "Planner who wants proof of what was agreed",
-   "pt": "Months later a hotel claims the price was different. The planner opens the call about the Sokobanja trip and goes back to the recording kept in their own Drive. The link is never shared.",
-   "tm": "Connect Drive and leave “Keep recordings on Drive” on. Recordings that could not upload at once wait; you see “Waiting to upload to Drive: N” and they go when possible.",
-   "no": "It does not share a recording by link and does not work without Drive; once the trip is archived the recording is no longer kept.",
-   "d": "The recording goes to the TOMA/Snimci folder in your Google Drive. TOMA has no database of its own.",
-   "k": "Google account with Drive connected",
-   "path": "Settings, Advanced",
-   "line": "A hotel disputes the March price, and the recording of your recap is still in TOMA/Snimci."
-  }
- },
- {
-  "id": "reci-oporavak",
-  "feat": "RT05",
-  "tier": "on",
-  "needs": "key",
-  "open": "#/reci-tomi",
-  "kw": {
-   "sr": "oporavak snimka obradi ponovo iz snimka prekinut snimak zatvoren tab",
-   "en": "recover recording reprocess from recording interrupted closed tab"
-  },
-  "doc": [],
-  "rid": null,
-  "sr": {
-   "n": "Oporavak i ponovna obrada",
-   "s": "Prekinut snimak se ne gubi",
-   "is": "Ako se snimanje prekine (zatvoren tab, prazan telefon), snimak se oporavlja. „Obradi ponovo iz snimka“ pravi novu belešku i zadatke.",
-   "pb": "Planer kome je telefon ostao bez baterije",
-   "pt": "Usred razgovora o prevozu u Niš telefonu pukne baterija. Kad ga ponovo upali, snimak se oporavi i planer ga obradi. Posle ispravke imena može da obradi ponovo.",
-   "tm": "Otvoriš razgovor i izabereš „Obradi ponovo iz snimka“. TOMA pita „Obraditi ponovo?“ jer nova beleška, zadaci i dopune zamenjuju stare, i ono što si sam menjao.",
-   "no": "Ne oporavlja snimak koji nije sačuvan ni na telefonu ni na Drive-u; ako ga nema, TOMA to kaže.",
-   "d": "Snimak je na tvom uređaju, a uz Drive i u TOMU/Snimci. Nova obrada ide Gemini-ju tvojim ključem.",
-   "k": "Gemini ključ",
-   "path": "Reci Tomi, razgovor, Obradi ponovo",
-   "line": "Telefonu pukne baterija usred razgovora; posle paljenja snimak se oporavi i obradi."
-  },
-  "en": {
-   "n": "Recovery and reprocessing",
-   "s": "An interrupted recording is not lost",
-   "is": "If recording is cut off (closed tab, dead phone), the recording is recovered. “Reprocess from recording” makes a new note and tasks.",
-   "pb": "Planner whose phone ran out of battery",
-   "pt": "Mid-call about transport to Niš the phone dies. When it turns on again the recording is recovered and the planner processes it. After fixing a name they can reprocess.",
-   "tm": "Open the call and choose “Reprocess from recording”. TOMA asks “Reprocess?” because the new note, tasks and additions replace the old ones, including what you edited yourself.",
-   "no": "It cannot recover a recording kept neither on the phone nor on Drive; if there is none, TOMA says so.",
-   "d": "The recording is on your device, and with Drive also in TOMA/Snimci. A new run goes to Gemini with your key.",
-   "k": "Gemini key",
-   "path": "Reci Tomi, call, Reprocess",
-   "line": "The phone dies mid-call; after turning on, the recording is recovered and processed."
-  }
- },
- {
-  "id": "reci-nalepi",
-  "feat": "RT06",
-  "tier": "on",
-  "needs": "key",
-  "open": "#/reci-tomi",
-  "kw": {
-   "sr": "nalepi tekst upiši ručno e-mail poruka beleške obradi kao snimak",
-   "en": "paste text type by hand e-mail message notes process like a recording"
-  },
-  "doc": [],
-  "rid": null,
-  "sr": {
-   "n": "Nalepi tekst / Upiši ručno",
-   "s": "Obrada bez glasa",
-   "is": "Zalepi e-mail, poruku ili beleške pa ih TOMA obradi kao snimak. „Upiši ručno“ otvara običnu belešku bez veštačke inteligencije.",
-   "pb": "Planer kome je klijent odgovorio e-mailom",
-   "pt": "Direktorka škole iz Kragujevca pošalje dugačak e-mail sa željama za maturski izlet. Planer ga zalepi i dobije kratku belešku sa zadacima, bez prepisivanja. Na računaru je to prirodno.",
-   "tm": "U Reci Tomi izaberi „Nalepi tekst“, zalepi ili ukucaj beleške i pritisni „Obradi“. Nastaje isti razgovor sa belešku, zadacima i nacrtom. Ili izaberi „Upiši ručno“.",
-   "no": "Ne čita priloge ni slike iz e-maila; radi samo sa tekstom koji zalepiš.",
-   "d": "Zalepljen tekst ide Gemini-ju tvojim ključem. Beleška i zadaci ostaju u tvom planu na uređaju.",
-   "k": "Gemini ključ (ručno ide bez njega)",
-   "path": "Reci Tomi, Nalepi tekst",
-   "line": "Školin e-mail sa željama za maturski izlet: zalepiš ga i dobiješ zadatke."
-  },
-  "en": {
-   "n": "Paste text / Type by hand",
-   "s": "Processing without a voice",
-   "is": "Paste an e-mail, a message or notes and TOMA processes it like a recording. “Type by hand” opens a plain note with no AI.",
-   "pb": "Planner whose client answered by letter",
-   "pt": "A school principal in Kragujevac sends a long e-mail with wishes for the graduation trip. The planner pastes it and gets a short note with tasks, no retyping. On a computer this comes naturally.",
-   "tm": "In Reci Tomi choose “Paste text”, paste or type notes and press “Process”. The same call appears with a note, tasks and a draft. Or choose “Type by hand”.",
-   "no": "It does not read attachments or images from the e-mail; it only works with the text you paste.",
-   "d": "Pasted text goes to Gemini with your key. The note and tasks stay in your plan on the device.",
-   "k": "Gemini key (typing by hand works without it)",
-   "path": "Reci Tomi, Paste text",
-   "line": "The school’s e-mail with graduation trip wishes: paste it and get tasks."
-  }
- },
- {
-  "id": "reci-kartica",
-  "feat": "RT07",
-  "tier": "on",
-  "needs": "none",
-  "open": "#/reci-tomi",
-  "kw": {
-   "sr": "kartica razgovora nacrt e-maila ukratko ključne tačke sledeći koraci proveri pre slanja kopiraj e-mail",
-   "en": "call card e-mail draft summary key points next steps check before sending copy e-mail"
-  },
-  "doc": [],
-  "rid": "VC",
-  "sr": {
-   "n": "Kartica razgovora i e-mail",
-   "s": "Sažetak poziva i nacrt e-maila",
-   "is": "Svaki razgovor ima karticu: ukratko, ključne tačke, sledeći koraci, budžet, datumi i nacrt e-maila koji otvaraš u svom e-mail programu ili kopiraš.",
-   "pb": "Planer koji posle poziva mora da pošalje e-mail",
-   "pt": "Posle poziva sa hotelom u Vrnjačkoj Banji planer otvori karticu, vidi stavke označene „proveri“ jer ih nije potvrdio rečima, ispravi ih i dodirne „E-mail“. Alergije se čuvaju kao „Važno“.",
-   "tm": "Otvori razgovor, pročitaj „Proveri pre slanja“ i pritisni „E-mail“ ili „Kopiraj e-mail“. Posle slanja izaberi „Označi kao poslato“, ili „Ukloni iz liste“. „Ceo tekst snimka“ je pod dodirom.",
-   "no": "TOMA ništa ne šalje; slanje je tvoje. E-mail je uvek na srpskom i piše da ponuda nije obavezujuća. Primalac je prazan dok ga ne upišeš.",
-   "nx": "nacrt e-maila direktno u tvom Gmail-u",
-   "d": "Kartica ostaje u tvom planu na uređaju. E-mail ide samo kroz tvoj e-mail program.",
-   "path": "Reci Tomi, razgovor, e-mail",
-   "line": "Hotel u Vrnjačkoj Banji: proveriš stavke, pritisneš e-mail i e-mail je spremno za slanje."
-  },
-  "en": {
-   "n": "Call card and e-mail",
-   "s": "Call summary and a letter draft",
-   "is": "Each call has a card: summary, key points, next steps, budget, dates and an e-mail draft that opens in your e-mail app or is copied.",
-   "pb": "Planner who must send a letter after the call",
-   "pt": "After a call with a hotel in Vrnjačka Banja the planner opens the card, sees items marked “check” because the call did not confirm them, fixes them and taps “E-e-mail”. Allergies are kept as “Important”.",
-   "tm": "Open the call, read “Check before sending” and press “E-e-mail” or “Copy e-mail”. After sending choose “Mark as sent”, or “Remove from list”. “Full recording text” is behind a tap.",
-   "no": "TOMA sends nothing; sending is yours. The letter is always Serbian and says the offer is not binding. No recipient until you type one.",
-   "nx": "a draft letter directly in your Gmail",
-   "d": "The card stays in your plan on the device. The e-mail goes only through your own e-mail app.",
-   "path": "Reci Tomi, call, E-e-mail",
-   "line": "Hotel in Vrnjačka Banja: you check the items, press E-e-mail and the letter is ready to send."
-  }
- },
- {
-  "id": "reci-kontakt",
-  "feat": "RT08",
-  "tier": "on",
-  "needs": "none",
-  "open": "#/reci-tomi",
-  "kw": {
-   "sr": "s kim ste razgovarali kontakt izaberi nije on bez kontakta kome ide e-mail",
-   "en": "who did you talk to contact pick not him no contact who gets the e-mail"
-  },
-  "doc": [],
-  "rid": null,
-  "sr": {
-   "n": "S kim ste razgovarali",
-   "s": "TOMA prepozna ime i nađe kontakt",
-   "is": "TOMA prepozna izgovoreno ime i nađe kontakt: ime, školu ili firmu, e-mail i telefon. Pitanja se postavljaju na kartici razgovora.",
-   "pb": "Planer koji priča sa više Ana i Marka",
-   "pt": "Planer pomene „Ana iz škole u Čačku“, a u kontaktima ima dve Ane. TOMA pita „Koja Ana?“, pa pri e-mailu pita „Kome ide e-mail?“ i upamti adresu za sledeći put.",
-   "tm": "Na kartici izaberi osobu, ili „Nije on?“ ako je pogrešna, ili „Bez kontakta“. Za e-mail upiši adresu jednom; sledeći put je TOMA nađe sama. Kontakt važi za sva putovanja.",
-   "no": "Nije spisak klijenata niti CRM: nema liste kontakata, samo osobe iz razgovora. Spisak osoba nikad ne ide u link ni kopiju putovanja.",
-   "d": "Kontakti ostaju na uređaju, kao zapis bez veze sa jednim putovanjem; ostaju i kad putovanje obrišeš.",
-   "path": "Reci Tomi, razgovor, Izaberi",
-   "line": "Dve Ane u kontaktima: Toma pita „Koja Ana?“ i pamti adresu za sledeći put."
-  },
-  "en": {
-   "n": "Who did you talk to",
-   "s": "TOMA recognises the name, finds a contact",
-   "is": "TOMA recognises a spoken name and finds a contact: name, school or firm, e-mail and phone. The questions are asked on the call card.",
-   "pb": "Planner talking to several Anas and Markos",
-   "pt": "The planner mentions “Ana from the school in Čačak” and the contacts hold two Anas. TOMA asks “Which Ana?”, then for the e-mail asks “Who gets the e-mail?” and remembers the address for next time.",
-   "tm": "On the card pick the person, or “Not him?” if wrong, or “No contact”. For e-mail type the address once; next time TOMA finds it. A contact applies to all trips.",
-   "no": "Not a CRM and no contact list, only people from calls. That list never goes into a link or a trip copy.",
-   "d": "Contacts stay on the device, as a record not tied to one trip; they stay after you delete the trip.",
-   "path": "Reci Tomi, call, Pick",
-   "line": "Two Anas in contacts: Toma asks “Which Ana?” and remembers the address for next time."
-  }
- },
- {
-  "id": "reci-poruka",
-  "feat": "RT09",
-  "tier": "on",
-  "needs": "none",
-  "open": "#/reci-tomi",
-  "kw": {
-   "sr": "kratka poruka uz e-mail Viber WhatsApp SMS pitaj za e-mail poslato stigao odgovor",
-   "en": "short message with e-mail Viber WhatsApp SMS ask for e-mail sent reply arrived"
-  },
-  "doc": [],
-  "rid": null,
-  "sr": {
-   "n": "Kratka poruka uz e-mail",
-   "s": "Viber, WhatsApp ili SMS",
-   "is": "Uz e-mail dobijaš poruku od dva-tri reda koja upućuje na e-mail i traži pisani odgovor, bez cena, datuma, dece i zdravlja.",
-   "pb": "Planer koji čeka odgovor od hotela",
-   "pt": "Planer posle poziva pošalje e-mail hotelu u Zlatiboru, a kratku poruku preko Vibera: „Poslao sam e-mail, javi se pisanim putem.“ Posle tri dana TOMA tiho opomene da hotel nije odgovorio.",
-   "tm": "Na kartici izaberi Viber, WhatsApp ili SMS i otvori poruku u toj aplikaciji, a na računaru V, W ili S pa Enter. Posle slanja potvrdi „Poslato?“, kasnije „Stigao je odgovor?“.",
-   "no": "TOMA ne šalje poruke: otvara tvoju aplikaciju, a ti pritisneš Pošalji. Ne piše cene, datume, decu ni zdravlje.",
-   "d": "Tekst poruke se pravi na uređaju, a odlazi samo kroz aplikaciju koju ti izabereš.",
-   "path": "Reci Tomi, razgovor, Viber / WhatsApp / SMS",
-   "line": "E-mail ode hotelu, a kratka poruka na Viber traži da odgovore pisanim putem."
-  },
-  "en": {
-   "n": "Short message with the e-mail",
-   "s": "Viber, WhatsApp or SMS",
-   "is": "With the e-mail you get a two-to-three-line message pointing to it and asking for a written reply, with no prices, dates, children or health.",
-   "pb": "Planner waiting for a hotel’s answer",
-   "pt": "After a call the planner e-mails a hotel in Zlatibor and sends a short Viber: “I sent an e-mail, please answer in writing.” After three days TOMA quietly notes that the hotel has not answered.",
-   "tm": "On the card pick Viber, WhatsApp or SMS and open the message in that app; on a computer press V, W or S then Enter. After sending confirm “Sent?”, later “Did a reply arrive?”.",
-   "no": "TOMA does not send messages: it opens your app and you press Send. It does not write prices, dates, children or health.",
-   "d": "The message text is made on the device and leaves only through the app you pick.",
-   "path": "Reci Tomi, call, Viber / WhatsApp / SMS",
-   "line": "The e-mail goes to the hotel and a short Viber message asks them to answer in writing."
-  }
- },
- {
-  "id": "reci-obecanja",
-  "feat": "RT10",
-  "tier": "on",
-  "needs": "key",
-  "open": "#/reci-tomi",
-  "kw": {
-   "sr": "obećao sam zadatak obećanje rok kome je obećano posle razgovora",
-   "en": "I promised task promise deadline promised to after the call"
-  },
-  "doc": [],
-  "rid": null,
-  "sr": {
-   "n": "Obećao sam → zadatak",
-   "s": "Obećanja iz razgovora postaju zadaci",
-   "is": "Svako obećanje koje izgovoriš u razgovoru postaje zadatak, sa rokom ako si ga pomenuo i sa imenom osobe kojoj si obećao.",
-   "pb": "Planer koji obeća a zaboravi",
-   "pt": "U pozivu planer kaže direktorki škole iz Valjeva: „Poslaću vam program do petka.“ To postaje zadatak sa rokom petak i njenim imenom. U ponedeljak ga TOMA pominje u „Tvom danu“.",
-   "tm": "Posle obrade u Reci Tomi vidiš sekciju „Obećao sam“. Svaki red je zadatak; završi ga kad je gotov. Rok možeš i da dodaš u kalendar.",
-   "no": "Ne pamti ono što nisi izgovorio, i nikoga ne podseća van TOME.",
-   "d": "Zadaci ostaju u tvom planu na uređaju. Tekst razgovora ide Gemini-ju tvojim ključem.",
-   "k": "Gemini ključ",
-   "path": "Reci Tomi, Obećao sam",
-   "line": "„Poslaću program do petka“ postaje zadatak sa rokom petak i imenom direktorke."
-  },
-  "en": {
-   "n": "I promised → task",
-   "s": "Promises from calls become tasks",
-   "is": "Every promise you say in a call becomes a task, with a deadline if you named one and the name of the person you promised.",
-   "pb": "Planner who promises and forgets",
-   "pt": "In a call the planner tells a principal in Valjevo: “I’ll send you the program by Friday.” That becomes a task due Friday with her name. On Monday TOMA mentions it in “Your day”.",
-   "tm": "After processing in Reci Tomi you see the “I promised” section. Each row is a task; finish it when done. You can also put the deadline in the calendar.",
-   "no": "It does not remember what you did not say, and it reminds nobody outside TOMA.",
-   "d": "Tasks stay in your plan on the device. The call text goes to Gemini with your key.",
-   "k": "Gemini key",
-   "path": "Reci Tomi, I promised",
-   "line": "“I’ll send the program by Friday” becomes a task due Friday with the principal’s name."
-  }
- },
- {
-  "id": "reci-danas",
-  "feat": "RT11",
-  "tier": "on",
-  "needs": "none",
-  "open": "#/reci-tomi",
-  "kw": {
-   "sr": "tvoj dan danas rok danas obećao sam nedelja u brojkama sakrij do sutra nema odgovora",
-   "en": "your day today deadline today I promised week in numbers hide until tomorrow no reply"
-  },
-  "doc": [],
-  "rid": null,
-  "sr": {
-   "n": "Tvoj dan / Danas",
-   "s": "Šta danas ne sme da zaboraviš",
-   "is": "Ujutru prvi balončić do tri stvari po imenu, a list „Danas“ ima rokove, obećanja i e-mailove bez odgovora. Dodaje i „Nedelju u brojkama“.",
-   "pb": "Planer koji ujutru ne zna odakle da krene",
-   "pt": "Ponedeljak ujutru TOMA kaže: „Rok danas: lista za autobus.“ Planer otvori „Danas“ i vidi i hotel u Divčibarama koji tri dana nije odgovorio, pa ga pozove.",
-   "tm": "Otvori Reci Tomi, pogledaj „Tvoj dan“ ili dodirni „Danas“ za rokove, obećanja i e-mailove bez odgovora. „Sakrij do sutra“ skloni balončić. Posle 3 dana bez odgovora piše „Pozovi“.",
-   "no": "Ne šalje obaveštenja kad je aplikacija zatvorena i ne zakazuje pozive; samo prikazuje ono što je u tvom planu.",
-   "d": "Sve se računa na uređaju iz tvojih zadataka i razgovora, ništa ne izlazi.",
-   "path": "Reci Tomi, Tvoj dan, Danas",
-   "line": "Ujutru: rok danas je lista za autobus, a hotel nije odgovorio tri dana."
-  },
-  "en": {
-   "n": "Your day / Today",
-   "s": "What you must not forget today",
-   "is": "In the morning the first bubble names up to three things; the “Today” sheet shows deadlines, promises, unanswered e-mails and “Week in numbers”.",
-   "pb": "Planner unsure where to start in the morning",
-   "pt": "On Monday morning TOMA says: “Due today: the bus list.” The planner opens “Today” and also sees a hotel in Divčibare that has not answered for three days, and calls them.",
-   "tm": "Open Reci Tomi, look at “Your day” or tap “Today” for deadlines, promises and unanswered e-mails. “Hide until tomorrow” hides the bubble. After 3 days without a reply it says “Call”.",
-   "no": "It sends no notifications while the app is closed and schedules no calls; it only shows what is in your plan.",
-   "d": "Everything is calculated on the device from your tasks and calls; nothing leaves it.",
-   "path": "Reci Tomi, Your day, Today",
-   "line": "Morning: due today is the bus list, and a hotel has not answered for three days."
-  }
- },
- {
-  "id": "reci-kalendar",
-  "feat": "RT12",
-  "tier": "on",
-  "needs": "none",
-  "open": "#/reci-tomi",
-  "kw": {
-   "sr": "zadatak u kalendar rok Google kalendar Outlook ics podsetnik",
-   "en": "task to calendar deadline Google calendar Outlook ics reminder"
-  },
-  "doc": [],
-  "rid": null,
-  "sr": {
-   "n": "Zadaci u Kalendar",
-   "s": "Rok zadatka u tvom kalendaru",
-   "is": "Uz rok zadatka je dugme „Kalendar“: dodaje rok u Google, Outlook ili .ics kalendar. U događaj idu samo naslov, vreme i mesto.",
-   "pb": "Planer koji živi u kalendaru",
-   "pt": "Zadatak „Pošalji ponudu školi u Nišu“ ima rok u sredu. Planer dodirne „Kalendar“, a rok se pojavi u njegovom kalendaru na telefonu i podseća ga kao i svaka druga obaveza.",
-   "tm": "Pored roka zadatka dodirni „Kalendar“ i izaberi svoj kalendar. Događaj se otvara u njemu, a ti ga potvrdiš; naslov, vreme i mesto prelaze, ništa više.",
-   "no": "Ne šalje ni beleške ni imena putnika u kalendar, i ne sinhronizuje promene nazad u TOMU.",
-   "d": "Događaj ide u kalendar koji izabereš (ili u .ics fajl). Zadatak ostaje u tvom planu.",
-   "path": "Reci Tomi, zadatak, Kalendar",
-   "line": "Zadatak „Pošalji ponudu školi u Nišu“ do srede ide jednim dodirom u kalendar."
-  },
-  "en": {
-   "n": "Tasks to Calendar",
-   "s": "A task deadline in your calendar",
-   "is": "Next to a task deadline, “Calendar” adds it to a Google, Outlook or .ics calendar. Only title, time and place go into the event.",
-   "pb": "Planner who lives in the calendar",
-   "pt": "The task “Send the offer to the school in Niš” is due Wednesday. The planner taps “Calendar” and the deadline appears in the phone calendar and reminds them like any other appointment.",
-   "tm": "Next to the task deadline tap “Calendar” and choose your calendar. The event opens there and you confirm it; title, time and place carry over, nothing more.",
-   "no": "It sends neither notes nor traveler names to the calendar, and does not sync changes back into TOMA.",
-   "d": "The event goes to the calendar you pick (or an .ics file). The task stays in your plan.",
-   "path": "Reci Tomi, task, Calendar",
-   "line": "Task “Send the offer to the school in Niš” due Wednesday goes into the calendar in one tap."
-  }
- },
- {
-  "id": "reci-svi",
-  "feat": "RT13",
-  "tier": "on",
-  "needs": "none",
-  "open": "#/reci-tomi",
-  "kw": {
-   "sr": "svi razgovori pretraga ljudi traži osobu putovanje reč sastanci svi pozivi",
-   "en": "all calls search people find person trip word meetings all conversations"
-  },
-  "doc": [],
-  "rid": null,
-  "sr": {
-   "n": "Svi razgovori i pretraga",
-   "s": "Traži kroz sva putovanja",
-   "is": "List „Svi razgovori“ ima Razgovore, Sastanke i Sve, i polje „Traži osobu, putovanje ili reč“ kroz sva putovanja.",
-   "pb": "Planer koji se seća da je neko nešto rekao",
-   "pt": "Direktorka iz Kruševca pita da li je ranije pominjala doplatu za jednokrevetnu sobu. Planer ukuca njeno ime u „Svi razgovori“ i nađe razgovor od pre dva meseca, sa druge ekskurzije.",
-   "tm": "U Reci Tomi dodirni „Svi razgovori (N)“, izaberi Razgovori, Sastanci ili Sve i ukucaj ime, putovanje ili reč. Dodirom otvoriš karticu razgovora.",
-   "no": "Traži samo kroz razgovore i sastanke. Spisak osoba nije CRM.",
-   "d": "Pretraga radi na uređaju, nad razgovorima koji su na njemu.",
-   "path": "Reci Tomi, Svi razgovori",
-   "line": "Ime direktorke iz Kruševca u pretrazi vraća razgovor od pre dva meseca."
-  },
-  "en": {
-   "n": "All calls and search",
-   "s": "Search across all trips",
-   "is": "The “All calls” sheet has Calls, Meetings and All, and a field “Search for a person, trip or word” across all trips.",
-   "pb": "Planner who remembers someone said something",
-   "pt": "A principal in Kruševac asks whether she mentioned a single-room supplement. The planner types her name in “All calls” and finds the call from two months ago, from another trip.",
-   "tm": "In Reci Tomi tap “All calls (N)”, pick Calls, Meetings or All and type a name, trip or word. Tap a result to open the call card.",
-   "no": "It searches only calls and meetings. The list of people is not a CRM.",
-   "d": "The search runs on the device, over the calls that are on it.",
-   "path": "Reci Tomi, All calls",
-   "line": "The Kruševac principal’s name in search returns a call from two months ago."
-  }
- },
- {
-  "id": "reci-sazetak-poziva",
-  "feat": "RT14",
-  "tier": "on",
-  "needs": "key",
-  "open": "#/reci-tomi",
-  "kw": {
-   "sr": "sažetak poziva napravi sažetak i nacrt e-maila dalje e-mail sastavi ponovo ukucaj zalepi",
-   "en": "call summary make summary and e-mail draft next e-mail compose again type paste"
-  },
-  "doc": [],
-  "rid": null,
-  "sr": {
-   "n": "Sažetak poziva (ručni tok)",
-   "s": "Pregled pre čuvanja",
-   "is": "Stariji list: ukucaš ili zalepiš šta je dogovoreno, pogledaš sažetak, pa tek onda čuvaš. Glavna putanja je dugme „Reci Tomi“.",
-   "pb": "Planer koji želi da sve pročita pre čuvanja",
-   "pt": "Posle poziva sa autobuskom firmom planer ukuca nekoliko rečenica, pritisne „Napravi sažetak i nacrt e-maila“, ispravi tekst, pa „Dalje: e-mail“. Tek na kraju „Sačuvaj sažetak i zadatke“.",
-   "tm": "Otvori list sažetka poziva, ukucaj ili zalepi beleške, pa „Napravi sažetak i nacrt e-maila“. Pregledaj, po potrebi „Sastavi ponovo“, pa „Sačuvaj sažetak i zadatke“.",
-   "no": "Ne snima glas i ništa ne čuva dok ne potvrdiš. Bez Gemini ključa sažetak pišeš ručno.",
-   "d": "Tekst ide Gemini-ju tvojim ključem, a sažetak i zadaci se čuvaju u planu na uređaju.",
-   "k": "Gemini ključ za automatski sažetak; ručno ide bez njega",
-   "path": "Reci Tomi, Napiši umesto toga",
-   "line": "Planer ukuca par rečenica o pozivu, pregleda sažetak i tek onda sačuva zadatke."
-  },
-  "en": {
-   "n": "Call summary (manual flow)",
-   "s": "Review before saving",
-   "is": "The older sheet: you type or paste what was agreed, check the summary, and only then save. The main path is the “Reci Tomi” button.",
-   "pb": "Planner who wants to read everything before saving",
-   "pt": "After a call with the bus firm the planner types a few sentences, presses “Make a summary and e-mail draft”, fixes the text, then “Next: e-mail”. Only at the end “Save summary and tasks”.",
-   "tm": "Open the call summary sheet, type or paste notes, then “Make a summary and e-mail draft”. Review, “Compose again” if needed, then “Save summary and tasks”.",
-   "no": "It does not record your voice and saves nothing until you confirm. Without a Gemini key you write the summary by hand.",
-   "d": "The text goes to Gemini with your key, and the summary and tasks are saved in the plan on the device.",
-   "k": "Gemini key for the automatic summary; by hand works without it",
-   "path": "Reci Tomi, Type instead",
-   "line": "Planner types a few sentences about the call, reviews the summary and only then saves tasks."
-  }
- },
- {
-  "id": "reci-beleska",
-  "feat": "RT15",
-  "tier": "on",
-  "needs": "none",
-  "open": "#/reci-tomi",
-  "kw": {
-   "sr": "beleška o pozivu par rečenica bez snimanja ko je zvao dogovoreno",
-   "en": "call note few sentences no recording who called agreed"
-  },
-  "doc": [],
-  "rid": null,
-  "sr": {
-   "n": "Beleška o pozivu",
-   "s": "Par rečenica, bez snimanja",
-   "is": "Kratka beleška: ko je zvao, o kojoj grupi i šta je dogovoreno. Traje desetak sekundi i ništa se ne snima.",
-   "pb": "Planer koji ne sme da zaboravi poziv",
-   "pt": "Majka učenika iz Kraljeva zove da pita za doplatu za izlet. Planer za deset sekundi upiše ko je zvao, o kojoj grupi i šta je rečeno, dok se poziv još nije ohladio.",
-   "tm": "U Zadaci i beleške izaberi „Beleška o pozivu“, upiši par rečenica i po želji zadatak za posle poziva sa rokom. Sačuvaj; beleška ostaje uz grupu.",
-   "no": "Ne snima poziv i ne obrađuje tekst. Brojeve dokumenata i privatne stvari o putnicima ne upisuj ovde.",
-   "d": "Beleška ostaje u tvom planu na uređaju, uz grupu.",
-   "path": "Zadaci i beleške, Beleška o pozivu",
-   "line": "Majka pita za doplatu; planer za deset sekundi upiše ko je zvao i šta je rečeno."
-  },
-  "en": {
-   "n": "Call note",
-   "s": "A few sentences, no recording",
-   "is": "A short note: who called, about which group and what was agreed. It takes about ten seconds and nothing is recorded.",
-   "pb": "Planner who must not forget a call",
-   "pt": "The mother of a pupil in Kraljevo calls about the trip surcharge. In ten seconds the planner writes who called, about which group and what was said, while the call is still fresh.",
-   "tm": "In Tasks and notes choose “Call note”, write a few sentences and optionally a follow-up task with a due date. Save; the note stays with the group.",
-   "no": "It does not capture the conversation and does not process the text. Do not put document numbers or private things about travelers here.",
-   "d": "The note stays in your plan on the device, with the group.",
-   "path": "Tasks and notes, Call note",
-   "line": "A mother asks about the surcharge; the planner notes who called and what was said in ten seconds."
-  }
- },
- {
-  "id": "reci-sastanak",
-  "feat": "RT16",
-  "tier": "on",
-  "needs": "key",
-  "open": "#/reci-tomi",
-  "kw": {
-   "sr": "sažetak sastanka beleške sa sastanka zadaci potvrdi Gemini",
-   "en": "meeting summary meeting notes tasks confirm Gemini"
-  },
-  "doc": [],
-  "rid": null,
-  "sr": {
-   "n": "Sažetak sastanka",
-   "s": "Beleške, sažetak, zadaci koje potvrdiš",
-   "is": "Ukucaš ili zalepiš beleške sa sastanka, dobiješ sažetak i predložene zadatke, pa potvrđuješ šta se čuva. Sirov tekst se ne čuva.",
-   "pb": "Planer posle sastanka sa školom",
-   "pt": "Posle roditeljskog sastanka u Subotici planer zalepi beleške sa telefona. Dobija sažetak i tri zadatka, jedan izbaci, ostala dva potvrdi. Dugi tekst ne ostaje nigde.",
-   "tm": "U Zadaci i beleške izaberi „Sažetak sastanka“, zalepi beleške i „Napravi sažetak“. Pregledaj sažetak i zadatke i potvrdi. Ili „Napiši sažetak i zadatke ručno“.",
-   "no": "Ne snima sastanak i ne čuva zalepljen tekst; čuvaju se samo sažetak i zadaci koje potvrdiš. Bez ključa pišeš ručno.",
-   "d": "Tekst ide Gemini-ju tvojim ključem samo da napravi sažetak. U planu ostaju sažetak i potvrđeni zadaci.",
-   "k": "Gemini ključ; ručno ide bez njega",
-   "path": "Zadaci i beleške, Sažetak sastanka",
-   "line": "Posle roditeljskog sastanka: zalepiš beleške, potvrdiš dva zadatka, a sirov tekst ne ostaje."
-  },
-  "en": {
-   "n": "Meeting summary",
-   "s": "Notes, summary, tasks you confirm",
-   "is": "Type or paste notes from a meeting, get a summary and proposed tasks, then confirm what is kept. The raw text is not stored.",
-   "pb": "Planner after a meeting with a school",
-   "pt": "After a parents’ meeting in Subotica the planner pastes notes from the phone. A summary and three tasks come back; one is dropped, two confirmed. The long text stays nowhere.",
-   "tm": "In Tasks and notes choose “Meeting summary”, paste notes and “Make a summary”. Review the summary and tasks and confirm. Or “Write the summary and tasks by hand”.",
-   "no": "It does not record the meeting or keep the pasted text; only the summary and tasks you confirm are saved. No key: write by hand.",
-   "d": "The text goes to Gemini with your key only to make the summary. The summary and confirmed tasks stay in the plan.",
-   "k": "Gemini key; by hand works without it",
-   "path": "Tasks and notes, Meeting summary",
-   "line": "After a parents’ meeting: paste notes, confirm two tasks, and the raw text is not kept."
-  }
- },
- {
-  "id": "reci-obavestenje",
-  "feat": "RT17",
-  "tier": "on",
-  "needs": "none",
-  "open": "#/podesavanja/gemini",
-  "kw": {
-   "sr": "obaveštenje kad je spremno notifikacija pregledač pozadina obrada gotova",
-   "en": "notification when ready browser background processing done"
-  },
-  "doc": [],
-  "rid": null,
-  "sr": {
-   "n": "Obaveštenje kad je spremno",
-   "s": "Javi kad je beleška gotova",
-   "is": "Preglednik te obavesti kad je obrada razgovora gotova, dok je aplikacija otvorena u pozadini. Kad je zatvorena, obaveštenje ne stiže.",
-   "pb": "Planer koji posle snimka radi nešto drugo",
-   "pt": "Planer završi snimak i pređe u Viber da odgovori grupi iz Šapca. Kad je beleška spremna, stigne obaveštenje, pa se vraća na karticu razgovora.",
-   "tm": "U Podešavanjima, u delu Pametni asistent, uključi „Obaveštenje kad je spremno“ i dozvoli obaveštenja u pregledaču. Aplikaciju ostavi otvorenu u pozadini.",
-   "no": "Ne radi kad je aplikacija zatvorena; preglednik možda ne podržava obaveštenja, a tada TOMA to kaže.",
-   "d": "Obaveštenje pravi tvoj preglednik na uređaju; ništa ne ide na server.",
-   "path": "Podešavanja, Pametni asistent",
-   "line": "Planer odgovara u Viberu dok se obrađuje razgovor, pa stigne obaveštenje da je gotovo."
-  },
-  "en": {
-   "n": "Notification when ready",
-   "s": "Tell me when the note is done",
-   "is": "The browser notifies you when a call is processed, while the app is open in the background. When it is closed, no notification arrives.",
-   "pb": "Planner doing something else after recording",
-   "pt": "The planner finishes a recording and switches to Viber to answer a group from Šabac. When the note is ready a notification arrives, and they go back to the call card.",
-   "tm": "In Settings, in the Smart assistant part, switch on “Notification when ready” and allow notifications in the browser. Leave the app open in the background.",
-   "no": "It does not work when the app is closed; the browser may not support notifications, and then TOMA says so.",
-   "d": "Your browser creates the notification on the device; nothing goes to a server.",
-   "path": "Settings, Smart assistant",
-   "line": "The planner answers in Viber while a call is processed, then a notification says it is done."
-  }
- },
- {
-  "id": "reci-gmail",
-  "feat": "RT18",
-  "tier": "wait",
-  "needs": "acct",
-  "open": null,
-  "kw": {
-   "sr": "Gmail nacrt pravi nacrt u Gmail-u skripta agencije e-mail nacrt u sandučetu",
-   "en": "Gmail draft make draft in Gmail agency script e-mail draft in mailbox"
-  },
-  "doc": [],
-  "rid": "VC",
-  "sr": {
-   "n": "Nacrt direktno u Gmail-u",
-   "s": "Na čekanju",
-   "is": "E-mail posle razgovora bi se pojavilo kao pravi nacrt u tvom Gmail-u, spremno za pregled i slanje. Trenutno je na čekanju.",
-   "ex": "Razgovor|Gmail nacrt\nHotel Zlatibor|nacrt čeka\nŠkola Niš|nacrt čeka",
-   "pb": "Planer koji svu poštu vodi u Gmail-u",
-   "pt": "Posle poziva planer ne bi otvarao e-mail program: nacrt za hotel već stoji u Gmail-u. Pogleda ga, ispravi i pošalje, kao da ga je sam napisao.",
-   "tm": "Bio bi jedan pristup nacrtu u tvom sandučetu, preko skripte agencije. Ti i dalje čitaš i šalješ; TOMA ne bi slala poruke sama.",
-   "no": "Nije napravljeno. Dugme „E-mail“ i dalje otvara tvoj e-mail program ili kopira tekst.",
-   "nx": "nacrt e-maila u tvom Gmail-u, preko skripte agencije",
-   "d": "Nacrt bi nastao u tvom Gmail-u; TOMA nema svoju bazu ni server.",
-   "k": "Google nalog",
-   "path": "Reci Tomi, razgovor",
-   "line": "Posle poziva sa hotelom nacrt bi već čekao u tvom Gmail-u."
-  },
-  "en": {
-   "n": "Draft straight into Gmail",
-   "s": "On hold",
-   "is": "The letter after a call would appear as a real draft in your Gmail, ready to review and send. For now it is on hold.",
-   "ex": "Call|Gmail draft\nHotel Zlatibor|draft waits\nSchool Niš|draft waits",
-   "pb": "Planner who runs all e-mail in Gmail",
-   "pt": "After a call the planner would not open a e-mail app: the hotel draft is already in Gmail. They look at it, fix it and send it, as if they had written it themselves.",
-   "tm": "It would be one access to a draft in your mailbox, through the agency’s script. You still read and send; TOMA would not send messages itself.",
-   "no": "Not built. The “E-e-mail” button still opens your e-mail app or copies the text.",
-   "nx": "a draft letter in your Gmail, through the agency’s script",
-   "d": "The draft would be made in your Gmail; TOMA has no database or server.",
-   "k": "Google account",
-   "path": "Reci Tomi, call",
-   "line": "After a hotel call the draft would already wait in your Gmail."
-  }
- },
- {
-  "id": "reci-varijante",
-  "feat": "RT19",
-  "tier": "wait",
-  "needs": "none",
-  "open": null,
-  "kw": {
-   "sr": "jezičke varijante e-maila Hrvatski Bosanski English jezik e-mail",
-   "en": "language variants letter Croatian Bosnian English language e-mail"
-  },
-  "doc": [],
-  "rid": "MI.9",
-  "sr": {
-   "n": "Jezičke varijante e-maila",
-   "s": "Na čekanju",
-   "is": "E-mail posle razgovora bi moglo da se prebaci na hrvatski, bosanski ili engleski. Odluka je za sada da je e-mail uvek na srpskom.",
-   "ex": "E-mail|Jezik\nHotel Budva|Srpski\nAgencija Zagreb|Hrvatski",
-   "pb": "Planer koji piše partnerima iz regiona",
-   "pt": "Planer posle poziva sa agencijom iz Zagreba mogao bi da izabere hrvatski izraz e-maila. Danas to nije moguće: e-mail je uvek srpsko, a govor razume i druge jezike.",
-   "tm": "Dugme bi menjalo jezik nacrta, ne i ono što si izgovorio; imena i mesta se ne bi prevodila. Danas se jezik biranja odnosi samo na diktiranje.",
-   "no": "Nije napravljeno i nema ga na planu: e-mail ostaje srpsko, latinicom, ekavicom.",
-   "nx": "izbor jezika e-maila, ako to korisnik jednom odluči",
-   "d": "Nacrt bi nastajao na uređaju kao i sada; ništa novo ne bi izlazilo.",
-   "path": "Reci Tomi, razgovor",
-   "line": "E-mail agenciji iz Zagreba bi moglo da bude na hrvatskom, ali sada je uvek srpsko."
-  },
-  "en": {
-   "n": "Letter language variants",
-   "s": "On hold",
-   "is": "The letter after a call could be switched to Croatian, Bosnian or English. For now the decision is that the letter is always in Serbian.",
-   "ex": "Letter|Language\nHotel Budva|Serbian\nAgency Zagreb|Croatian",
-   "pb": "Planner writing to partners in the region",
-   "pt": "After a call with an agency from Zagreb the planner could choose a Croatian wording of the letter. Today that is not possible: the letter is always Serbian, while speech input understands other languages.",
-   "tm": "A button would change the language of the draft, not what you said; names and places would not be translated. Today the language choice only applies to dictation.",
-   "no": "Not built and not planned: the letter stays Serbian, Latin script, ekavica.",
-   "nx": "a choice of letter language, if the owner ever decides so",
-   "d": "The draft would be made on the device as now; nothing new would leave it.",
-   "path": "Reci Tomi, call",
-   "line": "A letter to an agency from Zagreb could be in Croatian, but today it is always Serbian."
-  }
- },
- {
-  "id": "reci-cuvaj-nacrt",
-  "feat": "RT20-MI.7",
-  "tier": "idea",
-  "needs": "none",
-  "open": null,
-  "kw": {
-   "sr": "čuvanje nacrta e-maila uz belešku nacrt e-maila sačuvaj subject",
-   "en": "keep draft letter with note save e-mail draft subject"
-  },
-  "doc": [],
-  "rid": "MI.7",
-  "sr": {
-   "n": "Čuvanje nacrta e-maila",
-   "s": "Ideja, nije napravljeno",
-   "is": "Nacrt e-maila (naslov i tekst, bez adrese) bi mogao da ostane uz belešku, pa ga kasnije otvoriš ili ponovo pošalješ.",
-   "ex": "Razgovor|Nacrt\nHotel Zlatibor|sačuvan\nŠkola Niš|sačuvan",
-   "pb": "Planer koji pošalje e-mail tek sutradan",
-   "pt": "Planer u petak uveče završi razgovor, a e-mail pošalje u ponedeljak. Sačuvan nacrt čeka uz belešku, pa ne mora ponovo da ga sastavlja.",
-   "tm": "Uz belešku bi stajao naslov i tekst e-maila. Otvorio bi ga kad treba, bez ponovnog sastavljanja; adresa se ne bi čuvala.",
-   "no": "Nije napravljeno. Danas se e-mail sastavlja iz kartice kad ga otvoriš.",
-   "nx": "čuvanje nacrta e-maila uz belešku",
-   "d": "Nacrt bi stajao u tvom planu na uređaju, uz razgovor, a ne na serveru.",
-   "path": "Reci Tomi, razgovor",
-   "line": "Razgovor u petak, e-mail u ponedeljak, a nacrt čeka uz belešku."
-  },
-  "en": {
-   "n": "Keeping the letter draft",
-   "s": "An idea, not built",
-   "is": "The letter draft (subject and text, no address) could stay with the note, so you open or resend it later.",
-   "ex": "Call|Draft\nHotel Zlatibor|kept\nSchool Niš|kept",
-   "pb": "Planner who sends the letter only next day",
-   "pt": "On Friday evening the planner finishes a call and sends the letter on Monday. A kept draft waits with the note, so there is no need to compose it again.",
-   "tm": "The subject and text of the letter would stay with the note. You would open it when needed, with no recomposing; the address would not be kept.",
-   "no": "Not built. Today the letter is composed from the card when you open it.",
-   "nx": "keeping the letter draft with the note",
-   "d": "The draft would sit in your plan on the device, with the call, not on a server.",
-   "path": "Reci Tomi, call",
-   "line": "A call on Friday, the letter on Monday, and the draft waits with the note."
-  }
- },
- {
-  "id": "reci-prilozi",
-  "feat": "RT20-MI.8",
-  "tier": "idea",
-  "needs": "none",
-  "open": null,
-  "kw": {
-   "sr": "prilozi uz e-mail ponuda program ugovor čeklista prilog e-mail",
-   "en": "attachments with e-mail offer program contract checklist attachment letter"
-  },
-  "doc": [],
-  "rid": "MI.8",
-  "sr": {
-   "n": "Prilozi uz e-mail",
-   "s": "Ideja, nije napravljeno",
-   "is": "U e-mailu bi mogao da stoji podsetnik koje priloge treba dodati (ponuda, program, ugovor), izabrane iz kratke liste.",
-   "ex": "Prilog|Dodaj\nPonuda|da\nProgram|da",
-   "pb": "Planer koji zaboravi priloge u e-mailu",
-   "pt": "Planer u e-mailu školi napiše „u prilogu je ponuda“, a pošalje bez nje. Kratka lista bi pre slanja podsetila da doda ponudu i program.",
-   "tm": "Pre slanja bi izabrao ponudu, program ili ugovor, a e-mail bi ih pomenulo. Fajl bi i dalje dodao sam u svom e-mail programu.",
-   "no": "Nije napravljeno. TOMA ne bi sama prilagala fajlove.",
-   "nx": "izbor priloga uz e-mail iz kratke liste",
-   "d": "Izbor bi ostao u tvom planu na uređaju; ništa se ne šalje.",
-   "path": "Reci Tomi, razgovor, e-mail",
-   "line": "E-mail školi pomene ponudu i program, a podsetnik traži da ih priložiš."
-  },
-  "en": {
-   "n": "Attachments with the letter",
-   "s": "An idea, not built",
-   "is": "The letter could carry a reminder of which attachments to add (offer, program, contract), picked from a short list.",
-   "ex": "Attachment|Add\nOffer|yes\nProgram|yes",
-   "pb": "Planner who forgets attachments in a letter",
-   "pt": "The planner writes “the offer is attached” to a school and sends without it. A short list would remind them before sending to add the offer and the program.",
-   "tm": "Before sending you would pick the offer, program or contract, and the letter would mention them. You would still attach the file yourself in your e-mail app.",
-   "no": "Not built. TOMA would not attach files itself.",
-   "nx": "picking attachments for the letter from a short list",
-   "d": "The choice would stay in your plan on the device; nothing is sent.",
-   "path": "Reci Tomi, call, E-e-mail",
-   "line": "The letter to the school mentions offer and program, and a reminder asks you to attach them."
-  }
- },
- {
-  "id": "reci-crm",
-  "feat": "RT20-MI.14",
-  "tier": "idea",
-  "needs": "none",
-  "open": null,
-  "kw": {
-   "sr": "izvoz beleški CRM prebaci razgovor u drugi sistem beleške transkript link",
-   "en": "export notes CRM move call to another system notes transcript link"
-  },
-  "doc": [],
-  "rid": "MI.14",
-  "sr": {
-   "n": "Izvoz beleški za CRM",
-   "s": "Ideja, nije napravljeno",
-   "is": "Očišćene beleške razgovora bi mogle da se izvezu kao tekst ili tabela za tvoj sistem ili za agenciju koja ima CRM.",
-   "ex": "Razgovor|Izvoz\nHotel Zlatibor|tekst\nŠkola Niš|tekst",
-   "pb": "Agencija koja već ima svoj CRM",
-   "pt": "Agencija iz Beograda vodi klijente u svom sistemu. Posle poziva planer ne bi prepisivao beleške: izveo bi ih iz TOME i nalepio u zapis klijenta.",
-   "tm": "Razgovor bi imao izvoz očišćenih beleški kao tekst za kopiranje. Ti bi ga nalepio u svoj sistem, a TOMA se ne bi povezivala sa njim.",
-   "no": "Nije napravljeno i TOMA nije CRM. Danas beleške čitaš na kartici i kopiraš ručno.",
-   "nx": "izvoz očišćenih beleški razgovora",
-   "d": "Izvoz bi nastajao na uređaju, a odlazi samo tamo gde ga ti nalepiš.",
-   "path": "Reci Tomi, razgovor",
-   "line": "Planer bi izvezao beleške poziva i nalepio ih u klijentov zapis u svom CRM-u."
-  },
-  "en": {
-   "n": "Notes export for a CRM",
-   "s": "An idea, not built",
-   "is": "Cleaned call notes could be exported as text or a table for your own system or an agency that uses a CRM.",
-   "ex": "Call|Export\nHotel Zlatibor|text\nSchool Niš|text",
-   "pb": "Agency that already has its own CRM",
-   "pt": "A Belgrade agency keeps clients in its own system. After a call the planner would not retype notes: they would export them from TOMA and paste them into the client record.",
-   "tm": "A call would have an export of cleaned notes as text to copy. You would paste it into your system; TOMA would not connect to it.",
-   "no": "Not built and TOMA is not a CRM. Today you read the notes on the card and copy them by hand.",
-   "nx": "an export of cleaned call notes",
-   "d": "The export would be made on the device and goes only where you paste it.",
-   "path": "Reci Tomi, call",
-   "line": "The planner would export call notes and paste them into the client record in their CRM."
-  }
- }
 ]
