@@ -72,3 +72,15 @@ test('restore points never leave the device: restorepoints.js imports no Drive o
   assert.ok(!/from '\.\/(drive|sync|syncwire|share|hosted)\.js'/.test(src), 'no import of Drive / sync / sharing code');
   assert.ok(!/fetch\(|XMLHttpRequest|sendBeacon/.test(src), 'no network call');
 });
+
+test('"no new copy" says why: the newest copy already holds this exact state → skip "same" (covered, NOT a failure); nothing to keep → "empty"; a failed write → "failed" (the sync log showed ok:false n=107 d=0 for the first case)', async () => {
+  const w = world(Array.from({ length: 5 }, (_, i) => pax(i)));
+  const a = {}; assert.ok(await w.rp.takeSnapshot('daily', { now: 1000, why: a })); assert.equal(a.skip, undefined);
+  const b = {}; assert.equal(await w.rp.takeSnapshot('before-sync', { now: 2000, why: b }), null); assert.equal(b.skip, 'same');
+  const e = {}; assert.equal(await world([]).rp.takeSnapshot('daily', { now: 1, why: e }), null); assert.equal(e.skip, 'empty');
+  const w2 = world(Array.from({ length: 3 }, (_, i) => pax(i))); w2.deps.snap.put = async () => false; const f = {}; assert.equal(await createRestorePoints(w2.deps).takeSnapshot('daily', { why: f }), null); assert.equal(f.skip, 'failed');
+});
+test('the sync log counts a "same" skip as covered (ok), only a real failure as ok:false', () => {
+  const src = readFileSync(new URL('../src/syncwire.js', import.meta.url), 'utf8');
+  assert.ok(/ok: !!m \|\| why\.skip === 'same'/.test(src));
+});
