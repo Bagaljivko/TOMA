@@ -2,7 +2,7 @@
 // offline). A new version = new CACHE number (node scripts/update-sw.mjs); the app then shows "Reload".
 // Only TOMA's own files are handled; map tiles and Google go straight to the network.
 // Cache names start with "toma-" — the origin is shared with other apps (e.g. Gitara), whose caches are never touched.
-const CACHE = "toma-v176";
+const CACHE = "toma-v177";
 const SHELL = [
   "./",
   "fonts/Geist-Variable.woff2",
@@ -68,6 +68,7 @@ const SHELL = [
   "src/comms.js",
   "src/config.js",
   "src/connect.js",
+  "src/connectgeom.js",
   "src/consent.js",
   "src/contacts.js",
   "src/days.js",
@@ -78,12 +79,14 @@ const SHELL = [
   "src/dictation.js",
   "src/docs.js",
   "src/drive.js",
+  "src/explainimg.js",
   "src/feedback.js",
   "src/fieldnotes.js",
   "src/fields.js",
   "src/followup.js",
   "src/gemini.js",
   "src/geo.js",
+  "src/guidelist.js",
   "src/gzip-worker.js",
   "src/gzip.js",
   "src/health.js",
@@ -101,6 +104,8 @@ const SHELL = [
   "src/i18n-fn.sr.js",
   "src/i18n-fu.en.js",
   "src/i18n-fu.sr.js",
+  "src/i18n-guide.en.js",
+  "src/i18n-guide.sr.js",
   "src/i18n-hc.en.js",
   "src/i18n-hc.sr.js",
   "src/i18n-intake.en.js",
@@ -145,6 +150,7 @@ const SHELL = [
   "src/rooming.js",
   "src/samplewarn.js",
   "src/schema.js",
+  "src/screenguide.js",
   "src/seedupgrade.js",
   "src/share.js",
   "src/shareerr.js",
@@ -176,6 +182,7 @@ const SHELL = [
   "src/views/callui.js",
   "src/views/calui.js",
   "src/views/cancelui.js",
+  "src/views/cardui.js",
   "src/views/commsui.js",
   "src/views/connectui.js",
   "src/views/copyui.js",
@@ -192,6 +199,7 @@ const SHELL = [
   "src/views/hotelcatui.js",
   "src/views/hotelswitch.js",
   "src/views/hotelweb.js",
+  "src/views/howui.js",
   "src/views/intakeui.js",
   "src/views/kitchenui.js",
   "src/views/locksui.js",
