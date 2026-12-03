@@ -220,7 +220,9 @@ async function runTake(id, deps) {
     if (e?.code === 'cancelled') return patch(id, { state: 'recorded', lease: undefined });
     const code = e instanceof GeminiError ? e.code : 'ai', n = (getTake(id)?.retries || 0) + 1;
     const dropped = code === 'network' && !e.offline, sched = dropped ? BACKOFF_DROP_MIN : BACKOFF_MIN;
-    const retryAt = TRANSIENT.includes(code) && n <= sched.length ? (deps.now?.() ?? Date.now()) + sched[n - 1] * 60_000 : undefined;
+    const nowT = deps.now?.() ?? Date.now();
+    const retryAt = code === 'minute' && e.retryMs && n <= 3 ? nowT + Math.min(Math.max(e.retryMs + 5000, 30_000), 600_000) // quota: after the delay Google named
+      : TRANSIENT.includes(code) && n <= sched.length ? nowT + sched[n - 1] * 60_000 : undefined;
     return patch(id, { state: 'failed', lease: undefined, retries: n, retryAt, err: code, errAt: e?.resetAt || undefined, errModel: e?.model || undefined, offline: dropped ? false : (code === 'network' ? true : undefined), errMsg: e instanceof GeminiError ? (e.detail ? String(e.detail).slice(0, 120) : undefined) : String(e?.message || e).slice(0, 120) });
   }
 }
@@ -333,7 +335,8 @@ export function failReason(x) {
   if (c === 'interrupted') return { key: 'rc.err.interrupted' };
   if (c === 'network') return x?.offline === false ? (x?.retryAt ? { key: 'rc.err.dropped', min: Math.max(1, Math.round((x.retryAt - Date.now()) / 60000)) } : { key: 'rc.err.droppedEnd' }) : { key: 'rc.err.offline' }; // online but the request was cut: say so, never 'no internet'
   if (c === 'overload') return x?.retryAt ? { key: 'rc.err.overload', min: Math.max(1, Math.round((x.retryAt - Date.now()) / 60000)) } : { key: 'rc.err.overloadEnd' }; // Google said so itself: not the planner's fault, and the text says when it tries again
-  if (['timeout', 'server', 'minute'].includes(c)) return { key: x?.retryAt ? 'rc.err.slow' : 'rc.err.slowEnd' }; // the text only promises a retry that is really scheduled
+  if (c === 'minute') return x?.retryAt ? { key: 'rc.err.quota', min: Math.max(1, Math.round((x.retryAt - Date.now()) / 60000)) } : { key: 'rc.err.quotaEnd' };
+  if (['timeout', 'server'].includes(c)) return { key: x?.retryAt ? 'rc.err.slow' : 'rc.err.slowEnd' }; // the text only promises a retry that is really scheduled
   return { key: DICTS.sr['gem.e.' + c] ? 'gem.e.' + c : 'gem.e.server', time: x?.errAt, model: x?.errModel };
 }
 /** The mail link for a ready take: subject + body, and the address only when the planner chose a contact who has one (never from the model). → { url, tooLong }. */

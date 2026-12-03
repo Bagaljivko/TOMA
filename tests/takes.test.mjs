@@ -384,7 +384,7 @@ test('mejl: the subject names the group when it is known; one item to confirm ge
 test('H2-3: a slow, busy or offline Gemini says so in plain words (no "smaller picture"), and a transient failure is retried by the app itself with a backoff', async () => {
   const { GeminiError: G } = await import('../src/gemini.js');
   const run = async (code, extra = {}) => { const w = world(), x = addTake({ text: SAID, groupId: 'g1' }); w.deps.generate = async () => { throw new G(code, extra); }; const t0 = Date.now(); const r = await processTake(x.id, w.deps); return { r, w, x, t0 }; };
-  for (const c of ['timeout', 'overload', 'server', 'minute']) { const { r } = await run(c); assert.equal(failReason(r).key, c === 'overload' ? 'rc.err.overload' : 'rc.err.slow', c); assert.equal(r.retries, 1, c); assert.ok(r.retryAt > Date.now() + 4 * 60_000 && r.retryAt <= Date.now() + 5 * 60_000 + 10_000, 'first retry in about 5 minutes'); }
+  for (const c of ['timeout', 'overload', 'server', 'minute']) { const { r } = await run(c); assert.equal(failReason(r).key, c === 'overload' ? 'rc.err.overload' : c === 'minute' ? 'rc.err.quota' : 'rc.err.slow', c); assert.equal(r.retries, 1, c); assert.ok(r.retryAt > Date.now() + 4 * 60_000 && r.retryAt <= Date.now() + 5 * 60_000 + 10_000, 'first retry in about 5 minutes'); }
   { const { r } = await run('overload'); assert.equal(failReason(r).min, 5, 'the overload text says when it tries again'); }
   const off = (await run('network', { offline: true })).r; assert.equal(failReason(off).key, 'rc.err.offline');
   const key = (await run('key')).r; assert.equal(key.retryAt, undefined, 'a bad key is not retried by itself');
@@ -857,4 +857,12 @@ test('the whole read ends inside ~90 s: the clip gets 40 s, then the live words 
   _useStore(mem()); w = audioWorld({ on: () => false }); seen = [];
   w.deps.generate = async (body, o) => { seen.push(o?.timing || null); return reply(MODEL); };
   const y = addTake({ text: SAID, groupId: 'g1' }); await processTake(y.id, w.deps); assert.deepEqual(seen, [null], 'words only: the normal voice timing');
+});
+
+test('a 429 quota: the retry comes after the delay Google named (+5 s), the message says it is the free key\'s quota and points to billing', async () => {
+  const { GeminiError: G } = await import('../src/gemini.js'); _useStore(mem());
+  const w = world(), x = addTake({ text: SAID, groupId: 'g1' }); w.deps.generate = async () => { throw new G('minute', { model: 'm', retryMs: 42_000 }); };
+  const T0 = 9_500_000_000_000; await processTake(x.id, { ...w.deps, now: () => T0 });
+  const f = getTake(x.id); assert.equal(f.retryAt, T0 + 47_000, 'after the delay Google named, plus 5 s'); const fr = failReason(f);
+  assert.equal(fr.key, 'rc.err.quota'); assert.ok(fr.min >= 1);
 });

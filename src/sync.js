@@ -294,7 +294,8 @@ export function initSync(w) {
       failures++;
       const wait = Math.max(BACKOFF[Math.min(failures - 1, BACKOFF.length - 1)], reason === 'rate' ? (e.retryAfter || 30000) : 0);
       if (reason === 'rate') w.state.set('sync-cool', Date.now() + wait);
-      set({ busy: false, status: reason === 'auth' ? 'reconnect' : 'error', reason, detail: String(e.reason || '').slice(0, 60), until: Date.now() + wait });
+      const calm = (reason === 'timeout' || (reason === 'failed' && !e.status)) && failures < 3; // a flaky phone network: the first two failures are silent (data waits, no red dot); the third says so
+      set({ busy: false, status: reason === 'auth' ? 'reconnect' : calm ? 'pending' : 'error', reason, detail: String(e.reason || '').slice(0, 60), until: Date.now() + wait });
       if (reason !== 'auth') schedule(wait);
       return 'error';
     }

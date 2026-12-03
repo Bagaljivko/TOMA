@@ -77,6 +77,8 @@ export default {
  "rc.code.other": "unknown",
  "rc.err.dropped": "The connection to Google was cut (not your fault). The recording is saved; trying again by myself in {min} min.",
  "rc.err.droppedEnd": "The connection to Google keeps dropping. The recording is saved; try again on a steadier connection.",
+ "rc.err.quota": "The free Gemini key has used its quota — trying again by myself in {min} min. The recording is saved. For steady use, switch on billing (Settings › Gemini).",
+ "rc.err.quotaEnd": "The free Gemini key has used its quota. The recording is saved; try again a little later or switch on billing (Settings › Gemini).",
  'rc.row.failed': 'Toma could not finish. The recording is saved.',
  'rc.row.nokey': 'Saved. Toma is not set up yet.',
  'rc.row.ready': 'Ready: notes and a draft e-mail',

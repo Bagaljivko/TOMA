@@ -264,3 +264,45 @@ test('a network error says what happened (name + message of the fetch error, no 
   mem.clear(); const g = POST(() => Promise.reject(new TypeError('Failed to fetch')));
   await assert.rejects(generate({ contents: [], generationConfig: {} }, { key: 'AIza-net-detail-xxxxxxxxxxxxxxxxx', selection: 'auto', fetchFn: g.fetchFn, timing: { attempt: 200, total: 900 } }), (e) => e.code === 'network' && e.offline === false && /TypeError: Failed to fetch/.test(e.detail) || assert.fail(JSON.stringify([e.code, e.offline, e.detail])));
 });
+
+// ---- key check and a cut answer (thinking tokens count toward the limit) ----
+const CUT = { status: 200, json: { candidates: [{ finishReason: 'MAX_TOKENS', content: { parts: [{ text: '' }] } }] } };
+test('the key check passes on ANY answer, even one cut by MAX_TOKENS (a 3.x model spends the 16 tokens thinking); it asks for 256', async () => {
+  mem.clear(); const g = fakeGoogle({ 'gemini-flash-latest': [CUT] }); setGemini('AIza-keycheck-xxxxxxxxxxxxxxxxxxx', 'gemini-flash-latest');
+  const model = await testKey('AIza-keycheck-xxxxxxxxxxxxxxxxxxx', 'gemini-flash-latest', { fetchFn: g.fetchFn });
+  assert.equal(model, 'gemini-flash-latest'); assert.equal(g.calls[0].body.generationConfig.maxOutputTokens, 256);
+});
+test('a cut answer is asked again with double the room (twice at most) before it is reported as cut', async () => {
+  mem.clear(); setGemini('AIza-grow-xxxxxxxxxxxxxxxxxxxxxxxx', 'gemini-flash-latest');
+  const g = fakeGoogle({ 'gemini-flash-latest': [CUT, OK] });
+  const r = await generate({ contents: [], generationConfig: { maxOutputTokens: 1000 } }, { fetchFn: g.fetchFn, key: 'AIza-grow-xxxxxxxxxxxxxxxxxxxxxxxx', selection: 'gemini-flash-latest' });
+  assert.equal(r.model, 'gemini-flash-latest'); assert.deepEqual(g.calls.map((c) => c.body.generationConfig.maxOutputTokens), [1000, 2000], 'second ask had double the room');
+  const g2 = fakeGoogle({ 'gemini-flash-latest': [CUT, CUT, CUT, CUT] });
+  await assert.rejects(generate({ contents: [], generationConfig: { maxOutputTokens: 1000 } }, { fetchFn: g2.fetchFn, key: 'AIza-grow-xxxxxxxxxxxxxxxxxxxxxxxx', selection: 'gemini-flash-latest' }), (e) => e.code === 'cut' || assert.fail('got ' + e.code));
+  assert.deepEqual(g2.calls.map((c) => c.body.generationConfig.maxOutputTokens), [1000, 2000, 4000], 'three asks at most');
+});
+
+const Q429 = { status: 429, json: { error: { message: 'You exceeded your current quota, please check your plan and billing details.', status: 'RESOURCE_EXHAUSTED', details: [{ retryDelay: '23s' }] } } };
+test('429 quota stops the chain at the first model (quota is per project: the others answer 429 too) and carries the delay Google named', async () => {
+  mem.clear(); setGemini('AIza-quota-xxxxxxxxxxxxxxxxxxxxxxxx', 'auto');
+  const g = fakeGoogle({ 'gemini-3.8-flash': [Q429], 'gemini-flash-latest': [Q429], 'gemini-flash-lite-latest': [Q429], list: [{ status: 200, json: { models: ['gemini-3.8-flash', 'gemini-flash-latest', 'gemini-flash-lite-latest'].map((n) => ({ name: 'models/' + n, supportedGenerationMethods: ['generateContent'] })) } }] });
+  await assert.rejects(generate({ contents: [], generationConfig: {} }, { fetchFn: g.fetchFn, key: 'AIza-quota-xxxxxxxxxxxxxxxxxxxxxxxx', selection: 'auto' }), (e) => e.code === 'minute' && e.retryMs === 23000 || assert.fail(JSON.stringify([e.code, e.retryMs])));
+  assert.equal(g.calls.filter((c) => c.model !== 'list').length, 1, 'one model asked, not five in a second');
+});
+test('a model Google says is "no longer available" is dropped for this key for good, and gemini-2.5-flash is not a fallback any more', async () => {
+  mem.clear(); const { FALLBACK_MODELS } = await import('../src/gemini.js'); assert.ok(!FALLBACK_MODELS.some((m) => /2\.5/.test(m)), FALLBACK_MODELS.join()); assert.ok(FALLBACK_MODELS.includes('gemini-3.5-flash-lite'));
+  setGemini('AIza-dead-xxxxxxxxxxxxxxxxxxxxxxxxxxx', 'auto'); const GONE = { status: 404, json: { error: { message: 'models/gemini-3.8-flash is no longer available to new users. Please update your code to use models/gemini-3.5-flash-lite' } } };
+  const list = [{ status: 200, json: { models: ['gemini-3.8-flash', 'gemini-flash-latest'].map((n) => ({ name: 'models/' + n, supportedGenerationMethods: ['generateContent'] })) } }];
+  const g = fakeGoogle({ 'gemini-3.8-flash': [GONE], 'gemini-flash-latest': [OK, OK], list });
+  await generate({ contents: [], generationConfig: {} }, { fetchFn: g.fetchFn, key: 'AIza-dead-xxxxxxxxxxxxxxxxxxxxxxxxxxx', selection: 'auto' });
+  const g2 = fakeGoogle({ 'gemini-3.8-flash': [OK], 'gemini-flash-latest': [OK], list });
+  await generate({ contents: [], generationConfig: {} }, { fetchFn: g2.fetchFn, key: 'AIza-dead-xxxxxxxxxxxxxxxxxxxxxxxxxxx', selection: 'auto' });
+  assert.ok(!g2.calls.some((c) => c.model === 'gemini-3.8-flash'), 'the retired model is never asked again');
+});
+test('a stable model is tried before a "-preview" even when the preview worked last', async () => {
+  mem.clear(); setGemini('AIza-prev-xxxxxxxxxxxxxxxxxxxxxxxxxxx', 'auto'); localStorage.setItem('toma-gemini-last', JSON.stringify('gemini-3-flash-preview'));
+  const list = [{ status: 200, json: { models: ['gemini-3-flash-preview', 'gemini-3.5-flash'].map((n) => ({ name: 'models/' + n, supportedGenerationMethods: ['generateContent'] })) } }];
+  const g = fakeGoogle({ 'gemini-3.5-flash': [OK], 'gemini-3-flash-preview': [OK], list });
+  const r = await generate({ contents: [], generationConfig: {} }, { fetchFn: g.fetchFn, key: 'AIza-prev-xxxxxxxxxxxxxxxxxxxxxxxxxxx', selection: 'auto' });
+  assert.equal(r.model, 'gemini-3.5-flash', 'the stable model went first');
+});
