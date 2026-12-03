@@ -1,4 +1,5 @@
 // Povezivanja — danas i sutra (user: "ok go with it, looks good" + designer / integrations corrections)
+import { sheetsSettled } from '../lib.mjs';
 import { t, expect, srv, DESK, PHONE } from '../lib.mjs';
 const boot = async (page, h) => { await page.goto(srv.base + h); await page.waitForFunction(() => window.__toma); await page.waitForTimeout(500); };
 
@@ -41,7 +42,7 @@ await t('Povezivanja: reachable from Podešavanja (the new group with "Kako agen
   expect(await page.locator('a[href="#/podesavanja/povezivanja"]').count() === 1 && await page.locator('a[href="#/kako-radi"]').count() === 1 && await page.locator('[data-act=tour]').count() === 1, 'the Settings group: Kako agencija radi, the tour, Povezivanja');
   await page.keyboard.press('Control+k'); await page.locator('[data-pal]').fill('Povezivanja'); await page.locator('.pal-it').first().waitFor();
   expect(/Povezivanja/.test(await page.locator('.pal-it').first().innerText()), 'Ctrl+K');
-  await page.keyboard.press('Escape');
+  await page.keyboard.press('Escape'); await sheetsSettled(page); // the closed palette steps back in history a moment later: an address change before that is undone (built copy, verify: stayed on #/podesavanja)
   await page.setViewportSize({ width: 1100, height: 800 }); await boot(page, '#/podesavanja/povezivanja');
   const c = await page.evaluate(() => ({ map: getComputedStyle(document.querySelector('.cn-mapslot')).display, cols: getComputedStyle(document.querySelector('.cn-lists')).gridTemplateColumns.split(' ').length }));
   expect(c.map === 'none' && c.cols === 2, 'narrower than the map: two columns: ' + JSON.stringify(c));
