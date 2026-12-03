@@ -1,4 +1,4 @@
-// Podešavanja › Gemini, free-tier friendly: "Proveri" asks only for the model list (no generation quota), "Probni zahtev" makes one tiny request, and after a 429 a calm line says the free key is limited and points to billing.
+// Podešavanja › Gemini, free-tier friendly: "Proveri" asks only for the model list (no generation quota), "Probni zahtev" makes one tiny request, and after a 429 a calm line says the free key is limited (no billing nudge).
 /* eslint-disable no-unused-vars */
 import { t, expect, srv, DESK } from '../lib.mjs';
 
@@ -19,5 +19,5 @@ await t('Gemini settings: Proveri = GET models only (no generation request), "Pr
   expect(log.posts.length === 1 && /"maxOutputTokens":256/.test(log.posts[0]), 'Probni zahtev: one request asking for 256 tokens: ' + log.posts.length);
   await page.evaluate(() => localStorage.setItem('toma-gemini-quota', String(Date.now()))); await page.reload(); await page.waitForFunction(() => window.__toma?.store.all('plan').length); await page.waitForTimeout(400);
   const line = page.locator('[data-gem-free]'); await line.waitFor();
-  expect(/Besplatni ključ/.test(await line.innerText()) && await line.locator('a[href="https://aistudio.google.com/apikey"]').count() === 1, 'the free-key line with the link: ' + await line.innerText());
+  expect(/Besplatni ključ/.test(await line.innerText()) && !/plaćanj|billing/i.test(await line.innerText()), 'the free-key line states the limit and does not push billing: ' + await line.innerText());
 });

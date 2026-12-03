@@ -859,12 +859,14 @@ test('the whole read ends inside ~90 s: the clip gets 40 s, then the live words 
   const y = addTake({ text: SAID, groupId: 'g1' }); await processTake(y.id, w.deps); assert.deepEqual(seen, [null], 'words only: the normal voice timing');
 });
 
-test('a 429 quota: the retry comes after the delay Google named (+5 s), the message says it is the free key\'s quota and points to billing', async () => {
+test('a 429 quota: the retry comes after the delay Google named (+5 s), the message says it is the free key\'s quota (and does not push billing)', async () => {
   const { GeminiError: G } = await import('../src/gemini.js'); _useStore(mem());
   const w = world(), x = addTake({ text: SAID, groupId: 'g1' }); w.deps.generate = async () => { throw new G('minute', { model: 'm', retryMs: 42_000 }); };
   const T0 = 9_500_000_000_000; await processTake(x.id, { ...w.deps, now: () => T0 });
   const f = getTake(x.id); assert.equal(f.retryAt, T0 + 47_000, 'after the delay Google named, plus 5 s'); const fr = failReason(f);
   assert.equal(fr.key, 'rc.err.quota'); assert.ok(fr.min >= 1);
+  const { DICTS } = await import('../src/i18n.js'); for (const l of ['sr', 'en']) for (const k of ['rc.err.quota', 'rc.err.quotaEnd', 'gx.daily.b', 'set.gemFreeLimit']) assert.ok(!/plaćanj|billing/i.test(DICTS[l][k]), `${l} ${k} does not push billing`);
+  assert.ok(/Free tier: Google may use/.test(DICTS.en['set.gemFree']) && /Besplatni nivo: Google/.test(DICTS.sr['set.gemFree']), 'the standing privacy note under set.gemFree is intact (one copy, not overridden)');
 });
 
 test('"Prekini" aborts the running request at once (the abort signal reaches Gemini) and the take ends as interrupted with its words kept', async () => {

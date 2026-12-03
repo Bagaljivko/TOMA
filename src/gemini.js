@@ -175,7 +175,8 @@ export async function generate(body, { key = geminiKey(), selection = geminiMode
         if (prev && prev !== model) { say('switch', model); skipSend = true; }
         prev = model; tried.add(model);
         try {
-          const alt = auto && T.hedge ? ready.find((m) => m !== model && !tried.has(m)) : null;
+          const quotaPressure = [...coolWhy.entries()].some(([m, e]) => coolLeft(m) > 0 && e?.code === 'minute'); // a 429 in the last minute: a second request would only spend a second quota bucket — no hedging then
+          const alt = auto && T.hedge && !quotaPressure ? ready.find((m) => m !== model && !tried.has(m) && !coolLeft(m) && !exhausted()[m]) : null;
           return alt ? await hedged(model, alt, tried) : await askModel(model, { sig: signal, auto });
         } catch (e) {
           if (e?.fatal || ['cancelled', 'key', 'region', 'nokey', 'cut'].includes(e?.code)) throw e;
@@ -213,7 +214,7 @@ export async function generate(body, { key = geminiKey(), selection = geminiMode
           if (runs.length === 1) { clearTimeout(ht); startB(); } else if (fails >= runs.length) { done = true; finish(); reject(firstErr); }
         });
       };
-      const startB = () => { if (done || runs.length > 1) return; say('switch', b); skipSend = true; start(b); };
+      const startB = () => { if (done || runs.length > 1 || coolLeft(b) || exhausted()[b]) { if (!done && runs.length === 1 && fails >= 1) { done = true; finish(); reject(firstErr); } return; } say('switch', b); skipSend = true; start(b); };
       ht = setTimeout(() => { if (!heard) startB(); }, T.hedge);
       start(a);
     });
