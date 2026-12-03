@@ -2,6 +2,7 @@
 // "✓ E-mail poslat · 10:12 — čeka odgovor" and shows YOUR OWN outgoing message as a dashed draft ("Kratka poruka · nije e-mail"), the channel switch (last used per contact on this device)
 // and a dark pill "Otvori Viber ↗" (no hint line). After the tap: "otvoreno u Viberu · 10:14" (never "poslato") and "E-mail ✓ · Poruka ✓ · Odgovor?" with "Stigao je odgovor? Da / Još ne".
 import { local } from '../store.js';
+import { markOut } from '../demomark.js';
 import { all } from '../store.js';
 import { t, getLang } from '../i18n.js';
 import { esc, icon, toast } from '../ui.js';
@@ -43,7 +44,7 @@ export function askEmailState(x, now = Date.now()) { const c = contactOf(x); ret
 
 /** → true when the chat app was opened / the text shared or copied (a cancelled share or a failed copy is NOT "opened"). */
 async function handoff(x, contact, text, ch) {
-  const os = platform();
+  const os = platform(); text = markOut(text);
   if (handoffMode(os) === 'share') { // a desktop: the share sheet, else copy
     try { if (navigator.share) { await navigator.share({ text }); return true; } } catch (e) { if (e?.name === 'AbortError') return false; }
     try { await navigator.clipboard.writeText(text); toast(t('mi5.copied')); return true; } catch { toast(t('rem.selectCopy')); return false; }

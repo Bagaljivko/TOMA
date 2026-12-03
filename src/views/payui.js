@@ -3,6 +3,7 @@
 // prepared 'Podsetnik za uplatu'. The logic is in src/payments.js. The planner's own record — "evidencija, nije račun" —
 // it never goes into a driver / guide / parent link.
 import { live } from '../cancel.js';
+import { markOut } from '../demomark.js';
 import { all, get, create, createMany, update, removeMany, restore, events, newId } from '../store.js';
 import { t, tn, getLang } from '../i18n.js';
 import { esc, icon, sheet, toast, seg, onSeg, fullName, fmtDate } from '../ui.js';
@@ -289,6 +290,6 @@ export function remindSheet(groupId) {
   const draw = () => { ta.value = reminderText(g, { names }); const n = reminderItems(g).items.length; hint.textContent = n ? (names ? tn('pay.rem.hNames', n) : t('pay.rem.hPlain')) : ''; };
   draw();
   onSeg(s.body, 'premnames', (v) => { names = v === 'names'; draw(); });
-  async function copy() { try { await navigator.clipboard.writeText(ta.value); toast(t('rem.copied')); } catch { ta.select(); toast(t('rem.selectCopy')); } }
-  s.body.addEventListener('click', (e) => { const b = e.target.closest('[data-share]'); if (b) go(shareLinks(ta.value)[b.dataset.share]); });
+  async function copy() { try { await navigator.clipboard.writeText(markOut(ta.value)); toast(t('rem.copied')); } catch { ta.select(); toast(t('rem.selectCopy')); } }
+  s.body.addEventListener('click', (e) => { const b = e.target.closest('[data-share]'); if (b) go(shareLinks(markOut(ta.value))[b.dataset.share]); });
 }

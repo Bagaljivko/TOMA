@@ -155,7 +155,7 @@ export function closeOverlay() {
 export function connectSheet(id) {
   const c = CONNECTIONS.find((x) => x.id === id); if (!c) return;
   if (c.id === 'live') { leaveFullscreen(); liveSheet(); return; }
-  cardSheet({ title: name(c), sub: t(`cn.${c.id}.s`), tier: c.tier, dir: c.dir, needs: c.needs, keyPrefix: `cn.${c.id}`, open: c.id === 'gem' ? null : WHERE[c.id], shot: c.id, phoneFrame: PHONE_FRAME.has(c.id), icon: c.icon, samples: SAMPLE_FILES[c.id], preGo: PRE_GO[c.id],
+  cardSheet({ title: name(c), sub: t(`cn.${c.id}.s`), tier: c.tier, dir: c.dir, needs: c.needs, keyPrefix: `cn.${c.id}`, open: c.id === 'gem' ? null : WHERE[c.id], shot: c.id, phoneFrame: PHONE_FRAME.has(c.id), icon: c.icon, samples: SAMPLE_FILES[c.id], preGo: PRE_GO[c.id], whereIcon: c.id === 'drive' || c.id === 'login' ? 'drive' : undefined,
     actions: c.id === 'gem' ? [{ label: t('gem.setUp'), kind: 'primary', go: '#/podesavanja/gemini' }] : null, beforeLeave: closeOverlay });
 }
 

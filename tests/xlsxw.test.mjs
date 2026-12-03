@@ -89,3 +89,9 @@ test('styled sheet: empty cells keep their border and band, "—" is grey, foot 
   assert.match(s, /<c r="B5" s="2"\/>/, 'empty cell: styled, banded'); assert.match(s, /<c r="B6" s="14" t="inlineStr">/, 'the dash is grey');
   assert.match(s, /<row r="8"><c r="A8" s="11" t="inlineStr"><is><t xml:space="preserve">Gostiju: 51/); assert.match(s, /<row r="9"><c r="A9"[^>]*>.*Alergije: 2/); assert.match(s, /<autoFilter ref="A4:B6"\/>/, 'the filter ends at the table');
 });
+
+import { markOutText } from '../src/outmark.js';
+test('outgoing sample texts: "PRIMER — " in front in the sample, once, never in a real space, nothing for an empty text', () => {
+  assert.equal(markOutText('Poštovani', true, 'PRIMER —'), 'PRIMER — Poštovani'); assert.equal(markOutText('PRIMER — Poštovani', true, 'PRIMER —'), 'PRIMER — Poštovani');
+  assert.equal(markOutText('Poštovani', false, 'PRIMER —'), 'Poštovani'); assert.equal(markOutText('  ', true, 'PRIMER —'), '  '); assert.equal(markOutText('', true, 'PRIMER —'), '');
+});

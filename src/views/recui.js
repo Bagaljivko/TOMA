@@ -4,6 +4,7 @@
 // the planner's own voice is recorded on this phone; on 'Gotovo' the recording goes to Gemini (one consent, given at key setup), the live text is the automatic fallback,
 // and the clip is deleted once the notes exist. Nothing here is synced or put in any link.
 import { openAsk } from './askui.js';
+import { markOut } from '../demomark.js';
 import { nudgeHtml, nudgeClick } from './nudgeui.js';
 import { all, get, create, createMany, update, removeMany, restore } from '../store.js';
 import { t, tn, getLang } from '../i18n.js';
@@ -33,7 +34,7 @@ const LANG = 'sr-RS'; // always Serbian — the planner is never asked (the tran
 /** People the app already knows — for 'who was it with', matched on this device only (never sent to the model). */
 const people = () => [...all('group').filter((g) => g.contact).map((g) => ({ name: g.contact, groupId: g.id, kind: 'group' })), ...all('hotel').filter((h) => h.contact).map((h) => ({ name: h.contact, kind: 'hotel' })), ...all('staff').map((p) => ({ name: p.name, kind: 'staff' }))];
 const deps = () => ({ removeMany, text: { on: keepFullText, keep: (noteId, text, o) => keepTranscript(noteId, text, { ...o, people: all('passenger', live(() => true)).map((p) => ({ firstName: p.firstName, lastName: p.lastName })) }) }, audio: { on: betterSpeechOn, get: audioGet, del: audioDel, keep: (keys, o) => { if (!authState().connected || demoMode()) return 0; const n = keepClips(keys, o); if (n) nudgeRecs(); return n; }, b64: blobToBase64, wav: toWav16k, log: logRoute }, glossary: glossaryOf({ groups: all('group'), hotels: all('hotel'), places: all('place'), agency: all('plan')[0]?.agency }), canSend: () => hasConsent() && !!geminiKey(), userName: local.get('user', null)?.name || '', generate, people: people(), update, getNote: (id) => get(id), groups: all('group').map((g) => ({ id: g.id, name: g.name })), plan: all('plan')[0] || {}, today: todayIso(), create, createMany, lang: 'sr', hasKey: () => !!geminiKey() });
-const copyText = async (x) => { try { await navigator.clipboard.writeText(x); return true; } catch { return false; } };
+const copyText = async (x) => { try { await navigator.clipboard.writeText(markOut(x)); return true; } catch { return false; } };
 export function openMail(url) { // only ever called from a tap
   if (location.hostname === '127.0.0.1') window.__lastMailto = url; // tests only
   const a = document.createElement('a'); a.href = url; a.rel = 'noopener'; document.body.append(a); a.click(); a.remove();

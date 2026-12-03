@@ -200,6 +200,7 @@ export default {
  'fq.key.q': 'Šta je potrebno za Reci Tomi?',
  'fq.key.a': 'Tvoj besplatan Gemini ključ (Google AI Studio) i internet. Bez interneta se snimak sačuva i obradi kasnije. Samo delovi koje pošalješ idu Google-u.',
  'fq.menu': 'Pitanja i odgovori',
+ 'ex.markPrefix': 'PRIMER —',
  'ex.markNote': 'PRIMER — izmišljeni podaci, ne za stvarnu upotrebu',
  'ex.realNo': 'Ovo je primer. Nemoj da upisuješ prave telefone ni JMBG — za prave podatke izađi iz primera.',
  'wn.062.sobe': "Sobe: hoteli se biraju iz jednog reda — čipovi do pet hotela, a za više jedan čip i pretraga po imenu ili mestu; „Greške“ filtrira samo sobe sa greškom, a dugmad na vrhu uvek ostaju na ekranu.",

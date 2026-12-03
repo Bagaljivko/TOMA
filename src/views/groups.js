@@ -1,7 +1,7 @@
 // Grupe i putnici — groups (kind, hotel, contact, pickups) and their passengers with tags:
 // family, child/age, gender, "wants to be with", free tags (diet, mobility…), note.
 // Desktop: groups | passengers | passenger editor. Tablet: groups | passengers (+ sheet). Phone: list → group → sheet.
-import { markNote } from '../demomark.js';
+import { markNote, markOut } from '../demomark.js';
 import { live, isCancelled } from '../cancel.js';
 import { field, formData } from '../fields.js';
 import { all, get, create, update, updateMany, removeMany, restore, undoTop, currentUser, local, pageSpace, dump } from '../store.js';
@@ -473,7 +473,7 @@ export function previewGroup(g) {
   const pkg = pkgFor(g);
   return openPreview({ pkg, kind: g.kind === 'school' ? 'parent' : 'adult', was: Number.isFinite(g.parentsLinkMin) ? g.parentsLinkMin : null,
     onSend: async (how) => {
-      const { link } = await previewLinks(pkg), short = await hostedParentsUrl(get(g.id) || g, pkg, { space: pageSpace }), msg = encodeURIComponent(t('trv.msgChange', { grp: g.name, trip: pkg.trip, url: short || link }));
+      const { link } = await previewLinks(pkg), short = await hostedParentsUrl(get(g.id) || g, pkg, { space: pageSpace }), msg = encodeURIComponent(markOut(t('trv.msgChange', { grp: g.name, trip: pkg.trip, url: short || link })));
       markParentsSent(g); closePreview(); go(how === 'viber' ? `viber://forward?text=${msg}` : `https://wa.me/?text=${msg}`);
     } });
 }
@@ -499,7 +499,7 @@ export async function parentsSheet(g) {
     const b = e.target.closest('[data-share],[data-act=print],[data-act=preview]'); if (!b) return;
     if (b.dataset.act === 'preview') { closeTopSheet(); previewGroup(g); return; }
     if (b.dataset.act === 'print') { mark(); printNotice(pkg, url); return; }
-    const msg = encodeURIComponent(t(stale ? 'trv.msgChange' : 'trv.msg', { grp: g.name, trip: pkg.trip, url }));
+    const msg = encodeURIComponent(markOut(t(stale ? 'trv.msgChange' : 'trv.msg', { grp: g.name, trip: pkg.trip, url })));
     mark(); go(b.dataset.share === 'viber' ? `viber://forward?text=${msg}` : `https://wa.me/?text=${msg}`);
   });
 }

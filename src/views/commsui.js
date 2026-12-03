@@ -2,6 +2,7 @@
 // parents / travelers, or the guide), edit the text, open it in Viber / WhatsApp / SMS or copy it. TOMA sends nothing; the
 // planner's own app does. What was opened or copied is logged (kind, audience, channel, time — never the text). Logic: src/comms.js.
 import { get, create, events } from '../store.js';
+import { markOut } from '../demomark.js';
 import { t, tn } from '../i18n.js';
 import { esc, icon, sheet, toast, seg, onSeg, fmtAgo } from '../ui.js';
 import { groupPax } from '../model.js';
@@ -73,12 +74,12 @@ export function commsSheet(g0) {
   const log = (channel) => create('comm', { groupId: g0.id, kind, audience: aud, channel, at: Date.now() });
   async function copy() {
     if (!ready()) return;
-    try { await navigator.clipboard.writeText(ta.value); log('copy'); toast(t('rem.copied')); } catch { ta.select(); toast(t('rem.selectCopy')); }
+    try { await navigator.clipboard.writeText(markOut(ta.value)); log('copy'); toast(t('rem.copied')); } catch { ta.select(); toast(t('rem.selectCopy')); }
   }
   B.addEventListener('click', (e) => {
     const b = e.target.closest('[data-share]'); if (!b || b.disabled || !ready()) return;
     log(b.dataset.share);
-    go(sendLinks(ta.value, aud === 'guide' ? guide()?.phone : '')[b.dataset.share]);
+    go(sendLinks(markOut(ta.value), aud === 'guide' ? guide()?.phone : '')[b.dataset.share]);
   });
   return s;
 }

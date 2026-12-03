@@ -4,6 +4,7 @@
 //  • the planner's side: paste that message (it ends with a tag) and the status of the vehicle is recorded by itself, or enter it by hand.
 // Logic: src/status.js. The status of a vehicle is current for 36 hours and is only a hint — never part of the readiness score.
 import { all, get, create, events } from '../store.js';
+import { markOut } from '../demomark.js';
 import { t } from '../i18n.js';
 import { esc, icon, sheet, toast, fmtAgo } from '../ui.js';
 import { removeMany } from '../store.js';
@@ -47,9 +48,9 @@ export function statusSheet(opts) {
     if (m) { min = Number(m.dataset.min); draw(); }
     else if (w) { reason = w.dataset.why; draw(); }
     else if (e.target.closest('[data-regen]')) { edited = false; draw(); }
-    else if (b) go(sendLinks(ta.value, opts.ap)[b.dataset.share]);
+    else if (b) go(sendLinks(markOut(ta.value), opts.ap)[b.dataset.share]);
   });
-  async function copy() { try { await navigator.clipboard.writeText(ta.value); toast(t('rem.copied')); } catch { ta.select(); toast(t('rem.selectCopy')); } }
+  async function copy() { try { await navigator.clipboard.writeText(markOut(ta.value)); toast(t('rem.copied')); } catch { ta.select(); toast(t('rem.selectCopy')); } }
   return s;
 }
 

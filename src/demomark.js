@@ -1,6 +1,9 @@
 // Anything that leaves the sample (a file, a printout) says PRIMER, so invented data is never mistaken for a real trip (security review of 'Isprobaj TOMA').
 import { demoMode } from './store.js';
 import { t } from './i18n.js';
+import { markOutText } from './outmark.js';
+/** A text that leaves TOMA (copy, share, a chat app, mail): "PRIMER — …" in the sample, unchanged in a real space. */
+export const markOut = (text) => markOutText(text, demoMode(), t('ex.markPrefix'));
 export const markNote = () => (demoMode() ? t('ex.markNote') : '');
 /** A file name: "PRIMER - <name>" while the sample is on. */
 export const markName = (name) => (demoMode() ? `PRIMER - ${name}` : name);

@@ -19,8 +19,12 @@ export async function makeSamples(out = join(ROOT, 'img', 'explain', 'samples'),
   try {
     const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, acceptDownloads: true, serviceWorkers: 'block' });
     await ctx.addInitScript((l) => { try { localStorage.setItem('toma-lang', JSON.stringify(l)); } catch { /* ignore */ } }, lang);
+    await ctx.clock.install({ time: new Date('2026-12-01T12:00:00') }); // the sample's trips are relative to today: pinned, the winter weekend leaves on a Friday (11 Dec), not on whatever day this runs
     const page = await ctx.newPage();
     await page.goto(srv.base + '#/podaci'); await page.waitForFunction(() => window.__toma?.store.all('group').length, null, { timeout: 30000 }); await page.waitForTimeout(600);
+    // the sample has problems planted ON PURPOSE for the first minutes in the app (a full room, someone without a room); a document that goes to a hotel must not carry them
+    await page.evaluate(() => { const S = window.__toma.store; for (const h of S.all('hotel')) { const types = S.all('roomType', (x) => x.hotelId === h.id), rooms = S.all('room', (r) => r.hotelId === h.id), of = (r) => S.all('passenger', (p) => p.roomId === r.id && !p.deleted); for (const r of rooms) { const g = of(r).length, ty = S.get(r.typeId); if (ty && g > ty.beds) { const big = types.filter((x) => x.beds >= g).sort((a, b) => a.beds - b.beds)[0]; if (big) S.update(r.id, { typeId: big.id }); } } const gids = new Set(S.all('group', (g) => g.hotelId === h.id).map((g) => g.id)); for (const p of S.all('passenger', (q) => gids.has(q.groupId) && !q.roomId && !q.deleted)) { const free = rooms.find((r) => { const ty = S.get(r.typeId); return ty && of(r).length < ty.beds; }); if (free) S.update(p.id, { roomId: free.id }); } } });
+    await page.waitForTimeout(300);
     for (const list of Object.values(SAMPLES)) for (const s of list) {
       const [kind, key] = s.how;
       if (kind === 'pdf') { await page.evaluate(() => { window.print = () => {}; }); await page.locator(`[data-dx-print=${key}]`).first().click(); await page.locator('.print-doc .dx-page').first().waitFor({ state: 'attached' }); await page.waitForTimeout(500); await page.emulateMedia({ media: 'print' }); writeFileSync(join(out, s.file), await page.pdf({ format: 'A4', printBackground: true, preferCSSPageSize: true })); await page.emulateMedia({ media: 'screen' }); await page.evaluate(() => document.querySelector('.print-doc')?.remove()); }
