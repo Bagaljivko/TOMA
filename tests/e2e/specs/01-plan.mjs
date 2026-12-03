@@ -1,5 +1,6 @@
 // Planning with own data: trip details, pickup places, search, navigation, reminders, driver sheet, parents' page.
 /* eslint-disable no-unused-vars */
+import { sheetsSettled } from '../lib.mjs';
 import { t, expect, only, srv, browser, devices, chromium, ROOT, require, built, APP_DIR, DESK, PHONE, hash, errCount, realSheetHits, serve, createFakeDrive, installDrive, deviceInit, installGoogle, mkdtempSync, cpSync, writeFileSync, tmpdir, join, dirname, execSync } from '../lib.mjs';
 
 // Phase 1 blockers: an agency's OWN data (not the sample plan) — each check failed on the old code first
@@ -128,13 +129,14 @@ await t('pickup places (plan 1.3/1.4): Mesta polaska tab, map pin, no-location w
   await sh.locator('[data-f=name]').fill('Spens'); await sh.getByRole('button', { name: 'Sačuvaj' }).click();
   await page.locator('.pf-place', { hasText: 'Spens' }).locator('[data-noloc]').waitFor();
   expect(await page.locator('.pf-place', { hasText: 'Slavija' }).locator('[data-noloc]').count() === 0, 'pinned place has no warning');
+  await sheetsSettled(page); // the saved sheet's history step must land first, or it undoes the next address change (flaky under load: stayed on Mesta)
   // a new hotel has no made-up location
   await page.goto(srv.base + '#/podaci/profili/hoteli'); await page.locator('[data-prof-new=hotel]').click();
   expect(await sh.locator('[data-pin-tag].warn').count() === 1, 'new hotel starts without a location');
   await sh.locator('[data-f=name]').fill('Vila Javor'); await sh.getByRole('button', { name: 'Sačuvaj' }).click();
   await page.waitForFunction(() => window.__toma.store.all('hotel').some((h) => h.name === 'Vila Javor' && h.lat == null));
   await page.locator('.pf-hotel', { hasText: 'Vila Javor' }).locator('[data-noloc]').waitFor();
-  await page.locator('.sheet').first().waitFor({ state: 'detached' }).catch(() => {}); await page.waitForTimeout(500); // the sheet closes through a history step: a hash change right now would be undone by it
+  await sheetsSettled(page); // the sheet closes through a history step: a hash change before it lands would be undone by it
   // traveler form: "+ Novo mesto polaska…" creates the place and selects it
   await page.evaluate((h) => { location.hash = h; }, '#/grupe/' + gid); await page.waitForFunction((h) => location.hash === h, '#/grupe/' + gid); await page.locator('[data-act=newPax]').first().click(); // (a hash change, not a goto: a same-page goto under load sometimes left the old screen up)
   const pax = page.locator('form.pax-form');

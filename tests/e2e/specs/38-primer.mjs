@@ -1,5 +1,6 @@
 // 'Isprobaj TOMA' (user decision 2026-12-01): the sample agency has three more fictional trips (dates relative to today), a permanent small 'Primer' marker,
 // 'Vrati primer' (palette + Napredno), and a calm banner after 24 h. Nothing is faked: the sample is real data of a fictional agency.
+import { reloadBy } from '../lib.mjs';
 import { t, expect, srv, DESK, PHONE } from '../lib.mjs';
 
 const FULL = (page) => page.addInitScript(() => localStorage.setItem('toma-sample-full', '1')); // the full sample (the other specs keep the classic one-trip sample)
@@ -32,8 +33,7 @@ await t('Isprobaj TOMA: "Vrati primer" (Ctrl+K and Napredno) puts the sample bac
   await page.evaluate(() => { const s = window.__toma.store; s.removeMany(s.all('group').map((g) => g.id)); }); await page.waitForTimeout(100);
   expect(await page.evaluate(() => window.__toma.store.all('group').length) === 0, 'the groups are gone');
   await page.keyboard.press('Control+k'); await page.locator('[data-pal]').fill('Vrati primer');
-  await page.keyboard.press('Enter'); await page.locator('.sheet').getByRole('button', { name: 'Vrati primer' }).click();
-  await page.waitForLoadState('load'); await page.waitForFunction(() => window.__toma); await page.waitForTimeout(600);
+  await page.keyboard.press('Enter'); await reloadBy(page, () => page.locator('.sheet').getByRole('button', { name: 'Vrati primer' }).click()); await page.waitForTimeout(600);
   expect(await page.evaluate(() => window.__toma.store.all('group').length) === n0 && await page.evaluate(() => window.__toma.store.allTrips('plan').length) === 4, 'the sample is back: ' + n0);
   await boot(page, '#/podesavanja/napredno');
   expect(await page.locator('[data-act=primerReset]').count() === 1, 'and Podešavanja → Napredno has the same button');
@@ -47,8 +47,7 @@ await t('Isprobaj TOMA: a quiet "DEMO" row at the top of Pregled whenever the sa
   expect(await page.locator('.primer-bar').count() === 0 && await page.locator('[data-demo-row]').count() === 1, 'still no banner after two days');
   const x = page.locator('[data-demo-row] [data-act=leaveDemo]');
   expect(await x.getAttribute('aria-label') === 'Izađi iz demo primera' && (await x.boundingBox()).height >= 44, 'a 44 px ✕ with a name');
-  await x.click();
-  await page.waitForLoadState('load'); await page.waitForFunction(() => window.__toma); await page.waitForTimeout(600);
+  await reloadBy(page, () => x.click()); await page.waitForTimeout(600);
   expect(await page.evaluate(() => localStorage.getItem('toma-demo')) === 'false' && await page.locator('[data-demo-row]').count() === 0, 'real mode, no row');
 });
 

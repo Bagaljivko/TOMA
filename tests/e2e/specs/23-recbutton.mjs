@@ -1,6 +1,7 @@
 // MI.11 — the one-button flow: tap, talk, tap stop → 'Zabeleženo' → 'Obradi' → notes + tasks saved automatically (undo), a draft letter waiting in a
 // 'Spremno' row that opens the mail app only on a TAP. The speech engine is a FAKE injected into the page (a browser test cannot use a microphone).
 /* eslint-disable no-unused-vars */
+import { sheetsSettled } from '../lib.mjs';
 import { t, expect, srv, DESK, PHONE } from '../lib.mjs';
 
 const SAID = 'Upravo sam pričao sa direktorkom škole. Obećao sam da ću do petka poslati ponudu sa cenom po detetu. Treba da potvrde broj učenika.';
@@ -100,7 +101,7 @@ await t('record button (MI.11): never lost — a failure keeps the words and ret
   await page.waitForFunction(() => document.querySelector('[data-take-row] a[href="#/podesavanja/gemini"]'));
   expect(log.posts === 0 && (await queue(page))[0].state === 'recorded' && (await queue(page))[0].err === 'nokey', 'no key: kept, nothing sent, one line says what is needed');
   await page.evaluate(() => localStorage.setItem('toma-gemini-key', '"AIza-test-key-rec"'));
-  await page.reload(); await page.waitForFunction(() => window.__toma?.store.all('group').length);
+  await sheetsSettled(page); await page.reload(); // (the closed sheet's own Back step must land first — a reload during it is aborted) await page.waitForFunction(() => window.__toma?.store.all('group').length);
   await page.waitForFunction(() => (JSON.parse(localStorage.getItem('toma-takes') || '[]')[0] || {}).state === 'failed', null, { timeout: 15000 });
   expect(/Snimak je sačuvan/.test(await page.locator('[data-take-row].bad').innerText()) && /Upravo/.test((await queue(page))[0].text), 'a failed run keeps the words: Nije uspelo — pokušaj ponovo');
   expect(log.posts >= 1, 'the app tried when it was opened with a key (the safeguard)');
@@ -128,7 +129,7 @@ await t('record button (MI.11): no speech support → the typed path opens; an i
   await page.keyboard.press('Escape');
   // a take that was 'processing' when the tab died: its lease is over → the next open takes it, once
   await page.evaluate(() => localStorage.setItem('toma-takes', JSON.stringify([{ id: 'tk_old', state: 'processing', lease: 1, text: 'Pričao sam sa direktorkom škole. Obećao sam da ću do petka poslati ponudu sa cenom po detetu. Treba da potvrde broj učenika.', at: 1 }])));
-  await page.reload(); await page.waitForFunction(() => window.__toma?.store.all('group').length);
+  await sheetsSettled(page); await page.reload(); await page.waitForFunction(() => window.__toma?.store.all('group').length);
   await page.waitForFunction(() => (JSON.parse(localStorage.getItem('toma-takes') || '[]')[0] || {}).state === 'ready', null, { timeout: 15000 });
   expect(log.posts === 1 && (await recs(page, 'note')).length === 1, 'picked up once');
   // settings: take the acknowledgment back

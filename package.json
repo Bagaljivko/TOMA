@@ -8,6 +8,7 @@
     "start": "python3 -m http.server 8080",
     "test": "node --test tests/*.test.mjs",
     "e2e": "node tests/e2e/run.mjs",
+    "e2e:fast": "node tests/e2e/parallel.mjs",
     "icons": "node scripts/gen-icons.mjs",
     "release": "node scripts/update-sw.mjs",
     "verify": "node scripts/verify.mjs"

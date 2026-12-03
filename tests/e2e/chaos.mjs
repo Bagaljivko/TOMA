@@ -72,13 +72,14 @@ export async function escapeAll(page, { useBack }) {
   return overlays(page);
 }
 
+const STEP_LIMIT_MS = 45000;
 const ACTIONS = ['tap', 'tap', 'tap', 'tap', 'drag', 'doubleTap', 'twoFast', 'tapWhileOpening', 'rotate'];
 /**
  * Runs `steps` seeded random finger actions on the open screen. Returns { log, bad } — log is the replayable list of what was done.
  * Each action is followed by the invariant check; the first broken invariant stops the run (the log ends with it).
  */
 export async function chaos(page, { seed, steps = 14, home }) {
-  const r = rng(seed), f = finger(page), log = [], bad = [];
+  const r = rng(seed), f = finger(page), log = [], bad = []; let stop = false;
   const errs = []; const onErr = (e) => errs.push(e.message); page.on('pageerror', onErr); // checked after every step, so a page error comes with its seed and steps
   // some actions reload the page on purpose (switching the trip, an update, erasing): wait for it and carry on, noting it in the log
   const safe = async (fn) => { try { return await fn(); } catch (e) { if (!/context was destroyed|navigation|Target closed/i.test(e.message)) throw e; log.push('  (the page reloaded)'); await page.waitForLoadState('load').catch(() => {}); await page.locator('#views section:not([hidden])').first().waitFor({ timeout: 8000 }).catch(() => {}); return fn(); } };
@@ -93,7 +94,18 @@ export async function chaos(page, { seed, steps = 14, home }) {
       await safe(() => page.locator('#views section:not([hidden])').first().waitFor({ timeout: 8000 })); return true;
     };
     for (let i = 0; i < steps; i++) {
-      if (!(await backToApp())) break;
+      // a watchdog per step: a page that stops answering (an endless loop, a frozen main thread) is a real problem, and must never hang the suite
+      const sp = step(i); sp.catch(() => {}); // (a step still running after the watchdog fired must not end as an unhandled error)
+      let timer; const hung = await Promise.race([sp.then(() => false), new Promise((r) => { timer = setTimeout(() => r(true), STEP_LIMIT_MS); })]).finally(() => clearTimeout(timer));
+      if (hung) { bad.push(`the page stopped answering for ${STEP_LIMIT_MS / 1000} s (frozen?) at step ${i + 1}`); break; }
+      if (bad.length || stop) break;
+    }
+    if (!bad.length) await backToApp();
+  } finally { page.off('pageerror', onErr); }
+  return { log, bad };
+
+  async function step(i) {
+      if (!(await backToApp())) { stop = true; return; }
       if (!(await safe(() => page.evaluate((h) => location.hash.startsWith(h.split('/').slice(0, 2).join('/')), home)))) { await safe(() => page.evaluate((h) => { location.hash = h; }, home)); await page.waitForTimeout(250); log.push(`(back to ${home})`); }
       const list = await safe(() => targets(page)); const act = r.pick(ACTIONS); const { width: w, height: hgt } = vp();
       const pt = () => (list.length ? r.pick(list) : { x: r.int(w), y: r.int(hgt), what: 'empty' });
@@ -108,9 +120,5 @@ export async function chaos(page, { seed, steps = 14, home }) {
       await page.waitForTimeout(220);
       if (errs.length) bad.push('page error: ' + [...new Set(errs.splice(0))].join(' | ').slice(0, 300));
       for (const p of await safe(() => problems(page))) bad.push(p);
-      if (bad.length) break;
-    }
-    if (!bad.length) await backToApp();
-  } finally { page.off('pageerror', onErr); }
-  return { log, bad };
+  }
 }

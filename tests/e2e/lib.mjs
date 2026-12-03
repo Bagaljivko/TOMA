@@ -58,7 +58,7 @@ export async function t(name, opts, fn) {
     await fn(page, ctx);
     if (errors.length) throw new Error('page errors: ' + errors.join(' | '));
     results.push(['ok', name, Date.now() - t0, '', specName]);
-  } catch (e) { const at = await page.evaluate(() => location.hash).catch(() => '?'); const waitingFor = (e.message.match(/waiting for (locator\([^\n]*\)|[^\n]*)/) || [])[1]; const line = ((e.stack || '').match(/specs\/([\w.-]+:\d+)/) || [])[1]; results.push(['FAIL', name, Date.now() - t0, `${e.message.split('\n')[0]}${waitingFor ? ` — waiting for ${waitingFor.slice(0, 160)}` : ''} [at ${at}${line ? ` · ${line}` : ''}]`, specName]); }
+  } catch (e) { const at = await Promise.race([page.evaluate(() => location.hash).catch(() => '?'), new Promise((r) => setTimeout(() => r('? (the page does not answer)'), 3000))]); const waitingFor = (e.message.match(/waiting for (locator\([^\n]*\)|[^\n]*)/) || [])[1]; const line = ((e.stack || '').match(/specs\/([\w.-]+:\d+)/) || [])[1]; results.push(['FAIL', name, Date.now() - t0, `${e.message.split('\n')[0]}${waitingFor ? ` — waiting for ${waitingFor.slice(0, 160)}` : ''} [at ${at}${line ? ` · ${line}` : ''}]`, specName]); }
   await ctx.close();
 }
 export const expect = (cond, msg) => { if (!cond) throw new Error(msg); };
@@ -107,3 +107,14 @@ export const manual = async (page, kind) => {
   const more = page.locator('.v-reci-tomi [data-rt=more]:visible'); await more.waitFor(); await more.click();
   await page.locator('.menu-row, .ctx-row').nth({ call: 0, meeting: 1, callsum: 2 }[kind]).click();
 };
+/** Wait until every sheet is gone AND has given its history entry back (ui.js: a closed sheet pops its own entry ~80 ms later with history.go(-n), and
+ *  that step is asynchronous — an address change made before it lands is undone by it). Wait for this before changing the address after closing a sheet. */
+export const sheetsSettled = (page, timeout = 10000) => page.waitForFunction(() => !document.querySelector('.sheet-back') && !history.state?.tomaSheet, null, { timeout });
+/** Do something that makes the APP reload itself (the sample switch, "Vrati primer", leaving the walkthrough), then wait for the NEW page to be ready.
+ *  waitForLoadState('load') right after the action is not enough: the old page is still 'load'ed until the app's own reload starts (flaky under load). */
+export async function reloadBy(page, action, timeout = 30000) {
+  const loaded = page.waitForEvent('load', { timeout });
+  await action(); await loaded;
+  await page.waitForFunction(() => window.__toma?.store, null, { timeout });
+}
+
