@@ -22,7 +22,7 @@ await t('Povezivanja: a node or a line opens "Šta radi / Šta treba / Kuda idu 
   expect(/Šta je to/i.test(txt) && /Šta treba/i.test(txt) && /Kuda idu podaci/i.test(txt) && /fotografija, PDF ili nalepljen spisak/.test(txt) && /Google dobija samo ono što pošalješ/.test(txt), 'Gemini: ' + txt.replace(/\n/g, ' | ').slice(0, 260));
   expect((await sh.locator('.cn-need').evaluateAll((l) => l.map((e) => getComputedStyle(e).pointerEvents))).every((x) => x === 'none') && await sh.locator('.cn-need button, .cn-need a').count() === 0, '"Šta treba" is not tappable');
   await page.keyboard.press('Escape'); await page.locator('.cn-sh').waitFor({ state: 'detached' });
-  await page.locator('.cn-mapslot .cn-map path.hit[data-cn=bank]').dispatchEvent('click'); await page.locator('.cn-sh').waitFor();
+  await page.locator('.cn-mapslot .cn-map path.hit[data-cn=bank]').dispatchEvent('click'); /* synthetic-ok: the invisible 16 px wire hit-area is a stroke, so a mouse click at its box centre misses it */ await page.locator('.cn-sh').waitFor();
   expect(/Još ne radi/.test(await page.locator('.cn-sh').innerText()) && /Ideja/.test(await page.locator('.cn-sh').innerText()), 'a line opens the sheet; an idea says it does not work yet');
   await page.keyboard.press('Escape');
   expect(/^TOMA nema svoju bazu — podaci idu sa tvog uređaja direktno Google-u, MET Norway-u, OpenStreetMap-u, Wikimedia Commons-u i, ako izabereš Outlook, Microsoftu\..*GitHub Pages.*SMS nije šifrovan/s.test(await page.locator('.cn-foot').last().innerText()), 'the footer is exact');

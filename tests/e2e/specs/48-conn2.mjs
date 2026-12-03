@@ -1,5 +1,6 @@
 // Povezivanja v2 (approved by the user): 14 / 4 / 8 items, the desktop map fits 1440 × 900, the animated loop, the phone teaser and full-screen map, the sheets with Primer / Kako radi / Gde još, and the "Uskoro" chip.
 import { t, expect, srv, PHONE, DESK } from '../lib.mjs';
+import { finger } from '../finger.mjs';
 
 const go = async (page, h) => { await page.goto(srv.base + h); await page.waitForFunction(() => window.__toma?.store.all('group').length); await page.waitForTimeout(900); };
 
@@ -75,7 +76,7 @@ await t('Povezivanja (phone, portrait): a teaser card instead of a shrunken map;
   const zoomed = await scale(); expect(zoomed > fit * 1.8, `double-tap zooms in: ${zoomed.toFixed(2)}`);
   await page.touchscreen.tap(bb.x + bb.width / 2, bb.y + 20); await page.waitForTimeout(80); await page.touchscreen.tap(bb.x + bb.width / 2, bb.y + 20); await page.waitForTimeout(250);
   expect(Math.abs((await scale()) - fit) < 0.01, 'double-tap again goes back to the fit view');
-  await ov.locator('[data-cn=drive]').first().dispatchEvent('click'); await page.locator('.sheet').first().waitFor(); await page.waitForTimeout(300);
+  await finger(page).tap(ov.locator('button.cn-n[data-cn=drive]')); await page.locator('.sheet').first().waitFor(); await page.waitForTimeout(300);
   expect(await page.locator('.sheet').count() === 1 && /Google Drive/.test(await page.locator('.sheet').innerText()), 'a node opens one sheet');
   await page.keyboard.press('Escape'); await page.waitForTimeout(400);
   await ov.locator('.cn-ov-x').tap(); await ov.waitFor({ state: 'detached' });
@@ -115,7 +116,7 @@ await t('Povezivanja (phone, landscape): nothing inside the full-screen map uses
   if (!(await ov0.count())) { await page.locator('.cn-tease, [data-cn-ov]').first().click().catch(() => {}); }
   const bad = await page.evaluate(() => [...document.querySelectorAll('.cn-map, .cn-map *, .cn-ov, .cn-ov *')].map((e) => { const c = getComputedStyle(e); return { n: e.tagName + '.' + String(e.className?.baseVal ?? e.className).slice(0, 30), b: c.backdropFilter, f: c.filter, w: c.willChange }; }).filter((x) => (x.b && x.b !== 'none') || (x.f && x.f !== 'none') || (x.w && x.w !== 'auto')));
   expect(bad.length === 0, 'no GPU-heavy effects in the map: ' + JSON.stringify(bad.slice(0, 4)));
-  await page.locator('.cn-map [data-cn]').first().dispatchEvent('click'); await page.locator('.sheet').waitFor();
+  await finger(page).tap(page.locator('.cn-map button.cn-n').first()); await page.locator('.sheet').waitFor();
   const scrim = await page.evaluate(() => { const b = document.querySelector('.sheet-back'), c = getComputedStyle(b); return { b: c.backdropFilter, w: c.webkitBackdropFilter }; });
   expect(scrim.b === 'none' && (scrim.w === 'none' || scrim.w === undefined), 'the card\'s scrim has no backdrop blur: ' + JSON.stringify(scrim));
 });
@@ -126,7 +127,7 @@ await t('Povezivanja (phone): the map is a full-window overlay, never the Fullsc
   expect(await page.evaluate(() => !document.fullscreenElement), 'no fullscreen element: the overlay is just a fixed full-window layer');
   expect(await ov.evaluate((e) => { const r = e.getBoundingClientRect(); return getComputedStyle(e).position === 'fixed' && r.width === innerWidth && r.height === innerHeight; }), 'it covers the whole window');
   expect(await ov.locator('.cn-ov-rot').isVisible() && /Okreni telefon za veću mapu/.test(await ov.locator('.cn-ov-rot').innerText()), 'upright: the rotate hint');
-  await ov.locator('[data-cn]').first().dispatchEvent('click'); const sh = page.locator('.sheet'); await sh.waitFor(); await page.waitForTimeout(700); // (the sheet slides in)
+  await finger(page).tap(ov.locator('button.cn-n').first()); const sh = page.locator('.sheet'); await sh.waitFor(); await page.waitForTimeout(700); // (the sheet slides in)
   expect(await page.evaluate(() => { const s = document.querySelector('.sheet').getBoundingClientRect(), top = document.elementFromPoint(s.left + s.width / 2, s.top + 40); return !!top?.closest('.sheet') && !document.fullscreenElement; }), 'the card is on top of the map');
   await page.keyboard.press('Escape'); await page.locator('.sheet').waitFor({ state: 'detached' });
   expect(await page.locator('.cn-ov').count() === 1 && await page.evaluate(() => !document.fullscreenElement), 'closing the card returns to the map');
@@ -134,25 +135,21 @@ await t('Povezivanja (phone): the map is a full-window overlay, never the Fullsc
   if (await page.locator('.cn-ov').count()) expect(!(await page.locator('.cn-ov-rot').isVisible()), 'landscape: no rotate hint');
 });
 
-// Touch gestures on the full-screen map: a card opens only on a real tap, one card at a time, a double-tap never opens one.
-const touch = (page, sel, steps) => page.evaluate(([sel, steps]) => new Promise((done) => {
-  const view = document.querySelector('.cn-ov-view'), n = document.querySelector(sel), r = n.getBoundingClientRect(); let x = r.left + r.width / 2, y = r.top + r.height / 2;
-  const fire = (type, id, px, py) => (type === 'pointerdown' ? n : view).dispatchEvent(new PointerEvent(type, { pointerId: id, pointerType: 'touch', isPrimary: id === 1, clientX: px, clientY: py, bubbles: true, cancelable: true }));
-  let i = 0; const run = () => { const s = steps[i++]; if (!s) return done(); if (s.wait) return setTimeout(run, s.wait); if (s.move) { x += s.move[0]; y += s.move[1]; } fire(s.t, s.id || 1, x, y); if (s.t === 'pointerup' && (s.id || 1) === 1) n.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1 })); /* what the browser sends after a touch */ setTimeout(run, 16); }; run();
-}), [sel, steps]);
-const openMap = async (page) => { await go(page, '#/podesavanja/povezivanja'); await page.locator('.cn-tease').tap(); await page.locator('.cn-ov').waitFor(); await page.waitForTimeout(400); return '.cn-ov [data-cn="gem"]'; };
+// Touch gestures on the full-screen map, with REAL finger input (tests/e2e/finger.mjs): a card opens only on a real tap, one card at a time, a double-tap never zooms from a node.
+const openMap = async (page) => { await go(page, '#/podesavanja/povezivanja'); await page.locator('.cn-tease').tap(); await page.locator('.cn-ov').waitFor(); await page.waitForTimeout(500); };
 const cards = (page) => page.locator('.sheet.cn-sh').count();
-await t('Povezivanja (touch phone): a pan that starts on a node opens nothing; a tap opens exactly one card; a second touch on another node while it is open leaves one card; a double-tap opens none and fits the map', { ...PHONE, hasTouch: true, isMobile: true }, async (page) => {
-  const node = await openMap(page);
-  await touch(page, node, [{ t: 'pointerdown' }, { t: 'pointermove', move: [30, 12] }, { t: 'pointermove', move: [30, 12] }, { t: 'pointerup' }, { wait: 600 }]);
-  expect(await cards(page) === 0, 'a pan that starts on a node opens nothing');
-  await touch(page, node, [{ t: 'pointerdown' }, { t: 'pointerdown', id: 2 }, { t: 'pointermove', id: 2, move: [20, 0] }, { t: 'pointerup', id: 2 }, { t: 'pointerup' }, { wait: 600 }]);
-  expect(await cards(page) === 0, 'a two-finger gesture opens nothing');
-  await touch(page, node, [{ t: 'pointerdown' }, { t: 'pointerup' }, { wait: 150 }, { t: 'pointerdown' }, { t: 'pointerup' }, { wait: 700 }]);
-  expect(await cards(page) === 0, 'a double-tap on a node opens no card');
-  await touch(page, node, [{ t: 'pointerdown' }, { t: 'pointerup' }, { wait: 800 }]);
-  expect(await cards(page) === 1, 'a tap opens exactly one card');
-  await page.evaluate(() => { const o = document.querySelector('.cn-ov [data-cn="msg"]'); o.dispatchEvent(new PointerEvent('pointerdown', { pointerId: 3, pointerType: 'touch', bubbles: true })); document.querySelector('.cn-ov-view').dispatchEvent(new PointerEvent('pointerup', { pointerId: 3, pointerType: 'touch', bubbles: true })); o.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1 })); });
-  await page.waitForTimeout(800);
-  expect(await cards(page) === 1, 'touching another node while a card is open leaves exactly one card: ' + await cards(page));
+const maxCards = async (page, ms = 900) => { let m = 0; for (let i = 0; i < ms / 50; i++) { m = Math.max(m, await cards(page)); await page.waitForTimeout(50); } return m; };
+const scaleOf = (page) => page.locator('.cn-ov-pan').evaluate((e) => new DOMMatrix(getComputedStyle(e).transform).a);
+await t('Povezivanja (touch phone): a drag across nodes opens nothing; a pinch opens nothing; a tap opens exactly one card; two fast taps / a double-tap on nodes never leave two cards and never zoom', { ...PHONE, hasTouch: true, isMobile: true }, async (page) => {
+  const f = finger(page); await openMap(page);
+  const gem = page.locator('.cn-ov button.cn-n[data-cn="gem"]'), msg = page.locator('.cn-ov button.cn-n[data-cn="msg"]'), k0 = await scaleOf(page);
+  await f.drag(gem, msg); expect(await maxCards(page, 700) === 0, 'a drag that starts on a node and ends on another opens nothing');
+  const bb = await gem.boundingBox(); await f.drag(gem, { x: bb.x + bb.width / 2 + 12, y: bb.y + bb.height / 2 }, { steps: 3 }); // a short slide (12 px): small enough that Chrome still sends the click, which the old code turned into a card
+  expect(await maxCards(page, 700) === 0, 'a 12 px slide on a node opens nothing');
+  await f.pinch(gem); expect(await maxCards(page, 500) === 0, 'a two-finger pinch opens nothing');
+  await f.tap(gem); await page.locator('.sheet.cn-sh').waitFor(); expect(await maxCards(page, 600) === 1, 'a tap opens exactly one card');
+  await page.keyboard.press('Escape'); await page.locator('.sheet').waitFor({ state: 'detached' });
+  await f.tapTwiceFast(gem, msg); expect(await maxCards(page, 900) <= 1, 'two fast taps on different nodes never leave two cards');
+  await page.waitForTimeout(600); await page.evaluate(() => document.querySelector('.sheet-back')?.click()); await page.waitForTimeout(600);
+  const before = await scaleOf(page); await f.doubleTap(gem); expect(await maxCards(page, 900) <= 1 && Math.abs(await scaleOf(page) - before) < 0.01, 'a double-tap on a node leaves at most one card and does not zoom');
 });
