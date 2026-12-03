@@ -90,3 +90,19 @@ await t('Povezivanja explanations: a failed picture fetch is not remembered — 
   await page.unroute('**/img/explain/**');
   await open(page, 'cal'); await page.locator('.cn-shot img').waitFor({ timeout: 5000 });
 });
+
+await t('Povezivanja explanations: "Preuzmi primer" gives a real file from the sample plan on the cards that name a document (and never touches the data)', { ...DESK }, async (page) => {
+  await go(page, '#/podesavanja/povezivanja');
+  const before = await page.evaluate(() => JSON.stringify([window.__toma.store.all('group').length, window.__toma.store.all('passenger').length, document.body.classList.contains('is-demo')]));
+  for (const [id, want] of [['etur', /\.xlsx$/], ['xls', /\.xlsx$/], ['mail', /\.xlsx$/]]) {
+    await open(page, id);
+    const [dl] = await Promise.all([page.waitForEvent('download', { timeout: 8000 }), page.locator('[data-cn-sample]').first().click()]);
+    expect(want.test(dl.suggestedFilename()), `${id}: ${dl.suggestedFilename()}`);
+    await close(page);
+  }
+  await open(page, 'xls'); expect(await page.locator('[data-cn-sample]').count() === 2, 'xls: the sample and the import template');
+  const [dl2] = await Promise.all([page.waitForEvent('download', { timeout: 8000 }), page.locator('[data-cn-sample]').nth(1).click()]); expect(/\.csv$/.test(dl2.suggestedFilename()), 'template is a csv'); await close(page);
+  await open(page, 'nar'); expect(await page.locator('[data-cn-sample]').count() === 0 && /Ovako bi izgledao/.test(await page.locator('.sheet').innerText()), 'an idea document: no download, only the example table');
+  await close(page);
+  expect(await page.evaluate(() => JSON.stringify([window.__toma.store.all('group').length, window.__toma.store.all('passenger').length, document.body.classList.contains('is-demo')])) === before, 'the data is untouched');
+});

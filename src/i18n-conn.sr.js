@@ -372,4 +372,11 @@ export default {
  'cn.papers.no': 'Ne proverava isprave kod države i ne zna koje isprave traži policija. Rokove upisuješ ti.',
  'cn.papers.nx': 'Dogovoriti sa prevoznicima koje isprave šalju i u kom obliku.',
  'cn.papers.d': 'Ostaje u TOMI na uređaju; datumi mogu da uđu u dopis policiji.',
+ 'cn.sample': 'Preuzmi primer',
+ 'cn.sampleTpl': 'Preuzmi šablon za uvoz',
+ 'cn.sampleErr': 'Primer sada nije dostupan — probaj kad budeš na vezi.',
+ 'cn.exHint': 'Ovako bi izgledao',
+ 'cn.consent.ex': 'Dete|Odeljenje|Saglasnost\nLazar Popović|VIII-2|primljena\nLuka Nikolić|VIII-2|čeka se\nTijana Savić|VIII-1|primljena',
+ 'cn.papers.ex': 'Vozilo|Pregled do|Registracija do\nV1 Setra|14.03.2027.|30.11.2026.\nV2 MAN|02.09.2027.|20.05.2027.',
+ 'cn.eturista.ex': 'Ime|Telefon|E-mail|Adresa\nLazar Popović|064 555 0101|roditelj@primer.rs|Novi Sad\nLuka Nikolić|064 555 0102|roditelj2@primer.rs|Novi Sad',
 };

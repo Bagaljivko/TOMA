@@ -56,3 +56,13 @@ export function parseEx(s) {
 export const words = (s) => String(s || '').trim().split(/\s+/).filter(Boolean).length;
 /** Word limits of the explanation blocks (sr and en). `is`, `pb`, `pt`, `tm`, `no`, `nx`, `d`. */
 export const LIMITS = { is: 25, pb: 10, pt: 40, tm: 40, no: 25, nx: 15, d: 30 };
+
+/** Cards that name a document offer "Preuzmi primer": a real file made by TOMA's own exporter on the SAMPLE plan (scripts/connect-samples.mjs), under img/explain/samples/ — fetched on demand, not precached.
+ *  [file, i18n key of the button label] */
+export const SAMPLE_FILES = {
+  etur: [['rooming-lista-primer.xlsx', 'cn.sample']],
+  xls: [['spisak-putnika-primer.xlsx', 'cn.sample'], ['sablon-uvoza-primer.csv', 'cn.sampleTpl']],
+  mail: [['lista-za-kuhinju-primer.xlsx', 'cn.sample']],
+};
+/** Working cards whose text names a document: each needs a sample (tests/connect.test.mjs). On-hold / idea documents only show their little example table ("Ovako bi izgledao"). */
+export const DOC_CARDS = ['etur', 'xls', 'mail'];

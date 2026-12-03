@@ -3,9 +3,9 @@
 // Texts come from i18n keys `${keyPrefix}.<field>` — n (title) s (sub) is pb pt tm no nx k d ex path; missing optional fields are skipped. Pictures: img/explain/<shot>-<l|d>-<sr|en>.jpg (scripts/connect-shots.mjs),
 // fetched lazily the first time (src/explainimg.js), not precached; a drawing (dashed = on hold, dotted = idea, solid = working) shows when there is no picture.
 import { t, getLang } from '../i18n.js';
-import { esc, icon, sheet } from '../ui.js';
+import { esc, icon, sheet, toast } from '../ui.js';
 import { parseEx } from '../connect.js';
-import { explainImg, W as EXW } from '../explainimg.js';
+import { explainImg, downloadSample, W as EXW } from '../explainimg.js';
 const EXH = 340; // the pictures are 472 × 340
 
 const ARROW = {
@@ -21,7 +21,8 @@ const block = (head, inner) => (inner ? `<section class="cn-b"><h3 class="cn-h">
 const para = (v) => (v ? `<p class="cn-p txt-sel">${esc(v)}</p>` : '');
 /** The small line under the bold "Nothing / A key / An account": never repeats it ("Ništa — samo fajl" shows only "samo fajl"). */
 const needNote = (pre, needs) => { const head = t(`cn.need.${needs}`); let k = txt(pre, 'k').trim(); if (k === head) return ''; if (k.startsWith(head + ' — ')) k = k.slice(head.length + 3); else if (k.startsWith(head)) k = k.slice(head.length).replace(/^[\s.,:;—-]+/, ''); return k ? `<small>${esc(k)}</small>` : ''; };
-const exTable = (pre) => { const ex = parseEx(txt(pre, 'ex')); return ex ? `<div class="tbl-wrap cn-ex" aria-hidden="true"><table class="tbl compact"><thead><tr>${ex.head.map((x) => `<th>${esc(x)}</th>`).join('')}</tr></thead><tbody>${ex.rows.map((r) => `<tr>${r.map((x) => `<td>${esc(x)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>` : ''; };
+const exTable = (pre, working) => { const ex = parseEx(txt(pre, 'ex')); return ex ? `${working ? '' : `<p class="cn-exhint">${esc(t('cn.exHint'))}</p>`}<div class="tbl-wrap cn-ex" aria-hidden="true"><table class="tbl compact"><thead><tr>${ex.head.map((x) => `<th>${esc(x)}</th>`).join('')}</tr></thead><tbody>${ex.rows.map((r) => `<tr>${r.map((x) => `<td>${esc(x)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>` : ''; };
+const sampleBtns = (o) => (o.samples?.length ? `<div class="cn-samples">${o.samples.map(([f, k]) => `<button type="button" class="btn small" data-cn-sample="${esc(f)}">${icon('download')}<span>${esc(t(k))}</span></button>`).join('')}</div>` : '');
 /** A drawing: what works (solid), is on hold (dashed frame) or only an idea (dotted frame) — never a fake screenshot. */
 const hintArt = (tier, ic, label) => `<svg class="cn-art ${tier}" viewBox="0 0 236 150" role="img" aria-label="${esc(label)}">
   <rect x="3" y="3" width="230" height="144" rx="14" fill="var(--surface-2)" stroke="var(--line-strong)" stroke-width="1.5" ${tier === 'on' ? '' : `stroke-dasharray="${tier === 'idea' ? '1 6' : '7 5'}"`} stroke-linecap="round"/>
@@ -48,7 +49,7 @@ export const leaveFullscreen = () => { const out = () => { try { if (document.fu
 
 /** Open the explanation card.
  *  o: { title, sub?, tier: 'on' | 'wait' | 'idea', dir?: 'in' | 'out' | 'both', keyPrefix, needs?: 'none' | 'key' | 'acct', open?: '#/address' (working items), shot?: 'name', phoneFrame?: bool,
- *       icon?: icon name for the drawing, actions?: extra footer actions, beforeLeave?: () => void (runs before the address changes) } */
+ *       samples?: [[file, label key]] ("Preuzmi primer" buttons), icon?: icon name for the drawing, actions?: extra footer actions, beforeLeave?: () => void (runs before the address changes) } */
 export function cardSheet(o) {
   leaveFullscreen();
   const pre = o.keyPrefix, working = o.tier === 'on', to = working ? o.open : null, where = txt(pre, 'path'), needs = o.needs || 'none', dir = o.dir || 'out';
@@ -64,7 +65,7 @@ export function cardSheet(o) {
     actions: [{ label: t('common.close'), kind: 'ghost' }, ...(to && !o.actions ? [{ label: t('cn.open'), icon: 'chevR', kind: 'primary', onClick: () => { leave(to); return false; } }] : []), ...(o.actions || []).map((a) => (a.go ? { ...a, onClick: () => { leave(a.go); return false; } } : a))],
     body: `<div class="cn-x">${figure({ ...o, tier: o.tier })}<div class="cn-col">
       <div class="cn-st">${tag(o.tier)}<span class="cn-dd">${dirIc(dir)}${esc(t(`cn.${dir}`))}</span>${to && where ? `<span class="cn-path">${esc(where)}</span>` : ''}</div>
-      ${block(t('cn.hIs'), `${para(txt(pre, 'is'))}${exTable(pre)}`)}
+      ${block(t('cn.hIs'), `${para(txt(pre, 'is'))}${exTable(pre, working)}${sampleBtns(o)}`)}
       ${block(t('cn.hP'), story)}
       ${block(t(working ? 'cn.hTomi' : 'cn.hWould'), para(txt(pre, 'tm')))}
       ${block(t('cn.hNot'), `${no}${nx}`)}
@@ -74,7 +75,10 @@ export function cardSheet(o) {
       ${pathRow}
     </div></div>`,
   });
-  s.el.addEventListener('click', (e) => { const g = e.target.closest('[data-cn-go]'); if (g) leave(g.dataset.cnGo); });
+  s.el.addEventListener('click', async (e) => {
+    const g = e.target.closest('[data-cn-go]'); if (g) { leave(g.dataset.cnGo); return; }
+    const d = e.target.closest('[data-cn-sample]'); if (d && !(await downloadSample(d.dataset.cnSample))) toast(t('cn.sampleErr'));
+  });
   fillShot(s.el, o);
   return s;
 }

@@ -88,7 +88,7 @@ ctest('the example tables: header + at most 3 rows × 5 columns, cells at most 3
     for (const [l, x] of [['sr', s], ['en', e]]) { if (x.rows.length > 3 || x.head.length > 5) bad.push(`${c.id} ${l}: too big`); for (const r of [x.head, ...x.rows]) { if (r.length !== x.head.length) bad.push(`${c.id} ${l}: ragged`); for (const cell of r) if (words(cell) > 3) bad.push(`${c.id} ${l}: “${cell}” > 3 words`); } }
     if (s.rows.length !== e.rows.length || s.head.length !== e.head.length) bad.push(`${c.id}: sr/en shape differs`);
   }
-  cassert.deepEqual(bad, []); cassert.deepEqual(have.sort(), ['bank', 'etur', 'ips', 'mup', 'nar', 'osig', 'prog', 'xls'].sort());
+  cassert.deepEqual(bad, []); cassert.deepEqual(have.sort(), ['bank', 'consent', 'etur', 'eturista', 'ips', 'mup', 'nar', 'osig', 'papers', 'prog', 'xls'].sort());
 });
 ctest('working connections have a path text and an address to open; the others do not', () => {
   for (const c of CONNECTIONS) { const on = c.tier === 'on'; for (const [l, d] of CT) cassert.equal(!!d[`cn.${c.id}.path`], on, `${l} path ${c.id}`); cassert.equal(!!WHERE[c.id], on, `WHERE ${c.id}`); if (on) cassert.match(WHERE[c.id], /^#\//); }
@@ -101,5 +101,22 @@ ctest('no explanation text shows a guess, jargon or a license name', () => {
 ctest('every working connection has its pictures (light and dark, sr and en), 472 px JPEGs of a sensible size', () => {
   const bad = [];
   for (const c of CONNECTIONS.filter((x) => x.tier === 'on')) for (const l of ['sr', 'en']) for (const th of ['l', 'd']) { const f = `img/explain/${c.id}-${th}-${l}.jpg`; if (!existsSync(f)) bad.push(`missing ${f}`); else { const n = statSync(f).size; if (n < 1500 || n > 60000) bad.push(`${f}: ${n} bytes`); } }
+  cassert.deepEqual(bad, []);
+});
+
+// ---- "Preuzmi primer": every working card that names a document has a real sample made from the sample plan
+import { SAMPLE_FILES, DOC_CARDS } from '../src/connect.js';
+import { SAMPLES } from '../scripts/connect-samples.mjs';
+ctest('every working card that names a document offers a sample, the generator makes exactly those files, and they are real, fictional files', () => {
+  cassert.deepEqual(Object.keys(SAMPLE_FILES).sort(), [...DOC_CARDS].sort());
+  for (const id of DOC_CARDS) cassert.deepEqual(SAMPLE_FILES[id].map((x) => x[0]), SAMPLES[id].map((x) => x.file), id);
+  const bad = [];
+  for (const [id, list] of Object.entries(SAMPLE_FILES)) for (const [f, label] of list) {
+    const p = `img/explain/samples/${f}`; if (!existsSync(p)) { bad.push('missing ' + p); continue; }
+    const buf = rf(p); if (buf.length < 200 || buf.length > 40000) bad.push(`${p}: ${buf.length} bytes`);
+    if (f.endsWith('.xlsx')) { const head = buf.subarray(0, 4).toString('latin1'), names = buf.toString('latin1'); if (head !== 'PK\u0003\u0004' || !names.includes('xl/workbook.xml') || !names.includes('xl/worksheets/sheet1.xml')) bad.push(p + ': not an xlsx'); }
+    else { const txt = buf.toString('utf8'); if (!/;/.test(txt) || txt.split('\n').length < 2) bad.push(p + ': not a csv'); if (/\d{11,}/.test(txt)) bad.push(p + ': a long number'); }
+    if (!srConn[label] || !enConn[label]) bad.push('label ' + label);
+  }
   cassert.deepEqual(bad, []);
 });

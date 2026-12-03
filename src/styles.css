@@ -2116,3 +2116,6 @@ body.tour-bar .dm-frame { display: none; } /* the walkthrough's bar already says
 @media (max-width: 759px) { .cn-wide .cn-fig { display: none; } .cn-st .cn-path { display: none; } .cn-ex .tbl th, .cn-ex .tbl td { padding: 6px 7px; } .cn-ex { -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 22px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 22px), transparent); } }
 /* a sheet opened from the full-screen map sits above it */
 body:has(.cn-ov) .sheet-back { z-index: 1400; }
+
+.cn-samples { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 2px 0; }
+.cn-exhint { margin: 10px 2px 0; color: var(--muted); font-size: calc(12.5px * var(--ts)); font-style: italic; } .cn-exhint + .cn-ex { margin-top: 4px; }
