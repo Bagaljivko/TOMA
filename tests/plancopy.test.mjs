@@ -73,3 +73,11 @@ test('v0.62: neither a trip copy nor a template carries the Drive file of the pa
   const tpl = buildTemplate({ db: database });
   assert.ok(!JSON.stringify(tpl.records).includes('drive-file'), 'a template');
 });
+
+test('the synced Gemini key record (type config, id cfg_gemini) is in no planner copy or template: COPY_TYPES has no config and nothing builds from it', async () => {
+  const { COPY_TYPES, buildCopy, buildTemplate } = await import('../src/plancopy.js');
+  assert.ok(!COPY_TYPES.includes('config') && !COPY_TYPES.includes('device'), 'config is not a copied type');
+  const rec = [{ id: 'cfg_gemini', type: 'config', key: 'AIza-secret-key-xyz' }, { id: 'pln_1', type: 'plan', name: 'Maj', rev: 'a' }];
+  const db = { all: (type) => rec.filter((r) => r.type === type) };
+  for (const c of [buildCopy({ db }), buildTemplate({ db })]) assert.ok(!JSON.stringify(c).includes('AIza-secret') && !JSON.stringify(c).includes('cfg_gemini'), 'no key in the copy / template');
+});

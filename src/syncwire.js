@@ -1,6 +1,8 @@
 // Browser wiring for sync.js: the real store, Google Drive, sign-in, prompts and the Gemini key opt-in.
 // One space (SM, "sample as data"): the planner's data syncs to the folder "TOMA". The sample agency is ordinary records marked `sample: true`: store.js keeps them out of
 // `mine()` / `outbox()`, so they never reach Drive, and a pull never touches them. The old "TOMA – Primer" folder is never created again and never deleted automatically.
+import { takeSnapshot } from './restorepoints.js';
+import { writeBlocked } from './minversion.js';
 import * as store from './store.js';
 import { local, deviceId, events as storeEvents } from './store.js';
 import { initSync, refreshSync } from './sync.js';
@@ -52,7 +54,7 @@ export function startSync({ onApplied } = {}) {
   const state = { get: (k, d) => local.get(spaceKey(k, sp), d), set: (k, v) => local.set(spaceKey(k, sp), v), del: (k) => local.del(spaceKey(k, sp)) };
   initSync({
     engineDeps: {
-      drive, store: storeAdapter, state, dev: deviceId(), gzip, gunzip, label: deviceLabel(), log, askDelete,
+      drive, store: storeAdapter, state, dev: deviceId(), gzip, gunzip, label: deviceLabel(), log, askDelete, writeBlocked: () => writeBlocked(), beforeBulk: async (info) => { const m = await takeSnapshot('before-sync'); log({ k: 'restore-point', n: info.changed, d: info.deletes, ok: !!m }); },
       onFolderGone: async () => 'recreate', // the folder was deleted in Drive: it is made again (the real data is never reset; the sample is not in Drive)
       account: () => { const a = authState(); return { id: a.userId || a.email, email: a.email }; },
       now: () => Date.now(),

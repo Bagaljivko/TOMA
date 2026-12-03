@@ -179,7 +179,7 @@ await t('sync: status in plain words — off, sample (never synced), error with 
   const fld = [...d.files.values()].find((f) => f.folder && f.name === 'TOMA').id;
   d.files.set('f_new', { id: 'f_new', name: 'dev-future.json.gz', parent: fld, appProperties: { app: 'toma', dev: 'future', v: '3' }, body: Buffer.from(''), modifiedTime: d.tick() });
   await syncNow(A.page);
-  await A.page.locator('[data-sync-card][data-status=update]').filter({ hasText: 'novij' }).waitFor();
+  await A.page.locator('[data-sync-card][data-status=update]').filter({ hasText: 'Ažuriraj TOMU' }).waitFor();
   d.files.delete('f_new');
   d.fail = (dev, m) => m !== 'OPTIONS' && 401; // Google no longer accepts the token and there is no long-term grant
   await syncNow(A.page);

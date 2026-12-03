@@ -134,6 +134,7 @@ await t('pickup places (plan 1.3/1.4): Mesta polaska tab, map pin, no-location w
   await sh.locator('[data-f=name]').fill('Vila Javor'); await sh.getByRole('button', { name: 'Sačuvaj' }).click();
   await page.waitForFunction(() => window.__toma.store.all('hotel').some((h) => h.name === 'Vila Javor' && h.lat == null));
   await page.locator('.pf-hotel', { hasText: 'Vila Javor' }).locator('[data-noloc]').waitFor();
+  await page.locator('.sheet').first().waitFor({ state: 'detached' }).catch(() => {}); await page.waitForTimeout(500); // the sheet closes through a history step: a hash change right now would be undone by it
   // traveler form: "+ Novo mesto polaska…" creates the place and selects it
   await page.evaluate((h) => { location.hash = h; }, '#/grupe/' + gid); await page.waitForFunction((h) => location.hash === h, '#/grupe/' + gid); await page.locator('[data-act=newPax]').first().click(); // (a hash change, not a goto: a same-page goto under load sometimes left the old screen up)
   const pax = page.locator('form.pax-form');

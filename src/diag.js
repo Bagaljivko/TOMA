@@ -11,6 +11,13 @@ import { textScale } from './textsize.js';
 
 const iso = (t) => { try { return new Date(t).toISOString().slice(0, 19).replace('T', ' '); } catch { return '?'; } };
 
+/** One line of the Gemini log. Route entries (how a recording was read) and automatic retries have no HTTP status: they say what happened instead of "undefined". */
+export function diagLine(x) {
+  const when = iso(x.at);
+  if (x.model === 'route' && x.auto) return `  ${when}  automatski pokušaj ${x.retry ?? ''} (broj ${x.attempt ?? ''}) · razlog: ${x.why || '—'}${x.net ? ' · veza se vratila' : ''}`;
+  if (x.model === 'route') return `  ${when}  čitanje snimka: ${x.route || '?'}${x.fellBack ? ' → pao na reči' : ''}${x.why ? ' (' + x.why + ')' : ''} · ${x.ms ?? ''} ms${x.bytes ? ' · ' + Math.round(x.bytes / 1024) + ' KB' : ''}${x.mime ? ' · ' + x.mime : ''}`;
+  return `  ${when}  ${x.model}  ${x.status ?? ''}  ${x.ms ?? ''} ms${x.msg ? '  ' + x.msg : ''}`;
+}
 export async function buildReport() {
   const L = [];
   const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
@@ -25,7 +32,7 @@ export async function buildReport() {
   const k = geminiKey();
   L.push('', 'Gemini:', `  ključ: ${!k ? 'nema' : /^AIza[\w-]{35}$/.test(k) ? 'ispravan oblik (AIza…)' : /^[\w.-]{20,300}$/.test(k) ? `noviji oblik (${k.length} znakova — u redu)` : 'NEISPRAVAN OBLIK'}${/\s/.test(k) ? ' · IMA RAZMAK' : ''}`);
   L.push(`  model: ${geminiModel()} · poslednji koji je radio: ${lastModel() || '—'} · danas zahteva: ${usageToday()} · ključ na svim uređajima: ${geminiSyncKey() ? 'da' : 'ne'}`);
-  for (const x of geminiDiag().slice(-12)) L.push(`  ${iso(x.at)}  ${x.model}  ${x.status}  ${x.ms ?? ''} ms${x.msg ? '  ' + x.msg : ''}`);
+  for (const x of geminiDiag().slice(-12)) L.push(diagLine(x));
   const log = local.get('diag', []);
   L.push('', log.length ? `Greške (${log.length}):` : 'Greške: nema');
   for (const e of log.slice(-25)) L.push(`  ${iso(e.t)}  ${e.k}${e.s ? ' @' + e.s : ''}${e.m ? '  ' + String(e.m).replace(/\n/g, ' ').slice(0, 300) : ''}`);
