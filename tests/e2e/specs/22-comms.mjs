@@ -21,7 +21,7 @@ await t('messages (N3): five kinds for parents — confirmation, return, urgent,
   expect(await comms(page).then((c) => c.length) === 0, 'writing and switching logs nothing');
   await ta.fill('Autobus kasni oko 40 minuta.');
   await page.locator('.com-sheet [data-share=whatsapp]').click();
-  expect((await navLog(page))[0].startsWith('https://wa.me/?text=Autobus'), 'parents: WhatsApp forward without a recipient');
+  expect((await navLog(page))[0].startsWith('https://wa.me/?text=PRIMER%20%E2%80%94%20Autobus'), 'parents: WhatsApp forward without a recipient');
   await page.waitForTimeout(800); // a second tap within ~0.7 s is ignored (a double tap must not send twice)
   await page.locator('.com-sheet').getByRole('button', { name: 'Kopiraj tekst' }).click();
   await page.waitForFunction(() => window.__toma.store.all('comm').length === 2);

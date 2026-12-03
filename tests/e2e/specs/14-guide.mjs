@@ -63,10 +63,10 @@ await t('guide share (3c): the planner makes the list — an encrypted file on D
   const read = d.reads.at(-1);
   expect(read.key === GOOGLE_API_KEY && read.found && /\/v\.html$/.test(read.referer) && !read.referer.includes('#'), 'read with the browser key, page address sent without the part after #: ' + JSON.stringify(read));
   await settle(G.page);
-  const dz = await G.page.evaluate(() => ({ calls: [...document.querySelectorAll('.vw-calls .btn')].map((b) => Math.round(b.getBoundingClientRect().height)), flagged: document.querySelectorAll('.gd-list .gd-row .tag.warn').length, head: Math.round(document.querySelector('.vw-top').getBoundingClientRect().height) }));
+  const dz = await G.page.evaluate(() => ({ calls: [...document.querySelectorAll('.vw-calls .btn')].map((b) => Math.round(b.getBoundingClientRect().height)), flagged: document.querySelectorAll('.gd-list .gd-row .tag.warn').length, head: Math.round(document.querySelector('.vw-top').getBoundingClientRect().height), branded: !!document.querySelector('.vw-top.brand') }));
   expect(dz.calls.length >= 1 && dz.calls.every((h) => h >= 44), 'designer: call buttons are full touch size: ' + dz.calls);
   expect(dz.flagged >= 7, 'designer: every traveler with an allergy is on the first screen, not hidden behind "još N": ' + dz.flagged);
-  expect(dz.head <= 34, 'designer: the top line stays on one line: ' + dz.head);
+  expect(dz.head <= (dz.branded ? 72 : 34), 'designer: the top line stays on one line (a branded head is logo + name over role, two short lines): ' + dz.head + (dz.branded ? ' branded' : ''));
   const body = await G.page.locator('#vw').innerText();
   expect(body.includes('Zlatibor') && /vodič/i.test(body) && body.includes('OŠ „Vuk Karadžić“'), 'trip, group, guide');
   expect(await G.page.locator('.vw-stop [data-count]').count() >= 1, 'head count on the pickup stop');

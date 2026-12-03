@@ -2174,4 +2174,3 @@ body:has(.cn-ov) .sheet-back { z-index: 1400; }
 
 /* A Povezivanja card over the map / lists: a plain darker scrim, no backdrop blur of an animated page (a blurred, animating backdrop starved the GPU on phones: blurred sheets, black map tiles), and the map's loops hold still while the card is open. */
 .sheet-back:has(.cn-sh) { -webkit-backdrop-filter: none; backdrop-filter: none; background: rgba(10, 10, 11, .58); }
-body:has(.sheet-back .cn-sh) .cn-map *, body:has(.sheet-back .cn-sh) .cn-map { animation-play-state: paused !important; }

@@ -9,8 +9,8 @@ const PAST = [{ date: '2020-01-10', amount: 3000 }, { date: '2020-02-10', amount
 
 await t('designer: import review — the duplicate choices span the whole card and are 44 px (phone)', { ...PHONE }, async (page) => {
   await boot(page);
-  const p = await page.evaluate(() => { const x = window.__toma.store.all('passenger')[0]; return { f: x.firstName, l: x.lastName, a: x.age }; });
-  await page.locator('[data-file=passengers]').first().setInputFiles({ name: 'odgovori.csv', mimeType: 'text/csv', buffer: csvOf([[p.f, p.l, 'M', '01.02.' + (2026 - p.a), 'Roditelj Test', '+381 64 000 1111', 'Slavija', 'Nema', 'Kajakaši']]) });
+  const p = await page.evaluate(() => { const x = window.__toma.store.all('passenger')[0]; return { f: x.firstName, l: x.lastName, a: x.age, bd: x.birthDate ? x.birthDate.split('-').reverse().join('.') : '01.02.' + (2026 - x.age) }; });
+  await page.locator('[data-file=passengers]').first().setInputFiles({ name: 'odgovori.csv', mimeType: 'text/csv', buffer: csvOf([[p.f, p.l, 'M', p.bd, 'Roditelj Test', '+381 64 000 1111', 'Slavija', 'Nema', 'Kajakaši']]) });
   await hash(page, /pregled\/passengers/);
   const dup = page.locator('.rv-dup').first(); await dup.waitFor();
   await settle(page);
