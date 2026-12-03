@@ -51,6 +51,7 @@ export default {
  "set.gemConsent": "Saglasnost za Gemini",
  "set.gemConsentHint": "Tekst koji pošalješ ide Google Gemini-ju. Povlačenje isključuje AI funkcije dok ponovo ne pristaneš.",
  "set.gemNeedConsent": "Za čuvanje ključa potrebna je saglasnost.",
+ "set.gemNeedConsentCall": "Prvo dozvoli Gemini (kvačica ispod ili prekidač Saglasnost) — do tada TOMA ništa ne šalje Guglu.",
  "gc.title": "Saglasnost za Gemini",
  "gc.b1": "Tekst koji pošalješ TOMI za sažetke, uvoz spiskova i predloge (beleška, sažetak poziva, slika ili PDF spiska) ide Google-ovom servisu Gemini, tvojim ključem, na Google-ove servere, moguće van Srbije. Ne prolazi kroz naš server.",
  "gc.b2": "Kad pričaš (Reci Tomi), snima se sve što mikrofon čuje — i glasovi oko tebe, TOMA to ne može da izdvoji — i taj snimak ide Google Gemini-ju da ga prepiše i napravi beleške; tvoj preglednik ga može obraditi i za tekst uživo (Chrome: Google, Edge: Microsoft, Safari: Apple). Kad su beleške gotove, snimak se čuva u tvom Google Drive-u (fascikla TOMA/Snimci, nikad se ne deli linkom) dok ne arhiviraš putovanje, pa ide u korpu; ako Drive nije povezan, briše se čim su beleške gotove. Do tada je na telefonu (najviše 7 dana ako beleške ne uspeju). Isključuje se u Podešavanja › Napredno. Šalje se kad ti pokreneš ili kad TOMA obradi tvoj snimak dok je aplikacija otvorena.",

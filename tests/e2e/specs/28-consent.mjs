@@ -19,13 +19,27 @@ await t('one Gemini consent (MI.13): saving a key needs the tick (with the priva
   await page.locator('[data-seg=gemconsent] [data-v=off]').click();
   expect(await page.evaluate(() => localStorage.getItem('toma-gemini-consent')) === 'null', 'withdrawn');
   expect(await page.locator('[data-seg=gemconsent] .on').getAttribute('data-v') === 'off', 'shows off');
-  let hits = 0; /* only requests that carry content count: the Settings page may still list the models in the background (GET /models, the key only, no content) */ await page.route('https://generativelanguage.googleapis.com/**', (r) => { if (r.request().method() !== 'GET') hits++; r.abort(); });
+  let hits = 0; /* consent withdrawn = NO request of any kind to Google's AI (not the model list either) */ await page.route('https://generativelanguage.googleapis.com/**', (r) => { hits++; r.abort(); });
   await page.goto(srv.base + '#/reci-tomi'); await page.waitForFunction(() => window.__toma?.store.all('group').length); await page.waitForTimeout(300);
   await manual(page, 'callsum'); const cs = page.locator('.cs-sheet'); await cs.waitFor();
   await cs.locator('[data-raw]').fill('Razgovarali smo sa direktorkom škole o ponudi za maj, treba još potvrda.');
   await cs.locator('[data-act=ai]').click();
   const gc = page.locator('.gc-sheet'); await gc.waitFor();
   expect(hits === 0 && await gc.getByRole('button', { name: 'Slažem se' }).isDisabled(), 'AI is blocked until the consent is given again');
+});
+
+await t('one Gemini consent (MI.13) strict: with the consent withdrawn TOMA makes no request to Google at all — Settings lists no models, and Proveri / Probni / the model list ask for the consent instead; once it is given they work', { ...DESK }, async (page) => {
+  await page.goto(srv.base + '#/podesavanja/gemini'); await page.waitForFunction(() => window.__toma); await page.waitForTimeout(300);
+  const form = page.locator('[data-gem-form]');
+  await form.locator('[data-key]').fill('AIza-consent-strict-key-xxxxxxxxxxxxxxx'); await form.locator('[name=consent]').check(); await form.locator('button[type=submit]').click();
+  await page.waitForFunction(() => localStorage.getItem('toma-gemini-key'));
+  await page.locator('[data-seg=gemconsent] [data-v=off]').click(); await page.waitForFunction(() => localStorage.getItem('toma-gemini-consent') === 'null');
+  const reqs = []; await page.route('https://generativelanguage.googleapis.com/**', (r) => { reqs.push(r.request().method() + ' ' + r.request().url().slice(0, 90)); r.abort(); });
+  await page.evaluate(() => { localStorage.removeItem('toma-gemini-models'); });
+  await page.goto(srv.base + '#/podesavanja'); await page.waitForTimeout(200); await page.goto(srv.base + '#/podesavanja/gemini'); await page.waitForTimeout(1200);
+  for (const act of ['gemTest', 'gemProbe']) { const b = page.locator(`[data-act=${act}]`); if (await b.count()) { await b.click(); await page.waitForTimeout(300); } }
+  expect(reqs.length === 0, 'no request to Google while the consent is withdrawn: ' + JSON.stringify(reqs));
+  expect(await page.locator('.toast', { hasText: /Gemini|Google|Guglu/ }).count() >= 1, 'the buttons say why (the consent is needed)');
 });
 
 await t('one Gemini consent (MI.13) layout: the sheet and the Settings form fit phone, tablet and desktop; no per-use checkbox anywhere on the AI screens', { ...PHONE }, async (page) => {
@@ -38,7 +52,7 @@ await t('one Gemini consent (MI.13) layout: the sheet and the Settings form fit 
 });
 
 await t('health words in a dictated take (decision 2026-12-01): no question — "Obradi" goes straight to the model, like any other take', { ...DESK }, async (page) => {
-  let hits = 0; /* only requests that carry content count: the Settings page may still list the models in the background (GET /models, the key only, no content) */ await page.route('https://generativelanguage.googleapis.com/**', (r) => { if (r.request().method() !== 'GET') hits++; r.abort(); });
+  let hits = 0; /* consent withdrawn = NO request of any kind to Google's AI (not the model list either) */ await page.route('https://generativelanguage.googleapis.com/**', (r) => { hits++; r.abort(); });
   await page.addInitScript(() => { localStorage.setItem('toma-gemini-key', '"AIza-health-test-key"'); localStorage.setItem('toma-gemini-consent', '{"v":4,"at":1}');
     localStorage.setItem('toma-takes', JSON.stringify([{ id: 'tk_h', state: 'recorded', text: 'Razgovarao sam sa direktorkom. Jedna devojčica ima celijakiju pa treba posebna hrana na putovanju.', at: Date.now() }])); });
   await page.goto(srv.base + '#/reci-tomi'); await page.waitForFunction(() => window.__toma?.store.all('group').length); await page.waitForTimeout(400);

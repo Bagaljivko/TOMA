@@ -19,6 +19,13 @@ import { geminiKey, geminiModel, setGemini, testKey, checkKey, listModels, lastM
 import { local as ls } from '../store.js';
 import { explainGemini } from '../gemexplain.js';
 const modelList = () => ls.get('gemini-models', null)?.list || FALLBACK_MODELS; // never an empty dropdown; the key's own list replaces it
+/** Withdrawn / never-given consent means TOMA makes NO request to Google's AI (not even a key check or the model list): the ticked box in the form counts as giving it, like saving does. */
+function noConsent(f) {
+  if (hasConsent()) return false;
+  if (f?.elements.consent?.checked) { giveConsent(); return false; }
+  toast(t('set.gemNeedConsentCall'), { kind: 'bad', ms: 6000 }); return true;
+}
+
 export const gemErr = (e, ctx = '') => t('gem.e.' + (e?.code === 'cut' && ctx === 'import' ? 'cutImport' : (e?.code || 'server')), { time: e?.resetAt ? new Date(e.resetAt).toLocaleTimeString(getLang() === 'en' ? 'en-GB' : 'sr-Latn', { hour: '2-digit', minute: '2-digit' }) : '' });
 import { playIntro, acronymHTML } from '../intro.js';
 import { startTour } from '../tour.js';
@@ -67,7 +74,7 @@ const view = {
       setGemini(k.startsWith('••') ? geminiKey() : k, f.elements.model.value); clearModelNotice();
       dispatchEvent(new Event('toma-gemini'));
       toast(t(geminiKey() ? 'set.gemSaved' : 'set.gemRemoved')); view.render();
-      if (geminiKey() && !ls.get('gemini-models', null)?.list?.length) listModels().then(() => view.render(), () => {});
+      if (hasConsent() && geminiKey() && !ls.get('gemini-models', null)?.list?.length) listModels().then(() => view.render(), () => {});
     });
     onSeg(el, 'ts', (v) => { setTextSize(v === 'system' ? 'system' : Number(v)); view.render(); });
     el.addEventListener('change', (e) => { if (e.target.matches('[data-navapp]')) { setNavApp(e.target.value); toast(t('common.saved')); } });
@@ -80,7 +87,7 @@ const view = {
     const a = authState(), s = syncStatus(), me = currentUser();
     if (this.sub === 'about') { root.innerHTML = aboutPage(); return; }
     if (this.sub === 'conn') { root.innerHTML = connectPage(); connectStart(root); return; }
-    if (this.sub === 'gemini') { root.innerHTML = geminiPage(); if (geminiKey() && !ls.get('gemini-models', null)?.list?.length) listModels().then(() => { if (this.sub === 'gemini') view.render(); }, () => {}); return; }
+    if (this.sub === 'gemini') { root.innerHTML = geminiPage(); if (hasConsent() && geminiKey() && !ls.get('gemini-models', null)?.list?.length) listModels().then(() => { if (this.sub === 'gemini') view.render(); }, () => {}); return; } /* consent withdrawn = no request to Google at all, not even the model list */
     if (this.sub === 'feedback') { root.innerHTML = feedbackPage(); return; }
     if (this.sub === 'look') { root.innerHTML = lookPage(); return; }
     if (this.sub === 'adv') { root.innerHTML = advPage(); return; }
@@ -325,6 +332,7 @@ async function onClick(e) {
     resetPrimer();
   } else if (act === 'gemTest') {
     const f = root.querySelector('[data-gem-form]'), k = f.querySelector('[data-key]').value.trim(), key = k.startsWith('••') ? geminiKey() : k;
+    if (noConsent(f)) return;
     if (!key) { toast(t('gem.e.nokey'), { kind: 'bad' }); return; }
     await busyRun(b, async () => {
       try { const m = await checkKey(key); toast(t('set.gemOk', { m })); if (key === geminiKey()) view.render(); } // GET /models: no quota spent
@@ -332,12 +340,14 @@ async function onClick(e) {
     });
   } else if (act === 'gemProbe') {
     const f = root.querySelector('[data-gem-form]'), k = f.querySelector('[data-key]').value.trim(), key = k.startsWith('••') ? geminiKey() : k;
+    if (noConsent(f)) return;
     if (!key) { toast(t('gem.e.nokey'), { kind: 'bad' }); return; }
     await busyRun(b, async () => {
       try { const m = await testKey(key, f.elements.model.value); toast(t('set.gemOk', { m })); if (key === geminiKey()) view.render(); } // one tiny request (spends a little quota)
       catch (e) { const x = explainGemini(e); toast(`${x.title} — ${x.body}`, { kind: x.severity === 'error' ? 'bad' : '', ms: 7000 }); }
     });
   } else if (act === 'gemModels') {
+    if (noConsent(root.querySelector('[data-gem-form]'))) return;
     await busyRun(b, async () => {
       try { const l = await listModels(geminiKey(), { force: true }); toast(t('set.gemListed', { n: l.length })); view.render(); }
       catch (e) { toast(gemErr(e), { kind: 'bad' }); }
