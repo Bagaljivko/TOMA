@@ -43,16 +43,10 @@ async function fillShot(root, o) {
   box.replaceChildren(img); box.classList.add('has-img'); // (a detached lazy image never loads, so it goes in at once; the blob is local)
 }
 
-let fsPending = null; // a full-screen request (the Povezivanja map overlay) that is still being granted
-export const setFsPending = (p) => { fsPending = p; };
-/** A sheet lives on <body>: it cannot show above a full-screen element, so leave full screen first. */
-export const leaveFullscreen = () => { const out = () => { try { if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); } catch { /* ignore */ } }; if (fsPending) fsPending.finally(out); else out(); };
-
 /** Open the explanation card.
  *  o: { title, sub?, tier: 'on' | 'wait' | 'idea', dir?: 'in' | 'out' | 'both', keyPrefix, needs?: 'none' | 'key' | 'acct', open?: '#/address' (working items), shot?: 'name', phoneFrame?: bool,
  *       sample?: { file, label? } | samples?: [[file, label key]], preview?: 'shot' (on-hold documents: a picture, no download), backLabel?: string (the primary action closes the card instead of opening the screen), preGo?: '#/address' (the "Pre ovoga" row becomes a link) ("Preuzmi primer" buttons), icon?: icon name for the drawing, actions?: extra footer actions, beforeLeave?: () => void (runs before the address changes) } */
 export function cardSheet(o) {
-  leaveFullscreen();
   if (o.sample && !o.samples) o = { ...o, samples: [[o.sample.file, o.sample.label || 'cn.sample']] };
   const pre = o.keyPrefix, working = o.tier === 'on', to = working ? o.open : null, where = txt(pre, 'path'), needs = o.needs || 'none', dir = o.dir || 'out';
   const need = { none: 'check', key: 'lock', acct: 'user', srv: 'cloud' }[needs];
