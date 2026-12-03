@@ -137,7 +137,7 @@ async function viaAudio(x, deps) {
   const mimeOf = (b) => String(b.type || 'audio/webm').split(';')[0];
   const once = async (bs) => {
     const audio = []; for (const b of bs) audio.push({ mime: mimeOf(b), base64: await A.b64(b) });
-    const { data } = await deps.generate(buildCallRequest('', { today, groups: groups.map((g) => g.name), lang, glossary: deps.glossary || [], audio }));
+    const { data } = await deps.generate(buildCallRequest('', { today, groups: groups.map((g) => g.name), lang, glossary: deps.glossary || [], audio }), { timing: AUDIO_TIMING }); // hearing the clip gets ~40 s: the live words are the fast fallback, so the whole read still ends inside ~90 s
     return { r: parseCall(data, '', { fromAudio: true, live: x.text }), bytes: bs.reduce((n, b) => n + b.size, 0), mime: mimeOf(bs[0]) };
   };
   try { return await once(blobs); }
@@ -170,7 +170,7 @@ async function runTake(id, deps) {
       }
     }
     if (!r) {
-      const { data } = await generate(buildCallRequest(x.text, { today, groups: groups.map((g) => g.name), lang, glossary: deps.glossary || [] }));
+      const { data } = await generate(buildCallRequest(x.text, { today, groups: groups.map((g) => g.name), lang, glossary: deps.glossary || [] }), why ? { timing: FALLBACK_TIMING } : undefined); // after a failed clip the words get the rest of the ~90 s
       r = parseCall(data, x.text);
     }
     { const c0 = getTake(id); if (c0?.dead?.includes(x.run)) return c0; } // this run was stopped by the planner ('Prekini'): whatever it returns later is never written — a slow run that merely outlived its lease is NOT thrown away
@@ -304,6 +304,7 @@ export const HINT_RECORDINGS = 10;
 export const showLiveHint = (n) => (Number(n) || 0) < HINT_RECORDINGS;
 /** 'Obriši sve kontakte': what was said about the people (name, firm) and the chosen contact leave the device-only takes queue too. The mejl and the summary stay. */
 export function eraseTakeContacts() { const l = read(); if (l.some((x) => x.spoken || x.contactId || x.noContact)) write(l.map((x) => ({ ...x, spoken: undefined, contactId: undefined, noContact: undefined }))); }
+export const AUDIO_TIMING = { attempt: 35000, total: 40000 }, FALLBACK_TIMING = { attempt: 30000, total: 45000 };
 const TRANSIENT = ['timeout', 'overload', 'server', 'minute', 'network'], MAX_NET_TRIES = 8, BACKOFF_MIN = [5, 15, 30], BACKOFF_DROP_MIN = [0.25, 2, 10]; // a request that was cut while the phone is ONLINE (screen locked, tab asleep) is tried again within seconds, not after 5 minutes // slow / busy / offline Gemini: the app retries by itself (about 5, 15 and 30 min; an offline phone also at once when the connection returns), then leaves it to the planner
 /** At app start: a clip no take points to (older than an hour — the gap between storing the clip and making the take) is deleted; a take unprocessed for a week gives its clip up (its words stay). */
 export async function sweepClips(keys = audioKeys, now = Date.now(), queue = queued) {

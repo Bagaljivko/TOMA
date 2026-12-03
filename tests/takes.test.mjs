@@ -847,3 +847,14 @@ test('every failure code has a short plain label in Serbian and English — Deta
   }
   assert.equal(codeLabelKey('weird'), 'rc.code.other');
 });
+
+test('the whole read ends inside ~90 s: the clip gets 40 s, then the live words 45 s; a words-only take gets the normal voice timing', async () => {
+  const { AUDIO_TIMING, FALLBACK_TIMING } = await import('../src/takes.js'); assert.ok(AUDIO_TIMING.total + FALLBACK_TIMING.total <= 90_000, 'audio + fallback <= 90 s');
+  _useStore(mem()); let w = audioWorld(), seen = [], n = 0;
+  w.deps.generate = async (body, o) => { seen.push(o?.timing || null); if (++n === 1) throw Object.assign(new Error('slow'), { code: 'timeout' }); return reply(MODEL); };
+  const x = addTake({ text: SAID, groupId: 'g1', audioId: 'au1' }); const r = await processTake(x.id, w.deps);
+  assert.equal(r.state, 'ready', 'the words saved the take after the clip failed'); assert.deepEqual(seen, [AUDIO_TIMING, FALLBACK_TIMING], 'clip first (40 s), then the words (45 s)');
+  _useStore(mem()); w = audioWorld({ on: () => false }); seen = [];
+  w.deps.generate = async (body, o) => { seen.push(o?.timing || null); return reply(MODEL); };
+  const y = addTake({ text: SAID, groupId: 'g1' }); await processTake(y.id, w.deps); assert.deepEqual(seen, [null], 'words only: the normal voice timing');
+});
