@@ -2015,7 +2015,7 @@
       "id": "VM2",
       "src": "voice debate, 2 Dec (orchestrator, user approved)",
       "title": "Recording: silence prompt + hard cap — AnalyserNode level every ~100 ms with an adaptive threshold (noise + ~10 dB); after ~20 s silence vibrate + 'Završiti belešku?' [Završi] [Nastavi]; never stops on normal pauses; ~60 s silence unanswered → finish and keep everything; hard cap 10 min (warn 9:00, finish 10:00); wake lock keeps working",
-      "status": "proposed — queued after N9l + SG",
+      "status": "built in v0.74.0 (F): src/silence.js — adaptive noise floor (10th percentile of the last 20 s) + 10 dB; ~20 s without speech → one calm question with a vibration (Završi / Nastavi), ~60 s unanswered → the recording finishes and keeps everything, warning at 9:00, hard cap 10:00; levels from an AnalyserNode on the same stream, live-dictation words count as speech too; wake lock unchanged",
       "effort": "M"
     },
     {
