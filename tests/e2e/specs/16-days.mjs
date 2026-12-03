@@ -138,7 +138,8 @@ await t('days (6.4): the return is edited like the departure (order, vehicle), g
   await page.keyboard.press('Escape'); await pickV1(page);
   await left.locator('.dy-backlist .stop').nth(drops[0]).click({ button: 'right' });
   await page.locator('.ctx .ctx-row', { hasText: 'Pomeri kasnije' }).click();
-  await page.waitForFunction((was) => [...document.querySelectorAll('.v-rute [data-slot=left] .dy-backlist .stop .smain b')].map((b) => b.textContent).join('|') !== was, n0.join('|'));
+  // wait for the SETTLED swapped list, not for "anything changed" (the list redraws once more a moment after the move; reading in between made this test flaky)
+  await page.waitForFunction(([was, i0, i1]) => { const l = [...document.querySelectorAll('.v-rute [data-slot=left] .dy-backlist .stop .smain b')].map((b) => b.textContent), w = was.split('|'); return l.join('|') !== was && l[i0] === w[i1] && l[i1] === w[i0]; }, [n0.join('|'), drops[0], drops[1]], { timeout: 8000 }).catch(() => {});
   const n1 = await names();
   expect(n1[drops[0]] === n0[drops[1]] && n1[drops[1]] === n0[drops[0]] && n1[0] === n0[0], 'the two drop-offs swapped: ' + JSON.stringify(n1));
   expect(await outRoute() === out0, 'the departure route is untouched by the edit');
