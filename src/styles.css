@@ -2042,3 +2042,6 @@ body.tour-bar #shell { top: 44px; } /* the walkthrough's DEMO bar: the page (and
 .e3 > * { flex: none; width: 100%; max-width: 640px; min-width: 0; box-sizing: border-box; }
 .e3-more .set-t b, .e3-more .set-t small { white-space: normal; overflow-wrap: anywhere; }
 body.tour-bar .dm-frame { display: none; } /* the walkthrough's bar already says DEMO */
+
+/* N9l restore points: the lines under the date wrap instead of running off a phone */
+.rp-sheet .set-t { min-width: 0; } .rp-sheet .set-t small { white-space: normal; overflow-wrap: anywhere; }

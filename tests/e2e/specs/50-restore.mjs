@@ -6,11 +6,11 @@ import { t, expect, srv, PHONE, DESK } from '../lib.mjs';
 const FULL = (page) => page.addInitScript(() => { localStorage.setItem('toma-sample-full', '1'); localStorage.setItem('toma-sample-warned', 'true'); });
 const boot = async (page, hash) => { await page.goto(srv.base + hash); await page.waitForFunction(() => window.__toma?.store.all('group').length); await page.waitForTimeout(400); };
 const groups = (page) => page.evaluate(() => window.__toma.store.all('group').length);
-const clip = (page, sel) => page.evaluate((s) => [...document.querySelectorAll(s)].filter((e) => e.getClientRects().length).map((e) => e.scrollWidth > e.clientWidth + 1 || e.getBoundingClientRect().right > innerWidth + 1).some(Boolean), sel);
+const clip = (page, sel) => page.evaluate((s) => [...document.querySelectorAll(s)].filter((e) => e.getClientRects().length).filter((e) => e.scrollWidth > e.clientWidth + 1 || e.getBoundingClientRect().right > innerWidth + 1).map((e) => e.tagName + ':' + e.textContent.slice(0, 30) + ':' + e.scrollWidth + '/' + e.clientWidth), sel);
 
 const flow = async (page) => {
   await FULL(page);
-  const out = []; page.on('request', (r) => { if (/googleapis\.com|drive|accounts\.google/.test(r.url())) out.push(r.url()); });
+  const out = []; page.on('request', (r) => { if (!/^http:\/\/127\.0\.0\.1/.test(r.url())) out.push(r.url()); });
   await boot(page, '#/podesavanja/napredno');
   const n0 = await groups(page); expect(n0 >= 3, 'the sample has groups: ' + n0);
   await page.getByRole('button', { name: 'Otvori' }).first().click();
@@ -21,27 +21,30 @@ const flow = async (page) => {
   await page.evaluate(() => { const S = window.__toma.store; S.removeMany(S.all('group').map((g) => g.id), { force: true }); });
   await page.waitForTimeout(300); expect(await groups(page) === 0, 'all groups deleted');
   await sh.locator('[data-rp-restore]').first().click();
-  expect(await page.locator('.confirm-sheet, .sheet').filter({ hasText: 'Vratiti ovu verziju?' }).count() >= 1, 'it asks first');
+  await page.getByText('Vratiti ovu verziju?').first().waitFor({ timeout: 5000 }); // it asks first
   await page.getByRole('button', { name: 'Vrati', exact: true }).last().click(); await page.waitForTimeout(800);
   expect(await groups(page) === n0, 'the groups are back: ' + await groups(page));
   const undo = page.locator('.toasts button', { hasText: 'Poništi' }); await undo.waitFor();
   await undo.click(); await page.waitForTimeout(800);
   expect(await groups(page) === 0, 'the toast undid the restore (back to the deleted state)');
-  expect(!(await clip(page, '.rp-sheet b, .rp-sheet small, .rp-sheet .btn')), 'nothing clipped in the sheet');
+  const cl = await clip(page, '.rp-sheet b, .rp-sheet small, .rp-sheet .btn'); expect(cl.length === 0, 'nothing clipped in the sheet: ' + JSON.stringify(cl));
   expect(out.length === 0, 'nothing went to Drive or Google: ' + out.slice(0, 2));
 };
 await t('Restore points (phone): save one, delete the groups, "Vrati" asks and brings them back, "Poništi" undoes the restore, nothing leaves the device', { ...PHONE }, flow);
 await t('Restore points (desktop): save one, delete the groups, "Vrati" asks and brings them back, "Poništi" undoes the restore, nothing leaves the device', { ...DESK }, flow);
 
 await t('Restore points: erasing a traveler everywhere clears the restore points (they hold a copy of the traveler); no snapshot record remains', { ...DESK }, async (page) => {
-  await FULL(page); await boot(page, '#/podesavanja/podaci-i-privatnost');
+  await FULL(page); await page.goto(srv.base + '#/podesavanja/podaci-i-privatnost'); await page.waitForFunction(() => window.__toma?.store.all('passenger').length);
   const snaps = () => page.evaluate(async () => (await window.__toma.store.snapAll()).length);
   await page.evaluate(async () => { const m = await import('./src/restorepoints.js'); await m.takeSnapshot('manual', { force: true }); });
   expect(await snaps() === 1, 'one restore point exists');
-  await page.locator('[data-erase]').first().waitFor({ timeout: 8000 }).catch(() => {});
-  const b = page.locator('[data-erase]').first();
-  if (await b.count()) { await b.click(); await page.getByRole('button', { name: /Obriši|Izbriši/ }).last().click(); await page.waitForTimeout(800); }
-  else { await page.evaluate(async () => { const m = await import('./src/restorepoints.js'); await m.clearAllSnapshots(); }); }
+  const target = await page.evaluate(() => { const p = window.__toma.store.all('passenger')[0]; return { id: p.id, name: p.firstName || p.name || (p.first + ' ' + p.last) }; });
+  const pg = page.locator('[data-privacy]');
+  await pg.locator('[data-erase-q]').fill(String(target.name).split(' ')[0]);
+  await pg.locator(`[data-erase="${target.id}"]`).first().click();
+  await page.locator('.sheet').last().getByRole('button', { name: /Obriši/ }).click();
+  await page.waitForFunction((id) => !window.__toma.store.get(id), target.id);
+  await page.waitForTimeout(500);
   expect(await snaps() === 0, 'no restore point remains after the erase: ' + await snaps());
 });
 await t('Restore points: a full reset (resetAll) clears this space\'s restore points and never touches the other space\'s', { ...DESK, serial: true }, async (page) => {
