@@ -1,6 +1,7 @@
 // Optimizer locks (plan 6.6): a vehicle's travelers and stop order can be locked — Optimizuj plans around them — and the
 // earliest start is a trip setting instead of a fixed 05:00.
 /* eslint-disable no-unused-vars */
+import { sheetsSettled } from '../lib.mjs';
 import { t, expect, srv, DESK, PHONE, settle } from '../lib.mjs';
 
 const ready = async (page, hash = '#/rute') => { await page.goto(srv.base + hash); await page.waitForFunction(() => window.__toma?.store.all('route').length); await page.waitForFunction((rute) => document.querySelector(rute ? '.v-rute .vcard' : '[data-health]'), hash.startsWith('#/rute')); };
@@ -189,6 +190,7 @@ await t('QA (6.6 review): new trip times are a change too — Optimizuj does not
   await page.locator('.v-rute [data-day="2"]').click();
   await page.locator('.v-rute [data-slot=left] [data-dy=back]').waitFor();
   await page.evaluate(() => { const S = window.__toma.store; S.update(S.all('plan')[0].id, { startFrom: '05:00' }); });
+  await sheetsSettled(page); // the applied proposal's sheet steps back in history ~80 ms later: an address change before that is undone (flaky: stayed on Rute)
   await page.goto(srv.base + '#/pregled'); await page.locator('[data-health]').waitFor();
   await page.goto(srv.base + '#/rute?o=1');
   await page.locator('.sheet-back:not(.out) .opt-panel').waitFor();

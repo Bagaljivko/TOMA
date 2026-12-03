@@ -459,6 +459,7 @@ await t('VA2: a call interrupted mid-recording (the page is killed, no Gotovo) i
   await page.waitForFunction(() => JSON.parse(localStorage.getItem('toma-takes') || '[]').some((x) => (x.audioIds || []).length), null, { timeout: 10000 });
   const q = await queue(page), tk = q.find((x) => (x.audioIds || []).length);
   expect(q.length === 1 && tk && tk.state === 'recorded' && /direktorkom/.test(tk.text), 'ONE take: the audio joined the words that were already saved (no second take, no double notes): ' + JSON.stringify(q.map((x) => [x.state, x.text, x.audioIds])));
+  await page.waitForFunction(() => localStorage.getItem('toma-rec-live') === null, null, { timeout: 10000 }).catch(() => {}); // the recovery ends by dropping the marker, AFTER the parts (flaky under load: the take had the clip a moment before the parts were gone)
   const keys = await clips(page);
   expect(keys.length === 1 && keys[0].startsWith('clip_') && !keys.some((k) => k.startsWith('rcv_')), 'one clip, no parts left: ' + JSON.stringify(keys));
   expect(await page.evaluate(() => localStorage.getItem('toma-rec-live')) === null && log.posts === 0, 'marker gone; nothing was sent anywhere');
