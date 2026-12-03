@@ -2160,8 +2160,8 @@ body:has(.cn-ov) .sheet-back { z-index: 1400; }
   .cn-wide .cn-x.has-fig { display: block; }
   .cn-wide .cn-fig { display: block; margin: 0 0 14px; padding: 0; box-shadow: none; border-radius: 0; background: none; }
   .cn-wide .cn-fig-in { position: static; }
-  .cn-wide .cn-shot:not(.hint) { max-width: 472px; max-height: none; margin: 0; } .cn-wide .cn-shot:not(.hint) img { max-height: none; object-fit: fill; }
-  .cn-wide .cn-shot.phone { display: none; } .cn-wide .cn-figcap { text-align: left; }
+  .cn-wide .cn-shot:not(.hint) { max-width: 472px; max-height: none; margin: 0 auto; } .cn-wide .cn-shot:not(.hint) img { max-height: none; object-fit: fill; }
+  .cn-wide .cn-shot.phone { display: none; } .cn-wide .cn-figcap { text-align: center; }
   .sheet.cn-wide { max-width: min(760px, calc(100vw - 96px)); }
   .how-page .set-group, .how-page > section > h2 { margin-inline: auto; } .how-page .set-sec { max-width: 720px; margin-inline: auto; }
 }

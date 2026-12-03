@@ -350,7 +350,7 @@ export default {
  'cn.eturista.s': 'Prijava putovanja i putnika državi',
  'cn.eturista.is': 'eTurista je državni sistem u koji agencija mora da upiše svako prodato putovanje i sve putnike — i ekskurzije.',
  'cn.eturista.pb': 'Agenciji, posle svakog prodatog putovanja.',
- 'cn.eturista.pt': 'Planerka danas kuca 48 učenika jednog po jednog u eTuristu (ime, telefon, e-mail, adresa), a već ih ima u TOMI. Sa ovim bi TOMA popunila zapis iz spiska, a agencija samo potvrdi.',
+ 'cn.eturista.pt': 'Planer danas kuca 48 učenika jednog po jednog u eTuristu (ime, telefon, e-mail, adresa), a već ih ima u TOMI. Sa ovim bi TOMA popunila zapis iz spiska, a agencija samo potvrdi.',
  'cn.eturista.tm': 'TOMA bi iz plana popunila predevidenciju kad se putovanje dogovori, a konačan zapis kad je spisak gotov. Bez dvostrukog kucanja; 48 putnika — sat kucanja postao bi jedan klik (procena). Danas umesto toga: TOMIN spisak i Excel olakšavaju prepisivanje.',
  'cn.eturista.no': 'Ne povezuje se sa eTuristom. Direktna veza traži poseban server (TOMA ga nema); fajl za otpremanje traži uzorak fajla od eTuriste.',
  'cn.eturista.nx': 'Zahtev ministarstvu za tehničku specifikaciju i uzorak fajla.',

@@ -149,3 +149,15 @@ await t('Povezivanja explanations (phone 390): the example-table edge fade only 
   }
   expect(overflowing + fits >= 2, 'at least two example tables were checked');
 });
+
+for (const [name, opts] of [['desktop 1440×900', { ...DESK }], ['tablet 1024×768', { viewport: { width: 1024, height: 768 } }]]) {
+  await t(`Povezivanja explanations (${name}): the picture on a card is shown at its natural size or close (never half size), and is centred in the sheet`, opts, async (page) => {
+    await go(page, '#/podesavanja/povezivanja');
+    for (const id of ['wx', 'etur', 'osm', 'gem']) {
+      await open(page, id); await page.locator('.cn-shot img').first().waitFor({ timeout: 4000 }).catch(() => {});
+      const r = await page.evaluate(() => { const i = document.querySelector('.cn-shot img'); if (!i) return null; const b = i.getBoundingClientRect(), sh = document.querySelector('.sheet').getBoundingClientRect(); return { w: b.width, nat: i.naturalWidth, off: Math.abs((b.left + b.width / 2) - (sh.left + sh.width / 2)) }; });
+      if (r) { expect(r.w >= Math.min(420, r.nat * 0.9) || r.w >= r.nat * 0.9, `${id}: picture ${Math.round(r.w)} px of ${r.nat} natural`); expect(r.off <= 26, `${id}: centred (off by ${Math.round(r.off)} px)`); }
+      await close(page);
+    }
+  });
+}
