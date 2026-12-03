@@ -83,7 +83,7 @@ const view = {
     if (pid && layout() !== 'desktop') { const id = pid; requestAnimationFrame(() => editSheet(get(id))); }
     const once = (k) => { const on = query.get(k) === '1'; if (on) { const [path, q = ''] = location.hash.split('?'), sp = new URLSearchParams(q); sp.delete(k); history.replaceState(null, '', `${location.pathname}${location.search}${path}${sp.toString() ? '?' + sp : ''}`); } return on; }; // a one-shot Pregled link: it must not come back on reload or a language switch
     if (!gid && once('new')) requestAnimationFrame(() => groupSheet()); // Pregled (3 koraka) → "Grupa ručno"
-    if (gid && query.get('parents') === '1') { const id = gid; requestAnimationFrame(() => parentsSheet(get(id))); } // Pregled → "Pošalji ponovo"
+    if (gid && once('parents')) { const id = gid; requestAnimationFrame(() => parentsSheet(get(id))); } // Pregled → "Pošalji ponovo"
     if (gid && once('pay')) { const id = gid; requestAnimationFrame(() => paySheet(id)); } // Pregled → overdue payments
     if (gid && once('glink')) { const id = gid; requestAnimationFrame(() => guideLinkSheet(get(id))); } // the screen guide → "Otvori u TOMI" on the guide's list
     if (gid && query.get('guide') === '1') { const id = gid; requestAnimationFrame(() => guideSheet(get(id))); } // Pregled → "Dodeli"/
