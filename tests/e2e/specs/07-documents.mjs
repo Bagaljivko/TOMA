@@ -118,7 +118,7 @@ await t('documents look (designer): white page in print (light and dark theme), 
     await page.goto(srv.base + '#/podaci'); await page.waitForFunction(() => window.__toma);
     await page.evaluate(() => { window.print = () => {}; });
     await page.locator('[data-dx-print=rooming]').first().click(); await page.locator('.print-doc .dx-page').first().waitFor({ state: 'attached' });
-    const title = await page.title();
+    await page.waitForFunction(() => /Rooming lista/.test(document.title), null, { timeout: 5000 }).catch(() => {}); const title = await page.title();
     await page.emulateMedia({ colorScheme: scheme, media: 'print' });
     const r = await page.evaluate(() => { const cs = (e, p) => getComputedStyle(e)[p], rooms = [...document.querySelectorAll('.print-doc .dx-room')]; return { html: cs(document.documentElement, 'backgroundColor'), body: cs(document.body, 'backgroundColor'), rooms: rooms.length, avoid: rooms.every((x) => cs(x, 'breakInside') === 'avoid'), cont: rooms.some((x) => x.querySelectorAll('tr').length > 1) }; });
     expect(r.html === 'rgb(255, 255, 255)' && r.body === 'rgb(255, 255, 255)', `${scheme}: the printed page is white (html ${r.html}, body ${r.body})`);
