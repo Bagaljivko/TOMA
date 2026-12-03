@@ -1977,7 +1977,7 @@ svg.ln.wait line { stroke: var(--muted); stroke-dasharray: 6 4; } svg.ln.idea li
 /* the full-screen map */
 .cn-ov { position: fixed; inset: 0; z-index: 1300; background: var(--bg); }
 .cn-ov-view { position: absolute; inset: 0; overflow: hidden; touch-action: none; }
-.cn-ov-pan { position: absolute; left: 0; top: 0; width: 1120px; transform-origin: 0 0; will-change: transform; } .cn-ov-pan .cn-map { margin: 0; }
+.cn-ov-pan { position: absolute; left: 0; top: 0; width: 1120px; transform-origin: 0 0; } /* no will-change: a 1120 px layer promoted and scaled on a phone GPU drops tiles (black holes after a few taps) */ .cn-ov-pan .cn-map { margin: 0; }
 .cn-ov-t { position: absolute; left: max(12px, env(safe-area-inset-left)); top: max(12px, env(safe-area-inset-top)); background: var(--surface); color: var(--text); box-shadow: 0 0 0 1px var(--line-strong); }
 .cn-ov-h { position: absolute; left: max(12px, env(safe-area-inset-left)); bottom: max(12px, env(safe-area-inset-bottom)); background: var(--surface); color: var(--muted); box-shadow: 0 0 0 1px var(--line); font-weight: 500; }
 .cn-ov-x { position: absolute; right: max(12px, env(safe-area-inset-right)); top: max(12px, env(safe-area-inset-top)); width: 44px; height: 44px; border-radius: var(--r-pill); display: grid; place-items: center; background: var(--surface); color: var(--text); box-shadow: 0 0 0 1px var(--line-strong); }
@@ -2122,3 +2122,6 @@ body:has(.cn-ov) .sheet-back { z-index: 1400; }
 .cn-exhint { margin: 10px 2px 0; color: var(--muted); font-size: calc(12.5px * var(--ts)); font-style: italic; } .cn-exhint + .cn-ex { margin-top: 4px; }
 /* N9l restore points: the lines under the date wrap instead of running off a phone */
 .rp-sheet .set-t { min-width: 0; } .rp-sheet .set-t small { white-space: normal; overflow-wrap: anywhere; }
+/* A Povezivanja card over the map / lists: a plain darker scrim, no backdrop blur of an animated page (a blurred, animating backdrop starved the GPU on phones: blurred sheets, black map tiles), and the map's loops hold still while the card is open. */
+.sheet-back:has(.cn-sh) { -webkit-backdrop-filter: none; backdrop-filter: none; background: rgba(10, 10, 11, .58); }
+body:has(.sheet-back .cn-sh) .cn-map *, body:has(.sheet-back .cn-sh) .cn-map { animation-play-state: paused !important; }
