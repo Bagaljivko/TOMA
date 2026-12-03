@@ -12,5 +12,4 @@ export default {
  'ex.leaveText': 'The sample disappears from this device. Your real data is not touched. You can bring it back in Settings → Advanced.',
  'sync.sampleWhat': 'The sample stays on this device only: it is not sent to Drive and colleagues do not see it. Your real data syncs as usual.',
  'sync.what': 'Your data is kept in the folder "TOMA" on your Google Drive. The sample (if on) stays on this device only.',
- 'gl.sample': 'This is a sample: the guide link is not stored in Drive. See how it looks.',
 };

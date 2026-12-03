@@ -12,5 +12,4 @@ export default {
  'ex.leaveText': 'Primer nestaje sa ovog uređaja. Tvoji pravi podaci se ne diraju. Primer možeš vratiti u Podešavanja → Napredno.',
  'sync.sampleWhat': 'Primer ostaje samo na ovom uređaju: ne šalje se na Drive i ne vide ga kolege. Tvoji pravi podaci se sinhronizuju kao i uvek.',
  'sync.what': 'Podaci se čuvaju u fascikli „TOMA“ na tvom Google Drive-u. Primer (ako je uključen) ostaje samo na ovom uređaju.',
- 'gl.sample': 'Ovo je primer: link za vodiča se ne čuva na Drive-u. Pogledaj kako izgleda.',
 };
