@@ -9,6 +9,11 @@ export const KNOWN = {
     tests: ['55-chaos: chaos replay QA2-B2 (CHAOS_REPLAY=1; timing-dependent, not in the gate)'],
     chaos: { dev: 'tablet', home: '#/rute', seed: 1998649585, steps: 40, match: /reading '0'|Invalid LatLng/ },
   },
+  'QA2-B4': {
+    what: 'A closed sheet gives its history entry back with an asynchronous history.go(-1) (~80 ms timer, then the traversal). A screen change made while that step is in flight — a tap on a tab right after closing a sheet on a busy phone, or nav.js go() to an outside link — is undone: the step lands after it and takes the person back. (The preview had the same race, fixed as QA2-B3 with leaveTo; tabs and nav.js go() are not covered — parked by the user.)',
+    repro: 'phone: Grupe → a group → Roditelji → close the sheet with ✕, and tap the Sobe tab while the sheet is stepping back (57-sheetnav holds the app\'s history.go until the tap has happened, then lets it run): the app ends on the group, not on Sobe.',
+    tests: ['57-sheetnav: a tab tapped while a closed sheet steps back in history still changes the screen'],
+  },
 };
 /** Runs a check that may hit a listed bug. fn throws on failure. Returns a note when the known bug showed; throws when it did not (fixed) or when a different failure came. */
 export async function knownBug(id, fn, { match } = {}) {
