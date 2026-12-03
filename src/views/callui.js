@@ -101,7 +101,7 @@ export function callSummarySheet({ groupId = null } = {}) {
     if (!body) return;
     const left = placeholdersLeft(body.value), L = host.querySelector('[data-left]');
     L.hidden = !left.length; L.textContent = left.length ? t('cs.left', { l: left.join(' ') }) : '';
-    const to = host.querySelector('[data-to]').value.trim(), m = mailtoUrl({ to, subject: subject.value, body: body.value });
+    const to = host.querySelector('[data-to]').value.trim(), m = mailtoUrl({ to, subject: markOut(subject.value), body: markOut(body.value) });
     const a = host.querySelector('[data-mailto]');
     a.hidden = m.tooLong; host.querySelector('[data-long]').hidden = !m.tooLong;
     a.setAttribute('href', m.tooLong ? '#' : m.url);

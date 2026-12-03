@@ -49,7 +49,7 @@ async function handoff(x, contact, text, ch) {
     try { if (navigator.share) { await navigator.share({ text }); return true; } } catch (e) { if (e?.name === 'AbortError') return false; } /* out:ok — text marked where built / not message text */
     try { await navigator.clipboard.writeText(text); toast(t('mi5.copied')); return true; } catch { toast(t('rem.selectCopy')); return false; } /* out:ok — text marked where built / not message text */
   }
-  const h = nudgeHandoff(ch, text, contact?.phone || '', os);
+  const h = nudgeHandoff(ch, text, contact?.phone || '', os); /* out:ok — text is marked by markOut() at the top of handoff() */
   if (h.copy) { try { await navigator.clipboard.writeText(text); toast(t('mi5.copied'), { ms: 5000 }); } catch { /* the chat still opens */ } } /* out:ok — text marked where built / not message text */
   go(h.url); return true;
 }

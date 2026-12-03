@@ -101,7 +101,7 @@ export function allotSheet(hotelId) {
     read();
     const plan = all('plan')[0] || {};
     const text = markOut(allotmentText(hotelId, rows, { when: [plan.date && dateRange(plan.date, plan.returnDate), nn && tn('dx.nights', nn)].filter(Boolean).join(' · ') }));
-    const links = shareLinks(text), r = B.closest('.sheet').querySelector('.sheet-f .btn').getBoundingClientRect();
+    const links = shareLinks(text), r = B.closest('.sheet').querySelector('.sheet-f .btn').getBoundingClientRect(); /* out:ok — text was marked by markOut() where it is built (line above) */
     menu([
       { label: t('kt.mail'), icon: 'file', onClick: () => go(`mailto:${encodeURIComponent(h.email || '')}?subject=${encodeURIComponent(t('al.msgTitle', { hotel: h.name }))}&body=${encodeURIComponent(text)}`) }, /* out:ok — text marked where built / not message text */
       { label: 'Viber', icon: 'chat', onClick: () => go(links.viber) },

@@ -4,7 +4,7 @@
 import { markNote, markOut } from '../demomark.js';
 import { live, isCancelled } from '../cancel.js';
 import { field, formData } from '../fields.js';
-import { all, get, create, update, updateMany, removeMany, restore, undoTop, currentUser, local, pageSpace, dump } from '../store.js';
+import { all, get, create, update, updateMany, removeMany, restore, undoTop, currentUser, local, pageSpace, dump, demoMode } from '../store.js';
 import { hostedParentsUrl, revokeHostedParents } from '../hosted.js';
 import { t, tn } from '../i18n.js';
 import { pimg, esc, icon, fullName, layout, sheet, bindMenu, menu, toast, modKey, resizer, isTyping, fmtAgo, seg, onSeg, confirmSheet, meBtn, fmtDate, closeTopSheet } from '../ui.js';
@@ -12,7 +12,7 @@ import { groupColor, groupPax, groupStatus, vehicleColor, hhmm, dateRange, planS
 import { validate } from '../schema.js';
 import { openProfile } from './profiles.js';
 import { commsSheet } from './commsui.js';
-import { travelerPackage, encodePkg, viewerUrl, pkgSig, sameSig } from '../share.js';
+import { travelerPackage, encodePkg, viewerUrl, pkgSig, sameSig, demoPkg } from '../share.js';
 import { qrSvg } from '../feedback.js';
 import { openPreview, closePreview, previewLinks, firstMinOf } from '../preview.js';
 import { packingTemplate } from './trip.js';
@@ -479,7 +479,7 @@ export function previewGroup(g) {
 }
 export async function parentsSheet(g) {
   if (!g) return;
-  const pkg = pkgFor(g), url = (await hostedParentsUrl(g, pkg, { space: pageSpace })) || viewerUrl(await encodePkg(pkg)), adult = g.kind !== 'school'; // a short link kept on the planner's Drive when possible, else the self-contained one
+  const pkg = pkgFor(g), url = (await hostedParentsUrl(g, pkg, { space: pageSpace })) || viewerUrl(await encodePkg(demoMode() ? demoPkg(pkg) : pkg)), adult = g.kind !== 'school'; // a short link kept on the planner's Drive when possible, else the self-contained one
   const mark = () => update(g.id, { parentsLinkAt: Date.now(), parentsLinkSig: pkgSig(pkg), parentsLinkMin: firstMinOf(pkg) ?? null });
   let qr = ''; try { qr = await qrSvg(url, 3); } catch {}
   const stale = linkStale(g);

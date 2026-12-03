@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 
-const PAT = /(?<!LABEL = \{ )clipboard\.writeText|navigator\.share\(|wa\.me|viber:|sms:|mailto:/;
+const PAT = /(?<!LABEL = \{ )clipboard\.writeText|navigator\.share\(|wa\.me|viber:|sms:|mailto:|mailtoUrl\(|takeMail\(|shareLinks\(|sendLinks\(|nudgeHandoff\(|routeLinks\(/;
 const SKIP = new Set(['src/ui.js', 'src/links.js', 'src/reminder.js', 'src/nudge.js', 'src/followup.js', 'src/feedback.js']); // pure builders / icon paths; callers mark
 function walk(d, out = []) { for (const f of readdirSync(d)) { const p = join(d, f); statSync(p).isDirectory() ? walk(p, out) : p.endsWith('.js') && out.push(p); } return out; }
 
@@ -15,7 +15,7 @@ test('every copy / share / chat / mail line marks its text or is flagged out:ok'
     readFileSync(f, 'utf8').split('\n').forEach((l, i) => {
       if (/^\s*(\/\/|\*)/.test(l) || !PAT.test(l)) return;
       if (/const LABEL/.test(l)) return;
-      if (/markOut\(|markLetter\(|out:ok/.test(l)) return;
+      if (/markOut\(|markLetter\(|markPkg\(|out:ok\s+—\s+\S/.test(l)) return;
       bad.push(`${f}:${i + 1}`);
     });
   }

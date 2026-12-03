@@ -1,6 +1,6 @@
 // Rute — map with one colour per vehicle, numbered stops, stop list with ETAs and load, plan summary.
 // Desktop: vehicles + stops | map | groups + unserved (resizable). Tablet: list | map. Phone: map + draggable sheet.
-import { all, get, update, undoTop, local } from '../store.js';
+import { all, get, update, undoTop, local, demoMode } from '../store.js';
 import { markOut } from '../demomark.js';
 import { t, tn } from '../i18n.js';
 import { esc, icon, fmtNum, fmtClock, fmtDur, fmtDate, fullName, layout, sheet, menu, bindMenu, toast, resizer, isTyping, haptic, sheetOpen, meBtn, closeTopSheet } from '../ui.js';
@@ -10,7 +10,7 @@ import { loadLeaflet, addBaseMap } from '../map.js';
 import { driverOf } from '../schema.js';
 import { propose, apply, pathKm } from '../optimize.js';
 import { navItems, navigate, navBtn } from './navui.js';
-import { driverPackage, encodePkg, viewerUrl, pkgSig } from '../share.js';
+import { driverPackage, encodePkg, viewerUrl, pkgSig, demoPkg } from '../share.js';
 import { isChange, sentPatch } from '../changes.js';
 import { go } from '../nav.js';
 import { tripDays, tripInfo, returnInfo, backOrderOk, parseClock } from '../days.js';
@@ -495,7 +495,7 @@ export async function sendSheet(vehicleId, legId) {
   const leg = legId ? get(legId) : null; // the way home has its own sheet
   const pkg = driverPackage(vehicleId, { leg }), v = get(vehicleId), drv = driverOf(v);
   if (!pkg) { toast(t('drv.noRoute')); return; }
-  const url = viewerUrl(await encodePkg(pkg));
+  const url = viewerUrl(await encodePkg(demoMode() ? demoPkg(pkg) : pkg)); // a sample trip's link says so (the page then marks what it sends PRIMER)
   const first = (drv?.name || '').split(' ')[0];
   const plan = all('plan')[0] || {};
   const rec = leg || v, changed = isChange(rec, v, pkgSig(pkg)); // 6.8: remember what was sent; a re-send says "changed"

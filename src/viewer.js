@@ -2,7 +2,7 @@
 // (no intro, tour, sync or sample data). The package is kept on the phone (device-only `local`), so it opens offline,
 // and wiped after its expiry (return date + 3 days).
 import { local as real } from './store.js';
-import { markOut } from './demomark.js';
+import { markOutText } from './outmark.js';
 import { t, tn } from './i18n.js';
 import { esc, icon, sheet, toast, menu } from './ui.js';
 import { startNoAutofill } from './noautofill.js';
@@ -155,7 +155,11 @@ function backBar(pkg) {
   el.prepend(b);
 }
 function render(pkg) { paintPkg(pkg); banner(); backBar(pkg); }
+// What leaves this page is marked PRIMER only when the PACKAGE says it was made from the sample — never because of this phone's own sample mode (a real driver on a fresh phone would send PRIMER).
+let pkgDemo = false;
+const markOut = (text) => markOutText(text, pkgDemo, t('ex.markPrefix'));
 function paintPkg(pkg) {
+  pkgDemo = !!pkg.demo;
   brandId = pkg.ac || ''; paintBrand();
   document.title = t(pkg.k === 'gd' ? 'gl.v.title' : pkg.k === 'trv' ? (pkg.gk === 'school' ? 'vw.titleParents' : 'vw.titleTravelers') : 'vw.titleDriver');
   if (pkg.k === 'trv') return renderTrv(pkg);
@@ -190,7 +194,7 @@ function paintPkg(pkg) {
     else if (b.dataset.nav) { const s = stops[+b.dataset.nav]; navigate({ lat: s.lat, lng: s.lng, name: s.name }); }
     else if (b.dataset.count) countSheet(stops[+b.dataset.count], { key, counts, who: pkg.veh[0], ap: pkg.ap, redraw: () => render(pkg) });
     else if (b.dataset.act === 'route') {
-      const links = routeLinks(stops);
+      const links = routeLinks(stops); /* out:ok — map route URLs, no message text */
       if (links.length === 1) go(links[0], true);
       else menu(links.map((u, i) => ({ label: t('vw.part', { n: i + 1, of: links.length }), icon: 'map', onClick: () => go(u, true) })), { title: t('vw.route') });
     } else if (b.dataset.act === 'cal') calendar();
@@ -226,6 +230,7 @@ function countSheet(s, { key, counts, who, ap, redraw }) {
 
 // ---------------- the guide's page (plan 3c) ----------------
 function renderGd(pkg) {
+  pkgDemo = !!pkg.demo;
   const key = keyOf(pkg), counts = local.get('view-count-' + key, {});
   const stops = pkg.s.map(([k, name, city, address, lat, lng, min, board, drop, veh], i) => ({ i, kind: KIND[k] || 'pickup', name, city, address, lat, lng, min, board: board || [], drop: drop || 0, veh }));
   const pax = pkg.p.map(([name, age, room, pickup, health, gName, gPhone, flag], i) => ({ i, name, age, room, pickup, health, gName, gPhone, flag }));
@@ -353,6 +358,7 @@ function renderGd(pkg) {
 
 // ---------------- parents' / travelers' page (plan 3b) ----------------
 function renderTrv(pkg) {
+  pkgDemo = !!pkg.demo;
   const key = keyOf(pkg), adult = pkg.gk !== 'school'; shownKey = key;
   const ticks = new Set(local.get('view-pack-' + key, []).map((x) => (typeof x === 'number' ? pkg.pk[x] : x)).filter(Boolean)); // ticks are kept by the item's text, so a changed list keeps the right ones
   const stops = pkg.s.map(([name, city, address, lat, lng, min], i) => ({ i, name, city, address, lat, lng, min }));
