@@ -1,4 +1,5 @@
 // Shell helpers shared by main.js and the views: theme, keyboard shortcuts sheet, command palette, install banner.
+import { GUIDE, openGuide } from './screenguide.js';
 import { all, local, undoStep, redoStep, undoDepth, demoMode } from './store.js';
 import { resetPrimer, leavePrimer, tryPrimer } from './primer.js';
 import { faqSheet } from './views/faqui.js';
@@ -39,7 +40,7 @@ export function openPalette(go) {
     { ic: 'star', label: t('ex.try'), run: () => tryPrimer() },
     { ic: 'link', label: t('cn.title'), run: () => go('#/podesavanja/povezivanja') },
     { ic: 'info', label: t('fq.menu'), run: faqSheet },
-    { ic: 'list', label: t('how.title'), run: () => go('#/kako-radi') },
+    { ic: 'list', label: t('how.title'), kw: t('how.kw'), run: () => go('#/kako-radi') },
     ...(demoMode() ? [{ ic: 'undo', label: t('ex.reset'), run: resetPrimer }, { ic: 'back', label: t('ex.leave'), run: leavePrimer }] : []),
     { ic: 'play', label: t('tour.title'), run: () => startTour(go) },
     { ic: 'play', label: t('tour.moreTitle'), run: () => startTour(go, 'more') },
@@ -63,9 +64,10 @@ export function openPalette(go) {
     items = [
       ...here.filter((a) => m(a.label)),
       ...screens.filter(([, , l]) => m(l)).map(([href, ic, l]) => ({ ic, label: l, sub: t('pal.screen'), sec: t('pal.s.screens'), run: () => go(href) })),
+      ...(q.length > 1 ? GUIDE.filter((g) => m(t(`guide.${g.id}.n`)) || m(t(`how.kw.${g.id}`))).map((g) => ({ ic: g.icon, label: t(`guide.${g.id}.n`), sub: t('how.title'), sec: t('how.title'), run: () => openGuide(g.id) })) : []),
       ...all('group').filter((g) => m(g.name)).slice(0, 5).map((g) => ({ ic: 'users', label: g.name, sub: t('pal.group'), sec: t('pal.s.groups'), run: () => go(`#/grupe/${g.id}`) })),
       ...(q.length > 1 ? all('passenger').filter((p) => m(fullName(p))).slice(0, 8).map((p) => ({ ic: 'user', label: fullName(p), sub: all('group').find((g) => g.id === p.groupId)?.name || '', sec: t('pal.s.pax'), run: () => go(`#/grupe/${p.groupId}?p=${p.id}`) })) : []),
-      ...actions.filter((a) => m(a.label)).map((a) => ({ ...a, sub: t('pal.action'), sec: t('pal.s.actions') })),
+      ...actions.filter((a) => m(a.label) || (a.kw && m(a.kw))).map((a) => ({ ...a, sub: t('pal.action'), sec: t('pal.s.actions') })),
     ];
     idx = Math.min(idx, Math.max(0, items.length - 1));
     list.innerHTML = items.map((it, i) => `${it.sec !== items[i - 1]?.sec ? `<div class="pal-sec" role="presentation">${esc(it.sec)}</div>` : ''}<button type="button" role="option" class="pal-it ${i === idx ? 'on' : ''}" data-i="${i}" aria-selected="${i === idx}">${icon(it.ic)}<span><b>${esc(it.label)}</b><small>${esc(it.sub)}</small></span></button>`).join('') || `<p class="hint">${esc(t('common.noResults'))}</p>`;

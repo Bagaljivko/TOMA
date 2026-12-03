@@ -135,3 +135,18 @@ await t('screen guide: "Preuzmi primer" on the cards that name a document — So
   }
   expect((await snap()) === before, 'downloading samples changes nothing: ' + before + ' vs ' + await snap());
 });
+
+await t('screen guide: the page is grouped by screen (screen card first, then its features) and Povezivanja closes the list; Ctrl+K finds the page by "kako", "primer", "pomoć" and a card by a feature or document word ("rooming" → Sobe)', { ...DESK }, async (page) => {
+  await go(page, '#/kako-radi');
+  const groups = await page.locator('.how-g').evaluateAll((els) => els.map((e) => [e.dataset.howGroup, [...e.querySelectorAll('[data-guide]')].map((b) => b.dataset.guide).join('+')].join(':')));
+  expect(groups.join() === 'pregled:pregled,grupe:grupe+uplate,rute:rute,sobe:sobe,reci:reci,podaci:podaci+profili+dokumenti,povezivanja:', 'groups: ' + groups);
+  for (const q of ['kako', 'primer', 'pomoć']) {
+    await go(page, '#/pregled'); await page.keyboard.press('Control+k'); await page.locator('[data-pal]').fill(q);
+    expect(/Kako agencija radi u TOMI/.test(await page.locator('.pal-list').innerText()), `Ctrl+K "${q}" finds the page`);
+    await page.keyboard.press('Escape');
+  }
+  await go(page, '#/pregled'); await page.keyboard.press('Control+k'); await page.locator('[data-pal]').fill('rooming'); await page.locator('.pal-it').first().waitFor();
+  expect(/Sobe/.test(await page.locator('.pal-list').innerText()), 'a document word finds its card');
+  await page.locator('.pal-it', { hasText: 'Sobe' }).first().click(); await page.locator('.sheet.cn-sh').waitFor();
+  expect(/Sobe/.test(await page.locator('.sheet.cn-sh h2, .sheet.cn-sh .sheet-t').first().innerText()), 'the Sobe card opens from the palette');
+});

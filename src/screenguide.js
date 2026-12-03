@@ -3,7 +3,7 @@
 import { t } from './i18n.js';
 import { cardSheet } from './views/cardui.js';
 import { GUIDE, guideOf } from './guidelist.js';
-export { GUIDE, GUIDE_IDS, guideOf } from './guidelist.js';
+export { GUIDE, GUIDE_IDS, GROUPS, guideOf } from './guidelist.js';
 
 /** Open the card of one screen (the sheet is returned). */
 export function openGuide(id, extra = {}) {
