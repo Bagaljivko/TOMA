@@ -2110,6 +2110,13 @@
       "items": [
         "Reminder sheet with no one owing shows only the 'nobody owes' note and Close — no text box, no Viber / WhatsApp / SMS, no copy."
       ]
+    },
+    {
+      "id": "FU.2",
+      "src": "user request 2026-12-04 ~00:45 Belgrade (via the orchestrator)",
+      "title": "Call follow-up that is relatable to the call: the e-mail opens with the call's own topic (verified against the planner's words) and closes with the ONE thing to answer, the subject carries the topic; the chat nudge (Viber/WhatsApp/SMS) says the e-mail was sent, names the topic and asks the one thing to confirm — never a price or number, a person's name, health/diet, an address or phone (privacy guard, tested per class; this reverses part of the 2026-12-01 'no call details in chat' decision at the user's request); the personal lines come in the SAME call-summary request (one generateContent per memo, tested); expert read (agency expert + tech-privacy) and before/after samples for the user before release",
+      "status": "planned — built on claude/f-fu2 (src/fuhook.js guard, composeBody topic/ask, nudgeText hook); needs the expert read, samples for the user, then the full verify",
+      "effort": "M"
     }
   ],
   "done_recently": [

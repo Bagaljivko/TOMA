@@ -119,6 +119,8 @@ export function buildCallRequest(text, { today = '', groups = [], lang = 'sr', b
   const prompt = `${hear}Ovo je pričanje turističkog agenta ("planera") odmah posle poziva sa klijentom. Beleške piši bezlično ili u prvom licu (nikad „planer je bio…“), bez roda govornika, i uvek „e-mail“ (nikad „mejl“). Ne izmišljaj ništa: koristi SAMO ono što je u tekstu. Vrati JSON:
 - "summary": detaljan sažetak poziva, srpskom latinicom, u 5–12 kratkih tačaka (ko, šta je rečeno, brojevi, rokovi, otvorena pitanja).
 - "brief": jedna kratka rečenica o čemu je bio razgovor.
+- "topic": o čemu je bio razgovor, kao KRATKA imenička fraza koja staje iza „razgovor o“ (npr. „ekskurziji na Zlatarsko jezero za šesti, sedmi i osmi razred“, u lokativu), bez brojeva, bez cena, bez imena i prezimena ljudi i dece, bez zdravstvenih podataka; i "topicQuote" (3–15 TAČNIH reči iz teksta na kojima to počiva). Prazno ako nije jasno.
+- "ask": JEDNA stvar koju klijent treba da potvrdi, kao kratak nastavak rečenice „Molim Vas da mi javite …“ (npr. „da li je april ili maj“, „tačan broj učenika“), samo ako je u tekstu rečeno da klijent to treba da potvrdi; bez brojeva i cena, bez imena; i "askQuote" (3–15 TAČNIH reči iz teksta). Prazno ako nije rečeno.
 - "obstacles": prepreke, problemi i prigovori koje je klijent pomenuo (kratke stavke; prazno ako ih nije bilo).
 - "budget": budžet ili cena koju je klijent pomenuo, tačno kako je rečeno (npr. „330 evra po detetu“); prazno ako nije pomenut.
 - "dates": datumi i rokovi koji su pomenuti (kratke stavke, tačno kako su rečeni).
@@ -138,7 +140,7 @@ Ne piši ime primaoca, pozdrav ni potpis. Ne prepisuj lične podatke dece (JMBG,
   return {
     contents: [{ role: 'user', parts: [{ text: prompt }, ...(audio ? clips.map((c) => ({ inline_data: { mime_type: c.mime, data: c.base64 } })) : [{ text: `Pričanje planera:\n${String(text).slice(0, 30000)}` }]) ] }],
     generationConfig: { temperature: 0, maxOutputTokens: 4096, responseMimeType: 'application/json',
-      responseSchema: { type: 'OBJECT', properties: { ...(audio ? { transcript: { type: 'STRING' } } : {}), summary: { type: 'STRING' }, brief: { type: 'STRING' }, obstacles: { type: 'ARRAY', items: { type: 'STRING' } }, budget: { type: 'STRING' }, dates: { type: 'ARRAY', items: { type: 'STRING' } }, who: { type: 'OBJECT', properties: { name: { type: 'STRING' }, org: { type: 'STRING' } } }, discussed: list, promised: list, toConfirm: list, important: { type: 'ARRAY', items: { type: 'OBJECT', properties: { text: { type: 'STRING' }, quote: { type: 'STRING' }, sub: { type: 'STRING' } }, required: ['text', 'quote'] } }, ...(before ? { contradicts: list } : {}),
+      responseSchema: { type: 'OBJECT', properties: { ...(audio ? { transcript: { type: 'STRING' } } : {}), summary: { type: 'STRING' }, brief: { type: 'STRING' }, topic: { type: 'STRING' }, topicQuote: { type: 'STRING' }, ask: { type: 'STRING' }, askQuote: { type: 'STRING' }, obstacles: { type: 'ARRAY', items: { type: 'STRING' } }, budget: { type: 'STRING' }, dates: { type: 'ARRAY', items: { type: 'STRING' } }, who: { type: 'OBJECT', properties: { name: { type: 'STRING' }, org: { type: 'STRING' } } }, discussed: list, promised: list, toConfirm: list, important: { type: 'ARRAY', items: { type: 'OBJECT', properties: { text: { type: 'STRING' }, quote: { type: 'STRING' }, sub: { type: 'STRING' } }, required: ['text', 'quote'] } }, ...(before ? { contradicts: list } : {}),
         tasks: { type: 'ARRAY', items: { type: 'OBJECT', properties: { title: { type: 'STRING' }, group: { type: 'STRING' }, due: { type: 'STRING' }, quote: { type: 'STRING' } }, required: ['title'] } } }, required: audio ? ['transcript', 'summary'] : ['summary'] } },
   };
 }
@@ -205,7 +207,10 @@ export function parseCall(json, notes, { maxItems = MAX_ITEMS, fromAudio = false
   const dates = (Array.isArray(data?.dates) ? data.dates : []).map((x) => clean1(x, 80)).filter(supported).slice(0, 6);
   /* the safety net for the letter: summary lines the planner's own words support (numbers, 60% of the longer words, no hedge/correction) — used under "discussed" only when no item at all survived the checks, so a letter is never the bare frame while the card has key points */
   const keyPoints = summary.split('\n').map((l) => l.replace(/^[•\-\s]+/, '').trim()).filter((l) => l.length >= 12 && numbersCovered(l, notes) && (!fromAudio || !/\d/.test(l) || (liveOk && numbersCovered(l, liveL))) && wordSupport(l, notes) >= 0.6 && !corrected(l, notes) && !approx(l, notes) && !HEDGE.test(l)).slice(0, 5);
-  return { summary, items: capped, tasks, contradicts, spoken, brief, obstacles, budget, dates, keyPoints, ...(fromAudio ? { transcript } : {}) };
+  /* FU.2: the personal lines — each must be said by the planner (a verbatim quote of 3+ words, 60% of its longer words, every number covered) before it can open the e-mail or reach a chat line (fuhook.js then decides what may travel) */
+  const hookLine = (text, quote) => { const t = clean1(text, 120); return t && quoteFound(quote, notes) && numbersCovered(t, notes) && wordSupport(t, notes) >= 0.6 && !corrected(t, notes) ? t.replace(/[.!\s]+$/, '') : ''; };
+  const hook = { topic: hookLine(data?.topic, data?.topicQuote), ask: hookLine(data?.ask, data?.askQuote) };
+  return { summary, items: capped, tasks, contradicts, spoken, brief, obstacles, budget, dates, keyPoints, hook, ...(fromAudio ? { transcript } : {}) };
 }
 
 // ---------------- the letter ----------------
@@ -225,15 +230,15 @@ export function buildSubject(topic = '', lang = 'sr', kind = '') {
  * The draft body from the verified pieces. `items` are the ones switched on; the frame text is fixed. Unfilled parts stay out — nothing is guessed.
  * greeting / signature are what the planner typed ('' → a neutral default / a visible "[ime]" placeholder so a blank is never sent unnoticed).
  */
-export function composeBody({ greeting = '', discussed = [], promised = [], toConfirm = [], important = [], notOffer = true, intro = '' } = {}, lang = 'sr') { // (no signature: the letter ends on the regards line)
+export function composeBody({ greeting = '', discussed = [], promised = [], toConfirm = [], important = [], notOffer = true, intro = '', topic = '', ask = '' } = {}, lang = 'sr') { // (no signature: the letter ends on the regards line)
   const x = (k) => T(k, lang), bullets = (l) => l.map((i) => `• ${i}`);
-  const L = [greeting.trim() || x('fu.greetingDefault'), '', intro || x('fu.thanks')];
+  const L = [greeting.trim() || x('fu.greetingDefault'), '', intro || (topic ? x('fu.thanksTopic').replace('{topic}', topic) : x('fu.thanks'))]; // FU.2: the opening line names what THIS call was about (when the planner's own words said it)
   if (discussed.length) L.push('', x('fu.discussed'), ...bullets(discussed));
   if (important.length) L.push('', x('fu.important'), ...bullets(important)); // what the client said must be known for the stay (allergies, diet…): its own point, never buried
   if (promised.length) L.push('', x('fu.promised'), ...bullets(promised));
   if (toConfirm.length) L.push('', x(toConfirm.length === 1 ? 'fu.confirm1' : 'fu.confirm'), ...bullets(toConfirm)); // one item: a plain heading
   else L.push('', x('fu.confirmGeneric'));
-  L.push('', x('fu.close'));
+  L.push('', ask && !intro ? x('fu.closeAsk').replace('{ask}', ask) : x('fu.close')); // FU.2: the close names the ONE thing to answer, not a generic line
   if (notOffer) L.push(x('fu.notOffer'));
   L.push('', x('fu.regards')); // the draft ends exactly here (user, 2026-12-03): no name, no agency, no placeholder — the planner signs in the mail program
   return L.join('\n');

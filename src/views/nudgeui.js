@@ -4,6 +4,7 @@
 import { local } from '../store.js';
 import { markOut } from '../demomark.js';
 import { all } from '../store.js';
+import { live } from '../cancel.js';
 import { t, getLang } from '../i18n.js';
 import { esc, icon, toast } from '../ui.js';
 import { getTake, markNudge, markReply, markAskEmail } from '../takes.js';
@@ -17,7 +18,8 @@ const contactOf = (x) => { const w = whoState(x); return w.kind === 'matched' ||
 const chans = () => { const v = local.get('nudge-ch', {}); return v && typeof v === 'object' ? v : {}; };
 export const channelFor = (contact) => (NUDGE_CHANNELS.includes(chans()[contact?.id || '']) ? chans()[contact.id] : 'viber'); // the last channel used for this person, device-only; default Viber
 const remember = (contact, ch) => { if (contact?.id) local.set('nudge-ch', { ...chans(), [contact.id]: ch }); };
-const words = (x) => ({ signer: local.get('user', null)?.name || '', agency: all('plan')[0]?.agency || '', lang: getLang() === 'en' ? 'en' : 'sr' });
+const names = () => [...all('passenger', live(() => true)).map((p) => `${p.firstName || ''} ${p.lastName || ''}`.trim()), ...all('contact', live(() => true)).map((c) => c.name || '')].filter(Boolean);
+const words = (x) => ({ signer: local.get('user', null)?.name || '', agency: all('plan')[0]?.agency || '', lang: getLang() === 'en' ? 'en' : 'sr', hook: x?.hook || null, names: names() }); // FU.2: the call's topic / the one thing to confirm, guarded again in nudgeText
 export const nudgeBody = (x) => nudgeText(words(x));
 
 /** The status + draft + switch + pill block for a card whose e-mail was marked as sent. '' when there is nothing to show. */

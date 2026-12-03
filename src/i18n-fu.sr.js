@@ -3,6 +3,9 @@
 export default {
  'fu.subject': 'Hvala na razgovoru',
  'fu.greetingDefault': 'Poštovani,',
+ 'fu.subjectAbout': "Hvala na razgovoru o {topic}",
+ 'fu.thanksTopic': "Hvala Vam na razgovoru o {topic}.",
+ 'fu.closeAsk': "Kad budete u prilici, molim Vas da mi javite {ask}, a mi ćemo Vam odmah poslati sledeći korak.",
  'fu.thanks': 'Hvala Vam na izdvojenom vremenu i razgovoru.',
  'fu.discussed': 'Ukratko, razgovarali smo o sledećem:', 'fu.important': 'Posebni zahtevi koje smo zabeležili (ishrana, alergije i slično):',
  'fu.promised': 'Sa naše strane, prema razgovoru:',

@@ -6,15 +6,20 @@
 //  • no e-mail address but a phone → "Pitaj za e-mail" (a short message that asks for the address); no phone → the message button is still there (the rep picks the chat in the app, user 2026-12-03).
 // Pure: no store, no DOM. The last channel per contact is a device preference kept by the screens with `local`.
 import { sendLinks, chatNumber } from './links.js';
+import { safeHook } from './fuhook.js';
 
 export const NUDGE_CHANNELS = ['viber', 'whatsapp', 'sms'];
 /** The closing (user, 2026-12-03): "Pozdrav, {first name}" / "Regards, {first name}" — no agency, no "Srdačan pozdrav"; with no name just "Pozdrav,". */
 const closing = (signer = '', lang = 'sr') => { const first = String(signer || '').trim().split(/\s+/)[0] || ''; const w = lang === 'en' ? 'Regards,' : 'Pozdrav,'; return `\n${w}${first ? ' ' + first : ''}`; };
 /** The nudge: short, formal "Vi", no call details, true whichever goes first. Wording checked by the agency expert (2026-12-01): the greeting is always the neutral "Poštovani," (the contact's gender is not known and the chat app shows who it goes to; the rep can edit the prefilled text), no "danas" (it may go out the next day), "spam (neželjenu poštu)", the closing "Pozdrav, {first name}" (user, 2026-12-03). */
-export function nudgeText({ signer = '', lang = 'sr' } = {}) {
-  return lang === 'en'
-    ? `Dear Sir or Madam, thank you for our conversation. An overview of everything we agreed has been sent to your e-mail address. Please read it and reply with a short confirmation. If it is not in your inbox, please check your spam folder.${closing(signer, 'en')}`
-    : `Poštovani, hvala Vam na razgovoru. Na Vašu e-mail adresu poslat je pregled svega što smo dogovorili. Molim Vas da ga pročitate i odgovorite kratkom potvrdom. Ako poruke nema u prijemnom sandučetu, proverite spam (neželjenu poštu).${closing(signer, 'sr')}`;
+export function nudgeText({ signer = '', lang = 'sr', hook = null, names = [] } = {}) {
+  /* FU.2 (user request 2026-12-04, reverses part of the 2026-12-01 "no call details in chat"): the line may name the call's TOPIC and the ONE thing to confirm — nothing else. The privacy guard runs again
+     here (no number, no name, no health word, no address) so a bad value can never reach a chat app; with nothing safe the text is exactly the generic one. */
+  const { topic, ask } = hook ? safeHook(hook, { names }) : { topic: '', ask: '' };
+  if (lang === 'en') {
+    return `Dear Sir or Madam, thank you for our conversation${topic ? ` about ${topic}` : ''}. An overview of everything we agreed has been sent to your e-mail address. ${ask ? `When you have a moment, please just let me know ${ask}.` : 'Please read it and reply with a short confirmation.'} If it is not in your inbox, please check your spam folder.${closing(signer, 'en')}`;
+  }
+  return `Poštovani, hvala Vam na razgovoru${topic ? ` o ${topic}` : ''}. Na Vašu e-mail adresu poslat je pregled svega što smo dogovorili. ${ask ? `Kad budete u prilici, samo mi javite ${ask}.` : 'Molim Vas da ga pročitate i odgovorite kratkom potvrdom.'} Ako poruke nema u prijemnom sandučetu, proverite spam (neželjenu poštu).${closing(signer, 'sr')}`;
 }
 /** When there is a phone but no e-mail address: a short message that asks for the address (no first-person verb: gender-neutral for the rep). */
 export function askEmailText({ signer = '', lang = 'sr' } = {}) {

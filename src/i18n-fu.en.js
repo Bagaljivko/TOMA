@@ -2,6 +2,9 @@
 export default {
  'fu.subject': 'Thank you for your time',
  'fu.greetingDefault': 'Dear Sir or Madam,',
+ 'fu.subjectAbout': "Thank you for the conversation about {topic}",
+ 'fu.thanksTopic': "Thank you for our conversation about {topic}.",
+ 'fu.closeAsk': "When you have a moment, please let me know {ask}, and we will send you the next step right away.",
  'fu.thanks': 'Thank you for your time and for the conversation.',
  'fu.discussed': 'In short, we talked about the following:', 'fu.important': 'Special requirements we have noted (diet, allergies and similar):',
  'fu.promised': 'On our side, as discussed:',

@@ -9,6 +9,7 @@
 //  • the letter is composed from the verified items only (src/followup.js); it is kept on the device, without any address, until the planner opens
 //    or dismisses it; TOMA opens the mail app only on a tap and never sends anything.
 // Device-only (`local`): never synced, in no planner copy, no link, no template. Pure logic over injected dependencies — unit-tested.
+import { safeHook, hasHook } from './fuhook.js';
 import { local, currentTripId, audioDel, audioKeys } from './store.js';
 import { eraseRecs, queued } from './recs.js';
 import { MAX_AUDIO_BYTES } from './audio.js';
@@ -17,7 +18,7 @@ export const _useTrip = (f) => { trip = f || (() => currentTripId() || null); };
 let L = local; // tests swap in a memory store (node has no localStorage)
 export const _useStore = (x) => { L = x || local; };
 import { importantOf } from './important.js';
-import { buildCallRequest, parseCall, tasksFromItems, similarTitle, eMail, itemsOn, composeBody, buildSubject, placeholdersLeft, mailtoUrl, fold } from './followup.js';
+import { buildCallRequest, parseCall, tasksFromItems, similarTitle, eMail, itemsOn, composeBody, buildSubject, FU_SUBJECT_MAX, placeholdersLeft, mailtoUrl, fold } from './followup.js';
 import { DICTS } from './i18n.js';
 import { matchGroup, mentionsOf, findWho, MAX_TASKS } from './notes.js';
 import { GeminiError, logRoute } from './gemini.js';
@@ -204,9 +205,10 @@ async function runTake(id, deps) {
       taskIds = picked.length ? createMany(picked.map((t) => ({ type: 'task', title: t.title.trim().slice(0, 200), due: t.due || undefined, groupId: matchGroup(t.group, groups)?.id || gid || undefined, noteId, source: t.promise ? 'promise' : 'ai', ...(t.promise && forWho ? { who: forWho } : {}) }))).map((t) => t.id) : [];
       patch(id, { taskIds });
     }
-    const letter = makeLetter(r.items, { lang, topic: groups.find((g) => g.id === gid)?.name || '' }); // the subject names the school / group when it is known
+    const hook = safeHook(r.hook, { names: [...(deps.people || []).map((p) => p.name), ...(deps.guardNames?.() || [])] }); /* FU.2: what the planner said the call was about / the one thing to confirm — only what the privacy guard lets through */
+    const letter = makeLetter(r.items, { lang, topic: groups.find((g) => g.id === gid)?.name || '', hook }); // the subject names the call's topic (or the school / group when it is known)
     if (getTake(id)?.state === 'ready') return getTake(id);
-    const done = patch(id, { replaces: undefined, ...(answered.model ? { model: answered.model } : {}), calls: (getTake(id)?.calls || 0) + answered.calls, run: undefined, dead: undefined, state: 'ready', audioIds: undefined, audioId: undefined, text: '', lease: undefined, err: undefined, errMsg: undefined, errAt: undefined, errModel: undefined, letter, summary: r.summary.slice(0, 3000), doneAt: Date.now(), nTasks: taskIds.length, checkItems: r.items.filter((i) => !i.on && i.kind !== 'important').slice(0, 8).map((i) => ({ kind: i.kind, text: String(i.text).slice(0, 140) })), ...(importantOf(r.items).length ? { important: importantOf(r.items) } : {}), who: who?.name || '', spoken: r.spoken?.name ? r.spoken : undefined, card: { brief: r.brief, obstacles: r.obstacles, budget: r.budget, dates: r.dates }, taskTitles: madeTitles ?? cur?.taskTitles ?? r.tasks.filter((t) => t.on && t.title.trim()).map((t) => t.title.trim()), items: r.items.filter((i) => i.on).map((i) => ({ kind: i.kind, text: i.text, on: true })), nOff: r.items.filter((i) => !i.on).length + r.tasks.filter((t) => !t.on).length });
+    const done = patch(id, { replaces: undefined, ...(hasHook(hook) ? { hook } : {}), ...(answered.model ? { model: answered.model } : {}), calls: (getTake(id)?.calls || 0) + answered.calls, run: undefined, dead: undefined, state: 'ready', audioIds: undefined, audioId: undefined, text: '', lease: undefined, err: undefined, errMsg: undefined, errAt: undefined, errModel: undefined, letter, summary: r.summary.slice(0, 3000), doneAt: Date.now(), nTasks: taskIds.length, checkItems: r.items.filter((i) => !i.on && i.kind !== 'important').slice(0, 8).map((i) => ({ kind: i.kind, text: String(i.text).slice(0, 140) })), ...(importantOf(r.items).length ? { important: importantOf(r.items) } : {}), who: who?.name || '', spoken: r.spoken?.name ? r.spoken : undefined, card: { brief: r.brief, obstacles: r.obstacles, budget: r.budget, dates: r.dates }, taskTitles: madeTitles ?? cur?.taskTitles ?? r.tasks.filter((t) => t.on && t.title.trim()).map((t) => t.title.trim()), items: r.items.filter((i) => i.on).map((i) => ({ kind: i.kind, text: i.text, on: true })), nOff: r.items.filter((i) => !i.on).length + r.tasks.filter((t) => !t.on).length });
     { const tx = r.transcript || (x.fromTranscript ? x.text : ''); if (noteId && tx && deps.text?.on?.()) Promise.resolve(deps.text.keep(noteId, tx, { trip: x.tripId })).catch(() => {}); } /* a read from the hidden text keeps that text for the new note too */ // MI.15 r3: the cleaned text of the call, on this phone only (audio route only; policy in transcripts.js)
     const clips = clipsOf(x); // the notes exist: the clips go to the planner's own Drive (VA) when that is on and connected, else they are no longer needed on this device
     if (!clips.length || !deps.audio?.keep?.(clips, { tripId: x.tripId, takeId: x.id })) clips.forEach((k) => deps.audio?.del?.(k));
@@ -295,9 +297,10 @@ async function processAddition(x, parent0, deps) {
 export const hasLetterLines = (items) => ['discussed', 'important', 'promised', 'toConfirm'].some((k) => itemsOn(items, k).length > 0);
 
 /** The letter from the verified items only. Greeting stays neutral (no guessed vocative); the address is never part of it. */
-export function makeLetter(items, { lang = 'sr', greeting = '', notOffer = true, topic = '', intro = false, subjectKind = '' } = {}) {
-  const body = composeBody({ greeting, discussed: itemsOn(items, 'discussed'), promised: itemsOn(items, 'promised'), toConfirm: itemsOn(items, 'toConfirm'), important: itemsOn(items, 'important'), notOffer, intro: intro ? (DICTS[lang]?.['fu.dopuna.intro'] || DICTS.sr['fu.dopuna.intro']) : '' }, lang);
-  return { subject: buildSubject(topic, lang, subjectKind), body, lang, nCheck: items.filter((i) => !i.on).length, left: placeholdersLeft(body).length };
+export function makeLetter(items, { lang = 'sr', greeting = '', notOffer = true, topic = '', intro = false, subjectKind = '', hook = null } = {}) {
+  const body = composeBody({ greeting, discussed: itemsOn(items, 'discussed'), promised: itemsOn(items, 'promised'), toConfirm: itemsOn(items, 'toConfirm'), important: itemsOn(items, 'important'), notOffer, intro: intro ? (DICTS[lang]?.['fu.dopuna.intro'] || DICTS.sr['fu.dopuna.intro']) : '', topic: hook?.topic || '', ask: hook?.ask || '' }, lang);
+  const subject = hook?.topic && subjectKind !== 'dopuna' ? (DICTS[lang]?.['fu.subjectAbout'] || DICTS.sr['fu.subjectAbout']).replace('{topic}', hook.topic).slice(0, FU_SUBJECT_MAX) : buildSubject(topic, lang, subjectKind);
+  return { subject, body, lang, nCheck: items.filter((i) => !i.on).length, left: placeholdersLeft(body).length };
 }
 
 /** Undo: remove exactly the note and tasks this take made. → { removed } or null. The row goes with it. */
