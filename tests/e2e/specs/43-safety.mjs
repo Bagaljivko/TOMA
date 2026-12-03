@@ -31,7 +31,7 @@ await t('Sample safety: an Excel export and a printout from the sample say PRIME
   await boot(page, '#/podaci');
   const [dl] = await Promise.all([page.waitForEvent('download'), page.locator('[data-dx-xlsx=rooming]').click()]);
   expect(/^PRIMER - Rooming lista/.test(dl.suggestedFilename()), 'file name: ' + dl.suggestedFilename());
-  await page.evaluate(() => localStorage.setItem('toma-demo', 'false')); await boot(page, '#/podaci');
+  await page.evaluate(() => localStorage.setItem('toma-demo', 'false')); await page.reload(); await boot(page, '#/podaci'); // (a real reload: the old switch is followed at the next start)
   await page.evaluate(async () => { const S = window.__toma.store, pl = S.all('plan')[0]; S.update(pl.id, { name: 'Moj plan' }); });
   // (a real, empty plan has nothing to export — the name rule is the same code path; here: the helper itself)
   const names = await page.evaluate(async () => { const m = await import('./src/demomark.js'); return [m.markName('X'), m.markNote()]; });

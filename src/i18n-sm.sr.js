@@ -3,7 +3,7 @@ export default {
  'sm.tag': 'Primer',
  'sm.tagHint': 'Izmišljeni podaci, samo na ovom uređaju',
  'demo.title': 'Primer podaci (za prikazivanje)',
- 'demo.hint': 'Uključeno: TOMA dodaje izmišljena putovanja da ih pokažeš nekome. Rade kao tvoja prava, sa Reci Tomi, Gemini i svim ostalim. Ostaju samo na ovom uređaju i nikad se ne sinhronizuju.',
+ 'demo.hint': 'Uključeno: TOMA dodaje izmišljena putovanja da ih pokažeš nekome. Rade kao tvoja prava, sa Reci Tomi, Gemini i svim ostalim. Ostaju samo na ovom uređaju i nikad se ne sinhronizuju. Hoteli su stvarni, rezervacije su izmišljene.',
  'demo.onTitle': 'Uključiti primer?', 'demo.onText': 'Dodaju se izmišljena putovanja. Tvoji pravi podaci se ne diraju. Primer ostaje samo na ovom uređaju.', 'demo.onOk': 'Uključi primer',
  'demo.offTitle': 'Isključiti primer?', 'demo.offText': 'Izmišljena putovanja nestaju sa ovog uređaja. Tvoji pravi podaci se ne diraju.', 'demo.offOk': 'Isključi primer',
  'sm.offEdits': 'U primeru ima i tvojih izmena ({n}). I one nestaju sa primerom.',

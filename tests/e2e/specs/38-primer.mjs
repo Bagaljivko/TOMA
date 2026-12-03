@@ -49,7 +49,7 @@ await t('Isprobaj TOMA: a quiet "DEMO" row at the top of Pregled whenever the sa
   expect(await x.getAttribute('aria-label') === 'Izađi iz demo primera' && (await x.boundingBox()).height >= 44, 'a 44 px ✕ with a name');
   await x.click();
   await page.waitForLoadState('load'); await page.waitForFunction(() => window.__toma); await page.waitForTimeout(600);
-  expect(await page.evaluate(() => localStorage.getItem('toma-demo')) === 'false' && await page.locator('[data-demo-row]').count() === 0, 'real mode, no row');
+  expect(await page.evaluate(() => window.__toma.store.sampleOn()) === false && await page.locator('[data-demo-row]').count() === 0, 'real mode, no row');
 });
 
 // (the Sobe hotel switch is tested in 42-hotelswitch.mjs)

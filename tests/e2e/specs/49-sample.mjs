@@ -31,6 +31,8 @@ await t('SM: with the sample on, no sample record (and no tombstone of one) is e
   const f = d.read('dev01'), recs = f?.records || [];
   expect(recs.some((r) => r.id === ids.plan) && recs.some((r) => r.id === ids.group) && recs.some((r) => r.id === ids.pax), 'the real records are in Drive: ' + recs.map((r) => r.id).join());
   expect(!recs.some((r) => r.sample), 'no sample record in Drive');
+  const folders = [...d.files.values()].filter((f) => f.folder && !f.trashed).map((f) => f.name);
+  expect(folders.length === 1 && folders[0] === 'TOMA', 'one Drive folder, "TOMA", and no "TOMA – Primer": ' + folders.join());
   expect(!recs.some((r) => r.id === ids.sampleTrip || r.id === pax), 'neither the sample trip nor the tombstone of a deleted sample traveler is in Drive');
   expect(A.errs.length === 0, A.errs.join('|'));
   await A.ctx.close();
@@ -106,6 +108,35 @@ await t('SM: the "Primer" tag is on sample groups and trips, never on real ones'
   await A.page.locator('.tix-row').first().waitFor({ timeout: 10000 });
   expect((await A.page.locator('[data-sample-tag]').count()) === 0, 'the real trip shows none');
   await A.ctx.close();
+});
+
+await t('SM: the sample is device-only everywhere it is shown: Settings says so, and the guide link of a SAMPLE group is not made in Drive (a note and the preview only)', { ...DESK }, async () => {
+  const d = createFakeDrive(), A = await device(d, 'dev01'); await waitSync(A.page);
+  await A.page.evaluate(() => { location.hash = '#/podesavanja/google-drive'; });
+  await A.page.locator('.sync-what').waitFor();
+  expect(/samo na ovom uređaju/i.test(await A.page.locator('.sync-what').innerText()), 'Settings: the sample stays on this device: ' + await A.page.locator('.sync-what').innerText());
+  const gid = await S(A.page, (s) => s.all('group')[0].id);
+  await A.page.evaluate((id) => { location.hash = '#/grupe/' + id; }, gid);
+  await A.page.locator('[data-act=guideLink]').click(); await A.page.locator('.gl-sheet [data-gl-sample]').waitFor();
+  expect((await A.page.locator('.gl-sheet [data-act=glMake]').count()) === 0, 'no "make the link" button for a sample group');
+  const writes = d.writes.filter((w) => /create|upload|POST/i.test(JSON.stringify(w)) && /\.toma-list|guide/i.test(JSON.stringify(w))).length;
+  expect(writes === 0, 'nothing was written to Drive for it: ' + JSON.stringify(d.writes.slice(-3)));
+  await A.ctx.close();
+});
+
+await t('SM: switching the sample off and on while a sync round is in flight never puts a sample record in Drive and never loses a pending real edit', { ...DESK }, async () => {
+  const d = createFakeDrive(), A = await device(d, 'dev01'); await waitSync(A.page);
+  const ids = await S(A.page, makeReal); await waitSync(A.page);
+  d.delay = () => 500; // a slow Drive keeps the round open
+  await S(A.page, (s) => { const g = s.all('group', (x) => x.sample !== true)[0] || s.getAny(s.dump().find((r) => r.type === 'group' && !r.sample).id); s.update(g.id, { name: 'Preimenovan pravi razred' }); });
+  const round = A.page.evaluate(() => window.__toma.syncNow()).catch(() => {});
+  await A.page.waitForTimeout(150);
+  await S(A.page, async (s, _a, T) => { await s.setDemo(false); await s.setDemo(true, T.seedAll); });
+  await round; d.delay = 0; await syncNow(A.page); await waitSync(A.page);
+  const recs = d.read('dev01')?.records || [];
+  expect(!recs.some((r) => r.sample), 'no sample record in Drive');
+  expect(recs.some((r) => r.type === 'group' && r.name === 'Preimenovan pravi razred'), 'the pending real edit reached Drive');
+  expect(A.errs.length === 0, A.errs.join('|')); await A.ctx.close();
 });
 
 /** An old build's sample space: the database `toma` (own database, schema of the old store) with records and meta, written from a same-origin page before the app starts. */

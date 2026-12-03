@@ -151,14 +151,14 @@ await t('sync: two tabs of one device — the other tab sees edits at once, only
   }
 });
 
-await t('sync: status in plain words — off, sample (own folder), error with retry, wrong account, newer app, reconnect', { ...DESK }, async () => {
+await t('sync: status in plain words — off, sample (never synced), error with retry, wrong account, newer app, reconnect', { ...DESK }, async () => {
   const d = createFakeDrive();
   const off = await device(d, 'off04', { connected: false });
   await off.page.locator('[data-sync-pill=off]').filter({ hasText: 'Samo na ovom uređaju' }).waitFor();
   await off.page.evaluate(() => { localStorage.setItem('toma-demo', 'true'); localStorage.setItem('toma-google', JSON.stringify({ connected: true, email: 'a@b.c', userId: '1234' })); localStorage.setItem('toma-google-token', JSON.stringify({ t: 'at-x', exp: Date.now() + 864e5 })); });
   await off.page.reload(); await off.page.waitForFunction(() => window.__toma);
   await waitSync(off.page);
-  expect([...d.files.values()].filter((f) => f.folder).map((f) => f.name).join() === 'TOMA – Primer', 'the sample syncs, but only to its own folder (v0.60)');
+  expect([...d.files.values()].filter((f) => f.folder).map((f) => f.name).join() === 'TOMA' && !(d.read('off04')?.records || []).some((r) => r.sample), 'the sample never syncs (SM): one folder TOMA, no sample record in it');
   await closeAll(off);
 
   const A = await device(d, 'desk04', { at: '#/podesavanja' }); await waitSync(A.page);

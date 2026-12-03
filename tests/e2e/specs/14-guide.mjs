@@ -21,7 +21,7 @@ async function planner(d, { connected = true, real = true } = {}) {
   const sample = await page.evaluate(async () => window.__toma.store.dump());
   await page.evaluate(() => localStorage.setItem('toma-demo', 'false')); await page.reload();
   await page.waitForFunction(() => window.__toma?.store.all('plan').length);
-  await page.evaluate(async (recs) => { const S = window.__toma.store; S.restore(recs.filter((r) => !r.deleted)); S.setTrip?.('pln_zlatibor'); await S.flushed?.(); return S.all('group').length; }, sample);
+  await page.evaluate(async (recs) => { const S = window.__toma.store; S.restore(recs.filter((r) => !r.deleted).map(({ sample, ...r }) => r)); S.setTrip?.('pln_zlatibor'); await S.flushed?.(); return S.all('group').length; }, sample);
   await page.reload(); await page.waitForFunction(() => window.__toma?.store.all('group').length > 3);
   return { ctx, page, errs };
 }

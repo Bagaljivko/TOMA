@@ -38,7 +38,7 @@ await t('Isprobaj TOMA: the About screen has the row in its own group below the 
   await row.click();
   await page.waitForLoadState('load'); await page.waitForFunction(() => window.__toma); 
   await page.locator('.tour-card h3').waitFor({ timeout: 5000 });
-  expect(await page.evaluate(() => localStorage.getItem('toma-demo')) !== 'false' && /Putokaz Travel/.test(await page.locator('.tour-card h3').innerText()), 'the sample is on and the walkthrough has started');
+  expect(await page.evaluate(() => window.__toma.store.sampleOn()) && /Putokaz Travel/.test(await page.locator('.tour-card h3').innerText()), 'the sample is on and the walkthrough has started');
   const bar = await page.locator('.tour-primer').innerText(), x = page.locator('.tour-primer [data-tour=leave]');
   expect(bar.trim() === 'DEMO' && await x.getAttribute('aria-label') === 'Izađi iz demo primera', 'the bar says DEMO with an ✕ to leave: ' + bar);
   expect(await page.evaluate(() => { const b = getComputedStyle(document.querySelector('.tour-primer')); return b.backgroundColor === getComputedStyle(document.body).backgroundColor || b.backgroundColor !== 'rgb(26, 26, 26)'; }), 'neutral colours, not the old bright / inverted strip');
@@ -60,7 +60,7 @@ await t('Isprobaj TOMA: the walkthrough walks seven real screens of the sample t
   await page.evaluate(async () => { const m = await import('./src/primer.js'); m.tryPrimer((h) => { location.hash = h; }); });
   await page.locator('.tour-primer [data-tour=leave]').click();
   await page.waitForLoadState('load'); await page.waitForFunction(() => window.__toma); await page.waitForTimeout(500);
-  expect(await page.evaluate(() => localStorage.getItem('toma-demo')) === 'false', 'the ✕ leaves the sample at once');
+  expect(await page.evaluate(() => !window.__toma.store.sampleOn()), 'the ✕ leaves the sample at once');
 });
 await t('Isprobaj TOMA (QA): the PRIMER bar never covers what a step lights or the card, on desktop and phone; the browser Back ends the walk instead of leaving it pointing at a gone screen', { ...DESK }, async (page) => {
   await FULL(page); await boot(page);
@@ -166,10 +166,10 @@ await t('Isprobaj TOMA: from About, from Pregled and from Ctrl+K the walk starts
   await FULL(page); await boot(page); await page.evaluate(() => localStorage.setItem('toma-demo', 'false')); await page.reload(); await page.waitForFunction(() => window.__toma?.store.allTrips('plan').length); // (a real reload: the store opens the real database)
   await page.evaluate(async () => { window.__toma.store.create('group', { name: 'ZZ-MOJA-GRUPA' }); await window.__toma.store.flushed(); });
   const settle = async () => { await page.waitForLoadState('load'); await page.waitForFunction(() => window.__toma); };
-  const atStep1 = async (how) => { await settle(); await page.locator('.tour-card:not(.busy) .tour-n').waitFor({ timeout: 5000 }); const n = (await page.locator('.tour-n').innerText()).trim(); expect(/^1\/7/.test(n), `${how}: the walk starts at 1/7 (got ${n})`); expect(await page.evaluate(() => localStorage.getItem('toma-demo')) !== 'false', `${how}: the sample is on`); };
+  const atStep1 = async (how) => { await settle(); await page.locator('.tour-card:not(.busy) .tour-n').waitFor({ timeout: 5000 }); const n = (await page.locator('.tour-n').innerText()).trim(); expect(/^1\/7/.test(n), `${how}: the walk starts at 1/7 (got ${n})`); expect(await page.evaluate(() => window.__toma.store.sampleOn()), `${how}: the sample is on`); };
   const leave = async (how) => {
     await page.locator('.tour-primer [data-tour=leave]').click(); await settle(); await page.waitForTimeout(400);
-    expect(await page.evaluate(() => localStorage.getItem('toma-demo')) === 'false', `${how}: the ✕ leaves the sample`);
+    expect(await page.evaluate(() => !window.__toma.store.sampleOn()), `${how}: the ✕ leaves the sample`);
     expect(await page.evaluate(() => window.__toma.store.allTrips('group').some((g) => g.name === 'ZZ-MOJA-GRUPA')), `${how}: the real data is untouched`);
   };
   await boot(page, '#/podesavanja/o-aplikaciji'); await page.locator('[data-act=primer]:visible').first().click(); await atStep1('About'); await leave('About');

@@ -93,5 +93,5 @@ await t('MI.15 r3: deleting a note removes its kept call text soon after (not on
   await page.waitForFunction(async (keep) => { const a = await (await import('./src/store.js')).textAll(); return a.length === 1 && a[0].id === keep; }, ids[1], { timeout: 6000 });
   // the sample plan has none of the real notes: switching it on and reloading must not sweep the real texts away
   const dbs = await page.evaluate(async () => { const st = await import('./src/store.js'); return [st.textDbName(true), st.textDbName(false)]; });
-  expect(dbs[0] !== dbs[1], 'separate stores for the sample and the real data: ' + dbs.join(' / '));
+  expect(dbs[0] === dbs[1], 'one text store (SM: the sample is records of the one space): ' + dbs.join(' / '));
 });

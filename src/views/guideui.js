@@ -3,7 +3,7 @@
 // only); the key is kept with the group and travels only after # in the link. Updating rewrites the same file, so the
 // guide's link never changes. Revoking deletes the file: the link stops working, and the guide's phone wipes its copy
 // the next time the page is opened.
-import { get, update, demoMode, pageSpace } from '../store.js';
+import { get, update, pageSpace } from '../store.js';
 import { t } from '../i18n.js';
 import { esc, icon, sheet, toast, confirmSheet, fmtAgo, fmtDate } from '../ui.js';
 import { guidePackage, sealPkg, newKey, guideHash, pkgSig, sameSig } from '../share.js';
@@ -37,6 +37,10 @@ export function guideLinkSheet(g) {
   async function draw() {
     const cur = get(g.id), gl = cur?.guideLink;
     const b = copyBtn(); if (b) b.hidden = !gl;
+    if (cur?.sample === true) { // a SAMPLE group is never put in Drive: only the preview (the self-contained link says Primer)
+      box.innerHTML = `<p class="note" data-gl-sample>${icon('lock')} ${esc(t('gl.sample'))}</p>${what}<p class="gl-pv">${pvBtn()}</p>`;
+      return;
+    }
     if (!authState().connected) {
       box.innerHTML = `<p class="note">${icon('lock')} ${esc(t('gl.needDrive'))}</p>${what}<button type="button" class="btn wide" data-act="glConnect">${icon('drive')}<span>${esc(t('gl.connect'))}</span></button><p class="gl-pv">${pvBtn(true)}</p>`;
       return;

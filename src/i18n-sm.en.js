@@ -3,7 +3,7 @@ export default {
  'sm.tag': 'Sample',
  'sm.tagHint': 'Invented data, on this device only',
  'demo.title': 'Sample data (for showing)',
- 'demo.hint': 'On: TOMA adds invented trips so you can show it to someone. They work like your real ones, with Reci Tomi, Gemini and everything else. They stay on this device only and are never synced.',
+ 'demo.hint': 'On: TOMA adds invented trips so you can show it to someone. They work like your real ones, with Reci Tomi, Gemini and everything else. They stay on this device only and are never synced. The hotels are real, the bookings invented.',
  'demo.onTitle': 'Turn on the sample?', 'demo.onText': 'Invented trips are added. Your real data is not touched. The sample stays on this device only.', 'demo.onOk': 'Turn on the sample',
  'demo.offTitle': 'Turn off the sample?', 'demo.offText': 'The invented trips disappear from this device. Your real data is not touched.', 'demo.offOk': 'Turn off the sample',
  'sm.offEdits': 'The sample also holds changes you made ({n}). They go with it.',
