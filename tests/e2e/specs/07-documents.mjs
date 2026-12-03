@@ -161,3 +161,17 @@ await t('print in dark mode: the PDF page margin is white, not the app\'s dark b
   expect(raw[0] <= 1 && px[0] > 240 && px[1] > 240 && px[2] > 240 || raw[0] === 0 && px[0] > 240, `page margin is white: filter ${raw[0]}, rgb ${[...px].join(',')} (${w}×${h})`);
   await page.emulateMedia({ media: 'screen', colorScheme: 'light' }); await page.evaluate(() => document.querySelector('.print-doc')?.remove());
 });
+
+await t('documents look: the sample agency\'s print header is the sharp mark plus "SUPER KAMP" as live text on the brand band', { ...DESK }, async (page) => {
+  await page.goto(srv.base + '#/podaci'); await page.waitForFunction(() => window.__toma);
+  await page.evaluate(() => { window.print = () => {}; });
+  await page.locator('[data-dx-print=rooming]').first().click(); await page.locator('.print-doc .dx-lockup').first().waitFor({ state: 'attached' });
+  await page.waitForFunction(() => { const i = document.querySelector('.print-doc .dx-lockup img'); return i && i.complete && i.naturalWidth > 0; });
+  const r = await page.evaluate(() => { const l = document.querySelector('.print-doc .dx-lockup'), i = l.querySelector('img'), w = l.querySelector('.dx-wm'); return { src: i.getAttribute('src'), nw: i.naturalWidth, text: w.textContent, i: w.querySelector('i').textContent, b: w.querySelector('b').textContent, live: !w.querySelector('img') }; });
+  expect(/img\/brand\/superkamp-mark\.png$/.test(r.src) && r.nw >= 192, 'the HD mark is used (at least 2× print size): ' + r.src + ' ' + r.nw + 'px');
+  expect(r.i === 'SUPER' && r.b === 'KAMP' && r.live, 'the name is live text: ' + r.text);
+  await page.emulateMedia({ media: 'print' });
+  const lines = await page.evaluate(() => { const wm = document.querySelector('.print-doc .dx-lockup .dx-wm'); return { fw: getComputedStyle(wm.querySelector('b')).fontWeight, c: getComputedStyle(wm.querySelector('b')).color + getComputedStyle(wm.querySelector('i')).color, ls: getComputedStyle(wm.querySelector('i')).letterSpacing }; });
+  expect(+lines.fw >= 800 && lines.ls !== 'normal' && lines.c === 'rgb(255, 255, 255)rgb(255, 255, 255)', 'KAMP is heavy, SUPER is letter-spaced: ' + JSON.stringify(lines));
+  await page.emulateMedia({ media: 'screen' }); await page.evaluate(() => document.querySelector('.print-doc')?.remove());
+});

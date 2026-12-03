@@ -116,7 +116,7 @@ async function printDoc(k) {
   document.querySelector('.print-doc')?.remove();
   const name = plan.agency || 'TOMA', lic = plan.agencyLicense ? t('trv.licence', { l: plan.agencyLicense }) : '';
   const hex = docAccent(plan), ac = hex || '#161616', when = fmtDate(Date.now(), { day: 'numeric', month: 'long', year: 'numeric' }), contact = contactOf(plan);
-  const mark = hdLogo(plan) ? `<span class="dx-logobox"><img class="dx-logo" src="${esc(hdLogo(plan))}" alt=""></span>` : validLogo(plan.agencyLogo) ? `<img class="dx-logo" src="${esc(plan.agencyLogo)}" alt="">` : `<span class="dx-tile" ${hex ? `style="background:${hex}"` : ''}>${esc(initials(name))}</span>`;
+  const mark = hdLogo(plan) ? `<span class="dx-logobox dx-lockup"><img class="dx-logo" src="${esc(hdLogo(plan))}" alt=""><span class="dx-wm" aria-hidden="true"><i>SUPER</i><b>KAMP</b></span></span>` /* the sharp mark + the name as live text: razor-sharp at any print size */ : validLogo(plan.agencyLogo) ? `<img class="dx-logo" src="${esc(plan.agencyLogo)}" alt="">` : `<span class="dx-tile" ${hex ? `style="background:${hex}"` : ''}>${esc(initials(name))}</span>`;
   const doc = document.createElement('section');
   doc.className = 'print-doc dx-doc';
   doc.innerHTML = ps.map((p) => {
