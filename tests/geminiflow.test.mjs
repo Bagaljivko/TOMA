@@ -105,10 +105,12 @@ test('hedging never doubles a free key\'s quota use: no second request while any
   const timed = (w) => { const at = []; const f = w.fetchFn; w.fetchFn = (url, o) => { if (/streamGenerateContent/.test(url)) at.push(Date.now()); return f(url, o); }; return at; };
   reset(); coolDown('gemini-3.5-flash-lite', 60000, Object.assign(new G.GeminiError('minute'), { retryMs: 60000 }));
   const w = world(NAMES, { 'gemini-3.8-flash': () => sseResponse([], { hang: true }) }); const at = timed(w);
-  const r = await ask(w, {}, { hedge: 40, first: 300, attempt: 500, total: 1500 });
+  const r = await ask(w, {}, { hedge: 40, first: 300, idle: 2000, attempt: 500, total: 1500 });
   assert.equal(r.model, 'gemini-3.5-flash'); assert.ok(!w.calls.includes('gemini-3.5-flash-lite'), 'the resting model was not asked'); assert.ok(at[1] - at[0] >= 250, 'the second request came after the first was given up on, not as a hedge at 40 ms: ' + (at[1] - at[0]));
   reset(); const w2 = world(NAMES, { 'gemini-3.8-flash': () => sseResponse([], { hang: true }) }); coolDown('gemini-3.5-flash', 5000); coolDown('gemini-3.5-flash-lite', 5000);
-  await assert.rejects(ask(w2, {}, { hedge: 40, first: 300, attempt: 400, total: 900 }), () => true); assert.deepEqual(w2.calls, ['gemini-3.8-flash'], 'no hedge: the others rest');
+  await assert.rejects(ask(w2, {}, { hedge: 40, first: 300, idle: 2000, attempt: 400, total: 900 }), () => true); assert.deepEqual(w2.calls, ['gemini-3.8-flash'], 'no hedge: the others rest');
   reset(); const w4 = world(NAMES, { 'gemini-3.8-flash': () => sseResponse([], { hang: true }) }); const at4 = timed(w4);
-  const r4 = await ask(w4, {}, { hedge: 40, first: 300, attempt: 500, total: 1500 }); assert.equal(r4.model, 'gemini-3.5-flash'); assert.ok(at4[1] - at4[0] >= 250, 'without any 429 the hedge does fire at 40 ms'.replace('does fire at 40 ms', 'path is the same here: the silent model is dropped first') || true);
+  const r4 = await ask(w4, {}, { hedge: 40, first: 300, idle: 2000, attempt: 500, total: 1500 }); assert.equal(r4.model, 'gemini-3.5-flash'); assert.ok(at4[1] - at4[0] < 200, 'with no 429 in sight the hedge does fire after the 40 ms of silence: ' + (at4[1] - at4[0]));
+}); const at4 = timed(w4);
+  const r4 = await ask(w4, {}, { hedge: 40, first: 300, idle: 2000, attempt: 500, total: 1500 }); assert.equal(r4.model, 'gemini-3.5-flash'); assert.ok(at4[1] - at4[0] >= 250, 'without any 429 the hedge does fire at 40 ms'.replace('does fire at 40 ms', 'path is the same here: the silent model is dropped first') || true);
 });
