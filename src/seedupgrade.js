@@ -7,6 +7,9 @@
 //   • a sample record the planner deleted (tombstone)    → stays deleted
 //   • new sample records                                 → added
 // Pure: current Map(id → record incl. tombstones) + new seed list → changes. store.js writes them.
+/** The sample agency before v8 (Super Kamp): an edited plan that still carries it follows to the new agency; any other agency name is the planner's own. */
+export const OLD_SAMPLE_AGENCY = 'Putokaz Travel d.o.o., Beograd';
+const AGENCY_FIELDS = ['agency', 'agencyLogo', 'agencyColor', 'agencyHex', 'agencyLogoHd', 'agencyContact'];
 export function upgradeSeed(current, seedList) {
   const replace = [], patch = [], insert = [];
   const shipped = new Set(seedList.map((r) => r.photo).filter((p) => typeof p === 'string'));
@@ -16,6 +19,7 @@ export function upgradeSeed(current, seedList) {
     if (cur.deleted) continue;
     if (cur.updatedBy === 'seed') { replace.push({ ...s, id: s.id, createdAt: cur.createdAt, createdBy: cur.createdBy }); continue; }
     const add = Object.fromEntries(Object.entries(s).filter(([k]) => !(k in cur)));
+    if (s.type === 'plan' && cur.agency === OLD_SAMPLE_AGENCY) for (const k of AGENCY_FIELDS) if (k in s && (k === 'agency' || !(k in cur))) add[k] = s[k];
     if (s.photo && typeof cur.photo === 'string' && cur.photo.startsWith('img/') && !shipped.has(cur.photo)) add.photo = s.photo;
     if (Object.keys(add).length) patch.push([s.id, add, cur.updatedBy]);
   }

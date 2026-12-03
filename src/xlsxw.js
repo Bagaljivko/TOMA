@@ -30,7 +30,7 @@ function sheetXml(sheet, wbAccent) {
   const rows = sheet.rows || [], styled = !!(sheet.title || sheet.sub || sheet.styled);
   const top = styled ? 3 : 0; // title line, grey line, an empty line, then the table (header = row 4)
   const widths = [];
-  rows.forEach((r) => r.forEach((v, i) => { const L = Math.min(styled ? 48 : 60, String(v ?? '').split('\n').reduce((m, x) => Math.max(m, x.length), 0) + 2); widths[i] = Math.max(widths[i] || 6, L); }));
+  rows.forEach((r) => r.forEach((v, i) => { if (styled && r.length > 1 && i === 0 && r.slice(1).every((x) => x === '' || x == null)) return; /* a one-cell note row (the sample marker) must not widen column A */ const L = Math.min(styled ? 48 : 60, String(v ?? '').split('\n').reduce((m, x) => Math.max(m, x.length), 0) + 2); widths[i] = Math.max(widths[i] || 6, L); }));
   const cols = widths.length ? `<cols>${widths.map((w, i) => `<col min="${i + 1}" max="${i + 1}" width="${w}" customWidth="1"/>`).join('')}</cols>` : '';
   const fm = sheet.formats || {}, nData = rows.length - 1, lastR = top + rows.length;
   const cell = (v, ci, ri) => {
