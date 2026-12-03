@@ -25,7 +25,7 @@ const selected = (page, sel) => page.evaluate((s) => { const e = document.queryS
 
 await t('selection: what people copy can be selected — a group contact phone, a note, the diagnostics report; chrome still cannot', { ...PHONE }, async (page) => {
   await page.goto(srv.base + '#/grupe'); await page.waitForFunction(() => window.__toma?.store.all('group').length);
-  const gid = await page.evaluate(() => { const S = window.__toma.store, g = S.all('group')[0]; S.update('group', g.id, { contact: 'Jelena Test', contactPhone: '064 123 4567' }); return g.id; });
+  const gid = await page.evaluate(() => { const S = window.__toma.store, g = S.all('group')[0]; S.update(g.id, { contact: 'Jelena Test', contactPhone: '064 123 4567' }); return g.id; });
   await page.goto(srv.base + '#/grupe/' + gid); await page.locator('.gd-b-t a[href^="tel:"]:visible').first().waitFor();
   const ph = await selected(page, '.gd-b-t a[href^="tel:"]'); expect(/\d{2,} \d{2,}/.test(ph), `a phone number can be selected (“${ph}”)`);
   const title = await selected(page, '.v-grupe .vh h1, .gd-b-t h2'); expect(title === '', `a title cannot (“${title}”)`);

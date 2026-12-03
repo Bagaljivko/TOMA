@@ -15,9 +15,9 @@ import { local } from './store.js';
 const API = 'https://generativelanguage.googleapis.com/v1beta';
 export const AUTO = 'auto';
 export const FALLBACK_MODELS = ['gemini-3.8-flash', 'gemini-flash-latest', 'gemini-flash-lite-latest', 'gemini-2.5-flash', 'gemini-2.5-flash-lite']; // the 2.5 ones are retired for new keys: last resort only
-/** Voice calls: a long monologue with a JSON answer from a 3.x model can take 40 s+ — one attempt gets a minute, the whole read under two. */
-export const VOICE_TIMING = { attempt: 60000, total: 100000 };
-const MODELS_TTL = 24 * 3600e3, ATTEMPT_MS = 30000, TOTAL_MS = 60000, MAX_MODELS = 5;
+/** Voice calls: a long monologue with a JSON answer from a 3.x model can take 40 s+ — one attempt gets 45 s, but the whole read never runs past 90 s (a stuck Google is told so, not waited on). */
+export const VOICE_TIMING = { attempt: 45000, total: 90000 };
+const MODELS_TTL = 24 * 3600e3, ATTEMPT_MS = 30000, TOTAL_MS = 90000, BACKOFF_503 = [2000, 5000], SKIP_503_MS = 120000, MAX_MODELS = 5;
 // One deadline for the whole read (all models and retries): the import never waits longer than this.
 // Tests on 127.0.0.1 may shorten the timings (local 'gemini-ms' = { attempt, total }).
 const timings = () => { const o = typeof location !== 'undefined' && location.hostname === '127.0.0.1' ? local.get('gemini-ms', null) : null; return { attempt: o?.attempt || ATTEMPT_MS, total: o?.total || TOTAL_MS }; };
@@ -69,6 +69,10 @@ export async function listModels(key = geminiKey(), { force = false, fetchFn = f
 // then it comes back by itself. Kept per device in `local`.
 const exhausted = () => { const now = Date.now(), m = local.get('gemini-exhausted', {}); return Object.fromEntries(Object.entries(m).filter(([, until]) => until > now)); };
 export const exhaustedModels = () => Object.keys(exhausted());
+// A model that answered 503 "high demand" a moment ago is skipped for ~2 min (unless every model did): the chain does not hammer an overloaded service.
+const overloaded = () => { const now = Date.now(), m = local.get('gemini-503', {}); return Object.fromEntries(Object.entries(m).filter(([, at]) => now - at < SKIP_503_MS)); };
+const markOverloaded = (model) => { try { local.set('gemini-503', { ...overloaded(), [model]: Date.now() }); } catch { /* memory only */ } };
+export const clearOverloaded = () => { try { local.set('gemini-503', {}); } catch { /* ignore */ } };
 function markExhausted(model, until) { local.set('gemini-exhausted', { ...exhausted(), [model]: until || quotaResetAt() }); }
 
 async function candidates(key, selection, fetchFn) {
@@ -83,7 +87,8 @@ async function candidates(key, selection, fetchFn) {
   for (const n of names) if (!order.includes(n)) order.push(n);
   const usable = order.filter((n) => !out[n]);
   if (!usable.length) throw new GeminiError('daily', { resetAt: Math.min(...Object.values(out)) });
-  return usable.slice(0, MAX_MODELS);
+  const busy = overloaded(), calm = usable.filter((n) => !busy[n]);
+  return (calm.length ? calm : usable).slice(0, MAX_MODELS);
 }
 /** Lowest thinking a model accepts (reading a list needs none); the last variant sends no setting at all. */
 export function thinkingVariants(model) {
@@ -131,7 +136,7 @@ const sleep = (ms, signal) => new Promise((res, rej) => { const t = setTimeout(r
 /** generateContent with automatic model choice, thinking/schema fallbacks and a short quota retry. → { data, model } */
 export async function generate(body, { key = geminiKey(), selection = geminiModel(), signal, fetchFn = fetch, timing } = {}) {
   if (!key) throw new GeminiError('nokey');
-  const { attempt, total } = timing || timings(), end = Date.now() + total;
+  const { attempt, total, backoff = BACKOFF_503 } = { ...timings(), ...timing }, end = Date.now() + total;
   try { return await run(await candidates(key, selection, fetchFn)); }
   catch (e) {
     // a pinned model that is GONE (404 / "no longer available"): back to automatic, and the setting stops pinning it
@@ -141,7 +146,7 @@ export async function generate(body, { key = geminiKey(), selection = geminiMode
     return r;
   }
   async function run(models) {
-  let last = null;
+  let last = null, netFails = 0, backoffs = 0;
   for (const model of models) {
     let variants = thinkingVariants(model), schema = true, retried = false;
     for (let vi = thinkStart(model, variants.length); vi < variants.length;) {
@@ -152,11 +157,17 @@ export async function generate(body, { key = geminiKey(), selection = geminiMode
       if (!schema) delete gc.responseSchema;
       const ctl = new AbortController(), stop = () => ctl.abort(), tm = setTimeout(stop, Math.max(1, Math.min(attempt, end - Date.now()))), t0 = Date.now();
       signal?.addEventListener('abort', stop, { once: true });
+      const wake = () => { if (!document.hidden && Date.now() - t0 >= attempt) stop(); }; // a phone that slept: timers froze, so the deadline is checked again the moment the page is back
+      try { document.addEventListener('visibilitychange', wake); } catch { /* no document */ }
+      const done = () => { clearTimeout(tm); signal?.removeEventListener('abort', stop); try { document.removeEventListener('visibilitychange', wake); } catch { /* none */ } };
       let r;
       try { r = await fetchFn(`${API}/models/${encodeURIComponent(model)}:generateContent`, { method: 'POST', headers: { 'content-type': 'application/json', 'x-goog-api-key': key }, body: JSON.stringify({ ...body, generationConfig: gc }), signal: ctl.signal }); }
-      catch { clearTimeout(tm); if (signal?.aborted) throw new GeminiError('cancelled'); const timeout = ctl.signal.aborted; logAttempt({ model, status: timeout ? 'timeout' : 'network', ms: Date.now() - t0 }); if (timeout && Date.now() >= end - 5) throw new GeminiError('timeout'); last = new GeminiError(timeout ? 'timeout' : 'network', { model }); if (!timeout && navigator.onLine === false) throw last; break; }
-      clearTimeout(tm); signal?.removeEventListener('abort', stop);
-      const data = await r.json().catch(() => null);
+      catch { done(); if (signal?.aborted) throw new GeminiError('cancelled'); const timeout = ctl.signal.aborted; logAttempt({ model, status: timeout ? 'timeout' : 'network', ms: Date.now() - t0 }); if (timeout && Date.now() >= end - 5) throw new GeminiError('timeout'); last = new GeminiError(timeout ? 'timeout' : 'network', { model }); if (!timeout && (navigator.onLine === false || ++netFails >= 2)) throw last; break; } // offline, or the network failed twice in a row: stop, do not burn the whole chain
+      netFails = 0;
+      const data = await r.json().catch(() => null); // the same timer still runs: a body that stalls after the headers is cut at the same cap
+      done();
+      if (ctl.signal.aborted && !signal?.aborted && !data) { logAttempt({ model, status: 'timeout', ms: Date.now() - t0, msg: 'body' }); last = new GeminiError('timeout', { model }); if (Date.now() >= end - 5) throw last; break; }
+      if (signal?.aborted) throw new GeminiError('cancelled');
       logAttempt({ model, status: r.status, ms: Date.now() - t0, msg: r.ok ? '' : String(data?.error?.message || '').slice(0, 140) });
       if (r.ok && data?.candidates?.[0]?.finishReason === 'MAX_TOKENS') { countUse(); throw new GeminiError('cut', { model }); } // the answer stopped halfway
       if (r.ok) { countUse(); local.set('gemini-last', model); if (vi) local.set('gemini-think', { ...thinkMemo(), [model]: vi }); return { data, model }; } // a thinking level the model refused is not tried again
@@ -164,7 +175,9 @@ export async function generate(body, { key = geminiKey(), selection = geminiMode
       if (e.code === 'key' || e.code === 'region') throw e;
       if (e.code === 'thinking') { vi++; const fk = famKey(model); if (fk) local.set('gemini-think', { ...thinkMemo(), [fk]: Math.max(thinkMemo()[fk] || 0, vi) }); continue; }
       if (e.code === 'schema' && schema) { schema = false; continue; }
-      if ((e.code === 'minute' || e.code === 'overload') && !retried && e.retryMs <= 5000 && Date.now() + e.retryMs < end) { retried = true; await sleep(e.retryMs, signal); continue; }
+      if (e.code === 'overload') markOverloaded(model);
+      const wait = e.code === 'overload' ? backoff[Math.min(backoffs++, backoff.length - 1)] : e.code === 'minute' && e.retryMs <= 5000 ? e.retryMs : 0; // 503: once more after 2 s, then (next model) after 5 s
+      if (wait && !retried && Date.now() + wait < end) { retried = true; await sleep(wait, signal); continue; }
       if (e.code === 'daily') markExhausted(model, e.resetAt);
       last = e; break; // model gone, quota, overload, other 400 → next model
     }

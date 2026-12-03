@@ -135,7 +135,7 @@ await t('pickup places (plan 1.3/1.4): Mesta polaska tab, map pin, no-location w
   await page.waitForFunction(() => window.__toma.store.all('hotel').some((h) => h.name === 'Vila Javor' && h.lat == null));
   await page.locator('.pf-hotel', { hasText: 'Vila Javor' }).locator('[data-noloc]').waitFor();
   // traveler form: "+ Novo mesto polaska…" creates the place and selects it
-  await page.goto(srv.base + '#/grupe/' + gid); await page.locator('[data-act=newPax]').first().click();
+  await page.evaluate((h) => { location.hash = h; }, '#/grupe/' + gid); await page.waitForFunction((h) => location.hash === h, '#/grupe/' + gid); await page.locator('[data-act=newPax]').first().click(); // (a hash change, not a goto: a same-page goto under load sometimes left the old screen up)
   const pax = page.locator('form.pax-form');
   await pax.locator('[data-f=firstName]').fill('Mina'); await pax.locator('[data-f=lastName]').fill('Ilić'); await pax.locator('[data-f=age]').fill('13');
   await pax.locator('.csel:has([data-pickup]) button').click(); // the desktop picker (D9), as a person uses it

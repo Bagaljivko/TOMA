@@ -6,7 +6,7 @@ import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { serve } from '../tests/e2e/serve.mjs';
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
-const { chromium } = createRequire(join(ROOT, 'package.json'))('playwright');
+const loadChromium = () => createRequire(join(ROOT, 'package.json'))('playwright').chromium; // only the generator needs a browser; the unit tests just read SAMPLES (CI has no playwright)
 /** card id → the files its "Preuzmi primer" offers: { file, how: ['xlsx', exporter key] | ['template', kind] } */
 export const SAMPLES = {
   etur: [{ file: 'rooming-lista-primer.xlsx', how: ['xlsx', 'rooming'] }],
@@ -16,7 +16,7 @@ export const SAMPLES = {
 };
 export async function makeSamples(out = join(ROOT, 'img', 'explain', 'samples'), lang = 'sr') {
   mkdirSync(out, { recursive: true });
-  const srv = await serve(ROOT), browser = await chromium.launch(), done = [];
+  const srv = await serve(ROOT), browser = await loadChromium().launch(), done = [];
   try {
     const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, acceptDownloads: true, serviceWorkers: 'block' });
     await ctx.addInitScript((l) => { try { localStorage.setItem('toma-lang', JSON.stringify(l)); } catch { /* ignore */ } }, lang);

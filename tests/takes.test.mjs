@@ -384,17 +384,18 @@ test('mejl: the subject names the group when it is known; one item to confirm ge
 test('H2-3: a slow, busy or offline Gemini says so in plain words (no "smaller picture"), and a transient failure is retried by the app itself with a backoff', async () => {
   const { GeminiError: G } = await import('../src/gemini.js');
   const run = async (code, extra = {}) => { const w = world(), x = addTake({ text: SAID, groupId: 'g1' }); w.deps.generate = async () => { throw new G(code, extra); }; const t0 = Date.now(); const r = await processTake(x.id, w.deps); return { r, w, x, t0 }; };
-  for (const c of ['timeout', 'overload', 'server', 'minute']) { const { r } = await run(c); assert.equal(failReason(r).key, 'rc.err.slow', c); assert.equal(r.retries, 1, c); assert.ok(r.retryAt > Date.now() && r.retryAt <= Date.now() + 70_000, 'first retry in about a minute'); }
+  for (const c of ['timeout', 'overload', 'server', 'minute']) { const { r } = await run(c); assert.equal(failReason(r).key, c === 'overload' ? 'rc.err.overload' : 'rc.err.slow', c); assert.equal(r.retries, 1, c); assert.ok(r.retryAt > Date.now() + 4 * 60_000 && r.retryAt <= Date.now() + 5 * 60_000 + 10_000, 'first retry in about 5 minutes'); }
+  { const { r } = await run('overload'); assert.equal(failReason(r).min, 5, 'the overload text says when it tries again'); }
   const off = (await run('network')).r; assert.equal(failReason(off).key, 'rc.err.offline');
   const key = (await run('key')).r; assert.equal(key.retryAt, undefined, 'a bad key is not retried by itself');
-  // the timer retries a due take, then backs off 3 and 10 minutes, then leaves it to the planner
+  // the timer retries a due take, then backs off 15 and 30 minutes, then leaves it to the planner
   _useStore(mem()); // the takes made above are not part of this part
   const w = world(), x = addTake({ text: SAID, groupId: 'g1' }); let n = 0; w.deps.generate = async () => { n++; throw new G('timeout'); };
   const T0 = 5_000_000_000_000; await processTake(x.id, { ...w.deps, now: () => T0 });
-  assert.equal(getTake(x.id).retryAt, T0 + 60_000);
+  assert.equal(getTake(x.id).retryAt, T0 + 5 * 60_000);
   await resumeTakes({ ...w.deps }, { now: T0 + 30_000 }); assert.equal(n, 1, 'not yet due');
-  await resumeTakes({ ...w.deps }, { now: T0 + 61_000 }); assert.equal(n, 2); assert.equal(getTake(x.id).retries, 2); assert.equal(getTake(x.id).retryAt, T0 + 61_000 + 3 * 60_000);
-  await resumeTakes({ ...w.deps }, { now: T0 + 61_000 + 3 * 60_000 + 1000 }); assert.equal(n, 3); assert.equal(getTake(x.id).retryAt, T0 + 61_000 + 3 * 60_000 + 1000 + 10 * 60_000);
+  await resumeTakes({ ...w.deps }, { now: T0 + 5 * 60_000 + 1000 }); assert.equal(n, 2); assert.equal(getTake(x.id).retries, 2); assert.equal(getTake(x.id).retryAt, T0 + 5 * 60_000 + 1000 + 15 * 60_000);
+  await resumeTakes({ ...w.deps }, { now: T0 + 5 * 60_000 + 1000 + 15 * 60_000 + 1000 }); assert.equal(n, 3); assert.equal(getTake(x.id).retryAt, T0 + 5 * 60_000 + 1000 + 15 * 60_000 + 1000 + 30 * 60_000);
   await resumeTakes({ ...w.deps }, { now: T0 + 3_000_000_000 }); assert.equal(n, 4); assert.equal(getTake(x.id).retryAt, undefined, 'after three automatic retries it waits for the planner');
   w.deps.generate = async () => reply(MODEL); await resumeTakes({ ...w.deps }, { now: T0 + 4_000_000_000 }); assert.equal(getTake(x.id).state, 'failed', 'no more automatic tries');
   const m = await processTake(x.id, w.deps); assert.equal(m.state, 'ready', 'a tap on Pokušaj ponovo still works');
@@ -794,4 +795,37 @@ test('QA of MI.5: a new e-mail (markSent again, or undoing "sent") starts the th
   markSent(x.id); markNudge(x.id, 'viber', 5); markReply(x.id, true);
   markSent(x.id, false); assert.equal(getTake(x.id).nudge, undefined); assert.equal(getTake(x.id).replied, undefined);
   markSent(x.id); markNudge(x.id, 'sms', 6); markSent(x.id); assert.equal(getTake(x.id).nudge, undefined, 'marking sent again resets');
+});
+
+test('overload: honest message with the retry time, the take is retried by itself at 5 minutes and succeeds, and the retry is logged', async () => {
+  const { GeminiError: G } = await import('../src/gemini.js'), diag = [];
+  _useStore(mem());
+  const w = world(), x = addTake({ text: SAID, groupId: 'g1' }); w.deps.log = (d) => diag.push(d); let n = 0; w.deps.generate = async () => { n++; if (n === 1) throw new G('overload', { model: 'm' }); return reply(MODEL); };
+  const T0 = 6_000_000_000_000; await processTake(x.id, { ...w.deps, now: () => T0 });
+  const f = getTake(x.id); assert.equal(f.state, 'failed'); assert.equal(f.err, 'overload'); assert.equal(f.retryAt, T0 + 5 * 60_000); assert.equal(failReason(f).key, 'rc.err.overload');
+  await resumeTakes({ ...w.deps }, { now: T0 + 4 * 60_000 }); assert.equal(n, 1, 'not before 5 minutes');
+  await resumeTakes({ ...w.deps }, { now: T0 + 5 * 60_000 + 500 }); assert.equal(n, 2); assert.equal(getTake(x.id).state, 'ready', 'the 5-minute retry succeeded');
+  assert.ok(diag.some((d) => d.auto === true && d.why === 'overload' && d.retry === 1), 'each automatic retry is in the diagnostics');
+});
+test('offline: the take waits for the connection and retries the moment it returns (not on a timer)', async () => {
+  const { GeminiError: G } = await import('../src/gemini.js');
+  _useStore(mem());
+  const w = world(), x = addTake({ text: SAID, groupId: 'g1' }); let n = 0; w.deps.generate = async () => { n++; if (n === 1) throw new G('network'); return reply(MODEL); };
+  const T0 = 7_000_000_000_000; await processTake(x.id, { ...w.deps, now: () => T0 });
+  assert.equal(failReason(getTake(x.id)).key, 'rc.err.offline');
+  await resumeTakes({ ...w.deps }, { online: true, now: T0 + 1000 }); assert.equal(n, 2); assert.equal(getTake(x.id).state, 'ready', "'online' retried it at once");
+});
+
+test('one owner of the retries: opening the app, a page coming back or the minute timer never start a run while a retry is waiting; every attempt is counted on the take', async () => {
+  const { GeminiError: G } = await import('../src/gemini.js'), diag = [];
+  _useStore(mem());
+  const w = world(), x = addTake({ text: SAID, groupId: 'g1' }); w.deps.log = (d) => diag.push(d); let n = 0; w.deps.generate = async () => { n++; throw new G('overload', { model: 'm' }); };
+  const T0 = 8_000_000_000_000; await processTake(x.id, { ...w.deps, now: () => T0 });
+  assert.equal(n, 1); assert.equal(getTake(x.id).attempts, 1, 'the first run is attempt 1');
+  for (let i = 0; i < 10; i++) { await resumeTakes({ ...w.deps }, { opened: i === 0, now: T0 + 60_000 + i * 1000 }); await resumeTakes({ ...w.deps }, { now: T0 + 60_000 + i * 1000 }); } // an app open, then ten page-returns and minute ticks
+  assert.equal(n, 1, 'nothing was started while the 5-minute retry is waiting');
+  await resumeTakes({ ...w.deps }, { now: T0 + 5 * 60_000 + 1 }); assert.equal(n, 2); assert.equal(getTake(x.id).attempts, 2);
+  for (let i = 0; i < 10; i++) await resumeTakes({ ...w.deps }, { now: T0 + 5 * 60_000 + 2 + i });
+  assert.equal(n, 2, 'ten more page-returns right after: no new chain');
+  assert.deepEqual(diag.map((d) => d.attempt), [2], 'the one automatic retry is logged with its attempt number');
 });
