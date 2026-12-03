@@ -79,7 +79,7 @@ const ACTIONS = ['tap', 'tap', 'tap', 'tap', 'drag', 'doubleTap', 'twoFast', 'ta
  * Each action is followed by the invariant check; the first broken invariant stops the run (the log ends with it).
  */
 export async function chaos(page, { seed, steps = 14, home }) {
-  const r = rng(seed), f = finger(page), log = [], bad = []; let stop = false;
+  const r = rng(seed), fin = finger(page), log = [], bad = []; let stop = false;
   const errs = []; const onErr = (e) => errs.push(e.message); page.on('pageerror', onErr); // checked after every step, so a page error comes with its seed and steps
   // some actions reload the page on purpose (switching the trip, an update, erasing): wait for it and carry on, noting it in the log
   const safe = async (fn) => { try { return await fn(); } catch (e) { if (!/context was destroyed|navigation|Target closed/i.test(e.message)) throw e; log.push('  (the page reloaded)'); await page.waitForLoadState('load').catch(() => {}); await page.locator('#views section:not([hidden])').first().waitFor({ timeout: 8000 }).catch(() => {}); return fn(); } };
@@ -97,7 +97,11 @@ export async function chaos(page, { seed, steps = 14, home }) {
       // a watchdog per step: a page that stops answering (an endless loop, a frozen main thread) is a real problem, and must never hang the suite
       const sp = step(i); sp.catch(() => {}); // (a step still running after the watchdog fired must not end as an unhandled error)
       let timer; const hung = await Promise.race([sp.then(() => false), new Promise((r) => { timer = setTimeout(() => r(true), STEP_LIMIT_MS); })]).finally(() => clearTimeout(timer));
-      if (hung) { bad.push(`the page stopped answering for ${STEP_LIMIT_MS / 1000} s (frozen?) at step ${i + 1}`); break; }
+      if (hung) { // the step did not finish: is the PAGE frozen, or only the test's own call? Ask the page.
+        const alive = await Promise.race([page.evaluate(() => 1).then(() => true, () => true), new Promise((r2) => setTimeout(() => r2(false), 5000))]);
+        if (!alive) { bad.push(`the page stopped answering for ${STEP_LIMIT_MS / 1000} s (frozen) at step ${i + 1}`); break; }
+        log.push(`  (step ${i + 1} did not finish in ${STEP_LIMIT_MS / 1000} s but the page answers — a test call was lost; carrying on)`);
+      }
       if (bad.length || stop) break;
     }
     if (!bad.length) await backToApp();
@@ -109,6 +113,8 @@ export async function chaos(page, { seed, steps = 14, home }) {
       if (!(await safe(() => page.evaluate((h) => location.hash.startsWith(h.split('/').slice(0, 2).join('/')), home)))) { await safe(() => page.evaluate((h) => { location.hash = h; }, home)); await page.waitForTimeout(250); log.push(`(back to ${home})`); }
       const list = await safe(() => targets(page)); const act = r.pick(ACTIONS); const { width: w, height: hgt } = vp();
       const pt = () => (list.length ? r.pick(list) : { x: r.int(w), y: r.int(hgt), what: 'empty' });
+      const within = (pr) => { let tm; pr.catch(() => {}); return Promise.race([pr, new Promise((_, no) => { tm = setTimeout(() => no(new Error('the input got no answer in 10 s (sent while the page was loading)')), 10000); })]).finally(() => clearTimeout(tm)); };
+      const f = { tap: (a) => within(fin.tap(a)), drag: (a, b) => within(fin.drag(a, b)), doubleTap: (a) => within(fin.doubleTap(a)), tapTwiceFast: (a, b) => within(fin.tapTwiceFast(a, b)) }; // a touch sent while the page reloads may never be answered: that is the test's input, not a frozen app
       try {
         if (act === 'tap') { const a = pt(); log.push(`tap "${a.what}" @${a.x},${a.y}`); await f.tap(a); }
         else if (act === 'drag') { const a = pt(), b = { x: Math.max(2, Math.min(w - 2, a.x + r.int(240) - 120)), y: Math.max(2, Math.min(hgt - 2, a.y + r.int(240) - 120)) }; log.push(`drag from "${a.what}" @${a.x},${a.y} to ${b.x},${b.y}`); await f.drag(a, b); }
