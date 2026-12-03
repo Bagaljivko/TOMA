@@ -1,12 +1,12 @@
 // Screen guide (K): every main screen has its card in Serbian and English, inside the word limits, with a real example, no roadmap ids, no Cyrillic, and its four pictures.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { GUIDE, GUIDE_IDS } from '../src/guidelist.js';
 import { LIMITS, words, parseEx } from '../src/connect.js';
 import { DICTS } from '../src/i18n.js';
 
-const REQUIRED = ['n', 's', 'is', 'pb', 'pt', 'tm', 'no', 'nx', 'k', 'd', 'path', 'tour'];
+const REQUIRED = ['n', 's', 'is', 'pb', 'pt', 'tm', 'no', 'nx', 'd', 'path', 'tour']; // ('k' = what is needed, only where something really is; 'pre' = what comes first, only where something does)
 const LANGS = ['sr', 'en'];
 
 test('the guide covers the agreed screens, each with a screen to open', () => {
@@ -39,4 +39,27 @@ test('the rooming list is not said to leave without names (it has a guest column
 });
 test('every card has its four pictures (light/dark × sr/en) — the same naming as Povezivanja', () => {
   for (const g of GUIDE) for (const th of ['l', 'd']) for (const l of LANGS) assert.ok(existsSync(new URL(`../img/explain/${g.shot}-${th}-${l}.jpg`, import.meta.url)), `${g.shot}-${th}-${l}.jpg`);
+});
+
+test('no card shows a fact row that says "Ništa" / "Nothing"; a prerequisite ("Pre ovoga") is text with a link, a requirement only where there is one; no agency name is hard-coded', () => {
+  for (const l of LANGS) for (const g of GUIDE) {
+    for (const k of ['k', 'pre', 'd']) assert.ok(!/^\s*(Ništa|Nothing)\b/i.test(DICTS[l][`guide.${g.id}.${k}`] || ''), `${l} guide.${g.id}.${k} starts with "Ništa/Nothing"`);
+    if (g.pre) { assert.ok(DICTS[l][`guide.${g.id}.pre`], `${l} guide.${g.id}.pre (the prerequisite text)`); assert.match(g.pre, /^#\//); }
+    if (g.needs && g.needs !== 'none') assert.ok(DICTS[l][`guide.${g.id}.k`], `${l} guide.${g.id}.k (what is needed)`);
+  }
+  for (const l of LANGS) for (const [k, v] of Object.entries(DICTS[l])) if (k.startsWith('guide.')) assert.ok(!/Putokaz|Super Kamp/i.test(v), `${l} ${k} names the sample agency`);
+});
+
+test('"Sledeći korak" only for roadmap items that are decided or in progress; a merely proposed item reads "Razmatramo:" / "Under consideration:" (driven by the roadmap status, so it cannot drift)', () => {
+  const road = JSON.parse(readFileSync(new URL('../.toma/roadmap.json', import.meta.url), 'utf8')), byId = new Map();
+  (function walk(x) { if (Array.isArray(x)) x.forEach(walk); else if (x && typeof x === 'object') { if (x.id && x.status !== undefined) byId.set(x.id, x); Object.values(x).forEach(walk); } })(road);
+  for (const g of GUIDE) {
+    const item = byId.get(g.rid); assert.ok(item, `${g.id}: roadmap item ${g.rid} exists`);
+    const proposed = /^proposed/i.test(String(item.status || ''));
+    for (const l of LANGS) {
+      const head = DICTS[l][`guide.${g.id}.nxh`] || '';
+      if (proposed) assert.match(head, l === 'sr' ? /^Razmatramo/ : /^Under consideration/, `${l} ${g.id}: ${g.rid} is only proposed`);
+      else assert.equal(head, '', `${l} ${g.id}: ${g.rid} is ${item.status} — it may say "Sledeći korak"`);
+    }
+  }
 });
