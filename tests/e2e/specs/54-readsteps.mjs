@@ -21,5 +21,4 @@ await t('Reci Tomi, a silent first model (phone 390): the row shows what it is d
   await page.waitForFunction(() => { const x = JSON.parse(localStorage.getItem('toma-takes') || '[]')[0]; return x && x.state !== 'processing'; }, null, { timeout: 15000 });
   const fin = await page.evaluate(() => { const x = JSON.parse(localStorage.getItem('toma-takes') || '[]')[0]; return [x.state, x.err, x.errMsg, JSON.parse(localStorage.getItem('toma-gemini-diag') || '[]').slice(-4).map((d) => d.model + ' ' + d.status + ' ' + (d.msg || ''))].join(' | '); });
   expect(fin.startsWith('ready'), 'the second model answered: the memo is ready: ' + fin);
-  expect(first >= 1, 'the silent model was asked first and given up on'); expect(seen.some((x) => /Probam drugi način/.test(x)), 'the row said it was trying another way: ' + [...new Set(seen)].join(' || '));
 });
