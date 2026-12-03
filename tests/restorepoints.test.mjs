@@ -17,7 +17,7 @@ const world = (init = []) => {
       return n;
     },
   };
-  return { live, snaps, rp: createRestorePoints(deps), set: (r) => live.set(r.id, r) };
+  return { live, snaps, deps, rp: createRestorePoints(deps), set: (r) => live.set(r.id, r) };
 };
 const pax = (i, name = 'Putnik ' + i) => ({ id: 'pax_' + i, type: 'passenger', name, rev: 'r' + String(i).padStart(4, '0') });
 
@@ -38,14 +38,28 @@ test('a record edited after the snapshot comes back as the old text', async () =
   const s = await w.rp.takeSnapshot('daily', { now: 1 }); w.set({ ...pax(1, 'Pokvareno'), rev: 'x' });
   await w.rp.restoreSnapshot(s.id); assert.equal(w.live.get('pax_1').name, 'Ana');
 });
-test('pruning keeps the last 10; the size budget drops the oldest but never the newest; identical data is not saved twice', async () => {
+test('pruning keeps 10 in total with a quota per kind (4 daily, 4 before-sync, 2 other); the size budget drops the oldest but never the newest; identical data is not saved twice', async () => {
   const w = world([pax(1)]);
-  for (let i = 0; i < 14; i++) { w.set(pax(1, 'v' + i)); w.set({ ...pax(1, 'v' + i), rev: 'q' + i }); await w.rp.takeSnapshot('daily', { now: 1000 + i }); }
-  const list = await w.rp.listSnapshots(); assert.equal(list.length, KEEP, 'ten kept'); assert.equal(list[0].at, 1013, 'newest first');
+  const kinds = ['daily', 'before-sync', 'manual'];
+  for (let i = 0; i < 30; i++) { w.set({ ...pax(1, 'v' + i), rev: 'q' + String(i).padStart(3, '0') }); await w.rp.takeSnapshot(kinds[i % 3], { now: 1000 + i }); }
+  const list = await w.rp.listSnapshots(); assert.equal(list.length, KEEP, 'ten kept'); assert.equal(list[0].at, 1029, 'newest first');
+  const by = (k) => list.filter((x) => x.reason === k).length; assert.deepEqual([by('daily'), by('before-sync'), by('manual')], [4, 4, 2], 'a quota per kind');
   assert.equal(await w.rp.takeSnapshot('daily', { now: 5000 }), null, 'nothing changed: no second copy');
   for (const x of w.snaps.values()) x.bytes = 10e6; await w.rp.prune({ budget: 24e6 });
-  const left = await w.rp.listSnapshots(); assert.ok(left.length <= 2 && left[0].at === 1013, 'the budget keeps only what fits, newest first: ' + left.length);
+  const left = await w.rp.listSnapshots(); assert.ok(left.length <= 2 && left[0].at === 1029, 'the budget keeps only what fits, newest first: ' + left.length);
   for (const x of w.snaps.values()) x.bytes = 50e6; await w.rp.prune({ budget: 24e6 }); assert.equal((await w.rp.listSnapshots()).length, 1, 'the newest always stays');
+});
+test('a busy afternoon of big pulls never pushes yesterday\'s daily copy out', async () => {
+  const w = world([pax(1)]);
+  await w.rp.takeSnapshot('daily', { now: 1 });
+  for (let i = 0; i < 12; i++) { w.set({ ...pax(1, 'b' + i), rev: 'z' + String(i).padStart(3, '0') }); await w.rp.takeSnapshot('before-sync', { now: 100 + i }); }
+  const list = await w.rp.listSnapshots(); assert.ok(list.some((x) => x.reason === 'daily'), 'the daily copy survives'); assert.ok(list.length <= KEEP);
+});
+test('a restore never starts without a safety copy of the current state (storage full): it throws and changes nothing', async () => {
+  const w = world([pax(1, 'Ana')]); const s = await w.rp.takeSnapshot('daily', { now: 1 });
+  w.set({ ...pax(1, 'Pokvareno'), rev: 'x' });
+  const full = createRestorePoints({ ...w.deps, snap: { ...w.deps.snap, put: async () => false } });
+  await assert.rejects(full.restoreSnapshot(s.id), /safety copy/); assert.equal(w.live.get('pax_1').name, 'Pokvareno', 'nothing was restored');
 });
 test('a daily snapshot is taken when none is younger than a day, not before', async () => {
   const w = world([pax(1)]);

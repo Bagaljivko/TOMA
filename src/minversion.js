@@ -1,5 +1,5 @@
 // SG — the sync minimum-version gate. data/min-write.json names the oldest build that may WRITE to the shared Drive folder; a build below it still reads but never writes, and says
-// "Ažuriraj TOMU". The file is read from the network (never from the app's own cache, which would answer with the old build's copy), kept in the browser cache 'toma-data' and in memory for 6 h;
+// "Ažuriraj TOMU". The file is read from the network (never from the app's own cache, which would answer with the old build's copy), kept in this device's preferences and in memory for 6 h;
 // offline, the last known minimum still applies, and with no information at all the device is NOT blocked (a gate that fails closed would strand every offline phone).
 import { local } from './store.js';
 import { APP_VERSION } from './version.js';
@@ -17,7 +17,7 @@ export async function minWriter({ fetchJson, now = Date.now, key = 'min-write' }
   if (mem && now() - mem.at < TTL) return mem.min;
   const url = new URL('../data/min-write.json', import.meta.url).href;
   const get = fetchJson || (async (u) => { const r = await fetch(u + '?m=' + Math.floor(now() / TTL), { cache: 'no-store' }); if (!r.ok) throw new Error('no file'); return r.json(); });
-  try { const j = await get(url); const min = typeof j?.min === 'string' ? j.min : ''; if (min) { mem = { min, at: now() }; try { local.set(key, min); } catch { /* memory only */ } return min; } }
+  try { const j = await get(url); const min = typeof j?.min === 'string' && /^\d+\.\d+\.\d+$/.test(j.min) ? j.min : ''; /* only a plain x.y.z counts: anything else blocks nobody */ mem = { min, at: now() }; try { local.set(key, min); } catch { /* memory only */ } return min; } // a file that was reached decides, even when it says nothing: emptying it lifts the gate
   catch { /* offline: the last known minimum */ }
   try { return local.get(key, '') || ''; } catch { return ''; }
 }

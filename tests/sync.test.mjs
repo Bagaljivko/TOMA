@@ -379,6 +379,7 @@ test('SG: a build below the minimum READS but never WRITES — its edits stay on
   assert.equal(ids(O.store).length, 2, 'the old build reads what the new one wrote');
   blocked = true; T += 1000; O.store.create('pOld'); N.store.create('p2'); await N.sync();
   const r = await O.sync(); assert.equal(r.status, 'update'); assert.equal(r.pushed, 0); assert.equal(r.blocked, true);
+  assert.equal(O.state.get('sync-at'), T, 'a blocked round still records when it last looked'); assert.ok(O.state.get('sync-devices')?.some((x) => x.dev === 'ooo'), 'and keeps its place in the device list');
   assert.equal(ids(O.store).includes('p2') || O.store.live().some((x) => x.id.startsWith('p2')) , true, 'it still READS: the new record arrived');
   await N.sync(); assert.ok(!N.store.live().some((x) => x.type === 'pOld' || x.id === 'pOld'), 'but its own edit did not reach the shared folder');
   assert.ok(O.store.outbox && (await O.store.outbox()).size > 0, 'the edit is kept in the outbox, not lost');

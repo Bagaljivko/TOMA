@@ -4,6 +4,8 @@
 import * as store from './store.js';
 
 export const KEEP = 10, BUDGET_BYTES = 24e6, DAY_MS = 864e5, BULK_CHANGES = 20;
+const QUOTA = { daily: 4, 'before-sync': 4, other: 2 }; // 4 + 4 + 2 = KEEP: a busy afternoon of big pulls can never push yesterday's daily copy out
+const klass = (r) => (r === 'daily' || r === 'before-sync' ? r : 'other');
 const uid = () => 'rp_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 const meta = ({ records, ...m }) => m;
 const sigOf = (recs) => recs.length + ':' + recs.reduce((a, r) => (String(r.rev) > a ? String(r.rev) : a), '');
@@ -28,9 +30,9 @@ export function createRestorePoints(deps) {
   const listSnapshots = async () => (await snapAll()).sort((a, b) => b.at - a.at).map(meta);
   /** Keep the newest `keep`, then drop the oldest until the total fits the budget (the newest always stays). */
   async function prune({ keep = KEEP, budget = BUDGET_BYTES } = {}) {
-    const all = (await snapAll()).sort((a, b) => b.at - a.at);
-    for (const x of all.slice(keep)) await snapDel(x.id);
-    const kept = all.slice(0, keep); let size = kept.reduce((a, x) => a + (x.bytes || 0), 0);
+    const all = (await snapAll()).sort((a, b) => b.at - a.at), seen = {}, kept = [];
+    for (const x of all) { const k = klass(x.reason); seen[k] = (seen[k] || 0) + 1; if (seen[k] <= QUOTA[k] && kept.length < keep) kept.push(x); else await snapDel(x.id); }
+    let size = kept.reduce((a, x) => a + (x.bytes || 0), 0);
     while (kept.length > 1 && size > budget) { const old = kept.pop(); size -= old.bytes || 0; await snapDel(old.id); }
   }
   /** At least once a day: called at launch and every hour while the app is open. */
@@ -43,6 +45,7 @@ export function createRestorePoints(deps) {
   async function restoreSnapshot(id) {
     const rec = await snapGet(id); if (!rec?.records) throw new Error('no such restore point');
     const before = await takeSnapshot('before-restore', { force: true });
+    if (!before) throw new Error('no safety copy'); // the confirm promises the current state is kept first: if it cannot be kept (storage full), nothing is restored
     const restored = restoreTo(rec.records);
     return { restored, undoId: before?.id || null };
   }

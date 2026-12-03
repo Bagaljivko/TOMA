@@ -154,10 +154,11 @@ export function restoreTo(records) {
   for (const [id, cur] of cache) {
     const w = want.get(id);
     if (!w || w.deleted) { if (!cur.deleted) out.push(stamp({ id, type: cur.type, createdAt: cur.createdAt, createdBy: cur.createdBy, deleted: true }, by, false)); }
-    else if (cur.deleted || !same(cur, w)) out.push(stamp({ ...w }, by, false));
+    else if (cur.deleted ? !cur.erased : !same(cur, w)) out.push(stamp({ ...w }, by, false)); // an ERASED record stays erased (an erase is not a mistake a restore may undo)
   }
   for (const [id, w] of want) if (!cache.has(id) && !w.deleted) out.push(stamp({ ...w }, by, false));
   out.forEach((r) => put(r.id, r));
+  JR.steps.length = 0; JR.redo.length = 0; // the undo stack described the state that was just replaced
   if (out.length) { persist(out); emit(out); }
   return out.length;
 }
@@ -379,14 +380,14 @@ export function remove(id) {
 }
 
 /** Delete several records as one write and one change event (a group with its travelers). Returns them for restore(). */
-export function removeMany(ids, { force = false } = {}) {
+export function removeMany(ids, { force = false, erased = false } = {}) {
   const by = currentUser().id, gone = [], recs = [], quiet = [];
   if (!force) { const shut = ids.map((id) => cache.get(id)).find((c) => c && !c.deleted && isShut(c.type, c.type === 'plan' ? c.id : ownerId(c), null, true)); if (shut) { readonly(shut.type, ownerId(shut)); return gone; } }
   for (const id of ids) {
     const cur = cache.get(id);
     if (!cur || cur.deleted) continue;
     gone.push(cur);
-    const t = stamp({ id, type: cur.type, createdAt: cur.createdAt, createdBy: cur.createdBy, deleted: true }, by, false);
+    const t = stamp({ id, type: cur.type, createdAt: cur.createdAt, createdBy: cur.createdBy, deleted: true, ...(erased ? { erased: true } : {}) }, by, false); // erased: a person's data erased on purpose — a restore point must never bring it back
     if (quietGone(cur)) { t.rev = STARTER_REV; quiet.push(t); } else recs.push(t);
     put(id, t);
   }

@@ -19,3 +19,17 @@ test('writeBlocked: below the published minimum → blocked; at or above → fre
   resetMinWriter(); assert.equal(await writeBlocked({ version: '0.1.0', fetchJson: async () => { throw new Error('offline'); }, key: 'never-seen' }), false, 'no knowledge at all: never strands an offline phone');
   resetMinWriter(); assert.equal(await writeBlocked({ version: '0.1.0', fetchJson: async () => ({ nonsense: 1 }), key: 'k4' }), false, 'a broken file blocks nobody');
 });
+test('a malformed minimum (a word, a bad number) is ignored — it can never freeze every device', async () => {
+  for (const bad of ['latest', '9', '9.0', '', null, 5, '9.0.0-beta']) { resetMinWriter(); assert.equal(await writeBlocked({ version: '0.69.2', fetchJson: async () => ({ min: bad }), key: 'kbad-' + String(bad) }), false, String(bad)); }
+});
+test('a file that was reached but names no minimum lifts the gate even for a device that remembered an older minimum', async () => {
+  resetMinWriter(); mem.clear();
+  assert.equal(await writeBlocked({ version: '0.69.2', fetchJson: async () => ({ min: '0.70.0' }), key: 'klift' }), true);
+  resetMinWriter(); assert.equal(await writeBlocked({ version: '0.69.2', fetchJson: async () => ({ min: '' }), key: 'klift' }), false, 'the file now says nothing: free');
+  resetMinWriter(); assert.equal(await writeBlocked({ version: '0.69.2', fetchJson: async () => { throw new Error('offline'); }, key: 'klift' }), false, 'and offline afterwards nothing stale is remembered');
+});
+test('release guard: the published minimum in data/min-write.json is never above this build (a typo would block every device, the newest included)', async () => {
+  const { readFileSync } = await import('node:fs');
+  const min = JSON.parse(readFileSync(new URL('../data/min-write.json', import.meta.url), 'utf8')).min, ver = /APP_VERSION = '([^']+)'/.exec(readFileSync(new URL('../src/version.js', import.meta.url), 'utf8'))[1];
+  assert.match(min, /^\d+\.\d+\.\d+$/); assert.ok(cmpVersion(min, ver) <= 0, `min-write ${min} must not be above the app version ${ver}`);
+});

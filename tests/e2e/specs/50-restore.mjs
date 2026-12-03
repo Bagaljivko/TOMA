@@ -62,3 +62,31 @@ await t('Restore points: a full reset (resetAll) clears this space\'s restore po
   await page.evaluate(() => { localStorage.setItem('toma-demo', 'false'); }); await page.reload(); await page.waitForFunction(() => window.__toma?.store); await page.waitForTimeout(500);
   expect((await ids()).join() === 'real-one', 'the real space\'s restore point survived the sample reset: ' + (await ids()));
 });
+await t('Restore points: "Obriši sve tačke vraćanja" asks, then deletes every copy on the device; the plan itself is untouched', { ...PHONE }, async (page) => {
+  await FULL(page); await boot(page, '#/podesavanja/napredno');
+  const n0 = await groups(page);
+  await page.getByRole('button', { name: 'Otvori' }).first().click();
+  const sh = page.locator('.rp-sheet'); await sh.waitFor();
+  await sh.locator('[data-rp-now]').click(); await sh.locator('[data-rp-row]').first().waitFor();
+  await sh.locator('[data-rp-clear]').click();
+  await page.getByText('Obrisati sve tačke vraćanja?').first().waitFor({ timeout: 5000 });
+  await page.getByRole('button', { name: 'Obriši sve tačke vraćanja' }).last().click();
+  await sh.locator('[data-rp-none]').waitFor({ timeout: 5000 });
+  expect(await page.evaluate(async () => (await window.__toma.store.snapAll()).length) === 0, 'no restore point left');
+  expect(await groups(page) === n0, 'the plan is untouched');
+  expect(/Briše ih i „Obriši putnika svuda“|Sadrže kopiju celog plana/.test(await sh.innerText()), 'the note says what they hold');
+});
+await t('Restore points: a restore brings back what was deleted by mistake but NEVER a traveler who was erased on purpose (even if an older restore point still holds them)', { ...DESK }, async (page) => {
+  await FULL(page); await boot(page, '#/pregled');
+  const ids = await page.evaluate(async () => {
+    const S = window.__toma.store, pax = S.all('passenger'), gone = pax[0].id, mistake = pax[1].id;
+    const m = await import('./src/restorepoints.js'); const snap = await m.takeSnapshot('manual', { force: true });
+    S.removeMany([gone], { erased: true }); S.removeMany([mistake]); // an erase made on another device arrives as a tombstone with erased: true
+    return { snap: snap.id, gone, mistake };
+  });
+  await page.waitForTimeout(300);
+  await page.evaluate(async (id) => { const m = await import('./src/restorepoints.js'); await m.restoreSnapshot(id); }, ids.snap); await page.waitForTimeout(500);
+  const st = await page.evaluate((i) => ({ gone: !!window.__toma.store.get(i.gone), mistake: !!window.__toma.store.get(i.mistake) }), ids);
+  expect(st.mistake === true, 'the traveler deleted by mistake is back');
+  expect(st.gone === false, 'the traveler erased on purpose stays erased');
+});

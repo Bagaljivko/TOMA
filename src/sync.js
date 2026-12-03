@@ -168,8 +168,8 @@ export function createEngine(deps) {
     // SG: a device on a build older than the oldest one the data may be written by (a newer file format is in the folder, or the published minimum is above this build) READS but never writes:
     // its edits stay on the device (the outbox is kept) until it is updated, and the round ends with status 'update'.
     const blocked = newer || !!(await deps.writeBlocked?.().catch(() => false));
-    if (blocked) { log({ k: 'sync-write-blocked', newer }); return { status: 'update', first, pulled, pushed: 0, kept, corrupt, purged: purge.length, folders: 1 + extraIds.length, blocked: true }; }
-    if (snap.size || !fileId || first || stale || !mineListed || oldFormat) { // own file missing in Drive (deleted by someone) → write it again
+    if (blocked) log({ k: 'sync-write-blocked', newer });
+    if (!blocked && (snap.size || !fileId || first || stale || !mineListed || oldFormat)) { // own file missing in Drive (deleted by someone) → write it again
       const records = (await store.mine()).filter((r) => !purge.includes(r.id));
       const at = now();
       // guard:sync-file {
@@ -196,7 +196,7 @@ export function createEngine(deps) {
     state.set('sync-devices', devices.map((d) => (d.dev === dev ? { ...d, at: now(), label: deps.label || d.label } : d)));
     state.set('sync-at', now());
     if (acct?.id) state.set('sync-account', { id: acct.id, email: acct.email || '' });
-    return { status: newer ? 'update' : 'ok', first, pulled, pushed, kept, corrupt, purged: purge.length, folders: 1 + extraIds.length };
+    return { status: newer || blocked ? 'update' : 'ok', first, pulled, pushed, kept, corrupt, purged: purge.length, folders: 1 + extraIds.length, ...(blocked ? { blocked: true } : {}) };
   }
 
   return { round };
