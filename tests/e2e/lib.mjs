@@ -86,10 +86,12 @@ const scrollFpsOnce = (page, { windows = 3, dur = 1200 } = {}) => page.evaluate(
   const med = (a) => a.slice().sort((x, y) => x - y)[Math.floor(a.length / 2)];
   return { fps: Math.round(med(runs.map((r) => r.fps))), slow: med(runs.map((r) => r.slow)), all: runs.map((r) => Math.round(r.fps)), scrolled: Math.round(el.scrollTop) };
 }, { windows, dur });
-/** Frame rate while scrolling: up to three batches, the best one counts — a machine busy with something else slows a single batch for no reason of the app's, a real regression is slow in every batch. */
+/** Frame rate while scrolling: up to five batches (it stops at the first good one), the best one counts — a machine busy with something else slows a
+ *  batch or two for no reason of the app's (Podaci → putnici, ~58 fps at 6×, fell to 53 in one release verify), a real regression is slow in every batch
+ *  (the planted 20 ms scroll handler stays at ~45 fps in all five). */
 export const scrollFps = async (page, o) => {
   let best = null;
-  for (let i = 0; i < 3; i++) { const r = await scrollFpsOnce(page, o); if (!r) return r; if (!best || r.fps > best.fps) best = r; if (r.fps >= 55 && r.slow <= 2) break; }
+  for (let i = 0; i < 5; i++) { const r = await scrollFpsOnce(page, o); if (!r) return r; if (!best || r.fps > best.fps) best = r; if (r.fps >= 55 && r.slow <= 2) break; }
   return best;
 };
 // Wait until the screen has settled before MEASURING sizes: fonts loaded, then the page and every open sheet keep the same box for 4 frames in a row
