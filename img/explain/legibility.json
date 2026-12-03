@@ -1,0 +1,106 @@
+{
+ "drive": {
+  "min": 19.2,
+  "cut": 0
+ },
+ "login": {
+  "min": 19.2,
+  "cut": 0
+ },
+ "xls": {
+  "min": 16,
+  "cut": 0
+ },
+ "forms": {
+  "min": 11.7,
+  "cut": 0
+ },
+ "gem": {
+  "min": 11.8,
+  "cut": 0
+ },
+ "osm": {
+  "min": 11.3,
+  "cut": 0
+ },
+ "wiki": {
+  "min": 16.2,
+  "cut": 0
+ },
+ "wx": {
+  "min": 12.3,
+  "cut": 0
+ },
+ "etur": {
+  "min": 12,
+  "cut": 0
+ },
+ "cal": {
+  "min": 11.8,
+  "cut": 0
+ },
+ "msg": {
+  "min": 11,
+  "cut": 0
+ },
+ "mail": {
+  "min": 13.4,
+  "cut": 0
+ },
+ "g-pregled": {
+  "min": 11.3,
+  "cut": 0
+ },
+ "g-grupe": {
+  "min": 12.6,
+  "cut": 0
+ },
+ "g-rute": {
+  "min": 12.6,
+  "cut": 0
+ },
+ "g-sobe": {
+  "min": 14.7,
+  "cut": 0
+ },
+ "g-reci": {
+  "min": 13.6,
+  "cut": 0
+ },
+ "g-podaci": {
+  "min": 12,
+  "cut": 0
+ },
+ "g-profili": {
+  "min": 12.6,
+  "cut": 0
+ },
+ "g-dokumenti": {
+  "min": 12,
+  "cut": 0
+ },
+ "g-roditelji": {
+  "min": 13.9,
+  "cut": 0
+ },
+ "g-vodic": {
+  "min": 13.9,
+  "cut": 0
+ },
+ "g-vozac": {
+  "min": 13.9,
+  "cut": 0
+ },
+ "g-uplate": {
+  "min": 13.9,
+  "cut": 0
+ },
+ "link": {
+  "min": 15.7,
+  "cut": 0
+ },
+ "nav": {
+  "min": 15.7,
+  "cut": 0
+ }
+}
