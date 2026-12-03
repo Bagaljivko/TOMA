@@ -1980,6 +1980,30 @@
       "src": "agency expert 2 Dec (after the eTurista idea; via orchestrator)",
       "title": "Ponuda školi sa prilozima: an offer from the plan with an attachments checklist.",
       "status": "proposed"
+    },
+    {
+      "id": "GD1",
+      "src": "QA review of the screen guide 2026-12-03 (via orchestrator)",
+      "title": "Screen guide: the Uplate card's \"Otvori u TOMI\" stops on the #/grupe list — give it an address that opens the payments sheet of the first group (an openQ like the parents' page and the guide's list).",
+      "status": "proposed"
+    },
+    {
+      "id": "GD2",
+      "src": "QA review of the screen guide 2026-12-03 (via orchestrator)",
+      "title": "Sample files of the screen guide: the \"nedostaje\" cells and the empty birth-date column in the exports, and Serbian-only sample files for English users (an English set of the same samples).",
+      "status": "proposed"
+    },
+    {
+      "id": "GD3",
+      "src": "QA review of the screen guide 2026-12-03 (via orchestrator)",
+      "title": "Tour: the import card (stop 3 of the first tour) cannot be reached on a phone — the stop points at a card the phone layout does not show.",
+      "status": "proposed"
+    },
+    {
+      "id": "GD4",
+      "src": "QA review of the screen guide 2026-12-03 (via orchestrator)",
+      "title": "Tour card inside the tour: \"Zatvori\" and \"Nazad na obilazak\" do the same thing — keep one.",
+      "status": "proposed"
     }
   ],
   "done_recently": [
