@@ -33,7 +33,7 @@ const TOURS = {
     { hash: '#/podesavanja', sel: ['.v-podesavanja .drive-row'], key: 'drive' },
   ],
   more: [
-    { hash: firstGroup, sel: ['.v-grupe .gd-acts [data-act=guideLink]'], key: 'links', g: 'grupe', needs: 'group' },
+    { hash: firstGroup, sel: ['.v-grupe .gd-acts [data-act=guideLink]'], key: 'links', g: 'roditelji', needs: 'group' },
     { hash: firstGroup, sel: ['.v-grupe .gd-acts [data-act=remind]'], key: 'msgs', needs: 'group' },
     { hash: '#/pregled', sel: ['.dash-att [data-go*="tell=1"]'], key: 'tell', needs: 'tell' }, // only when something is out of date (the row it points at exists only then)
     { hash: '#/rute', sel: ['.v-rute .map-pane', '#routeMap'], key: 'map' },

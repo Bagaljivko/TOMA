@@ -35,6 +35,9 @@ export const SHOTS = {
   'g-podaci': { hash: '#/podaci', sel: '.v-podaci .ucard', ox: -6, oy: -6 },
   'g-profili': { hash: '#/podaci/profili', sel: '.pane-scroll', ox: 0, oy: 0 },
   'g-dokumenti': { hash: '#/podaci', sel: '[data-docs]', ox: -6, oy: -6 },
+  'g-roditelji': { hash: '#/grupe/grp_skola?parents=1', sel: '.sheet', ox: 0, oy: 0 },
+  'g-vodic': { hash: '#/grupe/grp_skola?glink=1', sel: '.sheet', ox: 0, oy: 0 },
+  'g-vozac': { hash: '#/rute?send=1', sel: '.sheet', ox: 0, oy: 0 },
   'g-uplate': { hash: '#/grupe/grp_skola', click: '[data-act=pay]', sel: '.sheet', ox: 0, oy: 0 },
 };
 export async function makeShots(ids = Object.keys(SHOTS), out = join(ROOT, 'img', 'explain')) {

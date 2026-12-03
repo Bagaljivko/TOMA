@@ -12,7 +12,7 @@ const REQUIRED = ['n', 's', 'is', 'pb', 'pt', 'tm', 'no', 'd', 'path', 'tour']; 
 const LANGS = ['sr', 'en'];
 
 test('the guide covers the agreed screens, each with a screen to open', () => {
-  assert.deepEqual(GUIDE_IDS, ['pregled', 'grupe', 'rute', 'sobe', 'reci', 'podaci', 'profili', 'dokumenti', 'uplate']);
+  assert.deepEqual(GUIDE_IDS, ['pregled', 'grupe', 'rute', 'sobe', 'reci', 'podaci', 'profili', 'dokumenti', 'roditelji', 'vodic', 'vozac', 'uplate']);
   for (const g of GUIDE) assert.match(g.open, /^#\/[a-z-]+/, g.id);
   assert.equal(new Set(GUIDE_IDS).size, GUIDE.length);
 });

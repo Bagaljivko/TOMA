@@ -3,14 +3,14 @@
 import { t, expect, srv, PHONE, DESK, devices } from '../lib.mjs';
 
 const TABLET = { viewport: { width: 1024, height: 768 } };
-const IDS = ['pregled', 'grupe', 'rute', 'sobe', 'reci', 'podaci', 'profili', 'dokumenti', 'uplate'];
+const IDS = ['pregled', 'grupe', 'rute', 'sobe', 'reci', 'podaci', 'profili', 'dokumenti', 'roditelji', 'vodic', 'vozac', 'uplate'];
 const go = async (page, h) => { await page.goto(srv.base + h); await page.waitForFunction(() => window.__toma?.store.all('group').length); await page.waitForTimeout(700); };
 
 for (const [label, opts] of [['phone 390×844', PHONE], ['tablet 1024×768', TABLET], ['desktop 1440×900', DESK]]) {
-  await t(`screen guide (${label}): the page lists nine screens; every row opens its card with the five blocks, the example and the two facts, inside the screen, no console errors; Esc closes`, { ...opts }, async (page) => {
+  await t(`screen guide (${label}): the page lists twelve cards; every row opens its card with the five blocks, the example and the two facts, inside the screen, no console errors; Esc closes`, { ...opts }, async (page) => {
     await go(page, '#/kako-radi');
     const rows = page.locator('.how-page [data-guide]');
-    expect((await rows.count()) === 9, 'nine rows');
+    expect((await rows.count()) === 12, 'twelve rows');
     for (const id of IDS) {
       const txt = await page.locator(`.how-page [data-guide=${id}]`).innerText();
       expect(txt.trim().split('\n').length >= 2, `${id}: a name and one real example line`);
@@ -95,7 +95,7 @@ await t('screen guide: on a phone the tour card never covers more of the lit ele
 await t('screen guide: no card shows a bold "Ništa"; Sobe says what comes first ("Pre ovoga") with a link, Podaci says it needs a key, Pregled shows neither; no direction chip on a screen card; undecided next steps read "Razmatramo:"', { ...DESK }, async (page) => {
   await go(page, '#/kako-radi');
   const read = async (id) => { await page.locator(`.how-page [data-guide=${id}]`).click(); const s = page.locator('.sheet.cn-sh'); await s.waitFor(); await page.waitForTimeout(500); const r = await s.evaluate((el) => ({ txt: el.innerText, dd: !!el.querySelector('.cn-dd'), heads: [...el.querySelectorAll('.cn-h')].map((h) => h.textContent.trim()), next: el.querySelector('.cn-next b')?.textContent.trim() || '' })); await page.keyboard.press('Escape'); await s.waitFor({ state: 'detached' }); return r; };
-  for (const id of ['pregled', 'grupe', 'rute', 'sobe', 'reci', 'podaci', 'profili', 'dokumenti', 'uplate']) {
+  for (const id of IDS) {
     const r = await read(id);
     expect(!/\bNišta\b/.test(r.txt), `${id}: no "Ništa" row`);
     expect(!r.dd, `${id}: no direction chip on a screen`);
@@ -139,7 +139,7 @@ await t('screen guide: "Preuzmi primer" on the cards that name a document — So
 await t('screen guide: the page is grouped by screen (screen card first, then its features) and Povezivanja closes the list; Ctrl+K finds the page by "kako", "primer", "pomoć" and a card by a feature or document word ("rooming" → Sobe)', { ...DESK }, async (page) => {
   await go(page, '#/kako-radi');
   const groups = await page.locator('.how-g').evaluateAll((els) => els.map((e) => [e.dataset.howGroup, [...e.querySelectorAll('[data-guide]')].map((b) => b.dataset.guide).join('+')].join(':')));
-  expect(groups.join() === 'pregled:pregled,grupe:grupe+uplate,rute:rute,sobe:sobe,reci:reci,podaci:podaci+profili+dokumenti,povezivanja:', 'groups: ' + groups);
+  expect(groups.join() === 'pregled:pregled,grupe:grupe+uplate,rute:rute,sobe:sobe,reci:reci,podaci:podaci+profili+dokumenti,stranice:roditelji+vodic+vozac,povezivanja:', 'groups: ' + groups);
   for (const q of ['kako', 'primer', 'pomoć']) {
     await go(page, '#/pregled'); await page.keyboard.press('Control+k'); await page.locator('[data-pal]').fill(q);
     expect(/Kako agencija radi u TOMI/.test(await page.locator('.pal-list').innerText()), `Ctrl+K "${q}" finds the page`);
@@ -149,4 +149,20 @@ await t('screen guide: the page is grouped by screen (screen card first, then it
   expect(/Sobe/.test(await page.locator('.pal-list').innerText()), 'a document word finds its card');
   await page.locator('.pal-it', { hasText: 'Sobe' }).first().click(); await page.locator('.sheet.cn-sh').waitFor();
   expect(/Sobe/.test(await page.locator('.sheet.cn-sh h2, .sheet.cn-sh .sheet-t').first().innerText()), 'the Sobe card opens from the palette');
+});
+
+await t('screen guide: the parents\' page, the guide\'s list and the driver link have their own cards; Ctrl+K finds them ("roditelji", "stranica za roditelje", "vozač", "vodič") and "Otvori u TOMI" goes straight to the sheet', { ...DESK }, async (page) => {
+  const hits = { 'roditelji': 'Stranica za roditelje', 'stranica za roditelje': 'Stranica za roditelje', 'vozač': 'Link za vozača', 'vodič': 'List za vodiča' };
+  for (const [q, name] of Object.entries(hits)) {
+    await go(page, '#/pregled'); await page.keyboard.press('Control+k'); await page.locator('[data-pal]').fill(q); await page.locator('.pal-it').first().waitFor();
+    expect(new RegExp(name).test(await page.locator('.pal-list').innerText()), `Ctrl+K "${q}" finds "${name}"`);
+    await page.keyboard.press('Escape');
+  }
+  for (const [id, sheetRe, hashRe] of [['roditelji', /Stranica za roditelje|Pogledaj kao roditelj/, /^#\/grupe\/grp_/], ['vodic', /List za vodiča/, /^#\/grupe\/grp_/], ['vozac', /Pošalji vozaču|vozač/i, /^#\/rute/]]) {
+    await go(page, '#/kako-radi'); await page.locator(`.how-page [data-guide=${id}]`).click(); const s = page.locator('.sheet.cn-sh'); await s.waitFor(); await page.waitForTimeout(400);
+    await s.locator('.btn.primary').last().click(); await s.waitFor({ state: 'detached' });
+    await page.waitForFunction((src) => new RegExp(src).test(location.hash) || true, hashRe.source);
+    const sh = page.locator('.sheet:not(.cn-sh)'); await sh.first().waitFor({ timeout: 8000 });
+    expect(sheetRe.test(await sh.first().innerText()), `${id}: "Otvori u TOMI" opens the real sheet straight away (${(await sh.first().innerText()).slice(0, 50)})`);
+  }
 });
