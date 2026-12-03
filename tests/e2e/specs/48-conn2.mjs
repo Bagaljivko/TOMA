@@ -109,3 +109,14 @@ await t('Povezivanja: "Šta treba" shows only a real requirement (never "Ništa"
   expect(/Sledeći korak:/.test(await sheetText('etur')) && /Razmatramo:/.test(await sheetText('mup')), 'a working item says "Sledeći korak:", an undecided one "Razmatramo:"');
 });
 
+
+await t('Povezivanja (phone, landscape): nothing inside the full-screen map uses backdrop-filter, filter or will-change, and a card opened from it has a plain scrim (GPU tile dropout: black holes in the map, blurred sheets)', { ...PHONE, viewport: { width: 844, height: 390 } }, async (page) => {
+  await go(page, '#/podesavanja/povezivanja');
+  const slot = page.locator('.cn-mapslot'); const ov0 = page.locator('.cn-ov');
+  if (!(await ov0.count())) { await page.locator('.cn-tease, [data-cn-ov]').first().click().catch(() => {}); }
+  const bad = await page.evaluate(() => [...document.querySelectorAll('.cn-map, .cn-map *, .cn-ov, .cn-ov *')].map((e) => { const c = getComputedStyle(e); return { n: e.tagName + '.' + String(e.className?.baseVal ?? e.className).slice(0, 30), b: c.backdropFilter, f: c.filter, w: c.willChange }; }).filter((x) => (x.b && x.b !== 'none') || (x.f && x.f !== 'none') || (x.w && x.w !== 'auto')));
+  expect(bad.length === 0, 'no GPU-heavy effects in the map: ' + JSON.stringify(bad.slice(0, 4)));
+  await page.locator('.cn-map [data-cn]').first().dispatchEvent('click'); await page.locator('.sheet').waitFor();
+  const scrim = await page.evaluate(() => { const b = document.querySelector('.sheet-back'), c = getComputedStyle(b); return { b: c.backdropFilter, w: c.webkitBackdropFilter }; });
+  expect(scrim.b === 'none' && (scrim.w === 'none' || scrim.w === undefined), 'the card\'s scrim has no backdrop blur: ' + JSON.stringify(scrim));
+});
