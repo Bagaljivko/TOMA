@@ -823,7 +823,7 @@ const en = {
   'wn.065.demo': 'The sample is now just a quiet "DEMO" mark at the top of Pregled with an ✕ to leave; the walkthrough no longer stalls on its last step; the field you type in the traveler editor keeps its text when something else changes; Drive errors name the real cause.',
   'wn.068.dict': 'The guide on the road can now dictate an incident or a note (the microphone button); two devices that first connect at the same moment end up in one Drive folder; the offline hotel search is ready too (its data arrives with the first refresh).',
   'wn.069.busy': 'When Google is overloaded, Toma says so plainly, never waits longer than a minute and a half, and retries by itself after 5, 15 and 30 minutes (not on every app open); the recording is always kept, and Details shows which attempt it is.',
-  "wn.072.guide": "Settings › “How the agency works in TOMA” explains every main screen: what it does and how it fits with the rest.",
+  "wn.072.guide": "Settings › “How an agency works in TOMA” explains every main screen: what it does and how it fits with the rest.",
   "wn.072.docs": "Printed and Excel documents look neater: the agency header, empty columns are left out, and the sample agency is SUPER KAMP. Every text taken from the sample starts with “PRIMER”, but never in a real space.",
   "wn.072.map": "The connections map is fixed: no more black holes or the “exit full screen” message, and a card opens only on a real tap, always just one.",
   "wn.071.restore": "Restore points (Settings › Advanced): TOMA keeps copies of the whole plan on this device by itself — before a big sync and at least once a day — so you can go back if something goes wrong. The copies never go to Drive, and an erased traveler never comes back.",
