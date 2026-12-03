@@ -1963,6 +1963,20 @@
       "title": "Do-it-ourselves speech-to-text (Whisper in the browser on laptops; phone only after a speed test; hide names before any vendor; later on TOMA's own server). Gate: a one-day benchmark on 2 real agency phones and 1 laptop",
       "status": "proposed",
       "effort": "L"
+    },
+    {
+      "id": "GF.1",
+      "src": "orchestrator 2026-12-03 (user phone test; MARLI ideas, read-only reference)",
+      "title": "Free-tier friendly Gemini, v0.71.0 part (built): Proveri = GET models, 'Probni zahtev' = one tiny request; a 429 tries one model of the other family then stops, retry after Google's retryDelay; Reci Tomi prefers flash-lite; stable before preview; retired models dropped per key; free-key line + billing link after the first 429; 'Danas: N zahteva'",
+      "status": "built — shipping in v0.71.0",
+      "effort": "M"
+    },
+    {
+      "id": "GF.2",
+      "src": "orchestrator 2026-12-03 (MARLI ideas, user wants a real solution on the FREE tier)",
+      "title": "Free-tier friendly Gemini, v0.71.1: (a) text-first when the live words are good, audio only when the words are missing or poor (compatible with VM1: the text is never shown); (b) calls per memo counted in Detalji; (c) streaming (streamGenerateContent?alt=sse) with stuck detection — no first token within seconds or an idle stream aborts that model and moves on; (d) optional hedged request after N s of silence; (e) per-model cool-down from RetryInfo (429 PerMinute = wait N s, PerDay = skip until tomorrow, 503 = 30 s) with quotaId read from the error details; (f) per-model memory of the accepted thinking variant and rejected media options; (g) 75 s per attempt with a 120 s whole-job deadline and fast switching on 'stuck'; (h) listModels cached 12 h. Never suggest rotating keys or projects. Fake SSE streams in the tests (stuck, idle, cut)",
+      "status": "proposed — next release after v0.71.0",
+      "effort": "L"
     }
   ],
   "done_recently": [
