@@ -57,10 +57,11 @@ function negated(quote, notes, neg = NEG) {
   for (const sentence of String(notes).split(/(?<=[.!?\n])/)) if (` ${fold(sentence)} `.includes(` ${q} `)) return neg.test(fold(sentence));
   return false;
 }
+const VERB_PREFIX = ['po', 'do', 'pre', 'pro', 'pri', 'za', 'na', 'iz', 'raz', 'od', 'ob', 'uz', 'u', 's', 'pod', 'nad'];
 /** Share of the item's longer words (5-letter stems) that the notes also use. Invented content ("besplatnim prevozom") has none in the notes. */
 function wordSupport(text, notes) {
   const nw = fold(notes).split(' '), have = new Set(nw.map((w) => w.slice(0, 5))), ws = fold(text).split(' ').filter((w) => w.length >= 5 && !/\d/.test(w));
-  const used = (w) => have.has(w.slice(0, 5)) || nw.some((n) => n.length > 5 && n.includes(w.slice(0, 5))); /* a prefixed verb form counts too: "šaljemo" is in "pošaljem" */
+  const used = (w) => have.has(w.slice(0, 5)) || VERB_PREFIX.some((p) => nw.some((n) => n.length > p.length + 4 && n.startsWith(p) && n.slice(p.length, p.length + 5) === w.slice(0, 5))); /* a prefixed verb form counts too ("šaljemo" is in "pošaljem"): the stem is 5+ letters and ONLY these prefixes are peeled, never an arbitrary part of a word */
   return ws.length ? ws.filter(used).length / ws.length : 1;
 }
 const CURRENCY = /^(evr|eur|din|rsd|usd)/;

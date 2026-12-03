@@ -70,3 +70,25 @@ test('lean: a normal call summary is exactly ONE generateContent request (no hid
     assert.equal(r.state, state); assert.equal(n, 1, 'requests for this memo (' + state + ')');
   }
 });
+
+// ---- the checks stay strict: loosening them must not let a made-up line into a letter ----
+import { parseCall } from '../src/followup.js';
+const one = (notes, kind, text, quote) => parseCall({ candidates: [{ content: { parts: [{ text: JSON.stringify({ summary: '', discussed: [], promised: [], toConfirm: [], important: [], tasks: [], [kind]: [{ text, quote }] }) }] } }] }, notes).items[0];
+test('a promise that was never said stays OFF even when a stem of it was said (only "poslati cenu prevoza" was said, not an offer with a discount)', () => {
+  const NOTES = 'Obećao sam da ću poslati cenu prevoza do petka.';
+  const bad = one(NOTES, 'promised', 'Šaljemo ponudu sa popustom.', 'da ću poslati cenu prevoza'); assert.equal(bad.on, false); assert.equal(bad.why, 'words');
+  assert.equal(one(NOTES, 'promised', 'Poslaćemo cenu prevoza.', 'da ću poslati cenu prevoza').on, true, 'the real promise passes');
+});
+test('a hedged PROMISE stays flagged ("možda pošaljem…"); only a thing to confirm is exempt from the hedge rule', () => {
+  const NOTES = 'Možda pošaljem cenu prevoza do petka.';
+  assert.equal(one(NOTES, 'promised', 'Šaljemo cenu prevoza.', 'Možda pošaljem cenu prevoza do petka').on, false);
+  assert.equal(one(NOTES, 'promised', 'Šaljemo cenu prevoza.', 'Možda pošaljem cenu prevoza do petka').why, 'hedge');
+});
+test('a corrected number still drops (the old QA cases): "320, ne, 330 evra" never makes "320" a line', () => {
+  const NOTES = 'Cena je 320 evra, ne, 330 evra po detetu za prevoz.';
+  assert.equal(one(NOTES, 'discussed', 'Cena je 320 evra po detetu.', 'Cena je 320 evra, ne, 330 evra po detetu').on, false);
+});
+test('a stem inside an unrelated word does not count (no arbitrary substring match)', () => {
+  const NOTES = 'Razgovarali smo o doplati za autobus.';
+  assert.equal(one(NOTES, 'discussed', 'Razgovarali smo o plaćanju smeštaja.', 'Razgovarali smo o doplati za autobus').on, false);
+});
