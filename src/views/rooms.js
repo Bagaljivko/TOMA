@@ -108,7 +108,7 @@ export default view;
 
 /** 'Soba 204' — or just 'Dvokrevetna 3' while the hotel has not sent a number. */
 const roomTitle = (r) => (hasNumber(r) ? t('rooms.roomN', { n: roomNo(r) }) : roomNo(r));
-const shortGroup = (g) => ({ school: t('group.kind.school'), seniors: t('group.kind.seniors'), families: t('group.kind.families'), company: 'Nordtek', individual: t('group.kind.individual') }[g.kind] || g.name);
+const shortGroup = (g) => ({ school: t('group.kind.school'), seniors: t('group.kind.seniors'), families: t('group.kind.families'), company: t('group.kind.company'), individual: t('group.kind.individual') }[g.kind] || g.name);
 
 // ---------------- html ----------------
 function chip(p) {
