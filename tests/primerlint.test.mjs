@@ -15,10 +15,23 @@ test('every copy / share / chat / mail line marks its text or is flagged out:ok'
     readFileSync(f, 'utf8').split('\n').forEach((l, i) => {
       if (/^\s*(\/\/|\*)/.test(l) || !PAT.test(l)) return;
       if (/const LABEL/.test(l)) return;
-      if (/markOut\(|markLetter\(|markPkg\(|out:ok\s+—\s+\S/.test(l)) return;
+      if (/markOut\(|markLetter\(|markPkg\(|\bmark\(|out:ok\s+—\s+\S/.test(l)) return;
       bad.push(`${f}:${i + 1}`);
     });
   }
   // Lines whose text is marked where it is built are listed here with the reason.
   assert.deepEqual(bad, [], 'unmarked outgoing text:\n' + bad.join('\n'));
+});
+
+test('nothing reachable from the viewer page imports demomark.js (the viewer marks from its PACKAGE, never from the phone\'s own sample mode)', () => {
+  const seen = new Set(), stack = ['src/viewer.js'], hits = [];
+  while (stack.length) {
+    const f = stack.pop(); if (seen.has(f)) continue; seen.add(f);
+    let src; try { src = readFileSync(f, 'utf8'); } catch { continue; }
+    for (const m of src.matchAll(/(?:import|export)[^'"\n]*?from\s+['"](\.[^'"]+)['"]|import\(\s*['"](\.[^'"]+)['"]\s*\)/g)) {
+      const to = join(f, '..', m[1] || m[2]).replace(/\\/g, '/');
+      if (/(^|\/)demomark\.js$/.test(to)) hits.push(`${f} → ${to}`); else stack.push(to);
+    }
+  }
+  assert.deepEqual(hits, [], 'the viewer reaches demomark.js:\n' + hits.join('\n'));
 });

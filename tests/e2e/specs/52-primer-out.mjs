@@ -54,3 +54,22 @@ for (const [what, mod, fn] of [['allotment request', 'allotui', 'allotSheet']]) 
     const real = await run(); expect(real === null || (!/PRIMER/.test(real) && real.length > 30), `${what}, real space: ` + real.slice(0, 60));
   });
 }
+
+// The status message ("Krenuli" / "Kasnimo") marks from the PACKAGE too — both ways.
+const statusCopy = async (demoPkgOn, phoneDemoOff) => {
+  const ctx0 = await browser.newContext({ ...DESK, serviceWorkers: 'block' }); const pg = await ctx0.newPage();
+  await pg.goto(srv.base + '#/pregled'); await pg.waitForFunction(() => window.__toma?.store.all('vehicle').length);
+  const d = await pg.evaluate(async (dm) => { const S = await import('./src/share.js'); const p = S.driverPackage(window.__toma.store.all('vehicle')[0].id); return await S.encodePkg(dm ? S.demoPkg(p) : p); }, demoPkgOn);
+  await ctx0.close();
+  const ctx = await browser.newContext({ ...PHONE, serviceWorkers: 'block' }); await ctx.grantPermissions(['clipboard-read', 'clipboard-write']);
+  if (phoneDemoOff) await ctx.addInitScript(() => { try { localStorage.setItem('toma-demo', 'false'); } catch {} });
+  const page = await ctx.newPage(); await page.goto(srv.base + 'v.html#d=' + d); await page.locator('.vw-top').waitFor();
+  await page.locator('[data-st=left]').first().click(); await page.locator('.sheet textarea').waitFor();
+  await page.getByRole('button', { name: 'Kopiraj tekst' }).click(); await page.waitForTimeout(300);
+  const text = await page.evaluate(() => navigator.clipboard.readText()); await ctx.close(); return text;
+};
+await t('viewer: the driver\'s status message is marked by the package, not by the phone — real link on a fresh phone clean, sample link on a phone with sample mode off marked', { ...DESK }, async () => {
+  const real = await statusCopy(false, false), sample = await statusCopy(true, true);
+  expect(real.length > 10 && !/PRIMER/.test(real), 'real package, fresh phone: ' + real.slice(0, 60));
+  expect(/^PRIMER — /.test(sample), 'sample package, phone with sample mode off: ' + sample.slice(0, 60));
+});

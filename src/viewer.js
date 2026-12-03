@@ -190,7 +190,7 @@ function paintPkg(pkg) {
 
   el.onclick = (e) => {
     const b = e.target.closest('[data-act],[data-nav],[data-count],[data-st]'); if (!b) return;
-    if (b.dataset.st) { const last = stops.at(-1); statusSheet({ kind: b.dataset.st, who: pkg.veh[0], label: pkg.veh.filter(Boolean).join(' · '), trip: pkg.trip, plannedEnd: last ? hhmm(last.min) : '', place: last?.name || '', ap: pkg.ap, dir: back ? 'back' : 'out' }); }
+    if (b.dataset.st) { const last = stops.at(-1); statusSheet({ mark: markOut, kind: b.dataset.st, who: pkg.veh[0], label: pkg.veh.filter(Boolean).join(' · '), trip: pkg.trip, plannedEnd: last ? hhmm(last.min) : '', place: last?.name || '', ap: pkg.ap, dir: back ? 'back' : 'out' }); }
     else if (b.dataset.nav) { const s = stops[+b.dataset.nav]; navigate({ lat: s.lat, lng: s.lng, name: s.name }); }
     else if (b.dataset.count) countSheet(stops[+b.dataset.count], { key, counts, who: pkg.veh[0], ap: pkg.ap, redraw: () => render(pkg) });
     else if (b.dataset.act === 'route') {
@@ -347,7 +347,7 @@ function renderGd(pkg) {
   el.onclick = (e) => {
     const b = e.target.closest('[data-act],[data-nav],[data-count],[data-pax],[data-check],[data-st],[data-notes]'); if (!b) return;
     if (b.dataset.notes !== undefined) fieldSheet({ key, pkg, total: pax.length, stops: stops.filter((x) => x.kind === 'pickup').map((x) => x.name), send: sendMenu, redraw: () => { const w = el.querySelector('[data-fnwrap]'); if (w) w.innerHTML = fieldCardHtml(key); } });
-    else if (b.dataset.st) { const last = stops.at(-1); statusSheet({ kind: b.dataset.st, who: pkg.grp, label: pkg.grp, trip: pkg.trip, plannedEnd: last ? hhmm(last.min) : '', place: h?.name || last?.name || '', ap: pkg.ap }); }
+    else if (b.dataset.st) { const last = stops.at(-1); statusSheet({ mark: markOut, kind: b.dataset.st, who: pkg.grp, label: pkg.grp, trip: pkg.trip, plannedEnd: last ? hhmm(last.min) : '', place: h?.name || last?.name || '', ap: pkg.ap }); }
     else if (b.dataset.check) { if (b.dataset.check === 'hotel') hotelSheet(); else returnSheet(); }
     else if (b.dataset.nav) { const p = b.dataset.nav === 'h' ? h : stops[+b.dataset.nav]; navigate({ lat: p.lat, lng: p.lng, name: p.name }); }
     else if (b.dataset.count) { const s = stops[+b.dataset.count]; countSheet(s, { key, counts, who: [s.veh, pkg.grp].filter(Boolean).join(' · '), ap: pkg.ap, redraw: () => render(pkg) }); }
