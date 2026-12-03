@@ -15,6 +15,7 @@ import { gzip, gunzip } from './gzip.js';
 import { getToken, authState, onAuth } from './auth.js';
 import { deviceLabel } from './feedback.js';
 import { geminiKey, geminiSyncKey, setGemini, geminiModel } from './gemini.js';
+import { getConsent, giveConsent, withdrawConsent, consentOut, consentIn } from './consent.js';
 import { sheet, sheetOpen, esc } from './ui.js';
 import { t } from './i18n.js';
 
@@ -34,15 +35,22 @@ async function askDelete({ count, total }) {
 }
 
 /** Gemini key opt-in: keep the synced copy in line with this device (and take one that came from another device). */
-function geminiOut(explicit) {
+function geminiOut(explicit, change = '') {
   // (no sample-space exception: the planner who tries TOMA with the sample plan on a phone and a computer expects the key to follow — it lives in the sample's own folder, never the real one)
   const rec = store.get(GEMINI), key = geminiKey();
-  if (geminiSyncKey() && key && rec?.key !== key) rec ? store.update(GEMINI, { key }) : store.create('config', { id: GEMINI, key });
+  const consent = geminiSyncKey() ? consentOut(rec?.consent, getConsent(), change) : undefined; // the consent travels with the key, same switch: given, withdrawn (null) or left as it is
+  if (geminiSyncKey() && key && (rec?.key !== key || consent !== undefined)) {
+    const patch = { ...(rec?.key !== key ? { key } : {}), ...(consent !== undefined ? { consent } : {}) };
+    rec ? store.update(GEMINI, patch) : store.create('config', { id: GEMINI, ...patch });
+  } else if (geminiSyncKey() && rec && consent !== undefined && change === 'withdraw') store.update(GEMINI, { consent }); // withdrawn here while no key is set: still withdrawn everywhere
   if (rec && ((!geminiSyncKey()) || (explicit && !key))) store.remove(GEMINI); // switch off, or key removed here → removed everywhere
 }
 function geminiIn() {
   const rec = store.get(GEMINI);
-  if (geminiSyncKey() && rec?.key && rec.key !== geminiKey()) setGemini(rec.key, geminiModel());
+  if (!geminiSyncKey() || !rec) return;
+  if (rec.key && rec.key !== geminiKey()) setGemini(rec.key, geminiModel());
+  const act = consentIn(rec.consent, getConsent());
+  if (act === 'give') giveConsent('', local, rec.consent.at); else if (act === 'withdraw') withdrawConsent(local); // the same text version only; a raised version asks once on this device
 }
 
 export function startSync({ onApplied } = {}) {
@@ -86,6 +94,7 @@ export function startSync({ onApplied } = {}) {
   onAuth((a) => { if (!a.connected) for (const sp2 of ['real', 'demo']) { for (const k of ['sync-folder', 'sync-file', 'sync-seen', 'sync-extra-ids', 'sync-others-at', 'sync-extra']) local.del(spaceKey(k, sp2)); } });
   storeEvents.addEventListener('change', (e) => { if (e.detail?.remote && e.detail.ids.includes(GEMINI)) geminiIn(); });
   addEventListener('toma-gemini', () => geminiOut(true)); // settings.js fires this when the key or the switch changes
+  addEventListener('toma-gemini-consent', (e) => geminiOut(false, e.detail?.change || '')); // consent.js: the consent was given / withdrawn on this device
   geminiIn(); geminiOut(false);
   refreshSync();
 }
