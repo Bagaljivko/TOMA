@@ -133,3 +133,26 @@ await t('Povezivanja (phone): the map is a full-window overlay, never the Fullsc
   await page.setViewportSize({ width: 844, height: 390 }); await page.waitForTimeout(400);
   if (await page.locator('.cn-ov').count()) expect(!(await page.locator('.cn-ov-rot').isVisible()), 'landscape: no rotate hint');
 });
+
+// Touch gestures on the full-screen map: a card opens only on a real tap, one card at a time, a double-tap never opens one.
+const touch = (page, sel, steps) => page.evaluate(([sel, steps]) => new Promise((done) => {
+  const view = document.querySelector('.cn-ov-view'), n = document.querySelector(sel), r = n.getBoundingClientRect(); let x = r.left + r.width / 2, y = r.top + r.height / 2;
+  const fire = (type, id, px, py) => (type === 'pointerdown' ? n : view).dispatchEvent(new PointerEvent(type, { pointerId: id, pointerType: 'touch', isPrimary: id === 1, clientX: px, clientY: py, bubbles: true, cancelable: true }));
+  let i = 0; const run = () => { const s = steps[i++]; if (!s) return done(); if (s.wait) return setTimeout(run, s.wait); if (s.move) { x += s.move[0]; y += s.move[1]; } fire(s.t, s.id || 1, x, y); if (s.t === 'pointerup' && (s.id || 1) === 1) n.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1 })); /* what the browser sends after a touch */ setTimeout(run, 16); }; run();
+}), [sel, steps]);
+const openMap = async (page) => { await go(page, '#/podesavanja/povezivanja'); await page.locator('.cn-tease').tap(); await page.locator('.cn-ov').waitFor(); await page.waitForTimeout(400); return '.cn-ov [data-cn="gem"]'; };
+const cards = (page) => page.locator('.sheet.cn-sh').count();
+await t('Povezivanja (touch phone): a pan that starts on a node opens nothing; a tap opens exactly one card; a second touch on another node while it is open leaves one card; a double-tap opens none and fits the map', { ...PHONE, hasTouch: true, isMobile: true }, async (page) => {
+  const node = await openMap(page);
+  await touch(page, node, [{ t: 'pointerdown' }, { t: 'pointermove', move: [30, 12] }, { t: 'pointermove', move: [30, 12] }, { t: 'pointerup' }, { wait: 600 }]);
+  expect(await cards(page) === 0, 'a pan that starts on a node opens nothing');
+  await touch(page, node, [{ t: 'pointerdown' }, { t: 'pointerdown', id: 2 }, { t: 'pointermove', id: 2, move: [20, 0] }, { t: 'pointerup', id: 2 }, { t: 'pointerup' }, { wait: 600 }]);
+  expect(await cards(page) === 0, 'a two-finger gesture opens nothing');
+  await touch(page, node, [{ t: 'pointerdown' }, { t: 'pointerup' }, { wait: 150 }, { t: 'pointerdown' }, { t: 'pointerup' }, { wait: 700 }]);
+  expect(await cards(page) === 0, 'a double-tap on a node opens no card');
+  await touch(page, node, [{ t: 'pointerdown' }, { t: 'pointerup' }, { wait: 800 }]);
+  expect(await cards(page) === 1, 'a tap opens exactly one card');
+  await page.evaluate(() => { const o = document.querySelector('.cn-ov [data-cn="msg"]'); o.dispatchEvent(new PointerEvent('pointerdown', { pointerId: 3, pointerType: 'touch', bubbles: true })); document.querySelector('.cn-ov-view').dispatchEvent(new PointerEvent('pointerup', { pointerId: 3, pointerType: 'touch', bubbles: true })); o.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1 })); });
+  await page.waitForTimeout(800);
+  expect(await cards(page) === 1, 'touching another node while a card is open leaves exactly one card: ' + await cards(page));
+});

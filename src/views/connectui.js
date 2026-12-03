@@ -122,21 +122,40 @@ export function openOverlay() {
   toFit();
   const zoomAt = (cx, cy, nk) => { nk = Math.max(fit, Math.min(3, nk)); x = cx - (cx - x) * (nk / k); y = cy - (cy - y) * (nk / k); k = nk; apply(); };
   const pts = new Map(); let d0 = 0, k0 = 1, lastTap = 0, moved = false, sx = 0, sy = 0, ox = 0, oy = 0;
-  view.addEventListener('pointerdown', (e) => { view.setPointerCapture?.(e.pointerId); pts.set(e.pointerId, { x: e.clientX, y: e.clientY }); moved = false; if (pts.size === 2) { const [a, b] = [...pts.values()]; d0 = Math.hypot(a.x - b.x, a.y - b.y); k0 = k; } else { sx = e.clientX; sy = e.clientY; ox = x; oy = y; } });
+  // A card opens only on a REAL tap: down and up on the same node, < 10 px, < 500 ms, one finger, not in the tail of a pan / pinch, and not the first half of a double-tap.
+  let g = null, lastGestureEnd = 0, pending = 0;
+  view.addEventListener('pointerdown', (e) => {
+    const node = e.target.closest?.('[data-cn]') || null;
+    try { view.setPointerCapture?.(e.pointerId); } catch { /* a pointer that is gone */ } pts.set(e.pointerId, { x: e.clientX, y: e.clientY }); moved = false;
+    if (!g) g = { node, x0: e.clientX, y0: e.clientY, t0: performance.now(), dist: 0, multi: false };
+    if (pts.size >= 2) { g.multi = true; const [a, b] = [...pts.values()]; d0 = Math.hypot(a.x - b.x, a.y - b.y); k0 = k; } else { sx = e.clientX; sy = e.clientY; ox = x; oy = y; }
+  });
   view.addEventListener('pointermove', (e) => {
     if (!pts.has(e.pointerId)) return; pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (g) g.dist = Math.max(g.dist, Math.hypot(e.clientX - g.x0, e.clientY - g.y0));
     if (pts.size === 2) { const [a, b] = [...pts.values()], d = Math.hypot(a.x - b.x, a.y - b.y), r = view.getBoundingClientRect(); moved = true; zoomAt((a.x + b.x) / 2 - r.left, (a.y + b.y) / 2 - r.top, k0 * (d / (d0 || 1))); }
     else if (pts.size === 1 && k > fit + 0.01) { const dx = e.clientX - sx, dy = e.clientY - sy; if (Math.abs(dx) + Math.abs(dy) > 4) moved = true; x = ox + dx; y = oy + dy; apply(); }
   });
   view.addEventListener('pointerup', (e) => {
     pts.delete(e.pointerId);
-    if (!moved && !pts.size && !e.target.closest('[data-cn]')) { const now = performance.now(); if (now - lastTap < 320) { const r = view.getBoundingClientRect(); if (k > fit + 0.05) toFit(); else zoomAt(e.clientX - r.left, e.clientY - r.top, Math.min(3, fit * 2.4)); lastTap = 0; } else lastTap = now; }
+    if (pts.size || !g) return;
+    const now = performance.now(), gg = g; g = null;
+    const tap = !gg.multi && gg.dist < 10 && now - gg.t0 < 500 && now - lastGestureEnd > 250;
+    if (!tap) { lastGestureEnd = now; clearTimeout(pending); pending = 0; lastTap = 0; return; }
+    const dbl = now - lastTap < 320;
+    if (dbl) { // the second tap of a double-tap: the whole map / zoom in, and no card
+      clearTimeout(pending); pending = 0; lastTap = 0; lastGestureEnd = now;
+      const r = view.getBoundingClientRect(); if (k > fit + 0.05) toFit(); else zoomAt(e.clientX - r.left, e.clientY - r.top, Math.min(3, fit * 2.4));
+      return;
+    }
+    lastTap = now;
+    if (gg.node) { const id = gg.node.dataset.cn; clearTimeout(pending); pending = setTimeout(() => { pending = 0; lastTap = 0; connectSheet(id); }, 330); }
   });
-  view.addEventListener('pointercancel', (e) => pts.delete(e.pointerId));
+  view.addEventListener('pointercancel', (e) => { pts.delete(e.pointerId); if (!pts.size) { g = null; lastGestureEnd = performance.now(); clearTimeout(pending); pending = 0; } });
   view.addEventListener('wheel', (e) => { e.preventDefault(); const r = view.getBoundingClientRect(); zoomAt(e.clientX - r.left, e.clientY - r.top, k * (e.deltaY < 0 ? 1.12 : 0.89)); }, { passive: false });
   el.addEventListener('click', (e) => {
     if (e.target.closest('[data-cn-close]')) { closeOverlay(); return; }
-    const c = e.target.closest('[data-cn]'); if (c && !moved) connectSheet(c.dataset.cn);
+    const c = e.target.closest('[data-cn]'); if (c && e.detail === 0) connectSheet(c.dataset.cn); // (a touch is handled by the tap logic above; a click with no detail is the keyboard)
   });
   addEventListener('resize', () => { if (ov === el) { const wasFit = k <= fit + 0.01; fit = Math.min(view.clientWidth / W, view.clientHeight / H); if (wasFit) toFit(); else apply(); } });
   el._esc = (e) => { if (e.key === 'Escape' && !sheetOpen()) closeOverlay(); }; // (a sheet opened from a node closes first)
@@ -152,6 +171,7 @@ export function closeOverlay() {
 // ---------------- the sheet of one connection (the shared card: views/cardui.js) ----------------
 export function connectSheet(id) {
   const c = CONNECTIONS.find((x) => x.id === id); if (!c) return;
+  if (sheetOpen()) return; // one card at a time: a second request while one is open or opening (a sheet joins the stack when it is created) is ignored
   if (c.id === 'live') { liveSheet(); return; }
   cardSheet({ title: name(c), sub: t(`cn.${c.id}.s`), tier: c.tier, dir: c.dir, needs: c.needs, keyPrefix: `cn.${c.id}`, open: c.id === 'gem' ? null : WHERE[c.id], shot: c.id, phoneFrame: PHONE_FRAME.has(c.id), icon: c.icon, samples: SAMPLE_FILES[c.id], preGo: PRE_GO[c.id],
     actions: c.id === 'gem' ? [{ label: t('gem.setUp'), kind: 'primary', go: '#/podesavanja/gemini' }] : null, beforeLeave: closeOverlay });
