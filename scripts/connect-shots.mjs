@@ -15,34 +15,51 @@ const CW = 320, CH = Math.round(320 * 340 / 472);
 export const SEEDS = {
   pay: (page) => page.evaluate(() => { const S = window.__toma.store, g = S.get('grp_skola'); const d = (n) => new Date(Date.now() + n * 864e5).toISOString().slice(0, 10); if (g && !(g.rates || []).length) S.update(g.id, { price: 18000, rates: [{ date: d(-20), amount: 6000 }, { date: d(10), amount: 6000 }, { date: d(40), amount: 6000 }] }); }),
 };
+/** Shots of the parents' page (v.html), built from the sample's own package; `wx` keeps a forecast for the hotel so the weather card shows (no network is used). */
+export const VIEWERS = {
+  wx: async (page, srv, lang) => {
+    const link = await page.evaluate(async () => {
+      const S = await import('./src/share.js'), day = (n) => new Date(Date.now() + n * 864e5).toISOString().slice(0, 10), p = S.travelerPackage('grp_skola'); // (not a demo package: a demo page keeps nothing, and the forecast is read from the device store)
+      return { d: await S.encodePkg({ ...p, date: day(3), rd: day(5) }), h: p.h, day3: day(3) };
+    });
+    await page.goto(srv.base + 'v.html#d=' + link.d); await page.locator('.vw-top').waitFor();
+    await page.evaluate(async ([lat, lng]) => {
+      const { local } = await import('./src/store.js'), r2 = (x) => Math.round(x * 100) / 100, day = (n) => new Date(Date.now() + n * 864e5).toISOString().slice(0, 10);
+      const mk = (n, min, max, kind, rain) => ({ date: day(n), min, max, rain, kind }); // the shape daysOf() returns
+      local.set(`wx-${r2(lat).toFixed(2)},${r2(lng).toFixed(2)}`, { days: [mk(3, -6, -1, 'snow', 3), mk(4, -8, -2, 'snow', 7), mk(5, -5, 0, 'part', 0)], at: Date.now(), exp: Date.now() + 36e5 });
+    }, [link.h[3], link.h[4]]);
+    await page.reload(); await page.locator('[data-wx]').waitFor({ timeout: 8000 });
+    await page.evaluate(async (l) => { (await import('./src/i18n.js')).setLang(l); }, lang); await page.waitForTimeout(600); // the page follows the language of the picture
+  },
+};
 export const SHOTS = {
   drive: { el: '.set-row:has-text("Google Drive")', hash: '#/podesavanja', sel: 'html', ox: 370, oy: 92 },
   login: { el: '.set-row:has-text("Ana Jovanović")', hash: '#/podesavanja', sel: 'html', ox: 370, oy: 178 },
   xls: { el: '.ucard[data-zone=passengers]', hash: '#/podaci', sel: 'html', ox: 255, oy: 10 },
   forms: { el: 'section:has(button:has-text("Prikupi podatke")):not(:has(.dx-list))', hash: '#/podaci', sel: 'html', ox: 262, oy: 585 },
-  gem: { hash: '#/podesavanja/gemini', sel: '.pane-scroll', ox: 0, oy: 0 },
+  gem: { hash: '#/podesavanja/gemini', sel: '.pane-scroll', ox: 0, oy: 0, cw: 520 },
   link: { hash: '#/grupe/grp_skola', sel: 'html', ox: 35, oy: 70, phone: true },
-  osm: { hash: '#/rute', sel: '.pane-scroll', ox: 0, oy: 0 },
+  osm: { hash: '#/rute', sel: '.pane-scroll', ox: 0, oy: 0, cw: 520 },
   wiki: { el: '.hs-row', hash: '#/sobe', sel: 'html', ox: 250, oy: 140 },
-  wx: { hash: '#/grupe/grp_skola', sel: 'html', ox: 250, oy: 520 },
-  etur: { el: '.dx-list > div:has-text("Rooming lista")', hash: '#/podaci', sel: 'html', ox: 262, oy: 285 },
-  cal: { hash: '#/grupe/grp_skola', sel: 'html', ox: 250, oy: 520 },
+  wx: { viewer: 'wx', el: '[data-wx]', hash: '#/grupe/grp_skola', sel: '[data-wx]', ox: 0, oy: 0, cw: 440 },
+  etur: { el: '.dx-list > div:has-text("Rooming lista")', hash: '#/podaci', sel: 'html', ox: 262, oy: 285, cw: 560 },
+  cal: { hash: '#/grupe/grp_skola', sel: 'html', ox: 250, oy: 520, cw: 440 },
   msg: { el: '.sheet', hash: '#/grupe/grp_skola', click: '[data-act=remind], .gd-acts .btn:has-text("Poruke")', sel: '.sheet', ox: 0, oy: 0 },
   mail: { el: '.sheet', hash: '#/sobe', click: '[data-act=kitchen]', sel: '.sheet', ox: 0, oy: 0 },
   nav: { hash: '#/rute', sel: 'html', ox: 35, oy: 60, phone: true },
   // the screen guide (K): one picture per main screen, from the sample agency
-  'g-pregled': { hash: '#/pregled', sel: '.v-pregled .pane-scroll, .pane-scroll', fit: true, pad: 0 },
-  'g-grupe': { hash: '#/grupe', sel: '.v-grupe', fit: true, pad: 0 },
-  'g-rute': { hash: '#/rute', sel: '.v-rute', fit: true, pad: 0 },
-  'g-sobe': { hash: '#/sobe', sel: '.v-sobe', fit: true, pad: 0 },
-  'g-reci': { hash: '#/reci-tomi', sel: '.v-reci-tomi', fit: true, pad: 0 },
-  'g-podaci': { hash: '#/podaci', sel: '.v-podaci', fit: true, pad: 0 },
-  'g-profili': { hash: '#/podaci/profili', sel: '.v-podaci', fit: true, pad: 0 },
-  'g-dokumenti': { hash: '#/podaci', sel: '[data-docs]', fit: true },
-  'g-roditelji': { hash: '#/grupe/grp_skola?parents=1', sel: '.sheet', fit: true, pad: 0 },
-  'g-vodic': { hash: '#/grupe/grp_skola?glink=1', sel: '.sheet', fit: true, pad: 0 },
-  'g-vozac': { hash: '#/rute?send=1', sel: '.sheet', fit: true, pad: 0 },
-  'g-uplate': { hash: '#/grupe/grp_skola', seed: 'pay', click: '[data-act=pay]', sel: '.sheet', fit: true, pad: 0 },
+  'g-pregled': { hash: '#/pregled', sel: 'html', ox: 264, oy: 470, cw: 500 },
+  'g-grupe': { hash: '#/grupe', sel: 'html', ox: 256, oy: 200, cw: 640 },
+  'g-rute': { hash: '#/rute', sel: 'html', ox: 256, oy: 186, cw: 560 },
+  'g-sobe': { hash: '#/sobe', sel: 'html', ox: 575, oy: 150, cw: 700 },
+  'g-reci': { hash: '#/reci-tomi', sel: 'html', ox: 540, oy: 180, cw: 440 },
+  'g-podaci': { hash: '#/podaci', sel: 'html', ox: 256, oy: 0, cw: 640 },
+  'g-profili': { hash: '#/podaci/profili', sel: 'html', ox: 256, oy: 90, cw: 640 },
+  'g-dokumenti': { hash: '#/podaci', sel: 'html', ox: 264, oy: 105, cw: 560 },
+  'g-roditelji': { hash: '#/grupe/grp_skola?parents=1', sel: '.sheet', ox: 0, oy: 0, cw: 440 },
+  'g-vodic': { hash: '#/grupe/grp_skola?glink=1', sel: '.sheet', ox: 0, oy: 0, cw: 440 },
+  'g-vozac': { hash: '#/rute?send=1', sel: '.sheet', ox: 0, oy: 0, cw: 440 },
+  'g-uplate': { hash: '#/grupe/grp_skola', seed: 'pay', click: '[data-act=pay]', sel: '.sheet', ox: 0, oy: 0, cw: 440 },
 };
 export async function makeShots(ids = Object.keys(SHOTS), out = join(ROOT, 'img', 'explain')) {
   mkdirSync(out, { recursive: true });
@@ -55,6 +72,7 @@ export async function makeShots(ids = Object.keys(SHOTS), out = join(ROOT, 'img'
       for (const id of ids) {
         const c = SHOTS[id]; if (!!c.phone !== phone) continue;
         await page.goto(srv.base + c.hash); await page.waitForFunction(() => window.__toma?.store.all('group').length, null, { timeout: 30000 }); await page.waitForTimeout(700);
+        if (c.viewer) { await VIEWERS[c.viewer](page, srv, lang); await page.waitForTimeout(500); }
         if (c.click) { await page.locator(c.click).first().click(); await page.waitForTimeout(700); }
         if (c.seed) { await SEEDS[c.seed](page); await page.waitForTimeout(500); }
         let png = null;
@@ -67,7 +85,7 @@ export async function makeShots(ids = Object.keys(SHOTS), out = join(ROOT, 'img'
           if (cw / ch < A) cw = ch * A; else ch = cw / A;
           if (cw > vp.width) { cw = vp.width; ch = cw / A; } if (ch > vp.height) { ch = vp.height; cw = ch * A; }
           clip = { x: Math.max(0, Math.min(box.x + (box.width || 0) / 2 - cw / 2, vp.width - cw)), y: Math.max(0, Math.min(box.y + (box.height || 0) / 2 - ch / 2, vp.height - ch)), width: cw, height: ch };
-        } else clip = { x: Math.max(0, Math.min(box.x + c.ox, vp.width - CW)), y: Math.max(0, Math.min(box.y + c.oy, vp.height - CH)), width: CW, height: CH };
+        } else { const cw = c.cw || CW, ch = Math.round(cw * H / W); clip = { x: Math.max(0, Math.min(box.x + c.ox, vp.width - cw)), y: Math.max(0, Math.min(box.y + c.oy, vp.height - ch)), width: cw, height: ch }; } // cw: a crop wider than the default 320 CSS px shows more of the screen at a smaller scale — keep text ≥ ~9 px
         const whole = !!png; png = png || await page.screenshot({ type: 'png', clip });
         const file = join(out, `${id}-${dark ? 'd' : 'l'}-${lang}.jpg`); writeFileSync(file, await toJpeg(rz, png, whole, dark));
         done.push([id, lang, dark ? 'd' : 'l', statSync(file).size]);
