@@ -5,7 +5,7 @@ import { t, expect, srv, DESK } from '../lib.mjs';
 const MODELS = { models: ['gemini-3.5-flash', 'gemini-3.5-flash-lite'].map((n) => ({ name: 'models/' + n, supportedGenerationMethods: ['generateContent'] })) };
 await t('Gemini settings: Proveri = GET models only (no generation request), "Probni zahtev" = one tiny request, and the free-key line appears after a 429', { ...DESK }, async (page) => {
   const log = { gets: 0, posts: [] };
-  await page.addInitScript(() => { localStorage.setItem('toma-gemini-key', '"AIza-settings-key-0123456789abcdef0123"'); localStorage.setItem('toma-sample-full', '1'); localStorage.setItem('toma-sample-warned', 'true'); });
+  await page.addInitScript(() => { localStorage.setItem('toma-gemini-key', '"AIza-settings-key-0123456789abcdef0123"'); localStorage.setItem('toma-gemini-consent', JSON.stringify({ v: 4, at: 1 })); /* (consent given: with it withdrawn Settings makes no Gemini request at all) */ localStorage.setItem('toma-sample-full', '1'); localStorage.setItem('toma-sample-warned', 'true'); });
   await page.route('https://generativelanguage.googleapis.com/**', (r) => {
     if (r.request().method() === 'GET') { log.gets++; return r.fulfill({ contentType: 'application/json', body: JSON.stringify(MODELS) }); }
     log.posts.push(r.request().postData() || ''); return r.fulfill({ contentType: 'application/json', body: JSON.stringify({ candidates: [{ finishReason: 'MAX_TOKENS', content: { parts: [{ text: '' }] } }] }) });

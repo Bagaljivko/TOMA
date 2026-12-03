@@ -30,9 +30,9 @@ test('the day-trip sheet keeps its own words (Izlet / Day trip); the trips page 
   assert.equal(DICTS.sr['trips.title'], 'Putovanja'); assert.equal(DICTS.sr['trips.delete'], 'Obriši putovanje');
 });
 
-test('the key field keeps its privacy note (set.gemFree: Google may use content on the free tier) and the quota/billing line has its own key (set.gemBilling)', () => {
+test('the key field keeps its privacy note (set.gemFree: Google may use content on the free tier) and the free-key limit line has its own key (set.gemFreeLimit, no billing push — GF.2(a) dropped)', () => {
   assert.match(DICTS.sr['set.gemFree'], /^Besplatni nivo: Google može da koristi/); assert.match(DICTS.en['set.gemFree'], /^Free tier: Google may use/);
-  assert.match(DICTS.sr['set.gemBilling'], /plaćanje/); assert.match(DICTS.en['set.gemBilling'], /billing/);
+  assert.match(DICTS.sr['set.gemFreeLimit'], /ograničava/); assert.match(DICTS.en['set.gemFreeLimit'], /limits/); assert.ok(!DICTS.sr['set.gemBilling'] && !DICTS.en['set.gemBilling'], 'no billing line is left');
   const settings = readFileSync(new URL('../src/views/settings.js', import.meta.url), 'utf8');
-  assert.ok(settings.includes("t('set.gemBilling')") && settings.includes("t('set.gemFree')"), 'both lines are used, each with its own key');
+  assert.ok(settings.includes("t('set.gemFreeLimit')") && settings.includes("t('set.gemFree')"), 'both lines are used, each with its own key');
 });
