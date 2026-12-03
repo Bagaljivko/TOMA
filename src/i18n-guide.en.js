@@ -136,4 +136,9 @@ export default {
  "guide.dokumenti.nxh": "Under consideration:",
  "guide.uplate.nxh": "Under consideration:",
  "tour.backTo": "Back to the tour",
+ "how.s.rooming": "Download a sample: rooming list",
+ "how.s.kitchen": "Download a sample: kitchen list",
+ "how.s.manifest": "Download a sample: passenger list per vehicle",
+ "how.s.stops": "Download a sample: stop list",
+ "how.s.all": "Download a sample: passenger list",
 };

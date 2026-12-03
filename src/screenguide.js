@@ -8,5 +8,5 @@ export { GUIDE, GUIDE_IDS, guideOf } from './guidelist.js';
 /** Open the card of one screen (the sheet is returned). */
 export function openGuide(id, extra = {}) {
   const g = guideOf(id); if (!g) return null;
-  return cardSheet({ title: t(`guide.${id}.n`), sub: t(`guide.${id}.s`), tier: 'on', dir: 'none', needs: g.needs || 'none', keyPrefix: `guide.${id}`, preGo: g.pre || null, open: g.open, shot: g.shot, icon: g.icon, ...extra });
+  return cardSheet({ title: t(`guide.${id}.n`), sub: t(`guide.${id}.s`), tier: 'on', dir: 'none', needs: g.needs || 'none', keyPrefix: `guide.${id}`, preGo: g.pre || null, samples: g.samples || undefined, open: g.open, shot: g.shot, icon: g.icon, ...extra });
 }

@@ -136,4 +136,9 @@ export default {
  "guide.dokumenti.nxh": "Razmatramo:",
  "guide.uplate.nxh": "Razmatramo:",
  "tour.backTo": "Nazad na obilazak",
+ "how.s.rooming": "Preuzmi primer: rooming lista",
+ "how.s.kitchen": "Preuzmi primer: lista za kuhinju",
+ "how.s.manifest": "Preuzmi primer: putnička lista po vozilu",
+ "how.s.stops": "Preuzmi primer: lista stanica",
+ "how.s.all": "Preuzmi primer: spisak putnika",
 };

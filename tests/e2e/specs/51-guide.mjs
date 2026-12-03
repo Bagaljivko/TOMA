@@ -118,3 +118,20 @@ await t('screen guide: inside the tour a card ends in "Nazad na obilazak" (no "O
   await page.waitForFunction(() => !document.querySelector('.tour').hidden);
   expect((await page.evaluate(() => location.hash)) === hash0 && /^1\//.test(await page.locator('.tour-n').innerText()), 'same screen, same step');
 });
+
+await t('screen guide: "Preuzmi primer" on the cards that name a document — Sobe 2, Podaci 2, Dokumenti 5 real files download; nothing in the plan changes, the space and the trip stay', { ...DESK, acceptDownloads: true }, async (page) => {
+  await go(page, '#/kako-radi');
+  const snap = () => page.evaluate(() => JSON.stringify({ n: window.__toma.store.dump?.().length ?? window.__toma.store.all('group').length, trip: window.__toma.store.currentTripId?.() ?? '', hash: location.hash, sample: localStorage.getItem('toma-demo') }));
+  const before = await snap();
+  for (const [id, n] of [['sobe', 2], ['podaci', 2], ['dokumenti', 5]]) {
+    await page.locator(`.how-page [data-guide=${id}]`).click(); const s = page.locator('.sheet.cn-sh'); await s.waitFor(); await page.waitForTimeout(500);
+    const btns = s.locator('[data-cn-sample]'); expect((await btns.count()) === n, `${id}: ${n} sample buttons (${await btns.count()})`);
+    for (let i = 0; i < n; i++) {
+      const [dl] = await Promise.all([page.waitForEvent('download', { timeout: 15000 }), btns.nth(i).click()]);
+      const name = dl.suggestedFilename(); expect(/-primer\.(xlsx|csv)$/.test(name), `${id}: a sample file (${name})`);
+      const path = await dl.path(); const { statSync } = await import('node:fs'); expect(statSync(path).size > 200, `${name} has content`);
+    }
+    await page.keyboard.press('Escape'); await s.waitFor({ state: 'detached' });
+  }
+  expect((await snap()) === before, 'downloading samples changes nothing: ' + before + ' vs ' + await snap());
+});

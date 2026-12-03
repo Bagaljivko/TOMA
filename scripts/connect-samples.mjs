@@ -12,6 +12,7 @@ export const SAMPLES = {
   etur: [{ file: 'rooming-lista-primer.xlsx', how: ['xlsx', 'rooming'] }],
   xls: [{ file: 'spisak-putnika-primer.xlsx', how: ['xlsx', 'all'] }, { file: 'sablon-uvoza-primer.csv', how: ['template', 'passengers'] }],
   mail: [{ file: 'lista-za-kuhinju-primer.xlsx', how: ['xlsx', 'kitchen'] }],
+  'g-dokumenti': [{ file: 'putnicka-lista-po-vozilu-primer.xlsx', how: ['xlsx', 'manifest'] }, { file: 'lista-stanica-primer.xlsx', how: ['xlsx', 'stops'] }], // the screen guide's documents (K); the other four files above are shared
 };
 export async function makeSamples(out = join(ROOT, 'img', 'explain', 'samples'), lang = 'sr') {
   mkdirSync(out, { recursive: true });

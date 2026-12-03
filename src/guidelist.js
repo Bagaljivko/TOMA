@@ -5,11 +5,11 @@ export const GUIDE = [
   { id: 'pregled', rid: 'E12', open: '#/pregled', icon: 'home', shot: 'g-pregled' },
   { id: 'grupe', rid: 'E33', open: '#/grupe', icon: 'users', shot: 'g-grupe' },
   { id: 'rute', rid: 'E14', pre: '#/rute', open: '#/rute', icon: 'route', shot: 'g-rute' },
-  { id: 'sobe', rid: 'E5', pre: '#/podaci', open: '#/sobe', icon: 'bed', shot: 'g-sobe' },
+  { id: 'sobe', samples: [["rooming-lista-primer.xlsx", "how.s.rooming"], ["lista-za-kuhinju-primer.xlsx", "how.s.kitchen"]], rid: 'E5', pre: '#/podaci', open: '#/sobe', icon: 'bed', shot: 'g-sobe' },
   { id: 'reci', rid: 'E50', open: '#/reci-tomi', icon: 'rt', shot: 'g-reci' },
-  { id: 'podaci', rid: 'E34', pre: '#/grupe', needs: 'key', open: '#/podaci', icon: 'data', shot: 'g-podaci' },
+  { id: 'podaci', samples: [["sablon-uvoza-primer.csv", "cn.sampleTpl"], ["spisak-putnika-primer.xlsx", "how.s.all"]], rid: 'E34', pre: '#/grupe', needs: 'key', open: '#/podaci', icon: 'data', shot: 'g-podaci' },
   { id: 'profili', rid: 'N9b', open: '#/podaci/profili', icon: 'user', shot: 'g-profili' },
-  { id: 'dokumenti', rid: 'E34', pre: '#/grupe', open: '#/podaci', icon: 'file', shot: 'g-dokumenti' },
+  { id: 'dokumenti', samples: [["putnicka-lista-po-vozilu-primer.xlsx", "how.s.manifest"], ["lista-stanica-primer.xlsx", "how.s.stops"], ["rooming-lista-primer.xlsx", "how.s.rooming"], ["lista-za-kuhinju-primer.xlsx", "how.s.kitchen"], ["spisak-putnika-primer.xlsx", "how.s.all"]], rid: 'E34', pre: '#/grupe', open: '#/podaci', icon: 'file', shot: 'g-dokumenti' },
   { id: 'uplate', rid: 'E18', pre: '#/grupe', open: '#/grupe', icon: 'wallet', shot: 'g-uplate' },
 ];
 export const guideOf = (id) => GUIDE.find((g) => g.id === id) || null;
