@@ -432,6 +432,7 @@ await t('QA fixes: import review predicts skips; empty age refused in Serbian; s
   // traveler editor: empty age → app message, not saved as 0
   await page.goto(srv.base + '#/grupe/grp_por');
   await page.locator('.pax-tbl tbody tr[data-p]').first().click();
+  await page.locator('.pax-form [data-f=birthDate]').fill(''); // (a birth date, which the sample now has, gives the age; with neither, the age is required)
   await page.locator('.pax-form [data-f=age]').fill('');
   await page.locator('.pax-form .form-f .primary').click();
   await page.locator('.pax-form .fld.bad .fld-err').filter({ hasText: 'Obavezno' }).waitFor();

@@ -19,6 +19,13 @@ import { geminiKey, geminiModel, setGemini, testKey, checkKey, listModels, lastM
 import { local as ls } from '../store.js';
 import { explainGemini } from '../gemexplain.js';
 const modelList = () => ls.get('gemini-models', null)?.list || FALLBACK_MODELS; // never an empty dropdown; the key's own list replaces it
+/** Withdrawn / never-given consent means TOMA makes NO request to Google's AI (not even a key check or the model list): the ticked box in the form counts as giving it, like saving does. */
+function noConsent(f) {
+  if (hasConsent()) return false;
+  if (f?.elements.consent?.checked) { giveConsent(); return false; }
+  toast(t('set.gemNeedConsentCall'), { kind: 'bad', ms: 6000 }); return true;
+}
+
 export const gemErr = (e, ctx = '') => t('gem.e.' + (e?.code === 'cut' && ctx === 'import' ? 'cutImport' : (e?.code || 'server')), { time: e?.resetAt ? new Date(e.resetAt).toLocaleTimeString(getLang() === 'en' ? 'en-GB' : 'sr-Latn', { hour: '2-digit', minute: '2-digit' }) : '' });
 import { playIntro, acronymHTML } from '../intro.js';
 import { startTour } from '../tour.js';
@@ -67,7 +74,7 @@ const view = {
       setGemini(k.startsWith('••') ? geminiKey() : k, f.elements.model.value); clearModelNotice();
       dispatchEvent(new Event('toma-gemini'));
       toast(t(geminiKey() ? 'set.gemSaved' : 'set.gemRemoved')); view.render();
-      if (geminiKey() && !ls.get('gemini-models', null)?.list?.length) listModels().then(() => view.render(), () => {});
+      if (hasConsent() && geminiKey() && !ls.get('gemini-models', null)?.list?.length) listModels().then(() => view.render(), () => {});
     });
     onSeg(el, 'ts', (v) => { setTextSize(v === 'system' ? 'system' : Number(v)); view.render(); });
     el.addEventListener('change', (e) => { if (e.target.matches('[data-navapp]')) { setNavApp(e.target.value); toast(t('common.saved')); } });
@@ -80,7 +87,7 @@ const view = {
     const a = authState(), s = syncStatus(), me = currentUser();
     if (this.sub === 'about') { root.innerHTML = aboutPage(); return; }
     if (this.sub === 'conn') { root.innerHTML = connectPage(); connectStart(root); return; }
-    if (this.sub === 'gemini') { root.innerHTML = geminiPage(); if (geminiKey() && !ls.get('gemini-models', null)?.list?.length) listModels().then(() => { if (this.sub === 'gemini') view.render(); }, () => {}); return; }
+    if (this.sub === 'gemini') { root.innerHTML = geminiPage(); if (hasConsent() && geminiKey() && !ls.get('gemini-models', null)?.list?.length) listModels().then(() => { if (this.sub === 'gemini') view.render(); }, () => {}); return; } /* consent withdrawn = no request to Google at all, not even the model list */
     if (this.sub === 'feedback') { root.innerHTML = feedbackPage(); return; }
     if (this.sub === 'look') { root.innerHTML = lookPage(); return; }
     if (this.sub === 'adv') { root.innerHTML = advPage(); return; }
@@ -128,6 +135,11 @@ function mainPage(a, s, me) {
           ${setRow({ href: '#/podesavanja/gemini', ic: icon('spark'), sub: 'gemini', label: t('set.assistant'), value: geminiKey() ? t('set.assistantOn') : t('set.assistantOff') })}
           ${setRow({ href: '#/podesavanja/podaci-i-privatnost', ic: icon('shield'), sub: 'privacy', label: t('pv.title') })}
           ${setRow({ href: '#/podesavanja/napredno', ic: icon('sliders'), label: t('set.advRow') })}
+        </div></section>
+        <section class="set-sec"><div class="set-group">
+          ${setRow({ href: '#/kako-radi', ic: icon('list'), label: t('how.row'), hint: t('how.rowSub') })}
+          ${setRow({ act: 'tour', ic: icon('play'), label: t('tour.title'), hint: t('tour.offerSub') })}
+          ${setRow({ href: '#/podesavanja/povezivanja', ic: icon('link'), label: t('cn.row'), hint: t('cn.rowSub') })}
         </div></section>
         <section class="set-sec"><div class="set-group">
           ${setRow({ href: '#/podesavanja/povratne-informacije', ic: icon('chat'), sub: 'feedback', label: t('set.fbRow'), extra: pending() ? `<span class="tag warn">${esc(tn('fb.waiting', pending()))}</span>` : '' })}
@@ -280,8 +292,7 @@ function aboutPage() {
           <button type="button" class="set-row btnrow" data-act="tour"><span class="set-ic">${icon('play')}</span><div class="set-t"><b>${esc(t('tour.title'))}</b><small>${esc(t('tour.offerSub'))}</small></div>${icon('chevR', 'dim')}</button>
           <button type="button" class="set-row btnrow" data-act="whatsnew"><span class="set-ic">${icon('spark')}</span><div class="set-t"><b>${esc(t('about.wn', { v: WHATS_NEW[0].v }))}</b><small>${esc(t(WHATS_NEW[0].items[0]))}…</small></div>${icon('chevR', 'dim')}</button>
         </section>
-        <section class="set-sec"><div class="set-group"><button type="button" class="set-row btnrow" data-act="primer"><span class="set-ic">${icon('star')}</span><div class="set-t"><b>${esc(t('ex.try'))}</b><small>${esc(t('ex.trySub'))}</small></div>${icon('chevR', 'dim')}</button>
-          <a class="set-row btnrow" href="#/podesavanja/povezivanja"><span class="set-ic">${icon('link')}</span><div class="set-t"><b>${esc(t('cn.row'))}</b><small>${esc(t('cn.rowSub'))}</small></div>${icon('chevR', 'dim')}</a></div></section>
+        <section class="set-sec"><div class="set-group"><button type="button" class="set-row btnrow" data-act="primer"><span class="set-ic">${icon('star')}</span><div class="set-t"><b>${esc(t('ex.try'))}</b><small>${esc(t('ex.trySub'))}</small></div>${icon('chevR', 'dim')}</button></div></section>
 
         <section class="set-sec"><h2>${esc(t('set.app'))}</h2>
           ${isStandalone() ? `<div class="set-row"><span class="set-ic">${icon('check')}</span><div class="set-t"><b>${esc(t('set.installed'))}</b><small>${esc(t('set.installedHint'))}</small></div></div>`
@@ -325,6 +336,7 @@ async function onClick(e) {
     resetPrimer();
   } else if (act === 'gemTest') {
     const f = root.querySelector('[data-gem-form]'), k = f.querySelector('[data-key]').value.trim(), key = k.startsWith('••') ? geminiKey() : k;
+    if (noConsent(f)) return;
     if (!key) { toast(t('gem.e.nokey'), { kind: 'bad' }); return; }
     await busyRun(b, async () => {
       try { const m = await checkKey(key); toast(t('set.gemOk', { m })); if (key === geminiKey()) view.render(); } // GET /models: no quota spent
@@ -332,12 +344,14 @@ async function onClick(e) {
     });
   } else if (act === 'gemProbe') {
     const f = root.querySelector('[data-gem-form]'), k = f.querySelector('[data-key]').value.trim(), key = k.startsWith('••') ? geminiKey() : k;
+    if (noConsent(f)) return;
     if (!key) { toast(t('gem.e.nokey'), { kind: 'bad' }); return; }
     await busyRun(b, async () => {
       try { const m = await testKey(key, f.elements.model.value); toast(t('set.gemOk', { m })); if (key === geminiKey()) view.render(); } // one tiny request (spends a little quota)
       catch (e) { const x = explainGemini(e); toast(`${x.title} — ${x.body}`, { kind: x.severity === 'error' ? 'bad' : '', ms: 7000 }); }
     });
   } else if (act === 'gemModels') {
+    if (noConsent(root.querySelector('[data-gem-form]'))) return;
     await busyRun(b, async () => {
       try { const l = await listModels(geminiKey(), { force: true }); toast(t('set.gemListed', { n: l.length })); view.render(); }
       catch (e) { toast(gemErr(e), { kind: 'bad' }); }
@@ -394,7 +408,7 @@ async function diagSheet() {
     body: `<div data-own><label class="fld"><span>${esc(t('fb.note'))}</span><input name="note" placeholder="${esc(t('fb.notePh'))}"></label>
       <label class="fld"><span>${esc(t('fb.email'))}</span><input name="email" type="email" value="${esc(userEmail())}" autocomplete="email"></label>
       <pre class="diag-report" tabindex="0">${esc(report)}</pre></div>`,
-    actions: [{ label: t('fb.copy'), onClick: async () => { try { await navigator.clipboard.writeText(report); toast(t('fb.copied')); } catch {} return false; } },
+    actions: [{ label: t('fb.copy'), onClick: async () => { try { await navigator.clipboard.writeText(report); toast(t('fb.copied')); } catch {} return false; } }, /* out:ok — text marked where built / not message text */
       { label: t('fb.sendBtn'), kind: 'primary', onClick: (api) => { const email = api.body.querySelector('[name=email]').value.trim(); local.set('fb-email', email); enqueue({ app: 'toma', kind: 'diag', note: api.body.querySelector('[name=note]').value.trim(), email, report: report.slice(0, 45000) }).then(sentToast); } }],
   });
 }
@@ -402,7 +416,7 @@ async function shareSheet() {
   const s = sheet({
     title: t('fb.share'), size: 'sm',
     body: `<div class="share-box"><div class="share-qr" data-qr aria-label="QR"></div><p class="share-url">${esc(APP_URL)}</p><p class="hint">${esc(t('fb.shareScan'))}</p></div>`,
-    actions: [{ label: t('fb.copyLink'), onClick: async () => { try { await navigator.clipboard.writeText(APP_URL); toast(t('fb.copied')); } catch {} return false; } },
+    actions: [{ label: t('fb.copyLink'), onClick: async () => { try { await navigator.clipboard.writeText(APP_URL); toast(t('fb.copied')); } catch {} return false; } }, /* out:ok — text marked where built / not message text */
       ...(navigator.share ? [{ label: t('fb.shareBtn'), kind: 'primary', onClick: async () => { await shareApp(); } }] : [{ label: t('common.close'), kind: 'primary' }])],
   });
   try { s.body.querySelector('[data-qr]').innerHTML = await qrSvg(APP_URL); } catch {}

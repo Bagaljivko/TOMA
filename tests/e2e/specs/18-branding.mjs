@@ -131,3 +131,34 @@ await t('branding (N8, QA): a colour the app does not know never blocks Save; a 
   expect(await V.page.locator('.vw-logo.mono').count() === 0 && await V.page.locator('.vw-top.brand .vw-logo img[src="icons/icon.svg"], .vw-top.brand > img').count() === 1, 'the page keeps the TOMA icon instead of an empty tile');
   await V.ctx.close();
 });
+
+await t('branding: the pages show the brand name (SUPER KAMP, not "Super Tours d.o.o. —…"), the driver\'s sheet names the agency, and a light logo gets the agency colour behind it (at least 24 px tall)', {}, async () => {
+  const { ctx, page } = await planner();
+  const drv = await link(page, 'drv', 'veh_1'), trv = await link(page, 'trv', 'grp_skola');
+  const d = await viewer('light', drv.d); const dTop = await d.page.locator('.vw-top').innerText();
+  expect(/SUPER KAMP/.test(dTop) && !/Super Tours/.test(dTop) && (dTop.match(/TOMA/g) || []).length === 0, 'the driver sheet names the agency by its brand: ' + dTop.replace(/\n/g, ' | '));
+  await d.ctx.close();
+  const v = await viewer('light', trv.d); const pTop = await v.page.locator('.vw-top').innerText();
+  expect(/SUPER KAMP/.test(pTop) && !/Super Tours/.test(pTop) && /\bSK\b/.test(pTop), 'the parents page: brand name and the SK tile: ' + pTop.replace(/\n/g, ' | '));
+  await v.page.evaluate((src) => { const top = document.querySelector('.vw-top'); top.insertAdjacentHTML('afterbegin', '<span class="vw-logo" id="zz"><img src="' + src + '" alt=""></span>'); }, 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAAAYCAMAAAB9agt2AAAANlBMVEX////1qizqqitwmIz22yX09PTpSy7r0UnxXir31zb4+Pj7+/v39/f+/v7OyWUYe8AcebpunJPyHMPyAAAAAXRSTlMAQObYZgAAATRJREFUOMvtU9GOhCAMBLqItBbd///Zm1K81b2Y2/h4uSaWCnQ6nWoIf8xiuj6j03Jhj99r5MuTCU+6vEifQ6Vyp/levhQwSI90B8Aw5lhrvZtt+fOUYv1AxgtDPnysrkFmk6i7INIvMI+FwsKwk4bTBAALyuhBFOesC8JF1VJJbStkW7Qbv7cQQgtxjIDttqpj+eqLmFc/fZvjPJWXhFace42s3NEMIBuBHcD5Hc2G8ALYOSKbeoQNGXQGwIEBrXDIrw04zQFExZmPXgCI7EX6O2e8HL7Obd2oGEBNMcahgRrH7IIhUiHpHFyWswTrtq2tEkjEmOyXZO/XqYiRNxoLdgWF5V2/bQ30fEKAEtGAUegKiTLtE8gdTn3APwaAZqg19J7ge2c5D/8dhEx+Me+n/7bbFzNVDN4FI8pUAAAAAElFTkSuQmCC');
+  await v.page.waitForFunction(() => document.querySelector('#zz')?.classList.contains('on-brand'), null, { timeout: 5000 });
+  const h = await v.page.evaluate(() => Math.round(document.querySelector('#zz img').getBoundingClientRect().height));
+  expect(h >= 24, 'the logo is at least 24 px tall: ' + h);
+  await v.ctx.close(); await ctx.close();
+});
+
+await t('branding: renaming the sample agency, or replacing its logo, drops the sample\'s exact blue, sharp logo and office line (no SUPER KAMP letterhead under another name)', {}, async () => {
+  for (const how of ['name', 'logo']) {
+    const { ctx, page } = await planner();
+    const before = await page.evaluate(() => { const p = window.__toma.store.all('plan')[0]; return p && { id: p.id, hex: p.agencyHex, hd: p.agencyLogoHd, c: p.agencyContact }; });
+    expect(before && before.hex && before.hd && before.c, 'the sample plan starts with the brand assets');
+    await openTrip(page);
+    const sh = page.locator('.trip-sheet'); await sh.waitFor();
+    if (how === 'name') await sh.locator('[data-f=agency]').fill('Agencija Sunce');
+    else await sh.locator('[data-act=logoDel]').click();
+    await sh.getByRole('button', { name: 'Sačuvaj' }).click();
+    const p = await page.evaluate((id) => window.__toma.store.get(id), before.id);
+    expect(!p.agencyHex && !p.agencyLogoHd && !p.agencyContact, how + ': brand assets dropped: ' + JSON.stringify([p.agencyHex, p.agencyLogoHd, p.agencyContact]));
+    await ctx.close();
+  }
+});

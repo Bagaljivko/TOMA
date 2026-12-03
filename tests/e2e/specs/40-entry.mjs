@@ -38,7 +38,7 @@ await t('Isprobaj TOMA: the About screen has the row in its own group below the 
   await page.locator('.pal-it').first().waitFor(); expect(/Isprobaj TOMU/.test(await page.locator('.pal-it').first().innerText()), 'Ctrl+K lists it'); await page.keyboard.press('Escape');
   await reloadBy(page, () => row.click());
   await page.locator('.tour-card h3').waitFor({ timeout: 5000 });
-  expect(await page.evaluate(() => localStorage.getItem('toma-demo')) !== 'false' && /Putokaz Travel/.test(await page.locator('.tour-card h3').innerText()), 'the sample is on and the walkthrough has started');
+  expect(await page.evaluate(() => localStorage.getItem('toma-demo')) !== 'false' && /Super Kamp/.test(await page.locator('.tour-card h3').innerText()), 'the sample is on and the walkthrough has started');
   const bar = await page.locator('.tour-primer').innerText(), x = page.locator('.tour-primer [data-tour=leave]');
   expect(bar.trim() === 'DEMO' && await x.getAttribute('aria-label') === 'Izađi iz demo primera', 'the bar says DEMO with an ✕ to leave: ' + bar);
   expect(await page.evaluate(() => { const b = getComputedStyle(document.querySelector('.tour-primer')); return b.backgroundColor === getComputedStyle(document.body).backgroundColor || b.backgroundColor !== 'rgb(26, 26, 26)'; }), 'neutral colours, not the old bright / inverted strip');

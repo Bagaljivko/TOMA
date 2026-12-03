@@ -174,6 +174,8 @@ const calOpen = async (p, label) => { // (several boarding places: the page firs
   return p.evaluate(() => window.__navLog.at(-1));
 };
 const icsOf = (p, u) => (/^data:/.test(u) ? decodeURIComponent(u.slice(u.indexOf(',') + 1)) : p.evaluate((x) => fetch(x).then((r) => r.text()), u)); // iPhone-style: the entry travels in the data: URL
+/** A link copied from the SAMPLE is a demo package (a sample link keeps nothing on the phone). Tests of what a phone keeps need the real kind: same package without the demo flag. */
+const asReal = (page, url) => page.evaluate(async (u) => { const S = await import('./src/share.js'), i = u.indexOf('#d='); if (i < 0) return u; const pkg = await S.decodePkg(u.slice(i + 3)); if (!pkg.demo) return u; delete pkg.demo; pkg.exp = '2099-01-01'; return u.slice(0, i) + '#d=' + await S.encodePkg(pkg); }, url);
 const navLog = (page) => page.evaluate(() => window.__navLog || []);
 
 await t('address search (plan 4.1): results in Serbian Latin, pick one → pin, empty fields filled; Enter never closes the form; offline says so', { ...DESK }, async (page, ctx) => {
@@ -261,7 +263,7 @@ await t('reminder message (plan 5.5): written from the plan (stops, times, vehic
   await page.locator('.rem-sheet [data-seg=remtype] [data-v=change]').click();
   await page.waitForFunction(() => document.querySelector('[data-rem]').value.includes('promenjena'));
   await ta.fill('Polazak 05:30 — Slavija'); await page.locator('.rem-sheet [data-share=whatsapp]').click();
-  expect((await navLog(page))[0] === 'https://wa.me/?text=Polazak%2005%3A30%20%E2%80%94%20Slavija', 'WhatsApp opens with the edited text');
+  expect((await navLog(page))[0] === 'https://wa.me/?text=PRIMER%20%E2%80%94%20Polazak%2005%3A30%20%E2%80%94%20Slavija', 'WhatsApp opens with the edited text (marked PRIMER: this is the sample)');
   await page.locator('.sheet').getByRole('button', { name: 'Kopiraj tekst' }).click();
   await page.waitForFunction(async () => (await navigator.clipboard.readText()) === 'Polazak 05:30 — Slavija');
 });
@@ -274,7 +276,7 @@ await t('driver sheet (plan 3a): send from Rute → the driver opens the link: o
   expect(wa.startsWith(`https://wa.me/${drvPhone}?text=`) && decodeURIComponent(wa).includes('/v.html#d=1.'), 'WhatsApp goes to the driver with the link: ' + wa.slice(0, 80));
   await page.locator('.sheet').getByRole('button', { name: 'Kopiraj link' }).click();
   await page.waitForFunction(async () => /\/v\.html#d=1\.[\w-]+$/.test(await navigator.clipboard.readText()));
-  const link = await page.evaluate(() => navigator.clipboard.readText());
+  const link = await asReal(page, await page.evaluate(() => navigator.clipboard.readText()));
   // whitelist: names and stops yes — travelers' phones, ages, notes, tags no
   const chk = await page.evaluate(async (link) => {
     const S = await import('./src/share.js'), pkg = await S.decodePkg(link.split('#d=')[1]), json = JSON.stringify(pkg), st = window.__toma.store;
@@ -399,7 +401,7 @@ await t('parents\' page (plan 3b): send from the group (QR, Viber, print), only 
   expect(decodeURIComponent((await navLog(page))[0]).includes('/v.html#d=1.'), 'Viber opens with the link');
   await page.locator('.sheet').getByRole('button', { name: 'Kopiraj link' }).click();
   await page.waitForFunction(async () => /v\.html#d=1\./.test(await navigator.clipboard.readText()));
-  const link = await page.evaluate(() => navigator.clipboard.readText());
+  const link = await asReal(page, await page.evaluate(() => navigator.clipboard.readText()));
   const chk = await page.evaluate(async (link) => {
     const S = await import('./src/share.js'), st = window.__toma.store, pkg = await S.decodePkg(link.split('#d=')[1]), json = JSON.stringify(pkg);
     const names = st.all('passenger').flatMap((p) => [`${p.firstName} ${p.lastName}`]);

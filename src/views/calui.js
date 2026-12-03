@@ -18,7 +18,7 @@ const ICON = { google: 'calendar', apple: 'calendar', outlook: 'calendar', ics: 
 
 function inAppSheet() {
   const s = sheet({ title: t('cal.inappT'), size: 'sm', body: `<p class="muted">${esc(t(isIOS() ? 'cal.inappIos' : 'cal.inappAndroid'))}</p>`,
-    actions: [{ label: t('common.close'), kind: 'ghost' }, { label: t('cal.copy'), kind: 'primary', onClick: async () => { try { await navigator.clipboard.writeText(location.href); toast(t('cal.copied')); } catch { toast(t('cal.copyFail'), { kind: 'bad' }); } } }] });
+    actions: [{ label: t('common.close'), kind: 'ghost' }, { label: t('cal.copy'), kind: 'primary', onClick: async () => { try { await navigator.clipboard.writeText(location.href); toast(t('cal.copied')); } catch { toast(t('cal.copyFail'), { kind: 'bad' }); } } }] }); /* out:ok — text marked where built / not message text */
   return s;
 }
 

@@ -2,6 +2,7 @@
 // many rooms of each type the hotel holds, and the sheet for room numbers once the hotel sends them.
 // The logic is in src/allotment.js. 'Pošalji upit hotelu' sends room counts only — never a traveler's name.
 import { live } from '../cancel.js';
+import { markOut } from '../demomark.js';
 import { all, get, create, createMany, update, updateMany, removeMany } from '../store.js';
 import { t, tn } from '../i18n.js';
 import { esc, icon, sheet, toast, menu, fmtNum, fmtDate, seg, onSeg } from '../ui.js';
@@ -99,13 +100,13 @@ export function allotSheet(hotelId) {
   function send() {
     read();
     const plan = all('plan')[0] || {};
-    const text = allotmentText(hotelId, rows, { when: [plan.date && dateRange(plan.date, plan.returnDate), nn && tn('dx.nights', nn)].filter(Boolean).join(' · ') });
-    const links = shareLinks(text), r = B.closest('.sheet').querySelector('.sheet-f .btn').getBoundingClientRect();
+    const text = markOut(allotmentText(hotelId, rows, { when: [plan.date && dateRange(plan.date, plan.returnDate), nn && tn('dx.nights', nn)].filter(Boolean).join(' · ') }));
+    const links = shareLinks(text), r = B.closest('.sheet').querySelector('.sheet-f .btn').getBoundingClientRect(); /* out:ok — text was marked by markOut() where it is built (line above) */
     menu([
-      { label: t('kt.mail'), icon: 'file', onClick: () => go(`mailto:${encodeURIComponent(h.email || '')}?subject=${encodeURIComponent(t('al.msgTitle', { hotel: h.name }))}&body=${encodeURIComponent(text)}`) },
+      { label: t('kt.mail'), icon: 'file', onClick: () => go(`mailto:${encodeURIComponent(h.email || '')}?subject=${encodeURIComponent(t('al.msgTitle', { hotel: h.name }))}&body=${encodeURIComponent(text)}`) }, /* out:ok — text marked where built / not message text */
       { label: 'Viber', icon: 'chat', onClick: () => go(links.viber) },
       { label: 'WhatsApp', icon: 'chat', onClick: () => go(links.whatsapp) },
-      { label: t('kt.copy'), icon: 'text', onClick: async () => { try { await navigator.clipboard.writeText(text); toast(t('rem.copied')); } catch { toast(t('rem.selectCopy')); } } },
+      { label: t('kt.copy'), icon: 'text', onClick: async () => { try { await navigator.clipboard.writeText(text); toast(t('rem.copied')); } catch { toast(t('rem.selectCopy')); } } }, /* out:ok — text marked where built / not message text */
     ], { x: r.left, y: r.top - 190, title: t('al.send') });
   }
 }

@@ -3,6 +3,7 @@
 // the planner's own e-mail. Nothing is saved before the planner confirms, and the text, the letter and the address are never stored —
 // only the confirmed summary (note kind 'call') and the ticked tasks. Logic and checks: src/followup.js.
 import { all, create, createMany } from '../store.js';
+import { markOut } from '../demomark.js';
 import { t, tn } from '../i18n.js';
 import { esc, icon, sheet, toast } from '../ui.js';
 import { geminiKey, generate } from '../gemini.js';
@@ -98,7 +99,7 @@ export function callSummarySheet({ groupId = null } = {}) {
     if (!body) return;
     const left = placeholdersLeft(body.value), L = host.querySelector('[data-left]');
     L.hidden = !left.length; L.textContent = left.length ? t('cs.left', { l: left.join(' ') }) : '';
-    const to = host.querySelector('[data-to]').value.trim(), m = mailtoUrl({ to, subject: subject.value, body: body.value });
+    const to = host.querySelector('[data-to]').value.trim(), m = mailtoUrl({ to, subject: markOut(subject.value), body: markOut(body.value) });
     const a = host.querySelector('[data-mailto]');
     a.hidden = m.tooLong; host.querySelector('[data-long]').hidden = !m.tooLong;
     a.setAttribute('href', m.tooLong ? '#' : m.url);
@@ -166,8 +167,8 @@ export function callSummarySheet({ groupId = null } = {}) {
 
   async function copy() {
     readLetter();
-    const body = host.querySelector('[data-body]').value, subject = host.querySelector('[data-subject]').value, text = `${subject}\n\n${body}`;
-    try { await navigator.clipboard.writeText(text); toast(t('cs.copied')); } catch { host.querySelector('[data-body]').select(); toast(t('rem.selectCopy')); }
+    const body = host.querySelector('[data-body]').value, subject = host.querySelector('[data-subject]').value, text = markOut(`${subject}\n\n${body}`);
+    try { await navigator.clipboard.writeText(text); toast(t('cs.copied')); } catch { host.querySelector('[data-body]').select(); toast(t('rem.selectCopy')); } /* out:ok — text marked where built / not message text */
   }
   // a typed address that is not an address is said before the mail app opens
   host.addEventListener('click', (e) => {

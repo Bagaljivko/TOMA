@@ -2,7 +2,7 @@
 // offline). A new version = new CACHE number (node scripts/update-sw.mjs); the app then shows "Reload".
 // Only TOMA's own files are handled; map tiles and Google go straight to the network.
 // Cache names start with "toma-" — the origin is shared with other apps (e.g. Gitara), whose caches are never touched.
-const CACHE = "toma-v186";
+const CACHE = "toma-v187";
 const SHELL = [
   "./",
   "fonts/Geist-Variable.woff2",
@@ -16,6 +16,7 @@ const SHELL = [
   "icons/icon-maskable-512.png",
   "icons/icon-maskable.svg",
   "icons/icon.svg",
+  "img/brand/superkamp-mark.png",
   "img/people/men-32.jpg",
   "img/people/men-41.jpg",
   "img/people/men-75.jpg",
@@ -78,6 +79,7 @@ const SHELL = [
   "src/diag.js",
   "src/dictation.js",
   "src/docs.js",
+  "src/docshape.js",
   "src/drive.js",
   "src/explainimg.js",
   "src/feedback.js",
@@ -87,6 +89,7 @@ const SHELL = [
   "src/gemexplain.js",
   "src/gemini.js",
   "src/geo.js",
+  "src/guidelist.js",
   "src/gzip-worker.js",
   "src/gzip.js",
   "src/health.js",
@@ -104,6 +107,8 @@ const SHELL = [
   "src/i18n-fn.sr.js",
   "src/i18n-fu.en.js",
   "src/i18n-fu.sr.js",
+  "src/i18n-guide.en.js",
+  "src/i18n-guide.sr.js",
   "src/i18n-hc.en.js",
   "src/i18n-hc.sr.js",
   "src/i18n-intake.en.js",
@@ -138,6 +143,7 @@ const SHELL = [
   "src/notes.js",
   "src/nudge.js",
   "src/optimize.js",
+  "src/outmark.js",
   "src/packing.js",
   "src/payments.js",
   "src/plancopy.js",
@@ -149,8 +155,11 @@ const SHELL = [
   "src/reminder.js",
   "src/restorepoints.js",
   "src/rooming.js",
+  "src/sampleagency.js",
+  "src/samplebirth.js",
   "src/samplewarn.js",
   "src/schema.js",
+  "src/screenguide.js",
   "src/seedupgrade.js",
   "src/share.js",
   "src/shareerr.js",
@@ -201,6 +210,7 @@ const SHELL = [
   "src/views/hotelcatui.js",
   "src/views/hotelswitch.js",
   "src/views/hotelweb.js",
+  "src/views/howui.js",
   "src/views/intakeui.js",
   "src/views/kitchenui.js",
   "src/views/locksui.js",
@@ -216,6 +226,7 @@ const SHELL = [
   "src/views/restoreui.js",
   "src/views/rooms.js",
   "src/views/routes.js",
+  "src/views/sendhelp.js",
   "src/views/settings.js",
   "src/views/statusui.js",
   "src/views/tellui.js",

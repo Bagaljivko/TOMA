@@ -47,7 +47,7 @@ const teaser = () => `<div class="cn-tease" role="button" tabindex="0" data-cn-o
   <span class="cn-tease-bar"><span class="cn-rot" aria-hidden="true">${icon('mobile')}</span><span class="tx"><b>${esc(t('cn.mapTitle'))}</b><small>${esc(t('cn.mapHint'))}</small></span><span class="cn-pill">${esc(t('cn.mapOpen'))}</span></span></div>`; // a div, not a button: the drawing inside holds buttons, and a button cannot hold a button (the parser would spill the nodes out)
 
 export function connectPage() {
-  return `<header class="vh"><a class="icon-btn back" href="#/podesavanja/o-aplikaciji" aria-label="${esc(t('about.title'))}">${icon('chevL')}</a><div class="vh-t"><h1>${esc(t('cn.title'))}</h1><p class="sub">${esc(t('cn.sub'))}</p></div></header>
+  return `<header class="vh"><a class="icon-btn back" href="#/podesavanja" aria-label="${esc(t('nav.settings'))}">${icon('chevL')}</a><div class="vh-t"><h1>${esc(t('cn.title'))}</h1><p class="sub">${esc(t('cn.sub'))}</p></div></header>
     <div class="pane-scroll page cn-page"><div class="cn-wrap">
       ${teaser()}<div class="cn-mapslot"></div>${listsHtml()}
       <p class="note cn-foot cn-legend-line">${icon('info')}<span>${esc(t('cn.note'))}</span></p>
@@ -172,7 +172,7 @@ export function connectSheet(id) {
   const c = CONNECTIONS.find((x) => x.id === id); if (!c) return;
   if (sheetOpen()) return; // one card at a time: a second request while one is open or opening (a sheet joins the stack when it is created) is ignored
   if (c.id === 'live') { liveSheet(); return; }
-  cardSheet({ title: name(c), sub: t(`cn.${c.id}.s`), tier: c.tier, dir: c.dir, needs: c.needs, keyPrefix: `cn.${c.id}`, open: c.id === 'gem' ? null : WHERE[c.id], shot: c.id, phoneFrame: PHONE_FRAME.has(c.id), icon: c.icon, samples: SAMPLE_FILES[c.id], preGo: PRE_GO[c.id],
+  cardSheet({ title: name(c), sub: t(`cn.${c.id}.s`), tier: c.tier, dir: c.dir, needs: c.needs, keyPrefix: `cn.${c.id}`, open: c.id === 'gem' ? null : WHERE[c.id], shot: c.id, phoneFrame: PHONE_FRAME.has(c.id), icon: c.icon, samples: SAMPLE_FILES[c.id], preGo: PRE_GO[c.id], whereIcon: c.id === 'drive' || c.id === 'login' ? 'drive' : undefined,
     actions: c.id === 'gem' ? [{ label: t('gem.setUp'), kind: 'primary', go: '#/podesavanja/gemini' }] : null, beforeLeave: closeOverlay });
 }
 

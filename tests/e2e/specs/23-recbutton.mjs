@@ -77,7 +77,7 @@ await t('record button (MI.11), phone: acknowledgment once → talk → stop →
   expect(await page.evaluate(() => window.__lastMailto) == null, 'the mail app did NOT open by itself');
   await row.locator('[data-take-act=open]').tap();
   const url = await page.evaluate(() => window.__lastMailto);
-  expect(url && url.startsWith('mailto:?subject=Hvala%20na%20razgovoru&body=') && /poslati|Šaljemo|%C5%A0aljemo/.test(decodeURIComponent(url)) && !/prevoz/.test(decodeURIComponent(url)), 'a tap opens the draft: ' + String(url).slice(0, 80));
+  expect(url && url.startsWith('mailto:?subject=PRIMER%20%E2%80%94%20Hvala%20na%20razgovoru&body=') && /poslati|Šaljemo|%C5%A0aljemo/.test(decodeURIComponent(url)) && !/prevoz/.test(decodeURIComponent(url)), 'a tap opens the draft: ' + String(url).slice(0, 80));
   // the short card: the headings, each only when present; Budžet always
   const card = await openCard(page);
   const ct = await card.innerText();
@@ -259,7 +259,7 @@ await t('record button (MI.11) R1.5: who it was with (matched on the device, a u
   await page.waitForFunction(() => JSON.parse(localStorage.getItem('toma-takes') || '[]')[0]?.letterKind === 'dopuna', null, { timeout: 8000 });
   await page.locator('[data-take-act=open]').click();
   const url = decodeURIComponent(await page.evaluate(() => window.__lastMailto));
-  expect(/subject=Dopuna uz naš razgovor/.test(url) && /Još nešto uz naš razgovor/.test(url) && /Zovemo hotel u ponedeljak/.test(url) && !/Šaljemo ponudu do petka/.test(url), 'the dopuna carries only the new item: ' + url.slice(0, 160));
+  expect(/subject=PRIMER — Dopuna uz naš razgovor/.test(url) && /Još nešto uz naš razgovor/.test(url) && /Zovemo hotel u ponedeljak/.test(url) && !/Šaljemo ponudu do petka/.test(url), 'the dopuna carries only the new item: ' + url.slice(0, 160));
   // notification: off by default; when granted and the page is hidden it carries no names
   await page.addInitScript(() => { window.__notes = []; window.Notification = class { constructor(t, o) { window.__notes.push([t, o]); } static get permission() { return 'granted'; } static requestPermission() { return Promise.resolve('granted'); } }; });
   await page.goto(srv.base + '#/podesavanja/gemini'); await page.reload(); await page.waitForFunction(() => window.__toma?.store.all('group').length); await page.waitForTimeout(400); // the fake Notification applies after a reload

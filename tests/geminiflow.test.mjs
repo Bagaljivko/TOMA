@@ -112,3 +112,10 @@ test('hedging never doubles a free key\'s quota use: no second request while any
   reset(); const w4 = world(NAMES, { 'gemini-3.8-flash': () => sseResponse([], { hang: true }) }); const at4 = timed(w4);
   const r4 = await ask(w4, {}, { hedge: 40, first: 300, idle: 2000, attempt: 500, total: 1500 }); assert.equal(r4.model, 'gemini-3.5-flash'); assert.ok(at4[1] - at4[0] < 200, 'with no 429 in sight the hedge does fire after the 40 ms of silence: ' + (at4[1] - at4[0]));
 });
+
+test('call summaries: with no preference the first request goes to the newest full flash model, never a lite one (a lite model first gave empty summaries); "lite" only when asked for', async () => {
+  const NAMES2 = ['gemini-3.8-flash-lite', 'gemini-3.8-flash', 'gemini-3.5-flash'];
+  reset(); const w = world(NAMES2, {}); await ask(w); assert.equal(w.calls[0], 'gemini-3.8-flash', 'full flash first: ' + w.calls.join());
+  reset(); const w2 = world(NAMES2, { 'gemini-3.8-flash': () => new Response('{}', { status: 429 }) }); await ask(w2).catch(() => {}); assert.ok(!/-lite/.test(w2.calls[0]), 'lite is not first even when asked nothing');
+  reset(); const w3 = world(NAMES2, {}); await ask(w3, { prefer: 'lite' }); assert.equal(w3.calls[0], 'gemini-3.8-flash-lite', 'prefer lite still works for callers that want it');
+});

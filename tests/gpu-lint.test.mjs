@@ -57,3 +57,12 @@ test('every backdrop-blur surface is on the BLUR_OK list with a reason (a new on
   const unlisted = [...found].filter((s) => !(s in BLUR_OK));
   assert.deepEqual(unlisted, [], 'a new blur surface — add it to BLUR_OK with a reason (nothing animating under it, not animating itself):\n' + unlisted.join('\n'));
 });
+
+// 4. :has() rooted at body / html / :root is re-evaluated on EVERY DOM change under it (a streaming Reci Tomi feed dropped from 55 to 51 fps at 6× slowdown
+// because of one `body:has(.sheet-back .cn-sh) …` rule). Allowed only for the print document (matched only when printing).
+test('no screen CSS rule uses :has() on body, html or :root (use a class set by the code instead)', () => {
+  // The ones that already existed (ratchet): do not add to this list — set a class from the code instead.
+  const EXISTING = ['body:has(.cn-ov) .sheet-back', 'body:has(.view.v-reci-tomi:not([hidden])) .toasts', 'body:has(:is(input:not([type=checkbox]', 'html:has(body.viewer)'];
+  const bad = rules.filter((r) => /(^|[\s,>+~])(body|html|:root)(\.[\w-]+)*:has\(/.test(r.sel) && !/\.print-doc/.test(r.sel) && !EXISTING.some((e) => r.sel.startsWith(e))).map((r) => r.sel.slice(0, 90));
+  assert.deepEqual(bad, [], bad.join('\n'));
+});

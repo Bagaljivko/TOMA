@@ -113,7 +113,7 @@ test('the queue never drops a take that was not processed: only finished (ready)
   assert.equal(takes().length, 26, 'nothing unprocessed is dropped');
   assert.ok(takes('g1').every((t) => t.groupId === 'g1'));
   _useStore(mem()); const w = world();
-  const r = []; for (let i = 0; i < 20; i++) { const x = addTake({ text: `gotova beleška broj ${i} ovde` }); await processTake(x.id, w.deps); r.push(x.id); }
+  const r = []; for (let i = 0; i < 20; i++) { const x = addTake({ text: `${SAID} gotova beleška broj ${i} ovde` }); await processTake(x.id, w.deps); r.push(x.id); } /* the words must support the model's lines, else nothing is confirmed and the take does not finish */
   const extra = addTake({ text: 'nova beleška posle dvadeset' });
   assert.ok(getTake(extra.id) && !getTake(r[0]), 'a finished take made room, the new one is kept');
 });
@@ -461,7 +461,7 @@ test('MI.10 privacy: erasing all contacts also clears the spoken name, firm and 
 });
 
 test('MI.15: the call card data is kept on the take (brief, obstacles, budget, dates) and a missing budget stays empty', async () => {
-  const w = world(), x = addTake({ text: 'Razgovarao sam sa direktorkom. Budžet je 330 evra po detetu. Problem je što nemaju dovoljno nastavnika. Treba da odluče do petka.', groupId: 'g1' });
+  const w = world(), x = addTake({ text: SAID + ' Razgovarao sam sa direktorkom. Budžet je 330 evra po detetu. Problem je što nemaju dovoljno nastavnika. Treba da odluče do petka.', groupId: 'g1' });
   w.deps.generate = async () => reply({ ...MODEL, brief: 'Razgovor o ekskurziji.', obstacles: ['Nemaju dovoljno nastavnika.'], budget: '330 evra po detetu', dates: ['do petka'] });
   const r = await processTake(x.id, w.deps);
   assert.deepEqual(r.card, { brief: 'Razgovor o ekskurziji.', obstacles: ['Nemaju dovoljno nastavnika.'], budget: '330 evra po detetu', dates: ['do petka'] });

@@ -23,6 +23,8 @@ import srSet from './i18n-set.sr.js'; // S1 texts (calm Settings)
 import enSet from './i18n-set.en.js';
 import srConn from './i18n-conn.sr.js'; // Povezivanja texts
 import enConn from './i18n-conn.en.js';
+import srGuide from './i18n-guide.sr.js'; // screen guide (K)
+import enGuide from './i18n-guide.en.js';
 import srHc from './i18n-hc.sr.js'; // Katalog hotela texts
 import enHc from './i18n-hc.en.js';
 
@@ -228,6 +230,7 @@ const sr = {
   'nav.choose': 'Otvori u navigaciji', 'nav.chooseSub': 'Izaberi aplikaciju za mape', 'nav.app.apple': 'Apple Mape', 'nav.remember': 'Zapamti izbor', 'nav.changeLater': 'Izbor menjaš u Podešavanjima.', 'nav.copied': 'Adresa je kopirana',
   'nav.google': 'Otvori u Google Maps', 'nav.waze': 'Otvori u Waze', 'nav.go': 'Navigacija', 'nav.copy': 'Kopiraj adresu', 'nav.setting': 'Navigacija', 'nav.settingHint': 'Aplikacija za mape kad otvoriš stanicu ili hotel',
   'nav.default.android': 'Telefon bira', 'nav.default.ios': 'Pitaj prvi put', 'nav.default.desktop': 'Google Maps (podrazumevano)',
+  'rem.share': 'Podeli…', 'rem.pasteViber': 'Tekst je kopiran — nalepi ga u Viber grupu',
   'rem.title': 'Poruka-podsetnik', 'rem.t.dayBefore': 'Dan pre polaska', 'rem.t.change': 'Promena vremena', 'rem.hint': 'Tekst možeš da menjaš pre slanja. Poruku šalješ ti, iz svog telefona.', 'rem.copy': 'Kopiraj tekst', 'rem.copied': 'Tekst je kopiran', 'rem.selectCopy': 'Tekst je označen — kopiraj ga',
   'rem.hi.school': 'Poštovani roditelji,', 'rem.hi': 'Poštovani,', 'rem.tomorrow': 'Podsetnik: polazak na putovanje „{trip}“ je sutra — {day}.', 'rem.change': 'Važno: promenjena su vremena polaska za putovanje „{trip}“ ({day}). Nova vremena:', 'rem.noDate': 'datum uskoro', 'rem.noRoutes': 'Tačno vreme i mesto polaska javljamo uskoro.',
   'rem.vehicle': 'Vozilo: {v}', 'rem.guide': 'Vodič: {name}, {phone}', 'rem.return': 'Povratak: {day}', 'rem.bring.school': 'Ponesite: đačku knjižicu ili ličnu kartu, zdravstvenu knjižicu i užinu.', 'rem.bring': 'Ponesite: ličnu kartu i zdravstvenu knjižicu.', 'rem.thanks': 'Hvala na razumevanju.', 'rem.agency': 'Agencija: {a}',
@@ -244,7 +247,7 @@ const sr = {
   'trv.msg': 'Informacije za putovanje „{trip}“ ({grp}): polazak, povratak, smeštaj i šta poneti.\n{url}', 'trv.stale': 'Link je zastareo', 'trv.staleLong': 'Promenjeno posle slanja — vremena ili podaci više nisu isti kao u poslatom linku. Pošalji ponovo.', 'trv.tbdNote': 'Deo grupe još nije raspoređen u vozilo — za njih stranica piše „vreme polaska javljamo uskoro“.',
   'trv.depart': 'Polazak', 'trv.return': 'Povratak', 'trv.approx': 'oko {t}', 'trv.pickup': 'Mesto polaska', 'trv.time': 'Vreme', 'trv.place': 'Mesto', 'trv.address': 'Adresa', 'trv.tbd': 'Vreme i mesto polaska javljamo uskoro.', 'trv.tbdMore': 'Za deo grupe vreme polaska javljamo uskoro.',
   'trv.early': 'Dođite {n} minuta ranije.', 'trv.cal': 'Dodaj polazak u kalendar', 'trv.calTitle': 'Polazak — {trip}', 'trv.calAlarm': 'Polazak u {time}: {stop}', 'trv.hotel': 'Smeštaj', 'trv.checkIn': 'prijava {t}', 'trv.packing': 'Šta poneti', 'trv.notes': 'Napomene', 'trv.contacts': 'Kontakti',
-  'trv.guide': 'Vodič: {name}', 'trv.licence': 'Licenca: {l}', 'trv.updated': 'ažurirano {d}', 'trv.noticeTitle': 'Obaveštenje za roditelje', 'trv.noticeTitleAdult': 'Obaveštenje za putnike', 'trv.qrCap': 'Skenirajte da otvorite stranicu putovanja', 'trv.printed': 'odštampano {d}',
+  'trv.guide': 'Vodič: {name}', 'trv.licence': 'Licenca: {l}', 'trv.updated': 'ažurirano {d}', 'trv.noticeTitle': 'Obaveštenje za roditelje', 'trv.noticeTitleAdult': 'Obaveštenje za putnike', 'trv.qrCap': 'Skenirajte da otvorite stranicu putovanja', 'trv.printed': 'odštampano {d}', 'dx.madeIn': 'Napravljeno u TOMI', 'dx.madeOn': 'Napravljeno: {d}', 'dx.totalRow': 'Ukupno',
   'trv.privacy': 'Ovaj link sadrži samo podatke o putovanju, bez podataka o deci. Svako ko ima link može da ga otvori. Na telefonu se briše 3 dana posle povratka; poruke u grupama se ne brišu.', 'trv.privacyAdult': 'Ovaj link sadrži samo podatke o putovanju, bez podataka o putnicima. Svako ko ima link može da ga otvori. Na telefonu se briše 3 dana posle povratka.',
   'trv.medNote': 'Lekove, alergije i posebnu ishranu javite agenciji pre puta, ne u Viber grupu.',
   'wn.041.cal': 'Dodavanje u kalendar sada otvara tvoj kalendar (Google ili Apple), ne preuzima fajl; na Androidu važi podsetnik koji telefon već ima. Lekovi više nisu na spisku šta poneti.',
@@ -356,6 +359,9 @@ const sr = {
   'wn.067.qa': 'Prvi ekran sa praznim planom ponovo pokazuje „Isprobaj TOMU“ (red se više ne sabija); obilazak zadržava svetlo na pravom mestu i posle okretanja telefona; ponuda „Prvi put u TOMI?“ više ne smeta obilasku primera.',
   'wn.068.dict': 'Vodič na putu sada može da diktira incident ili belešku (dugme sa mikrofonom); dva uređaja koja se prvi put povežu u isto vreme završe u jednoj Drive fascikli; spremna je i pretraga hotela bez interneta (podaci stižu čim se prvi put osveže).',
   'wn.069.busy': 'Kad je Google preopterećen, Toma to kaže iskreno, ne čeka duže od minut i po i sam pokušava ponovo posle 5, 15 i 30 minuta (ne pri svakom otvaranju aplikacije); snimak je uvek sačuvan, a u Detaljima se vidi koji je pokušaj.',
+  "wn.073.guide": "Podešavanja › „Kako agencija radi u TOMI“ objašnjava svaki glavni ekran: šta radi i kako se uklapa u ostalo.",
+  "wn.073.docs": "Dokumenti za štampu i Excel izgledaju sređenije: zaglavlje agencije, prazne kolone se ne štampaju, a uzorak agencije je SUPER KAMP. Svaki tekst iz primera počinje sa „PRIMER“, ali nikad u pravom prostoru.",
+  "wn.073.map": "Mapa povezivanja je ispravljena: nema više crnih rupa ni poruke „izađi iz celog ekrana“, kartica se otvara samo pravim dodirom i uvek samo jedna.",
   "wn.072.gemini": "Čitanje beleški je pametnije: ako Google zaćuti ili je zauzet, TOMA odmah proba drugi model (red čekanja se vidi u redu: „Šaljem… / Toma čita… / Probam drugi način…“), poštuje Googleovo vreme čekanja, „Prekini“ zaustavlja zahtev odmah, a razlog neuspeha je uvek jasno napisan.",
   "wn.071.restore": "Tačke vraćanja (Podešavanja › Napredno): TOMA sama čuva kopije celog plana na ovom uređaju — pre velike sinhronizacije i bar jednom dnevno — pa možeš da vratiš raniju verziju ako nešto pođe naopako. Kopije ne idu na Drive, a obrisan putnik se nikad ne vraća.",
   "wn.071.gate": "Zaštita od zastarele verzije: uređaj sa starijom TOMOM samo čita, ne šalje izmene na Drive dok se ne ažurira („Ažuriraj TOMU“); njegove izmene čekaju na uređaju.",
@@ -700,6 +706,7 @@ const en = {
   'nav.choose': 'Open in navigation', 'nav.chooseSub': 'Pick your maps app', 'nav.app.apple': 'Apple Maps', 'nav.remember': 'Remember my choice', 'nav.changeLater': 'Change it in Settings.', 'nav.copied': 'Address copied',
   'nav.google': 'Open in Google Maps', 'nav.waze': 'Open in Waze', 'nav.go': 'Navigate', 'nav.copy': 'Copy address', 'nav.setting': 'Navigation', 'nav.settingHint': 'Maps app used when you open a stop or hotel',
   'nav.default.android': 'Phone decides', 'nav.default.ios': 'Ask the first time', 'nav.default.desktop': 'Google Maps (default)',
+  'rem.share': 'Share…', 'rem.pasteViber': 'Text copied — paste it into the Viber group',
   'rem.title': 'Reminder message', 'rem.t.dayBefore': 'Day before', 'rem.t.change': 'Time change', 'rem.hint': 'Edit the text before sending. You send it yourself, from your own phone.', 'rem.copy': 'Copy text', 'rem.copied': 'Text copied', 'rem.selectCopy': 'Text selected — copy it',
   'rem.hi.school': 'Dear parents,', 'rem.hi': 'Hello,', 'rem.tomorrow': 'Reminder: the trip "{trip}" leaves tomorrow — {day}.', 'rem.change': 'Important: departure times for the trip "{trip}" ({day}) have changed. New times:', 'rem.noDate': 'date to follow', 'rem.noRoutes': 'We\'ll send the exact time and pickup place soon.',
   'rem.vehicle': 'Vehicle: {v}', 'rem.guide': 'Guide: {name}, {phone}', 'rem.return': 'Return: {day}', 'rem.bring.school': 'Please bring: student ID or ID card, health card and a snack.', 'rem.bring': 'Please bring: ID card and health card.', 'rem.thanks': 'Thank you for understanding.', 'rem.agency': 'Agency: {a}',
@@ -716,7 +723,7 @@ const en = {
   'trv.msg': 'Information for the trip "{trip}" ({grp}): departure, return, hotel and what to bring.\n{url}', 'trv.stale': 'Link out of date', 'trv.staleLong': 'Changed after sending — times or details differ from the link you sent. Send it again.', 'trv.tbdNote': 'Part of the group has no vehicle yet — for them the page says "pickup time to follow".',
   'trv.depart': 'Departure', 'trv.return': 'Return', 'trv.approx': 'around {t}', 'trv.pickup': 'Pickup', 'trv.time': 'Time', 'trv.place': 'Place', 'trv.address': 'Address', 'trv.tbd': 'Pickup time and place to follow.', 'trv.tbdMore': 'Pickup time for part of the group to follow.',
   'trv.early': 'Please come {n} minutes early.', 'trv.cal': 'Add departure to calendar', 'trv.calTitle': 'Departure — {trip}', 'trv.calAlarm': 'Departure at {time}: {stop}', 'trv.hotel': 'Accommodation', 'trv.checkIn': 'check-in {t}', 'trv.packing': 'What to bring', 'trv.notes': 'Notes', 'trv.contacts': 'Contacts',
-  'trv.guide': 'Guide: {name}', 'trv.licence': 'Licence: {l}', 'trv.updated': 'updated {d}', 'trv.noticeTitle': 'Notice for parents', 'trv.noticeTitleAdult': 'Notice for travelers', 'trv.qrCap': 'Scan to open the trip page', 'trv.printed': 'printed {d}',
+  'trv.guide': 'Guide: {name}', 'trv.licence': 'Licence: {l}', 'trv.updated': 'updated {d}', 'trv.noticeTitle': 'Notice for parents', 'trv.noticeTitleAdult': 'Notice for travelers', 'trv.qrCap': 'Scan to open the trip page', 'trv.printed': 'printed {d}', 'dx.madeIn': 'Made in TOMA', 'dx.madeOn': 'Created: {d}', 'dx.totalRow': 'Total',
   'trv.privacy': 'This link holds only trip details, no children\'s data. Anyone with the link can open it. It is deleted from the phone 3 days after return; messages in groups are not deleted.', 'trv.privacyAdult': 'This link holds only trip details, no travelers\' data. Anyone with the link can open it. It is deleted from the phone 3 days after return.',
   'trv.medNote': 'Tell the agency about medicines, allergies and special diets before the trip, not in a Viber group.',
   'wn.041.cal': 'Add to calendar now opens your calendar (Google or Apple) instead of downloading a file; on Android the reminder your phone already has applies. Medicines are no longer on the packing list.',
@@ -819,6 +826,9 @@ const en = {
   'wn.065.demo': 'The sample is now just a quiet "DEMO" mark at the top of Pregled with an ✕ to leave; the walkthrough no longer stalls on its last step; the field you type in the traveler editor keeps its text when something else changes; Drive errors name the real cause.',
   'wn.068.dict': 'The guide on the road can now dictate an incident or a note (the microphone button); two devices that first connect at the same moment end up in one Drive folder; the offline hotel search is ready too (its data arrives with the first refresh).',
   'wn.069.busy': 'When Google is overloaded, Toma says so plainly, never waits longer than a minute and a half, and retries by itself after 5, 15 and 30 minutes (not on every app open); the recording is always kept, and Details shows which attempt it is.',
+  "wn.073.guide": "Settings › “How an agency works in TOMA” explains every main screen: what it does and how it fits with the rest.",
+  "wn.073.docs": "Printed and Excel documents look neater: the agency header, empty columns are left out, and the sample agency is SUPER KAMP. Every text taken from the sample starts with “PRIMER”, but never in a real space.",
+  "wn.073.map": "The connections map is fixed: no more black holes or the “exit full screen” message, and a card opens only on a real tap, always just one.",
   "wn.072.gemini": "Reading memos is smarter: when Google goes quiet or is busy, TOMA tries another model at once (the row says “Sending… / Toma is reading… / Trying another way…”), respects Google's waiting time, “Stop” cancels the request immediately, and the reason for a failure is always spelled out.",
   "wn.071.restore": "Restore points (Settings › Advanced): TOMA keeps copies of the whole plan on this device by itself — before a big sync and at least once a day — so you can go back if something goes wrong. The copies never go to Drive, and an erased traveler never comes back.",
   "wn.071.gate": "Out-of-date protection: a device on an older TOMA only reads and does not send changes to Drive until it is updated (\"Update TOMA\"); its edits wait on the device.",
@@ -965,7 +975,7 @@ const en = {
 Object.assign(sr, srIntake); Object.assign(en, enIntake); Object.assign(sr, srTpl); Object.assign(en, enTpl); Object.assign(sr, srFu); Object.assign(en, enFu); Object.assign(sr, srFn); Object.assign(en, enFn); Object.assign(sr, srRc); Object.assign(en, enRc);
 Object.assign(sr, srTrips); Object.assign(en, enTrips);
 Object.assign(sr, srTour); Object.assign(en, enTour);
-Object.assign(sr, srSet); Object.assign(en, enSet); Object.assign(sr, srConn); Object.assign(en, enConn); Object.assign(sr, srHc); Object.assign(en, enHc);
+Object.assign(sr, srSet); Object.assign(en, enSet); Object.assign(sr, srConn); Object.assign(en, enConn); Object.assign(sr, srGuide); Object.assign(en, enGuide); Object.assign(sr, srHc); Object.assign(en, enHc);
 Object.assign(sr, srAn); Object.assign(en, enAn);
 Object.assign(sr, srCx); Object.assign(en, enCx);
 export const DICTS = { sr, en };

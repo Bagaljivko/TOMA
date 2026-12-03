@@ -1,5 +1,6 @@
 // N6 — "Šta još nedostaje": who lacks what, in the order to chase it, grouped by the contact to call. Computed on open, never stored.
 import { live } from '../cancel.js';
+import { markOut } from '../demomark.js';
 import { all, get } from '../store.js';
 import { t, tn } from '../i18n.js';
 import { esc, icon, sheet, toast } from '../ui.js';
@@ -21,7 +22,7 @@ export function missingSheet({ go } = {}) {
     body: m.total ? `<div class="chips wrap">${chips}</div>${everyone.length ? `<p class="mi-all" data-mi-all><b>${esc(t('mi.all', { what: whatText(everyone) }))}</b></p>` : ''}<ul class="mi-list">${listed.slice(0, PAGE).map(row).join('')}</ul>${listed.length > PAGE ? `<button type="button" class="btn small" data-mi-more>${esc(t('mi.more', { n: listed.length - PAGE }))}</button>` : ''}` : `<p class="hint" data-mi-none>${icon('check')} ${esc(t('mi.none'))}</p>`,
     actions: [{ label: t('common.close') }, ...(m.total ? [{ label: t('mi.copy'), kind: 'primary', onClick: async () => {
       const text = m.people.map((p) => t('mi.msg', { trip: plan.name || '', what: whatText(p.codes), name: p.name, agency: plan.agency || '' })).join('\n\n'); // everyone, not only the first rows
-      try { await navigator.clipboard.writeText(text); toast(t('mi.copied')); } catch { toast(t('rem.selectCopy')); }
+      try { await navigator.clipboard.writeText(markOut(text)); toast(t('mi.copied')); } catch { toast(t('rem.selectCopy')); }
       return false;
     } }] : [])],
   });

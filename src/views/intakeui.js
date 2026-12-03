@@ -1,12 +1,13 @@
 // N5 — "Prikupi podatke": the card on Podaci and the four-step sheet (make the form → connect it → send a link per group → import the answers).
 // Everything stays on this device: the form's public fill-in address + two entry ids (no traveler data) are a device preference.
 import { all, local } from '../store.js';
+import { markOut } from '../demomark.js';
 import { t } from '../i18n.js';
 import { esc, icon, sheet, toast } from '../ui.js';
 import { QUESTION_SETS, questionTitle, parsePrefill, buildLink, getForm, saveForm, clearForm, noticeText } from '../intake.js';
 import { missingSummary } from './missingui.js';
 
-const copy = async (text) => { try { await navigator.clipboard.writeText(text); toast(t('in.copied')); } catch { toast(t('rem.selectCopy')); } };
+const copy = async (text) => { try { await navigator.clipboard.writeText(/^https?:/.test(text) ? text : markOut(text)); toast(t('in.copied')); } catch { toast(t('rem.selectCopy')); } };
 const questions = (set) => QUESTION_SETS[set].map(([f, req], i) => `${i + 1}. ${questionTitle(set, f)}${req ? ' *' : ''}${f === 'consent' ? `\n   ☐ ${t(`fq.${set}.consentOpt`)}` : ''}`).join('\n');
 const days = () => String(local.get('intake-days', '') || '');
 const notice = (set) => { const p = all('plan')[0] || {}; return noticeText(set, { agency: p.agency, phone: p.agencyPhone, email: '', trip: p.name, days: days() }); };

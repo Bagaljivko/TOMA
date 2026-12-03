@@ -49,7 +49,7 @@ await t('MI.5 (desktop): the pill uses the share sheet, else copies the text; no
   await boot(page);
   await seed(page, { contact: { name: 'Ana Marković', email: 'ana@skola.rs', phone: '064 123 4567' }, take: sentNow() });
   await page.waitForSelector('.rt-open'); await page.locator('.rt-open').click(); await page.waitForTimeout(400);
-  expect((await page.evaluate(() => window.__shared)).length === 1 && /^Poštovani, hvala Vam/.test((await page.evaluate(() => window.__shared))[0]) && (await page.evaluate(() => window.__nav)).length === 0, 'shared, no app link');
+  expect((await page.evaluate(() => window.__shared)).length === 1 && /^PRIMER — Poštovani, hvala Vam/.test((await page.evaluate(() => window.__shared))[0]) && (await page.evaluate(() => window.__nav)).length === 0, 'shared, no app link');
 });
 
 await t('MI.5: no phone → no message button; an offer from yesterday is gone; before 08:00 / after 20:00 / Sunday a soft hint; phone without an e-mail address → "Pitaj za e-mail" asks for it', { ...PHONE }, async (page) => {

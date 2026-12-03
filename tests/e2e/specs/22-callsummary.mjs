@@ -64,14 +64,14 @@ await t('call summary (MI.4): words → summary, tasks, a checked letter; an unv
   // mailto: only subject + body, no address unless typed; a bad address is refused
   const href = () => cs.locator('[data-mailto]').getAttribute('href');
   let h = await href();
-  expect(h.startsWith('mailto:?subject=Hvala%20na%20razgovoru&body=') && !/cc=|bcc=/.test(h), 'mailto without address: ' + h.slice(0, 80));
+  expect(h.startsWith('mailto:?subject=PRIMER%20%E2%80%94%20Hvala%20na%20razgovoru&body=') && !/cc=|bcc=/.test(h), 'mailto without address: ' + h.slice(0, 80));
   await cs.locator('[data-to]').fill('skola@primer.rs'); h = await href();
   expect(h.startsWith('mailto:skola@primer.rs?subject='), 'typed address is used');
   await cs.locator('[data-to]').fill('a@b.rs,c@d.rs'); h = await href();
   expect(h.startsWith('mailto:?subject='), 'a list / injection is not put into the link');
   await cs.locator('[data-to]').fill('');
   await cs.locator('[data-act=copy]').click(); await page.waitForTimeout(100);
-  expect((await page.evaluate(() => window.__copied)).startsWith('Hvala na razgovoru\n\nPoštovani gospodine Petroviću,'), 'copy = subject + letter');
+  expect((await page.evaluate(() => window.__copied)).startsWith('PRIMER — Hvala na razgovoru\n\nPoštovani gospodine Petroviću,'), 'copy = subject + letter');
   // the letter is always Serbian (Latin, ekavica) until the user says otherwise: there is no language switch and no English frame
   expect(await cs.locator('[data-seg=cslang]').count() === 0, 'no language switch for the letter');
   expect(!/Kind regards|Thank you for your time/.test(await body()) && /Srdačan pozdrav/.test(await body()), 'the letter is Serbian');

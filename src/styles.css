@@ -1262,7 +1262,8 @@ body.viewer { background: var(--bg); color: var(--text); margin: 0; }
 .print-doc { display: none; }
 @media print {
   @page { size: A4; margin: 15mm; }
-  body.viewer, body:has(> .print-doc) { background: #fff !important; }
+  :root:has(> body > .print-doc) { color-scheme: light; --brand: #161616; --brand-strong: #000000; --brand-soft: #EDEDEA; --brand-line: #D5D5D0; --on-brand: #ffffff;  --accent: #E54D2E; --accent-strong: #C9391C; --accent-soft: #FCEDE9; --on-accent: #ffffff; --link: #C9391C;  --glass: rgba(255, 255, 255, .16); --side: #F1F1EE; --bg: #F7F7F5; --surface: #ffffff; --surface-2: #F1F1EE; --surface-3: #E9E9E5; --line: #E7E7E3; --line-strong: #D5D5D0;  --text: #161616; --text-2: #3D3D3A; --muted: #6B6B65; --faint: #A3A39D;  --bad: #CE2C31; --bad-soft: #FCEBEC; --warn: #AD5700; --warn-soft: #FDF1E4; --good: #18794E; --good-soft: #E6F4EC; --info: #0B68CB; --info-soft: #EAF2FC; } /* a dark-mode planner still prints black on white */
+  html:has(> body > .print-doc), body.viewer, body:has(> .print-doc) { background: #fff !important; }
   html:has(> body > .print-doc), body:has(> .print-doc) { height: auto !important; overflow: visible !important; position: static !important; }
   body:has(> .print-doc) > *:not(.print-doc) { display: none !important; }
   .print-doc { display: block; color: #111; font: 11pt/1.45 var(--font); }
@@ -1281,6 +1282,24 @@ body.viewer { background: var(--bg); color: var(--text); margin: 0; }
   .dx-side { text-align: right; font-size: 10pt; } .dx-side div:first-child { font-weight: 700; }
   .dx-doc .pd-tbl { font-size: 10pt; } .dx-foot { margin: 6pt 0 0; font-size: 10pt; }
   .dx-sign { display: flex; justify-content: space-between; gap: 18mm; margin-top: 24mm; } .dx-sign span { flex: 1; border-top: .5pt solid #111; padding-top: 2pt; font-size: 9pt; }
+  /* the document look of Dokumenti i izvoz: a branded header band, a calm table, a fixed footer with the page count */
+  @page { @bottom-right { content: counter(page) " / " counter(pages); font: 8pt Geist, sans-serif; color: #777; } }
+  .dx-doc { font-size: 10pt; }
+  .dx-doc .dx-h { display: flex; justify-content: space-between; align-items: center; gap: 12pt; border-bottom: 2.5pt solid var(--ac, #161616); padding-bottom: 7pt; margin-bottom: 10pt; }
+  .dx-doc .dx-brand { display: flex; align-items: center; gap: 9pt; } .dx-doc .dx-brand b { display: block; font-size: 12pt; } .dx-doc .dx-brand small { display: block; font: 400 8.5pt var(--font); letter-spacing: 0; text-transform: none; color: #555 !important; }
+  .dx-doc .dx-logobox { background: var(--ac, #161616); border-radius: 6pt; padding: 4pt 6pt; display: flex; -webkit-print-color-adjust: exact; print-color-adjust: exact; } .dx-doc .dx-logobox .dx-logo { height: 26pt; width: 26pt; } .dx-doc .dx-lockup { align-items: center; gap: 6pt; padding: 4pt 9pt 4pt 5pt; } .dx-doc .dx-wm { display: flex; flex-direction: column; color: #fff; line-height: 1; } .dx-doc .dx-brand .dx-wm i, .dx-doc .dx-brand .dx-wm b { color: #fff !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; } .dx-doc .dx-wm i { font: 300 6.5pt var(--font); letter-spacing: .32em; font-style: normal; } .dx-doc .dx-wm b { font: 900 14pt var(--font); letter-spacing: .02em; display: block; margin: 0; }
+  .dx-doc .dx-logo { height: 28pt; width: auto; max-width: 70pt; object-fit: contain; display: block; }
+  .dx-doc .dx-tile { width: 28pt; height: 28pt; border-radius: 6pt; background: #161616; color: #fff !important; display: grid; place-items: center; font: 700 11pt var(--font); -webkit-print-color-adjust: exact; print-color-adjust: exact; } .dx-doc .dx-tile { color: #fff !important; }
+  .dx-doc .dx-made { font-size: 8.5pt; color: #555 !important; text-align: right; }
+  .dx-doc .dx-title { display: flex; justify-content: space-between; gap: 12pt; margin-bottom: 8pt; } .dx-doc .dx-title small { font: 650 10.5pt var(--font); letter-spacing: .06em; text-transform: uppercase; color: #555 !important; } .dx-doc .dx-title h1 { margin: 1pt 0 2pt; font-size: 17pt; line-height: 1.15; } .dx-doc .pd-trip { color: #333 !important; }
+  .dx-doc .pd-tbl { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .dx-doc .pd-tbl th { background: #efeee8; font-weight: 650; font-size: 8.5pt; text-transform: uppercase; letter-spacing: .03em; border-bottom: .75pt solid #bdbcb5; padding: 4.5pt 6pt; }
+  .dx-doc .pd-tbl td { padding: 3.6pt 6pt; border-bottom: .4pt solid #d9d8d2; } .dx-doc .pd-tbl tbody tr:nth-child(even) td { background: #f8f8f5; }
+  .dx-doc .pd-tbl .n { text-align: right; } .dx-doc .pd-tbl thead { display: table-header-group; } .dx-doc .pd-tbl tr { break-inside: avoid; page-break-inside: avoid; }
+  .dx-doc .pd-tbl tr.dx-tot td { font-weight: 700; background: #efeee8 !important; border-top: 1.2pt solid #161616; }
+  .dx-doc .pd-tbl td.dim { color: #aaa !important; }
+  .dx-doc .pd-tbl tbody.dx-room { break-inside: avoid; page-break-inside: avoid; } .dx-doc .pd-tbl tbody.dx-room + tbody.dx-room tr:first-child td { border-top: .9pt solid #8e8d86; } .dx-doc .pd-tbl tbody.dx-room:nth-of-type(odd) td { background: #f8f8f5; } .dx-doc .pd-tbl tbody.dx-room tr:nth-child(even) td { background: transparent; } .dx-doc .pd-tbl tbody.dx-room:nth-of-type(odd) tr:nth-child(even) td { background: #f8f8f5; }
+  .dx-doc .dx-f, .dx-doc .pd-f { display: none; }
   .pd-notes { white-space: pre-wrap; } .pd-f { margin-top: 14pt; border-top: .5pt solid #999; padding-top: 4pt; font-size: 8.5pt; }
 }
 html:has(body.viewer), body.viewer { height: auto; min-height: 100%; overflow: visible; position: static; } /* the shared pages (v.html) scroll like normal web pages */
@@ -1456,6 +1475,8 @@ html:has(body.viewer), body.viewer { height: auto; min-height: 100%; overflow: v
 .vw-top.brand { text-transform: none; letter-spacing: 0; font-family: var(--font); gap: 10px; }
 .vw-logo { flex: none; width: 36px; height: 36px; border-radius: var(--r-xs); background: #fff; border: 1px solid var(--line-strong); display: grid; place-items: center; overflow: hidden; }
 .vw-logo img { max-width: 100%; max-height: 100%; width: auto; height: auto; object-fit: contain; border-radius: 0; }
+.vw-logo:has(img) { width: auto; max-width: 84px; padding: 3px 6px; } .vw-logo:has(img) img { height: 28px; max-width: 72px; }
+.vw-logo.on-brand { background: var(--b-fill, #161616); border-color: transparent; } /* a light logo on the agency colour */
 .vw-logo.mono { background: var(--b-fill, var(--brand)); color: var(--b-on, var(--on-brand)); border-color: transparent; font: 700 calc(14px * var(--ts)) var(--font); }
 .vw-who { display: flex; flex-direction: column; min-width: 0; line-height: 1.25; }
 .vw-who b { color: var(--text); font-size: calc(14px * var(--ts)); font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -2115,13 +2136,40 @@ body.tour-bar .dm-frame { display: none; } /* the walkthrough's bar already says
   .cn-wide .cn-shot { max-width: 236px; } .cn-wide .cn-shot.phone { width: 236px; }
   .cn-col { max-width: 66ch; }
 }
-@media (max-width: 759px) { .cn-wide .cn-fig { display: none; } .cn-st .cn-path { display: none; } .cn-ex .tbl th, .cn-ex .tbl td { padding: 6px 7px; } .cn-ex { -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 22px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 22px), transparent); } }
+@media (max-width: 759px) { .cn-wide .cn-fig { display: none; } .cn-st .cn-path { display: none; } .cn-ex .tbl th, .cn-ex .tbl td { padding: 6px 7px; } } /* the edge fade on example tables comes from the shared fx-l / fx-r scroller fades (ui.js): only while the table overflows */
 /* a sheet opened from the full-screen map sits above it */
 body:has(.cn-ov) .sheet-back { z-index: 1400; }
 
+/* Screen guide (K): one real agency example in a tour stop, and its "Više" link */
+.tour[hidden] { display: none; }
+.tour-ex { margin: 10px 0 0; padding: 8px 10px; background: var(--surface-2); border-radius: var(--r-xs); display: flex; flex-direction: column; gap: 3px; }
+.tour-ex small { font: 600 calc(10.5px * var(--ts)) var(--mono); letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.tour-ex span { color: var(--text-2); font-size: calc(13.5px * var(--ts)); line-height: 1.4; }
+.tour-ml { display: inline-flex; align-items: center; gap: 2px; min-height: 44px; margin: 0 0 -6px; padding: 0; border: 0; background: none; color: var(--text); font: 600 calc(14px * var(--ts)) var(--font); cursor: pointer; }
+.tour-ml:hover { text-decoration: underline; } .tour-ml .ic { width: 16px; height: 16px; }
+.how-page .set-row small { white-space: normal; }
+@media (max-width: 759px) { .tour-ex span { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; } .how-page .set-row small { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; } }
+.how-page .set-group { max-width: 720px; }
+.tour-card.c1 .tour-ex { display: none; } .tour-card.c2 .tour-ml[data-g] { display: none; }
 .cn-samples { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 2px 0; }
 .cn-exhint { margin: 10px 2px 0; color: var(--muted); font-size: calc(12.5px * var(--ts)); font-style: italic; } .cn-exhint + .cn-ex { margin-top: 4px; }
+.cn-two.one { grid-template-columns: 1fr; } @media (min-width: 760px) { .cn-two.one { grid-template-columns: 1fr; } }
+
+/* K (design review): the picture at its real size, ABOVE the text — one column, no empty box beside it; the page and the sample buttons */
+@media (min-width: 760px) {
+  .cn-wide .cn-x.has-fig { display: block; }
+  .cn-wide .cn-fig { display: block; margin: 0 0 14px; padding: 0; box-shadow: none; border-radius: 0; background: none; }
+  .cn-wide .cn-fig-in { position: static; }
+  .cn-wide .cn-shot:not(.hint) { max-width: 472px; max-height: none; margin: 0 auto; } .cn-wide .cn-shot:not(.hint) img { max-height: none; object-fit: fill; }
+  .cn-wide .cn-shot.phone { display: none; } .cn-wide .cn-figcap { text-align: center; }
+  .sheet.cn-wide { max-width: min(760px, calc(100vw - 96px)); }
+  .how-page .set-group, .how-page > section > h2 { margin-inline: auto; } .how-page .set-sec { max-width: 720px; margin-inline: auto; }
+}
+@media (pointer: coarse) { .cn-samples .btn { min-height: 44px; } }
+.cn-need .set-t > span { font-weight: 400; color: var(--text); }
 /* N9l restore points: the lines under the date wrap instead of running off a phone */
 .rp-sheet .set-t { min-width: 0; } .rp-sheet .set-t small { white-space: normal; overflow-wrap: anywhere; }
+.vw-h .nw { white-space: nowrap; }
+
 /* A Povezivanja card over the map / lists: a plain darker scrim, no backdrop blur of an animated page (a blurred, animating backdrop starved the GPU on phones: blurred sheets, black map tiles). */
 .sheet-back:has(.cn-sh) { -webkit-backdrop-filter: none; backdrop-filter: none; background: rgba(10, 10, 11, .58); }

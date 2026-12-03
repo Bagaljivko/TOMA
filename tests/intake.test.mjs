@@ -11,7 +11,7 @@ import { seedData } from '../src/demo.js';
 const GOOD = 'https://docs.google.com/forms/d/e/1FAIpQLSabc123/viewform?usp=pp_url&entry.111=GRUPA&entry.222=PUTOVANJE&entry.333=x';
 const recs = seedData(new Date(2026, 11, 1)), by = (t) => recs.filter((r) => r.type === t);
 const PAX = ['firstName', 'lastName', 'age', 'gender', 'phone', 'pickup', 'group', 'note', 'birthDate', 'guardianName', 'guardianPhone', 'health'];
-const ctx = { vehicles: by('vehicle'), staff: by('staff'), places: by('place'), groups: by('group'), passengers: by('passenger'), hotels: by('hotel'), rooms: by('room'), roomTypes: by('roomType'), planId: 'p' };
+const ctx = { vehicles: by('vehicle'), staff: by('staff'), places: by('place'), groups: by('group'), passengers: by('passenger').map(({ birthDate, ...r }) => r),  /* the import tests start from travellers without a birth date */ hotels: by('hotel'), rooms: by('room'), roomTypes: by('roomType'), planId: 'p' };
 
 test('N5 prefill: the two tokens are found; edit links, short links, other hosts and missing tokens are refused', () => {
   const r = parsePrefill(GOOD);

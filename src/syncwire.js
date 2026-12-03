@@ -69,7 +69,7 @@ export function startSync({ onApplied } = {}) {
   const state = { get: (k, d) => local.get(spaceKey(k, sp), d), set: (k, v) => local.set(spaceKey(k, sp), v), del: (k) => local.del(spaceKey(k, sp)) };
   initSync({
     engineDeps: {
-      drive, store: storeAdapter, state, dev: deviceId(), gzip, gunzip, label: deviceLabel(), log, askDelete, writeBlocked: () => writeBlocked(), beforeBulk: async (info) => { const m = await takeSnapshot('before-sync'); log({ k: 'restore-point', n: info.changed, d: info.deletes, ok: !!m }); },
+      drive, store: storeAdapter, state, dev: deviceId(), gzip, gunzip, label: deviceLabel(), log, askDelete, writeBlocked: () => writeBlocked(), beforeBulk: async (info) => { const why = {}, m = await takeSnapshot('before-sync', { why }); log({ k: 'restore-point', n: info.changed, d: info.deletes, ok: !!m || why.skip === 'same', ...(why.skip ? { skip: why.skip } : {}) }); /* 'same' = the newest copy already holds this exact state: covered, not a failure */ },
       // The sample's Drive folder is gone while this device had synced it before: "Vrati primer" was pressed on another device. Start over with a fresh sample here too
       // (never re-create the folder with this device's old sample data). The real space is never touched: there a missing folder is simply made again.
       onFolderGone: async () => {
