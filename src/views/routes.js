@@ -10,6 +10,7 @@ import { loadLeaflet, addBaseMap } from '../map.js';
 import { driverOf } from '../schema.js';
 import { propose, apply, pathKm } from '../optimize.js';
 import { navItems, navigate, navBtn } from './navui.js';
+import { shareButton, nativeShare, copyForViber } from './sendhelp.js';
 import { driverPackage, encodePkg, viewerUrl, pkgSig, demoPkg } from '../share.js';
 import { isChange, sentPatch } from '../changes.js';
 import { go } from '../nav.js';
@@ -509,7 +510,7 @@ export async function sendSheet(vehicleId, legId) {
       <p class="hint">${esc(t('drv.gets'))}</p>
       <ul class="send-list"><li>${icon('check')}${esc(t('drv.g.stops'))}</li><li>${icon('check')}${esc(t('drv.g.names'))}</li><li>${icon('check')}${esc(t('drv.g.phones'))}</li><li class="no">${icon('x')}${esc(t('drv.g.no'))}</li></ul>
       <button type="button" class="btn wide" data-act="preview">${icon('mobile')}<span>${esc(t('pv.menuDrv'))}</span></button>
-      <div class="rem-apps">${[['viber', 'Viber', 'chat'], ['whatsapp', 'WhatsApp', 'chat'], ['sms', 'SMS', 'phone']].map(([k, l, ic]) => `<button type="button" class="btn" data-share="${k}">${icon(ic)}<span>${l}</span></button>`).join('')}</div>
+      <div class="rem-apps">${[['viber', 'Viber', 'chat'], ['whatsapp', 'WhatsApp', 'chat'], ['sms', 'SMS', 'phone']].map(([k, l, ic]) => `<button type="button" class="btn" data-share="${k}">${icon(ic)}<span>${l}</span></button>`).join('')}${shareButton()}</div>
       <p class="hint">${esc(t('drv.until', { d: fmtDate(pkg.exp, { day: 'numeric', month: 'long' }) }))}</p>`,
     actions: [{ label: t('common.close'), kind: 'ghost' }, { label: t('drv.copy'), kind: 'primary', onClick: () => { copy(); return false; } }],
   });
@@ -518,6 +519,8 @@ export async function sendSheet(vehicleId, legId) {
     if (e.target.closest('[data-act=preview]')) { closeTopSheet(); openPreview({ pkg, kind: 'driver' }); return; } // "Pogledaj kao vozač": the driver's real page
     const b = e.target.closest('[data-share]'); if (!b) return;
     mark();
+    if (b.dataset.share === 'native') { nativeShare(decodeURIComponent(q)).then((r) => { if (r === false) toast(t('rem.selectCopy')); }); return; }
+    if (b.dataset.share === 'viber') copyForViber(decodeURIComponent(q));
     const L = { viber: `viber://forward?text=${q}`, whatsapp: `https://wa.me/${ph.replace(/^\+/, '')}?text=${q}`, sms: `sms:${ph}?&body=${q}` }; /* out:ok — text marked where built / not message text */
     go(L[b.dataset.share]);
   });

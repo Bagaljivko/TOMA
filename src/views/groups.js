@@ -12,6 +12,7 @@ import { groupColor, groupPax, groupStatus, vehicleColor, hhmm, dateRange, planS
 import { validate } from '../schema.js';
 import { openProfile } from './profiles.js';
 import { commsSheet } from './commsui.js';
+import { shareButton, nativeShare, copyForViber } from './sendhelp.js';
 import { travelerPackage, encodePkg, viewerUrl, pkgSig, sameSig, demoPkg } from '../share.js';
 import { qrSvg } from '../feedback.js';
 import { openPreview, closePreview, previewLinks, firstMinOf } from '../preview.js';
@@ -489,7 +490,7 @@ export async function parentsSheet(g) {
     body: `${stale ? `<p class="note warn" data-stale>${esc(t('trv.staleLong'))}</p>` : ''}${pkg.tbd ? `<p class="note">${esc(t('trv.tbdNote'))}</p>` : ''}
       <div class="trv-share"><div class="qr-tile" data-qr>${qr}</div>
       <ul class="send-list">${['trv.g.dates', 'trv.g.stops', 'trv.g.hotel', 'trv.g.phones'].map((k) => `<li>${icon('check')}<span>${esc(t(k))}</span></li>`).join('')}<li class="no">${icon('x')}<span>${esc(t(adult ? 'trv.g.noAdult' : 'trv.g.no'))}</span></li></ul></div>
-      <div class="rem-apps two">${[['viber', 'Viber'], ['whatsapp', 'WhatsApp']].map(([k, l]) => `<button type="button" class="btn" data-share="${k}">${icon('chat')}<span>${l}</span></button>`).join('')}</div>
+      <div class="rem-apps two">${[['viber', 'Viber'], ['whatsapp', 'WhatsApp']].map(([k, l]) => `<button type="button" class="btn" data-share="${k}">${icon('chat')}<span>${l}</span></button>`).join('')}${shareButton()}</div>
       <button type="button" class="btn wide" data-act="preview">${icon('mobile')}<span>${esc(t(adult ? 'pv.menuAdult' : 'pv.menu'))}</span></button>
       <button type="button" class="btn wide" data-act="print">${icon('file')}<span>${esc(t('trv.print'))}</span></button>
       <p class="hint">${esc(t('trv.oneLink'))}</p>`,
@@ -500,7 +501,9 @@ export async function parentsSheet(g) {
     const b = e.target.closest('[data-share],[data-act=print],[data-act=preview]'); if (!b) return;
     if (b.dataset.act === 'preview') { closeTopSheet(); previewGroup(g); return; }
     if (b.dataset.act === 'print') { mark(); printNotice(pkg, url); return; }
-    const msg = encodeURIComponent(markOut(t(stale ? 'trv.msgChange' : 'trv.msg', { grp: g.name, trip: pkg.trip, url })));
+    const plain = markOut(t(stale ? 'trv.msgChange' : 'trv.msg', { grp: g.name, trip: pkg.trip, url })), msg = encodeURIComponent(plain);
+    if (b.dataset.share === 'native') { mark(); nativeShare(plain).then((r) => { if (r === false) toast(t('rem.selectCopy')); }); return; }
+    if (b.dataset.share === 'viber') copyForViber(plain);
     mark(); go(b.dataset.share === 'viber' ? `viber://forward?text=${msg}` : `https://wa.me/?text=${msg}`); /* out:ok — text marked where built / not message text */
   });
 }

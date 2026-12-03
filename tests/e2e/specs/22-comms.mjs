@@ -107,3 +107,23 @@ await t('messages (N3): a double tap on a send button opens the app once and log
   await page.waitForTimeout(300);
   expect((await navLog(page)).length === 1 && (await comms(page)).length === 1, 'once: ' + (await navLog(page)).length + ' opened, ' + (await comms(page)).length + ' logged');
 });
+
+await t('messages: a phone with a share sheet gets "Podeli…" (the text shared is the edited one, marked PRIMER in the sample); Viber without a number copies the text first with a note; a desktop has no share button', { ...PHONE, hasTouch: true, isMobile: true }, async (page, ctx) => {
+  await ctx.grantPermissions(['clipboard-read', 'clipboard-write']);
+  await page.addInitScript(() => { window.__shared = []; navigator.share = async (d) => { window.__shared.push(d.text); }; });
+  await navSpy(page); await open(page);
+  const ta = page.locator('[data-rem]'); await ta.fill('Polazak 05:30 — Slavija'); 
+  const share = page.locator('.rem-apps [data-share=native]'); await share.waitFor();
+  expect(/Podeli/.test(await share.innerText()), 'the share button is there');
+  await share.tap(); await page.waitForTimeout(300);
+  const shared = await page.evaluate(() => window.__shared);
+  expect(shared.length === 1 && shared[0] === 'PRIMER — Polazak 05:30 — Slavija', 'the edited text, marked: ' + JSON.stringify(shared));
+  await page.waitForTimeout(1200); await page.locator('.rem-apps [data-share=viber]').tap(); await page.waitForTimeout(400);
+  const cb = await page.evaluate(() => navigator.clipboard.readText().catch((e) => 'ERR ' + e.message)); expect(cb === 'PRIMER — Polazak 05:30 — Slavija', 'Viber without a number: the text is copied first: ' + cb);
+  expect(/Tekst je kopiran/.test(await page.locator('.toast').first().innerText()), 'with the note');
+});
+await t('messages: no share button on a desktop (mouse) browser', { ...DESK }, async (page) => {
+  await page.addInitScript(() => { navigator.share = async () => {}; });
+  await open(page);
+  expect(await page.locator('.rem-apps [data-share=native]').count() === 0, 'a desktop uses the app buttons and Kopiraj');
+});
