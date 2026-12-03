@@ -95,3 +95,8 @@ test('outgoing sample texts: "PRIMER — " in front in the sample, once, never i
   assert.equal(markOutText('Poštovani', true, 'PRIMER —'), 'PRIMER — Poštovani'); assert.equal(markOutText('PRIMER — Poštovani', true, 'PRIMER —'), 'PRIMER — Poštovani');
   assert.equal(markOutText('Poštovani', false, 'PRIMER —'), 'Poštovani'); assert.equal(markOutText('  ', true, 'PRIMER —'), '  '); assert.equal(markOutText('', true, 'PRIMER —'), '');
 });
+
+test('print setup: landscape by default, portrait for lists that ask (rooming, kitchen)', async () => {
+  const f = unzip(await writeXlsx([{ name: 'A', title: 'T', rows: [['a'], ['b']] }, { name: 'B', title: 'T', portrait: true, rows: [['a'], ['b']] }]));
+  assert.match(f['xl/worksheets/sheet1.xml'], /orientation="landscape"/); assert.match(f['xl/worksheets/sheet2.xml'], /orientation="portrait"/);
+});

@@ -1282,7 +1282,7 @@ body.viewer { background: var(--bg); color: var(--text); margin: 0; }
   .dx-doc .pd-tbl { font-size: 10pt; } .dx-foot { margin: 6pt 0 0; font-size: 10pt; }
   .dx-sign { display: flex; justify-content: space-between; gap: 18mm; margin-top: 24mm; } .dx-sign span { flex: 1; border-top: .5pt solid #111; padding-top: 2pt; font-size: 9pt; }
   /* the document look of Dokumenti i izvoz: a branded header band, a calm table, a fixed footer with the page count */
-  @page { @bottom-right { content: counter(page) " / " counter(pages); font: 8pt sans-serif; color: #777; } }
+  @page { @bottom-right { content: counter(page) " / " counter(pages); font: 8pt Geist, sans-serif; color: #777; } }
   .dx-doc { font-size: 10pt; }
   .dx-doc .dx-h { display: flex; justify-content: space-between; align-items: center; gap: 12pt; border-bottom: 2.5pt solid var(--ac, #161616); padding-bottom: 7pt; margin-bottom: 10pt; }
   .dx-doc .dx-brand { display: flex; align-items: center; gap: 9pt; } .dx-doc .dx-brand b { display: block; font-size: 12pt; } .dx-doc .dx-brand small { display: block; font: 400 8.5pt var(--font); letter-spacing: 0; text-transform: none; color: #555 !important; }
@@ -1290,7 +1290,7 @@ body.viewer { background: var(--bg); color: var(--text); margin: 0; }
   .dx-doc .dx-logo { height: 28pt; width: auto; max-width: 70pt; object-fit: contain; display: block; }
   .dx-doc .dx-tile { width: 28pt; height: 28pt; border-radius: 6pt; background: #161616; color: #fff !important; display: grid; place-items: center; font: 700 11pt var(--font); -webkit-print-color-adjust: exact; print-color-adjust: exact; } .dx-doc .dx-tile { color: #fff !important; }
   .dx-doc .dx-made { font-size: 8.5pt; color: #555 !important; text-align: right; }
-  .dx-doc .dx-title { display: flex; justify-content: space-between; gap: 12pt; margin-bottom: 8pt; } .dx-doc .dx-title small { font: 600 8pt var(--mono); letter-spacing: .07em; text-transform: uppercase; color: #555 !important; } .dx-doc .dx-title h1 { margin: 1pt 0 2pt; font-size: 17pt; line-height: 1.15; } .dx-doc .pd-trip { color: #333 !important; }
+  .dx-doc .dx-title { display: flex; justify-content: space-between; gap: 12pt; margin-bottom: 8pt; } .dx-doc .dx-title small { font: 650 10.5pt var(--font); letter-spacing: .06em; text-transform: uppercase; color: #555 !important; } .dx-doc .dx-title h1 { margin: 1pt 0 2pt; font-size: 17pt; line-height: 1.15; } .dx-doc .pd-trip { color: #333 !important; }
   .dx-doc .pd-tbl { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   .dx-doc .pd-tbl th { background: #efeee8; font-weight: 650; font-size: 8.5pt; text-transform: uppercase; letter-spacing: .03em; border-bottom: .75pt solid #bdbcb5; padding: 4.5pt 6pt; }
   .dx-doc .pd-tbl td { padding: 3.6pt 6pt; border-bottom: .4pt solid #d9d8d2; } .dx-doc .pd-tbl tbody tr:nth-child(even) td { background: #f8f8f5; }
