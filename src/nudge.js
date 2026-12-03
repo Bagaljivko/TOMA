@@ -16,10 +16,11 @@ export function nudgeText({ signer = '', lang = 'sr', hook = null, names = [] } 
   /* FU.2 (user request 2026-12-04, reverses part of the 2026-12-01 "no call details in chat"): the line may name the call's TOPIC and the ONE thing to confirm — nothing else. The privacy guard runs again
      here (no number, no name, no health word, no address) so a bad value can never reach a chat app; with nothing safe the text is exactly the generic one. */
   const { topic, ask } = hook ? safeHook(hook, { names }) : { topic: '', ask: '' };
-  if (lang === 'en') {
-    return `Dear Sir or Madam, thank you for our conversation${topic ? ` about ${topic}` : ''}. An overview of everything we agreed has been sent to your e-mail address. ${ask ? `When you have a moment, please just let me know ${ask}.` : 'Please read it and reply with a short confirmation.'} If it is not in your inbox, please check your spam folder.${closing(signer, 'en')}`;
-  }
-  return `Poštovani, hvala Vam na razgovoru${topic ? ` o ${topic}` : ''}. Na Vašu e-mail adresu poslat je pregled svega što smo dogovorili. ${ask ? `Kad budete u prilici, samo mi javite ${ask}.` : 'Molim Vas da ga pročitate i odgovorite kratkom potvrdom.'} Ako poruke nema u prijemnom sandučetu, proverite spam (neželjenu poštu).${closing(signer, 'sr')}`;
+  if (!topic && !ask) return lang === 'en'
+    ? `Dear Sir or Madam, thank you for our conversation. An overview of everything we agreed has been sent to your e-mail address. Please read it and reply with a short confirmation. If it is not in your inbox, please check your spam folder.${closing(signer, 'en')}`
+    : `Poštovani, hvala Vam na razgovoru. Na Vašu e-mail adresu poslat je pregled svega što smo dogovorili. Molim Vas da ga pročitate i odgovorite kratkom potvrdom. Ako poruke nema u prijemnom sandučetu, proverite spam (neželjenu poštu).${closing(signer, 'sr')}`;
+  if (lang === 'en') return `Dear Sir or Madam, thank you for our conversation${topic ? ` about ${topic}` : ''}. We have sent you an e-mail with the overview. ${ask ? `When you have a moment, please let us know ${ask}.` : 'Please read it and reply with a short confirmation.'} If you do not see it, please check your spam folder.${closing(signer, 'en')}`;
+  return `Poštovani, hvala Vam na razgovoru${topic ? ` o ${topic}` : ''}. Poslali smo Vam e-mail sa pregledom razgovora. ${ask ? `Kad stignete, javite nam ${ask}.` : 'Molim Vas da ga pročitate i odgovorite kratkom potvrdom.'} Ako ga ne vidite, proverite neželjenu poštu (spam).${closing(signer, 'sr')}`;
 }
 /** When there is a phone but no e-mail address: a short message that asks for the address (no first-person verb: gender-neutral for the rep). */
 export function askEmailText({ signer = '', lang = 'sr' } = {}) {
