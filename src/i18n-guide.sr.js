@@ -199,4 +199,5 @@ export default {
  "how.ideaTag": "Ideja",
  "how.waitTag": "Na čekanju",
  "how.g.podesavanja": "Podešavanja",
+ "wn.074.cards": "Kako agencija radi u TOMI sada ima karticu za svaku funkciju — 135 kartica sa primerima iz prakse, grupisanih po ekranima. Otvori ih sa stranice, a Ctrl+K ih nalazi po imenu ili reči (i bez dijakritika).",
 };

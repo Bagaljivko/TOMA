@@ -199,4 +199,5 @@ export default {
  "how.ideaTag": "Idea",
  "how.waitTag": "On hold",
  "how.g.podesavanja": "Settings",
+ "wn.074.cards": "How an agency works in TOMA now has a card for every feature — 135 cards with real examples, grouped by screen. Open them from the page; Ctrl+K finds them by name or word (also without diacritics).",
 };
