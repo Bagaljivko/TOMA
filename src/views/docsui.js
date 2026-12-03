@@ -1,6 +1,6 @@
 // Dokumenti i izvoz (plans 5.2 / 5.3 / 6.2) — the card on Podaci: five lists from the plan, each printed (A4, ink only)
 // or saved as a real Excel file. Rows come from src/docs.js; the .xlsx from src/xlsxw.js. Nothing leaves the device.
-import { markName, markRows, markNote } from '../demomark.js';
+import { markName, markNote } from '../demomark.js';
 import { live } from '../cancel.js';
 import { all, get } from '../store.js';
 import { t, tn } from '../i18n.js';
@@ -9,10 +9,13 @@ import { routeInfo } from '../model.js';
 import { manifest, stopList, rooming, kitchen, allTravelers } from '../docs.js';
 import { writeXlsx, dateSerial } from '../xlsxw.js';
 import { swatch, validLogo, initials } from '../brand.js';
+import { AGENCY } from '../sampleagency.js';
+/** The sample agency's exact brand (hex, sharper logo, office contact) belongs to the sample agency only: once the agency name is changed, none of it is printed. */
+const isSampleAgency = (plan) => plan.agency === AGENCY.agency;
 /** The brand colour of a document header: the agency's own exact #rrggbb (documents only) or its swatch. */
-export const docAccent = (plan) => (/^#[0-9a-fA-F]{6}$/.test(plan.agencyHex || '') ? plan.agencyHex : swatch(plan.agencyColor)?.l || '');
-const hdLogo = (plan) => (/^img\/brand\/[\w.-]+\.png$/.test(plan.agencyLogoHd || '') ? plan.agencyLogoHd : '');
-const contactOf = (plan) => String(plan.agencyContact || '').slice(0, 200);
+export const docAccent = (plan) => (isSampleAgency(plan) && /^#[0-9a-fA-F]{6}$/.test(plan.agencyHex || '') ? plan.agencyHex : swatch(plan.agencyColor)?.l || '');
+const hdLogo = (plan) => (isSampleAgency(plan) && /^img\/brand\/[\w.-]+\.png$/.test(plan.agencyLogoHd || '') ? plan.agencyLogoHd : '');
+const contactOf = (plan) => (isSampleAgency(plan) ? String(plan.agencyContact || '').slice(0, 200) : '');
 
 export const DOCS = [
   { k: 'manifest', ic: 'users', per: 'vehicle' },
@@ -34,6 +37,14 @@ const scopeLabel = (d) => {
   if (d.per === 'vehicle') return list.length === 1 ? `${vNo(list[0])} · ${list[0].name}` : `${vNo(list[0])}–${vNo(list[list.length - 1])}`;
   return list.length === 1 ? list[0].name : `${t('dx.allHotels')} (${list.length})`;
 };
+
+/** A column that is empty in every row of a document is not printed or exported (the sample has no birth dates yet). */
+export function dropEmptyColumns(p) {
+  const keep = p.columns.map((_, ci) => p.rows.length === 0 || p.rows.some((r) => String(r[ci] ?? '').trim() !== ''));
+  if (keep.every(Boolean)) return p;
+  const pick = (r) => r.filter((_, ci) => keep[ci]);
+  return { ...p, columns: pick(p.columns), rows: p.rows.map(pick) };
+}
 
 /** The card (Podaci › Uvoz, above the upload cards). */
 export function docsCardHtml() {
@@ -69,7 +80,8 @@ export function docsClick(e, rerender) {
 }
 
 // ---- what each document holds: [{ title, sub, side, columns, rows, foot }] — one entry per page / per Excel sheet ----
-function pages(k) {
+const pages = (k) => pagesRaw(k).map(dropEmptyColumns);
+function pagesRaw(k) {
   const d = DOCS.find((x) => x.k === k), plan = all('plan')[0] || {};
   const trip = [plan.name, plan.date && fmtDate(plan.date + 'T12:00', { weekday: 'short', day: 'numeric', month: 'numeric', year: 'numeric' })].filter(Boolean).join(' · ');
   if (k === 'all') { const a = allTravelers(); return [{ sheet: t('dx.all'), title: t('dx.all'), sub: trip, columns: a.columns, rows: a.rows, foot: [tn('pax.count', a.rows.length)] }]; }
@@ -134,9 +146,9 @@ async function saveXlsx(k) {
   const when = fmtDate(Date.now(), { day: 'numeric', month: 'long', year: 'numeric' }), accent = docAccent(plan), contact = contactOf(plan);
   const kind = (rows, ci) => { const v = rows.map((r) => r[ci]).filter((x) => x !== '' && x != null); return v.length && v.filter((x) => dateSerial(x) !== null).length >= Math.ceil(v.length / 2) ? 'date' : undefined; };
   const bytes = await writeXlsx(ps.map((p) => ({
-    name: p.sheet, title: [p.title, p.sub].filter(Boolean).join(' — '), sub: [agency || 'TOMA', contact, t('dx.madeOn', { d: when })].filter(Boolean).join(' · '), accent, footer: [t('dx.madeIn'), markNote()].filter(Boolean).join(' · '),
+    name: p.sheet, title: [p.title, p.sub].filter(Boolean).join(' — '), sub: [agency || 'TOMA', contact, markNote(), t('dx.madeOn', { d: when })].filter(Boolean).join(' · '), accent, footer: [t('dx.madeIn'), markNote()].filter(Boolean).join(' · '),
     formats: Object.fromEntries(p.columns.map((_, ci) => [ci, kind(p.rows, ci)]).filter(([, f]) => f)), total: p.rows.length > 0 && /^(Ukupno|Total)\b/i.test(String(p.rows[p.rows.length - 1][0] ?? '')),
-    rows: [p.columns, ...markRows(p.rows, p.columns.length)],
+    rows: [p.columns, ...p.rows], // (the sample note is in the grey line under the title, not a last row: a total stays the last row)
   })));
   const a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob([bytes], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }));

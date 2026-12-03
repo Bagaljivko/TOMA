@@ -19,7 +19,7 @@ export function upgradeSeed(current, seedList) {
     if (cur.deleted) continue;
     if (cur.updatedBy === 'seed') { replace.push({ ...s, id: s.id, createdAt: cur.createdAt, createdBy: cur.createdBy }); continue; }
     const add = Object.fromEntries(Object.entries(s).filter(([k]) => !(k in cur)));
-    if (s.type === 'plan' && cur.agency === OLD_SAMPLE_AGENCY) for (const k of AGENCY_FIELDS) if (k in s && (k === 'agency' || !(k in cur))) add[k] = s[k];
+    if (s.type === 'plan' && cur.agency === OLD_SAMPLE_AGENCY) for (const k of AGENCY_FIELDS) if (k in s && (k === 'agency' || !cur[k])) add[k] = s[k]; // (an empty string is as good as absent: the trip form saves empty logo / colour fields)
     if (s.photo && typeof cur.photo === 'string' && cur.photo.startsWith('img/') && !shipped.has(cur.photo)) add.photo = s.photo;
     if (Object.keys(add).length) patch.push([s.id, add, cur.updatedBy]);
   }

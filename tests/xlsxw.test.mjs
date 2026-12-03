@@ -66,3 +66,13 @@ test('the old export (no title) is unchanged: header bold in row 1, nothing else
   const f = unzip(await writeXlsx([{ name: 'A', rows: [['x', 'y'], ['1', 2]] }])), s = f['xl/worksheets/sheet1.xml'];
   assert.match(s, /<c r="A1" s="1"/); assert.doesNotMatch(s, /autoFilter|pageSetup|sheetPr/); assert.doesNotMatch(f['xl/workbook.xml'], /definedName/);
 });
+
+test('sheet names: no leading / trailing apostrophe (Excel refuses it), duplicates (also after cutting to 31 characters) get (2), (3)', async () => {
+  const f = unzip(await writeXlsx([{ name: "'Kod Mike'", rows: [['a']] }, { name: 'Hotel Palisad', rows: [['a']] }, { name: 'Hotel Palisad', rows: [['a']] }, { name: 'x'.repeat(40), rows: [['a']] }, { name: 'x'.repeat(40), rows: [['a']] }]));
+  const names = [...f['xl/workbook.xml'].matchAll(/<sheet name="([^"]*)"/g)].map((m) => m[1]);
+  assert.deepEqual(names, ['Kod Mike', 'Hotel Palisad', 'Hotel Palisad (2)', 'x'.repeat(31), 'x'.repeat(31 - 4) + ' (2)']);
+});
+test('a styled sheet whose last row is "Ukupno" bolds that row (totals) and the autofilter covers exactly the table', async () => {
+  const f = unzip(await writeXlsx([{ name: 'T', title: 'T', total: true, rows: [['a', 'b'], ['x', 1], ['Ukupno', 1]] }])), s = f['xl/worksheets/sheet1.xml'];
+  assert.match(s, /<c r="A6" s="12" t="inlineStr"><is><t xml:space="preserve">Ukupno/); assert.match(s, /<autoFilter ref="A4:B6"\/>/);
+});

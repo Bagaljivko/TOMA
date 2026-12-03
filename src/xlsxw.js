@@ -6,7 +6,8 @@
 const enc = new TextEncoder();
 const xmlEsc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, '');
 const colName = (i) => { let s = ''; for (i += 1; i > 0; i = Math.floor((i - 1) / 26)) s = String.fromCharCode(65 + ((i - 1) % 26)) + s; return s; };
-const safeName = (n, i) => (String(n || `List ${i + 1}`).replace(/[\[\]:*?/\\]/g, ' ').trim().slice(0, 31) || `List ${i + 1}`);
+const safeName = (n, i) => (String(n || `List ${i + 1}`).replace(/[\[\]:*?/\\]/g, ' ').trim().replace(/^'+|'+$/g, '').trim().slice(0, 31) || `List ${i + 1}`); // Excel refuses a name that starts or ends with an apostrophe
+const uniqueNames = (names) => { const seen = new Set(); return names.map((n) => { let k = n, i = 2; while (seen.has(k.toLowerCase())) { const suf = ` (${i++})`; k = n.slice(0, 31 - suf.length) + suf; } seen.add(k.toLowerCase()); return k; }); };
 
 let CRC;
 function crc32(u8) {
@@ -71,7 +72,7 @@ function stylesXml(accent, moneyUnit) {
 /** sheets: [{ name, rows: (string|number)[][] }] → Uint8Array of an .xlsx file. */
 export async function writeXlsx(sheets) {
   const S = sheets.length ? sheets : [{ name: 'List', rows: [] }];
-  const names = S.map((s, i) => safeName(s.name, i)), look = S.find((x) => x.title || x.sub || x.styled), accent = look?.accent || '', moneyUnit = look?.moneyUnit || '';
+  const names = uniqueNames(S.map((s, i) => safeName(s.name, i))), look = S.find((x) => x.title || x.sub || x.styled), accent = look?.accent || '', moneyUnit = look?.moneyUnit || '';
   const definedNames = S.map((x, i) => (x.title || x.sub || x.styled) && (x.rows || []).length ? `<definedName name="_xlnm.Print_Titles" localSheetId="${i}">'${xmlEsc(names[i].replace(/'/g, "''"))}'!$4:$4</definedName><definedName name="_xlnm._FilterDatabase" localSheetId="${i}" hidden="1">'${xmlEsc(names[i].replace(/'/g, "''"))}'!$A$4:$${colName(Math.max(0, Math.max(...x.rows.map((r) => r.length)) - 1))}$${3 + x.rows.length}</definedName>` : '').join(''), definedBlock = definedNames ? `<definedNames>${definedNames}</definedNames>` : '';
   const files = [
     ['[Content_Types].xml', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>${S.map((_, i) => `<Override PartName="/xl/worksheets/sheet${i + 1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join('')}</Types>`],

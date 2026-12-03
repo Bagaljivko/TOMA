@@ -54,10 +54,10 @@ await t('documents (5.3): Excel is a real .xlsx — one sheet per hotel, read ba
     const first = await R.readXlsx(buf);
     const hs = S.all('hotel', (h) => S.all('group', (g) => g.hotelId === h.id).length).sort((a, b) => a.name.localeCompare(b.name, 'sr'));
     const r = D.rooming(hs[0].id, { db: S });
-    return { n: first.length, want: r.rows.length + 2 + 2, /* title + grey line (the reader drops the empty gap row) + head + rows + the sample's PRIMER closing row */ head: first[2], guest: first[3]?.[2], wantGuest: r.rows[0]?.[2], title: first[0]?.[0], sub: first[1]?.[0] };
+    return { n: first.length, want: r.rows.length + 3, /* title + grey line (the reader drops the empty gap row) + head + rows; the sample note is in the grey line */ head: first[2], guest: first[3]?.[2], wantGuest: r.rows[0]?.[2], title: first[0]?.[0], sub: first[1]?.[0] };
   }, bytes.toString('base64'));
   expect(back.n === back.want && back.head[0] === 'Soba' && back.guest === back.wantGuest, 'same rows read back: ' + JSON.stringify(back));
-  expect(/^Rooming lista/.test(back.title) && /Napravljeno: /.test(back.sub) && /Super Tours/.test(back.sub), 'the new look: a title line and a grey line above the table: ' + JSON.stringify([back.title, back.sub]));
+  expect(/^Rooming lista/.test(back.title) && /Napravljeno: /.test(back.sub) && /Super Tours/.test(back.sub) && /PRIMER/.test(back.sub), 'the new look: a title line and a grey line above the table: ' + JSON.stringify([back.title, back.sub]));
   const xml = await page.evaluate(async (b64) => { const R = await import('./src/xlsx.js'); void R; const u = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0)); const td = new TextDecoder(); const dv = new DataView(u.buffer); let out = ''; for (let p = 0; p + 30 < u.length && dv.getUint32(p, true) === 0x04034b50;) { const csz = dv.getUint32(p + 18, true), nl = dv.getUint16(p + 26, true), xl = dv.getUint16(p + 28, true), name = td.decode(u.subarray(p + 30, p + 30 + nl)), st = p + 30 + nl + xl; if (/sheet1\.xml|workbook\.xml|styles\.xml/.test(name)) { const ds = new DecompressionStream('deflate-raw'); const w = ds.writable.getWriter(); w.write(u.subarray(st, st + csz)); w.close(); out += name + '\n' + td.decode(await new Response(ds.readable).arrayBuffer()) + '\n'; } p = st + csz; } return out; }, bytes.toString('base64'));
   expect(/<autoFilter ref="A4:/.test(xml) && /ySplit="4"/.test(xml) && /Print_Titles/.test(xml) && /paperSize="9"/.test(xml) && /fgColor rgb="FFEFEEE8"/.test(xml), 'frozen header, autofilter, print titles, A4, filled header');
 });
@@ -90,4 +90,19 @@ await t('documents look: the printed page has the agency band (logo or initials,
   expect(r.numCols >= 1, 'numeric columns are right-aligned: ' + r.numCols);
   expect(/@bottom-left/.test(r.style) && /Napravljeno u TOMI/.test(r.style) && /PRIMER/.test(r.style), 'footer text in the page margin (made in TOMA, and the sample note)');
   await page.emulateMedia({ media: 'screen' }); await page.evaluate(() => document.querySelector('.print-doc')?.remove());
+});
+
+await t('documents look: a renamed agency prints none of the sample agency\'s brand (logo, blue line, contact); a column that is empty in every row is not printed', { ...DESK }, async (page) => {
+  await page.goto(srv.base + '#/podaci'); await page.waitForFunction(() => window.__toma);
+  await page.evaluate(() => { window.print = () => {}; });
+  await page.locator('[data-dx-print=rooming]').first().click(); await page.locator('.print-doc .dx-page').first().waitFor({ state: 'attached' });
+  const before = await page.evaluate(() => ({ head: document.querySelector('.print-doc .dx-h').innerHTML, th: [...document.querySelectorAll('.print-doc .pd-tbl th')].map((x) => x.textContent) }));
+  expect(/superkamp|img\/brand\//i.test(before.head), 'the sample agency prints its brand');
+  expect(!before.th.includes('Datum rođenja') && before.th.includes('Gost'), 'the empty birth-date column is not printed: ' + before.th.join(','));
+  await page.evaluate(() => document.querySelector('.print-doc')?.remove());
+  await page.evaluate(() => { const S = window.__toma.store, p = S.all('plan')[0]; S.update(p.id, { agency: 'Moja Agencija d.o.o.', agencyLogo: '', agencyColor: '' }); });
+  await page.locator('[data-dx-print=rooming]').first().click(); await page.locator('.print-doc .dx-page').first().waitFor({ state: 'attached' });
+  const after = await page.evaluate(() => document.querySelector('.print-doc .dx-h').innerHTML);
+  expect(!/superkamp|img\/brand\/|Micka|info@/i.test(after) && /Moja Agencija/.test(after), 'a renamed agency: its own name, none of Super Kamp\'s logo, colour or contact: ' + after.slice(0, 200));
+  await page.evaluate(() => document.querySelector('.print-doc')?.remove());
 });

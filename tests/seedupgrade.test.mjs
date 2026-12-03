@@ -51,3 +51,13 @@ test('Super Kamp (v8): an untouched old sample plan becomes Super Kamp; an edite
   const c = upgradeSeed(new Map([[plan.id, { ...base, name: 'Moje putovanje', agency: 'Moja agencija', updatedBy: 'u-planer' }]]), fresh), pc = c.patch.find(([id]) => id === plan.id);
   assert.ok(!pc || !('agency' in pc[1]), 'a custom agency name is never overwritten');
 });
+
+test('Super Kamp (v8): the trip form saves empty logo / colour fields — an edited old-sample plan still gets the new logo and colour; a logo the planner uploaded is never replaced', () => {
+  const fresh = seedData(new Date(2026, 11, 1)), plan = fresh.find((r) => r.type === 'plan'), OLD = 'Putokaz Travel d.o.o., Beograd';
+  const base = { id: plan.id, type: 'plan', createdAt: 1, createdBy: 'seed', name: 'Moje putovanje', agency: OLD, updatedBy: 'u-planer' };
+  const a = upgradeSeed(new Map([[plan.id, { ...base, agencyLogo: '', agencyColor: '' }]]), fresh).patch.find(([id]) => id === plan.id)[1];
+  assert.ok(a.agencyLogo === plan.agencyLogo && a.agencyColor === 'blue' && a.agency === plan.agency, 'empty strings are filled in');
+  const own = 'data:image/png;base64,AAAAAAAAAAAAAAAAAAAA';
+  const b = upgradeSeed(new Map([[plan.id, { ...base, agencyLogo: own, agencyColor: 'teal' }]]), fresh).patch.find(([id]) => id === plan.id)[1];
+  assert.ok(!('agencyLogo' in b) && !('agencyColor' in b), 'the planner\'s own logo and colour stay');
+});
