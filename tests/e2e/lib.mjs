@@ -50,6 +50,10 @@ export async function t(name, opts, fn) {
   delete opts.sw;
   await ctx.route('https://tiles.openfreemap.org/**', (r) => r.fulfill({ status: 204 })); // base map: no network in tests
   const page = await ctx.newPage();
+  // A closed sheet gives its history entry back ~80 ms later (ui.js); an address change made before that step lands is undone by it — the same race
+  // flaked four different specs under load. Every goto first waits (≤ 3 s) while no sheet is open but the current entry is still a closed sheet's.
+  const goto = page.goto.bind(page);
+  page.goto = async (url, o) => { await page.waitForFunction(() => document.querySelector('.sheet-back:not(.out)') || !history.state?.tomaSheet, null, { timeout: 3000 }).catch(() => {}); return goto(url, o); };
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
   page.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) errors.push(m.text()); });
