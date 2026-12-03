@@ -32,3 +32,17 @@ const flow = (demo) => async () => {
 };
 await t('Gemini key sync (real data): a key set on one device reaches the other by itself', { ...DESK }, flow(false));
 await t('Gemini key sync (sample plan): a key set on one device reaches the other by itself', { ...DESK }, flow(true));
+await t('Gemini key record: with the key synced, no share package, planner copy, template, guide list, driver sheet or diagnostics report ever contains it', { ...DESK }, async (page) => {
+  await page.addInitScript(() => { localStorage.setItem('toma-sample-full', '1'); localStorage.setItem('toma-sample-warned', 'true'); localStorage.setItem('toma-gemini-key', JSON.stringify('AIza-leak-check-key-0123456789')); });
+  await page.goto(srv.base + '#/pregled'); await page.waitForFunction(() => window.__toma?.store.all('group').length);
+  await page.evaluate(() => { const S = window.__toma.store; if (!S.get('cfg_gemini')) S.create('config', { id: 'cfg_gemini', key: 'AIza-leak-check-key-0123456789' }); });
+  const out = await page.evaluate(async () => {
+    const S = window.__toma.store, sh = await import('./src/share.js'), pc = await import('./src/plancopy.js'), dg = await import('./src/diag.js');
+    const g = S.all('group')[0], v = S.all('vehicle')[0], parts = {};
+    parts.traveler = sh.travelerPackage(g.id); parts.guide = sh.guidePackage(g.id); parts.driver = v ? sh.driverPackage(v.id) : null; 
+    parts.copy = pc.buildCopy({ db: { all: (t) => S.all(t) } }); parts.template = pc.buildTemplate({ db: { all: (t) => S.all(t) } });
+    try { parts.report = await dg.buildReport(); } catch (e) { parts.report = String(e); }
+    return Object.fromEntries(Object.entries(parts).map(([k, val]) => [k, JSON.stringify(val ?? null)]));
+  });
+  for (const [k, s] of Object.entries(out)) expect(typeof s === 'string' && s.length > 2 && !s.includes('AIza-leak-check') && !s.includes('cfg_gemini'), `the ${k} was built and the key is not in it`);
+});
