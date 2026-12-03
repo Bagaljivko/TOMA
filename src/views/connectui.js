@@ -4,7 +4,7 @@
 // + "Primer iz prakse / Kako radi sada / Gde još može". Honest labels only: nothing here sends or connects anything.
 import { t } from '../i18n.js';
 import { esc, icon, sheet, coarse, sheetOpen } from '../ui.js';
-import { CONNECTIONS, byTier, WHERE, PHONE_FRAME, SAMPLE_FILES } from '../connect.js';
+import { CONNECTIONS, byTier, WHERE, PHONE_FRAME, SAMPLE_FILES, PRE_GO } from '../connect.js';
 import { cardSheet, dirIc, tag, leaveFullscreen, setFsPending } from './cardui.js';
 import { geom, stepPulses, PULSE } from '../connectgeom.js';
 
@@ -155,7 +155,7 @@ export function closeOverlay() {
 export function connectSheet(id) {
   const c = CONNECTIONS.find((x) => x.id === id); if (!c) return;
   if (c.id === 'live') { leaveFullscreen(); liveSheet(); return; }
-  cardSheet({ title: name(c), sub: t(`cn.${c.id}.s`), tier: c.tier, dir: c.dir, needs: c.needs, keyPrefix: `cn.${c.id}`, open: c.id === 'gem' ? null : WHERE[c.id], shot: c.id, phoneFrame: PHONE_FRAME.has(c.id), icon: c.icon, samples: SAMPLE_FILES[c.id],
+  cardSheet({ title: name(c), sub: t(`cn.${c.id}.s`), tier: c.tier, dir: c.dir, needs: c.needs, keyPrefix: `cn.${c.id}`, open: c.id === 'gem' ? null : WHERE[c.id], shot: c.id, phoneFrame: PHONE_FRAME.has(c.id), icon: c.icon, samples: SAMPLE_FILES[c.id], preGo: PRE_GO[c.id],
     actions: c.id === 'gem' ? [{ label: t('gem.setUp'), kind: 'primary', go: '#/podesavanja/gemini' }] : null, beforeLeave: closeOverlay });
 }
 

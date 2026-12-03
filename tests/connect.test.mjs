@@ -120,3 +120,18 @@ ctest('every working card that names a document offers a sample, the generator m
   }
   cassert.deepEqual(bad, []);
 });
+
+import { factRows, PRE_GO } from '../src/connect.js';
+ctest('fact rows: "Šta treba" only for a real requirement — no card renders a row that says Ništa / Nothing; a built-in feature shows "Pre ovoga"', () => {
+  cassert.deepEqual(factRows({ needs: 'none', k: '', pre: '', d: 'x' }), { need: false, beforeText: '', where: true, needNote: '' });
+  cassert.equal(factRows({ needs: 'none', k: 'Putnici raspoređeni po sobama.', d: '' }).need, false);
+  cassert.equal(factRows({ needs: 'none', k: 'Putnici raspoređeni po sobama.', d: '' }).beforeText, 'Putnici raspoređeni po sobama.');
+  cassert.equal(factRows({ needs: 'none', k: 'old', pre: 'explicit pre', d: '' }).beforeText, 'explicit pre');
+  cassert.equal(factRows({ needs: 'key', k: 'Napraviš ga u AI Studio.', d: '' }).need, true);
+  cassert.equal(factRows({ needs: 'key', k: 'note', d: '' }).beforeText, '');
+  const bad = [];
+  for (const [l, d] of CT) for (const c of CONNECTIONS) { const r = factRows({ needs: c.needs, k: d[`cn.${c.id}.k`] || '', pre: d[`cn.${c.id}.pre`] || '', d: d[`cn.${c.id}.d`] || '' }); if (r.need && /^(Ništa|Nothing)\b/.test(d[`cn.need.${c.needs}`])) bad.push(`${l} ${c.id}: need row says nothing`); if (/^(Ništa|Nothing)\b/i.test(r.beforeText) || /^(Ništa|Nothing)\b/i.test(r.needNote)) bad.push(`${l} ${c.id}`); }
+  cassert.deepEqual(bad, []);
+  for (const go of Object.values(PRE_GO)) cassert.match(go, /^#\//);
+  for (const [l, d] of CT) cassert.ok(d['cn.hBefore'] && d['cn.hConsider'], l);
+});
