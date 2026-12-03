@@ -84,15 +84,15 @@ export async function chaos(page, { seed, steps = 14, home }) {
   // some actions reload the page on purpose (switching the trip, an update, erasing): wait for it and carry on, noting it in the log
   const safe = async (fn) => { try { return await fn(); } catch (e) { if (!/context was destroyed|navigation|Target closed/i.test(e.message)) throw e; log.push('  (the page reloaded)'); await page.waitForLoadState('load').catch(() => {}); await page.locator('#views section:not([hidden])').first().waitFor({ timeout: 8000 }).catch(() => {}); return fn(); } };
   const vp = () => page.viewportSize();
+  const appPath = new URL(page.url()).pathname;
+  const backToApp = async () => { // a page of its own on purpose (the traveler / driver preview on a narrow screen): Back must bring the app back
+    if (new URL(page.url()).pathname === appPath) return true;
+    const away = new URL(page.url()).pathname; log.push(`  (left the app for ${away}; Back)`);
+    await page.goBack({ waitUntil: 'load', timeout: 8000 }).catch(() => {});
+    if (new URL(page.url()).pathname !== appPath) { bad.push(`left the app for ${away} and Back did not return`); return false; }
+    await safe(() => page.locator('#views section:not([hidden])').first().waitFor({ timeout: 8000 })); return true;
+  };
   try {
-    const appPath = new URL(page.url()).pathname;
-    const backToApp = async () => { // a page of its own on purpose (the traveler / driver preview on a narrow screen): Back must bring the app back
-      if (new URL(page.url()).pathname === appPath) return true;
-      const away = new URL(page.url()).pathname; log.push(`  (left the app for ${away}; Back)`);
-      await page.goBack({ waitUntil: 'load', timeout: 8000 }).catch(() => {});
-      if (new URL(page.url()).pathname !== appPath) { bad.push(`left the app for ${away} and Back did not return`); return false; }
-      await safe(() => page.locator('#views section:not([hidden])').first().waitFor({ timeout: 8000 })); return true;
-    };
     for (let i = 0; i < steps; i++) {
       // a watchdog per step: a page that stops answering (an endless loop, a frozen main thread) is a real problem, and must never hang the suite
       const sp = step(i); sp.catch(() => {}); // (a step still running after the watchdog fired must not end as an unhandled error)
