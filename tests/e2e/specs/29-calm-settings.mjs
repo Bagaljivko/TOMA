@@ -3,14 +3,14 @@ import { t, expect, srv, DESK, PHONE, hash } from '../lib.mjs';
 
 const boot = async (page, h = '#/podesavanja') => { await page.goto(srv.base + h); await page.waitForFunction(() => window.__toma); await page.waitForTimeout(300); };
 
-await t('calm settings (phone): the first screen is four grouped lists — no switch, picker or text field on it, one primary action, no placeholder row', { ...PHONE }, async (page) => {
+await t('calm settings (phone): the first screen is five grouped lists — no switch, picker or text field on it, one primary action, no placeholder row', { ...PHONE }, async (page) => {
   await boot(page);
   const m = await page.evaluate(() => { const r = document.querySelector('.v-podesavanja'); return { groups: r.querySelectorAll('.set-group').length, rows: r.querySelectorAll('.set-group > .set-row').length, controls: r.querySelectorAll('.set-group .seg, .set-group select, .set-group input, .fld, .switch').length, primary: r.querySelectorAll('.btn.primary').length, soon: /Uskoro/.test(r.innerText), hints: r.querySelectorAll('.set-group small').length }; });
-  expect(m.groups === 4, `four groups: ${JSON.stringify(m)}`);
-  expect(m.rows <= 9, `at most nine rows on the first screen: ${JSON.stringify(m)}`);
+  expect(m.groups === 5, `five groups (the four of S1 + the screen-guide group above the feedback group, approved by the user 2026-12-02: Kako agencija radi u TOMI · Obilazak · Povezivanja): ${JSON.stringify(m)}`);
+  expect(m.rows <= 12, `at most twelve rows on the first screen (nine + the three of the screen-guide group): ${JSON.stringify(m)}`);
   expect(m.controls === 0, `no inline controls on the first screen: ${JSON.stringify(m)}`);
   expect(m.primary <= 1, `one primary action: ${JSON.stringify(m)}`);
-  expect(!m.soon && m.hints <= 2, `no "Uskoro" placeholder, hints only where they prevent a mistake: ${JSON.stringify(m)}`);
+  expect(!m.soon && m.hints <= 5, `no "Uskoro" placeholder, hints only where they prevent a mistake (+ one line each on the three screen-guide rows): ${JSON.stringify(m)}`);
 });
 
 await t('calm settings: Izgled i jezik holds language, theme and text size; Napredno holds the sample plan and the navigation app; the name is one tap away', { ...PHONE }, async (page) => {
