@@ -53,3 +53,5 @@
   before any new feature (see PROGRESS.md "Testing upgrade").
 - MARLI lives in the Gitara repository (read-only reference at /home/user/bagaljivko/gitara in cloud sessions):
   read it only for ideas and approaches — never edit or push to it, never copy its code into TOMA.
+- QA (user rule via QA2, 2026-12-03): the WHOLE browser suite (`node tests/e2e/run.mjs` and `--built`, no `--spec`/`--only` filter) runs green on the merged release candidate (branch + origin/main) before anyone asks the user for approval; QA tests that candidate before the push, hands over failing tests (not only findings), and its "not checked" list is empty or each item is explicitly accepted by the orchestrator. Details in `.claude/agents/toma-qa.md`.
+- Readability is never parked (user rule, 2026-12-03): any design-check finding that something is hard to read (text too small, low contrast, a picture shown too small or cropped so its text can't be read) is fixed in the release where it was found, with its own fail-first test, not deferred to 'later'.
