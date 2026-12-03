@@ -42,7 +42,7 @@ export const SHOTS = {
   drive: { el: '.set-row:has-text("Google Drive")', hash: '#/podesavanja', sel: 'html', ox: 370, oy: 92 },
   login: { el: '.set-row:has-text("Ana Jovanović")', hash: '#/podesavanja', sel: 'html', ox: 370, oy: 178 },
   xls: { el: '.ucard[data-zone=passengers]', hash: '#/podaci', sel: 'html', ox: 255, oy: 10 },
-  forms: { hash: '#/podaci', sel: 'html', ox: 264, oy: 575, cw: 600 },
+  forms: { hash: '#/podaci', hide: '.ucard', sel: 'html', ox: 264, oy: 380, cw: 600 },
   gem: { hash: '#/podesavanja/gemini', sel: '.pane-scroll', ox: 0, oy: 0, cw: 520 },
   link: { hash: '#/grupe/grp_skola?parents=1', sel: '.sheet', ox: 0, oy: 0, cw: 390, phone: true },
   osm: { hash: '#/rute', sel: '.pane-scroll', ox: 0, oy: 0, cw: 520 },
@@ -52,7 +52,7 @@ export const SHOTS = {
   cal: { viewer: 'page', hash: '#/grupe/grp_skola', sel: '#vw', ox: 0, oy: 0, cw: 520 },
   msg: { el: '.sheet', hash: '#/grupe/grp_skola', click: '[data-act=remind], .gd-acts .btn:has-text("Poruke")', sel: '.sheet', ox: 0, oy: 0, cw: 560 },
   mail: { seed: 'kitchen', seedFirst: true, el: '.sheet', hash: '#/sobe', click: '[data-act=kitchen]', sel: '.sheet', ox: 0, oy: 0, cw: 440 },
-  nav: { hash: '#/rute', sel: 'html', ox: 0, oy: 60, phone: true },
+  nav: { hash: '#/rute', sel: 'html', ox: 0, oy: 60, cw: 390, phone: true },
   // the screen guide (K): one picture per main screen, from the sample agency
   'g-pregled': { hash: '#/pregled', sel: 'html', ox: 264, oy: 470, cw: 500 },
   'g-grupe': { hash: '#/grupe', sel: 'html', ox: 256, oy: 200, cw: 640 },
@@ -82,6 +82,7 @@ export async function makeShots(ids = Object.keys(SHOTS), out = join(ROOT, 'img'
         if (c.seedFirst) { await SEEDS[c.seed](page); await page.waitForTimeout(500); } // (data the opened sheet reads when it opens)
         if (c.click) { await page.locator(c.click).first().click(); await page.waitForTimeout(700); }
         if (c.seed && !c.seedFirst) { await SEEDS[c.seed](page); await page.waitForTimeout(500); }
+        if (c.hide) { await page.addStyleTag({ content: `${c.hide} { visibility: hidden !important; }` }); await page.waitForTimeout(150); } // (what sits next to the crop and is not what the picture is about)
         let png = null;
         if (c.el) { const l = page.locator(c.el + ':visible').first(); if (await l.count()) { const b = await l.boundingBox(); if (b && b.width > 60 && b.height > 30 && b.width <= 700 && b.height <= 520) png = await l.screenshot({ type: 'png', scale: 'css' }); } } // a whole card, never cut through a word
         const box = await page.locator(c.sel + ':visible').first().boundingBox() || { x: 0, y: 0 };
