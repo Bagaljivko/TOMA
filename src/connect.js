@@ -1,6 +1,6 @@
 // "Povezivanja — danas i sutra": what TOMA connects to, honestly. Data only (the screen is views/connectui.js).
 // Every item has a tier — on (Radi danas) / wait (Na čekanju) / idea (Ideje) — and a direction: in = into TOMA, out = out of TOMA, both.
-// needs: none | key (the planner's own key) | acct (the planner's own Google account). Texts: i18n keys cn.<id>.n / .s / .w / .k / .d.
+// needs: none | key (the planner's own key) | acct (the planner's own Google account) | srv (TOMA's own server — not there yet). Texts: i18n keys cn.<id>.n / .s / .w / .k / .d.
 export const TIERS = ['on', 'wait', 'idea'];
 export const DIRS = ['in', 'out', 'both'];
 export const CONNECTIONS = [
@@ -24,7 +24,7 @@ export const CONNECTIONS = [
   { id: 'file', tier: 'wait', dir: 'out', icon: 'upload', needs: 'none' },
   { id: 'ips', tier: 'wait', dir: 'out', icon: 'fit', needs: 'none' },
   { id: 'mup', tier: 'wait', dir: 'out', icon: 'shield', needs: 'none' },
-  // Ideje (9)
+  // Ideje (11)
   { id: 'gmail', tier: 'idea', dir: 'out', icon: 'mail', needs: 'acct' },
   { id: 'auto', tier: 'idea', dir: 'in', icon: 'refresh', needs: 'acct' },
   { id: 'bank', tier: 'idea', dir: 'in', icon: 'wallet', needs: 'none' },
@@ -33,7 +33,9 @@ export const CONNECTIONS = [
   { id: 'prog', tier: 'idea', dir: 'out', icon: 'star', needs: 'none' },
   { id: 'osig', tier: 'idea', dir: 'out', icon: 'shield', needs: 'none' },
   { id: 'fly', tier: 'idea', dir: 'in', icon: 'globe', needs: 'none' },
-  { id: 'eturista', tier: 'idea', dir: 'out', icon: 'docCheck', needs: 'acct' },
+  { id: 'eturista', tier: 'idea', dir: 'out', icon: 'docCheck', needs: 'srv' },
+  { id: 'consent', tier: 'idea', dir: 'out', icon: 'check', needs: 'none' },
+  { id: 'papers', tier: 'idea', dir: 'out', icon: 'shield', needs: 'none' },
 ];
 export const byTier = (tier) => CONNECTIONS.filter((c) => c.tier === tier);
 export const KEYS = ['n', 's', 'pb', 'pt', 'tm', 'no', 'nx', 'd']; // required for every item: name, sub, story headline, story, what TOMA does (or would), what it does not do, next step, where the data goes. Optional: is (what it is), k (needs note), ex (example table), path (working items)
@@ -54,3 +56,13 @@ export function parseEx(s) {
 export const words = (s) => String(s || '').trim().split(/\s+/).filter(Boolean).length;
 /** Word limits of the explanation blocks (sr and en). `is`, `pb`, `pt`, `tm`, `no`, `nx`, `d`. */
 export const LIMITS = { is: 25, pb: 10, pt: 40, tm: 40, no: 25, nx: 15, d: 30 };
+
+/** Cards that name a document offer "Preuzmi primer": a real file made by TOMA's own exporter on the SAMPLE plan (scripts/connect-samples.mjs), under img/explain/samples/ — fetched on demand, not precached.
+ *  [file, i18n key of the button label] */
+export const SAMPLE_FILES = {
+  etur: [['rooming-lista-primer.xlsx', 'cn.sample']],
+  xls: [['spisak-putnika-primer.xlsx', 'cn.sample'], ['sablon-uvoza-primer.csv', 'cn.sampleTpl']],
+  mail: [['lista-za-kuhinju-primer.xlsx', 'cn.sample']],
+};
+/** Working cards whose text names a document: each needs a sample (tests/connect.test.mjs). On-hold / idea documents only show their little example table ("Ovako bi izgledao"). */
+export const DOC_CARDS = ['etur', 'xls', 'mail'];

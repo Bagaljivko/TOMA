@@ -2,14 +2,14 @@
 // a drawing (dashed / dotted) for what does not; "Otvori u TOMI" only for working items and it navigates; offline with no picture shows the drawing and the path.
 import { t, expect, srv, PHONE, DESK, devices } from '../lib.mjs';
 
-const IDS = ['drive', 'login', 'xls', 'forms', 'gem', 'link', 'osm', 'wiki', 'wx', 'etur', 'cal', 'msg', 'mail', 'nav', 'live', 'file', 'ips', 'mup', 'gmail', 'auto', 'bank', 'book', 'nar', 'prog', 'osig', 'fly', 'eturista'];
+const IDS = ['drive', 'login', 'xls', 'forms', 'gem', 'link', 'osm', 'wiki', 'wx', 'etur', 'cal', 'msg', 'mail', 'nav', 'live', 'file', 'ips', 'mup', 'gmail', 'auto', 'bank', 'book', 'nar', 'prog', 'osig', 'fly', 'eturista', 'consent', 'papers'];
 const ON = IDS.slice(0, 14);
 const go = async (page, h) => { await page.goto(srv.base + h); await page.waitForFunction(() => window.__toma?.store.all('group').length); await page.waitForTimeout(250); };
 const open = async (page, id) => { await page.locator(`.cn-lists [data-cn="${id}"], .cn-mapslot [data-cn="${id}"]`).first().dispatchEvent('click'); await page.locator('.sheet').first().waitFor(); await page.waitForTimeout(320); };
 const close = async (page) => { await page.keyboard.press('Escape'); await page.locator('.sheet').waitFor({ state: 'detached' }); };
 
 for (const [name, opts] of [['desktop 1440×900', { ...DESK }], ['tablet 1024×768', { viewport: { width: 1024, height: 768 } }], ['phone 390×844', { ...PHONE }]]) {
-  await t(`Povezivanja explanations (${name}): all 27 sheets open, fit, no console errors, at most five blocks`, opts, async (page) => {
+  await t(`Povezivanja explanations (${name}): all 29 sheets open, fit, no console errors, at most five blocks`, opts, async (page) => {
     const errs = []; page.on('console', (m) => { if (m.type() === 'error') errs.push(m.text()); }); page.on('pageerror', (e) => errs.push(String(e)));
     await go(page, '#/podesavanja/povezivanja');
     const bad = [];
@@ -89,4 +89,20 @@ await t('Povezivanja explanations: a failed picture fetch is not remembered — 
   await open(page, 'cal'); await page.waitForTimeout(400); expect(await page.locator('.cn-shot img').count() === 0, 'offline: the drawing'); await close(page);
   await page.unroute('**/img/explain/**');
   await open(page, 'cal'); await page.locator('.cn-shot img').waitFor({ timeout: 5000 });
+});
+
+await t('Povezivanja explanations: "Preuzmi primer" gives a real file from the sample plan on the cards that name a document (and never touches the data)', { ...DESK }, async (page) => {
+  await go(page, '#/podesavanja/povezivanja');
+  const before = await page.evaluate(() => JSON.stringify([window.__toma.store.all('group').length, window.__toma.store.all('passenger').length, document.body.classList.contains('is-demo')]));
+  for (const [id, want] of [['etur', /\.xlsx$/], ['xls', /\.xlsx$/], ['mail', /\.xlsx$/]]) {
+    await open(page, id);
+    const [dl] = await Promise.all([page.waitForEvent('download', { timeout: 8000 }), page.locator('[data-cn-sample]').first().click()]);
+    expect(want.test(dl.suggestedFilename()), `${id}: ${dl.suggestedFilename()}`);
+    await close(page);
+  }
+  await open(page, 'xls'); expect(await page.locator('[data-cn-sample]').count() === 2, 'xls: the sample and the import template');
+  const [dl2] = await Promise.all([page.waitForEvent('download', { timeout: 8000 }), page.locator('[data-cn-sample]').nth(1).click()]); expect(/\.csv$/.test(dl2.suggestedFilename()), 'template is a csv'); await close(page);
+  await open(page, 'nar'); expect(await page.locator('[data-cn-sample]').count() === 0 && /Ovako bi izgledao/.test(await page.locator('.sheet').innerText()), 'an idea document: no download, only the example table');
+  await close(page);
+  expect(await page.evaluate(() => JSON.stringify([window.__toma.store.all('group').length, window.__toma.store.all('passenger').length, document.body.classList.contains('is-demo')])) === before, 'the data is untouched');
 });

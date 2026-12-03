@@ -1,7 +1,7 @@
 // Povezivanja v2 — the drawing's numbers and the pulse maths, free of the page (unit-tested). Used by views/connectui.js.
 import { CONNECTIONS, byTier } from './connect.js';
 
-export const W = 1120, CW = 330, CH = 45, CX = 560, R = 62, TOPY = 52, PITCH_L = 51, GAP = 14, SIDE = 14, BEND = 56, PITCH_MAX = 62;
+export const W = 1120, CW = 330, CH = 42, CX = 560, R = 62, TOPY = 52, PITCH_L = 46, GAP = 14, SIDE = 14, BEND = 56, PITCH_MAX = 62;
 export const LOOP_MS = 4000, TRAVEL = 0.36, STAGGER = 0.383;
 export const PULSE = { r: 3, halo: 9 };
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));

@@ -7,6 +7,8 @@ const kept = (page, sel) => page.evaluate((s) => document.querySelector(s)?.data
 
 await t('Speed: coming back to a main tab keeps the drawing when nothing changed, and redraws it when a record changed meanwhile', { ...PHONE }, async (page) => {
   await boot(page, '#/pregled'); await page.waitForTimeout(2500); // start-up writes a few device preferences: they must not count as a change
+  // a loaded machine delivers a late start-up write after the fixed wait: wait until the store has been still for 1.5 s (a late write is a real change, not a redraw bug)
+  await page.evaluate(() => new Promise((res) => { const S = window.__toma.store, st = () => S.stampNow(); let last = st(), at = Date.now(); const iv = setInterval(() => { const n = st(); if (n !== last) { last = n; at = Date.now(); } if (Date.now() - at > 1500) { clearInterval(iv); res(); } }, 100); setTimeout(() => { clearInterval(iv); res(); }, 12000); }));
   expect(await mark(page, '.v-pregled > *'), 'Pregled is drawn');
   await page.evaluate(() => { location.hash = '#/grupe'; }); await page.waitForTimeout(400);
   await page.evaluate(() => { location.hash = '#/rute'; }); await page.waitForTimeout(1200);

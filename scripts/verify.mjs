@@ -14,7 +14,8 @@ import { syntaxErrors, specsLoad } from './preflight.mjs';
 import { compare, addRun, streak, gateQualified, emptyLedger } from '../tests/e2e/ledger.mjs';
 
 const ROOT = process.env.TOMA_VERIFY_ROOT || join(dirname(fileURLToPath(import.meta.url)), '..'); // (the env override is for the unit test only)
-const LOCK = join(ROOT, '.git', 'toma-verify.lock');
+const gitDir = (() => { try { return execSync('git rev-parse --absolute-git-dir', { cwd: ROOT, stdio: ['ignore', 'pipe', 'ignore'] }).toString().trim(); } catch { return join(ROOT, '.git'); } })(); // (a git worktree has a .git FILE, not a folder)
+const LOCK = join(gitDir, 'toma-verify.lock');
 const IGNORE = /^(tests\/e2e\/last-report\.txt|tests\/e2e\/parallel-ledger\.json|PROGRESS\.md)$/; // written by the run itself / the log
 
 function treeHash() {

@@ -6,15 +6,15 @@ import { CONNECTIONS, byTier } from '../src/connect.js';
 
 test('the frame: span = the longer column, H = 52 + span + 46, the hub sits in the middle of the span', () => {
   const G = geom();
-  assert.equal(G.nL, 14); assert.equal(G.nR, 13);
-  assert.equal(G.span, Math.max(14 * 51, 13 * G.pitchR + 14));
+  assert.equal(G.nL, 14); assert.equal(G.nR, 15);
+  assert.equal(G.span, Math.max(14 * 46, 15 * G.pitchR + 14));
   assert.equal(G.H, 52 + G.span + 46); assert.equal(G.CY, 52 + G.span / 2);
-  assert.ok(G.pitchR >= 51 && G.pitchR <= 62, 'pitchR is clamped to 51–62');
-  assert.equal(G.H, 812); // 14 × 51 = 714
+  assert.ok(G.pitchR >= 46 && G.pitchR <= 62, 'pitchR is clamped to 46–62');
+  assert.equal(G.H, 802); // 15 × 46 + 14 = 704 (the right column is the longer one)
 });
 test('every node has a place; the hub is centred between the column extents (±10 px); no two nodes in a column overlap; the columns do not meet the hub', () => {
   const G = geom(), ys = Object.values(G.pos).map((p) => p.y);
-  assert.equal(Object.keys(G.pos).length, 27);
+  assert.equal(Object.keys(G.pos).length, 29);
   assert.ok(Math.abs((Math.min(...ys) - CH / 2 + Math.max(...ys) + CH / 2) / 2 - G.CY) <= 10, 'hub centred');
   for (const side of ['l', 'r']) {
     const col = CONNECTIONS.filter((c) => G.pos[c.id].side === side).map((c) => G.pos[c.id]).sort((a, b) => a.y - b.y);
@@ -26,7 +26,7 @@ test('every node has a place; the hub is centred between the column extents (±1
 });
 test('the curves bend by 56·d² on both sides (the outer nodes sit up to 56 px further in than the middle one)', () => {
   const G = geom(), left = byTier('on').map((c) => G.pos[c.id].x), mid = Math.min(...left);
-  const d = (77.5 - 409) / 357; assert.ok(Math.abs(left[0] - 14 - 56 * d * d) < 1 && Math.abs(Math.max(...left) - mid - 56 * d * d) < 2, 'left bend = 56·d² (' + left[0] + ')');
+  const d = (G.pos[Object.keys(G.pos)[0]].y - G.CY) / (G.span / 2); assert.ok(Math.abs(left[0] - 14 - 56 * d * d) < 1 && Math.abs(Math.max(...left) - mid - 56 * d * d) < 2, 'left bend = 56·d² (' + left[0] + ')');
   const right = [...byTier('wait'), ...byTier('idea')].map((c) => G.pos[c.id].x), edge = Math.max(...right);
   assert.ok(edge - Math.min(...right) <= 56.5 && edge - Math.min(...right) >= 40, 'right bend');
 });
