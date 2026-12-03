@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
-import { GUIDE, GUIDE_IDS } from '../src/guidelist.js';
+import { GUIDE, GUIDE_IDS, FIRST, GROUPS } from '../src/guidelist.js';
 import { LIMITS, words, parseEx } from '../src/connect.js';
 import { DICTS } from '../src/i18n.js';
 import srGuide from '../src/i18n-guide.sr.js';
@@ -12,13 +12,13 @@ const REQUIRED = ['n', 's', 'is', 'pb', 'pt', 'tm', 'no', 'd', 'path', 'tour']; 
 const LANGS = ['sr', 'en'];
 
 test('the guide covers the agreed screens, each with a screen to open', () => {
-  assert.deepEqual(GUIDE_IDS, ['pregled', 'grupe', 'rute', 'sobe', 'reci', 'podaci', 'profili', 'dokumenti', 'roditelji', 'vodic', 'vozac', 'uplate']);
-  for (const g of GUIDE) assert.match(g.open, /^#\/[a-z-]+/, g.id);
+  assert.deepEqual(FIRST, ['pregled', 'grupe', 'rute', 'sobe', 'reci', 'podaci', 'profili', 'dokumenti', 'roditelji', 'vodic', 'vozac', 'uplate']);
+  for (const g of GUIDE) { assert.ok(GROUPS.includes(g.grp), `${g.id}: group ${g.grp}`); assert.ok(['on', 'wait', 'idea', undefined].includes(g.tier), g.id + ' tier'); if (g.tier === undefined || g.tier === 'on') assert.match(g.open, /^#\/[a-z-]+/, g.id); else assert.ok(!g.open, `${g.id}: an idea / on-hold card has nothing to open`); }
   assert.equal(new Set(GUIDE_IDS).size, GUIDE.length);
 });
 test('every card has all its texts in sr and en, plus the "Više o …" link and the page texts', () => {
   for (const l of LANGS) {
-    for (const g of GUIDE) { for (const k of REQUIRED) assert.ok(DICTS[l][`guide.${g.id}.${k}`], `${l} guide.${g.id}.${k}`); assert.ok(DICTS[l][`how.more.${g.id}`], `${l} how.more.${g.id}`); }
+    for (const g of GUIDE) { for (const k of REQUIRED) assert.ok(DICTS[l][`guide.${g.id}.${k}`], `${l} guide.${g.id}.${k}`); if (FIRST.includes(g.id)) assert.ok(DICTS[l][`how.more.${g.id}`], `${l} how.more.${g.id}`); }
     for (const k of ['title', 'sub', 'row', 'rowSub', 'tourLink', 'exLabel']) assert.ok(DICTS[l][`how.${k}`], `${l} how.${k}`);
   }
   assert.notEqual(DICTS.sr['guide.sobe.is'], DICTS.en['guide.sobe.is']);
@@ -40,7 +40,7 @@ test('the rooming list is not said to leave without names (it has a guest column
   assert.match(DICTS.sr['guide.sobe.d'], /imenima/); assert.match(DICTS.en['guide.sobe.d'], /names/);
 });
 test('every card has its four pictures (light/dark × sr/en) — the same naming as Povezivanja', () => {
-  for (const g of GUIDE) for (const th of ['l', 'd']) for (const l of LANGS) assert.ok(existsSync(new URL(`../img/explain/${g.shot}-${th}-${l}.jpg`, import.meta.url)), `${g.shot}-${th}-${l}.jpg`);
+  for (const g of GUIDE) if (g.shot) for (const th of ['l', 'd']) for (const l of LANGS) assert.ok(existsSync(new URL(`../img/explain/${g.shot}-${th}-${l}.jpg`, import.meta.url)), `${g.shot}-${th}-${l}.jpg`);
 });
 
 test('no card shows a fact row that says "Ništa" / "Nothing"; a prerequisite ("Pre ovoga") is text with a link, a requirement only where there is one; no agency name is hard-coded', () => {
@@ -87,7 +87,7 @@ test('"Preuzmi primer": every sample a card offers is a real file made from the 
     for (const l of LANGS) if (!DICTS[l][label]) bad.push(`${l} ${label}`);
   }
   assert.deepEqual(bad, []);
-  assert.ok(GUIDE.filter((g) => g.samples).map((g) => g.id).join() === 'sobe,podaci,dokumenti', 'the cards that name a document: Sobe (rooming, kitchen), Podaci (import template, passenger list), Dokumenti (all five)');
+  assert.ok(GUIDE.filter((g) => FIRST.includes(g.id) && g.samples).map((g) => g.id).join() === 'sobe,podaci,dokumenti', 'the screen cards that name a document: Sobe (rooming, kitchen), Podaci (import template, passenger list), Dokumenti (all five)');
 });
 
 test('the Reci Tomi card names the real stop button (rc.stop), not a wording that drifted', () => {

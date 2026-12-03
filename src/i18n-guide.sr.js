@@ -194,4 +194,9 @@ export default {
  "how.more.vozac": "Više o linku za vozača",
  "how.g.stranice": "Stranice za vozača, vodiča i roditelje",
  "guide.vodic.k": "Povezan Google Drive — list se čuva šifrovan na tvom Drive-u",
+ "how.all": "Sve funkcije",
+ "how.allN": "{n} kartica",
+ "how.ideaTag": "Ideja",
+ "how.waitTag": "Na čekanju",
+ "how.g.podesavanja": "Podešavanja",
 };

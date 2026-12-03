@@ -1,7 +1,8 @@
 // Screen guide (K): which screens have a card, where each lives and its picture name. Pure data (no DOM), so unit tests can read it.
 /** id → where (rid = the roadmap item behind the card's "next step": its status decides the heading — only decided or in-progress items say "Sledeći korak", the rest say "Razmatramo")
  *   the screen lives, its icon and picture name (img/explain/<shot>-<l|d>-<sr|en>.jpg, see scripts/connect-shots.mjs). */
-export const GUIDE = [
+import { GUIDE2 } from './guidelist2.js';
+const GUIDE1 = [
   { id: 'pregled', grp: 'pregled', rid: 'E12', open: '#/pregled', icon: 'home', shot: 'g-pregled' },
   { id: 'grupe', grp: 'grupe', rid: 'E33', open: '#/grupe', icon: 'users', shot: 'g-grupe' },
   { id: 'rute', grp: 'rute', rid: 'E14', pre: '#/podaci/profili', open: '#/rute', icon: 'route', shot: 'g-rute' },
@@ -15,7 +16,10 @@ export const GUIDE = [
   { id: 'vozac', grp: 'stranice', open: '#/rute?send=1', icon: 'bus', shot: 'g-vozac' },
   { id: 'uplate', grp: 'grupe', rid: 'E18', pre: '#/grupe', open: '#/grupe', icon: 'wallet', shot: 'g-uplate' },
 ];
+/** All cards: the 12 of the first release (screens and outside pages), then the features of release 2. */
+export const GUIDE = [...GUIDE1, ...GUIDE2];
 export const guideOf = (id) => GUIDE.find((g) => g.id === id) || null;
 export const GUIDE_IDS = GUIDE.map((g) => g.id);
 /** The page's groups, in order: a screen's card first, then its feature cards (release 2 adds the rest). `go` = a group that is only a link (Povezivanja has its own page). */
-export const GROUPS = ['pregled', 'grupe', 'rute', 'sobe', 'reci', 'podaci', 'stranice'];
+export const GROUPS = ['pregled', 'grupe', 'rute', 'sobe', 'reci', 'podaci', 'podesavanja', 'stranice'];
+export const FIRST = GUIDE1.map((g) => g.id); // the cards of the first release (they have a tour line and a "Više o …" link)

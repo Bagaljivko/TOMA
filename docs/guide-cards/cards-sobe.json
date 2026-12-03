@@ -1,0 +1,491 @@
+[
+ {
+  "id": "sobe-premestanje",
+  "feat": "SO01",
+  "tier": "on",
+  "needs": "none",
+  "open": "#/sobe",
+  "kw": {
+   "sr": "premesti putnika u sobu prevuci razmesti poništi sobe desni klik",
+   "en": "move traveler to room drag undo rooms right click"
+  },
+  "doc": [],
+  "rid": null,
+  "sr": {
+   "n": "Premeštanje po sobama",
+   "s": "Prevuci putnika u drugu sobu",
+   "is": "Ručno razmeštanje: prevuci putnika u sobu ili izaberi „Premesti u sobu…“. Upozorenja se odmah preračunaju, a poslednji potez možeš da poništiš.",
+   "pb": "Planer koji doteruje raspored posle predloga",
+   "pt": "Posle predloga razredna javi da Mila ne sme sa Anom. Planer na telefonu pritisne i drži Milu, prevuče je u 204 i vidi da upozorenje nestaje. Ako pogreši, Poništi.",
+   "tm": "Prevuci putnika u sobu (na telefonu pritisni i drži). Desni klik ili dugi dodir nudi premeštanje, celu porodicu, uklanjanje iz sobe i pražnjenje sobe. Prečice: H, M, Del, Ctrl+Z.",
+   "no": "Ne zna sam da li je raspored dobar po dogovoru sa školom; prati samo pravila koja si uključio.",
+   "d": "Raspored ostaje u planu na tvom uređaju, a sa Drive-om i na tvom Google Drive-u.",
+   "path": "Sobe, prevuci putnika",
+   "line": "Premestio Milu u 204, upozorenje o mešovitoj sobi nestalo."
+  },
+  "en": {
+   "n": "Moving people between rooms",
+   "s": "Drag a traveler into another room",
+   "is": "Manual placement: drag a traveler into a room or choose “Move to room…”. Warnings are recalculated at once, and you can undo the last move.",
+   "pb": "Planner fine-tuning the plan after the suggestion",
+   "pt": "After the suggestion the teacher says Mila must not share with Ana. On the phone the planner holds Mila, drags her to 204 and the warning disappears. A wrong move: tap Undo.",
+   "tm": "Drag a traveler into a room (on the phone press and hold). Right click or long press offers move, move the whole family, remove from room and empty the room. Shortcuts: H, M, Del, Ctrl+Z.",
+   "no": "It cannot know whether the plan suits what the school agreed; it checks only the rules you switched on.",
+   "d": "The plan stays on your device, and with Drive connected on your Google Drive.",
+   "path": "Rooms, drag a traveler",
+   "line": "Moved Mila to 204; the mixed-room warning is gone."
+  }
+ },
+ {
+  "id": "sobe-rasporedi",
+  "feat": "SO02",
+  "tier": "on",
+  "needs": "none",
+  "open": "#/sobe?a=1",
+  "kw": {
+   "sr": "rasporedi automatski raspored soba predlog smeštaj porodice",
+   "en": "assign rooms automatically room plan suggestion families"
+  },
+  "doc": [
+   "rooming-lista-primer.xlsx"
+  ],
+  "rid": null,
+  "sr": {
+   "n": "Rasporedi",
+   "s": "Predlog soba po pravilima",
+   "is": "Predlaže sobe po pravilima: porodice zajedno, deca uz odraslog, grupe i pol odvojeno, „želi sa“. Ti pregledaš i pritisneš Primeni.",
+   "pb": "Planer sa četrdeset putnika i jednim popodnevom",
+   "pt": "Penzioneri za Zlatibor stižu iz tri grada. Planer pritisne Rasporedi, izabere Samo bez sobe i vidi koliko putnika menja sobu. Tek posle Primeni raspored ulazi u plan.",
+   "tm": "Pritisni Rasporedi (ili A). Biraš Samo bez sobe ili Sve iz početka. List pokazuje koliko putnika menja sobu i šta ostaje kao upozorenje. Primeni upisuje raspored.",
+   "no": "Ne rezerviše sobe kod hotela i ne garantuje raspored bez upozorenja; neka pitanja ostaju tebi.",
+   "d": "Predlog nastaje na tvom uređaju; raspored ulazi u plan tek kad pritisneš Primeni.",
+   "path": "Sobe, Rasporedi, Primeni",
+   "line": "Rasporedio 40 penzionera po sobama; ostala dva upozorenja rešio ručno."
+  },
+  "en": {
+   "n": "Assign",
+   "s": "A room plan by the rules",
+   "is": "Proposes rooms by the rules: families together, children with an adult, groups and gender apart. You review it and press Apply.",
+   "pb": "Planner with forty travelers and one afternoon",
+   "pt": "Seniors for Zlatibor arrive from three towns. The planner presses Assign, picks Only those without a room and sees how many travelers change room. Only after Apply does the plan change.",
+   "tm": "Press Assign (or A). Choose Only those without a room or Start over. The sheet shows how many travelers change room and what stays as a warning. Apply writes the plan.",
+   "no": "It does not book rooms with the hotel and does not promise a plan without warnings; some questions stay with you.",
+   "d": "The suggestion is made on your device; the plan changes only when you press Apply.",
+   "path": "Rooms, Assign, Apply",
+   "line": "Placed 40 seniors in rooms; solved the last two warnings by hand."
+  }
+ },
+ {
+  "id": "sobe-pravila",
+  "feat": "SO03",
+  "tier": "on",
+  "needs": "none",
+  "open": "#/sobe",
+  "kw": {
+   "sr": "pravila soba kapacitet porodica pol grupe želi sa greška upozorenje napomena",
+   "en": "room rules capacity family gender groups wants to be with error warning"
+  },
+  "doc": [],
+  "rid": null,
+  "sr": {
+   "n": "Pravila soba",
+   "s": "Šta je greška, a šta napomena",
+   "is": "Uključiš ili isključiš pravila (kapacitet, porodica, deca uz odraslog, pol, grupe, „želi sa“) i za svako odrediš važnost: greška, upozorenje ili napomena.",
+   "pb": "Planer čija škola i penzioneri imaju različita pravila",
+   "pt": "Za đake iz Niša pol mora da bude odvojen, a za bračne parove penzionera to nema smisla. Planer u Pravilima isključi pol za tu grupu putovanja i drugo pravilo digne na grešku.",
+   "tm": "Pritisni Pravila. Za svako pravilo uključi ga ili isključi i izaberi greška, upozorenje ili napomena. Raspored i Greške odmah koriste nova podešavanja.",
+   "no": "Ne možeš da praviš svoja pravila; postoji šest ponuđenih. Ne proverava propise o smeštaju maloletnika, to je na tebi.",
+   "d": "Podešavanja pravila su deo plana na tvom uređaju, a sa Drive-om i na tvom Drive-u.",
+   "path": "Sobe, Pravila",
+   "line": "Pol odvojen kao greška, „želi sa“ kao napomena."
+  },
+  "en": {
+   "n": "Room rules",
+   "s": "What is an error, what a note",
+   "is": "Switch rules on or off (capacity, family, child with adult, gender, groups, “wants to be with”) and set each one’s weight: error, warning or note.",
+   "pb": "Planner whose school and senior trips need different rules",
+   "pt": "For pupils from Niš gender must be separate; for senior couples it makes no sense. In Rules the planner switches gender off for that trip and raises another rule to an error.",
+   "tm": "Press Rules. For each rule switch it on or off and choose error, warning or note. Assign and the Errors list use the new settings straight away.",
+   "no": "You cannot write your own rules; six are offered. It does not check rules on accommodating minors, that stays with you.",
+   "d": "The rule settings are part of the plan on your device, and with Drive on your Drive.",
+   "path": "Rooms, Rules",
+   "line": "Gender apart as an error, “wants to be with” as a note."
+  }
+ },
+ {
+  "id": "sobe-pravila-uskoro",
+  "feat": "SO03",
+  "tier": "wait",
+  "needs": "none",
+  "open": null,
+  "kw": {
+   "sr": "pravila soba stariji niži sprat nastavnik blizu učenika isti sprat uskoro",
+   "en": "older guests lower floor teacher near pupils same floor coming soon"
+  },
+  "doc": [],
+  "rid": null,
+  "sr": {
+   "n": "Pravila: sprat i nastavnik",
+   "s": "Tri pravila čekaju",
+   "is": "U Pravilima su tri pravila označena „Uskoro“: stariji na nižem spratu, grupa na istom spratu, nastavnik blizu učenika. Još ne rade.",
+   "ex": "Pravilo|Stanje\nStariji niže|Uskoro\nNastavnik blizu|Uskoro",
+   "pb": "Planer koji ne želi penzionere na četvrtom spratu",
+   "pt": "Hotel u Vrnjačkoj Banji nema lift do četvrtog sprata. Planer bi voleo da TOMA upozori kad penzioner dobije sobu gore, pa to za sada proverava sam.",
+   "tm": "Pravila bi proveravala sprat: stariji dole, grupa na istom spratu, nastavnik u blizini učenika. Pojavila bi se kao greške, upozorenja ili napomene, kao ostala pravila.",
+   "no": "Ova tri pravila još ne proveravaju ništa. Dugme „Novo pravilo“ ne postoji.",
+   "d": "Ne šalje se ništa; tvoje podešavanje bi stajalo u planu kao i ostala pravila.",
+   "path": "Sobe, Pravila",
+   "line": "Stariji na nižem spratu: za sada proveravam sam."
+  },
+  "en": {
+   "n": "Rules: floor and teacher",
+   "s": "Three rules are waiting",
+   "is": "Rules shows three rules marked “Soon”: older guests low, a group on one floor, a teacher near pupils. They do not work yet.",
+   "ex": "Rule|State\nOlder lower|Soon\nTeacher near|Soon",
+   "pb": "Planner who does not want seniors on the fourth floor",
+   "pt": "A Vrnjačka Banja hotel has no lift to the fourth floor. The planner would like TOMA to warn when a senior gets a room up there, and checks it by hand for now.",
+   "tm": "The rules would check the floor: older guests low, a group on one floor, the teacher near the pupils. They would show as errors, warnings or notes, like the other rules.",
+   "no": "These three rules do not check anything yet. A “New rule” button does not exist.",
+   "d": "Not sent anywhere. Your setting would sit in the plan like the other rules.",
+   "path": "Rooms, Rules",
+   "line": "Older guests on a lower floor: I check that by hand for now."
+  }
+ },
+ {
+  "id": "sobe-upozorenja",
+  "feat": "SO04",
+  "tier": "on",
+  "needs": "none",
+  "open": "#/sobe",
+  "kw": {
+   "sr": "greške upozorenja napomene prekršena pravila samo te sobe filter",
+   "en": "errors warnings notes broken rules only those rooms filter"
+  },
+  "doc": [],
+  "rid": null,
+  "sr": {
+   "n": "Greške i upozorenja",
+   "s": "Šta je u rasporedu loše",
+   "is": "Pilule Greške, Upozorenja i Napomene otvaraju listu prekršenih pravila. „Samo te sobe“ sužava tablu na sobe sa problemom.",
+   "pb": "Planer koji pre slanja hotelu proverava raspored",
+   "pt": "Veče pre polaska planer vidi dve crvene pilule. Otvori listu, vidi mešovitu sobu 205 i dete bez odraslog u 112, popravi oba i pilule nestanu.",
+   "tm": "Pritisni pilulu da vidiš listu prekršenih pravila. Tap na stavku vodi do sobe, a „samo te sobe“ prikazuje samo sobe sa problemom. Važnost biraš u Pravilima.",
+   "no": "Proverava samo pravila koja su uključena; ne zna dogovore koje nisi upisao.",
+   "d": "Računa se na tvom uređaju iz plana; ništa se ne šalje.",
+   "path": "Sobe, Greške",
+   "line": "Dve greške: mešovita soba 205 i dete bez odraslog."
+  },
+  "en": {
+   "n": "Errors and warnings",
+   "s": "What is wrong in the plan",
+   "is": "The Errors, Warnings and Notes pills open a list of broken rules. “Only those rooms” narrows the board to rooms with a problem.",
+   "pb": "Planner checking the plan before sending it to the hotel",
+   "pt": "The evening before departure the planner sees two red pills. The list shows a mixed room 205 and a child without an adult in 112; both fixed, the pills disappear.",
+   "tm": "Tap a pill to see the broken rules. Tapping an item takes you to the room, and “only those rooms” shows only rooms with a problem. You set the weight in Rules.",
+   "no": "It checks only the rules that are switched on; it does not know agreements you have not entered.",
+   "d": "Calculated on your device from the plan; nothing is sent.",
+   "path": "Rooms, Errors",
+   "line": "Two errors: mixed room 205 and a child without an adult."
+  }
+ },
+ {
+  "id": "sobe-bez-sobe",
+  "feat": "SO05",
+  "tier": "on",
+  "needs": "none",
+  "open": "#/sobe",
+  "kw": {
+   "sr": "bez sobe putnici nerasporedjeni nemaju sobu",
+   "en": "without a room unassigned travelers no room"
+  },
+  "doc": [],
+  "rid": null,
+  "sr": {
+   "n": "Bez sobe",
+   "s": "Ko još nema sobu",
+   "is": "Pilula Bez sobe pokazuje putnike koji još nemaju sobu. Odatle ih prevlačiš ili premeštaš u sobu.",
+   "pb": "Planer koji kasno dobija nove prijave",
+   "pt": "Tri đaka iz Čačka prijavila su se na dan pred polazak. Pilula Bez sobe pokaže njih troje, a planer ih jednim potezom stavi u sobe sa slobodnim krevetima.",
+   "tm": "Pritisni Bez sobe i vidiš listu. Prevuci putnika u sobu ili izaberi „Premesti u sobu…“. Kad su svi smešteni, lista kaže da svi imaju sobu.",
+   "no": "Ne smešta nikoga sam; za to koristiš Rasporedi.",
+   "d": "Lista se računa iz plana na tvom uređaju.",
+   "path": "Sobe, Bez sobe",
+   "line": "Tri nova đaka bez sobe, smeštena pred polazak."
+  },
+  "en": {
+   "n": "Without a room",
+   "s": "Who still has no room",
+   "is": "The Without a room pill shows travelers who have no room yet. From there you drag or move them into a room.",
+   "pb": "Planner who gets late registrations",
+   "pt": "Three pupils from Čačak signed up the day before departure. The pill shows the three of them, and the planner puts each into a room with a free bed.",
+   "tm": "Tap Without a room to see the list. Drag a traveler into a room or choose “Move to room…”. When everyone is placed, the list says everyone has a room.",
+   "no": "It does not place anyone by itself; for that use Assign.",
+   "d": "The list is calculated from the plan on your device.",
+   "path": "Rooms, Without a room",
+   "line": "Three new pupils without a room, placed before departure."
+  }
+ },
+ {
+  "id": "sobe-hotel",
+  "feat": "SO06",
+  "tier": "on",
+  "needs": "none",
+  "open": "#/sobe",
+  "kw": {
+   "sr": "dodaj hotel izbor hotela katalog smeštaj traži hotel sa interneta",
+   "en": "add hotel choose hotel catalogue accommodation search hotel from the internet"
+  },
+  "doc": [],
+  "rid": null,
+  "sr": {
+   "n": "Izbor i dodavanje hotela",
+   "s": "Koji hotel, koja grupa",
+   "is": "Čipovi biraju hotel u planu. „Dodaj hotel“ uzima hotel iz kataloga agencije, sa liste smeštaja, sa interneta ili ručno.",
+   "pb": "Planer sa dva hotela na istom putovanju",
+   "pt": "Prva tri dana je Zlatibor, poslednja dva Beograd. Planer doda drugi hotel iz kataloga agencije i prebacuje se između njih jednim čipom.",
+   "tm": "Izaberi čip hotela ili pretraži „Traži hotel ili mesto“. Pritisni „Dodaj hotel“ i izaberi izvor: katalog, lista smeštaja, internet (Podaci › Profili) ili ručni unos.",
+   "no": "Ne rezerviše kod hotela. Pretraga na internetu traži mrežu; lista smeštaja radi i bez nje.",
+   "d": "Hotel je deo plana na tvom uređaju, a katalog agencije u tvom profilu; sa Drive-om ide na tvoj Drive.",
+   "path": "Sobe, Dodaj hotel",
+   "line": "Dva hotela, Zlatibor i Beograd, prebacujem jednim čipom."
+  },
+  "en": {
+   "n": "Choosing and adding a hotel",
+   "s": "Which hotel, which group",
+   "is": "Chips pick the hotel in the plan. “Add hotel” takes one from the agency catalogue, the stay list, the internet or by hand.",
+   "pb": "Planner with two hotels on one trip",
+   "pt": "The first three days are Zlatibor, the last two Belgrade. The planner adds the second hotel from the agency catalogue and switches between them with one chip.",
+   "tm": "Pick a hotel chip or search “Find hotel or place”. Press “Add hotel” and choose the source: catalogue, stay list, internet (Data › Profiles) or manual entry.",
+   "no": "It does not book with the hotel. Internet search needs a connection; the stay list works without one.",
+   "d": "The hotel is part of the plan on your device, the agency catalogue in your profile; with Drive it goes to your Drive.",
+   "path": "Rooms, Add hotel",
+   "line": "Two hotels, Zlatibor and Belgrade, one chip to switch."
+  }
+ },
+ {
+  "id": "sobe-kontingent",
+  "feat": "SO07",
+  "tier": "on",
+  "needs": "none",
+  "open": "#/sobe",
+  "kw": {
+   "sr": "kontingent soba po tipu dvokrevetna trokrevetna opcija važi do traženo potvrđeno",
+   "en": "room allotment by type double triple option until requested confirmed"
+  },
+  "doc": [],
+  "rid": "E5",
+  "sr": {
+   "n": "Kontingent soba",
+   "s": "Koliko soba hotel drži",
+   "is": "Upišeš broj soba po tipu (npr. 10 dvokrevetnih), status kod hotela i rok opcije. Tabela pokazuje potvrđeno, raspoređeno i slobodno.",
+   "pb": "Planer koji traži sobe pre nego što stignu brojevi",
+   "pt": "Hotel u Vrnjačkoj Banji drži opciju do petka. Planer upiše 10 dvokrevetnih i 6 trokrevetnih, označi Traženo i datum. Kad rasporedi više nego što hotel drži, TOMA upozori.",
+   "tm": "U „Hotel i tipovi soba“ pritisni „Izmeni kontingent“. Upiši broj soba po tipu, izaberi Traženo ili Potvrđeno i „Opcija važi do“. Vidiš raspoređeno, slobodno i upozorenje za višak.",
+   "no": "Ne javlja se hotelu i ne podseća na rok opcije; nedostaje stavka u Spremnosti putovanja.",
+   "nx": "stavka u Spremnosti putovanja za kontingent i bliski rok opcije",
+   "d": "Kontingent je deo plana na tvom uređaju, a sa Drive-om i na tvom Drive-u.",
+   "path": "Sobe, Hotel i tipovi soba, Izmeni kontingent",
+   "line": "10 dvokrevetnih i 6 trokrevetnih, opcija do petka."
+  },
+  "en": {
+   "n": "Room allotment",
+   "s": "How many rooms the hotel holds",
+   "is": "Enter rooms per type (e.g. 10 double), the status with the hotel and the option deadline. A table shows confirmed, in use and free.",
+   "pb": "Planner asking for rooms before the numbers arrive",
+   "pt": "A Vrnjačka Banja hotel holds an option until Friday. The planner enters 10 doubles and 6 triples, marks Requested and the date. If more rooms are used than held, TOMA warns.",
+   "tm": "In “Hotel & room types” press “Edit allotment”. Enter rooms per type, choose Requested or Confirmed and “Option valid until”. You see in use, free and a warning for any excess.",
+   "no": "It does not contact the hotel or remind you of the option date; a Trip readiness item for it is missing.",
+   "nx": "a Trip readiness item for the allotment and a close option date",
+   "d": "The allotment is part of the plan on your device, and with Drive on your Drive.",
+   "path": "Rooms, Hotel & room types, Edit allotment",
+   "line": "10 doubles and 6 triples, option until Friday."
+  }
+ },
+ {
+  "id": "sobe-predlog-kontingenta",
+  "feat": "SO08",
+  "tier": "on",
+  "needs": "none",
+  "open": "#/sobe",
+  "kw": {
+   "sr": "predlog kontingenta po pravilima broj soba primeni predlog",
+   "en": "allotment suggestion by rules number of rooms use suggestion"
+  },
+  "doc": [],
+  "rid": null,
+  "sr": {
+   "n": "Predlog kontingenta",
+   "s": "Koliko soba da tražiš",
+   "is": "U Kontingentu stoji „Predlog po pravilima“: broj soba po tipu prema putnicima. Pritisneš „Primeni predlog“ i brojevi se upišu.",
+   "pb": "Planer pre prvog upita hotelu",
+   "pt": "Škola iz Kragujevca ima 52 učenika i 4 nastavnika. Planer ne želi da računa na papiru; pogleda predlog po pravilima, primeni ga i ispravi jednu trokrevetnu.",
+   "tm": "Otvori „Izmeni kontingent“. Pročitaj „Predlog po pravilima“ i pritisni „Primeni predlog“. Brojeve posle menjaš plus i minus. Kratak red kaže ako je kreveta manje nego gostiju.",
+   "no": "Ne zna cene ni šta hotel zaista ima; predlog je samo polazna tačka.",
+   "d": "Računa se na tvom uređaju iz putnika; ništa se ne šalje.",
+   "path": "Sobe, Izmeni kontingent, Primeni predlog",
+   "line": "52 učenika i 4 nastavnika: predlog primenjen, jedna trokrevetna ispravljena."
+  },
+  "en": {
+   "n": "Allotment suggestion",
+   "s": "How many rooms to ask for",
+   "is": "The Allotment sheet shows “Suggested by the rules”: a number of rooms per type based on the travelers. “Use suggestion” fills the numbers in.",
+   "pb": "Planner before the first request to the hotel",
+   "pt": "A school from Kragujevac has 52 pupils and 4 teachers. The planner does not want to count on paper, applies the suggestion and corrects one triple room.",
+   "tm": "Open “Edit allotment”. Read “Suggested by the rules” and press “Use suggestion”. Then adjust with plus and minus. A short line tells you when there are fewer beds than guests.",
+   "no": "It does not know prices or what the hotel really has; the suggestion is only a starting point.",
+   "d": "Calculated on your device from the travelers; nothing is sent.",
+   "path": "Rooms, Edit allotment, Use suggestion",
+   "line": "52 pupils and 4 teachers: suggestion applied, one triple room corrected."
+  }
+ },
+ {
+  "id": "sobe-upit-hotelu",
+  "feat": "SO09",
+  "tier": "on",
+  "needs": "none",
+  "open": "#/sobe",
+  "kw": {
+   "sr": "upit hotelu za sobe pošalji upit e-mail viber whatsapp kopiraj tekst",
+   "en": "room request to hotel send e-mail viber whatsapp copy text"
+  },
+  "doc": [],
+  "rid": null,
+  "sr": {
+   "n": "Upit hotelu za sobe",
+   "s": "Tekst sa brojem soba",
+   "is": "Pripremi poruku „Upit za sobe“ sa brojem soba po tipu, bez imena. Šalješ je sam preko e-maila, Vibera, WhatsApp-a ili je kopiraš.",
+   "pb": "Planer koji traži ponudu od više hotela",
+   "pt": "Planer za izlet u Sokobanju pošalje isti upit dvama hotelima. Tekst traži potvrdu raspoloživosti, cene i roka opcije, a imena đaka u njemu nema.",
+   "tm": "U Kontingentu pritisni „Pošalji upit hotelu“ i izaberi e-mail, Viber, WhatsApp ili Kopiraj tekst. Otvara se tvoja aplikacija sa gotovim tekstom; ti pritisneš slanje.",
+   "no": "TOMA ništa ne šalje sama i ne beleži odgovor hotela; status Traženo ili Potvrđeno menjaš ti.",
+   "d": "Tekst nastaje na tvom uređaju i ide kroz aplikaciju koju izabereš; u njemu su samo brojevi soba.",
+   "path": "Sobe, Izmeni kontingent, Pošalji upit",
+   "line": "Isti upit za sobe poslat Viberom u dva hotela."
+  },
+  "en": {
+   "n": "Room request to the hotel",
+   "s": "A text with the room counts",
+   "is": "Prepares a “Room request” message with the number of rooms per type, no names. You send it yourself by e-mail, Viber, WhatsApp, or copy it.",
+   "pb": "Planner asking several hotels for an offer",
+   "pt": "For a day trip to Sokobanja the planner sends the same request to two hotels. The text asks for availability, price and option deadline, and has no pupils’ names.",
+   "tm": "In the Allotment press “Send request to hotel” and choose E-e-mail, Viber, WhatsApp or Copy text. Your own app opens with the text ready; you press send.",
+   "no": "TOMA sends nothing by itself and does not record the hotel’s answer; you change Requested or Confirmed yourself.",
+   "d": "The text is made on your device and goes through the app you choose; it holds only room counts.",
+   "path": "Rooms, Edit allotment, Send request",
+   "line": "Same room request sent by Viber to two hotels."
+  }
+ },
+ {
+  "id": "sobe-brojevi",
+  "feat": "SO10",
+  "tier": "on",
+  "needs": "none",
+  "open": "#/sobe",
+  "kw": {
+   "sr": "brojevi soba nalepi listu hotela upiši redom sačuvaj brojeve",
+   "en": "room numbers paste hotel list fill in order save numbers"
+  },
+  "doc": [],
+  "rid": null,
+  "sr": {
+   "n": "Brojevi soba",
+   "s": "Pravi brojevi kad ih hotel pošalje",
+   "is": "Dok hotel ne javi brojeve, sobe se vode kao „Dvokrevetna 1, 2, 3…“. Kasnije nalepiš listu brojeva i gosti ostaju gde jesu.",
+   "pb": "Recepcija i planer dan pred dolazak",
+   "pt": "Hotel u Zlatiboru pošalje brojeve soba tek uveče. Planer nalepi „201, 202, 203…“, TOMA ih upiše redom, a đaci ostaju u svojim sobama; menja se samo broj.",
+   "tm": "U „Hotel i tipovi soba“ otvori Brojevi soba. Nalepi listu koju je poslao hotel ili pritisni „Upiši redom“, izmeni po potrebi i „Sačuvaj brojeve“. Dvostruki broj te upozori.",
+   "no": "Ne čita fajl hotela; nalepljujem tekst ili upisuješ ručno.",
+   "d": "Brojevi su deo plana na tvom uređaju, a sa Drive-om i na tvom Drive-u.",
+   "path": "Sobe, Brojevi soba",
+   "line": "Hotel poslao 201 do 220 uveče; nalepljeno, đaci ostali u sobama."
+  },
+  "en": {
+   "n": "Room numbers",
+   "s": "Real numbers once the hotel sends them",
+   "is": "Until the hotel gives numbers, rooms are called “Double 1, 2, 3…”. Later you paste the list of numbers and guests stay where they are.",
+   "pb": "Reception and planner the day before arrival",
+   "pt": "A Zlatibor hotel sends room numbers only in the evening. The planner pastes “201, 202, 203…”, TOMA fills them in order, and the pupils stay in their rooms; only the number changes.",
+   "tm": "In “Hotel & room types” open Room numbers. Paste the list the hotel sent or press “Fill in order”, edit if needed and “Save numbers”. A duplicate number warns you.",
+   "no": "It does not read the hotel’s file; you paste text or type the numbers.",
+   "d": "The numbers are part of the plan on your device, and with Drive on your Drive.",
+   "path": "Rooms, Room numbers",
+   "line": "Hotel sent 201 to 220 in the evening; pasted, pupils stayed in their rooms."
+  }
+ },
+ {
+  "id": "sobe-kuhinja",
+  "feat": "SO11",
+  "tier": "on",
+  "needs": "none",
+  "open": "#/sobe",
+  "kw": {
+   "sr": "kuhinja lista za kuhinju alergije vegetarijanci broj gostiju pošalji hotelu",
+   "en": "kitchen list allergies vegetarians guest count send to hotel"
+  },
+  "doc": [
+   "lista-za-kuhinju-primer.xlsx"
+  ],
+  "rid": null,
+  "sr": {
+   "n": "Lista za kuhinju",
+   "s": "Gosti, vegetarijanci, alergije",
+   "is": "Pregled za kuhinju: broj gostiju, vegetarijanci i alergije po imenu i po grupama. Hotelu ide kao tekst, a u Podacima je Excel ili štampa.",
+   "pb": "Kuhinja hotela koja mora da zna za alergije",
+   "pt": "Dan pre dolaska u Vrnjačku Banju planer pošalje kuhinji broj gostiju i troje đaka sa alergijom na orahe. Telefoni i drugi podaci ostaju u agenciji.",
+   "tm": "Pritisni Kuhinja, pogledaj brojeve i alergije, pa „Pošalji hotelu“: E-mail, Viber, WhatsApp ili Kopiraj tekst. Excel ili štampu iste liste pravi Podaci › Dokumenti i izvoz.",
+   "no": "Ne šalje sama; hotel dobija samo brojeve i imena gostiju sa alergijom. Obične beleške ne idu. PDF: štampa iz pregledača.",
+   "d": "Lista nastaje na tvom uređaju; hotelu ide samo ono što pošalješ.",
+   "path": "Sobe, Kuhinja, Pošalji hotelu",
+   "line": "Kuhinji poslato: 46 gostiju, 3 vegetarijanca, 2 alergije na orahe."
+  },
+  "en": {
+   "n": "Kitchen list",
+   "s": "Guests, vegetarians, allergies",
+   "is": "For the hotel kitchen: guest count, vegetarians and allergies by name and group. Sent as text; in Data it is Excel or print.",
+   "pb": "Hotel kitchen that must know about allergies",
+   "pt": "The day before arriving in Vrnjačka Banja the planner sends the kitchen the guest count and three pupils with a nut allergy. Phones and other details stay with the agency.",
+   "tm": "Press Kitchen, check counts and allergies, then “Send to the hotel”: E-e-mail, Viber, WhatsApp or Copy text. Excel or print of the same list comes from Data › Documents and export.",
+   "no": "It sends nothing itself; the hotel gets only counts and names of guests with an allergy. Ordinary notes stay out. PDF: print from the browser.",
+   "d": "The list is made on your device; the hotel gets only what you send.",
+   "path": "Rooms, Kitchen, Send to the hotel",
+   "line": "Sent to kitchen: 46 guests, 3 vegetarians, 2 nut allergies."
+  }
+ },
+ {
+  "id": "sobe-zauzetost",
+  "feat": "SO12",
+  "tier": "on",
+  "needs": "none",
+  "open": "#/sobe",
+  "kw": {
+   "sr": "zauzetost hotela broj kreveta popunjenost prijava odjava zvezdice",
+   "en": "hotel occupancy beds taken check in check out stars"
+  },
+  "doc": [],
+  "rid": null,
+  "sr": {
+   "n": "Zauzetost hotela",
+   "s": "Koliko kreveta je zauzeto",
+   "is": "Pregled hotela: „N od M kreveta“, prijava i odjava, zvezdice. Na telefonu u „Hotel i tipovi soba“, na računaru u levoj koloni.",
+   "pb": "Planer koji brzo proverava da li je sve smešteno",
+   "pt": "Pre poziva hotelu planer otvori pregled i vidi 46 od 48 kreveta, prijavu u petak i odjavu u nedelju. Ima dva slobodna kreveta za kasne prijave.",
+   "tm": "Otvori „Hotel i tipovi soba“ na telefonu ili pogledaj levu kolonu na računaru. Vidiš zauzete krevete, datume prijave i odjave i raspored po tipovima soba.",
+   "no": "Ne čita stvarnu zauzetost od hotela; brojevi dolaze iz tvog plana.",
+   "d": "Računa se iz plana na tvom uređaju.",
+   "path": "Sobe, Hotel i tipovi soba",
+   "line": "46 od 48 kreveta zauzeto, prijava petak, odjava nedelja."
+  },
+  "en": {
+   "n": "Hotel occupancy",
+   "s": "How many beds are taken",
+   "is": "Hotel overview: “N of M beds”, check-in and check-out, stars. On the phone under “Hotel & room types”, on desktop in the left column.",
+   "pb": "Planner quickly checking that everyone is housed",
+   "pt": "Before calling the hotel the planner opens the overview: 46 of 48 beds, check-in Friday, check-out Sunday. Two free beds remain for late sign-ups.",
+   "tm": "Open “Hotel & room types” on the phone or look at the left column on desktop. You see beds taken, check-in and check-out dates and the split by room type.",
+   "no": "It does not read real occupancy from the hotel; the numbers come from your plan.",
+   "d": "Calculated from the plan on your device.",
+   "path": "Rooms, Hotel & room types",
+   "line": "46 of 48 beds taken, check-in Friday, check-out Sunday."
+  }
+ }
+]

@@ -24,6 +24,8 @@ import enSet from './i18n-set.en.js';
 import srConn from './i18n-conn.sr.js'; // Povezivanja texts
 import enConn from './i18n-conn.en.js';
 import srGuide from './i18n-guide.sr.js'; // screen guide (K)
+import srGuide2 from './i18n-guide2.sr.js'; // screen guide, release 2: the feature cards (generated)
+import enGuide2 from './i18n-guide2.en.js';
 import enGuide from './i18n-guide.en.js';
 import srHc from './i18n-hc.sr.js'; // Katalog hotela texts
 import enHc from './i18n-hc.en.js';
@@ -975,7 +977,7 @@ const en = {
 Object.assign(sr, srIntake); Object.assign(en, enIntake); Object.assign(sr, srTpl); Object.assign(en, enTpl); Object.assign(sr, srFu); Object.assign(en, enFu); Object.assign(sr, srFn); Object.assign(en, enFn); Object.assign(sr, srRc); Object.assign(en, enRc);
 Object.assign(sr, srTrips); Object.assign(en, enTrips);
 Object.assign(sr, srTour); Object.assign(en, enTour);
-Object.assign(sr, srSet); Object.assign(en, enSet); Object.assign(sr, srConn); Object.assign(en, enConn); Object.assign(sr, srGuide); Object.assign(en, enGuide); Object.assign(sr, srHc); Object.assign(en, enHc);
+Object.assign(sr, srSet); Object.assign(en, enSet); Object.assign(sr, srConn); Object.assign(en, enConn); Object.assign(sr, srGuide); Object.assign(en, enGuide); Object.assign(sr, srGuide2); Object.assign(en, enGuide2); Object.assign(sr, srHc); Object.assign(en, enHc);
 Object.assign(sr, srAn); Object.assign(en, enAn);
 Object.assign(sr, srCx); Object.assign(en, enCx);
 export const DICTS = { sr, en };

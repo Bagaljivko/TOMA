@@ -1,0 +1,688 @@
+[
+ {
+  "id": "pregled-putovanje",
+  "feat": "PR01",
+  "tier": "on",
+  "needs": "none",
+  "open": "#/pregled",
+  "kw": {
+   "sr": "izmeni putovanje naziv odredište datum polazak agencija licenca šta poneti napomene",
+   "en": "edit trip name destination date agency licence what to bring notes"
+  },
+  "doc": [],
+  "rid": null,
+  "sr": {
+   "n": "Izmeni putovanje",
+   "s": "Naziv, datumi, agencija i napomene",
+   "is": "Osnovni podaci putovanja na jednom mestu: naziv, odredište, datumi, agencija i šta poneti. Koriste ih rute i sve stranice koje deliš.",
+   "pb": "Planer: da se podaci upišu samo jednom",
+   "pt": "Razredna sprema Zlatibor. Planer jednom upiše odredište, polazak u 6:30, dolazak 15 minuta ranije i šta deca nose. Isti podaci pojave se u rutama, na listu za vozača i na stranici za roditelje.",
+   "tm": "Dodirni olovku u naslovu Pregleda (ili „Dodaj podatke o putovanju“). Upiši naziv, odredište, polazak i povratak, najraniji polazak, dolazak u hotel najkasnije, agenciju, telefon i licencu, „Šta poneti“ i napomene.",
+   "no": "Ne proverava da li je licenca važeća i ne menja podatke sam.",
+   "d": "Ostaje u planu na tvom uređaju, a po želji na tvom Google Drive-u. Šalje se samo kad pošalješ link.",
+   "path": "Pregled, olovka pored naziva",
+   "line": "Zlatibor, 3 dana, polazak 6:30, dolazak u hotel najkasnije 15:00, deca nose papuče i kabanicu."
+  },
+  "en": {
+   "n": "Edit trip",
+   "s": "Name, dates, agency and notes",
+   "is": "The basic trip details in one place: name, destination, dates, agency and what to bring. Routes and every page you share use them.",
+   "pb": "Planner: enter the details only once",
+   "pt": "A teacher is preparing Zlatibor. The planner enters the destination, a 6:30 departure, arrival 15 minutes early and what the kids pack once. The same details appear in routes, on the driver sheet and on the parents' page.",
+   "tm": "Tap the pencil in the Overview title (or \"Add trip details\"). Enter name, destination, departure and return, earliest departure, latest hotel arrival, agency, phone and licence, \"What to bring\" and notes.",
+   "no": "It does not check that the licence is valid and never changes the details by itself.",
+   "d": "Stays in the plan on your device, optionally on your Google Drive. It is sent only when you send a link.",
+   "path": "Overview, pencil next to the name",
+   "line": "Zlatibor, 3 days, departure 6:30, hotel by 15:00 at the latest, kids bring slippers and a raincoat."
+  }
+ },
+ {
+  "id": "pregled-izgled",
+  "feat": "PR02",
+  "tier": "on",
+  "needs": "none",
+  "open": "#/pregled",
+  "kw": {
+   "sr": "logo boja agencije izgled stranice brend vodič roditelji vozač",
+   "en": "agency logo colour branding pages guide parents driver"
+  },
+  "doc": [],
+  "rid": "N8b",
+  "sr": {
+   "n": "Izgled stranica agencije",
+   "s": "Logo i boja na deljenim stranicama",
+   "is": "Izaberi logo i boju agencije. Pojavljuju se na stranici za vodiča i roditelje, da stranice liče na tvoju agenciju.",
+   "pb": "Agencija: da stranice izgledaju kao tvoje",
+   "pt": "Mala agencija iz Kragujevca šalje isti link svakoj grupi. Planer doda logo i plavu boju, pa vodič vidi logo i boju, roditelji naziv i boju. Vozačev list ostaje neutralan, jer vozi i za druge.",
+   "tm": "U listu „Putovanje“ izaberi logo (PNG ili JPG, smanji se na uređaju) i boju agencije. Prekidač „Boja i na listu za vozača“ uključuje boju i vozaču. Logo ukloniš jednim dodirom.",
+   "no": "Logo nije na stranici za roditelje, samo naziv i boja; link mora da ostane kratak za QR.",
+   "nx": "logo i na stranici za roditelje",
+   "d": "Logo se pravi na ovom uređaju i ide uz list za vodiča. Ne stavljaj fotografije ljudi.",
+   "path": "Pregled, olovka, Izgled stranica agencije",
+   "line": "Plava boja i logo agencije na listu za vodiča; vozač vidi samo naziv."
+  },
+  "en": {
+   "n": "Agency page look",
+   "s": "Logo and colour on shared pages",
+   "is": "Choose your agency logo and colour. They appear on the guide and parents' pages, so the pages look like your agency.",
+   "pb": "Agency: pages that look like yours",
+   "pt": "A small agency in Kragujevac sends the same kind of link to every group. The planner adds a logo and blue colour: the guide sees logo and colour, parents see name and colour. The driver sheet stays neutral.",
+   "tm": "In the Trip sheet pick a logo (PNG or JPG, shrunk on your device) and an agency colour. The switch \"Colour on the driver's sheet too\" adds the colour for the driver. Remove the logo with one tap.",
+   "no": "The logo is not on the parents' page, only name and colour; the link must stay short for the QR.",
+   "nx": "a logo on the parents' page too",
+   "d": "The logo is made on this device and travels with the guide's sheet. Do not use photos of people.",
+   "path": "Overview, pencil, Agency page look",
+   "line": "Blue colour and agency logo on the guide's sheet; the driver sees only the name."
+  }
+ },
+ {
+  "id": "pregled-spremnost",
+  "feat": "PR03",
+  "tier": "on",
+  "needs": "none",
+  "open": "#/pregled",
+  "kw": {
+   "sr": "spremnost putovanja procenat šta fali provera problemi bez sobe bez vozila vodič",
+   "en": "trip readiness percent what is missing check problems no room no vehicle guide"
+  },
+  "doc": [],
+  "rid": "E12",
+  "sr": {
+   "n": "Spremnost putovanja",
+   "s": "Procenat i šta još fali",
+   "is": "Procenat spremnosti i lista svega što fali, svaki red sa dugmetom koje vodi na rešenje. Proverava se posle svake izmene.",
+   "pb": "Planer: da ništa ne promakne pred polazak",
+   "pt": "Dva dana pred polazak na Tara planer vidi 85%. Piše da troje dece nema sobu, jedna grupa nema vodiča i da mesto polaska nema lokaciju. Svaki red vodi pravo tamo gde se rešava.",
+   "tm": "Na Pregledu čitaš procenat i redove: bez prevoza, soba u grešci, bez sobe, vozač prekoračuje sate, mesto ili hotel bez lokacije, grupa bez vodiča, zastareo link, bez broja dokumenta, dete bez telefona roditelja. Dodirni dugme u redu.",
+   "no": "Ne proverava propise koje ne zna i ne podseća te sama; još ne gleda povratak.",
+   "nx": "provera povratka i izleta u spremnosti",
+   "d": "Računa se na tvom uređaju iz plana; ništa se ne šalje.",
+   "path": "Pregled, Spremnost putovanja",
+   "line": "85%: troje dece bez sobe, jedna grupa bez vodiča, polazak bez lokacije."
+  },
+  "en": {
+   "n": "Trip readiness",
+   "s": "Percent and what is still missing",
+   "is": "A readiness percent and a list of everything missing, each row with a button to the fix. It is checked after every change.",
+   "pb": "Planner: nothing slips through before departure",
+   "pt": "Two days before leaving for Tara the planner sees 85%. Three children have no room, one group has no guide and the departure place has no location. Each row leads straight to where it is fixed.",
+   "tm": "On the Overview read the percent and rows: no transport, room error, no room, driver over hours, place or hotel without location, group without guide, outdated link, no document number, child without parent phone. Tap the button in a row.",
+   "no": "It does not check rules it does not know and does not remind you by itself; it does not look at the return yet.",
+   "nx": "checks of the return and day trips in readiness",
+   "d": "Calculated on your device from the plan; nothing is sent.",
+   "path": "Overview, Trip readiness",
+   "line": "85%: three children without a room, one group without a guide, departure without a location."
+  }
+ },
+ {
+  "id": "pregled-sati",
+  "feat": "PR04",
+  "tier": "on",
+  "needs": "none",
+  "open": "#/pregled",
+  "kw": {
+   "sr": "sati vožnje vozač pauza AETR 45 minuta 9 sati dnevno odmor",
+   "en": "driver hours break AETR 45 minutes 9 hours daily rest"
+  },
+  "doc": [],
+  "rid": "E9",
+  "sr": {
+   "n": "Provera sati vožnje",
+   "s": "Upozorenje kad vozač nema pauzu",
+   "is": "Spremnost upozori kad vozač vozi bez pauze od 45 minuta (ili 15 pa 30) ili preko 9 sati dnevno, uz dugme „Prikaži rutu“.",
+   "pb": "Planer i vozač: bez umornog vozača na putu",
+   "pt": "Autobus iz Subotice za Kopaonik vozi skoro pet sati bez zastoja. Spremnost javi da vozač nema pauzu, planer doda stanicu u Kragujevcu i upozorenje nestane.",
+   "tm": "Na Pregledu u Spremnosti pogledaj red o satima vožnje. Dodirni „Prikaži rutu“, dodaj pauzu ili stanicu, i proveri ponovo. Preko 9 sati dnevno je upozorenje, preko 10 h greška.",
+   "no": "Ne računa odmor između dana i ne zamenjuje tahograf; granice, kao u AETR-u, proveri sam.",
+   "nx": "dnevni odmor vozača između dana",
+   "d": "Računa se na uređaju iz ruta; ništa se ne šalje.",
+   "path": "Pregled, Spremnost, Prikaži rutu",
+   "line": "Subotica–Kopaonik bez pauze duže od 4,5 sata: dodaj stanicu u Kragujevcu."
+  },
+  "en": {
+   "n": "Driver hours check",
+   "s": "A warning when the driver has no break",
+   "is": "Readiness warns when a driver drives without a 45-minute break (or 15 then 30) or over 9 hours a day, with a \"Show route\" button.",
+   "pb": "Planner and driver: no tired driver on the road",
+   "pt": "A coach from Subotica to Kopaonik drives almost five hours without a stop. Readiness says the driver has no break, the planner adds a stop in Kragujevac and the warning goes away.",
+   "tm": "On the Overview look at the driving-hours row in Readiness. Tap \"Show route\", add a break or a stop and check again. Over 9 hours a day is a warning, over 10 h an error.",
+   "no": "It does not count rest between days and does not replace the tachograph; check the limits yourself.",
+   "nx": "the driver's daily rest between days",
+   "d": "Calculated on the device from the routes; nothing is sent.",
+   "path": "Overview, Readiness, Show route",
+   "line": "Subotica to Kopaonik without a break over 4.5 hours: add a stop in Kragujevac."
+  }
+ },
+ {
+  "id": "pregled-trake",
+  "feat": "PR05",
+  "tier": "on",
+  "needs": "none",
+  "open": "#/pregled",
+  "kw": {
+   "sr": "prevoz smeštaj vodiči trake spremnosti koliko putnika ima vozilo sobu",
+   "en": "transport accommodation guides bars how many travelers have vehicle room"
+  },
+  "doc": [],
+  "rid": "E5",
+  "sr": {
+   "n": "Prevoz, smeštaj, vodiči",
+   "s": "Tri trake: ko je već rešen",
+   "is": "Tri trake pokazuju koliko putnika ima vozilo, koliko ima sobu i koliko grupa ima vodiča. Dodir vodi na Rute, Sobe ili Grupe.",
+   "pb": "Planer: brz pogled šta je pokriveno",
+   "pt": "Za izlet penzionera u Sokobanju planer vidi: prevoz 40/40, smeštaj 16/40, vodiči 1/2. Dodirne Sobe i nastavlja.",
+   "tm": "Pogledaj tri trake na Pregledu. Ako nešto nije puno, dodirni traku: Prevoz otvara Rute, Smeštaj Sobe, Vodiči Grupe. Ne moraš da tražiš gde je problem.",
+   "no": "Ne rešava ništa sam; pokazuje stanje, a rasporedi putnika radiš ti ili Optimizuj.",
+   "nx": "stavke soba preko kontingenta hotela",
+   "d": "Računa se na uređaju iz plana; ništa se ne šalje.",
+   "path": "Pregled, trake Prevoz, Smeštaj, Vodiči",
+   "line": "Prevoz 40/40, smeštaj 16/40, vodiči 1/2."
+  },
+  "en": {
+   "n": "Transport, rooms, guides",
+   "s": "Three bars: what is already covered",
+   "is": "Three bars show travelers with a vehicle, travelers with a room and groups with a guide. A tap opens Routes, Rooms or Groups.",
+   "pb": "Planner: a quick look at what is covered",
+   "pt": "For a seniors' trip to Sokobanja the planner sees transport 40/40, rooms 16/40, guides 1 of 2. One tap on Rooms and the assigning continues.",
+   "tm": "Look at the three bars on the Overview. If one is not full, tap it: Transport opens Routes, Rooms opens Rooms, Guides opens Groups. No need to hunt for the problem.",
+   "no": "It fixes nothing by itself; it shows the state, and you or Optimize do the assigning.",
+   "nx": "room checks against the hotel's allotment",
+   "d": "Calculated on the device from the plan; nothing is sent.",
+   "path": "Overview, Transport, Rooms, Guides bars",
+   "line": "Transport 40/40, rooms 16/40, guides 1/2."
+  }
+ },
+ {
+  "id": "pregled-polasci",
+  "feat": "PR06",
+  "tier": "on",
+  "needs": "none",
+  "open": "#/pregled",
+  "kw": {
+   "sr": "polasci vozila vreme polaska relacija vozilo puno ima mesta",
+   "en": "departures vehicles departure time route vehicle full seats left"
+  },
+  "doc": [],
+  "rid": null,
+  "sr": {
+   "n": "Polasci",
+   "s": "Vozila, vreme i popunjenost",
+   "is": "Lista vozila sa vremenom polaska, relacijom i oznakom „Vozilo puno“ ili „Ima mesta“.",
+   "pb": "Planer: da vidi ko kreće kada",
+   "pt": "Tri autobusa kreću ujutru ka Nišu: prvi u 6:00 iz Beograda, drugi u 6:30. Na Pregledu planer odmah vidi da je prvi pun, a u drugom ima mesta za još petoro.",
+   "tm": "Pogledaj Polaske na Pregledu: svako vozilo ima vreme, relaciju i oznaku popunjenosti. Dodirni vozilo da otvoriš Rute.",
+   "no": "Ne menja vreme polaska; njega postavljaš u rutama.",
+   "d": "Čita se iz plana na uređaju; ništa se ne šalje.",
+   "path": "Pregled, Polasci",
+   "line": "06:00 Beograd–Niš, vozilo puno; 06:30 drugi autobus, ima mesta."
+  },
+  "en": {
+   "n": "Departures",
+   "s": "Vehicles, times and how full",
+   "is": "A list of vehicles with departure time, route and a \"Vehicle full\" or \"Seats left\" label.",
+   "pb": "Planner: see who leaves when",
+   "pt": "Three coaches leave in the morning for Nis: the first at 6:00 from Belgrade, the second at 6:30. On the Overview the planner sees the first is full and the second has room for five more.",
+   "tm": "Look at Departures on the Overview: each vehicle has a time, route and fullness label. Tap a vehicle to open Routes.",
+   "no": "It does not change departure times; you set them in routes.",
+   "d": "Read from the plan on the device; nothing is sent.",
+   "path": "Overview, Departures",
+   "line": "06:00 Belgrade-Nis, vehicle full; 06:30 second coach, seats left."
+  }
+ },
+ {
+  "id": "pregled-program",
+  "feat": "PR07",
+  "tier": "on",
+  "needs": "none",
+  "open": "#/pregled",
+  "kw": {
+   "sr": "program po danima dani putovanja izleti povratak proveri spremno nije napravljen",
+   "en": "day by day program trip days excursions return check ready not made"
+  },
+  "doc": [],
+  "rid": null,
+  "sr": {
+   "n": "Program po danima",
+   "s": "Svaki dan putovanja na jednom mestu",
+   "is": "Dani putovanja: polazak, dani na odredištu, izleti i povratak, svaki sa oznakom „proveri“, „spremno“ ili „nije napravljen“.",
+   "pb": "Planer: da nijedan dan ne ostane prazan",
+   "pt": "Za Zlatibor od tri dana planer vidi polazak spreman, izlet na Stopića pećinu označen „proveri“, a povratak „nije napravljen“. Dodirne dan i dopuni ga.",
+   "tm": "Pogledaj dane na Pregledu i oznake. Dodirni dan da ga otvoriš u Rutama. Oznake pokazuju gde još treba posla.",
+   "no": "Ne pravi program sam i ne zna šta je zakazano van TOME.",
+   "d": "Dani su deo plana na uređaju, a po želji i na tvom Google Drive-u.",
+   "path": "Pregled, Program po danima",
+   "line": "Dan 1 polazak spreman, dan 2 izlet proveri, povratak nije napravljen."
+  },
+  "en": {
+   "n": "Program by day",
+   "s": "Every trip day in one place",
+   "is": "The trip's days: departure, days at the destination, excursions and return, each marked \"check\", \"ready\" or \"not made\".",
+   "pb": "Planner: no day left empty",
+   "pt": "On a three-day Zlatibor trip the planner sees departure ready, the Stopica cave excursion marked \"check\" and the return \"not made\". One tap on a day and it gets finished.",
+   "tm": "Look at the days on the Overview and their labels. Tap a day to open it in Routes. The labels show where work is still needed.",
+   "no": "It does not make the program by itself and does not know what is booked outside TOMA.",
+   "d": "Days are part of the plan on your device, optionally on your Google Drive.",
+   "path": "Overview, Program by day",
+   "line": "Day 1 departure ready, day 2 excursion check, return not made."
+  }
+ },
+ {
+  "id": "pregled-zadaci",
+  "feat": "PR08",
+  "tier": "on",
+  "needs": "none",
+  "open": "#/pregled",
+  "kw": {
+   "sr": "zadaci beleške rok kasni podsetnik tim planera lista obaveza",
+   "en": "tasks notes deadline overdue reminder planner team to-do list"
+  },
+  "doc": [],
+  "rid": null,
+  "sr": {
+   "n": "Zadaci i beleške",
+   "s": "Lista obaveza samo za tim",
+   "is": "Zadaci sa rokom (kasni se označi) i beleške na Pregledu i u svakoj grupi. Vidi ih samo tim planera.",
+   "pb": "Planer: da ne zaboravi poziv ili uplatu",
+   "pt": "Planer upiše „nazvati hotel u Vrnjcima do petka“ i „pozvati majku Marka“. Kad rok prođe, zadatak piše „kasni“. Roditelji i vozač to nikad ne vide.",
+   "tm": "Na kartici dodaj zadatak i rok, štikliraj kad je gotov, upiši belešku. Isti zadaci su i u svakoj grupi. Ne ulaze u linkove ni u procenat spremnosti.",
+   "no": "Ne šalje podsetnike niti zove nikoga; obaveze proveravaš ti.",
+   "d": "Samo tim planera; ne ide u linkove za vozača, vodiča ni roditelje.",
+   "path": "Pregled, Zadaci i beleške",
+   "line": "Nazvati hotel u Vrnjcima do petka; kasni jedan zadatak."
+  },
+  "en": {
+   "n": "Tasks and notes",
+   "s": "A to-do list for the team only",
+   "is": "Tasks with a deadline (overdue ones are marked) and notes on the Overview and in every group. Only the planner team sees them.",
+   "pb": "Planner: do not forget a call or payment",
+   "pt": "The planner writes \"call the hotel in Vrnjci by Friday\" and \"call Marko's mother\". When the deadline passes the task says \"late\". Parents and the driver never see it.",
+   "tm": "On the card add a task with a deadline, tick it when done, write a note. The same tasks appear in each group. They never go into links or the readiness percent.",
+   "no": "It sends no reminders and calls nobody; you check your own tasks.",
+   "d": "Team only; it does not go into links for the driver, guide or parents.",
+   "path": "Overview, Tasks and notes",
+   "line": "Call the hotel in Vrnjci by Friday; one task is late."
+  }
+ },
+ {
+  "id": "pregled-obavesti",
+  "feat": "PR09",
+  "tier": "on",
+  "needs": "none",
+  "open": "#/pregled?tell=1",
+  "kw": {
+   "sr": "koga obavestiti zastareo list poslat vozač vodič roditelji izmena posle slanja",
+   "en": "who to tell outdated sheet sent driver guide parents change after sending"
+  },
+  "doc": [],
+  "rid": "E23",
+  "sr": {
+   "n": "Koga obavestiti",
+   "s": "Ko drži zastarelu verziju",
+   "is": "Posle slanja vozaču, vodiču ili roditeljima TOMA pamti šta si poslao i pokaže ko ima zastarelu verziju posle izmene plana.",
+   "pb": "Planer: da niko ne vozi po starom planu",
+   "pt": "Planer pošalje vozaču list, pa pomeri polazak na 6:30. Pregled javi da vozač čeka novu verziju. Planer pošalje ponovo i red nestane. Zamenjenom vozaču piše da više ne vozi.",
+   "tm": "Otvori „Koga obavestiti“ sa Pregleda. Vidiš primaoce sa starim listom, „još nije dobio list“ ili „više ne vozi“. Pošalji novu verziju svojom aplikacijom ili označi „Obavešten telefonom“.",
+   "no": "TOMA ništa ne šalje sama i ne piše šta se tačno promenilo.",
+   "nx": "jedna linija o tome šta se promenilo",
+   "d": "Pamti se na uređaju koji je slao; ne ide nikome.",
+   "path": "Pregled, Koga obavestiti",
+   "line": "Vozač: poslato juče, polazak od tada pomeren. Pošalji ponovo."
+  },
+  "en": {
+   "n": "Who to tell",
+   "s": "Who holds an outdated version",
+   "is": "After you send to a driver, guide or parents TOMA remembers what was sent and shows who holds an outdated version after a plan change.",
+   "pb": "Planner: nobody drives by the old plan",
+   "pt": "The planner sends the driver a sheet, then moves departure to 6:30. The Overview says the driver waits for the new version. The planner sends again and the row disappears. A replaced driver is told they no longer drive.",
+   "tm": "Open \"Who to tell\" from the Overview. You see recipients with an old sheet, \"not sent a sheet yet\" or \"no longer drives\". Send the new version from your own app or mark \"Told by phone\".",
+   "no": "TOMA sends nothing by itself and does not say exactly what changed.",
+   "nx": "a one-line note of what changed",
+   "d": "Remembered on the device that sent; it goes to nobody.",
+   "path": "Overview, Who to tell",
+   "line": "Driver: sent yesterday, departure moved since. Send again."
+  }
+ },
+ {
+  "id": "pregled-saveti",
+  "feat": "PR10",
+  "tier": "on",
+  "needs": "none",
+  "open": "#/pregled",
+  "kw": {
+   "sr": "saveti ispod spremnosti kasni sa uplatom podesi gemini prazan plan tihi saveti",
+   "en": "tips under readiness late payment set up gemini empty plan quiet tips"
+  },
+  "doc": [],
+  "rid": null,
+  "sr": {
+   "n": "Saveti ispod spremnosti",
+   "s": "Tihi saveti koji ne kvare procenat",
+   "is": "Kratki saveti ispod spremnosti: kasni uplata, podesi Gemini, prazan plan. Ne spuštaju procenat spremnosti.",
+   "pb": "Planer: blag podsetnik, bez crvenih alarma",
+   "pt": "Penzioner iz Vrnjačke Banje kasni sa ratom. Ispod spremnosti piše „kasni sa uplatom“ uz dugme „Otvori“. Procenat ostaje isti, a planer ima vremena da ga pozove.",
+   "tm": "Pročitaj savet na Pregledu i dodirni dugme uz njega (npr. „Otvori“ vodi na uplate). Savet nestane kad se stanje promeni.",
+   "no": "Ne prisiljava na ništa i ne šalje podsetnik uplatiocu.",
+   "d": "Računa se na uređaju; uplate su samo za tim planera.",
+   "path": "Pregled, ispod Spremnosti",
+   "line": "Kasni sa uplatom 2 putnika. Otvori."
+  },
+  "en": {
+   "n": "Tips under readiness",
+   "s": "Quiet tips that keep the percent",
+   "is": "Short tips under readiness: late payment, set up Gemini, empty plan. They do not lower the readiness percent.",
+   "pb": "Planner: a gentle nudge, no red alarms",
+   "pt": "A senior from Vrnjacka Banja is late with an instalment. Under readiness it says \"late with payment\" with an \"Open\" button. The percent stays the same and the planner has time to call.",
+   "tm": "Read the tip on the Overview and tap its button (for example \"Open\" goes to payments). The tip goes away when the situation changes.",
+   "no": "It forces nothing and does not send a reminder to the payer.",
+   "d": "Calculated on the device; payments are for the planner team only.",
+   "path": "Overview, under Readiness",
+   "line": "2 travelers late with payment. Open."
+  }
+ },
+ {
+  "id": "pregled-plocice",
+  "feat": "PR11",
+  "tier": "on",
+  "needs": "none",
+  "open": "#/pregled",
+  "kw": {
+   "sr": "brze pločice prečice optimizuj rasporedi podaci nalepi tekst profili grupe rute sobe",
+   "en": "quick tiles shortcuts optimize assign data paste text profiles groups routes rooms"
+  },
+  "doc": [],
+  "rid": null,
+  "sr": {
+   "n": "Brze pločice",
+   "s": "Prečice do čestih poslova",
+   "is": "Dugmad Optimizuj, Rasporedi, Podaci, Nalepi tekst i Profili, plus tri velike pločice: Grupe, Rute, Sobe.",
+   "pb": "Planer: bez traženja po meniju",
+   "pt": "Planer na putu dobije spisak đaka u poruci. Sa Pregleda dodirne „Nalepi tekst“, nalepi spisak, pa „Rasporedi“ za sobe. Za dva dodira je gotovo.",
+   "tm": "Dodirni pločicu: Optimizuj otvara Rute, Rasporedi Sobe, Podaci uvoz, Nalepi tekst lepljenje putnika, Profili adresar. Grupe, Rute i Sobe su velike pločice za tri glavna ekrana.",
+   "no": "Pločice samo otvaraju ekran; ništa se ne radi dok ti ne potvrdiš.",
+   "d": "Pločice samo otvaraju ekrane; ništa se ne čuva.",
+   "path": "Pregled, pločice",
+   "line": "Nalepi tekst, pa Rasporedi sobe: dva dodira od poruke do rooming liste."
+  },
+  "en": {
+   "n": "Quick tiles",
+   "s": "Shortcuts to common jobs",
+   "is": "Buttons Optimize, Assign, Data, Paste text and Profiles, plus three big tiles: Groups, Routes, Rooms.",
+   "pb": "Planner: no hunting through menus",
+   "pt": "On the road the planner gets a student list in a message. From the Overview they tap \"Paste text\", paste the list, then \"Assign\" for rooms. Two taps and it is done.",
+   "tm": "Tap a tile: Optimize opens Routes, Assign opens Rooms, Data opens import, Paste text pastes travelers, Profiles opens the address book. Groups, Routes and Rooms are the big tiles for the three main screens.",
+   "no": "Tiles only open a screen; nothing happens until you confirm.",
+   "d": "The tiles only open screens; nothing is stored.",
+   "path": "Overview, tiles",
+   "line": "Paste text, then Assign rooms: two taps from a message to a rooming list."
+  }
+ },
+ {
+  "id": "pregled-koraci",
+  "feat": "PR12",
+  "tier": "on",
+  "needs": "none",
+  "open": "#/pregled",
+  "kw": {
+   "sr": "3 koraka do plana prazan plan počni naziv i datum putnici vozila i hotel grupa ručno",
+   "en": "3 steps to a plan empty plan start name and date travelers vehicles and hotel group by hand"
+  },
+  "doc": [],
+  "rid": null,
+  "sr": {
+   "n": "3 koraka do plana",
+   "s": "Vodič kroz prazan plan",
+   "is": "Prazan plan vodi kroz tri koraka: naziv i datum, putnici, vozila i hotel. Svaki se štiklira kad podaci stignu.",
+   "pb": "Novi planer: da zna odakle da počne",
+   "pt": "Nova koleginica otvori TOMU prvi put. Piše „3 koraka do plana“. Upiše naziv i datum, uveze spisak putnika, pa doda autobus i hotel. Svaki korak se sam štiklira.",
+   "tm": "Prati tri koraka na praznom Pregledu: Naziv i datum, Putnici, Vozila i hotel. Ako više voliš, dodirni „Grupa ručno“ i počni od jedne grupe.",
+   "no": "Ne popunjava ništa umesto tebe i ne pravi primer plana sam.",
+   "d": "Podaci idu u plan na tvom uređaju, po želji na tvom Google Drive-u.",
+   "path": "Pregled (prazan plan)",
+   "line": "Naziv i datum urađeno, putnici čekaju, vozila i hotel čekaju."
+  },
+  "en": {
+   "n": "3 steps to a plan",
+   "s": "A guide through an empty plan",
+   "is": "An empty plan leads you through three steps: name and date, travelers, vehicles and hotel. Each is ticked once data arrives.",
+   "pb": "New planner: know where to start",
+   "pt": "A new colleague opens TOMA for the first time. It says \"3 steps to a plan\". She enters the name and date, imports the traveler list, then adds a coach and a hotel. Each step ticks itself.",
+   "tm": "Follow the three steps on the empty Overview: Name and date, Travelers, Vehicles and hotel. If you prefer, tap \"Group by hand\" and start with one group.",
+   "no": "It fills in nothing for you and does not build a sample plan by itself.",
+   "d": "Data goes into the plan on your device, optionally onto your Google Drive.",
+   "path": "Overview (empty plan)",
+   "line": "Name and date done, travelers waiting, vehicles and hotel waiting."
+  }
+ },
+ {
+  "id": "putovanja-lista",
+  "feat": "PR13",
+  "tier": "on",
+  "needs": "none",
+  "open": "#/putovanja",
+  "kw": {
+   "sr": "putovanja aktivna putovanja otvori više putovanja prebaci putovanje",
+   "en": "trips active trips open several trips switch trip"
+  },
+  "doc": [],
+  "rid": "N9f",
+  "sr": {
+   "n": "Putovanja",
+   "s": "Više putovanja, jedno otvoreno",
+   "is": "Lista aktivnih putovanja sa brojem grupa i putnika i odbrojavanjem. Otvoreno putovanje važi u celoj aplikaciji, samo na ovom uređaju.",
+   "pb": "Agencija: više polazaka u isto vreme",
+   "pt": "Agencija ima Zlatibor u martu i Ohrid u maju. Planer otvori Putovanja, vidi oba sa brojem putnika i odbrojavanjem i dodirne „Otvori“ za Ohrid. Svi ekrani prikazuju Ohrid.",
+   "tm": "Dodirni naziv putovanja pri vrhu ili u bočnoj traci. Na listi aktivnih putovanja dodirni „Otvori“. Otvoreno putovanje označeno je i važi samo na tvom uređaju.",
+   "no": "Kartice ne pokazuju nenaplaćeno ni neposlata obaveštenja.",
+   "nx": "bogatije kartice putovanja sa uplatama i zadacima",
+   "d": "Sva putovanja su u istoj bazi na uređaju, a po želji na tvom Google Drive-u. Izbor otvorenog je samo lokalan.",
+   "path": "Naziv putovanja, Putovanja",
+   "line": "Zlatibor mart, 4 grupe, 112 putnika, za 21 dan; Ohrid maj."
+  },
+  "en": {
+   "n": "Trips",
+   "s": "Several trips, one open",
+   "is": "A list of active trips with group and traveler counts and a countdown. The open trip applies across the app, on this device only.",
+   "pb": "Agency: several departures at once",
+   "pt": "The agency has Zlatibor in March and Ohrid in May. The planner opens Trips, sees both with traveler counts and countdown and taps \"Open\" for Ohrid. Every screen now shows Ohrid.",
+   "tm": "Tap the trip name at the top or in the sidebar. On the list of active trips tap \"Open\". The open trip is marked and applies only on your device.",
+   "no": "Cards do not show unpaid amounts or unsent notices.",
+   "nx": "richer trip cards with payments and tasks",
+   "d": "All trips live in one database on the device, optionally on your Google Drive. Which one is open stays local.",
+   "path": "Trip name, Trips",
+   "line": "Zlatibor March, 4 groups, 112 travelers, in 21 days; Ohrid May."
+  }
+ },
+ {
+  "id": "putovanja-novo",
+  "feat": "PR14",
+  "tier": "on",
+  "needs": "none",
+  "open": "#/putovanja",
+  "kw": {
+   "sr": "novo putovanje prazno iz strukture šablon toma fajl kopija kolega",
+   "en": "new trip blank from structure template toma file copy colleague"
+  },
+  "doc": [],
+  "rid": "N9b",
+  "sr": {
+   "n": "Novo putovanje",
+   "s": "Od nule, iz strukture ili iz fajla",
+   "is": "Napravi novo putovanje: prazno, iz strukture trenutnog (bez putnika i uplata) ili iz .toma fajla koji ti je poslao kolega.",
+   "pb": "Planer: ponovljeno putovanje bez prepisivanja",
+   "pt": "Škola svake godine ide na Zlatibor. Planer pravi novo putovanje iz strukture prošlogodišnjeg: grupe, vozila i hotel su tu, putnika nema. Kolega mu je poslao i šablon u .toma fajlu.",
+   "tm": "Na Putovanjima dodirni „Novo putovanje“, upiši naziv i datume i izaberi: Prazno putovanje, Iz strukture ovog putovanja ili Iz .toma fajla. Postojeća putovanja se ne menjaju.",
+   "no": "Ništa se ne zamenjuje; nema biblioteke šablona, fajl ti mora doći od kolege.",
+   "nx": "adresar agencije za vozače, vodiče i hotele",
+   "d": "Novo putovanje je u istoj bazi na uređaju; .toma fajl se čita lokalno i ne sadrži Gemini ključ.",
+   "path": "Putovanja, Novo putovanje",
+   "line": "Zlatibor 2027 iz strukture prošlogodišnjeg: grupe, vozila, hotel, bez putnika."
+  },
+  "en": {
+   "n": "New trip",
+   "s": "From scratch, structure or a file",
+   "is": "Create a new trip: blank, from the structure of the current one (no travelers or payments), or from a .toma file a colleague sent you.",
+   "pb": "Planner: repeat a trip without retyping",
+   "pt": "A school goes to Zlatibor every year. The planner makes a new trip from last year's structure: groups, vehicles and hotel are there, travelers are not. A colleague also sent a template in a .toma file.",
+   "tm": "On Trips tap \"New trip\", enter a name and dates and choose: Blank trip, From this trip's structure or From a .toma file. Existing trips are not changed.",
+   "no": "Nothing is replaced; there is no template library, a file has to come from a colleague.",
+   "nx": "an agency address book for drivers, guides and hotels",
+   "d": "The new trip is in the same database on the device; the .toma file is read locally and holds no Gemini key.",
+   "path": "Trips, New trip",
+   "line": "Zlatibor 2027 from last year's structure: groups, vehicles, hotel, no travelers."
+  }
+ },
+ {
+  "id": "putovanja-arhiva",
+  "feat": "PR15",
+  "tier": "on",
+  "needs": "none",
+  "open": "#/putovanja",
+  "kw": {
+   "sr": "arhiva arhiviraj vrati iz arhive završeno putovanje stara putovanja",
+   "en": "archive archive trip restore from archive finished trip old trips"
+  },
+  "doc": [],
+  "rid": "N9d",
+  "sr": {
+   "n": "Arhiva",
+   "s": "Završena putovanja sklonjena sa liste",
+   "is": "Završena putovanja idu u arhivu. U njoj se menjaju samo uplate, beleške, zadaci i dnevnik poruka. Vraćaš ih jednim dodirom.",
+   "pb": "Planer: čista lista, a podaci ostaju",
+   "pt": "Maturanti su se vratili iz Soluna pre dva meseca. TOMA predloži „Završeno pre više od N dana“. Planer arhivira putovanje, ali kasnije ipak upiše poslednju uplatu.",
+   "tm": "Na Putovanjima dodirni „Arhiviraj“ (ili prihvati predlog), a u „Arhiva“ vidiš stara. „Vrati iz arhive“ ga vraća među aktivna. Ostalo je zaključano.",
+   "no": "Već poslati linkovi arhiviranog putovanja ne pokazuju da je završeno.",
+   "nx": "poruka na već poslatim linkovima arhiviranog putovanja",
+   "d": "Ostaje u planu na uređaju i na tvom Google Drive-u; arhiviranje ne briše ništa.",
+   "path": "Putovanja, Arhiviraj",
+   "line": "Solun, završeno pre 60 dana: arhivirano, uplate se i dalje menjaju."
+  },
+  "en": {
+   "n": "Archive",
+   "s": "Finished trips out of the list",
+   "is": "Finished trips go to the archive. There only payments, notes, tasks and the message log can change. One tap brings them back.",
+   "pb": "Planner: a clean list, data kept",
+   "pt": "The graduates returned from Thessaloniki two months ago. TOMA suggests \"Finished more than N days ago\". The planner archives the trip but can still enter the last payment later.",
+   "tm": "On Trips tap \"Archive\" (or accept the suggestion); the \"Archive\" filter shows old ones. \"Restore from archive\" puts a trip back among the active ones. Everything else is locked.",
+   "no": "Links already sent for an archived trip do not say it is finished.",
+   "nx": "a notice on already sent links of an archived trip",
+   "d": "Stays in the plan on the device and on your Google Drive; archiving deletes nothing.",
+   "path": "Trips, Archive",
+   "line": "Thessaloniki, finished 60 days ago: archived, payments can still change."
+  }
+ },
+ {
+  "id": "putovanja-brisanje",
+  "feat": "PR16",
+  "tier": "on",
+  "needs": "none",
+  "open": "#/putovanja",
+  "kw": {
+   "sr": "obriši putovanje zauvek brisanje podataka putnika privatnost",
+   "en": "delete trip forever deleting traveler data privacy"
+  },
+  "doc": [],
+  "rid": "N9c",
+  "sr": {
+   "n": "Obriši zauvek",
+   "s": "Trajno brisanje putovanja i podataka",
+   "is": "Briše putovanje sa grupama, putnicima, uplatama i beleškama, na svim tvojim uređajima. Za potvrdu upisuješ naziv putovanja.",
+   "pb": "Planer: da podaci dece ne leže zauvek",
+   "pt": "Putovanje je završeno, računi zatvoreni, a planer ne želi da čuva spisak đaka. Otvori meni putovanja, izabere „Obriši zauvek“ i upiše naziv. Arhiva je bezbednija ako sumnja.",
+   "tm": "Na Putovanjima otvori meni putovanja, dodirni „Obriši zauvek“ i upiši naziv. Ne može da se poništi. Arhiviranje je blaža opcija.",
+   "no": "Ne briše već poslate linkove ni fajlove vodiča na Drive-u; ne nudi sam brisanje posle određenog roka.",
+   "nx": "ponuda brisanja podataka putnika posle određenog roka",
+   "d": "Briše se na svim tvojim uređajima; ostali uređaji mogu tražiti potvrdu.",
+   "path": "Putovanja, meni putovanja, Obriši zauvek",
+   "line": "Zlatibor 2025 obrisan posle upisa naziva; arhiva ostaje za druga putovanja."
+  },
+  "en": {
+   "n": "Delete forever",
+   "s": "Permanently delete a trip and its data",
+   "is": "Deletes the trip with groups, travelers, payments and notes on all your devices. To confirm, you type the trip name.",
+   "pb": "Planner: children's data should not linger",
+   "pt": "The trip is over, invoices closed, and the planner does not want to keep the student list. They open the trip menu, choose \"Delete forever\" and type the name. Archive is safer if in doubt.",
+   "tm": "On Trips open the trip's menu, tap \"Delete forever\" and type the name. It cannot be undone. Archiving is the gentler option.",
+   "no": "It does not delete links already sent or guide files on Drive; it does not offer deletion after a set time.",
+   "nx": "an offer to delete traveler data after a set time",
+   "d": "Deleted on all your devices; other devices may ask for confirmation.",
+   "path": "Trips, trip menu, Delete forever",
+   "line": "Zlatibor 2025 deleted after typing the name; archive stays for other trips."
+  }
+ },
+ {
+  "id": "analitika-pregled",
+  "feat": "PR17",
+  "tier": "on",
+  "needs": "none",
+  "open": "#/analitika",
+  "kw": {
+   "sr": "pregled poslovanja analitika ugovoreno naplaćeno preostalo kasne uplate otkazivanja prazna mesta sezona",
+   "en": "business overview analytics contracted paid remaining late payments cancellations empty seats season"
+  },
+  "doc": [],
+  "rid": "N10c",
+  "sr": {
+   "n": "Pregled poslovanja",
+   "s": "Novac i brojevi po sezonama",
+   "is": "Ugovoreno, naplaćeno, vraćeno, preostalo, kasne uplate, otkazivanja i prazna mesta, po sezoni, statusu i putovanju. Valute se ne sabiraju.",
+   "pb": "Vlasnik i knjigovođa: stanje cele sezone",
+   "pt": "Vlasnik agencije na kraju školske godine otvori Pregled poslovanja. Vidi koliko je ugovoreno i naplaćeno u dinarima i evrima posebno, ko kasni i koliko je mesta ostalo prazno.",
+   "tm": "Na Putovanjima dodirni „Pregled poslovanja“. Izaberi sezonu i Sva, Aktivna ili Arhiva, pa čitaj zbirove i listu „Po putovanjima“.",
+   "no": "Ne računa troškove ni maržu (piše „Bez troškova“) i nema grafikone; nije knjigovodstvo.",
+   "nx": "polje troška po putovanju za prikaz marže",
+   "d": "Računa se na uređaju iz uplata u planu; ništa se ne šalje.",
+   "path": "Putovanja, Pregled poslovanja",
+   "line": "Sezona 2026: ugovoreno 1.800.000 RSD, naplaćeno 1.350.000, kasne 3 uplate."
+  },
+  "en": {
+   "n": "Business overview",
+   "s": "Money and numbers by season",
+   "is": "Contracted, paid, refunded, remaining, late payments, cancellations and empty seats, by season, status and trip. Currencies are never added together.",
+   "pb": "Owner and accountant: the state of the season",
+   "pt": "At the end of the school year the agency owner opens Business overview. They see contracted and paid in dinars and euros separately, who is late and how many seats stayed empty.",
+   "tm": "On Trips tap \"Business overview\". Pick a season and All, Active or Archive, then read the totals and the \"By trip\" list.",
+   "no": "It does not count costs or margin (it says \"No costs\") and has no charts; it is not bookkeeping.",
+   "nx": "a cost field per trip to show margin",
+   "d": "Calculated on the device from payments in the plan; nothing is sent.",
+   "path": "Trips, Business overview",
+   "line": "Season 2026: contracted 1,800,000 RSD, paid 1,350,000, 3 payments late."
+  }
+ },
+ {
+  "id": "analitika-excel",
+  "feat": "PR18",
+  "tier": "on",
+  "needs": "none",
+  "open": "#/analitika",
+  "kw": {
+   "sr": "excel za knjigovođu izvoz xlsx poslovanje po putovanjima",
+   "en": "excel for accountant export xlsx business by trip"
+  },
+  "doc": [],
+  "rid": null,
+  "sr": {
+   "n": "Excel za knjigovođu",
+   "s": "Jedan red po putovanju",
+   "is": "Pregled poslovanja izvezen u Excel: jedan list po valuti, jedan red po putovanju, bez imena putnika.",
+   "pb": "Knjigovođa: brojke bez prepisivanja",
+   "pt": "Knjigovođa traži zbir za prošlu sezonu. Planer u Pregledu poslovanja dodirne „Excel“, sačuva .xlsx i pošalje ga svojom aplikacijom. Imena putnika nisu u fajlu.",
+   "tm": "U Pregledu poslovanja izaberi sezonu i status, pa dodirni „Excel“ ispod liste „Po putovanjima“. Fajl se sačuva na uređaju; šalješ ga ti.",
+   "no": "Nije račun ni knjigovodstvena evidencija; ne šalje fajl sam, a nema PDF.",
+   "d": "Fajl se pravi na uređaju i ostaje kod tebe dok ga ne pošalješ.",
+   "path": "Putovanja, Pregled poslovanja, Excel",
+   "line": "Sezona 2026.xlsx: list RSD, list EUR, po jedan red za svako putovanje."
+  },
+  "en": {
+   "n": "Excel for the accountant",
+   "s": "One row per trip",
+   "is": "Business overview exported to Excel: one sheet per currency, one row per trip, no traveler names.",
+   "pb": "Accountant: figures without retyping",
+   "pt": "The accountant asks for last season's totals. In Business overview the planner taps \"Excel\", saves the .xlsx and sends it from their own app. No traveler names are in the file.",
+   "tm": "In Business overview pick the season and status, then tap \"Excel\" under the \"By trip\" list. The file is saved on your device; you send it.",
+   "no": "It is not an invoice or bookkeeping record; it does not send the file itself, and there is no PDF.",
+   "d": "The file is made on the device and stays with you until you send it.",
+   "path": "Trips, Business overview, Excel",
+   "line": "Season 2026.xlsx: RSD sheet, EUR sheet, one row per trip."
+  }
+ }
+]

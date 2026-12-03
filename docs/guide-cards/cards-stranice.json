@@ -1,0 +1,702 @@
+[
+ {
+  "id": "stranice-kratki",
+  "feat": "ST09",
+  "tier": "on",
+  "needs": "acct",
+  "open": "#/grupe?parents=1",
+  "kw": {
+   "sr": "kratki link roditelji drive stranica za roditelje uvek aktuelan qr kratak",
+   "en": "short link parents drive page always current qr short"
+  },
+  "doc": [],
+  "rid": null,
+  "sr": {
+   "n": "Kratki link za roditelje",
+   "s": "Mali QR i link, uvek sveže",
+   "pb": "Planer: da QR na tabli ostane tačan",
+   "pt": "Planer štampa obaveštenje za osmi razred pred izlet u Sokobanju. Kad se promeni vreme polaska, ne štampa ponovo: isti QR i isti kratki link pokažu novo vreme.",
+   "tm": "Poveži Drive, pa u grupi otvori Stranica za roditelje. Link se pravi sam. Bez Drive-a, bez mreže ili ako je deljenje blokirano, TOMA daje duži samostalan link koji radi isto.",
+   "no": "Ne radi bez Drive-a za kratki oblik. Fajl se opoziva kad obrišeš grupu; istek se ne briše sam pre toga.",
+   "d": "Zapečaćen fajl sa nasumičnim imenom na tvom Drive-u; ključ je samo u linku. U njemu nema imena ni podataka dece.",
+   "k": "Povezan Google Drive",
+   "path": "Grupe, grupa, Stranica za roditelje",
+   "line": "Osmi razred, Sokobanja: isti QR na oglasnoj tabli, a vreme polaska se menja u fajlu.",
+   "is": "Kad je Google Drive povezan, stranica za roditelje je jedan zapečaćen fajl na tvom Drive-u. Link je kratak, a roditelji uvek vide poslednju verziju."
+  },
+  "en": {
+   "n": "Short link for parents",
+   "s": "Small QR and link, always fresh",
+   "pb": "Planner: so the QR on the board stays correct",
+   "pt": "A planner prints the notice for an eighth-grade trip to Sokobanja. When the departure time changes there is no reprint: the same QR and short link show the new time.",
+   "tm": "Connect Drive, then open the parents' page in the group. The link is made by itself. Without Drive, offline, or if sharing is blocked, TOMA gives a longer self-contained link that works the same.",
+   "no": "The short form needs Drive. The file is revoked when you delete the group; expired files are not cleared before that.",
+   "d": "A sealed file with a random name on your Drive; the key is only in the link. It holds no children's names or data.",
+   "k": "A connected Google Drive",
+   "path": "Groups, group, Page for parents",
+   "line": "Eighth grade, Sokobanja: one QR on the notice board, the departure time changes in the file.",
+   "is": "With Google Drive connected, the parents' page is one sealed file on your Drive. The link is short and parents always see the latest version."
+  }
+ },
+ {
+  "id": "stranice-stampa",
+  "feat": "ST10",
+  "tier": "on",
+  "needs": "none",
+  "open": "#/grupe?parents=1",
+  "kw": {
+   "sr": "odštampaj obaveštenje oglasna tabla qr a4 pdf roditelji štampa",
+   "en": "print notice board qr a4 pdf parents print"
+  },
+  "doc": [],
+  "rid": null,
+  "sr": {
+   "n": "Odštampaj obaveštenje",
+   "s": "A4 sa QR kodom za tablu",
+   "pb": "Razredna: da obaveštenje visi i bez telefona",
+   "pt": "Pred izlet u Vrnjačku Banju razredna zalepi obaveštenje na vrata učionice. Roditelji bez Vibera pročitaju polazak, hotel i šta poneti, a ostali skeniraju QR.",
+   "tm": "U grupi otvori Stranica za roditelje i pritisni Odštampaj obaveštenje. Štampa se iz pregledača, uz opciju Sačuvaj kao PDF. List je crno-beli, bez boja.",
+   "no": "Nema posebnog PDF izvoza: štampaš A4 ili čuvaš PDF iz pregledača. Odštampan list se ne ažurira sam.",
+   "d": "List nastaje na tvom uređaju i ide samo na štampač. Nema imena ni podataka dece; piše kad je odštampan i do kad važi.",
+   "path": "Grupe, grupa, Stranica za roditelje, Odštampaj obaveštenje",
+   "line": "Razredna lepi A4 sa QR kodom na vrata učionice pre izleta u Vrnjačku Banju.",
+   "is": "Isto što piše na stranici za roditelje, na jednom A4 listu sa QR kodom, spremno za oglasnu tablu škole ili hotela."
+  },
+  "en": {
+   "n": "Print notice",
+   "s": "A4 with a QR code for the board",
+   "pb": "Class teacher: a notice that hangs without a phone",
+   "pt": "Before a trip to Vrnjacka Banja the class teacher tapes the notice to the classroom door. Parents without Viber read departure, hotel and what to bring; others scan the QR.",
+   "tm": "In the group open the parents' page and press Print notice. It prints from the browser, with Save as PDF as an option. The sheet is black and white, no colours.",
+   "no": "There is no separate PDF export: print A4 or save a PDF from the browser. A printed sheet does not update itself.",
+   "d": "The sheet is built on your device and goes only to the printer. No children's names or data; it shows when it was printed and until when it is valid.",
+   "path": "Groups, group, Page for parents, Print notice",
+   "line": "The class teacher posts an A4 with a QR code on the classroom door before the trip to Vrnjacka Banja.",
+   "is": "The same content as the parents' page on one A4 sheet with a QR code, ready for a school or hotel notice board."
+  }
+ },
+ {
+  "id": "stranice-zastarelo",
+  "feat": "ST15",
+  "tier": "on",
+  "needs": "none",
+  "open": "#/grupe",
+  "kw": {
+   "sr": "stara verzija zastareo link izmena polaska pomeren polazak upozorenje",
+   "en": "old version stale link changed departure moved warning"
+  },
+  "doc": [],
+  "rid": null,
+  "sr": {
+   "n": "Stara verzija i pomeren polazak",
+   "s": "Upozorenje kad se plan promeni",
+   "pb": "Planer: da niko ne ode na staro vreme",
+   "pt": "Autobus za Zlatibor pomeren je na 6:30. U grupi stoji oznaka Link je zastareo. Planer pošalje poruku o izmeni, a roditelj koji otvori stari link vidi da je polazak pomeren.",
+   "tm": "Grupa dobija oznaku Link je zastareo i nudi poruku o izmeni sa novim linkom; šalješ je ti. Na starom listu roditelja piše Ovo je stara verzija, uz dugme Otvori najnoviju.",
+   "no": "Upozorenje se vidi tek kad roditelj ponovo otvori link; poruku o izmeni šalješ ti, TOMA ne šalje.",
+   "d": "Poređenje se radi na tvom uređaju i na telefonu primaoca; nikakav podatak ne ide na server.",
+   "path": "Grupe, grupa, oznaka Link je zastareo",
+   "line": "Polazak za Zlatibor pomeren sa 7:00 na 6:30: planer šalje novi link u roditeljsku grupu.",
+   "is": "Kad izmeniš plan posle slanja, TOMA ti javlja da je link zastareo, a roditelj sa starim linkom vidi upozorenje i dugme za najnoviju stranicu."
+  },
+  "en": {
+   "n": "Old version and moved departure",
+   "s": "A warning when the plan changes",
+   "pb": "Planner: so nobody turns up at the old time",
+   "pt": "The bus to Zlatibor moves to 6:30. The group shows the tag Link out of date. The planner sends a change message, and a parent opening the old link sees the departure moved.",
+   "tm": "The group shows the tag Link out of date and offers a change message with the new link; you send it. A parent's old page says This is an old version, with Open the latest.",
+   "no": "The warning shows only when the parent opens the link again; you send the change message, TOMA does not.",
+   "d": "The comparison runs on your device and on the recipient's phone; no data goes to a server.",
+   "path": "Groups, group, the Link out of date tag",
+   "line": "Departure for Zlatibor moves from 7:00 to 6:30: the planner posts the new link in the parents' group.",
+   "is": "After a plan change TOMA marks the link out of date; a parent with the old link sees a warning and a latest-page button."
+  }
+ },
+ {
+  "id": "stranice-koga",
+  "feat": "ST15",
+  "tier": "on",
+  "needs": "none",
+  "open": "#/pregled?tell=1",
+  "kw": {
+   "sr": "koga obavestiti poslato pa se plan promenio vozač vodič roditelji zastareo list",
+   "en": "who to tell sent then plan changed driver guide parents outdated"
+  },
+  "doc": [],
+  "rid": "E28",
+  "sr": {
+   "n": "Koga obavestiti",
+   "s": "Ko drži staru verziju",
+   "pb": "Planer: da nijedan vozač ne vozi po starom",
+   "pt": "Dan pre polaska promenjena je stanica u Čačku. Planer otvori Koga obavestiti i vidi da vozač autobusa drži staru verziju. Jednim dodirom šalje novi link.",
+   "tm": "Na Pregledu otvori Koga obavestiti. Vidiš vozače, vodiče i roditelje sa starim listom, kad je poslato i dugme Pošalji ponovo. Ako si javio telefonom, označi Obavešten telefonom.",
+   "no": "Ne piše šta se tačno promenilo i nema dugme za poziv vozaču. Beleži samo ono što si poslao iz TOME.",
+   "nx": "tekst šta se promenilo i dugme za poziv vozaču",
+   "d": "Otisak poslate verzije čuva se u planu na tvom uređaju, a ide na Drive ako ga koristiš. Nema podataka putnika.",
+   "path": "Pregled, Koga obavestiti",
+   "line": "Stanica u Čačku promenjena dan pre polaska: planer vidi koji vozač drži staru verziju.",
+   "is": "Spisak ljudi kojima si poslao vozački list, list za vodiča ili stranicu za roditelje, a plan se posle toga promenio."
+  },
+  "en": {
+   "n": "Who to tell",
+   "s": "Who holds an old version",
+   "pb": "Planner: so no driver drives by the old plan",
+   "pt": "The day before departure a stop in Cacak changes. The planner opens Who to tell and sees the bus driver holds an old version. One tap sends the new link.",
+   "tm": "On the Overview open Who to tell. You see drivers, guides and parents holding an old sheet, when it was sent and a Send again button. If you told them by phone, mark Told by phone.",
+   "no": "It does not say what exactly changed and has no call button for the driver. It records only what you sent from TOMA.",
+   "nx": "a note on what changed and a button to call the driver",
+   "d": "A fingerprint of the sent version is kept in the plan on your device, and on Drive if you use it. No traveler data.",
+   "path": "Overview, Who to tell",
+   "line": "A stop in Cacak changes the day before departure: the planner sees which driver holds the old version.",
+   "is": "A list of people you sent a driver sheet, guide's list or parents' page to, where the plan changed after sending."
+  }
+ },
+ {
+  "id": "stranice-gde",
+  "feat": "ST12",
+  "tier": "on",
+  "needs": "none",
+  "open": "#/grupe?parents=1",
+  "kw": {
+   "sr": "gde ulazite izbor mesta polaska roditelj putnik više stanica vreme polaska",
+   "en": "where do you board choose pickup place several stops departure time"
+  },
+  "doc": [],
+  "rid": null,
+  "sr": {
+   "n": "Gde ulazite?",
+   "s": "Putnik bira svoje mesto polaska",
+   "pb": "Planer: manje poziva za mesto i vreme",
+   "pt": "Penzioneri na jednodnevni izlet ulaze u Ćupriji, Jagodini i Kragujevcu. Svaki dodirne svoje mesto i vidi tačno vreme, pa kancelarija ne odgovara na isto pitanje četrdeset puta.",
+   "tm": "Na stranici za roditelje i putnike mesta polaska su već u listi. Mesta dolaze iz ruta; putnik dodirne svoje mesto, a Promeni vraća na izbor.",
+   "no": "Izbor ostaje samo na telefonu putnika; planer ne vidi ko je šta izabrao.",
+   "d": "Izbor se čuva na telefonu putnika i briše se zajedno sa stranicom. Ništa se ne šalje nazad.",
+   "path": "Grupe, grupa, Stranica za putnike, Pogledaj kao putnik",
+   "line": "Penzioneri u Ćupriji, Jagodini i Kragujevcu biraju svoje mesto polaska na istoj stranici.",
+   "is": "Kad grupa polazi sa više mesta, putnik na stranici izabere svoje, pa vidi samo svoje vreme i može da ga doda u kalendar."
+  },
+  "en": {
+   "n": "Where do you board?",
+   "s": "Travelers pick their own pickup place",
+   "pb": "Planner: fewer calls about place and time",
+   "pt": "Seniors on a day trip board in Cuprija, Jagodina and Kragujevac. Each taps their own place and sees the exact time, so the office does not answer the same question forty times.",
+   "tm": "On the parents' and travelers' page the pickup places are already listed. The places come from the routes; the traveler taps their place, and Change returns to the choice.",
+   "no": "The choice stays only on the traveler's phone; the planner does not see who chose what.",
+   "d": "The choice is kept on the traveler's phone and deleted with the page. Nothing is sent back.",
+   "path": "Groups, group, Page for travelers, View as traveler",
+   "line": "Seniors in Cuprija, Jagodina and Kragujevac pick their own pickup place on the same page.",
+   "is": "When the group leaves from several places, a traveler picks theirs on the page, sees only their time and can add it to the calendar."
+  }
+ },
+ {
+  "id": "stranice-kalendar",
+  "feat": "ST13",
+  "tier": "on",
+  "needs": "none",
+  "open": "#/grupe?parents=1",
+  "kw": {
+   "sr": "dodaj u kalendar podsetnik google outlook ics polazak povratak vozač roditelj",
+   "en": "add to calendar reminder google outlook ics departure return driver parent"
+  },
+  "doc": [],
+  "rid": null,
+  "sr": {
+   "n": "Dodaj u kalendar",
+   "s": "Polazak kao podsetnik u telefonu",
+   "pb": "Roditelji i vozač: da ne zaborave polazak",
+   "pt": "Vozač autobusa za Zlatibor dodaje polazak u kalendar i dobija podsetnik sat ranije. Roditelj doda polazak, a ako je povratak upisan, i vreme kad deca stižu nazad.",
+   "tm": "Dugme je na stranici, bez posla za planera. Samo upiši vreme polaska i povratka u Putovanje i Rute. U Viber ili Instagram pregledaču stranica traži Otvorite u pregledaču.",
+   "no": "Događaj se ne menja sam kad promeniš plan. Roditelj ga ponovo dodaje; vozaču šalješ novi link.",
+   "d": "Događaj nosi naziv, vreme i mesto polaska, nikad link ka listu. U Google i Outlook linku nema telefona.",
+   "path": "Stranica za roditelje, Dodaj u kalendar",
+   "line": "Vozač dodaje polazak u 6:30 u kalendar; roditelj dodaje i povratak oko 18:00.",
+   "is": "Roditelj, putnik i vozač jednim dodirom dodaju polazak (roditelj i povratak) u svoj kalendar: Google, Outlook ili .ics fajl."
+  },
+  "en": {
+   "n": "Add to calendar",
+   "s": "Departure as a reminder on the phone",
+   "pb": "Parents and driver: so nobody forgets departure",
+   "pt": "The driver of the Zlatibor bus adds departure to the calendar and gets a reminder an hour before. A parent adds departure and, if a return is entered, the time the children get back.",
+   "tm": "The button is on the page, no work for the planner. Just enter departure and return times in Trip and Routes. In a Viber or Instagram browser the page asks you to Open in browser.",
+   "no": "The event does not change by itself when you change the plan. A parent adds it again; the driver gets a new link.",
+   "d": "The event carries a title, time and pickup place, never a link to the sheet. Google and Outlook links hold no phone numbers.",
+   "path": "Parents' page, Add to calendar",
+   "line": "The driver adds the 6:30 departure; a parent adds the return around 18:00 too.",
+   "is": "A parent, traveler or driver adds the departure (a parent also the return) to their calendar with one tap: Google, Outlook or an .ics file."
+  }
+ },
+ {
+  "id": "stranice-prognoza",
+  "feat": "ST14",
+  "tier": "on",
+  "needs": "none",
+  "open": "#/grupe?parents=1",
+  "kw": {
+   "sr": "prognoza vremena vreme kiša temperatura odredište roditelji stranica",
+   "en": "weather forecast rain temperature destination parents page"
+  },
+  "doc": [],
+  "rid": null,
+  "sr": {
+   "n": "Prognoza vremena",
+   "s": "Vreme na odredištu na stranici",
+   "pb": "Roditelji: da dete ne ode bez kabanice",
+   "pt": "Dan pred izlet na Zlatibor roditelj dodirne Prikaži prognozu. Vidi kišu i hladno jutro, pročita savet da ponese kišobran i toplo se obuče, pa dete krene spremno.",
+   "tm": "Ništa ne podešavaš. Prognoza se pojavljuje ako hotel ima lokaciju, a roditelj je dohvata dodirom. Pre devet dana stranica samo piše kad će se pojaviti.",
+   "no": "Nije garancija vremena: stranica traži da se proveri dan pred polazak. Bez hotela sa lokacijom nema prognoze.",
+   "d": "Šalje se samo odredište zaokruženo na dve decimale servisu MET Norway; bez podataka putnika. Odgovor se čuva na telefonu.",
+   "path": "Stranica za roditelje, Prikaži prognozu",
+   "line": "Dan pred Zlatibor roditelj vidi kišu i savet da ponese kišobran.",
+   "is": "Devet dana pred polazak stranica za roditelje nudi prognozu za odredište hotela, sa savetom šta da se obuče."
+  },
+  "en": {
+   "n": "Weather forecast",
+   "s": "Weather at the destination on the page",
+   "pb": "Parents: so a child does not leave without a raincoat",
+   "pt": "The day before a Zlatibor trip a parent taps Show forecast. They see rain and a cold morning, read the advice to bring an umbrella and dress warmly, and the child leaves prepared.",
+   "tm": "You set nothing. The forecast shows when the hotel has a location, and the parent loads it with a tap. Before nine days the page only says when it will appear.",
+   "no": "Not a weather guarantee: the page asks to check the day before departure. Without a hotel with a location there is no forecast.",
+   "d": "Only the destination, rounded to two decimals, goes to MET Norway; no traveler data. The answer is kept on the phone.",
+   "path": "Parents' page, Show forecast",
+   "line": "The day before Zlatibor a parent sees rain and the advice to bring an umbrella.",
+   "is": "Nine days before departure the parents' page offers a forecast for the hotel's destination, with advice on what to wear."
+  }
+ },
+ {
+  "id": "stranice-sta-poneti",
+  "feat": "ST08",
+  "tier": "on",
+  "needs": "none",
+  "open": "#/pregled",
+  "kw": {
+   "sr": "šta poneti lista za pakovanje spisak stvari roditelji štikliranje putovanje",
+   "en": "what to bring packing list things parents ticking trip"
+  },
+  "doc": [],
+  "rid": null,
+  "sr": {
+   "n": "Šta poneti",
+   "s": "Spisak stvari na stranici",
+   "pb": "Planer: da dete ne zaboravi knjižicu",
+   "pt": "Za dvodnevni izlet planer ostavi početni spisak za škole i doda toplu obuću. Roditelj štiklira stavke dok pakuje, pa niko ne stigne bez zdravstvene knjižice.",
+   "tm": "U Putovanje upiši stavke, jednu po redu, ili ostavi početni spisak. Posle slanja izmene rade kao i svaka promena plana. Roditelj štiklira na svom telefonu.",
+   "no": "Spisak ne pominje lekove: zdravlje ostaje između porodice i agencije. Planer ne vidi ko je šta štiklirao.",
+   "d": "Stavke idu u link sa ostalim podacima o putovanju. Štikliranje ostaje samo na telefonu roditelja.",
+   "path": "Pregled, Putovanje, Šta poneti",
+   "line": "Dvodnevni izlet: spisak sa đačkom knjižicom, užinom i toplom jaknom, uz kvačice na telefonu.",
+   "is": "Spisak stvari koji roditelj vidi na stranici i štiklira dok pakuje. Već je popunjen, posebno za škole i za odrasle."
+  },
+  "en": {
+   "n": "What to bring",
+   "s": "A packing list on the page",
+   "pb": "Planner: so a child does not forget the ID card",
+   "pt": "For a two-day trip the planner keeps the starting school list and adds warm shoes. A parent ticks items while packing, so nobody arrives without the health card.",
+   "tm": "In Trip enter items, one per line, or keep the starting list. After sending, edits work like any plan change. The parent ticks items on their own phone.",
+   "no": "The list does not mention medicines: health stays between the family and the agency. The planner does not see what was ticked.",
+   "d": "Items go in the link with the other trip details. Ticks stay only on the parent's phone.",
+   "path": "Overview, Trip, What to bring",
+   "line": "Two-day trip: a list with ID, snack and a warm jacket, with tick marks on the phone.",
+   "is": "A list of things a parent sees on the page and ticks while packing. It is pre-filled, separately for schools and for adults."
+  }
+ },
+ {
+  "id": "stranice-navigacija",
+  "feat": "ST04",
+  "tier": "on",
+  "needs": "none",
+  "open": "#/rute?send=1",
+  "kw": {
+   "sr": "navigacija pokreni celu rutu google maps waze apple mape vozač stanica",
+   "en": "navigation start whole route google maps waze apple maps driver stop"
+  },
+  "doc": [],
+  "rid": null,
+  "sr": {
+   "n": "Navigacija",
+   "s": "Cela ruta ili jedna stanica u mapama",
+   "pb": "Vozač: da ne kuca adrese za svaku stanicu",
+   "pt": "Vozač kreće iz Beograda ka Kragujevcu i Ćupriji. Pritisne Pokreni celu rutu, a na stanici dodirne mapu uz red da navigacija vodi tačno do tog ulaza.",
+   "tm": "Dodaj mesta sa tačnom lokacijom u Rutama pa pošalji list vozaču. Duža ruta se deli na delove po devet tačaka. Na iPhone-u se izbor aplikacije pita jednom.",
+   "no": "Stanica bez lokacije nema dugme za mapu. TOMA ne vodi vozača i ne prati vozilo.",
+   "d": "Tačke se otvaraju direktno u aplikaciji mapa na telefonu vozača. TOMA ništa ne šalje; nema praćenja.",
+   "path": "Rute, vozilo, Pošalji vozaču",
+   "line": "Vozač pokreće celu rutu Beograd, Kragujevac, Ćuprija jednim dodirom.",
+   "is": "Na listu za vozača jedan dodir otvara celu rutu ili samo sledeću stanicu u Google Maps, Waze ili Apple Mape."
+  },
+  "en": {
+   "n": "Navigation",
+   "s": "Whole route or one stop in maps",
+   "pb": "Driver: no typing addresses for every stop",
+   "pt": "The driver leaves Belgrade for Kragujevac and Cuprija. He presses Start the whole route, and at a stop taps the map button on a row so navigation goes to that exact entrance.",
+   "tm": "Add places with an exact location in Routes, then send the sheet to the driver. A longer route is split into parts of nine points. On iPhone the app choice is asked once.",
+   "no": "A stop without a location has no map button. TOMA does not guide the driver and does not track the vehicle.",
+   "d": "Points open directly in the maps app on the driver's phone. TOMA sends nothing; there is no tracking.",
+   "path": "Routes, vehicle, Send to driver",
+   "line": "The driver starts the whole Belgrade, Kragujevac, Cuprija route with one tap.",
+   "is": "On the driver's sheet one tap opens the whole route or just the next stop in Google Maps, Waze or Apple Maps."
+  }
+ },
+ {
+  "id": "stranice-javljanje",
+  "feat": "ST06",
+  "tier": "on",
+  "needs": "none",
+  "open": "#/rute",
+  "kw": {
+   "sr": "krenuli stigli kasnimo problem javi kancelariji vozač vodič poruka status",
+   "en": "left arrived running late problem tell the office driver guide message status"
+  },
+  "doc": [],
+  "rid": "E56",
+  "sr": {
+   "n": "Krenuli, stigli, kasnimo, problem",
+   "s": "Javljanje kancelariji jednim dodirom",
+   "pb": "Vozač i vodič: javi kancelariji bez kucanja",
+   "pt": "Autobus za Zlatibor stoji u koloni kod Ibarske magistrale. Vodič pritisne Kasnimo, izabere 30 minuta i saobraćaj, i poruka za kancelariju je spremna da je pošalje Viberom.",
+   "tm": "Poruku vozač ili vodič šalje svojom aplikacijom. Ti poruku zalepiš u Javljanja sa puta u Rutama ili Grupama; TOMA je pročita po oznaci na kraju. Dugmad su na oba lista.",
+   "no": "Nema imena dece ni zdravlja. Poruku roditeljima posle Kasnimo TOMA još ne sprema.",
+   "nx": "nacrt poruke roditeljima posle javljenog kašnjenja, bez imena",
+   "d": "Poruka se pravi na telefonu vozača ili vodiča i ide kroz njegovu aplikaciju. Planer je zalepi u TOMU; ništa ne ide na server.",
+   "path": "Rute, vozilo, Pošalji vozaču; Rute, Javljanja sa puta",
+   "line": "Vodič pritisne Kasnimo 30 min, saobraćaj, i kancelarija dobije poruku u Viberu.",
+   "is": "Četiri dugmeta na listu vozača i vodiča pripreme poruku kancelariji: krenuli, stigli, kasnimo (koliko i zašto) ili problem."
+  },
+  "en": {
+   "n": "Left, arrived, late, problem",
+   "s": "Telling the office with one tap",
+   "pb": "Driver and guide: tell the office without typing",
+   "pt": "The bus to Zlatibor is stuck in a queue on the Ibar highway. The guide presses Running late, picks 30 minutes and traffic, and the message for the office is ready to send in Viber.",
+   "tm": "The driver or guide sends the message with their own app. You paste it into Reports from the road in Routes or Groups; TOMA reads it by the tag at the end. The buttons are on both sheets.",
+   "no": "No children's names or health. A message to parents after Running late is not prepared yet.",
+   "nx": "a draft message to parents after a reported delay, without names",
+   "d": "The message is made on the driver's or guide's phone and goes through their own app. The planner pastes it into TOMA; nothing goes to a server.",
+   "path": "Routes, vehicle, Send to driver; Routes, Reports from the road",
+   "line": "The guide presses Running late 30 min, traffic, and the office gets a Viber message.",
+   "is": "Four buttons on the driver's and guide's sheet prepare a message to the office: left, arrived, running late (how long and why) or a problem."
+  }
+ },
+ {
+  "id": "stranice-provere",
+  "feat": "ST19",
+  "tier": "on",
+  "needs": "acct",
+  "open": "#/grupe?glink=1",
+  "kw": {
+   "sr": "provere prijava u hotel čeklista boravišna taksa rooming ključevi alergije vodič",
+   "en": "checks hotel check-in checklist tourist tax rooming keys allergies guide"
+  },
+  "doc": [],
+  "rid": null,
+  "sr": {
+   "n": "Provere pri prijavi u hotel",
+   "s": "Čeklista vodiča za dolazak",
+   "pb": "Vodič: da u gužvi ništa ne preskoči",
+   "pt": "Autobus staje ispred hotela na Zlatiboru i četrdeset đaka čeka u holu. Vodič štiklira predatu rooming listu i podeljene ključeve, upiše taksu, a kuhinja dobije javljene alergije.",
+   "tm": "Čeklista je već na listu za vodiča posle Napravi link. Vodič štiklira korake, a Javi kancelariji priprema poruku sa tim šta je ostalo; šalje je sam.",
+   "no": "Ne proverava propise o taksi niti hotelu išta šalje. Koraci su podsetnik, a oznake planer ne vidi.",
+   "d": "Oznake ostaju samo na telefonu vodiča i brišu se kad list istekne. Poruku kancelariji vodič šalje svojom aplikacijom.",
+   "k": "Povezan Google Drive (za list vodiča)",
+   "path": "Grupe, grupa, List za vodiča",
+   "line": "Vodič na Zlatiboru štiklira rooming listu, ključeve i alergije dok đaci čekaju u holu.",
+   "is": "Na listu za vodiča lista koraka pri dolasku u hotel: rooming lista, spisak gostiju, ključevi, boravišna taksa, alergije kuhinji i vreme obroka."
+  },
+  "en": {
+   "n": "Hotel check-in checks",
+   "s": "The guide's arrival checklist",
+   "pb": "Guide: so nothing gets skipped in the rush",
+   "pt": "The bus stops in front of the hotel on Zlatibor and forty pupils wait in the lobby. The guide ticks the rooming list handed in and keys given out, notes the tax, and the kitchen is told the allergies.",
+   "tm": "The checklist is already on the guide's sheet after Make link. The guide ticks the steps, and Tell the office prepares a message with what is left; the guide sends it.",
+   "no": "It does not check tourist tax rules or send anything to the hotel. Steps are a reminder, and the planner does not see the ticks.",
+   "d": "Ticks stay only on the guide's phone and are deleted when the sheet expires. The guide sends the message to the office with their own app.",
+   "k": "A connected Google Drive (for the guide's sheet)",
+   "path": "Groups, group, Guide's sheet",
+   "line": "The guide on Zlatibor ticks rooming list, keys and allergies while pupils wait in the lobby.",
+   "is": "Steps on the guide's sheet at hotel arrival: rooming list, guest list, keys, tourist tax, allergies to the kitchen, meal times."
+  }
+ },
+ {
+  "id": "stranice-predaja",
+  "feat": "ST20",
+  "tier": "on",
+  "needs": "acct",
+  "open": "#/grupe?glink=1",
+  "kw": {
+   "sr": "predaja dece povratak roditelj preuzima dete vodič pozovi roditelja evidencija",
+   "en": "handing children over return parent collects child guide call parent record"
+  },
+  "doc": [],
+  "rid": null,
+  "sr": {
+   "n": "Predaja dece pri povratku",
+   "s": "Ko je preuzeo koje dete",
+   "pb": "Vodič: da svako dete ode sa pravom osobom",
+   "pt": "Autobus iz Vrnjačke Banje stiže pred školu u Kraljevu. Vodič dodirom beleži svako dete predato roditelju, a za dete koje preuzima baka dugo drži red i bira baka ili deka.",
+   "tm": "Vodič dodirne dete kad ga preda; dugi dodir (na računaru desni klik) bira drugog roditelja, baku ili deku ili drugo lice. Pozovi roditelja otvara poziv. Poništi vraća grešku.",
+   "no": "To je evidencija na telefonu vodiča, ne potvrda škole. Broj roditelja se ne prikazuje, samo dugme za poziv.",
+   "d": "Evidencija ostaje samo na telefonu vodiča i briše se kad list istekne. Poruka kancelariji (predato N od M) ide kroz vodičevu aplikaciju.",
+   "k": "Povezan Google Drive (za list vodiča)",
+   "path": "Grupe, grupa, List za vodiča",
+   "line": "Vodič beleži predato svakom detetu pred školom; baka preuzima unuka uz dugi dodir.",
+   "is": "Na listu za vodiča spisak dece pri povratku: jedan dodir beleži da je dete predato upisanom roditelju, a dugim dodirom biraš drugo lice."
+  },
+  "en": {
+   "n": "Handing children over on return",
+   "s": "Who collected which child",
+   "pb": "Guide: so every child leaves with the right person",
+   "pt": "The bus from Vrnjacka Banja reaches the school in Kraljevo. The guide taps each child handed to a parent, and for a child a grandparent collects, long-presses the row and picks grandparent.",
+   "tm": "The guide taps a child when handing them over; a long tap (right-click on a computer) picks the other parent, a grandparent or someone else. Call parent opens a phone call. Undo reverses a slip.",
+   "no": "It is a note on the guide's phone, not a school confirmation. A parent's number is not shown, only a call button.",
+   "d": "The record stays only on the guide's phone and is deleted when the sheet expires. The message to the office (handed N of M) goes through the guide's own app.",
+   "k": "A connected Google Drive (for the guide's sheet)",
+   "path": "Groups, group, Guide's sheet",
+   "line": "The guide records each child handed over in front of the school; a grandparent collects with a long tap.",
+   "is": "On the guide's sheet at the return: one tap records a child as handed to the listed parent, a long tap picks someone else."
+  }
+ },
+ {
+  "id": "stranice-beleske",
+  "feat": "ST21",
+  "tier": "on",
+  "needs": "acct",
+  "open": "#/grupe?glink=1",
+  "kw": {
+   "sr": "beleške sa puta incident broj putnika prisutno diktiraj vodič javi kancelariji teren",
+   "en": "field notes incident head count present dictate guide tell office"
+  },
+  "doc": [],
+  "rid": null,
+  "sr": {
+   "n": "Beleške sa puta",
+   "s": "Broj, incident ili beleška",
+   "pb": "Vodič: da zapiše pre nego što zaboravi",
+   "pt": "Posle pauze kod Kragujevca vodič prebroji putnike: trideset sedam od četrdeset. Upiše broj, diktira belešku o zaostalom putniku i jednim dodirom pripremi poruku za kancelariju.",
+   "tm": "Vodič doda belešku na listu, pa pritisne Javi kancelariji. Ti je zalepiš u Javljanja sa puta i sačuvaš kao Belešku sa terena u beleškama grupe.",
+   "no": "Ne snima zvuk i ne šalje poruku sama. Vodič svaku belešku sam označi kao javljenu; planer vidi samo ono što zalepi.",
+   "d": "Beleške ostaju samo na telefonu vodiča, u linku ih nema. Diktiranje koristi govor telefona (Chrome: Google, Safari: Apple).",
+   "k": "Povezan Google Drive (za list vodiča)",
+   "path": "Grupe, grupa, List za vodiča, Beleške sa puta",
+   "line": "Vodič posle pauze beleži 37 od 40 prisutnih i javlja kancelariji.",
+   "is": "Na listu za vodiča vodič beleži broj prisutnih, incident (kvar, nezgoda, zdravlje, drugo) ili slobodnu belešku, glasom ili kucanjem."
+  },
+  "en": {
+   "n": "Field notes",
+   "s": "Count, incident or note",
+   "pb": "Guide: write it down before it is forgotten",
+   "pt": "After a break near Kragujevac the guide counts travelers: thirty-seven of forty. The guide enters the count, dictates a note about a traveler left behind and prepares a message for the office with one tap.",
+   "tm": "The guide adds a note on the sheet, then presses Tell the office. You paste it into Reports from the road and save it as a Field note in the group's notes.",
+   "no": "It records no audio and sends nothing by itself. The guide marks each note as told by hand; the planner sees only what is pasted.",
+   "d": "Notes stay only on the guide's phone, not in the link. Dictation uses the phone's speech service (Chrome: Google, Safari: Apple).",
+   "k": "A connected Google Drive (for the guide's sheet)",
+   "path": "Groups, group, Guide's sheet, Field notes",
+   "line": "After a break the guide notes 37 of 40 present and tells the office.",
+   "is": "On the guide's sheet the guide records a head count, an incident (breakdown, accident, health, other) or a free note, by voice or typing."
+  }
+ },
+ {
+  "id": "stranice-istek",
+  "feat": "ST22",
+  "tier": "on",
+  "needs": "none",
+  "open": "#/grupe",
+  "kw": {
+   "sr": "istek link ističe briše se sa telefona opozvan link važi do tri dana povratak",
+   "en": "expiry link expires deleted from phone revoked link valid until three days return"
+  },
+  "doc": [],
+  "rid": "LK.expiry",
+  "sr": {
+   "n": "Istek i brisanje sa telefona",
+   "s": "List se sam briše posle puta",
+   "pb": "Planer: da podaci dece ne lutaju telefonima",
+   "pt": "Dan posle povratka sa Zlatibora roditelj opet otvori stari link. Piše da je list istekao i obrisan je sa telefona. Opozvan vodičev link kaže da se javi agenciji.",
+   "tm": "Ništa ne podešavaš. Na listu piše list važi do datuma. Za vodiča možeš odmah da Opozoveš link u grupi. Kasnije ga ne vraćaš: napraviš novi.",
+   "no": "Poruka u Viberu ostaje, jer je TOMA ne briše. Brisanje se desi kad se stranica na telefonu otvori posle isteka.",
+   "nx": "brisanje isteklih stranica sa Drive-a pri otvaranju aplikacije",
+   "d": "Lista, oznake i beleške brišu se sa telefona primaoca posle isteka. Fajl na Drive-u briše se opozivom ili brisanjem grupe.",
+   "path": "Grupe, grupa, List za vodiča, Opozovi link",
+   "line": "Dan posle povratka sa Zlatibora stari link piše: list je istekao i obrisan.",
+   "is": "Svaki list važi do tri dana posle povratka, pa se sam briše sa telefona vozača, vodiča i roditelja. Opozvan link prestaje da radi."
+  },
+  "en": {
+   "n": "Expiry and deletion from the phone",
+   "s": "A sheet deletes itself after the trip",
+   "pb": "Planner: so children's data does not linger on phones",
+   "pt": "The day after the return from Zlatibor a parent opens the old link again. It says the sheet expired and was deleted from the phone. A revoked guide link tells them to contact the agency.",
+   "tm": "You set nothing. The sheet shows valid until a date. For the guide you can Revoke the link at once in the group. You cannot bring it back: make a new one.",
+   "no": "A Viber message stays, because TOMA cannot delete it. Deletion happens when the page is opened on the phone after expiry.",
+   "nx": "deleting expired pages from Drive when the app opens",
+   "d": "The sheet, ticks and notes are deleted from the recipient's phone after expiry. A Drive file is deleted by revoking or by deleting the group.",
+   "path": "Groups, group, Guide's sheet, Revoke link",
+   "line": "The day after the Zlatibor return the old link says: sheet expired and deleted.",
+   "is": "Every sheet is valid until three days after the return, then deletes itself from the driver's, guide's and parents' phones. A revoked link stops working."
+  }
+ },
+ {
+  "id": "stranice-uzivo",
+  "feat": "ST23",
+  "tier": "wait",
+  "needs": "srv",
+  "open": null,
+  "kw": {
+   "sr": "roditelji prate put uživo praćenje lokacija obaveštenja uskoro",
+   "en": "parents follow the trip live tracking location notifications coming soon"
+  },
+  "doc": [],
+  "rid": "LIVE-PARENTS",
+  "sr": {
+   "n": "Roditelji prate put",
+   "s": "Uskoro: obaveštenja i lokacija uživo",
+   "ex": "Vreme|Obaveštenje\n07:05|Krenuli smo\n09:40|Stigli u Kragujevac",
+   "pb": "Roditelji: da znaju gde su deca",
+   "pt": "Autobus iz Vrnjačke Banje kasni sat zbog radova. Roditelji bi bez poziva u kancelariju videli novu procenu dolaska i gde je autobus na putu.",
+   "tm": "TOMA bi pratila vozilo i obaveštavala roditelje na stranici dok se kreće, a roditelj bi u svakom trenutku mogao da proveri gde je. Za sada je u grupi samo list Kako će raditi.",
+   "no": "Ništa se ne prati niti šalje. Prava funkcija traži server koji TOMA nema.",
+   "d": "Danas ništa ne napušta uređaj. Uživo bi tražilo server; to još nije odlučeno.",
+   "k": "Server koji TOMA nema",
+   "path": "Grupe, grupa, Uskoro",
+   "line": "Roditelji bi videli procenu dolaska kad autobus kasni, bez poziva kancelariji.",
+   "is": "Planirano: roditelji dobijaju obaveštenja dok se putuje i mogu da vide gde je autobus. Danas postoji samo objašnjenje u grupi."
+  },
+  "en": {
+   "n": "Parents follow the trip",
+   "s": "Coming: live notifications and location",
+   "ex": "Time|Notice\n07:05|We have left\n09:40|Arrived in Kragujevac",
+   "pb": "Parents: to know where the children are",
+   "pt": "The bus from Vrnjacka Banja is an hour late because of roadworks. Without calling the office, parents would see a new estimated arrival and where the bus is on the road.",
+   "tm": "TOMA would follow the vehicle and notify parents on the page while it moves, and a parent could check where it is at any moment. For now the group has only the How it will work sheet.",
+   "no": "Nothing is tracked or sent. The real feature needs a server TOMA does not have.",
+   "d": "Today nothing leaves the device. Live would need a server; that is not decided yet.",
+   "k": "A server TOMA does not have",
+   "path": "Groups, group, Coming soon",
+   "line": "Parents would see an estimated arrival when the bus is late, without calling the office.",
+   "is": "Planned: parents get notifications while travelling and can see where the bus is. Today there is only an explanation in the group."
+  }
+ },
+ {
+  "id": "stranice-izleti",
+  "feat": "ST24",
+  "tier": "idea",
+  "needs": "none",
+  "open": null,
+  "kw": {
+   "sr": "izleti povratak danas prvo list vodiča stranica roditelji dnevni izlet",
+   "en": "day trips return today first guide sheet parents page"
+  },
+  "doc": [],
+  "rid": "E11",
+  "sr": {
+   "n": "Izleti i povratak na listovima",
+   "s": "Dan po dan, današnji prvo",
+   "ex": "Dan|Šta\nDanas|Izlet Studenica\nNedelja|Povratak 18:00",
+   "pb": "Vodič i roditelji: šta je danas na programu",
+   "pt": "Na trodnevnom putovanju seniora u Vrnjačku Banju svaki dan ima izlet. Vodič bi otvorio list i odmah video današnji izlet, a roditelji i povratak.",
+   "tm": "TOMA bi na listu za vodiča, vozača i stranici roditelja prikazivala dane putovanja, sa današnjim prvim. Izlete i povratak već unosiš u Rute po danima.",
+   "no": "Još nije napravljeno: dani ne stižu na listove. Danas listovi pokazuju polazak, hotel i stanice.",
+   "nx": "izleti i povratak na listovima, današnji dan prvi",
+   "d": "Ostalo bi isto: podaci idu samo u link ili u zapečaćen fajl na tvom Drive-u.",
+   "path": "Rute, dani; List za vodiča",
+   "line": "Penzioneri u Vrnjačkoj Banji: vodič vidi današnji izlet čim otvori list.",
+   "is": "Predlog: izleti i povratak na listu za vodiča i stranici roditelja, a današnji dan prvi. Danas listovi pokazuju polazak i hotel."
+  },
+  "en": {
+   "n": "Day trips and return on the sheets",
+   "s": "Day by day, today first",
+   "ex": "Day|What\nToday|Trip Studenica\nSunday|Return 18:00",
+   "pb": "Guide and parents: what is on today",
+   "pt": "On a three-day seniors trip to Vrnjacka Banja every day has an excursion. The guide would open the sheet and see today's excursion at once, and parents the return too.",
+   "tm": "TOMA would show the trip days on the guide's, driver's and parents' page, today first. You already enter day trips and the return in Routes, day by day.",
+   "no": "Not built yet: days do not reach the sheets. Today the sheets show departure, hotel and stops.",
+   "nx": "day trips and the return on the sheets, today first",
+   "d": "The rest would stay the same: data travels only in the link or a sealed file on your Drive.",
+   "path": "Routes, days; Guide's sheet",
+   "line": "Seniors in Vrnjacka Banja: the guide sees today's excursion as soon as the sheet opens.",
+   "is": "Proposal: day trips and the return on the guide's sheet and parents' page, today first. Today the sheets show departure and hotel."
+  }
+ },
+ {
+  "id": "stranice-logo",
+  "feat": "ST24",
+  "tier": "idea",
+  "needs": "acct",
+  "open": null,
+  "kw": {
+   "sr": "logo agencije stranica za roditelje boja brend monogram",
+   "en": "agency logo parents page colour brand monogram"
+  },
+  "doc": [],
+  "rid": "N8b",
+  "sr": {
+   "n": "Logo agencije na stranici roditelja",
+   "s": "Tvoj logo umesto monograma",
+   "ex": "Danas|Predlog\nMonogram|Logo agencije",
+   "pb": "Agencija: da roditelji prepoznaju koga zovu",
+   "pt": "Roditelji osmog razreda dobiju link od agencije koju ne poznaju. Sa logom odmah vide ko organizuje izlet u Sokobanju i kome da se jave sa pitanjem.",
+   "tm": "TOMA bi logo stavila u zapečaćen fajl na tvom Drive-u, kao kod liste za vodiča, jer QR ne može da nosi sliku. Logo i boju već biraš u Putovanje.",
+   "no": "Još nije napravljeno. Bez Drive-a stranica ostaje na nazivu, boji i monogramu.",
+   "nx": "logo na stranici roditelja kroz zapečaćen fajl na Drive-u",
+   "d": "Logo bi išao u zapečaćen fajl na tvom Drive-u; ključ samo u linku. Bez Drive-a ništa se ne menja.",
+   "k": "Povezan Google Drive",
+   "path": "Pregled, Putovanje, logo",
+   "line": "Roditelji u Sokobanji vide logo agencije na vrhu stranice umesto monograma.",
+   "is": "Predlog: stranica za roditelje bi nosila logo agencije. Danas pokazuje naziv, boju i monogram, a logo ima list za vodiča."
+  },
+  "en": {
+   "n": "Agency logo on the parents' page",
+   "s": "Your logo instead of a monogram",
+   "ex": "Today|Proposal\nMonogram|Agency logo",
+   "pb": "Agency: so parents recognise who they call",
+   "pt": "Eighth-grade parents get a link from an agency they do not know. With a logo they see at once who runs the Sokobanja trip and whom to ask.",
+   "tm": "TOMA would put the logo in a sealed file on your Drive, like the guide's sheet, because a QR cannot carry a picture. You already pick the logo and colour in Trip.",
+   "no": "Not built yet. Without Drive the page stays with name, colour and monogram.",
+   "nx": "a logo on the parents' page through a sealed file on Drive",
+   "d": "The logo would go into a sealed file on your Drive; the key only in the link. Without Drive nothing changes.",
+   "k": "A connected Google Drive",
+   "path": "Overview, Trip, logo",
+   "line": "Parents in Sokobanja see the agency logo at the top of the page instead of a monogram.",
+   "is": "Proposal: the parents' page would carry the agency logo. Today it shows a name, colour and monogram; the guide's sheet has the logo."
+  }
+ },
+ {
+  "id": "stranice-vozac-drive",
+  "feat": "ST24",
+  "tier": "idea",
+  "needs": "acct",
+  "open": null,
+  "kw": {
+   "sr": "vozačev list na drive opcija kratki link vozač zapečaćen fajl izbor",
+   "en": "driver sheet on drive option short link driver sealed file choice"
+  },
+  "doc": [],
+  "rid": "LK.drv",
+  "sr": {
+   "n": "Vozačev list na Drive-u",
+   "s": "Izbor: kratak link za vozača",
+   "ex": "Danas|Opcija\nDuži link|Kratak link\nBez fajla|Fajl na Drive-u",
+   "pb": "Planer: kraća poruka vozaču, uz njegov pristanak",
+   "pt": "Vozaču autobusa za Zlatibor link ide SMS-om, pa je dug link neprijatan. Planer bi uključio kratak oblik, ali tek posle jasnog objašnjenja šta fajl sadrži.",
+   "tm": "TOMA bi dodala prekidač sa tekstom: fajl na Drive-u sadrži imena putnika po stanicama, ko ga može otvoriti i kako se briše. Bez uključivanja ostaje samostalan link.",
+   "no": "Još nije napravljeno. Samostalan link ostaje podrazumevan, jer vozačev list nosi imena putnika.",
+   "nx": "uključivanje vozačevog lista na Drive-u uz izričit pristanak",
+   "d": "Dok ne uključiš opciju, ništa se ne menja. Tada bi zapečaćen fajl bio na tvom Drive-u, ključ samo u linku.",
+   "k": "Povezan Google Drive",
+   "path": "Rute, vozilo, Pošalji vozaču",
+   "line": "Vozač dobija kratak link SMS-om umesto dugog, tek ako planer uključi opciju.",
+   "is": "Predlog: opcija da se vozačev list čuva kao zapečaćen fajl na Drive-u. Danas je uvek samostalan link, bez fajla."
+  },
+  "en": {
+   "n": "Driver sheet on Drive",
+   "s": "Choice: a short link for the driver",
+   "ex": "Today|Option\nLonger link|Short link\nNo file|File on Drive",
+   "pb": "Planner: a shorter message, with consent",
+   "pt": "The Zlatibor bus driver gets the link by SMS, so a long link is awkward. The planner would turn the short form on, but only after a clear explanation of what the file holds.",
+   "tm": "TOMA would add a switch with text: the file on Drive holds boarding names by stop, who can open it and how it is deleted. Without turning it on, the self-contained link stays.",
+   "no": "Not built yet. The self-contained link stays the default, because the driver's sheet carries traveler names.",
+   "nx": "a driver sheet on Drive with explicit consent",
+   "d": "Until you turn the option on, nothing changes. Then a sealed file would sit on your Drive, the key only in the link.",
+   "k": "A connected Google Drive",
+   "path": "Routes, vehicle, Send to driver",
+   "line": "The driver gets a short link by SMS instead of a long one, only if the planner turns it on.",
+   "is": "Proposal: an option to keep the driver's sheet as a sealed file on Drive. Today it is always a self-contained link, with no file."
+  }
+ }
+]

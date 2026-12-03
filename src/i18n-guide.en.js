@@ -194,4 +194,9 @@ export default {
  "how.more.vozac": "More about the driver link",
  "how.g.stranice": "Pages for the driver, guide and parents",
  "guide.vodic.k": "A connected Google Drive — the list is kept encrypted on your Drive",
+ "how.all": "All features",
+ "how.allN": "{n} cards",
+ "how.ideaTag": "Idea",
+ "how.waitTag": "On hold",
+ "how.g.podesavanja": "Settings",
 };
