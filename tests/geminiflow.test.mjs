@@ -1,0 +1,89 @@
+// The Gemini engine, MARLI-inspired and TOMA's own: streaming with stuck / idle / loop detection, a cut stream counts as stuck (every answer is a JSON that must arrive whole),
+// per-model cool-downs with the soonest-model wait, hedging after silence, status steps, cancel at once, Pro never early, the thinking variant remembered.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+const mem = new Map();
+globalThis.localStorage = { getItem: (k) => (mem.has(k) ? mem.get(k) : null), setItem: (k, v) => mem.set(k, String(v)), removeItem: (k) => mem.delete(k) };
+const G = await import('../src/gemini.js');
+const { generate, resetCooling, coolDown, coolLeft, setGemini } = G;
+const reset = () => { mem.clear(); resetCooling(); };
+const enc = new TextEncoder(), KEY = 'AIza-flow-test-key-xxxxxxxxxxxxxxxxxx';
+const ev = (o) => `data: ${JSON.stringify(o)}\r\n\r\n`, part = (text, extra = {}) => ev({ candidates: [{ content: { parts: [{ text }] }, ...extra }] });
+const sseResponse = (pieces, { hang = false } = {}) => new Response(new ReadableStream({ async start(c) { for (const p of pieces) { if (p.wait) await new Promise((r) => setTimeout(r, p.wait)); else c.enqueue(enc.encode(p)); } if (!hang) c.close(); } }), { status: 200, headers: { 'content-type': 'text/event-stream' } });
+const GOOD = () => sseResponse([part('{"rows":[["Ana"]]}', { finishReason: 'STOP' })]);
+const modelsRes = (names) => new Response(JSON.stringify({ models: names.map((n) => ({ name: 'models/' + n, supportedGenerationMethods: ['generateContent'] })) }), { status: 200, headers: { 'content-type': 'application/json' } });
+/** fetch that answers per model: script[model] = () => Response | Promise<Response> (a Promise that never settles models a silent connection; it rejects when the request is aborted). */
+const world = (names, script) => {
+  const calls = [], fetchFn = (url, o = {}) => {
+    const m = (/models\/([^:?]+):streamGenerateContent/.exec(url) || [])[1];
+    if (!m) return Promise.resolve(modelsRes(names));
+    calls.push(m); const f = script[m] || GOOD;
+    return new Promise((res, rej) => { o.signal?.addEventListener('abort', () => rej(Object.assign(new Error('aborted'), { name: 'AbortError' })), { once: true }); Promise.resolve(f()).then(res, rej); });
+  };
+  return { calls, fetchFn };
+};
+const ask = (w, extra = {}, timing = {}) => generate({ contents: [], generationConfig: {} }, { key: KEY, selection: 'auto', fetchFn: w.fetchFn, timing: { attempt: 1500, total: 4000, first: 80, idle: 80, hedge: 0, ...timing }, ...extra });
+const NAMES = ['gemini-3.8-flash', 'gemini-3.5-flash', 'gemini-3.5-flash-lite'];
+
+test('a streamed answer is read whole and handed on like a normal answer; the model and the chunks are in the diagnostics', async () => {
+  reset(); const w = world(NAMES, {}); const r = await ask(w);
+  assert.equal(r.model, 'gemini-3.8-flash'); assert.equal(r.data.candidates[0].content.parts[0].text, '{"rows":[["Ana"]]}'); assert.equal(r.data.candidates[0].finishReason, 'STOP');
+});
+test('stuck: no text at all within the first-token window → the next model, at once (not after the whole attempt cap)', async () => {
+  reset(); const w = world(NAMES, { 'gemini-3.8-flash': () => sseResponse([], { hang: true }) }); const t0 = Date.now();
+  const r = await ask(w); assert.equal(r.model, 'gemini-3.5-flash'); assert.deepEqual(w.calls.slice(0, 2), ['gemini-3.8-flash', 'gemini-3.5-flash']); assert.ok(Date.now() - t0 < 800, 'switched after ~80 ms, not 1500');
+});
+test('idle: the stream stops half way (no new chunk) → counts as stuck → the next model (a half JSON is useless)', async () => {
+  reset(); const w = world(NAMES, { 'gemini-3.8-flash': () => sseResponse([part('{"rows":[[')], { hang: true }) }); const r = await ask(w); assert.equal(r.model, 'gemini-3.5-flash');
+});
+test('cut: the stream ends without a finish reason → stuck → the next model', async () => {
+  reset(); const w = world(NAMES, { 'gemini-3.8-flash': () => sseResponse([part('{"rows":[["A')]) }); const r = await ask(w); assert.equal(r.model, 'gemini-3.5-flash');
+});
+test('loop: a repeating text is stopped and the next model answers', async () => {
+  reset(); const unit = 'T1: C G Am F | '; const w = world(NAMES, { 'gemini-3.8-flash': () => sseResponse(Array.from({ length: 300 }, () => part(unit))) }); const r = await ask(w); assert.equal(r.model, 'gemini-3.5-flash');
+});
+test('an error event inside the stream is classified like an HTTP error (overload → the model rests, the next one answers)', async () => {
+  reset(); const w = world(NAMES, { 'gemini-3.8-flash': () => sseResponse([ev({ error: { code: 503, message: 'high demand', status: 'UNAVAILABLE' } })]) });
+  const r = await ask(w); assert.equal(r.model, 'gemini-3.5-flash'); assert.ok(coolLeft('gemini-3.8-flash') > 25000, 'the busy model rests ~30 s');
+});
+test('hedging: a model silent for the hedge time gets company — the first whole answer wins and the other request is cancelled', async () => {
+  reset(); let aborted = false;
+  const w = world(NAMES, { 'gemini-3.8-flash': () => new Promise(() => {}) , 'gemini-3.5-flash': () => sseResponse([{ wait: 20 }, part('{"rows":[["B"]]}', { finishReason: 'STOP' })]) });
+  const orig = w.fetchFn; w.fetchFn = (url, o) => { if (/3\.8-flash:/.test(url)) o.signal?.addEventListener('abort', () => { aborted = true; }); return orig(url, o); };
+  const r = await ask(w, {}, { hedge: 60, first: 3000 }); assert.equal(r.model, 'gemini-3.5-flash'); assert.ok(aborted, 'the silent first request was cancelled'); assert.deepEqual(w.calls.slice(0, 2), ['gemini-3.8-flash', 'gemini-3.5-flash']);
+});
+test('hedging never starts a second request when the first answers in time', async () => {
+  reset(); const w = world(NAMES, {}); await ask(w, {}, { hedge: 200 }); assert.equal(w.calls.length, 1);
+});
+test('when every model rests, the call waits for the soonest one if it still fits the deadline — and says so', async () => {
+  reset(); const steps = []; coolDown('gemini-3.5-flash', 60); for (const n of NAMES.filter((x) => x !== 'gemini-3.5-flash')) coolDown(n, 140, Object.assign(new G.GeminiError('overload'), { retryMs: 140 }));
+  const w = world(NAMES, {}); const t0 = Date.now(); const r = await ask(w, { onStatus: (s, a) => steps.push([s, a]) }, { total: 3000 });
+  assert.equal(r.model, 'gemini-3.5-flash', 'the model that rested least answered'); assert.ok(Date.now() - t0 >= 50, 'it waited'); assert.ok(steps.some(([s]) => s === 'wait'), 'status: wait');
+});
+test('when the soonest model rests longer than the deadline allows, the call ends at once with the reason (never a long wait)', async () => {
+  reset(); const err = Object.assign(new G.GeminiError('minute'), { retryMs: 60000 }); for (const n of NAMES) coolDown(n, 60000, err);
+  const w = world(NAMES, {}); const t0 = Date.now(); await assert.rejects(ask(w, {}, { total: 1500 }), (e) => e.code === 'minute'); assert.ok(Date.now() - t0 < 500); assert.equal(w.calls.length, 0, 'nothing was asked');
+});
+test('status steps: send → (reading) → switch to another model', async () => {
+  reset(); const steps = []; const w = world(NAMES, { 'gemini-3.8-flash': () => sseResponse([], { hang: true }) }); await ask(w, { onStatus: (s, a) => steps.push(s + ':' + (a || '')) });
+  assert.deepEqual(steps.filter((x) => /^(send|switch)/.test(x)).slice(0, 3), ['send:gemini-3.8-flash', 'switch:gemini-3.5-flash', 'send:gemini-3.5-flash']);
+});
+test('cancel ("Prekini") aborts at once, even in the middle of a stream', async () => {
+  reset(); const ctl = new AbortController(); setTimeout(() => ctl.abort(), 40);
+  const w = world(NAMES, { 'gemini-3.8-flash': () => sseResponse([part('{')], { hang: true }) }); const t0 = Date.now();
+  await assert.rejects(ask(w, { signal: ctl.signal }, { first: 5000, idle: 5000, attempt: 5000, total: 9000 }), (e) => e.code === 'cancelled'); assert.ok(Date.now() - t0 < 600);
+});
+test('a Pro model is never tried while a Flash model is usable, and the candidate list is capped at 8', async () => {
+  reset(); const many = ['gemini-3.1-pro-preview', ...Array.from({ length: 10 }, (_, i) => `gemini-3.${i}-flash`)]; const err = Object.assign(new G.GeminiError('overload'), { retryMs: 30000 });
+  const w = world(many, Object.fromEntries(many.map((m) => [m, () => sseResponse([ev({ error: { code: 503, message: 'busy', status: 'UNAVAILABLE' } })])])));
+  await assert.rejects(ask(w, {}, { total: 3000 })); assert.ok(!w.calls.includes('gemini-3.1-pro-preview'), 'the Pro model was never asked'); assert.ok(w.calls.length <= 8, 'at most 8 models: ' + w.calls.length);
+});
+test('the model list is cached 12 h per key and used offline', async () => {
+  reset(); let lists = 0; const names = ['gemini-3.8-flash'];
+  const f = (url, o) => { if (!/streamGenerateContent/.test(url)) { lists++; return Promise.resolve(modelsRes(names)); } return Promise.resolve(GOOD()); };
+  await generate({ contents: [], generationConfig: {} }, { key: KEY, selection: 'auto', fetchFn: f, timing: { hedge: 0 } }); await generate({ contents: [], generationConfig: {} }, { key: KEY, selection: 'auto', fetchFn: f, timing: { hedge: 0 } });
+  assert.equal(lists, 1, 'the second call did not ask for the list again');
+  const cached = JSON.parse(mem.get('toma-gemini-models')); cached.at = Date.now() - 13 * 3600e3; mem.set('toma-gemini-models', JSON.stringify(cached));
+  const off = (url) => (/streamGenerateContent/.test(url) ? Promise.resolve(GOOD()) : Promise.reject(new TypeError('Failed to fetch')));
+  const r = await generate({ contents: [], generationConfig: {} }, { key: KEY, selection: 'auto', fetchFn: off, timing: { hedge: 0 } }); assert.equal(r.model, 'gemini-3.8-flash', 'a stale list is still used when the network is gone');
+});

@@ -185,7 +185,7 @@ export async function generate(body, { key = geminiKey(), selection = geminiMode
       }
       if (!auto) break;
       const waits = models.map(coolLeft).filter((x) => x > 0), soonest = Math.min(...waits);
-      if (!isFinite(soonest) || Date.now() + soonest > end - 8000) break;
+      if (!isFinite(soonest) || Date.now() + soonest > end - Math.min(8000, T.total / 10)) break; // a wait must leave room to actually ask afterwards
       say('wait', Math.ceil(soonest / 1000)); await sleep(soonest, signal);
     }
     if (!lastErr) { const m = models.filter(coolLeft).sort((x, y) => coolLeft(x) - coolLeft(y))[0]; lastErr = coolWhy.get(m) || null; } // everything is resting: say why (overload / quota) instead of a bare 'server'
