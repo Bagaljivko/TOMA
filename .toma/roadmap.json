@@ -1,7 +1,7 @@
 {
   "about": "TOMA product roadmap and decisions — the source of truth for what comes next. Every session and every agent reads this first. Never delete, reorder or rewrite items without the user's explicit OK; new ideas are appended as status 'proposed'. Human-readable detail lives in docs/PLAN.md; progress log in PROGRESS.md.",
   "updated": "2026-12-03",
-  "version_at_update": "0.73.1",
+  "version_at_update": "0.73.2",
   "rules": {
     "backlog": [
       "Preserve every existing backlog item, its order and priority. Do not delete, move, merge, rewrite or mark done unless it is actually shipped.",
@@ -2107,12 +2107,21 @@
     {
       "id": "MSG.1",
       "src": "user, relayed by the orchestrator 2026-12-03",
-      "title": "Poruke / Kontakt follow-ups after v0.73.1",
+      "title": "Kontakt / nudge follow-ups after v0.73.1",
       "status": "proposed",
       "items": [
-        "Payment reminder: hide 'send' when nobody owes.",
         "Kontakt: merge duplicate contacts from the call card (same e-mail or phone).",
         "Nudge: remember the closing choice per planner if more than a first name is ever wanted."
+      ]
+    },
+    {
+      "id": "MSG.2",
+      "src": "user request, Poruke queue (orchestrator 2026-12-03)",
+      "title": "Payment reminder: when nobody owes, the sheet says so and offers nothing to send",
+      "status": "planned",
+      "note": "user request, Poruke queue",
+      "items": [
+        "Reminder sheet with no one owing shows only the 'nobody owes' note and Close — no text box, no Viber / WhatsApp / SMS, no copy."
       ]
     }
   ],

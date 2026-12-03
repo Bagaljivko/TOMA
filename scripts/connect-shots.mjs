@@ -15,7 +15,7 @@ const CW = 320, CH = Math.round(320 * 340 / 472);
 export const SEEDS = {
   kitchen: (page) => page.evaluate(() => { const S = window.__toma.store, P = S.all('passenger').filter((p) => p.roomId), keep = (p) => (p.tags || []).filter((x) => !/^veg|^alergij/i.test(x)); P.forEach((p, i) => { if (i % 9 === 0) S.update(p.id, { tags: [...keep(p), 'vegetarijanac'] }); else if (i % 17 === 3) S.update(p.id, { tags: [...keep(p), ['alergija: orašasti plodovi', 'alergija: gluten', 'alergija: laktoza'][i % 3]] }); }); }),
   take: (page) => page.evaluate(() => { const x = { id: 'tk_shot', state: 'ready', text: '', summary: '• Autobus potvrđen za utorak\n• Cena ostaje 85.000 din\n• Poslati ponudu do petka', spoken: { name: 'Ana Marković' }, letter: { subject: 'Hvala na razgovoru', body: 'Poštovani, hvala Vam na razgovoru.', nCheck: 0 }, card: { brief: 'Autobus za utorak', obstacles: [], budget: '', dates: [] }, doneAt: Date.now() - 60000, at: Date.now() - 60000, tripId: null }; localStorage.setItem('toma-takes', JSON.stringify([x])); dispatchEvent(new Event('toma-takes')); }),
-  pay: (page) => page.evaluate(() => { const S = window.__toma.store, g = S.get('grp_skola'); const d = (n) => new Date(Date.now() + n * 864e5).toISOString().slice(0, 10); if (g && !(g.rates || []).length) S.update(g.id, { price: 18000, rates: [{ date: d(-20), amount: 6000 }, { date: d(10), amount: 6000 }, { date: d(40), amount: 6000 }] }); }),
+  pay: (page) => page.evaluate(() => { const S = window.__toma.store, g = S.get('grp_skola'); const d = (n) => new Date(Date.now() + n * 864e5).toISOString().slice(0, 10); if (g && !(g.rates || []).length) S.update(g.id, { price: 18000, rates: [{ date: d(-20), amount: 6000 }, { date: d(10), amount: 6000 }, { date: d(40), amount: 6000 }] }); if (g && !S.all('payment', (x) => x.groupId === g.id).length) S.all('passenger', (x) => x.groupId === g.id).slice(0, 14).forEach((p, i) => S.create('payment', { groupId: g.id, paxId: p.id, kind: 'in', amount: i < 6 ? 18000 : 6000, date: d(-15), note: '' })); }), // some already paid, so the picture shows "Plaćeno" working, not "0"
 };
 /** Shots of the parents' page (v.html), built from the sample's own package; `wx` keeps a forecast for the hotel so the weather card shows (no network is used). */
 export const VIEWERS = {
@@ -40,9 +40,9 @@ export const VIEWERS = {
 };
 export const SHOTS = {
   drive: { el: '.set-row:has-text("Google Drive")', hash: '#/podesavanja', sel: 'html', ox: 370, oy: 92 },
-  login: { el: '.set-row:has-text("Ana Jovanović")', hash: '#/podesavanja', sel: 'html', ox: 370, oy: 178 },
+  login: { el: '.set-row:has-text("Ana Jovanović")', hash: '#/podesavanja', sel: 'html', ox: 360, oy: 178, cw: 410 },
   xls: { hash: '#/podaci', sel: '.ucard[data-zone=passengers]', scroll: true, ox: -6, oy: -6, cw: 340 },
-  forms: { hash: '#/podaci', vw: 800, vh: 1100, hide: '.ucard', sel: 'html', ox: 100, oy: 625, cw: 505 },
+  forms: { hash: '#/podaci', vw: 800, vh: 1100, hide: '.ucard', sel: 'html', ox: 100, oy: 618, cw: 505 },
   gem: { hash: '#/podesavanja/gemini', vw: 500, sel: '.pane-scroll', ox: 0, oy: 0, cw: 500 },
   link: { hash: '#/grupe/grp_skola?parents=1', sel: '.sheet', ox: 0, oy: 0, cw: 390, phone: true },
   osm: { hash: '#/rute', sel: '.pane-scroll', ox: 0, oy: 0, cw: 520 },
@@ -59,13 +59,13 @@ export const SHOTS = {
   'g-rute': { hash: '#/rute', sel: 'html', ox: 256, oy: 222, cw: 310 },
   'g-sobe': { hash: '#/sobe', sel: 'html', ox: 575, oy: 150, cw: 370 },
   'g-reci': { seed: 'take', hash: '#/reci-tomi', sel: 'html', ox: 256, oy: 70, cw: 380 },
-  'g-podaci': { hash: '#/podaci', vw: 800, sel: 'html', ox: 100, oy: 0, cw: 490 },
+  'g-podaci': { hash: '#/podaci', vw: 800, sel: 'html', ox: 84, oy: 0, cw: 490 },
   'g-profili': { hash: '#/podaci/profili', sel: 'html', ox: 256, oy: 140, cw: 470 },
   'g-dokumenti': { hash: '#/podaci', vw: 800, hide: '.dx-a .btn:not(.chip)', sel: 'html', ox: 100, oy: 210, cw: 488 },
   'g-roditelji': { hash: '#/grupe/grp_skola?parents=1', sel: '.sheet', ox: 0, oy: 0, cw: 440 },
   'g-vodic': { hash: '#/grupe/grp_skola?glink=1', sel: '.sheet', ox: 0, oy: 0, cw: 440 },
   'g-vozac': { hash: '#/rute?send=1', sel: '.sheet', ox: 0, oy: 0, cw: 440 },
-  'g-uplate': { hash: '#/grupe/grp_skola', seed: 'pay', click: '[data-act=pay]', sel: '.sheet', ox: 0, oy: 0, cw: 440 },
+  'g-uplate': { hash: '#/grupe/grp_skola', seed: 'pay', click: '[data-act=pay]', sel: '.sheet', ox: 0, oy: 0, cw: 475 },
 };
 export async function makeShots(ids = Object.keys(SHOTS), out = join(ROOT, 'img', 'explain')) {
   const LEGIB = {}; // id → { min: smallest sentence-size text as displayed (px), cut: text boxes cut by the crop's left/right edge } — img/explain/legibility.json, checked by tests/connect.test.mjs

@@ -107,6 +107,17 @@ await t('payments (6.7): Pregled gets one calm row only when something is overdu
   expect(!plain.includes(who) && /din po putniku|Podsećamo/.test(plain), 'without names: none of them');
 });
 
+await t('payments: when nobody owes, the reminder sheet says so and offers nothing to send — no text box, no Viber / WhatsApp / SMS, no copy (user request, Poruke queue)', { ...PHONE }, async (page) => {
+  const g = await open(page);
+  await setRates(page, g.id, 0, []);
+  await page.locator('[data-act=pay]').first().tap();
+  const ps = page.locator('.pay-sheet').first(); await ps.waitFor();
+  await ps.locator('.sheet-f .btn:not(.primary)').click();
+  const rm = page.locator('.rem-sheet'); await rm.waitFor();
+  expect(/niko ne duguje/.test(await rm.innerText()), 'it says nobody owes: ' + (await rm.innerText()).slice(0, 80));
+  expect(await rm.locator('[data-share]').count() === 0 && await rm.locator('[data-rem]').count() === 0 && await rm.locator('.sheet-f .btn.primary').count() === 0, 'nothing to send, nothing to copy');
+});
+
 await t('payments (6.7): money is in no link — driver, guide, parents', { ...DESK }, async (page) => {
   const g = await open(page);
   await page.evaluate(({ id, pax }) => { const S = window.__toma.store; S.update(id, { price: 7777, rates: [{ date: '2020-01-01', amount: 1234 }, { date: '2099-01-01', amount: 0 }] }); S.update(pax[0], { price: 6543 }); S.create('payment', { groupId: id, paxId: pax[0], kind: 'in', amount: 4321, date: '2026-01-01', note: 'tajna beleška' }); }, g);
