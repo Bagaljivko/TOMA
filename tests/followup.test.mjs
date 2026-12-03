@@ -66,16 +66,16 @@ test('junk and hostile output is refused with a reason; items are capped per kin
   assert.equal(r.items.length, MAX_ITEMS); assert.ok(r.items[0].on && r.items[0].text === 'Šaljemo ponudu do petka.');
 });
 
-test('the letter: fixed Serbian frame (Vi, ekavica, no Cyrillic), only chosen items, the planner\'s greeting and signature, a visible placeholder when empty', () => {
-  const b = composeBody({ greeting: 'Poštovana gospođo Jovanović,', discussed: ['Cena po detetu.'], promised: ['Šaljemo ponudu do petka.'], toConfirm: ['Broj učenika.'], signature: 'Ana, Agencija X' });
+test('the letter: fixed Serbian frame (Vi, ekavica, no Cyrillic), only chosen items, the planner\'s greeting, ends on the regards line', () => {
+  const b = composeBody({ greeting: 'Poštovana gospođo Jovanović,', discussed: ['Cena po detetu.'], promised: ['Šaljemo ponudu do petka.'], toConfirm: ['Broj učenika.'] });
   assert.ok(b.startsWith('Poštovana gospođo Jovanović,\n\nHvala Vam na izdvojenom vremenu'));
-  assert.ok(b.includes('• Šaljemo ponudu do petka.') && b.includes('Molim Vas da potvrdite sledeće') && b.includes('ne predstavlja obavezujuću ponudu') && b.trim().endsWith('Ana, Agencija X'));
+  assert.ok(b.includes('• Šaljemo ponudu do petka.') && b.includes('Molim Vas da potvrdite sledeće') && b.includes('ne predstavlja obavezujuću ponudu') && b.endsWith('Srdačan pozdrav,'));
   assert.ok(!/[Ѐ-ӿ]/.test(b));
   assert.ok(!/\b(tačno|tjedan|točno|sedmica)\b/i.test(b));
   const e = composeBody({ discussed: [], promised: [], toConfirm: [], notOffer: false });
-  assert.ok(e.startsWith('Poštovani,') && e.includes('[ime i agencija]') && !e.includes('ponudu') && e.includes('Molim Vas da potvrdite da je ovo'), 'no items → generic frame, no guesses');
-  assert.deepEqual(placeholdersLeft(e), ['[ime i agencija]']);
-  const en = composeBody({ greeting: 'Dear Ms Jovanović,', promised: ['We send the offer by Friday.'], signature: 'Ana' }, 'en');
+  assert.ok(e.startsWith('Poštovani,') && !e.includes('[ime i agencija]') && !e.includes('ponudu') && e.includes('Molim Vas da potvrdite da je ovo'), 'no items → generic frame, no guesses');
+  assert.deepEqual(placeholdersLeft(e), []);
+  const en = composeBody({ greeting: 'Dear Ms Jovanović,', promised: ['We send the offer by Friday.'] }, 'en');
   assert.ok(en.includes('Thank you for your time') && en.includes('Kind regards,') && !en.includes('Hvala'));
   assert.equal(buildSubject('OŠ Vuk', 'sr'), 'Hvala na razgovoru — OŠ Vuk');
   assert.equal(buildSubject('X\nBcc: a@b.rs', 'en'), 'Thank you for your time — X Bcc: a@b.rs');
@@ -252,4 +252,15 @@ test('important points: a negated allergy is not switched on ("nije alergičan" 
   assert.equal(a[0].on, false); assert.equal(a[0].why, 'negation');
   const b = mk('Razgovarali smo. Petoro dece je bez glutena. Šaljemo ponudu.', [{ text: 'Petoro dece je bez glutena.', quote: 'Petoro dece je bez glutena', sub: 'diet' }]);
   assert.equal(b[0].on, true);
+});
+
+test('the e-mail draft ends EXACTLY with "Srdačan pozdrav," (en "Kind regards,") and nothing after it — no name, no agency, no placeholder; the Gemini prompt forbids a signature', () => {
+  for (const [lang, end] of [['sr', 'Srdačan pozdrav,'], ['en', 'Kind regards,']]) {
+    const b = composeBody({ greeting: 'Poštovani,', discussed: ['Cena.'], promised: ['Ponuda do petka.'], signature: 'Ana, Agencija X' }, lang);
+    assert.ok(b.endsWith(end), `${lang}: the draft ends with "${end}", not with "${b.slice(-40)}"`);
+    assert.deepEqual(placeholdersLeft(b), [], 'no [ime i agencija] placeholder');
+    assert.ok(!b.includes('Ana') && !b.includes('Agencija X'), 'a typed signature is never added');
+  }
+  const req = buildCallRequest({ text: 'Razgovarali smo sa hotelom o ceni.', lang: 'sr' }), prompt = JSON.stringify(req);
+  assert.match(prompt, /pozdrav ni potpis/, 'the prompt tells the model not to write a greeting or a signature');
 });

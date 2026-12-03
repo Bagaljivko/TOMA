@@ -46,12 +46,11 @@ await t('call summary (MI.4): words → summary, tasks, a checked letter; an unv
   expect(b.includes('Hvala Vam na izdvojenom vremenu') && b.includes('• Šaljemo ponudu do petka.') && b.includes('• Potvrdite broj učenika, ukupno 120.'), 'the verified items are in the letter: ' + b);
   expect(!b.includes('besplatno') && !b.includes('230'), 'the invented promise and the swapped price are NOT in the letter');
   expect(await cs.locator('.cs-item.off').count() === 2 && (await cs.locator('.cs-why').allInnerTexts()).some((x) => /Nema u tvojim rečima/.test(x)) && (await cs.locator('.cs-why').allInnerTexts()).some((x) => /Broj ili vreme/.test(x)), 'both are marked proveri with the reason');
-  await cs.locator('[data-signature]').fill('');
-  expect((await cs.locator('[data-left]').innerText()).includes('[ime i agencija]'), 'the empty signature is a visible placeholder');
-  // greeting + signature are the planner's words
-  await cs.locator('[data-greeting]').fill('Poštovana gospođo Jovanović,'); await cs.locator('[data-signature]').fill('Ana, Agencija Primer');
+  expect(await cs.locator('[data-signature]').count() === 0, 'no signature field: the letter ends on the regards line (user, 2026-12-03)');
+  // the greeting is the planner's word
+  await cs.locator('[data-greeting]').fill('Poštovana gospođo Jovanović,');
   b = await body();
-  expect(b.startsWith('Poštovana gospođo Jovanović,') && b.trim().endsWith('Ana, Agencija Primer') && !(await cs.locator('[data-left]').isVisible()), 'greeting and signature in the letter, no placeholder left');
+  expect(b.startsWith('Poštovana gospođo Jovanović,') && b.trimEnd().endsWith('Srdačan pozdrav,') && !(await cs.locator('[data-left]').isVisible()), 'greeting in the letter, it ends exactly on "Srdačan pozdrav,", no placeholder left');
   // switching on a checked item adds it
   await cs.locator('.cs-item.off [data-iinc]').first().check();
   expect((await body()).includes('Nastavnici putuju besplatno.'), 'the planner switched it on → it is in the letter');

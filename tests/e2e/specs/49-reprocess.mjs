@@ -7,7 +7,7 @@ const SAID = 'Upravo sam pričao sa direktorkom škole. Obećao sam da ću do pe
 const MODELS = { models: ['gemini-3.8-flash', 'gemini-flash-latest'].map((n) => ({ name: 'models/' + n, supportedGenerationMethods: ['generateContent'] })) };
 const setup = async (page, take) => {
   const log = { posts: 0 };
-  await page.addInitScript((tk) => { if (!localStorage.getItem('toma-takes')) localStorage.setItem('toma-takes', JSON.stringify([tk])); localStorage.setItem('toma-gemini-key', '"AIza-test-key-rec"'); localStorage.setItem('toma-gemini-consent', JSON.stringify({ v: 4, at: 1 })); localStorage.setItem('toma-sample-full', '1'); localStorage.setItem('toma-sample-warned', 'true'); }, take);
+  await page.addInitScript((tk) => { if (!localStorage.getItem('toma-takes')) localStorage.setItem('toma-takes', JSON.stringify([tk])); localStorage.setItem('toma-gemini-key', '"AIza-test-key-rec"'); localStorage.setItem('toma-gemini-consent', JSON.stringify({ v: 4, at: 1 })); localStorage.setItem('toma-gemini-ms', JSON.stringify({ attempt: 3000, total: 8000, hedge: 0 })); /* a short deadline: with every model resting 30 s the read ends at once instead of waiting for the soonest one */ localStorage.setItem('toma-sample-full', '1'); localStorage.setItem('toma-sample-warned', 'true'); }, take);
   await page.route('https://generativelanguage.googleapis.com/**', (r) => { if (r.request().method() === 'GET') return r.fulfill({ contentType: 'application/json', body: JSON.stringify(MODELS) }); log.posts++; return r.fulfill({ status: 503, contentType: 'application/json', body: JSON.stringify({ error: { code: 503, message: 'This model is currently experiencing high demand.', status: 'UNAVAILABLE' } }) }); });
   return log;
 };

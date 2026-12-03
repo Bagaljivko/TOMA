@@ -50,6 +50,7 @@ export default {
  "set.gemConsent": "Consent for Gemini",
  "set.gemConsentHint": "The text you send goes to Google Gemini. Withdrawing turns the AI features off until you agree again.",
  "set.gemNeedConsent": "Consent is needed to save the key.",
+ "set.gemNeedConsentCall": "Allow Gemini first (the tick below or the Consent switch) — until then TOMA sends nothing to Google.",
  "gc.title": "Consent for Gemini",
  "gc.b1": "The text you send TOMA for summaries, list import and suggestions (a note, a call summary, a photo or PDF of a list) goes to Google's Gemini service, with your key, to Google servers, possibly outside Serbia. It does not pass through our server.",
  "gc.b2": "When you talk (Tell Toma), everything the microphone hears is recorded — including voices around you; TOMA cannot filter them out — and that recording goes to Google Gemini to be transcribed and turned into notes; your browser may also process it for the live text (Chrome: Google, Edge: Microsoft, Safari: Apple). Once the notes are made, the recording is kept in your own Google Drive (folder TOMA/Snimci, never shared by link) until you archive the trip, then it goes to the Drive trash; without Drive connected it is deleted as soon as the notes are made. Until then it is on the phone (at most 7 days if the notes fail). You can turn this off in Settings › Advanced. It is sent when you start it or when TOMA processes your recording while the app is open.",

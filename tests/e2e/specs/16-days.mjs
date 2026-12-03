@@ -127,7 +127,7 @@ await t('days (6.4): the return is edited like the departure (order, vehicle), g
   await page.waitForFunction(() => window.__toma.store.all('leg', (l) => l.kind === 'back').every((l) => l.start === '10:00'));
   // order: the hotel stays first; a drop-off can move down
   await left.locator('.vcard[data-veh=veh_1]').click();
-  const names = () => left.locator('.dy-backlist .stop .smain b').allInnerTexts();
+  const names = () => left.locator('.dy-backlist .stop .smain b').evaluateAll((l) => l.map((b) => b.textContent)); // textContent, not innerText: innerText is '' while the list is mid-redraw (flaked in the v0.72.1 run)
   const n0 = await names();
   const outRoute = () => page.evaluate(() => JSON.stringify(window.__toma.store.all('route').find((r) => r.vehicleId === 'veh_1').stops));
   const out0 = await outRoute();
@@ -138,7 +138,8 @@ await t('days (6.4): the return is edited like the departure (order, vehicle), g
   await page.keyboard.press('Escape'); await pickV1(page);
   await left.locator('.dy-backlist .stop').nth(drops[0]).click({ button: 'right' });
   await page.locator('.ctx .ctx-row', { hasText: 'Pomeri kasnije' }).click();
-  await page.waitForFunction((was) => [...document.querySelectorAll('.v-rute [data-slot=left] .dy-backlist .stop .smain b')].map((b) => b.textContent).join('|') !== was, n0.join('|'));
+  const want = n0.slice(); [want[drops[0]], want[drops[1]]] = [want[drops[1]], want[drops[0]]]; // wait for the SETTLED order, not the first change (the list redraws more than once)
+  await page.waitForFunction((w) => [...document.querySelectorAll('.v-rute [data-slot=left] .dy-backlist .stop .smain b')].map((b) => b.textContent).join('|') === w, want.join('|'));
   const n1 = await names();
   expect(n1[drops[0]] === n0[drops[1]] && n1[drops[1]] === n0[drops[0]] && n1[0] === n0[0], 'the two drop-offs swapped: ' + JSON.stringify(n1));
   expect(await outRoute() === out0, 'the departure route is untouched by the edit');

@@ -121,6 +121,7 @@ const SHELL = [
   "src/i18n-trips.en.js",
   "src/i18n-trips.sr.js",
   "src/i18n.js",
+  "src/imageprep.js",
   "src/important.js",
   "src/importer.js",
   "src/initials.js",

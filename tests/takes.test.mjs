@@ -39,7 +39,7 @@ test('processing: notes + the ticked tasks are saved automatically, the raw word
   assert.deepEqual(w.db.map((d) => d.type || 'task'), ['note', 'task']); assert.equal(w.db[0].kind, 'call'); assert.equal(w.db[1].title, 'Poslati ponudu'); assert.equal(w.db[1].source, 'promise');
   assert.ok(r.letter.body.includes('• Šaljemo ponudu do petka.') && r.letter.body.includes('• Potvrdite broj učenika.'));
   assert.ok(!r.letter.body.includes('prevoz') && r.nOff === 2, 'the invented promise and the invented task are not used');
-  assert.ok(/^Poštovani,/.test(r.letter.body) && r.letter.body.trim().endsWith('Agencija Primer') && !/@/.test(JSON.stringify(r.letter)), 'neutral greeting, the agency signature, no address');
+  assert.ok(/^Poštovani,/.test(r.letter.body) && r.letter.body.trimEnd().endsWith('Srdačan pozdrav,') && !/@/.test(JSON.stringify(r.letter)), 'neutral greeting, ends on the regards line, no address');
   assert.ok(!JSON.stringify(takes()).includes('Pričao sam'), 'the words are nowhere in the queue');
   const q = takes()[0]; assert.ok(!JSON.stringify({ ...q, checkItems: undefined }).includes('prevoz'), 'the text of an unverified (invented) item is in no letter, item list or note — only in checkItems (the "Proveri" box, device-only)'); assert.ok((q.checkItems || []).some((i) => /prevoz/.test(i.text)), 'the held-back text is kept in checkItems so the card can show what Toma did not put in the e-mail (user decision 2026-12-01)');
 });
@@ -113,7 +113,7 @@ test('the queue never drops a take that was not processed: only finished (ready)
   assert.equal(takes().length, 26, 'nothing unprocessed is dropped');
   assert.ok(takes('g1').every((t) => t.groupId === 'g1'));
   _useStore(mem()); const w = world();
-  const r = []; for (let i = 0; i < 20; i++) { const x = addTake({ text: `gotova beleška broj ${i} ovde` }); await processTake(x.id, w.deps); r.push(x.id); }
+  const r = []; for (let i = 0; i < 20; i++) { const x = addTake({ text: `${SAID} gotova beleška broj ${i} ovde` }); await processTake(x.id, w.deps); r.push(x.id); } /* the words must support the model's lines, else nothing is confirmed and the take does not finish */
   const extra = addTake({ text: 'nova beleška posle dvadeset' });
   assert.ok(getTake(extra.id) && !getTake(r[0]), 'a finished take made room, the new one is kept');
 });
@@ -414,12 +414,10 @@ test('MI.13: a next step that was said becomes a task even when the model listed
   const r2 = await processTake(y.id, w2.deps); assert.equal(r2.nTasks, 0);
 });
 
-test('MI.13: the sign-off is "name, agency" when the planner has set a name, the agency alone otherwise, and the planner\'s own typed signature always wins', async () => {
+test('the e-mail draft ends exactly with "Srdačan pozdrav," whoever the planner is: no name, no agency, no placeholder (user, 2026-12-03)', async () => {
   const w = world(); w.deps.userName = 'Ilija Petrović';
   const x = addTake({ text: SAID, groupId: 'g1' }); const r = await processTake(x.id, w.deps);
-  assert.match(r.letter.body, /Ilija Petrović, Agencija Primer\s*$/);
-  const w2 = world(), y = addTake({ text: SAID + ' još', groupId: 'g1' }); const r2 = await processTake(y.id, w2.deps);
-  assert.match(r2.letter.body, /Agencija Primer\s*$/); assert.doesNotMatch(r2.letter.body, /Ilija/);
+  assert.ok(r.letter.body.endsWith('Srdačan pozdrav,'), r.letter.body.slice(-60)); assert.doesNotMatch(r.letter.body, /Ilija|Agencija Primer|\[ime/);
 });
 
 test('QA-R2-3: withdrawing consent stops a running batch (the health question and its hold are gone — user decision 2026-12-01)', async () => {
@@ -463,7 +461,7 @@ test('MI.10 privacy: erasing all contacts also clears the spoken name, firm and 
 });
 
 test('MI.15: the call card data is kept on the take (brief, obstacles, budget, dates) and a missing budget stays empty', async () => {
-  const w = world(), x = addTake({ text: 'Razgovarao sam sa direktorkom. Budžet je 330 evra po detetu. Problem je što nemaju dovoljno nastavnika. Treba da odluče do petka.', groupId: 'g1' });
+  const w = world(), x = addTake({ text: SAID + ' Razgovarao sam sa direktorkom. Budžet je 330 evra po detetu. Problem je što nemaju dovoljno nastavnika. Treba da odluče do petka.', groupId: 'g1' });
   w.deps.generate = async () => reply({ ...MODEL, brief: 'Razgovor o ekskurziji.', obstacles: ['Nemaju dovoljno nastavnika.'], budget: '330 evra po detetu', dates: ['do petka'] });
   const r = await processTake(x.id, w.deps);
   assert.deepEqual(r.card, { brief: 'Razgovor o ekskurziji.', obstacles: ['Nemaju dovoljno nastavnika.'], budget: '330 evra po detetu', dates: ['do petka'] });
@@ -859,10 +857,29 @@ test('the whole read ends inside ~90 s: the clip gets 40 s, then the live words 
   const y = addTake({ text: SAID, groupId: 'g1' }); await processTake(y.id, w.deps); assert.deepEqual(seen, [null], 'words only: the normal voice timing');
 });
 
-test('a 429 quota: the retry comes after the delay Google named (+5 s), the message says it is the free key\'s quota and points to billing', async () => {
+test('a 429 quota: the retry comes after the delay Google named (+5 s), the message says it is the free key\'s quota (and does not push billing)', async () => {
   const { GeminiError: G } = await import('../src/gemini.js'); _useStore(mem());
   const w = world(), x = addTake({ text: SAID, groupId: 'g1' }); w.deps.generate = async () => { throw new G('minute', { model: 'm', retryMs: 42_000 }); };
   const T0 = 9_500_000_000_000; await processTake(x.id, { ...w.deps, now: () => T0 });
   const f = getTake(x.id); assert.equal(f.retryAt, T0 + 47_000, 'after the delay Google named, plus 5 s'); const fr = failReason(f);
   assert.equal(fr.key, 'rc.err.quota'); assert.ok(fr.min >= 1);
+  const { DICTS } = await import('../src/i18n.js'); for (const l of ['sr', 'en']) for (const k of ['rc.err.quota', 'rc.err.quotaEnd', 'gx.daily.b', 'set.gemFreeLimit']) assert.ok(!/plaćanj|billing/i.test(DICTS[l][k]), `${l} ${k} does not push billing`);
+  assert.ok(/Free tier: Google may use/.test(DICTS.en['set.gemFree']) && /Besplatni nivo: Google/.test(DICTS.sr['set.gemFree']), 'the standing privacy note under set.gemFree is intact (one copy, not overridden)');
+});
+
+test('"Prekini" aborts the running request at once (the abort signal reaches Gemini) and the take ends as interrupted with its words kept', async () => {
+  const { GeminiError: G } = await import('../src/gemini.js'); _useStore(mem());
+  const w = world(), x = addTake({ text: SAID, groupId: 'g1' }); let sig = null;
+  w.deps.generate = (req, o = {}) => new Promise((_, rej) => { sig = o.signal; o.signal.addEventListener('abort', () => rej(new G('cancelled'))); });
+  const run = processTake(x.id, w.deps); await new Promise((r) => setTimeout(r, 20));
+  assert.ok(sig && !sig.aborted, 'the request has a live signal'); const t0 = Date.now(); cancelTake(x.id); const r = await run;
+  assert.ok(sig.aborted, 'the signal was aborted'); assert.ok(Date.now() - t0 < 200, 'at once'); assert.equal(getTake(x.id).state, 'failed'); assert.equal(getTake(x.id).err, 'interrupted'); assert.equal(getTake(x.id).text, SAID, 'the words are kept');
+});
+test('status steps: the row can show what the read is doing (Šaljem… → Probam drugi način… → Čekam N s), and the line is gone when the take ends', async () => {
+  const { stepOf } = await import('../src/takes.js'); _useStore(mem());
+  const w = world(), x = addTake({ text: SAID, groupId: 'g1' }), seen = [], pings = [];
+  w.deps.onStep = (id, step) => pings.push(step);
+  w.deps.generate = async (req, o = {}) => { o.onStatus('send', 'm'); seen.push(stepOf(x.id)?.step); o.onStatus('switch', 'm2'); seen.push(stepOf(x.id)?.step); o.onStatus('wait', 12); seen.push(JSON.stringify(stepOf(x.id)).includes('12')); return reply(MODEL); };
+  await processTake(x.id, w.deps);
+  assert.deepEqual(seen, ['send', 'switch', true]); assert.deepEqual(pings, ['send', 'switch', 'wait'], 'the row is told on every step'); assert.equal(stepOf(x.id), null, 'nothing left after the take ended');
 });

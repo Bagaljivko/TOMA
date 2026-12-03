@@ -52,6 +52,9 @@ export function deletions(local, incoming) {
 export const massDelete = (n, total) => n > 10 || (n >= 2 && total > 0 && n / total > 0.2);
 // } guard:sync-merge
 
+/** Why a sync round failed, in the words of the Settings line (sync.r.<reason>). A 403 is a full Drive, a missing Drive permission (the message alone says "insufficient authentication scopes"), or something else. */
+export const syncReason = (e) => e.code === 'rate' ? 'rate' : e.code === 'reconnect' || e.status === 401 ? 'auth' : e.status === 403 ? (/storageQuotaExceeded|quotaExceeded|dailyLimitExceeded|userStorage/i.test(`${e.reasons || e.reason || ''} ${e.message || ''}`) ? 'quota' : /insufficientPermissions|insufficientScope|SCOPE_INSUFFICIENT|insufficientFilePermissions|insufficient authentication scopes/i.test(`${e.reasons || e.reason || ''} ${e.message || ''}`) ? 'scope' : 'forbidden') : e.name === 'AbortError' || e.code === 'timeout' ? 'timeout' : e.status === 507 || /quota|storage/i.test(e.message || '') ? 'quota' : 'failed';
+
 /**
  * The sync engine. deps:
  *   drive  — { folder(), list(folderId), findOwn(folderId, dev), download(id), create(folderId, name, blob, props), update(id, blob, props) }
@@ -289,7 +292,7 @@ export function initSync(w) {
     if (r.status === 'account') { set({ busy: false, status: 'account', reason: r.acct?.email || '', savedEmail: r.saved?.email || '' }); return 'account'; }
     if (r.status === 'error') {
       const e = r.error || {};
-      const reason = e.code === 'rate' ? 'rate' : e.code === 'reconnect' || e.status === 401 ? 'auth' : e.status === 403 ? (/storageQuotaExceeded|quotaExceeded|dailyLimitExceeded|userStorage/i.test(`${e.reasons || e.reason || ''} ${e.message || ''}`) ? 'quota' : /insufficientPermissions|insufficientScope|SCOPE_INSUFFICIENT|insufficientFilePermissions/i.test(`${e.reasons || e.reason || ''} ${e.message || ''}`) ? 'scope' : 'forbidden') : e.name === 'AbortError' || e.code === 'timeout' ? 'timeout' : e.status === 507 || /quota|storage/i.test(e.message || '') ? 'quota' : 'failed'; // Google answers a full Drive with 403 too, and a missing Drive permission (unticked on the consent screen) is a 403 as well: say which
+      const reason = syncReason(e); // Google answers a full Drive with 403 too, and a missing Drive permission (unticked on the consent screen) is a 403 as well: say which
       w.log?.({ k: 'sync-error', reason, status: e.status || 0, why: String(e.reason || '').slice(0, 60), msg: String(e.message || '').slice(0, 120) });
       failures++;
       const wait = Math.max(BACKOFF[Math.min(failures - 1, BACKOFF.length - 1)], reason === 'rate' ? (e.retryAfter || 30000) : 0);

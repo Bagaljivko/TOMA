@@ -57,10 +57,12 @@ function negated(quote, notes, neg = NEG) {
   for (const sentence of String(notes).split(/(?<=[.!?\n])/)) if (` ${fold(sentence)} `.includes(` ${q} `)) return neg.test(fold(sentence));
   return false;
 }
+const VERB_PREFIX = ['po', 'do', 'pre', 'pro', 'pri', 'za', 'na', 'iz', 'raz', 'od', 'ob', 'uz', 'u', 's', 'pod', 'nad'];
 /** Share of the item's longer words (5-letter stems) that the notes also use. Invented content ("besplatnim prevozom") has none in the notes. */
 function wordSupport(text, notes) {
-  const have = new Set(fold(notes).split(' ').map((w) => w.slice(0, 5))), ws = fold(text).split(' ').filter((w) => w.length >= 5 && !/\d/.test(w));
-  return ws.length ? ws.filter((w) => have.has(w.slice(0, 5))).length / ws.length : 1;
+  const nw = fold(notes).split(' '), have = new Set(nw.map((w) => w.slice(0, 5))), ws = fold(text).split(' ').filter((w) => w.length >= 5 && !/\d/.test(w));
+  const used = (w) => have.has(w.slice(0, 5)) || VERB_PREFIX.some((p) => nw.some((n) => n.length > p.length + 4 && n.startsWith(p) && n.slice(p.length, p.length + 5) === w.slice(0, 5))); /* a prefixed verb form counts too ("šaljemo" is in "pošaljem"): the stem is 5+ letters and ONLY these prefixes are peeled, never an arbitrary part of a word */
+  return ws.length ? ws.filter(used).length / ws.length : 1;
 }
 const CURRENCY = /^(evr|eur|din|rsd|usd)/;
 /** Numbers with the word right after them and where they are — for spotting a number the speaker took back ("320, ne, 330 evra"). */
@@ -123,7 +125,8 @@ export function buildCallRequest(text, { today = '', groups = [], lang = 'sr', b
 - "discussed": o čemu se razgovaralo (kratke stavke za e-mail klijentu, ${L}).
 - "promised": šta je PLANER IZRIČITO obećao da će poslati ili uraditi klijentu (cena, ponuda, program, dokument, rok). Samo ako to piše u tekstu.
 - "important": ono što je klijent pomenuo a mora da se zna pri smeštaju i organizaciji: alergije, ishrana (bez glutena, vegetarijanci…), zdravstveni ili pristupni zahtevi, posebne želje. Svaka stavka kao ostale, i još "sub": "diet", "allergy" ili "other". Samo ako je u tekstu.
-- "toConfirm": šta od klijenta treba potvrditi ili odlučiti i koji je sledeći korak — samo ono što je u tekstu.
+- "toConfirm": šta od klijenta treba potvrditi ili odlučiti i koji je sledeći korak (npr. termin, tačan broj dece) — samo ono što je u tekstu.
+- OBEĆANJA i STVARI ZA POTVRDU idu kao ZASEBNE stavke u "promised" i "toConfirm" (jedna stavka po obećanju, jedna po stvari za potvrdu); ne spajaj ih u jednu tačku u "summary" i ne izostavljaj ih iz ovih lista.
 - svaka stavka: "text" (jedna kratka rečenica bez pozdrava, bez „Vi“ obraćanja, bez roda govornika, bez novih brojeva) i "quote" (TAČNE reči iz teksta na kojima stavka počiva, 3–15 reči, prepisane doslovno). Ako ne možeš da navedeš citat, izostavi stavku.
 - "who": s kim je planer razgovarao, SAMO onako kako je izgovoreno u tekstu: "name" (ime i prezime ako su rečeni) i "org" (škola, firma ili hotel ako su rečeni). Ako nije rečeno, ostavi prazno.
 - "tasks": zadaci za planera — samo ono što je dogovoreno da se uradi: "title" (kratko, glagolom), "group" (tačan naziv jedne od grupa ako je jasno, inače prazno), "due" (YYYY-MM-DD samo ako je rok izričit; danas je ${today || 'nepoznato'}), "quote".
@@ -161,7 +164,7 @@ export function parseCall(json, notes, { maxItems = MAX_ITEMS, fromAudio = false
     const sen = sentenceOf(quote, notes);
     if (approx(text, notes)) return { check: 'proveri', why: 'approx', on: false };
     if (negated(quote, notes, kind === 'important' ? NEG_IMP : NEG)) return { check: 'proveri', why: 'negation', on: false };
-    if (HEDGE.test(sen)) return { check: 'proveri', why: 'hedge', on: false };
+    if (kind !== 'toConfirm' && HEDGE.test(sen)) return { check: 'proveri', why: 'hedge', on: false }; /* a thing to confirm is uncertain by nature ("april ili možda maj") — that is exactly why it is asked */
     return { check: 'ok', on: true };
   };
   // audio route: the quotes are checked against the transcript Gemini itself returned — a self-consistent check. So a PROMISE (and a task) must also have its numbers in the LIVE dictation text;
@@ -200,7 +203,9 @@ export function parseCall(json, notes, { maxItems = MAX_ITEMS, fromAudio = false
   const stub = /^(?:nije|nema|nepoznat|nepomenut|skrom|bez\b|-+$)/i;
   const budget = [clean1(data?.budget, 120)].filter((x) => x && !stub.test(fold(x)) && numbersCovered(cur(x), cur(notes)) && !corrected(x, notes) && !approx(x, notes))[0] || '';
   const dates = (Array.isArray(data?.dates) ? data.dates : []).map((x) => clean1(x, 80)).filter(supported).slice(0, 6);
-  return { summary, items: capped, tasks, contradicts, spoken, brief, obstacles, budget, dates, ...(fromAudio ? { transcript } : {}) };
+  /* the safety net for the letter: summary lines the planner's own words support (numbers, 60% of the longer words, no hedge/correction) — used under "discussed" only when no item at all survived the checks, so a letter is never the bare frame while the card has key points */
+  const keyPoints = summary.split('\n').map((l) => l.replace(/^[•\-\s]+/, '').trim()).filter((l) => l.length >= 12 && numbersCovered(l, notes) && (!fromAudio || !/\d/.test(l) || (liveOk && numbersCovered(l, liveL))) && wordSupport(l, notes) >= 0.6 && !corrected(l, notes) && !approx(l, notes) && !HEDGE.test(l)).slice(0, 5);
+  return { summary, items: capped, tasks, contradicts, spoken, brief, obstacles, budget, dates, keyPoints, ...(fromAudio ? { transcript } : {}) };
 }
 
 // ---------------- the letter ----------------
@@ -220,7 +225,7 @@ export function buildSubject(topic = '', lang = 'sr', kind = '') {
  * The draft body from the verified pieces. `items` are the ones switched on; the frame text is fixed. Unfilled parts stay out — nothing is guessed.
  * greeting / signature are what the planner typed ('' → a neutral default / a visible "[ime]" placeholder so a blank is never sent unnoticed).
  */
-export function composeBody({ greeting = '', discussed = [], promised = [], toConfirm = [], important = [], signature = '', notOffer = true, intro = '' } = {}, lang = 'sr') {
+export function composeBody({ greeting = '', discussed = [], promised = [], toConfirm = [], important = [], notOffer = true, intro = '' } = {}, lang = 'sr') { // (no signature: the letter ends on the regards line)
   const x = (k) => T(k, lang), bullets = (l) => l.map((i) => `• ${i}`);
   const L = [greeting.trim() || x('fu.greetingDefault'), '', intro || x('fu.thanks')];
   if (discussed.length) L.push('', x('fu.discussed'), ...bullets(discussed));
@@ -230,7 +235,7 @@ export function composeBody({ greeting = '', discussed = [], promised = [], toCo
   else L.push('', x('fu.confirmGeneric'));
   L.push('', x('fu.close'));
   if (notOffer) L.push(x('fu.notOffer'));
-  L.push('', x('fu.regards'), signature.trim() || x('fu.signaturePh'));
+  L.push('', x('fu.regards')); // the draft ends exactly here (user, 2026-12-03): no name, no agency, no placeholder — the planner signs in the mail program
   return L.join('\n');
 }
 /** A next step the model did not list as a task but the planner SAID (a verified promise, or a thing to confirm) still becomes a task — never nothing. Promises first. */
