@@ -13,10 +13,16 @@ export const W = 472, H = 340;
 const CW = 320, CH = Math.round(320 * 340 / 472);
 /** Data a shot needs so it shows the screen WORKING, not its empty state (sample plan only, through the store). */
 export const SEEDS = {
+  kitchen: (page) => page.evaluate(() => { const S = window.__toma.store, P = S.all('passenger').filter((p) => p.roomId), keep = (p) => (p.tags || []).filter((x) => !/^veg|^alergij/i.test(x)); P.forEach((p, i) => { if (i % 9 === 0) S.update(p.id, { tags: [...keep(p), 'vegetarijanac'] }); else if (i % 17 === 3) S.update(p.id, { tags: [...keep(p), ['alergija: orašasti plodovi', 'alergija: gluten', 'alergija: laktoza'][i % 3]] }); }); }),
+  take: (page) => page.evaluate(() => { const x = { id: 'tk_shot', state: 'ready', text: '', summary: '• Autobus potvrđen za utorak\n• Cena ostaje 85.000 din\n• Poslati ponudu do petka', spoken: { name: 'Ana Marković' }, letter: { subject: 'Hvala na razgovoru', body: 'Poštovani, hvala Vam na razgovoru.', nCheck: 0 }, card: { brief: 'Autobus za utorak', obstacles: [], budget: '', dates: [] }, doneAt: Date.now() - 60000, at: Date.now() - 60000, tripId: null }; localStorage.setItem('toma-takes', JSON.stringify([x])); dispatchEvent(new Event('toma-takes')); }),
   pay: (page) => page.evaluate(() => { const S = window.__toma.store, g = S.get('grp_skola'); const d = (n) => new Date(Date.now() + n * 864e5).toISOString().slice(0, 10); if (g && !(g.rates || []).length) S.update(g.id, { price: 18000, rates: [{ date: d(-20), amount: 6000 }, { date: d(10), amount: 6000 }, { date: d(40), amount: 6000 }] }); }),
 };
 /** Shots of the parents' page (v.html), built from the sample's own package; `wx` keeps a forecast for the hotel so the weather card shows (no network is used). */
 export const VIEWERS = {
+  page: async (page, srv) => {
+    const d = await page.evaluate(async () => { const S = await import('./src/share.js'); return S.encodePkg(S.travelerPackage('grp_skola')); });
+    await page.goto(srv.base + 'v.html#d=' + d); await page.locator('.vw-top').waitFor();
+  },
   wx: async (page, srv, lang) => {
     const link = await page.evaluate(async () => {
       const S = await import('./src/share.js'), day = (n) => new Date(Date.now() + n * 864e5).toISOString().slice(0, 10), p = S.travelerPackage('grp_skola'); // (not a demo package: a demo page keeps nothing, and the forecast is read from the device store)
@@ -36,23 +42,23 @@ export const SHOTS = {
   drive: { el: '.set-row:has-text("Google Drive")', hash: '#/podesavanja', sel: 'html', ox: 370, oy: 92 },
   login: { el: '.set-row:has-text("Ana Jovanović")', hash: '#/podesavanja', sel: 'html', ox: 370, oy: 178 },
   xls: { el: '.ucard[data-zone=passengers]', hash: '#/podaci', sel: 'html', ox: 255, oy: 10 },
-  forms: { el: 'section:has(button:has-text("Prikupi podatke")):not(:has(.dx-list))', hash: '#/podaci', sel: 'html', ox: 262, oy: 585 },
+  forms: { hash: '#/podaci', sel: 'html', ox: 264, oy: 575, cw: 600 },
   gem: { hash: '#/podesavanja/gemini', sel: '.pane-scroll', ox: 0, oy: 0, cw: 520 },
-  link: { hash: '#/grupe/grp_skola', sel: 'html', ox: 35, oy: 70, phone: true },
+  link: { hash: '#/grupe/grp_skola?parents=1', sel: '.sheet', ox: 0, oy: 0, cw: 390, phone: true },
   osm: { hash: '#/rute', sel: '.pane-scroll', ox: 0, oy: 0, cw: 520 },
   wiki: { el: '.hs-row', hash: '#/sobe', sel: 'html', ox: 250, oy: 140 },
   wx: { viewer: 'wx', el: '[data-wx]', hash: '#/grupe/grp_skola', sel: '[data-wx]', ox: 0, oy: 0, cw: 440 },
-  etur: { el: '.dx-list > div:has-text("Rooming lista")', hash: '#/podaci', sel: 'html', ox: 262, oy: 285, cw: 560 },
-  cal: { hash: '#/grupe/grp_skola', sel: 'html', ox: 250, oy: 520, cw: 440 },
-  msg: { el: '.sheet', hash: '#/grupe/grp_skola', click: '[data-act=remind], .gd-acts .btn:has-text("Poruke")', sel: '.sheet', ox: 0, oy: 0 },
-  mail: { el: '.sheet', hash: '#/sobe', click: '[data-act=kitchen]', sel: '.sheet', ox: 0, oy: 0 },
-  nav: { hash: '#/rute', sel: 'html', ox: 35, oy: 60, phone: true },
+  etur: { el: '.dx-list > div:has-text("Rooming lista")', hash: '#/podaci', sel: 'html', ox: 262, oy: 285, cw: 440 },
+  cal: { viewer: 'page', hash: '#/grupe/grp_skola', sel: '#vw', ox: 0, oy: 0, cw: 520 },
+  msg: { el: '.sheet', hash: '#/grupe/grp_skola', click: '[data-act=remind], .gd-acts .btn:has-text("Poruke")', sel: '.sheet', ox: 0, oy: 0, cw: 560 },
+  mail: { seed: 'kitchen', seedFirst: true, el: '.sheet', hash: '#/sobe', click: '[data-act=kitchen]', sel: '.sheet', ox: 0, oy: 0, cw: 440 },
+  nav: { hash: '#/rute', sel: 'html', ox: 0, oy: 60, phone: true },
   // the screen guide (K): one picture per main screen, from the sample agency
   'g-pregled': { hash: '#/pregled', sel: 'html', ox: 264, oy: 470, cw: 500 },
   'g-grupe': { hash: '#/grupe', sel: 'html', ox: 256, oy: 200, cw: 640 },
   'g-rute': { hash: '#/rute', sel: 'html', ox: 256, oy: 186, cw: 560 },
   'g-sobe': { hash: '#/sobe', sel: 'html', ox: 575, oy: 150, cw: 700 },
-  'g-reci': { hash: '#/reci-tomi', sel: 'html', ox: 540, oy: 180, cw: 440 },
+  'g-reci': { seed: 'take', hash: '#/reci-tomi', sel: 'html', ox: 256, oy: 70, cw: 700 },
   'g-podaci': { hash: '#/podaci', sel: 'html', ox: 256, oy: 0, cw: 640 },
   'g-profili': { hash: '#/podaci/profili', sel: 'html', ox: 256, oy: 90, cw: 640 },
   'g-dokumenti': { hash: '#/podaci', sel: 'html', ox: 264, oy: 105, cw: 560 },
@@ -73,8 +79,9 @@ export async function makeShots(ids = Object.keys(SHOTS), out = join(ROOT, 'img'
         const c = SHOTS[id]; if (!!c.phone !== phone) continue;
         await page.goto(srv.base + c.hash); await page.waitForFunction(() => window.__toma?.store.all('group').length, null, { timeout: 30000 }); await page.waitForTimeout(700);
         if (c.viewer) { await VIEWERS[c.viewer](page, srv, lang); await page.waitForTimeout(500); }
+        if (c.seedFirst) { await SEEDS[c.seed](page); await page.waitForTimeout(500); } // (data the opened sheet reads when it opens)
         if (c.click) { await page.locator(c.click).first().click(); await page.waitForTimeout(700); }
-        if (c.seed) { await SEEDS[c.seed](page); await page.waitForTimeout(500); }
+        if (c.seed && !c.seedFirst) { await SEEDS[c.seed](page); await page.waitForTimeout(500); }
         let png = null;
         if (c.el) { const l = page.locator(c.el + ':visible').first(); if (await l.count()) { const b = await l.boundingBox(); if (b && b.width > 60 && b.height > 30 && b.width <= 700 && b.height <= 520) png = await l.screenshot({ type: 'png', scale: 'css' }); } } // a whole card, never cut through a word
         const box = await page.locator(c.sel + ':visible').first().boundingBox() || { x: 0, y: 0 };
