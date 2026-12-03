@@ -46,11 +46,11 @@ export function askEmailState(x, now = Date.now()) { const c = contactOf(x); ret
 async function handoff(x, contact, text, ch) {
   const os = platform(); text = markOut(text);
   if (handoffMode(os) === 'share') { // a desktop: the share sheet, else copy
-    try { if (navigator.share) { await navigator.share({ text }); return true; } } catch (e) { if (e?.name === 'AbortError') return false; }
-    try { await navigator.clipboard.writeText(text); toast(t('mi5.copied')); return true; } catch { toast(t('rem.selectCopy')); return false; }
+    try { if (navigator.share) { await navigator.share({ text }); return true; } } catch (e) { if (e?.name === 'AbortError') return false; } /* out:ok — text marked where built / not message text */
+    try { await navigator.clipboard.writeText(text); toast(t('mi5.copied')); return true; } catch { toast(t('rem.selectCopy')); return false; } /* out:ok — text marked where built / not message text */
   }
   const h = nudgeHandoff(ch, text, contact?.phone || '', os);
-  if (h.copy) { try { await navigator.clipboard.writeText(text); toast(t('mi5.copied'), { ms: 5000 }); } catch { /* the chat still opens */ } }
+  if (h.copy) { try { await navigator.clipboard.writeText(text); toast(t('mi5.copied'), { ms: 5000 }); } catch { /* the chat still opens */ } } /* out:ok — text marked where built / not message text */
   go(h.url); return true;
 }
 /** Click handler for data-rt="nudgeCh | nudgeOpen | replyYes | replyNo | askEmail". → true when handled (the screen redraws). */

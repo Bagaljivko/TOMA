@@ -70,7 +70,7 @@ function saveSheet() {
     const isTpl = b.dataset.act === 'tplSave';
     const { bytes, name } = await fileBytes(isTpl ? { keepGroupNames: !!s.body.querySelector('[data-tp=names]')?.checked, clearStaffPhones: !!s.body.querySelector('[data-tp=phones]')?.checked } : null, !isTpl && !!s.body.querySelector('[data-nopay]')?.checked);
     if (b.dataset.act === 'copyShare') {
-      try { await navigator.share({ files: [new File([bytes], name, { type: 'application/octet-stream' })], title: name }); return; } catch (err) { if (err?.name === 'AbortError') return; }
+      try { await navigator.share({ files: [new File([bytes], name, { type: 'application/octet-stream' })], title: name }); return; } catch (err) { if (err?.name === 'AbortError') return; } /* out:ok — text marked where built / not message text */
     }
     const a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob([bytes], { type: 'application/octet-stream' }));

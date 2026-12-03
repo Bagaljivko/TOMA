@@ -474,7 +474,7 @@ export function previewGroup(g) {
   return openPreview({ pkg, kind: g.kind === 'school' ? 'parent' : 'adult', was: Number.isFinite(g.parentsLinkMin) ? g.parentsLinkMin : null,
     onSend: async (how) => {
       const { link } = await previewLinks(pkg), short = await hostedParentsUrl(get(g.id) || g, pkg, { space: pageSpace }), msg = encodeURIComponent(markOut(t('trv.msgChange', { grp: g.name, trip: pkg.trip, url: short || link })));
-      markParentsSent(g); closePreview(); go(how === 'viber' ? `viber://forward?text=${msg}` : `https://wa.me/?text=${msg}`);
+      markParentsSent(g); closePreview(); go(how === 'viber' ? `viber://forward?text=${msg}` : `https://wa.me/?text=${msg}`); /* out:ok — text marked where built / not message text */
     } });
 }
 export async function parentsSheet(g) {
@@ -494,13 +494,13 @@ export async function parentsSheet(g) {
       <p class="hint">${esc(t('trv.oneLink'))}</p>`,
     actions: [{ label: t('common.close'), kind: 'ghost' }, { label: t('drv.copy'), kind: 'primary', onClick: () => { copy(); return false; } }],
   });
-  async function copy() { mark(); try { await navigator.clipboard.writeText(url); toast(t('drv.copied')); } catch { toast(url); } }
+  async function copy() { mark(); try { await navigator.clipboard.writeText(url); toast(t('drv.copied')); } catch { toast(url); } } /* out:ok — text marked where built / not message text */
   s.body.addEventListener('click', (e) => {
     const b = e.target.closest('[data-share],[data-act=print],[data-act=preview]'); if (!b) return;
     if (b.dataset.act === 'preview') { closeTopSheet(); previewGroup(g); return; }
     if (b.dataset.act === 'print') { mark(); printNotice(pkg, url); return; }
     const msg = encodeURIComponent(markOut(t(stale ? 'trv.msgChange' : 'trv.msg', { grp: g.name, trip: pkg.trip, url })));
-    mark(); go(b.dataset.share === 'viber' ? `viber://forward?text=${msg}` : `https://wa.me/?text=${msg}`);
+    mark(); go(b.dataset.share === 'viber' ? `viber://forward?text=${msg}` : `https://wa.me/?text=${msg}`); /* out:ok — text marked where built / not message text */
   });
 }
 

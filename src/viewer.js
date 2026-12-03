@@ -2,6 +2,7 @@
 // (no intro, tour, sync or sample data). The package is kept on the phone (device-only `local`), so it opens offline,
 // and wiped after its expiry (return date + 3 days).
 import { local as real } from './store.js';
+import { markOut } from './demomark.js';
 import { t, tn } from './i18n.js';
 import { esc, icon, sheet, toast, menu } from './ui.js';
 import { startNoAutofill } from './noautofill.js';
@@ -214,12 +215,12 @@ function countSheet(s, { key, counts, who, ap, redraw }) {
   });
   function report() {
     const missing = s.board.filter((n) => !on.has(n));
-    const text = t('vw.reportText', { veh: who, stop: s.name, time: hhmm(s.min), n: on.size, of: s.board.length }) + (missing.length ? ' ' + t('vw.reportMissing', { names: missing.join(', ') }) : '');
+    const text = markOut(t('vw.reportText', { veh: who, stop: s.name, time: hhmm(s.min), n: on.size, of: s.board.length }) + (missing.length ? ' ' + t('vw.reportMissing', { names: missing.join(', ') }) : ''));
     const q = encodeURIComponent(text), ph = digits(ap);
-    menu([{ label: 'Viber', icon: 'chat', onClick: () => go(`viber://forward?text=${q}`) },
-      { label: 'WhatsApp', icon: 'chat', onClick: () => go(`https://wa.me/${ph.replace(/^\+/, '')}?text=${q}`) },
-      { label: 'SMS', icon: 'phone', onClick: () => go(`sms:${ph}?&body=${q}`) },
-      { label: t('rem.copy'), icon: 'link', onClick: async () => { try { await navigator.clipboard.writeText(text); toast(t('rem.copied')); } catch { toast(text); } } }], { title: t('vw.report') });
+    menu([{ label: 'Viber', icon: 'chat', onClick: () => go(`viber://forward?text=${q}`) }, /* out:ok — text marked where built / not message text */
+      { label: 'WhatsApp', icon: 'chat', onClick: () => go(`https://wa.me/${ph.replace(/^\+/, '')}?text=${q}`) }, /* out:ok — text marked where built / not message text */
+      { label: 'SMS', icon: 'phone', onClick: () => go(`sms:${ph}?&body=${q}`) }, /* out:ok — text marked where built / not message text */
+      { label: t('rem.copy'), icon: 'link', onClick: async () => { try { await navigator.clipboard.writeText(text); toast(t('rem.copied')); } catch { toast(text); } } }], { title: t('vw.report') }); /* out:ok — text marked where built / not message text */
   }
 }
 
@@ -257,7 +258,7 @@ function renderGd(pkg) {
   const checkRow = (id, title, sub, n, of) => `<button type="button" class="vw-pax gd-row ck-open" data-check="${id}"><span class="vw-pn">${esc(title)}<small>${esc(sub)}</small></span><b class="ck-n">${n}/${of}</b>${icon('chevR')}</button>`;
   const checksHtml = () => (tasks.length || kids.length ? `<div class="vw-card gd-list" data-checks>${tasks.length ? checkRow('hotel', t('ck.hotel'), [h.name, h.checkIn && t('ck.from', { t: h.checkIn })].filter(Boolean).join(' · '), doneTasks(), tasks.length) : ''}${kids.length ? checkRow('return', t('ck.return'), [fmtDay(pkg.rd), pkg.rp].filter(Boolean).join(' · '), handed(), kids.length) : ''}</div>` : '');
   const drawChecks = () => { const c = el.querySelector('[data-checks]'); if (c) c.outerHTML = checksHtml(); };
-  const sendMenu = (text, title) => { const q = encodeURIComponent(text), ph = digits(pkg.ap); menu([{ label: 'Viber', icon: 'chat', onClick: () => go(`viber://forward?text=${q}`) }, { label: 'WhatsApp', icon: 'chat', onClick: () => go(`https://wa.me/${ph.replace(/^\+/, '')}?text=${q}`) }, { label: 'SMS', icon: 'phone', onClick: () => go(`sms:${ph}?&body=${q}`) }, { label: t('rem.copy'), icon: 'link', onClick: async () => { try { await navigator.clipboard.writeText(text); toast(t('rem.copied')); } catch { toast(text); } } }], { title }); };
+  const sendMenu = (text, title) => { text = markOut(text); const q = encodeURIComponent(text), ph = digits(pkg.ap); menu([{ label: 'Viber', icon: 'chat', onClick: () => go(`viber://forward?text=${q}`) }, { label: 'WhatsApp', icon: 'chat', onClick: () => go(`https://wa.me/${ph.replace(/^\+/, '')}?text=${q}`) }, { label: 'SMS', icon: 'phone', onClick: () => go(`sms:${ph}?&body=${q}`) }, { label: t('rem.copy'), icon: 'link', onClick: async () => { try { await navigator.clipboard.writeText(text); toast(t('rem.copied')); } catch { toast(text); } } }], { title }); };
 
   function hotelSheet() {
     const head = () => { const n = doneTasks(); return `<div class="vw-cnt-h"><b>${n}</b><span>/ ${tasks.length} ${esc(t('ck.done'))}</span><span class="tag">${esc(n === tasks.length ? t('ck.allDone') : t('ck.left', { n: tasks.length - n }))}</span></div>`; };

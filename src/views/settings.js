@@ -383,7 +383,7 @@ async function diagSheet() {
     body: `<div data-own><label class="fld"><span>${esc(t('fb.note'))}</span><input name="note" placeholder="${esc(t('fb.notePh'))}"></label>
       <label class="fld"><span>${esc(t('fb.email'))}</span><input name="email" type="email" value="${esc(userEmail())}" autocomplete="email"></label>
       <pre class="diag-report" tabindex="0">${esc(report)}</pre></div>`,
-    actions: [{ label: t('fb.copy'), onClick: async () => { try { await navigator.clipboard.writeText(report); toast(t('fb.copied')); } catch {} return false; } },
+    actions: [{ label: t('fb.copy'), onClick: async () => { try { await navigator.clipboard.writeText(report); toast(t('fb.copied')); } catch {} return false; } }, /* out:ok — text marked where built / not message text */
       { label: t('fb.sendBtn'), kind: 'primary', onClick: (api) => { const email = api.body.querySelector('[name=email]').value.trim(); local.set('fb-email', email); enqueue({ app: 'toma', kind: 'diag', note: api.body.querySelector('[name=note]').value.trim(), email, report: report.slice(0, 45000) }).then(sentToast); } }],
   });
 }
@@ -391,7 +391,7 @@ async function shareSheet() {
   const s = sheet({
     title: t('fb.share'), size: 'sm',
     body: `<div class="share-box"><div class="share-qr" data-qr aria-label="QR"></div><p class="share-url">${esc(APP_URL)}</p><p class="hint">${esc(t('fb.shareScan'))}</p></div>`,
-    actions: [{ label: t('fb.copyLink'), onClick: async () => { try { await navigator.clipboard.writeText(APP_URL); toast(t('fb.copied')); } catch {} return false; } },
+    actions: [{ label: t('fb.copyLink'), onClick: async () => { try { await navigator.clipboard.writeText(APP_URL); toast(t('fb.copied')); } catch {} return false; } }, /* out:ok — text marked where built / not message text */
       ...(navigator.share ? [{ label: t('fb.shareBtn'), kind: 'primary', onClick: async () => { await shareApp(); } }] : [{ label: t('common.close'), kind: 'primary' }])],
   });
   try { s.body.querySelector('[data-qr]').innerHTML = await qrSvg(APP_URL); } catch {}

@@ -4,6 +4,8 @@ import { t } from './i18n.js';
 import { markOutText } from './outmark.js';
 /** A text that leaves TOMA (copy, share, a chat app, mail): "PRIMER — …" in the sample, unchanged in a real space. */
 export const markOut = (text) => markOutText(text, demoMode(), t('ex.markPrefix'));
+/** A mail letter { subject, body } of the sample: the subject starts with "PRIMER — ". */
+export const markLetter = (x) => (demoMode() ? { ...x, letter: { ...x.letter, subject: markOut(x.letter.subject) } } : x);
 export const markNote = () => (demoMode() ? t('ex.markNote') : '');
 /** A file name: "PRIMER - <name>" while the sample is on. */
 export const markName = (name) => (demoMode() ? `PRIMER - ${name}` : name);

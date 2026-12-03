@@ -4,7 +4,7 @@
 // the planner's own voice is recorded on this phone; on 'Gotovo' the recording goes to Gemini (one consent, given at key setup), the live text is the automatic fallback,
 // and the clip is deleted once the notes exist. Nothing here is synced or put in any link.
 import { openAsk } from './askui.js';
-import { markOut } from '../demomark.js';
+import { markLetter, markOut } from '../demomark.js';
 import { nudgeHtml, nudgeClick } from './nudgeui.js';
 import { all, get, create, createMany, update, removeMany, restore } from '../store.js';
 import { t, tn, getLang } from '../i18n.js';
@@ -199,7 +199,7 @@ async function processAsked(id) {
 /** Open the letter in the planner's own mail app — only from a tap; To = the contact's address when there is one (typed by the planner, never sent anywhere). */
 function openFor(x, contact, asked = false) {
   if (contact && !contact.email && !asked) { contactSheet({ spoken: x.spoken, contact, onSave: (c) => chosen(x.id, c, true) }); return; } // asked once: with no address the mejl opens without one, never a second question // a known person without an address: ask for it once
-  const m = takeMail(x, contact?.email || '');
+  const m = takeMail(markLetter(x), contact?.email || '');
   if (m.tooLong) { copyText(`${x.letter.subject}\n\n${x.letter.body}`).then(() => toast(t('rc.long'), { ms: 7000 })); } else { markOpened(x.id); openMail(m.url); } // 'Poslato?' is asked only when a mail really opened
 }
 /** Chosen or saved contact: the take and the note remember it, then the letter opens with the address filled in. */

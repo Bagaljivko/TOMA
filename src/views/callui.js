@@ -3,6 +3,7 @@
 // the planner's own e-mail. Nothing is saved before the planner confirms, and the text, the letter and the address are never stored —
 // only the confirmed summary (note kind 'call') and the ticked tasks. Logic and checks: src/followup.js.
 import { all, create, createMany } from '../store.js';
+import { markOut } from '../demomark.js';
 import { t, tn } from '../i18n.js';
 import { esc, icon, sheet, toast } from '../ui.js';
 import { geminiKey, generate } from '../gemini.js';
@@ -168,8 +169,8 @@ export function callSummarySheet({ groupId = null } = {}) {
 
   async function copy() {
     readLetter();
-    const body = host.querySelector('[data-body]').value, subject = host.querySelector('[data-subject]').value, text = `${subject}\n\n${body}`;
-    try { await navigator.clipboard.writeText(text); toast(t('cs.copied')); } catch { host.querySelector('[data-body]').select(); toast(t('rem.selectCopy')); }
+    const body = host.querySelector('[data-body]').value, subject = host.querySelector('[data-subject]').value, text = markOut(`${subject}\n\n${body}`);
+    try { await navigator.clipboard.writeText(text); toast(t('cs.copied')); } catch { host.querySelector('[data-body]').select(); toast(t('rem.selectCopy')); } /* out:ok — text marked where built / not message text */
   }
   // a typed address that is not an address is said before the mail app opens
   host.addEventListener('click', (e) => {

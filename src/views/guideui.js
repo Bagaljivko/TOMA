@@ -75,7 +75,7 @@ export function guideLinkSheet(g) {
     if (!(await confirmSheet({ title: t('gl.revokeT'), text: t('gl.revokeText'), ok: t('gl.revokeOk'), danger: true }))) return;
     run(async () => { await drive().remove(get(g.id).guideLink.id).catch((e) => { throw Object.assign(e, { step: 'revoke' }); }); update(g.id, { guideLink: null }); toast(t('gl.revoked')); });
   }
-  async function copy() { const gl = get(g.id)?.guideLink; if (!gl) return; try { await navigator.clipboard.writeText(linkOf(gl)); toast(t('drv.copied')); } catch { toast(linkOf(gl)); } }
+  async function copy() { const gl = get(g.id)?.guideLink; if (!gl) return; try { await navigator.clipboard.writeText(linkOf(gl)); toast(t('drv.copied')); } catch { toast(linkOf(gl)); } } /* out:ok — text marked where built / not message text */
 
   box.addEventListener('click', async (e) => {
     const b = e.target.closest('[data-act],[data-share]'); if (!b) return;

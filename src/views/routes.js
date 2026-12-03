@@ -1,6 +1,7 @@
 // Rute — map with one colour per vehicle, numbered stops, stop list with ETAs and load, plan summary.
 // Desktop: vehicles + stops | map | groups + unserved (resizable). Tablet: list | map. Phone: map + draggable sheet.
 import { all, get, update, undoTop, local } from '../store.js';
+import { markOut } from '../demomark.js';
 import { t, tn } from '../i18n.js';
 import { esc, icon, fmtNum, fmtClock, fmtDur, fmtDate, fullName, layout, sheet, menu, bindMenu, toast, resizer, isTyping, haptic, sheetOpen, meBtn, closeTopSheet } from '../ui.js';
 import { openPreview } from '../preview.js';
@@ -500,7 +501,7 @@ export async function sendSheet(vehicleId, legId) {
   const rec = leg || v, changed = isChange(rec, v, pkgSig(pkg)); // 6.8: remember what was sent; a re-send says "changed"
   const mark = () => { if (rec) update(rec.id, sentPatch(rec, v, pkgSig(pkg))); }; // sentTo: who holds it — a driver replaced later is noticed
   const msg = t(changed ? 'drv.msgChange' : 'drv.msg', { name: first ? ' ' + first : '', trip: plan.name || '', date: pkg.date ? fmtDate(pkg.date, { weekday: 'short', day: 'numeric', month: 'long' }) : '', v: pkg.veh.filter(Boolean).join(' · '), url });
-  const ph = String(drv?.phone || '').replace(/[^\d+]/g, ''), q = encodeURIComponent(msg);
+  const ph = String(drv?.phone || '').replace(/[^\d+]/g, ''), q = encodeURIComponent(markOut(msg));
   const s = sheet({
     title: t('drv.send'), sub: pkg.veh.filter(Boolean).join(' · '), size: 'sm', className: 'send-sheet',
     body: `${drv ? `<div class="set-row send-drv"><span class="avatar">${esc(drv.name.split(' ').map((x) => x[0]).join('').slice(0, 2))}</span><div class="set-t"><b>${esc(drv.name)}</b><small>${esc(t('role.driver'))}${drv.phone ? ' · ' + esc(drv.phone) : ''}</small></div></div>` : `<p class="hint">${esc(t('drv.noDriver'))}</p>`}
@@ -511,12 +512,12 @@ export async function sendSheet(vehicleId, legId) {
       <p class="hint">${esc(t('drv.until', { d: fmtDate(pkg.exp, { day: 'numeric', month: 'long' }) }))}</p>`,
     actions: [{ label: t('common.close'), kind: 'ghost' }, { label: t('drv.copy'), kind: 'primary', onClick: () => { copy(); return false; } }],
   });
-  async function copy() { mark(); try { await navigator.clipboard.writeText(url); toast(t('drv.copied')); } catch { toast(url); } }
+  async function copy() { mark(); try { await navigator.clipboard.writeText(url); toast(t('drv.copied')); } catch { toast(url); } } /* out:ok — text marked where built / not message text */
   s.body.addEventListener('click', (e) => {
     if (e.target.closest('[data-act=preview]')) { closeTopSheet(); openPreview({ pkg, kind: 'driver' }); return; } // "Pogledaj kao vozač": the driver's real page
     const b = e.target.closest('[data-share]'); if (!b) return;
     mark();
-    const L = { viber: `viber://forward?text=${q}`, whatsapp: `https://wa.me/${ph.replace(/^\+/, '')}?text=${q}`, sms: `sms:${ph}?&body=${q}` };
+    const L = { viber: `viber://forward?text=${q}`, whatsapp: `https://wa.me/${ph.replace(/^\+/, '')}?text=${q}`, sms: `sms:${ph}?&body=${q}` }; /* out:ok — text marked where built / not message text */
     go(L[b.dataset.share]);
   });
 }
