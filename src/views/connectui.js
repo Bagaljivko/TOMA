@@ -156,14 +156,15 @@ export function openOverlay() {
     if (e.target.closest('[data-cn-close]')) { closeOverlay(); return; }
     const c = e.target.closest('[data-cn]'); if (c && e.detail === 0) connectSheet(c.dataset.cn); // (a touch is handled by the tap logic above; a click with no detail is the keyboard)
   });
-  addEventListener('resize', () => { if (ov === el) { const wasFit = k <= fit + 0.01; fit = Math.min(view.clientWidth / W, view.clientHeight / H); if (wasFit) toFit(); else apply(); } });
+  el._resize = () => { if (ov === el) { const wasFit = k <= fit + 0.01; fit = Math.min(view.clientWidth / W, view.clientHeight / H); if (wasFit) toFit(); else apply(); } }; // removed in closeOverlay (QA2-B1: a listener left behind kept every closed map's DOM alive)
+  addEventListener('resize', el._resize);
   el._esc = (e) => { if (e.key === 'Escape' && !sheetOpen()) closeOverlay(); }; // (a sheet opened from a node closes first)
   document.addEventListener('keydown', el._esc);
   watch(map);
 }
 export function closeOverlay() {
   if (!ov) return; const el = ov; ov = null;
-  document.removeEventListener('keydown', el._esc); const m = el.querySelector('.cn-map'); if (m) unwatch(m);
+  document.removeEventListener('keydown', el._esc); removeEventListener('resize', el._resize); const m = el.querySelector('.cn-map'); if (m) unwatch(m);
   el.remove();
 }
 
