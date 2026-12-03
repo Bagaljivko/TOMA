@@ -204,7 +204,7 @@ export async function migrateSampleSpace() {
   let copied = 0;
   try {
     const inSample = wasInSample(ls.get('demo', true)), list = await idbList();
-    if (ls.get('sample-on', null) === null) ls.set('sample-on', inSample);
+    if (ls.get('sample-on', null) === null) { ls.set('sample-on', inSample); ls.set('sample-legacy', inSample); } // one decision, one baseline (the old `demo` preference is followed from here on)
     const old = await openOld(NS, list);
     if (old && inSample) {
       const { vals } = await readOld(old, 'records'), metaK = await readOld(old, 'meta');
@@ -232,9 +232,17 @@ export async function initStore({ seed, seedVersion = seedV } = {}) {
   const all = await reqP(db.transaction('records').objectStore('records').getAll());
   clearCache();
   for (const r of all) { put(r.id, r); observe(r.rev); }
+  // The old switch: a tab still running an older build (or an old test) flips the `demo` preference. A CHANGE of it is followed: false removes the sample, true brings it back.
+  const legacy = ls.get('demo', true) !== false, seen = ls.get('sample-legacy', null);
+  if (seen === null) { ls.set('sample-legacy', legacy); if (ls.get('sample-on', null) === null) ls.set('sample-on', legacy); } // the first start remembers it
+  else if (legacy !== seen) { // (remembered only AFTER it is done: a page cut off half way leaves it for the next start)
+    if (!legacy) await removeSample(); else { ls.set('sample-on', true); if (seed) await seedSample(seed); }
+    ls.set('sample-legacy', legacy);
+  }
+  if (!sampleOn() && sampleRecords().length) await removeSample(); // sample records with the sample switched off are strays (an older tab wrote them late): they go
   if (!sampleOn()) seed = null; // the sample is only made while it is switched on
   const sampleSeed = seed && (() => seed().map((r) => ({ ...r, sample: true }))); // every sample record carries the flag (device-only, removed by "Primer: off")
-  if (seed && !all.length && !(await getMeta('seeded'))) {
+  if (seed && !cache.size && !(await getMeta('seeded'))) {
     await insertMany(sampleSeed(), { by: 'seed' });
     await setMeta('seeded', Date.now());
     await setMeta('seedVersion', seedVersion);
@@ -516,7 +524,8 @@ export async function reload() {
   await writing;
   const recs = await reqP((await open()).transaction('records').objectStore('records').getAll());
   const changed = [];
-  for (const r of recs) { observe(r.rev); const cur = cache.get(r.id); if (!cur || cur.rev < r.rev) { put(r.id, r); changed.push(r); } }
+  const strayOk = (r) => !isSample(r) || sampleOn(); // a sample record another tab wrote late, after the sample was switched off, is not picked up
+  for (const r of recs) { observe(r.rev); const cur = cache.get(r.id); if ((!cur || cur.rev < r.rev) && strayOk(r)) { put(r.id, r); changed.push(r); } }
   if (changed.length) emit(changed, true);
   return changed.length;
 }
@@ -527,7 +536,7 @@ export async function reloadIds(ids) {
   const os = (await open()).transaction('records').objectStore('records');
   const recs = await Promise.all(ids.map((id) => reqP(os.get(id))));
   const changed = [];
-  for (const r of recs) { if (!r) continue; observe(r.rev); const cur = cache.get(r.id); if (!cur || cur.rev < r.rev) { put(r.id, r); changed.push(r); } }
+  for (const r of recs) { if (!r) continue; observe(r.rev); const cur = cache.get(r.id); if ((!cur || cur.rev < r.rev) && (!isSample(r) || sampleOn())) { put(r.id, r); changed.push(r); } }
   if (changed.length) emit(changed, true);
   return changed.length;
 }
