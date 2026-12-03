@@ -138,7 +138,8 @@ await t('days (6.4): the return is edited like the departure (order, vehicle), g
   await page.keyboard.press('Escape'); await pickV1(page);
   await left.locator('.dy-backlist .stop').nth(drops[0]).click({ button: 'right' });
   await page.locator('.ctx .ctx-row', { hasText: 'Pomeri kasnije' }).click();
-  await page.waitForFunction((was) => [...document.querySelectorAll('.v-rute [data-slot=left] .dy-backlist .stop .smain b')].map((b) => b.textContent).join('|') !== was, n0.join('|'));
+  const want = n0.slice(); [want[drops[0]], want[drops[1]]] = [want[drops[1]], want[drops[0]]]; // wait for the SETTLED order, not the first change (the list redraws more than once)
+  await page.waitForFunction((w) => [...document.querySelectorAll('.v-rute [data-slot=left] .dy-backlist .stop .smain b')].map((b) => b.textContent).join('|') === w, want.join('|'));
   const n1 = await names();
   expect(n1[drops[0]] === n0[drops[1]] && n1[drops[1]] === n0[drops[0]] && n1[0] === n0[0], 'the two drop-offs swapped: ' + JSON.stringify(n1));
   expect(await outRoute() === out0, 'the departure route is untouched by the edit');
