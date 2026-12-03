@@ -2033,7 +2033,7 @@
       "id": "GF.2",
       "src": "orchestrator 2026-12-03 (MARLI ideas, user wants a real solution on the FREE tier)",
       "title": "Free-tier friendly Gemini, v0.71.1: (a) [DROPPED — user, 2026-12-03 ~02:30 Belgrade: drop text-first/transcription entirely] (a) text-first when the live words are good, audio only when the words are missing or poor (compatible with VM1: the text is never shown); (b) calls per memo counted in Detalji; (c) streaming (streamGenerateContent?alt=sse) with stuck detection — no first token within seconds or an idle stream aborts that model and moves on; (d) optional hedged request after N s of silence; (e) per-model cool-down from RetryInfo (429 PerMinute = wait N s, PerDay = skip until tomorrow, 503 = 30 s) with quotaId read from the error details; (f) per-model memory of the accepted thinking variant and rejected media options; (g) 75 s per attempt with a 120 s whole-job deadline and fast switching on 'stuck'; (h) listModels cached 12 h. Never suggest rotating keys or projects. Fake SSE streams in the tests (stuck, idle, cut)",
-      "status": "proposed — next release after v0.71.0",
+      "status": "partly built in v0.72.1 (claude/marli-gemini): (c) streaming + stuck/idle/loop detection, (d) hedging after silence (never under a 429), (e) per-model cool-downs from RetryInfo with PerDay vs PerMinute quotaId, (f) per-model thinking memory (existing), (g) 75 s / 120 s with fast switching + Prekini aborts the request, (h) model list cached 12 h, ranking (Pro last, stable before preview), status steps, explain(). Open: (b) calls per memo in Detalji. (a) text-first DROPPED by the user.",
       "effort": "L"
     }
   ],
