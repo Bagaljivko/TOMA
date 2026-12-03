@@ -8,7 +8,7 @@ const boot = async (page, h = '#/reci-tomi') => {
 const put = (page, list) => page.evaluate((l) => { localStorage.setItem('toma-takes', JSON.stringify(l)); dispatchEvent(new Event('toma-takes')); }, list);
 const ready = (id, extra = {}) => ({ id, state: 'ready', text: '', summary: '• Autobus', spoken: { name: 'Ivana Kovač', org: 'Gimnazija' }, letter: { subject: 'S', body: 'B', nCheck: 0 }, card: { brief: 'Autobus potvrđen', obstacles: [], budget: '', dates: [] }, doneAt: Date.now() - 60000, at: Date.now() - 60000, tripId: null, ...extra });
 
-await t('OP1.2: the processing bubble says "✓ Sačuvano — možeš da zaključaš telefon"; a failed take is a calm bubble — "Toma nije uspeo. Snimak je sačuvan." + Pokušaj ponovo + a quiet Detalji (the reason stays folded)', { ...PHONE }, async (page) => {
+await t('OP1.2: the processing bubble says "✓ Sačuvano — možeš da zaključaš telefon"; a failed take is a calm bubble — the reason + "Snimak je sačuvan." + Pokušaj ponovo + a quiet Detalji (the reason stays folded)', { ...PHONE }, async (page) => {
   await boot(page);
   const now = Date.now();
   await put(page, [{ id: 'tk_p', state: 'processing', text: 'Pričao sam sa direktorkom škole o ponudi za maj.', lease: now + 5 * 60 * 1000 - 5000, at: now - 5000, tripId: null }]);
@@ -17,7 +17,7 @@ await t('OP1.2: the processing bubble says "✓ Sačuvano — možeš da zaklju�
   await put(page, [{ id: 'tk_f', state: 'failed', err: 'server', retries: 4, text: 'Pričao sam sa direktorkom škole o ponudi za maj.', at: now, tripId: null }]);
   await page.waitForSelector('[data-take-row=tk_f]');
   const r = await page.evaluate(() => { const row = document.querySelector('[data-take-row=tk_f]'); return { text: row.innerText, det: !!row.querySelector('details.rc-det:not([open])'), retry: !!row.querySelector('[data-take-act=process]') }; });
-  expect(/Toma nije uspeo\. Snimak je sačuvan\./.test(r.text) && /Pokušaj ponovo/.test(r.text) && /Detalji/.test(r.text) && r.det && r.retry && !/Ništa nije izgubljeno|zauzet/.test(r.text), 'calm error bubble: ' + JSON.stringify(r));
+  expect(/Snimak je sačuvan\./.test(r.text) && /Pokušaj ponovo/.test(r.text) && /Detalji/.test(r.text) && r.det && r.retry && /Toma je i dalje zauzet — pokušaj ponovo malo kasnije\./.test(r.text) && !/Ništa nije izgubljeno/.test(r.text), 'calm error bubble that says why (the reason is the headline now): ' + JSON.stringify(r));
 });
 
 await t('OP1.2: the Danas chip does not sit over a call — at rest and after scrolling the feed', { ...PHONE }, async (page) => {

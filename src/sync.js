@@ -134,6 +134,8 @@ export function createEngine(deps) {
       let recs = mergeRecords(...incoming);
       const local = new Map(store.records().map((r) => [r.id, r]));
       const n = deletions(local, recs), total = [...local.values()].filter((r) => !r.deleted).length;
+      const changedN = recs.filter((r) => { const c = local.get(r.id); return !c || String(r.rev) > String(c.rev); }).length;
+      if (!first && !opts.restore && (changedN > 20 || (n && massDelete(n, total)))) { try { await deps.beforeBulk?.({ changed: changedN, deletes: n }); } catch { /* a snapshot that fails never blocks the sync */ } } // N9l: a restore point BEFORE a pull that changes many records
       if (n && !first && !opts.restore && massDelete(n, total)) {
         const answer = deps.askDelete ? await deps.askDelete({ count: n, total }) : 'keep';
         if (answer !== 'apply') {
@@ -163,7 +165,11 @@ export function createEngine(deps) {
     const mineListed = files.find((f) => f.id === fileId) || files.find((f) => !f._extra && (f.appProperties?.dev === dev || f.name === ownName(dev)));
     const stale = mineListed && (Date.parse(mineListed.modifiedTime) || 0) < now() - HEARTBEAT; // weekly rewrite: "seen", lets old tombstones go
     const oldFormat = mineListed && Number(mineListed.appProperties?.v || 0) < SYNC_V; // after an app update: rewrite own file in the new format
-    if (snap.size || !fileId || first || stale || !mineListed || oldFormat) { // own file missing in Drive (deleted by someone) → write it again
+    // SG: a device on a build older than the oldest one the data may be written by (a newer file format is in the folder, or the published minimum is above this build) READS but never writes:
+    // its edits stay on the device (the outbox is kept) until it is updated, and the round ends with status 'update'.
+    const blocked = newer || !!(await deps.writeBlocked?.().catch(() => false));
+    if (blocked) log({ k: 'sync-write-blocked', newer });
+    if (!blocked && (snap.size || !fileId || first || stale || !mineListed || oldFormat)) { // own file missing in Drive (deleted by someone) → write it again
       const records = (await store.mine()).filter((r) => !purge.includes(r.id));
       const at = now();
       // guard:sync-file {
@@ -190,7 +196,7 @@ export function createEngine(deps) {
     state.set('sync-devices', devices.map((d) => (d.dev === dev ? { ...d, at: now(), label: deps.label || d.label } : d)));
     state.set('sync-at', now());
     if (acct?.id) state.set('sync-account', { id: acct.id, email: acct.email || '' });
-    return { status: newer ? 'update' : 'ok', first, pulled, pushed, kept, corrupt, purged: purge.length, folders: 1 + extraIds.length };
+    return { status: newer || blocked ? 'update' : 'ok', first, pulled, pushed, kept, corrupt, purged: purge.length, folders: 1 + extraIds.length, ...(blocked ? { blocked: true } : {}) };
   }
 
   return { round };
@@ -288,7 +294,8 @@ export function initSync(w) {
       failures++;
       const wait = Math.max(BACKOFF[Math.min(failures - 1, BACKOFF.length - 1)], reason === 'rate' ? (e.retryAfter || 30000) : 0);
       if (reason === 'rate') w.state.set('sync-cool', Date.now() + wait);
-      set({ busy: false, status: reason === 'auth' ? 'reconnect' : 'error', reason, detail: String(e.reason || '').slice(0, 60), until: Date.now() + wait });
+      const calm = (reason === 'timeout' || (reason === 'failed' && !e.status)) && failures < 3; // a flaky phone network: the first two failures are silent (data waits, no red dot); the third says so
+      set({ busy: false, status: reason === 'auth' ? 'reconnect' : calm ? 'pending' : 'error', reason, detail: String(e.reason || '').slice(0, 60), until: Date.now() + wait });
       if (reason !== 'auth') schedule(wait);
       return 'error';
     }

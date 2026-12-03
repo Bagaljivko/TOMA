@@ -20,7 +20,7 @@ import { importantOf } from './important.js';
 import { buildCallRequest, parseCall, tasksFromItems, similarTitle, eMail, itemsOn, composeBody, buildSubject, placeholdersLeft, mailtoUrl, fold } from './followup.js';
 import { DICTS } from './i18n.js';
 import { matchGroup, mentionsOf, findWho, MAX_TASKS } from './notes.js';
-import { GeminiError } from './gemini.js';
+import { GeminiError, logRoute } from './gemini.js';
 
 export const SAFEGUARD_MS = 10 * 60 * 1000; // a take nobody tapped 'Obradi' for is processed after this (or when the app is next opened)
 export const LEASE_MS = 5 * 60 * 1000;      // a 'processing' take whose run vanished (tab closed, phone asleep) can be taken again after this
@@ -111,7 +111,7 @@ export function claim(id, now = Date.now()) {
   const x = getTake(id);
   if (!x || !['recorded', 'failed', 'processing'].includes(x.state)) return null;
   if (x.state === 'processing' && (x.lease || 0) > now) return null;
-  return patch(id, { state: 'processing', lease: now + LEASE_MS, run: uid(), err: undefined, errMsg: undefined, errAt: undefined, errModel: undefined });
+  return patch(id, { state: 'processing', lease: now + LEASE_MS, run: uid(), attempts: (x.attempts || 0) + 1, err: undefined, errMsg: undefined, errAt: undefined, errModel: undefined });
 }
 
 /** The sign-off: the planner's own typed signature, else "name, agency" (the name only when the planner has set one — never the demo person). */
@@ -137,7 +137,7 @@ async function viaAudio(x, deps) {
   const mimeOf = (b) => String(b.type || 'audio/webm').split(';')[0];
   const once = async (bs) => {
     const audio = []; for (const b of bs) audio.push({ mime: mimeOf(b), base64: await A.b64(b) });
-    const { data } = await deps.generate(buildCallRequest('', { today, groups: groups.map((g) => g.name), lang, glossary: deps.glossary || [], audio }));
+    const { data } = await deps.generate(buildCallRequest('', { today, groups: groups.map((g) => g.name), lang, glossary: deps.glossary || [], audio }), { timing: AUDIO_TIMING }); // hearing the clip gets ~40 s: the live words are the fast fallback, so the whole read still ends inside ~90 s
     return { r: parseCall(data, '', { fromAudio: true, live: x.text }), bytes: bs.reduce((n, b) => n + b.size, 0), mime: mimeOf(bs[0]) };
   };
   try { return await once(blobs); }
@@ -170,7 +170,7 @@ async function runTake(id, deps) {
       }
     }
     if (!r) {
-      const { data } = await generate(buildCallRequest(x.text, { today, groups: groups.map((g) => g.name), lang, glossary: deps.glossary || [] }));
+      const { data } = await generate(buildCallRequest(x.text, { today, groups: groups.map((g) => g.name), lang, glossary: deps.glossary || [] }), why ? { timing: FALLBACK_TIMING } : undefined); // after a failed clip the words get the rest of the ~90 s
       r = parseCall(data, x.text);
     }
     { const c0 = getTake(id); if (c0?.dead?.includes(x.run)) return c0; } // this run was stopped by the planner ('Prekini'): whatever it returns later is never written — a slow run that merely outlived its lease is NOT thrown away
@@ -219,8 +219,11 @@ async function runTake(id, deps) {
     if (e?.code === 'nokey') return patch(id, { state: 'recorded', lease: undefined, err: 'nokey' });
     if (e?.code === 'cancelled') return patch(id, { state: 'recorded', lease: undefined });
     const code = e instanceof GeminiError ? e.code : 'ai', n = (getTake(id)?.retries || 0) + 1;
-    const retryAt = TRANSIENT.includes(code) && n <= BACKOFF_MIN.length ? (deps.now?.() ?? Date.now()) + BACKOFF_MIN[n - 1] * 60_000 : undefined;
-    return patch(id, { state: 'failed', lease: undefined, retries: n, retryAt, err: code, errAt: e?.resetAt || undefined, errModel: e?.model || undefined, errMsg: e instanceof GeminiError ? undefined : String(e?.message || e).slice(0, 120) });
+    const dropped = code === 'network' && !e.offline, sched = dropped ? BACKOFF_DROP_MIN : BACKOFF_MIN;
+    const nowT = deps.now?.() ?? Date.now();
+    const retryAt = code === 'minute' && e.retryMs && n <= 3 ? nowT + Math.min(Math.max(e.retryMs + 5000, 30_000), 600_000) // quota: after the delay Google named
+      : TRANSIENT.includes(code) && n <= sched.length ? nowT + sched[n - 1] * 60_000 : undefined;
+    return patch(id, { state: 'failed', lease: undefined, retries: n, retryAt, err: code, errAt: e?.resetAt || undefined, errModel: e?.model || undefined, offline: dropped ? false : (code === 'network' ? true : undefined), errMsg: e instanceof GeminiError ? (e.detail ? String(e.detail).slice(0, 120) : undefined) : String(e?.message || e).slice(0, 120) });
   }
 }
 
@@ -303,7 +306,8 @@ export const HINT_RECORDINGS = 10;
 export const showLiveHint = (n) => (Number(n) || 0) < HINT_RECORDINGS;
 /** 'Obriši sve kontakte': what was said about the people (name, firm) and the chosen contact leave the device-only takes queue too. The mejl and the summary stay. */
 export function eraseTakeContacts() { const l = read(); if (l.some((x) => x.spoken || x.contactId || x.noContact)) write(l.map((x) => ({ ...x, spoken: undefined, contactId: undefined, noContact: undefined }))); }
-const TRANSIENT = ['timeout', 'overload', 'server', 'minute', 'network'], BACKOFF_MIN = [1, 3, 10]; // slow / busy / offline Gemini: the app retries by itself, then leaves it to the planner
+export const AUDIO_TIMING = { attempt: 35000, total: 40000 }, FALLBACK_TIMING = { attempt: 30000, total: 45000 };
+const TRANSIENT = ['timeout', 'overload', 'server', 'minute', 'network'], MAX_NET_TRIES = 8, BACKOFF_MIN = [5, 15, 30], BACKOFF_DROP_MIN = [0.25, 2, 10]; // a request that was cut while the phone is ONLINE (screen locked, tab asleep) is tried again within seconds, not after 5 minutes // slow / busy / offline Gemini: the app retries by itself (about 5, 15 and 30 min; an offline phone also at once when the connection returns), then leaves it to the planner
 /** At app start: a clip no take points to (older than an hour — the gap between storing the clip and making the take) is deleted; a take unprocessed for a week gives its clip up (its words stay). */
 export async function sweepClips(keys = audioKeys, now = Date.now(), queue = queued) {
   const list = (await keys()) || [], used = new Set([...read().flatMap(clipsOf), ...queue().map((x) => x.id)]); // a clip waiting for its upload to Drive (VA) is still in use
@@ -321,14 +325,18 @@ export function cardLines(x) {
 export const cancelTake = (id) => (getTake(id)?.state === 'processing' ? patch(id, { state: 'failed', lease: undefined, err: 'interrupted', dead: [...(getTake(id).dead || []), getTake(id).run].filter(Boolean) }) : getTake(id));
 /** 'Snimi ponovo' on a failed take: it becomes a waiting take again, so the new words are added to the old ones. */
 export function reopenTake(id) { const x = getTake(id); return x && x.state === 'failed' ? patch(id, { state: 'recorded', err: undefined, errMsg: undefined, errAt: undefined, errModel: undefined }) : x; }
+/** The i18n key of the short reason label for an error code (Detalji): never the raw English code. */
+export const codeLabelKey = (c) => (DICTS.sr['rc.code.' + c] ? 'rc.code.' + c : 'rc.code.other');
 /** The i18n key and values for the reason a take failed — the real reason, in plain words (limit with its reset time, retired model, overload, bad key…). */
 export function failReason(x) {
   const c = x?.err || '';
   if (c === 'short') return { key: 'rc.err.short' };
   if (c === 'ai') return { key: 'rc.err.ai' };
   if (c === 'interrupted') return { key: 'rc.err.interrupted' };
-  if (c === 'network') return { key: 'rc.err.offline' };
-  if (['timeout', 'overload', 'server', 'minute'].includes(c)) return { key: x?.retryAt ? 'rc.err.slow' : 'rc.err.slowEnd' }; // the text only promises a retry that is really scheduled
+  if (c === 'network') return x?.offline === false ? (x?.retryAt ? { key: 'rc.err.dropped', min: Math.max(1, Math.round((x.retryAt - Date.now()) / 60000)) } : { key: 'rc.err.droppedEnd' }) : { key: 'rc.err.offline' }; // online but the request was cut: say so, never 'no internet'
+  if (c === 'overload') return x?.retryAt ? { key: 'rc.err.overload', min: Math.max(1, Math.round((x.retryAt - Date.now()) / 60000)) } : { key: 'rc.err.overloadEnd' }; // Google said so itself: not the planner's fault, and the text says when it tries again
+  if (c === 'minute') return x?.retryAt ? { key: 'rc.err.quota', min: Math.max(1, Math.round((x.retryAt - Date.now()) / 60000)) } : { key: 'rc.err.quotaEnd' };
+  if (['timeout', 'server'].includes(c)) return { key: x?.retryAt ? 'rc.err.slow' : 'rc.err.slowEnd' }; // the text only promises a retry that is really scheduled
   return { key: DICTS.sr['gem.e.' + c] ? 'gem.e.' + c : 'gem.e.server', time: x?.errAt, model: x?.errModel };
 }
 /** The mail link for a ready take: subject + body, and the address only when the planner chose a contact who has one (never from the model). → { url, tooLong }. */
@@ -346,8 +354,8 @@ export async function resumeTakes(deps, { opened = false, online = false, now: a
     const stale = x.state === 'processing' && (x.lease || 0) <= now;
     if (deps.canSend && !deps.canSend()) break; // consent withdrawn (or the key removed) while a batch was running: nothing more is sent
     const due = x.state === 'recorded' && !x.held && !deps.busy?.(x.id) && (opened || now - (x.at || 0) >= SAFEGUARD_MS) && !(x.err === 'nokey' && !deps.hasKey?.());
-    const netBack = online && x.err === 'network', retryDue = x.state === 'failed' && (x.retryAt || netBack) && (opened || netBack || x.retryAt <= now); // coming back online retries the offline ones at once, even after the timed retries ran out
-    if (retryDue) { started.push(x.id); await processTake(x.id, { ...deps, auto: true, now: () => at ?? Date.now() }); continue; }
+    const netBack = online && x.err === 'network' && (x.attempts || 0) < MAX_NET_TRIES, retryDue = x.state === 'failed' && (netBack || (x.retryAt && x.retryAt <= now)); // one owner of the retries: the schedule (5/15/30 min) or 'online' — opening the app, hiding and showing the page never start another run while one is waiting; // coming back online retries the offline ones at once, even after the timed retries ran out
+    if (retryDue) { started.push(x.id); try { (deps.log || logRoute)({ auto: true, retry: x.retries || 1, attempt: (x.attempts || 0) + 1, take: String(x.id).slice(-4), why: x.err || '', net: !!netBack }); } catch { /* diagnostics only */ } await processTake(x.id, { ...deps, auto: true, now: () => at ?? Date.now() }); continue; }
     if (stale && !opened) { patch(x.id, { state: 'failed', lease: undefined, err: 'interrupted' }); continue; } // the app has been open the whole time: that run is gone — say so, never an endless 'Obrađujem…'
     if (stale || due) { started.push(x.id); await processTake(x.id, { ...deps, auto: true, now: () => at ?? Date.now() }); }
   }

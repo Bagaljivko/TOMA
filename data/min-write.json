@@ -1,0 +1,1 @@
+{ "min": "0.69.2", "note": "The oldest build that may WRITE to the shared Drive folder (SG). A build below this reads but never writes, and shows 'Ažuriraj TOMU'. Raise it with the release that needs it." }

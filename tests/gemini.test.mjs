@@ -229,6 +229,111 @@ test('H2-1: a thinking level refused by one 3.x model is not tried on its siblin
   await generate(buildRequest('passengers', { text: 'x' }), { fetchFn: g2.fetchFn });
   assert.equal(g2.calls.length, 1); assert.notEqual(g2.calls[0].body.generationConfig.thinkingConfig?.thinkingLevel, 'minimal', 'a sibling does not start with the refused level');
 });
-test('H2-2: a voice call gets room to answer (a long monologue is not killed at 30 s)', () => {
-  assert.ok(VOICE_TIMING.attempt >= 60000 && VOICE_TIMING.total >= 100000, JSON.stringify(VOICE_TIMING));
+test('H2-2: a voice call gets room to answer (a long monologue is not killed at 30 s) but the whole read never passes 90 s', () => {
+  assert.ok(VOICE_TIMING.attempt >= 45000 && VOICE_TIMING.attempt <= 45000 && VOICE_TIMING.total <= 90000, JSON.stringify(VOICE_TIMING)); // 45 s per model (a 40 s monologue still fits), 90 s for everything
+});
+
+// ---- resilience (Google overload / slow / offline) ----
+const POST = (script) => { const calls = []; const fetchFn = (url, o = {}) => { const m = (/models\/([^:?]+):generateContent/.exec(url) || [])[1]; if (!m) return Promise.resolve(new Response(JSON.stringify({ models: ['gemini-3.8-flash', 'gemini-3.7-flash', 'gemini-flash-latest'].map((n) => ({ name: 'models/' + n, supportedGenerationMethods: ['generateContent'] })) }))); calls.push({ m, at: Date.now() }); return script(m, o, calls.length); }; return { calls, fetchFn }; };
+const R503 = () => Promise.resolve({ ok: false, status: 503, json: async () => ({ error: { message: 'This model is currently experiencing high demand.', status: 'UNAVAILABLE' } }) });
+test('503 everywhere: one retry per model after the short backoff (2 s, then 5 s), the whole read ends inside the budget with "overload", and overloaded models are skipped for the next 2 minutes', async () => {
+  mem.clear(); const g = POST(() => R503()); const t0 = Date.now();
+  await assert.rejects(generate({ contents: [], generationConfig: {} }, { key: 'AIza-503-all-xxxxxxxxxxxxxxxxxx', selection: 'auto', fetchFn: g.fetchFn, timing: { attempt: 200, total: 900, backoff: [20, 50] } }), (e) => e.code === 'overload' || assert.fail('got ' + e.code));
+  assert.ok(Date.now() - t0 < 900 + 100, 'within the total budget');
+  const per = {}; for (const c of g.calls) per[c.m] = (per[c.m] || 0) + 1; assert.ok(Object.values(per).every((n) => n <= 2), 'no model more than twice: ' + JSON.stringify(per));
+  assert.ok(g.calls.length >= 3, 'every model was tried: ' + g.calls.length);
+  assert.ok(Object.keys(JSON.parse(mem.get('toma-gemini-503') || mem.get([...mem.keys()].find((k) => /gemini-503/.test(k)) || '') || '{}')).length >= 3, 'models that said 503 are remembered');
+  const g2 = POST((m) => (m === 'gemini-3.8-flash' ? R503() : Promise.resolve({ ok: true, status: 200, json: async () => ({ candidates: [{ content: { parts: [{ text: '{"rows":[["a"]]}' }] } }] }) })));
+  mem.set([...mem.keys()].find((k) => /gemini-503/.test(k)), JSON.stringify({ 'gemini-3.8-flash': Date.now(), 'gemini-3.7-flash': Date.now(), 'gemini-flash-latest': Date.now() - 200_000 }));
+  const r = await generate({ contents: [], generationConfig: {} }, { key: 'AIza-503-all-xxxxxxxxxxxxxxxxxx', selection: 'auto', fetchFn: g2.fetchFn, timing: { attempt: 200, total: 900, backoff: [20, 50] } });
+  assert.equal(r.model, 'gemini-flash-latest'); assert.equal(g2.calls[0].m, 'gemini-flash-latest', 'the two models that were busy a moment ago are not asked first');
+});
+test('a body that stalls after the headers is cut at the per-model cap (the 232 s attempt)', async () => {
+  mem.clear(); const stall = (m, o) => Promise.resolve({ ok: true, status: 200, json: () => new Promise((_, rej) => o.signal.addEventListener('abort', () => rej(new Error('aborted')))) });
+  const g = POST(stall); const t0 = Date.now();
+  await assert.rejects(generate({ contents: [], generationConfig: {} }, { key: 'AIza-body-stall-xxxxxxxxxxxxxxxx', selection: 'auto', fetchFn: g.fetchFn, timing: { attempt: 80, total: 400 } }), (e) => e.code === 'timeout' || assert.fail('got ' + e.code));
+  assert.ok(Date.now() - t0 < 400 + 100, 'ended inside the budget: ' + (Date.now() - t0)); assert.ok(g.calls.length >= 2 && g.calls.length <= 5);
+});
+test('the network failing twice in a row stops the chain (no burning every model while offline)', async () => {
+  mem.clear(); const g = POST(() => Promise.reject(new TypeError('Failed to fetch')));
+  await assert.rejects(generate({ contents: [], generationConfig: {} }, { key: 'AIza-net-twice-xxxxxxxxxxxxxxxxxx', selection: 'auto', fetchFn: g.fetchFn, timing: { attempt: 200, total: 900 } }), (e) => e.code === 'network' || assert.fail('got ' + e.code));
+  assert.equal(g.calls.length, 2, 'two calls, not the whole chain');
+});
+
+test('a network error says what happened (name + message of the fetch error, no content) and whether the device is offline', async () => {
+  mem.clear(); const g = POST(() => Promise.reject(new TypeError('Failed to fetch')));
+  await assert.rejects(generate({ contents: [], generationConfig: {} }, { key: 'AIza-net-detail-xxxxxxxxxxxxxxxxx', selection: 'auto', fetchFn: g.fetchFn, timing: { attempt: 200, total: 900 } }), (e) => e.code === 'network' && e.offline === false && /TypeError: Failed to fetch/.test(e.detail) || assert.fail(JSON.stringify([e.code, e.offline, e.detail])));
+});
+
+// ---- key check and a cut answer (thinking tokens count toward the limit) ----
+const CUT = { status: 200, json: { candidates: [{ finishReason: 'MAX_TOKENS', content: { parts: [{ text: '' }] } }] } };
+test('the key check passes on ANY answer, even one cut by MAX_TOKENS (a 3.x model spends the 16 tokens thinking); it asks for 256', async () => {
+  mem.clear(); const g = fakeGoogle({ 'gemini-flash-latest': [CUT] }); setGemini('AIza-keycheck-xxxxxxxxxxxxxxxxxxx', 'gemini-flash-latest');
+  const model = await testKey('AIza-keycheck-xxxxxxxxxxxxxxxxxxx', 'gemini-flash-latest', { fetchFn: g.fetchFn });
+  assert.equal(model, 'gemini-flash-latest'); assert.equal(g.calls[0].body.generationConfig.maxOutputTokens, 256);
+});
+test('a cut answer is asked again with double the room (twice at most) before it is reported as cut', async () => {
+  mem.clear(); setGemini('AIza-grow-xxxxxxxxxxxxxxxxxxxxxxxx', 'gemini-flash-latest');
+  const g = fakeGoogle({ 'gemini-flash-latest': [CUT, OK] });
+  const r = await generate({ contents: [], generationConfig: { maxOutputTokens: 1000 } }, { fetchFn: g.fetchFn, key: 'AIza-grow-xxxxxxxxxxxxxxxxxxxxxxxx', selection: 'gemini-flash-latest' });
+  assert.equal(r.model, 'gemini-flash-latest'); assert.deepEqual(g.calls.map((c) => c.body.generationConfig.maxOutputTokens), [1000, 2000], 'second ask had double the room');
+  const g2 = fakeGoogle({ 'gemini-flash-latest': [CUT, CUT, CUT, CUT] });
+  await assert.rejects(generate({ contents: [], generationConfig: { maxOutputTokens: 1000 } }, { fetchFn: g2.fetchFn, key: 'AIza-grow-xxxxxxxxxxxxxxxxxxxxxxxx', selection: 'gemini-flash-latest' }), (e) => e.code === 'cut' || assert.fail('got ' + e.code));
+  assert.deepEqual(g2.calls.map((c) => c.body.generationConfig.maxOutputTokens), [1000, 2000, 4000], 'three asks at most');
+});
+
+const Q429 = { status: 429, json: { error: { message: 'You exceeded your current quota, please check your plan and billing details.', status: 'RESOURCE_EXHAUSTED', details: [{ retryDelay: '23s' }] } } };
+test('429 quota stops after at most one model per family (never the whole list in a second) and carries the delay Google named', async () => {
+  mem.clear(); setGemini('AIza-quota-xxxxxxxxxxxxxxxxxxxxxxxx', 'auto');
+  const g = fakeGoogle({ 'gemini-3.8-flash': [Q429], 'gemini-flash-latest': [Q429], 'gemini-flash-lite-latest': [Q429], list: [{ status: 200, json: { models: ['gemini-3.8-flash', 'gemini-flash-latest', 'gemini-flash-lite-latest'].map((n) => ({ name: 'models/' + n, supportedGenerationMethods: ['generateContent'] })) } }] });
+  await assert.rejects(generate({ contents: [], generationConfig: {} }, { fetchFn: g.fetchFn, key: 'AIza-quota-xxxxxxxxxxxxxxxxxxxxxxxx', selection: 'auto' }), (e) => e.code === 'minute' && e.retryMs === 23000 || assert.fail(JSON.stringify([e.code, e.retryMs])));
+  assert.equal(g.calls.filter((c) => c.model !== 'list').length, 2, 'one flash and one flash-lite asked, not five in a second');
+});
+test('a model Google says is "no longer available" is dropped for this key for good, and gemini-2.5-flash is not a fallback any more', async () => {
+  mem.clear(); const { FALLBACK_MODELS } = await import('../src/gemini.js'); assert.ok(!FALLBACK_MODELS.some((m) => /2\.5/.test(m)), FALLBACK_MODELS.join()); assert.ok(FALLBACK_MODELS.includes('gemini-3.5-flash-lite'));
+  setGemini('AIza-dead-xxxxxxxxxxxxxxxxxxxxxxxxxxx', 'auto'); const GONE = { status: 404, json: { error: { message: 'models/gemini-3.8-flash is no longer available to new users. Please update your code to use models/gemini-3.5-flash-lite' } } };
+  const list = [{ status: 200, json: { models: ['gemini-3.8-flash', 'gemini-flash-latest'].map((n) => ({ name: 'models/' + n, supportedGenerationMethods: ['generateContent'] })) } }];
+  const g = fakeGoogle({ 'gemini-3.8-flash': [GONE], 'gemini-flash-latest': [OK, OK], list });
+  await generate({ contents: [], generationConfig: {} }, { fetchFn: g.fetchFn, key: 'AIza-dead-xxxxxxxxxxxxxxxxxxxxxxxxxxx', selection: 'auto' });
+  const g2 = fakeGoogle({ 'gemini-3.8-flash': [OK], 'gemini-flash-latest': [OK], list });
+  await generate({ contents: [], generationConfig: {} }, { fetchFn: g2.fetchFn, key: 'AIza-dead-xxxxxxxxxxxxxxxxxxxxxxxxxxx', selection: 'auto' });
+  assert.ok(!g2.calls.some((c) => c.model === 'gemini-3.8-flash'), 'the retired model is never asked again');
+});
+test('a stable model is tried before a "-preview" even when the preview worked last', async () => {
+  mem.clear(); setGemini('AIza-prev-xxxxxxxxxxxxxxxxxxxxxxxxxxx', 'auto'); localStorage.setItem('toma-gemini-last', JSON.stringify('gemini-3-flash-preview'));
+  const list = [{ status: 200, json: { models: ['gemini-3-flash-preview', 'gemini-3.5-flash'].map((n) => ({ name: 'models/' + n, supportedGenerationMethods: ['generateContent'] })) } }];
+  const g = fakeGoogle({ 'gemini-3.5-flash': [OK], 'gemini-3-flash-preview': [OK], list });
+  const r = await generate({ contents: [], generationConfig: {} }, { fetchFn: g.fetchFn, key: 'AIza-prev-xxxxxxxxxxxxxxxxxxxxxxxxxxx', selection: 'auto' });
+  assert.equal(r.model, 'gemini-3.5-flash', 'the stable model went first');
+});
+
+// ---- free-tier friendly ----
+const modelsList = (names) => [{ status: 200, json: { models: names.map((n) => ({ name: 'models/' + n, supportedGenerationMethods: ['generateContent'] })) } }];
+test('the key check is a GET /models: no generation request, no quota; a bad key says so; the answer is the stable model Automatski would use', async () => {
+  mem.clear(); const { checkKey } = await import('../src/gemini.js');
+  const g = fakeGoogle({ list: modelsList(['gemini-3-flash-preview', 'gemini-3.5-flash', 'gemini-3.5-flash-lite']) });
+  const m = await checkKey('AIza-check-xxxxxxxxxxxxxxxxxxxxxxxxx', { fetchFn: g.fetchFn });
+  assert.equal(m, 'gemini-3.5-flash'); assert.deepEqual(g.calls.map((c) => c.model), ['list'], 'only the list was asked — nothing was generated');
+  mem.clear(); const bad = fakeGoogle({ list: [{ status: 400, json: { error: { message: 'API key not valid. Please pass a valid API key.', status: 'INVALID_ARGUMENT' } } }] });
+  await assert.rejects(checkKey('AIza-bad-xxxxxxxxxxxxxxxxxxxxxxxxxxxxx', { fetchFn: bad.fetchFn }), (e) => e.code === 'key' || assert.fail(e.code));
+  mem.clear(); const q = fakeGoogle({ list: [Q429] });
+  await assert.rejects(checkKey('AIza-q-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx', { fetchFn: q.fetchFn }), (e) => e.code === 'minute' || assert.fail(e.code));
+});
+test('free quotas are per model: a 429 tries ONE model of the other family (lite <-> flash), then stops', async () => {
+  mem.clear(); const key = 'AIza-fam-xxxxxxxxxxxxxxxxxxxxxxxxxxxxx'; setGemini(key, 'auto');
+  const list = modelsList(['gemini-3.5-flash-lite', 'gemini-3.5-flash', 'gemini-3.8-flash']);
+  const g = fakeGoogle({ 'gemini-3.5-flash-lite': [Q429], 'gemini-3.5-flash': [OK], 'gemini-3.8-flash': [OK], list });
+  const r = await generate({ contents: [], generationConfig: {} }, { fetchFn: g.fetchFn, key, selection: 'auto', prefer: 'lite' });
+  assert.equal(r.model, 'gemini-3.8-flash', 'the lite model hit its quota, the best flash model answered'); assert.deepEqual(g.calls.filter((c) => c.model !== 'list').map((c) => c.model), ['gemini-3.5-flash-lite', 'gemini-3.8-flash']);
+  mem.clear(); setGemini(key, 'auto');
+  const g2 = fakeGoogle({ 'gemini-3.5-flash-lite': [Q429], 'gemini-3.5-flash': [OK], 'gemini-3.8-flash': [Q429], list: modelsList(['gemini-3.5-flash-lite', 'gemini-3.5-flash', 'gemini-3.8-flash']) });
+  await assert.rejects(generate({ contents: [], generationConfig: {} }, { fetchFn: g2.fetchFn, key, selection: 'auto', prefer: 'lite' }), (e) => e.code === 'minute' || assert.fail(e.code));
+  assert.equal(g2.calls.filter((c) => c.model !== 'list').length, 2, 'two models at most (one per family), not the whole list in a second');
+});
+test('voice memos prefer the flash-lite family first (free-tier friendly); everything else keeps the full flash first', async () => {
+  mem.clear(); const key = 'AIza-lite-xxxxxxxxxxxxxxxxxxxxxxxxxxxxx'; setGemini(key, 'auto'); const list = modelsList(['gemini-3.5-flash', 'gemini-3.5-flash-lite']);
+  const g = fakeGoogle({ 'gemini-3.5-flash-lite': [OK], 'gemini-3.5-flash': [OK], list: [...list] });
+  assert.equal((await generate({ contents: [], generationConfig: {} }, { fetchFn: g.fetchFn, key, selection: 'auto', prefer: 'lite' })).model, 'gemini-3.5-flash-lite');
+  mem.clear(); setGemini(key, 'auto'); const g2 = fakeGoogle({ 'gemini-3.5-flash-lite': [OK], 'gemini-3.5-flash': [OK], list: modelsList(['gemini-3.5-flash', 'gemini-3.5-flash-lite']) });
+  assert.equal((await generate({ contents: [], generationConfig: {} }, { fetchFn: g2.fetchFn, key, selection: 'auto' })).model, 'gemini-3.5-flash');
 });

@@ -132,7 +132,8 @@ await t('Povezivanja (phone 390): nothing runs past the right edge — the tease
   await go(page, '#/podesavanja/povezivanja');
   const r = await page.evaluate(() => { const w = innerWidth, g = (s) => { const e = document.querySelector(s); return e ? Math.round(e.getBoundingClientRect().right) : null; }; return { w, tease: g('.cn-tease'), wrap: g('.cn-wrap'), lists: g('.cn-lists'), sw: document.documentElement.scrollWidth }; });
   expect(r.tease !== null && r.tease <= r.w - 13 && r.sw <= r.w, 'teaser right edge ' + JSON.stringify(r));
-  await page.locator('.cn-lists').scrollIntoViewIfNeeded().catch(() => {});
+  const l = await page.evaluate(() => { const w = innerWidth, bad = []; for (const e of document.querySelectorAll('.cn-lists *, .cn-lists')) { const b = e.getBoundingClientRect(); if (b.width && b.right > w - 12) bad.push(e.className.toString().slice(0, 24) + ':' + Math.round(b.right)); } const c = [...document.querySelectorAll('.cn-g em')].map((e) => { const b = e.getBoundingClientRect(); return [e.textContent.trim(), Math.round(b.right)]; }); return { bad: bad.slice(0, 5), counts: c }; });
+  expect(l.bad.length === 0 && l.counts.length === 3 && l.counts[0][0] === '14' && l.counts.every(([, r]) => r <= 390 - 12), 'the list keeps a right gutter and the group counts are fully visible: ' + JSON.stringify(l));
 });
 
 await t('Povezivanja explanations (phone 390): the example-table edge fade only shows while the table overflows and is not scrolled to its end', { ...PHONE }, async (page) => {
