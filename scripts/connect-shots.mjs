@@ -11,6 +11,10 @@ export const W = 472, H = 340;
 // id: { hash, click?: a selector tapped first (opens a sheet), sel: the element the crop is anchored to ('html' = the window), ox / oy: offset from its top-left corner, phone?: a phone-sized window }
 // The crop is CW × CH CSS px (aspect 472 : 340) taken at 2× and scaled to 472 × 340, so text keeps close to its real size. The sample plan only; no network.
 const CW = 320, CH = Math.round(320 * 340 / 472);
+/** Data a shot needs so it shows the screen WORKING, not its empty state (sample plan only, through the store). */
+export const SEEDS = {
+  pay: (page) => page.evaluate(() => { const S = window.__toma.store, g = S.get('grp_skola'); const d = (n) => new Date(Date.now() + n * 864e5).toISOString().slice(0, 10); if (g && !(g.rates || []).length) S.update(g.id, { price: 18000, rates: [{ date: d(-20), amount: 6000 }, { date: d(10), amount: 6000 }, { date: d(40), amount: 6000 }] }); }),
+};
 export const SHOTS = {
   drive: { hash: '#/podesavanja', sel: 'html', ox: 370, oy: 92 },
   login: { hash: '#/podesavanja', sel: 'html', ox: 370, oy: 178 },
@@ -27,18 +31,18 @@ export const SHOTS = {
   mail: { hash: '#/sobe', click: '[data-act=kitchen]', sel: '.sheet', ox: 0, oy: 0 },
   nav: { hash: '#/rute', sel: 'html', ox: 35, oy: 60, phone: true },
   // the screen guide (K): one picture per main screen, from the sample agency
-  'g-pregled': { hash: '#/pregled', sel: '.dash-ready', ox: -6, oy: -6 },
-  'g-grupe': { hash: '#/grupe', sel: '.pane-scroll', ox: 0, oy: 0 },
-  'g-rute': { hash: '#/rute', sel: '.pane-scroll', ox: 0, oy: 0 },
-  'g-sobe': { hash: '#/sobe', sel: '.pane-scroll', ox: 0, oy: 0 },
-  'g-reci': { hash: '#/reci-tomi', sel: 'html', ox: 600, oy: 160 },
-  'g-podaci': { hash: '#/podaci', sel: '.v-podaci .ucard', ox: -6, oy: -6 },
-  'g-profili': { hash: '#/podaci/profili', sel: '.pane-scroll', ox: 0, oy: 0 },
-  'g-dokumenti': { hash: '#/podaci', sel: '[data-docs]', ox: -6, oy: -6 },
-  'g-roditelji': { hash: '#/grupe/grp_skola?parents=1', sel: '.sheet', ox: 0, oy: 0 },
-  'g-vodic': { hash: '#/grupe/grp_skola?glink=1', sel: '.sheet', ox: 0, oy: 0 },
-  'g-vozac': { hash: '#/rute?send=1', sel: '.sheet', ox: 0, oy: 0 },
-  'g-uplate': { hash: '#/grupe/grp_skola', click: '[data-act=pay]', sel: '.sheet', ox: 0, oy: 0 },
+  'g-pregled': { hash: '#/pregled', sel: '.v-pregled .pane-scroll, .pane-scroll', fit: true, pad: 0 },
+  'g-grupe': { hash: '#/grupe', sel: '.v-grupe', fit: true, pad: 0 },
+  'g-rute': { hash: '#/rute', sel: '.v-rute', fit: true, pad: 0 },
+  'g-sobe': { hash: '#/sobe', sel: '.v-sobe', fit: true, pad: 0 },
+  'g-reci': { hash: '#/reci-tomi', sel: '.v-reci-tomi', fit: true, pad: 0 },
+  'g-podaci': { hash: '#/podaci', sel: '.v-podaci', fit: true, pad: 0 },
+  'g-profili': { hash: '#/podaci/profili', sel: '.v-podaci', fit: true, pad: 0 },
+  'g-dokumenti': { hash: '#/podaci', sel: '[data-docs]', fit: true },
+  'g-roditelji': { hash: '#/grupe/grp_skola?parents=1', sel: '.sheet', fit: true, pad: 0 },
+  'g-vodic': { hash: '#/grupe/grp_skola?glink=1', sel: '.sheet', fit: true, pad: 0 },
+  'g-vozac': { hash: '#/rute?send=1', sel: '.sheet', fit: true, pad: 0 },
+  'g-uplate': { hash: '#/grupe/grp_skola', seed: 'pay', click: '[data-act=pay]', sel: '.sheet', fit: true, pad: 0 },
 };
 export async function makeShots(ids = Object.keys(SHOTS), out = join(ROOT, 'img', 'explain')) {
   mkdirSync(out, { recursive: true });
@@ -52,9 +56,17 @@ export async function makeShots(ids = Object.keys(SHOTS), out = join(ROOT, 'img'
         const c = SHOTS[id]; if (!!c.phone !== phone) continue;
         await page.goto(srv.base + c.hash); await page.waitForFunction(() => window.__toma?.store.all('group').length, null, { timeout: 30000 }); await page.waitForTimeout(700);
         if (c.click) { await page.locator(c.click).first().click(); await page.waitForTimeout(700); }
+        if (c.seed) { await SEEDS[c.seed](page); await page.waitForTimeout(500); }
         const box = await page.locator(c.sel + ':visible').first().boundingBox() || { x: 0, y: 0 };
-        const vp = page.viewportSize(), x = Math.max(0, Math.min(box.x + c.ox, vp.width - CW)), y = Math.max(0, Math.min(box.y + c.oy, vp.height - CH));
-        const png = await page.screenshot({ type: 'png', clip: { x, y, width: CW, height: CH } });
+        const vp = page.viewportSize();
+        let clip;
+        if (c.fit) { // the WHOLE element (+ padding), in the 472 : 340 frame, centred on it — nothing is cut mid-word; text is a little smaller instead
+          const pad = c.pad ?? 14, A = W / H; let cw = (box.width || CW) + 2 * pad, ch = (box.height || CH) + 2 * pad;
+          if (cw / ch < A) cw = ch * A; else ch = cw / A;
+          if (cw > vp.width) { cw = vp.width; ch = cw / A; } if (ch > vp.height) { ch = vp.height; cw = ch * A; }
+          clip = { x: Math.max(0, Math.min(box.x + (box.width || 0) / 2 - cw / 2, vp.width - cw)), y: Math.max(0, Math.min(box.y + (box.height || 0) / 2 - ch / 2, vp.height - ch)), width: cw, height: ch };
+        } else clip = { x: Math.max(0, Math.min(box.x + c.ox, vp.width - CW)), y: Math.max(0, Math.min(box.y + c.oy, vp.height - CH)), width: CW, height: CH };
+        const png = await page.screenshot({ type: 'png', clip });
         const file = join(out, `${id}-${dark ? 'd' : 'l'}-${lang}.jpg`); writeFileSync(file, await toJpeg(rz, png));
         done.push([id, lang, dark ? 'd' : 'l', statSync(file).size]);
       }

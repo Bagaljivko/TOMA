@@ -2132,3 +2132,16 @@ body:has(.cn-ov) .sheet-back { z-index: 1400; }
 .cn-samples { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 2px 0; }
 .cn-exhint { margin: 10px 2px 0; color: var(--muted); font-size: calc(12.5px * var(--ts)); font-style: italic; } .cn-exhint + .cn-ex { margin-top: 4px; }
 .cn-two.one { grid-template-columns: 1fr; } @media (min-width: 760px) { .cn-two.one { grid-template-columns: 1fr; } }
+
+/* K (design review): the picture at its real size, ABOVE the text — one column, no empty box beside it; the page and the sample buttons */
+@media (min-width: 760px) {
+  .cn-wide .cn-x.has-fig { display: block; }
+  .cn-wide .cn-fig { display: block; margin: 0 0 14px; padding: 0; box-shadow: none; border-radius: 0; background: none; }
+  .cn-wide .cn-fig-in { position: static; }
+  .cn-wide .cn-shot:not(.hint) { max-width: 472px; max-height: none; margin: 0; } .cn-wide .cn-shot:not(.hint) img { max-height: none; object-fit: fill; }
+  .cn-wide .cn-shot.phone { display: none; } .cn-wide .cn-figcap { text-align: left; }
+  .sheet.cn-wide { max-width: min(760px, calc(100vw - 96px)); }
+  .how-page .set-group, .how-page > section > h2 { margin-inline: auto; } .how-page .set-sec { max-width: 720px; margin-inline: auto; }
+}
+@media (pointer: coarse) { .cn-samples .btn { min-height: 44px; } }
+.cn-need .set-t > span { font-weight: 400; color: var(--text); }

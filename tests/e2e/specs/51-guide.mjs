@@ -166,3 +166,15 @@ await t('screen guide: the parents\' page, the guide\'s list and the driver link
     expect(sheetRe.test(await sh.first().innerText()), `${id}: "Otvori u TOMI" opens the real sheet straight away (${(await sh.first().innerText()).slice(0, 50)})`);
   }
 });
+
+await t('screen guide: Ctrl+K finds the cards and the page without diacritics ("vozac", "vodic", "pomoc", "roditelji"); the picture of a card is shown at its real size above the text (≥ 400 px wide), in one column, with no empty box beside it', { ...DESK }, async (page) => {
+  for (const [q, name] of [['vozac', 'Link za vozača'], ['vodic', 'List za vodiča'], ['pomoc', 'Kako agencija radi u TOMI'], ['roditelji', 'Stranica za roditelje']]) {
+    await go(page, '#/pregled'); await page.keyboard.press('Control+k'); await page.locator('[data-pal]').fill(q); await page.locator('.pal-it').first().waitFor();
+    expect(new RegExp(name).test(await page.locator('.pal-list').innerText()), `Ctrl+K "${q}" finds "${name}"`);
+    await page.keyboard.press('Escape');
+  }
+  await go(page, '#/kako-radi'); await page.locator('.how-page [data-guide=sobe]').click(); await page.locator('.sheet.cn-sh .cn-shot img').waitFor({ timeout: 8000 });
+  const m = await page.evaluate(() => { const i = document.querySelector('.sheet.cn-sh .cn-shot img').getBoundingClientRect(), col = document.querySelector('.sheet.cn-sh .cn-col').getBoundingClientRect(), f = getComputedStyle(document.querySelector('.sheet.cn-sh .cn-fig')); return { w: i.width, above: i.bottom <= col.top + 4, shadow: f.boxShadow, pad: f.paddingLeft }; });
+  expect(m.w >= 400, `the picture is shown at its real size: ${Math.round(m.w)} px wide`);
+  expect(m.above, 'above the text, in one column'); expect(m.shadow === 'none' && m.pad === '0px', 'no empty bordered box around it');
+});

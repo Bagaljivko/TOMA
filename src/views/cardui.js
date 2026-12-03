@@ -37,9 +37,10 @@ function figure(o) {
 async function fillShot(root, o) {
   const box = root.querySelector('[data-shot]'), name = o.shot || o.preview; if (!box || !name) return;
   const dark = document.documentElement.classList.contains('is-dark'), url = await explainImg(name, dark, getLang());
-  if (!url || !box.isConnected) return;
+  const noPic = () => { const fig = box.closest('.cn-fig'); if (fig && box.isConnected) { fig.closest('.cn-x')?.classList.remove('has-fig'); fig.remove(); } }; // no picture (offline, not cached, missing): a single column, not a drawing in a box (K, design review)
+  if (!url) { noPic(); return; } if (!box.isConnected) return;
   const img = new Image(); img.width = EXW; img.height = EXH; img.loading = 'lazy'; img.decoding = 'async'; img.alt = ''; img.src = url;
-  const art = box.firstElementChild; img.onerror = () => { if (box.isConnected && art) { box.replaceChildren(art); box.classList.remove('has-img'); } };
+  img.onerror = () => noPic();
   box.replaceChildren(img); box.classList.add('has-img'); // (a detached lazy image never loads, so it goes in at once; the blob is local)
 }
 
@@ -61,7 +62,7 @@ export function cardSheet(o) {
   const dd = txt(pre, 'd'), fr = factRows({ needs, k: txt(pre, 'k'), pre: txt(pre, 'pre'), d: dd });
   const needRow = fr.need ? `<section class="cn-b"><h3 class="cn-h">${esc(t('cn.needs'))}</h3><div class="set-row cn-need"><span class="set-ic">${icon(need)}</span><div class="set-t"><b>${esc(t(`cn.need.${needs}`))}</b>${needNote(pre, needs)}</div></div></section>` : '';
   const preRow = fr.beforeText ? `<section class="cn-b"><h3 class="cn-h">${esc(t('cn.hBefore'))}</h3>${o.preGo ? `<button type="button" class="set-row btnrow" data-cn-go="${esc(o.preGo)}"><span class="set-ic">${icon('link')}</span><div class="set-t"><b>${esc(fr.beforeText)}</b></div>${icon('chevR', 'dim')}</button>` : `<div class="set-row cn-need"><span class="set-ic">${icon('link')}</span><div class="set-t"><b>${esc(fr.beforeText)}</b></div></div>`}</section>` : '';
-  const whereRow = fr.where ? `<section class="cn-b"><h3 class="cn-h">${esc(t('cn.where'))}</h3><div class="set-row cn-need"><span class="set-ic">${icon(/Drive/i.test(dd) ? 'drive' : noDir ? 'shield' : { in: 'download', out: 'upload', both: 'refresh' }[dir])}</span><div class="set-t">${noDir ? `<b>${esc(dd)}</b>` : `<b>${esc(t(`cn.dirB.${dir}`))}</b><small>${esc(dd)}</small>`}</div></div></section>` : '';
+  const whereRow = fr.where ? `<section class="cn-b"><h3 class="cn-h">${esc(t('cn.where'))}</h3><div class="set-row cn-need"><span class="set-ic">${icon(/Drive/i.test(dd) ? 'drive' : noDir ? 'shield' : { in: 'download', out: 'upload', both: 'refresh' }[dir])}</span><div class="set-t">${noDir ? `<span>${esc(dd)}</span>` : `<b>${esc(t(`cn.dirB.${dir}`))}</b><small>${esc(dd)}</small>`}</div></div></section>` : '';
   const rowsHtml = [needRow, preRow, whereRow].some(Boolean) ? `<div class="cn-two">${needRow}${preRow}${whereRow}</div>` : '';
   const pathRow = to && where ? `<button type="button" class="set-row btnrow cn-pathrow" data-cn-go="${esc(to)}"><span class="set-ic">${icon('pin')}</span><div class="set-t"><b>${esc(where)}</b></div>${icon('chevR', 'dim')}</button>` : '';
   const fig = figure({ ...o, tier: o.tier });

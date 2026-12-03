@@ -4,14 +4,14 @@
 export const GUIDE = [
   { id: 'pregled', grp: 'pregled', rid: 'E12', open: '#/pregled', icon: 'home', shot: 'g-pregled' },
   { id: 'grupe', grp: 'grupe', rid: 'E33', open: '#/grupe', icon: 'users', shot: 'g-grupe' },
-  { id: 'rute', grp: 'rute', rid: 'E14', pre: '#/rute', open: '#/rute', icon: 'route', shot: 'g-rute' },
+  { id: 'rute', grp: 'rute', rid: 'E14', pre: '#/podaci/profili', open: '#/rute', icon: 'route', shot: 'g-rute' },
   { id: 'sobe', grp: 'sobe', samples: [["rooming-lista-primer.xlsx", "how.s.rooming"], ["lista-za-kuhinju-primer.xlsx", "how.s.kitchen"]], rid: 'E5', pre: '#/podaci', open: '#/sobe', icon: 'bed', shot: 'g-sobe' },
   { id: 'reci', grp: 'reci', rid: 'E50', open: '#/reci-tomi', icon: 'rt', shot: 'g-reci' },
-  { id: 'podaci', grp: 'podaci', samples: [["sablon-uvoza-primer.csv", "cn.sampleTpl"], ["spisak-putnika-primer.xlsx", "how.s.all"]], rid: 'E34', pre: '#/grupe', needs: 'key', open: '#/podaci', icon: 'data', shot: 'g-podaci' },
+  { id: 'podaci', grp: 'podaci', samples: [["sablon-uvoza-primer.csv", "cn.sampleTpl"], ["spisak-putnika-primer.xlsx", "how.s.all"]], rid: 'E34', needs: 'key', open: '#/podaci', icon: 'data', shot: 'g-podaci' },
   { id: 'profili', grp: 'podaci', rid: 'N9b', open: '#/podaci/profili', icon: 'user', shot: 'g-profili' },
   { id: 'dokumenti', grp: 'podaci', samples: [["putnicka-lista-po-vozilu-primer.xlsx", "how.s.manifest"], ["lista-stanica-primer.xlsx", "how.s.stops"], ["rooming-lista-primer.xlsx", "how.s.rooming"], ["lista-za-kuhinju-primer.xlsx", "how.s.kitchen"], ["spisak-putnika-primer.xlsx", "how.s.all"]], rid: 'E34', pre: '#/grupe', open: '#/podaci', icon: 'file', shot: 'g-dokumenti' },
   { id: 'roditelji', grp: 'stranice', open: '#/grupe', openQ: '?parents=1', icon: 'link', shot: 'g-roditelji' },
-  { id: 'vodic', grp: 'stranice', pre: '#/podesavanja/google-drive', open: '#/grupe', openQ: '?glink=1', icon: 'user', shot: 'g-vodic' },
+  { id: 'vodic', grp: 'stranice', needs: 'acct', open: '#/grupe', openQ: '?glink=1', icon: 'user', shot: 'g-vodic' },
   { id: 'vozac', grp: 'stranice', open: '#/rute?send=1', icon: 'bus', shot: 'g-vozac' },
   { id: 'uplate', grp: 'grupe', rid: 'E18', pre: '#/grupe', open: '#/grupe', icon: 'wallet', shot: 'g-uplate' },
 ];

@@ -59,8 +59,9 @@ export function openPalette(go) {
   const input = s.body.querySelector('[data-pal]'), list = s.body.querySelector('.pal-list');
   let items = [], idx = 0;
   const draw = () => {
-    const q = input.value.trim().toLowerCase();
-    const m = (x) => !q || x.toLowerCase().includes(q);
+    const plain = (x) => String(x).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'dj'); // č / ć / š / ž / đ found by c / s / z / dj too
+    const q = plain(input.value.trim());
+    const m = (x) => !q || plain(x).includes(q);
     items = [
       ...here.filter((a) => m(a.label)),
       ...screens.filter(([, , l]) => m(l)).map(([href, ic, l]) => ({ ic, label: l, sub: t('pal.screen'), sec: t('pal.s.screens'), run: () => go(href) })),

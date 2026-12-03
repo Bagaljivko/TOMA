@@ -93,3 +93,13 @@ test('"Preuzmi primer": every sample a card offers is a real file made from the 
 test('the Reci Tomi card names the real stop button (rc.stop), not a wording that drifted', () => {
   for (const l of LANGS) { const stop = DICTS[l]['rc.stop']; assert.ok(stop, `${l} rc.stop`); for (const k of ['guide.reci.tm', 'guide.reci.pt']) assert.ok(DICTS[l][k].includes(stop), `${l} ${k} should name "${stop}"`); }
 });
+
+test('prerequisite links point where the thing is done (product review): Rute → the profiles (places and vehicles), Podaci has none; the guide\'s list needs a Google account (Drive), not a "pre" step', async () => {
+  const { guideOf } = await import('../src/guidelist.js');
+  assert.equal(guideOf('rute').pre, '#/podaci/profili'); assert.equal(guideOf('podaci').pre, undefined);
+  assert.equal(guideOf('vodic').needs, 'acct'); assert.equal(guideOf('vodic').pre, undefined);
+  for (const l of LANGS) { assert.ok(!DICTS[l]['guide.podaci.pre'] && !DICTS[l]['guide.vodic.pre']); assert.match(DICTS[l]['guide.vodic.k'], /Drive/); }
+});
+test('"Razmatramo:" is followed by a noun phrase, never a full sentence that reads like a promise', () => {
+  for (const l of LANGS) for (const g of GUIDE) { const nx = DICTS[l][`guide.${g.id}.nx`]; if (nx) assert.ok(!/^(Spremnost|Lock|Readiness|Warn|Upozorenje)\b/.test(nx) && nx === nx.toLowerCase().slice(0, 1) + nx.slice(1), `${l} ${g.id}.nx starts lower-case (a continuation of "Razmatramo:"): ${nx}`); }
+});
