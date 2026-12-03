@@ -5,7 +5,7 @@
 import { t } from '../i18n.js';
 import { esc, icon, sheet, coarse, sheetOpen } from '../ui.js';
 import { CONNECTIONS, byTier, WHERE, PHONE_FRAME, SAMPLE_FILES, PRE_GO } from '../connect.js';
-import { cardSheet, dirIc, tag, leaveFullscreen, setFsPending } from './cardui.js';
+import { cardSheet, dirIc, tag } from './cardui.js';
 import { geom, stepPulses, PULSE } from '../connectgeom.js';
 
 const name = (c) => t(`cn.${c.id}.n`);
@@ -111,7 +111,7 @@ export function openOverlay() {
   if (ov) return;
   const el = document.createElement('div'); el.className = 'cn-ov'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', t('cn.ovTitle'));
   el.innerHTML = `<div class="cn-ov-view"><div class="cn-ov-pan">${mapHtml('cn-o')}</div></div>
-    <span class="cn-pill cn-ov-t">${esc(t('cn.ovTitle'))}</span><button type="button" class="cn-ov-x" data-cn-close aria-label="${esc(t('cn.mapClose'))}">${icon('x')}</button><span class="cn-pill cn-ov-h">${esc(t('cn.ovHint'))}</span>`;
+    <span class="cn-pill cn-ov-t">${esc(t('cn.ovTitle'))}</span><button type="button" class="cn-ov-x" data-cn-close aria-label="${esc(t('cn.mapClose'))}">${icon('x')}</button><span class="cn-pill cn-ov-h">${esc(t('cn.ovHint'))}</span><span class="cn-pill cn-ov-rot">${esc(t('cn.ovRotate'))}</span>`; // a full-window overlay, never the Fullscreen API (Chrome would print its "exit full screen" notice over the map)
   document.body.append(el); ov = el;
   const view = el.querySelector('.cn-ov-view'), pan = el.querySelector('.cn-ov-pan'), map = el.querySelector('.cn-map');
   const W = 1120, H = parseFloat(map.style.height) || 812;
@@ -142,19 +142,17 @@ export function openOverlay() {
   el._esc = (e) => { if (e.key === 'Escape' && !sheetOpen()) closeOverlay(); }; // (a sheet opened from a node closes first)
   document.addEventListener('keydown', el._esc);
   watch(map);
-  try { if (coarse()) setFsPending(el.requestFullscreen?.().then(() => screen.orientation?.lock?.('landscape').catch(() => {})).catch(() => {})); } catch { /* never fails: an iPhone just shows the fit view */ }
 }
 export function closeOverlay() {
   if (!ov) return; const el = ov; ov = null;
   document.removeEventListener('keydown', el._esc); const m = el.querySelector('.cn-map'); if (m) unwatch(m);
-  try { screen.orientation?.unlock?.(); if (document.fullscreenElement === el) document.exitFullscreen?.(); } catch { /* ignore */ }
   el.remove();
 }
 
 // ---------------- the sheet of one connection (the shared card: views/cardui.js) ----------------
 export function connectSheet(id) {
   const c = CONNECTIONS.find((x) => x.id === id); if (!c) return;
-  if (c.id === 'live') { leaveFullscreen(); liveSheet(); return; }
+  if (c.id === 'live') { liveSheet(); return; }
   cardSheet({ title: name(c), sub: t(`cn.${c.id}.s`), tier: c.tier, dir: c.dir, needs: c.needs, keyPrefix: `cn.${c.id}`, open: c.id === 'gem' ? null : WHERE[c.id], shot: c.id, phoneFrame: PHONE_FRAME.has(c.id), icon: c.icon, samples: SAMPLE_FILES[c.id], preGo: PRE_GO[c.id], whereIcon: c.id === 'drive' || c.id === 'login' ? 'drive' : undefined,
     actions: c.id === 'gem' ? [{ label: t('gem.setUp'), kind: 'primary', go: '#/podesavanja/gemini' }] : null, beforeLeave: closeOverlay });
 }
@@ -168,7 +166,6 @@ const liveArt = () => `<svg class="lp-art" viewBox="0 0 320 120" role="img" aria
   <g><rect x="190" y="88" width="100" height="26" rx="13" fill="var(--surface)" stroke="var(--line-strong)"/><text x="240" y="105" text-anchor="middle" font-size="11" fill="var(--text)">${esc(t('lp.bubble2'))}</text></g>
   <text x="30" y="108" text-anchor="middle" font-size="10" fill="var(--muted)">${esc(t('lp.from'))}</text><text x="296" y="54" text-anchor="middle" font-size="10" fill="var(--muted)">${esc(t('lp.to'))}</text></svg>`;
 export function liveSheet() {
-  leaveFullscreen();
   sheet({
     title: t('lp.title'), sub: t('lp.sub'), className: 'cn-sh lp-sh', size: 'md',
     actions: [{ label: t('common.close'), kind: 'primary' }],

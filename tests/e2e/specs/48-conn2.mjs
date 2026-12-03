@@ -84,7 +84,6 @@ await t('Povezivanja (phone, landscape): the full-screen map opens by itself; ro
   await go(page, '#/podesavanja/povezivanja');
   await page.locator('.cn-ov').waitFor({ timeout: 4000 });
   expect(await page.locator('.cn-ov .cn-map').count() === 1, 'the overlay with the whole map is open');
-  await page.evaluate(() => document.fullscreenElement && document.exitFullscreen()); await page.waitForTimeout(300); // (the overlay asks for full screen on a touch device)
   await page.setViewportSize({ width: 390, height: 844 }); await page.waitForTimeout(500);
   expect(await page.locator('.cn-ov').count() === 0, 'back to portrait: the overlay is closed');
 });
@@ -119,4 +118,18 @@ await t('Povezivanja (phone, landscape): nothing inside the full-screen map uses
   await page.locator('.cn-map [data-cn]').first().dispatchEvent('click'); await page.locator('.sheet').waitFor();
   const scrim = await page.evaluate(() => { const b = document.querySelector('.sheet-back'), c = getComputedStyle(b); return { b: c.backdropFilter, w: c.webkitBackdropFilter }; });
   expect(scrim.b === 'none' && (scrim.w === 'none' || scrim.w === undefined), 'the card\'s scrim has no backdrop blur: ' + JSON.stringify(scrim));
+});
+
+await t('Povezivanja (phone): the map is a full-window overlay, never the Fullscreen API; a card opens on top of it and closing the card returns to the map; upright shows "Okreni telefon", landscape does not', { ...PHONE, hasTouch: true, isMobile: true }, async (page) => {
+  await go(page, '#/podesavanja/povezivanja');
+  await page.locator('.cn-tease').tap(); const ov = page.locator('.cn-ov'); await ov.waitFor();
+  expect(await page.evaluate(() => !document.fullscreenElement), 'no fullscreen element: the overlay is just a fixed full-window layer');
+  expect(await ov.evaluate((e) => { const r = e.getBoundingClientRect(); return getComputedStyle(e).position === 'fixed' && r.width === innerWidth && r.height === innerHeight; }), 'it covers the whole window');
+  expect(await ov.locator('.cn-ov-rot').isVisible() && /Okreni telefon za veću mapu/.test(await ov.locator('.cn-ov-rot').innerText()), 'upright: the rotate hint');
+  await ov.locator('[data-cn]').first().dispatchEvent('click'); const sh = page.locator('.sheet'); await sh.waitFor(); await page.waitForTimeout(700); // (the sheet slides in)
+  expect(await page.evaluate(() => { const s = document.querySelector('.sheet').getBoundingClientRect(), top = document.elementFromPoint(s.left + s.width / 2, s.top + 40); return !!top?.closest('.sheet') && !document.fullscreenElement; }), 'the card is on top of the map');
+  await page.keyboard.press('Escape'); await page.locator('.sheet').waitFor({ state: 'detached' });
+  expect(await page.locator('.cn-ov').count() === 1 && await page.evaluate(() => !document.fullscreenElement), 'closing the card returns to the map');
+  await page.setViewportSize({ width: 844, height: 390 }); await page.waitForTimeout(400);
+  if (await page.locator('.cn-ov').count()) expect(!(await page.locator('.cn-ov-rot').isVisible()), 'landscape: no rotate hint');
 });

@@ -35,3 +35,9 @@ test('nothing reachable from the viewer page imports demomark.js (the viewer mar
   }
   assert.deepEqual(hits, [], 'the viewer reaches demomark.js:\n' + hits.join('\n'));
 });
+
+test('nothing in src uses the Fullscreen API or locks the orientation (Chrome would print its "exit full screen" notice over the map)', () => {
+  const bad = [];
+  for (const f of walk('src')) readFileSync(f, 'utf8').split('\n').forEach((l, i) => { if (!/^\s*(\/\/|\*)/.test(l) && /requestFullscreen|exitFullscreen|orientation\??\.lock|fullscreenElement/.test(l)) bad.push(`${f}:${i + 1}`); });
+  assert.deepEqual(bad, [], bad.join('\n'));
+});
