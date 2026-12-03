@@ -4,6 +4,7 @@
 // guide's link never changes. Revoking deletes the file: the link stops working, and the guide's phone wipes its copy
 // the next time the page is opened.
 import { get, update, demoMode, pageSpace } from '../store.js';
+import { markOut } from '../demomark.js';
 import { t } from '../i18n.js';
 import { esc, icon, sheet, toast, confirmSheet, fmtAgo, fmtDate } from '../ui.js';
 import { guidePackage, sealPkg, newKey, guideHash, pkgSig, sameSig } from '../share.js';
@@ -74,7 +75,7 @@ export function guideLinkSheet(g) {
     if (!(await confirmSheet({ title: t('gl.revokeT'), text: t('gl.revokeText'), ok: t('gl.revokeOk'), danger: true }))) return;
     run(async () => { await drive().remove(get(g.id).guideLink.id).catch((e) => { throw Object.assign(e, { step: 'revoke' }); }); update(g.id, { guideLink: null }); toast(t('gl.revoked')); });
   }
-  async function copy() { const gl = get(g.id)?.guideLink; if (!gl) return; try { await navigator.clipboard.writeText(linkOf(gl)); toast(t('drv.copied')); } catch { toast(linkOf(gl)); } }
+  async function copy() { const gl = get(g.id)?.guideLink; if (!gl) return; try { await navigator.clipboard.writeText(linkOf(gl)); toast(t('drv.copied')); } catch { toast(linkOf(gl)); } } /* out:ok — text marked where built / not message text */
 
   box.addEventListener('click', async (e) => {
     const b = e.target.closest('[data-act],[data-share]'); if (!b) return;
@@ -83,7 +84,7 @@ export function guideLinkSheet(g) {
     else if (b.dataset.act === 'glMake') make();
     else if (b.dataset.act === 'glUpdate') refresh();
     else if (b.dataset.act === 'glRevoke') revoke();
-    else if (b.dataset.share) { const msg = encodeURIComponent(t('gl.msg', { grp: g.name, url: linkOf(get(g.id).guideLink) })); go(b.dataset.share === 'viber' ? `viber://forward?text=${msg}` : `https://wa.me/?text=${msg}`); }
+    else if (b.dataset.share) { const msg = encodeURIComponent(markOut(t('gl.msg', { grp: g.name, url: linkOf(get(g.id).guideLink) }))); go(b.dataset.share === 'viber' ? `viber://forward?text=${msg}` : `https://wa.me/?text=${msg}`); }
   });
   draw();
 }

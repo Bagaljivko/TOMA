@@ -2,6 +2,7 @@
 // per group — and 'Pošalji hotelu' (e-mail, Viber, WhatsApp, copy). Only counts and the names with an allergy leave the
 // app: no phones, no parents, no other notes. Counts come from src/docs.js kitchen().
 import { all, get } from '../store.js';
+import { markOut } from '../demomark.js';
 import { t, tn } from '../i18n.js';
 import { esc, icon, sheet, toast, menu } from '../ui.js';
 import { dateRange } from '../model.js';
@@ -39,12 +40,12 @@ export function kitchenSheet(hotelId) {
     actions: [{ label: t('common.close'), kind: 'ghost' }, { label: t('kt.send'), kind: 'primary', disabled: !k.total, onClick: () => { send(); return false; } }],
   });
   function send() {
-    const text = kitchenText(hotelId), links = shareLinks(text), r = s.body.closest('.sheet').querySelector('.sheet-f .btn.primary').getBoundingClientRect();
+    const text = markOut(kitchenText(hotelId)), links = shareLinks(text), r = s.body.closest('.sheet').querySelector('.sheet-f .btn.primary').getBoundingClientRect();
     menu([
-      { label: t('kt.mail'), icon: 'file', onClick: () => go(`mailto:${encodeURIComponent(h.email || '')}?subject=${encodeURIComponent(t('kt.msgTitle', { hotel: h.name }))}&body=${encodeURIComponent(text)}`) },
+      { label: t('kt.mail'), icon: 'file', onClick: () => go(`mailto:${encodeURIComponent(h.email || '')}?subject=${encodeURIComponent(t('kt.msgTitle', { hotel: h.name }))}&body=${encodeURIComponent(text)}`) }, /* out:ok — text marked where built / not message text */
       { label: 'Viber', icon: 'chat', onClick: () => go(links.viber) },
       { label: 'WhatsApp', icon: 'chat', onClick: () => go(links.whatsapp) },
-      { label: t('kt.copy'), icon: 'text', onClick: async () => { try { await navigator.clipboard.writeText(text); toast(t('rem.copied')); } catch { toast(t('rem.selectCopy')); } } },
+      { label: t('kt.copy'), icon: 'text', onClick: async () => { try { await navigator.clipboard.writeText(text); toast(t('rem.copied')); } catch { toast(t('rem.selectCopy')); } } }, /* out:ok — text marked where built / not message text */
     ], { x: r.left, y: r.top - 190, title: t('kt.send') });
   }
 }

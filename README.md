@@ -15,7 +15,7 @@ planning logic (route optimizer, automatic room assignment, sync) comes next.
 | **Sobe** | Hotels and room types, room board, drag & drop between rooms (touch: press and hold), undo, live warnings, editable **Pravila** (rules) panel. |
 | **Podešavanja** | Language (Srpski / English), theme (system / light / dark), Google Drive connection, team (placeholder), install, updates. |
 
-Sample plan: *Putokaz Travel*, "Zlatibor — zimski vikend", 6 vehicles, 120 passengers in 5 groups, 2 hotels
+Sample plan: *Super Kamp (Super Tours d.o.o.)*, "Zlatibor — zimski vikend", 6 vehicles, 120 passengers in 5 groups, 2 hotels
 (`src/demo.js`, deterministic). Settings → "Vrati primer plana" restores it.
 
 ## Phone, tablet, desktop

@@ -22,8 +22,10 @@ test('passenger list per vehicle: everyone on board once, in boarding order, mis
   assert.equal(m.rows.length, onBoard.length); assert.equal(m.total, onBoard.length);
   assert.deepEqual(m.rows.map((r) => r[0]), onBoard.map((_, i) => i + 1), 'numbered 1…n');
   assert.deepEqual(m.rows.map((r) => r[1]).sort(), onBoard.map((p) => `${p.firstName} ${p.lastName}`).sort(), 'exactly the people on board (namesakes included)');
-  assert.ok(m.rows.every((r) => r[2] === '— nedostaje'), 'sample has no birth dates yet → flagged, not invented');
-  assert.equal(m.missing, onBoard.length); assert.equal(m.kids + m.adults, m.total);
+  assert.ok(m.rows.every((r) => /^\d{2}\. \d{2}\. \d{4}\.$/.test(r[2])), 'the sample has made-up birth dates now');
+  assert.equal(m.missing, onBoard.length, 'document numbers are still missing');
+  const bare = manifest(v1.id, { ...db, all: (type, f) => db.all(type, f).map((r) => (r.type === 'passenger' ? { ...r, birthDate: '' } : r)) });
+  assert.ok(bare.rows.every((r) => r[2] === '— nedostaje'), 'a traveller without a birth date is still flagged, not invented'); assert.equal(m.kids + m.adults, m.total);
 });
 
 test('rooming list per hotel: rooms in number order, each guest once, tax bands counted, guest-nights', () => {

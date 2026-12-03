@@ -346,7 +346,7 @@ export function failReason(x) {
   return { key: DICTS.sr['gem.e.' + c] ? 'gem.e.' + c : 'gem.e.server', time: x?.errAt, model: x?.errModel };
 }
 /** The mail link for a ready take: subject + body, and the address only when the planner chose a contact who has one (never from the model). → { url, tooLong }. */
-export const takeMail = (x, to = '') => mailtoUrl({ to, subject: x.letter.subject, body: x.letter.body });
+export const takeMail = (x, to = '') => mailtoUrl({ to, subject: x.letter.subject, body: x.letter.body }); /* out:ok — pure builder, every caller passes markLetter() */
 
 /**
  * App opened / came back to the foreground / a timer: process what was waiting. `opened` = the app was just opened → every recorded take goes

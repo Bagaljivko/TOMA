@@ -39,3 +39,25 @@ test('an edited sample record whose photo file the app no longer ships gets the 
   assert.equal(replace.find((r) => r.id === hotels[1].id).photo, hotels[1].photo, 'unedited record replaced as before');
   assert.ok(!patch.some(([id, add]) => id === grp.id && 'photo' in add), 'a photo that still exists is kept');
 });
+
+test('Super Kamp (v8): an untouched old sample plan becomes Super Kamp; an edited plan that still carries the old sample agency gets the new agency fields and keeps the planner\'s own name; a custom agency is left alone', () => {
+  const fresh = seedData(new Date(2026, 11, 1)), plan = fresh.find((r) => r.type === 'plan'), OLD = 'Putokaz Travel d.o.o., Beograd';
+  assert.match(plan.agency, /SUPER KAMP/); assert.equal(plan.agencyColor, 'blue'); assert.match(plan.agencyHex, /^#[0-9A-F]{6}$/); assert.match(plan.agencyLogo, /^data:image\/png;base64,/); assert.ok(plan.agencyLogo.length <= 2800, 'fits LOGO_MAX');
+  const base = { id: plan.id, type: 'plan', createdAt: 1, createdBy: 'seed' };
+  const a = upgradeSeed(new Map([[plan.id, { ...base, name: plan.name, agency: OLD, updatedBy: 'seed' }]]), fresh);
+  assert.equal(a.replace.find((r) => r.id === plan.id).agency, plan.agency, 'untouched → replaced');
+  const b = upgradeSeed(new Map([[plan.id, { ...base, name: 'Moje putovanje', agency: OLD, updatedBy: 'u-planer' }]]), fresh), pb = b.patch.find(([id]) => id === plan.id);
+  assert.ok(pb && pb[1].agency === plan.agency && pb[1].agencyLogo && pb[1].agencyHex && !('name' in pb[1]), 'edited but still the old sample agency → the agency fields follow, the name stays');
+  const c = upgradeSeed(new Map([[plan.id, { ...base, name: 'Moje putovanje', agency: 'Moja agencija', updatedBy: 'u-planer' }]]), fresh), pc = c.patch.find(([id]) => id === plan.id);
+  assert.ok(!pc || !('agency' in pc[1]), 'a custom agency name is never overwritten');
+});
+
+test('Super Kamp (v8): the trip form saves empty logo / colour fields — an edited old-sample plan still gets the new logo and colour; a logo the planner uploaded is never replaced', () => {
+  const fresh = seedData(new Date(2026, 11, 1)), plan = fresh.find((r) => r.type === 'plan'), OLD = 'Putokaz Travel d.o.o., Beograd';
+  const base = { id: plan.id, type: 'plan', createdAt: 1, createdBy: 'seed', name: 'Moje putovanje', agency: OLD, updatedBy: 'u-planer' };
+  const a = upgradeSeed(new Map([[plan.id, { ...base, agencyLogo: '', agencyColor: '' }]]), fresh).patch.find(([id]) => id === plan.id)[1];
+  assert.ok(a.agencyLogo === plan.agencyLogo && a.agencyColor === 'blue' && a.agency === plan.agency, 'empty strings are filled in');
+  const own = 'data:image/png;base64,AAAAAAAAAAAAAAAAAAAA';
+  const b = upgradeSeed(new Map([[plan.id, { ...base, agencyLogo: own, agencyColor: 'teal' }]]), fresh).patch.find(([id]) => id === plan.id)[1];
+  assert.ok(!('agencyLogo' in b) && !('agencyColor' in b), 'the planner\'s own logo and colour stay');
+});
