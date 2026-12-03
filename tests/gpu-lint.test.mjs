@@ -1,0 +1,40 @@
+// Phone-GPU risks a headless browser cannot show (black map tiles, stuck-blurred cards, Chrome's "exit full screen" notice). Checked in code instead.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readdirSync, readFileSync, statSync } from 'node:fs';
+import { join } from 'node:path';
+
+const walk = (d, ext, out = []) => { for (const f of readdirSync(d)) { const p = join(d, f); statSync(p).isDirectory() ? walk(p, ext, out) : ext.some((e) => p.endsWith(e)) && out.push(p); } return out; };
+const css = readFileSync('src/styles.css', 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+/** every rule { selector, body } of the stylesheet, nested @media / @supports flattened */
+const rules = []; { const re = /([^{}]+)\{([^{}]*)\}/g; let m; while ((m = re.exec(css))) rules.push({ sel: m[1].replace(/@[^{]*$/, '').trim(), body: m[2] }); }
+
+// 1. will-change only on a short allowlist of SMALL elements, each with a reason. A new use fails here — add it only with a reason.
+const WILL_CHANGE_OK = { '.psheet': 'the map\'s bottom sheet: a phone-width panel that slides (not a page-sized layer)' };
+test('will-change only on the allowlisted small elements (a big promoted layer drops tiles on a phone GPU)', () => {
+  const bad = [];
+  for (const r of rules) if (/will-change\s*:/.test(r.body) && !Object.keys(WILL_CHANGE_OK).some((k) => r.sel.split(',').every((s) => s.trim().startsWith(k)))) bad.push(r.sel.slice(0, 80));
+  for (const f of [...walk('src', ['.js']), 'index.html', 'v.html']) { try { readFileSync(f, 'utf8').split('\n').forEach((l, i) => { if (/will-?[cC]hange/.test(l) && !/^\s*(\/\/|\*)/.test(l)) bad.push(`${f}:${i + 1}`); }); } catch { /* no such file */ } }
+  assert.deepEqual(bad, [], 'will-change outside the allowlist (tests/gpu-lint.test.mjs WILL_CHANGE_OK, with a reason):\n' + bad.join('\n'));
+});
+
+// 2. No backdrop-filter / blur on the animated Povezivanja map, and none on anything that animates itself; the scrim of a Povezivanja card has none.
+const BLUR = /(?:-webkit-)?backdrop-filter\s*:\s*(?!none)|(?<![-\w])filter\s*:\s*[^;]*blur/;
+test('no backdrop-filter / filter blur on the animated map (.cn-*) or on an element that runs its own animation', () => {
+  const bad = [];
+  for (const r of rules) {
+    if (!BLUR.test(r.body)) continue;
+    if (/\.cn-/.test(r.sel) && !/\.sheet-back:has\(\.cn-sh\)/.test(r.sel)) bad.push('map rule: ' + r.sel.slice(0, 80));
+    if (/(^|;)\s*animation\s*:/.test(r.body)) bad.push('animates and blurs: ' + r.sel.slice(0, 80));
+  }
+  assert.deepEqual(bad, [], bad.join('\n'));
+});
+test('a Povezivanja card scrim (.sheet-back:has(.cn-sh)) turns the backdrop blur off', () => {
+  const r = rules.find((x) => /\.sheet-back:has\(\.cn-sh\)/.test(x.sel));
+  assert.ok(r && /backdrop-filter\s*:\s*none/.test(r.body), 'missing the override');
+});
+test('the full-screen map never uses the Fullscreen API or an orientation lock (already in primerlint; here for the GPU list)', () => {
+  const bad = [];
+  for (const f of walk('src', ['.js'])) readFileSync(f, 'utf8').split('\n').forEach((l, i) => { if (!/^\s*(\/\/|\*)/.test(l) && /requestFullscreen|exitFullscreen|orientation\??\.lock|fullscreenElement/.test(l)) bad.push(`${f}:${i + 1}`); });
+  assert.deepEqual(bad, [], bad.join('\n'));
+});
