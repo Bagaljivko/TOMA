@@ -39,7 +39,7 @@ test('processing: notes + the ticked tasks are saved automatically, the raw word
   assert.deepEqual(w.db.map((d) => d.type || 'task'), ['note', 'task']); assert.equal(w.db[0].kind, 'call'); assert.equal(w.db[1].title, 'Poslati ponudu'); assert.equal(w.db[1].source, 'promise');
   assert.ok(r.letter.body.includes('• Šaljemo ponudu do petka.') && r.letter.body.includes('• Potvrdite broj učenika.'));
   assert.ok(!r.letter.body.includes('prevoz') && r.nOff === 2, 'the invented promise and the invented task are not used');
-  assert.ok(/^Poštovani,/.test(r.letter.body) && r.letter.body.trim().endsWith('Agencija Primer') && !/@/.test(JSON.stringify(r.letter)), 'neutral greeting, the agency signature, no address');
+  assert.ok(/^Poštovani,/.test(r.letter.body) && r.letter.body.trimEnd().endsWith('Srdačan pozdrav,') && !/@/.test(JSON.stringify(r.letter)), 'neutral greeting, ends on the regards line, no address');
   assert.ok(!JSON.stringify(takes()).includes('Pričao sam'), 'the words are nowhere in the queue');
   const q = takes()[0]; assert.ok(!JSON.stringify({ ...q, checkItems: undefined }).includes('prevoz'), 'the text of an unverified (invented) item is in no letter, item list or note — only in checkItems (the "Proveri" box, device-only)'); assert.ok((q.checkItems || []).some((i) => /prevoz/.test(i.text)), 'the held-back text is kept in checkItems so the card can show what Toma did not put in the e-mail (user decision 2026-12-01)');
 });
@@ -414,12 +414,10 @@ test('MI.13: a next step that was said becomes a task even when the model listed
   const r2 = await processTake(y.id, w2.deps); assert.equal(r2.nTasks, 0);
 });
 
-test('MI.13: the sign-off is "name, agency" when the planner has set a name, the agency alone otherwise, and the planner\'s own typed signature always wins', async () => {
+test('the e-mail draft ends exactly with "Srdačan pozdrav," whoever the planner is: no name, no agency, no placeholder (user, 2026-12-03)', async () => {
   const w = world(); w.deps.userName = 'Ilija Petrović';
   const x = addTake({ text: SAID, groupId: 'g1' }); const r = await processTake(x.id, w.deps);
-  assert.match(r.letter.body, /Ilija Petrović, Agencija Primer\s*$/);
-  const w2 = world(), y = addTake({ text: SAID + ' još', groupId: 'g1' }); const r2 = await processTake(y.id, w2.deps);
-  assert.match(r2.letter.body, /Agencija Primer\s*$/); assert.doesNotMatch(r2.letter.body, /Ilija/);
+  assert.ok(r.letter.body.endsWith('Srdačan pozdrav,'), r.letter.body.slice(-60)); assert.doesNotMatch(r.letter.body, /Ilija|Agencija Primer|\[ime/);
 });
 
 test('QA-R2-3: withdrawing consent stops a running batch (the health question and its hold are gone — user decision 2026-12-01)', async () => {

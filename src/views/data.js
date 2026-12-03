@@ -20,6 +20,7 @@ import { searchPlaces } from '../geo.js';
 import { toLatin } from '../translit.js';
 import { readXlsx } from '../xlsx.js';
 import { geminiKey, extract, fileToBase64 } from '../gemini.js';
+import { prepareImage } from '../imageprep.js';
 import { gemErr } from './settings.js';
 import { docsCardHtml, docsClick } from './docsui.js';
 import { copyCardHtml, copyClick, copyChange } from './copyui.js';
@@ -190,7 +191,7 @@ async function readFile(kind, file) {
   try {
     if (/\.csv$/i.test(file.name) || file.type === 'text/csv') r = fromCsv(kind, file, await file.text());
     else if (/\.xlsx$/i.test(file.name)) r = fromRows(kind, file.name, await readXlsx(await file.arrayBuffer()), 'xlsx');
-    else if (ai) r = fromRows(kind, file.name, await extract(kind, { mime: isPdf ? 'application/pdf' : file.type, base64: await fileToBase64(file) }, { signal: ctl.signal, onStatus: stepLine(busy) }), isPdf ? 'pdf' : 'photo', true);
+    else if (ai) { const prep = isImg ? await prepareImage(file) : null; /* a photo is cropped to the paper, grey, ≤ 1600 px, ≤ 500 KB first; if that fails the original goes */ r = fromRows(kind, file.name, await extract(kind, prep ? { mime: prep.mime, base64: prep.base64 } : { mime: isPdf ? 'application/pdf' : file.type, base64: await fileToBase64(file) }, { signal: ctl.signal, onStatus: stepLine(busy) }), isPdf ? 'pdf' : 'photo', true); }
     else if (isImg || isPdf) { r = fromSample(kind, 'photo', file.name, isImg ? URL.createObjectURL(file) : ''); toast(t('gem.noKeyHint'), { ms: 6000 }); }
     else r = fromSample(kind, 'xlsx', file.name);
     if (r && isImg && ai) r.imageUrl = URL.createObjectURL(file);

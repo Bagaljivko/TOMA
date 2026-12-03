@@ -220,7 +220,7 @@ export function buildSubject(topic = '', lang = 'sr', kind = '') {
  * The draft body from the verified pieces. `items` are the ones switched on; the frame text is fixed. Unfilled parts stay out — nothing is guessed.
  * greeting / signature are what the planner typed ('' → a neutral default / a visible "[ime]" placeholder so a blank is never sent unnoticed).
  */
-export function composeBody({ greeting = '', discussed = [], promised = [], toConfirm = [], important = [], signature = '', notOffer = true, intro = '' } = {}, lang = 'sr') {
+export function composeBody({ greeting = '', discussed = [], promised = [], toConfirm = [], important = [], notOffer = true, intro = '' } = {}, lang = 'sr') { // (no signature: the letter ends on the regards line)
   const x = (k) => T(k, lang), bullets = (l) => l.map((i) => `• ${i}`);
   const L = [greeting.trim() || x('fu.greetingDefault'), '', intro || x('fu.thanks')];
   if (discussed.length) L.push('', x('fu.discussed'), ...bullets(discussed));
@@ -230,7 +230,7 @@ export function composeBody({ greeting = '', discussed = [], promised = [], toCo
   else L.push('', x('fu.confirmGeneric'));
   L.push('', x('fu.close'));
   if (notOffer) L.push(x('fu.notOffer'));
-  L.push('', x('fu.regards'), signature.trim() || x('fu.signaturePh'));
+  L.push('', x('fu.regards')); // the draft ends exactly here (user, 2026-12-03): no name, no agency, no placeholder — the planner signs in the mail program
   return L.join('\n');
 }
 /** A next step the model did not list as a task but the planner SAID (a verified promise, or a thing to confirm) still becomes a task — never nothing. Promises first. */

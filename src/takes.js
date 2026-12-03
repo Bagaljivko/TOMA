@@ -26,7 +26,6 @@ export const SAFEGUARD_MS = 10 * 60 * 1000; // a take nobody tapped 'Obradi' for
 export const LEASE_MS = 5 * 60 * 1000;      // a 'processing' take whose run vanished (tab closed, phone asleep) can be taken again after this
 export const MAX_TAKES = 20;
 const KEY = 'takes';
-const SIG = 'call-signature';
 
 const read = () => { const l = L.get(KEY, []); return Array.isArray(l) ? l : []; };
 /** More than MAX_TAKES: only FINISHED takes (ready) make room, oldest first — a take that was not processed is never dropped. */
@@ -114,8 +113,6 @@ export function claim(id, now = Date.now()) {
   return patch(id, { state: 'processing', lease: now + LEASE_MS, run: uid(), attempts: (x.attempts || 0) + 1, err: undefined, errMsg: undefined, errAt: undefined, errModel: undefined });
 }
 
-/** The sign-off: the planner's own typed signature, else "name, agency" (the name only when the planner has set one — never the demo person). */
-const sigOf = (plan, userName = '') => L.get(SIG, '') || [String(userName || '').trim(), plan?.agency].filter(Boolean).join(', ');
 
 /**
  * Process one take. deps: { generate, groups, plan, today, create, createMany, lang }.
@@ -203,7 +200,7 @@ async function runTake(id, deps) {
       taskIds = picked.length ? createMany(picked.map((t) => ({ type: 'task', title: t.title.trim().slice(0, 200), due: t.due || undefined, groupId: matchGroup(t.group, groups)?.id || gid || undefined, noteId, source: t.promise ? 'promise' : 'ai', ...(t.promise && forWho ? { who: forWho } : {}) }))).map((t) => t.id) : [];
       patch(id, { taskIds });
     }
-    const letter = makeLetter(r.items, { signature: sigOf(plan, deps.userName), lang, topic: groups.find((g) => g.id === gid)?.name || '' }); // the subject names the school / group when it is known
+    const letter = makeLetter(r.items, { lang, topic: groups.find((g) => g.id === gid)?.name || '' }); // the subject names the school / group when it is known
     if (getTake(id)?.state === 'ready') return getTake(id);
     const done = patch(id, { replaces: undefined, run: undefined, dead: undefined, state: 'ready', audioIds: undefined, audioId: undefined, text: '', lease: undefined, err: undefined, errMsg: undefined, errAt: undefined, errModel: undefined, letter, summary: r.summary.slice(0, 3000), doneAt: Date.now(), nTasks: taskIds.length, checkItems: r.items.filter((i) => !i.on && i.kind !== 'important').slice(0, 8).map((i) => ({ kind: i.kind, text: String(i.text).slice(0, 140) })), ...(importantOf(r.items).length ? { important: importantOf(r.items) } : {}), who: who?.name || '', spoken: r.spoken?.name ? r.spoken : undefined, card: { brief: r.brief, obstacles: r.obstacles, budget: r.budget, dates: r.dates }, taskTitles: madeTitles ?? cur?.taskTitles ?? r.tasks.filter((t) => t.on && t.title.trim()).map((t) => t.title.trim()), items: r.items.filter((i) => i.on).map((i) => ({ kind: i.kind, text: i.text, on: true })), nOff: r.items.filter((i) => !i.on).length + r.tasks.filter((t) => !t.on).length });
     if (noteId && r.transcript && deps.text?.on?.()) Promise.resolve(deps.text.keep(noteId, r.transcript, { trip: x.tripId })).catch(() => {}); // MI.15 r3: the cleaned text of the call, on this phone only (audio route only; policy in transcripts.js)
@@ -270,9 +267,8 @@ async function processAddition(x, parent0, deps) {
     const fresher = getTake(parent.id) || parent; // and once more right before writing (a tap on 'Označi kao poslato' during the model call counts)
     const items = [...(fresher.items || []), ...r.items.filter((i) => i.on).map((i) => ({ kind: i.kind, text: i.text, on: true }))].slice(-60);
     const sentAny = !!(fresher.sentAny || fresher.sent), kind = sentAny ? 'dopuna' : 'replace';
-    const sig = sigOf(plan, deps.userName);
-    const from = fresher.sentUpTo ?? (fresher.items || []).length;
-    const letter = kind === 'dopuna' ? makeLetter(items.slice(from), { signature: sig, lang, intro: true, subjectKind: 'dopuna' }) : makeLetter(items, { signature: sig, lang });
+        const from = fresher.sentUpTo ?? (fresher.items || []).length;
+    const letter = kind === 'dopuna' ? makeLetter(items.slice(from), { lang, intro: true, subjectKind: 'dopuna' }) : makeLetter(items, { lang });
     letter.nCheck += r.contradicts.length;
     const out = patch(parent.id, { summary: String(getNote(parent.noteId)?.text || parent.summary || '').slice(0, 3000), taskIds: [...(fresher.taskIds || []), ...made], taskTitles: [...(fresher.taskTitles || []), ...fresh.map((t) => t.title.trim())], items, letter, letterKind: kind, ...(newImp.length ? { important: mergedImp } : {}), sent: false, nudge: undefined, replied: undefined, sentAny, sentUpTo: sentAny ? from : undefined, added: (fresher.added || 0) + 1, contra: (fresher.contra || 0) + r.contradicts.length, nTasks: (fresher.taskIds || []).length + made.length, mergedFrom: [...(fresher.mergedFrom || []), id], who: fresher.who });
     dismissTake(id);
@@ -291,8 +287,8 @@ async function processAddition(x, parent0, deps) {
 }
 
 /** The letter from the verified items only. Greeting stays neutral (no guessed vocative); the address is never part of it. */
-export function makeLetter(items, { signature = '', lang = 'sr', greeting = '', notOffer = true, topic = '', intro = false, subjectKind = '' } = {}) {
-  const body = composeBody({ greeting, discussed: itemsOn(items, 'discussed'), promised: itemsOn(items, 'promised'), toConfirm: itemsOn(items, 'toConfirm'), important: itemsOn(items, 'important'), signature, notOffer, intro: intro ? (DICTS[lang]?.['fu.dopuna.intro'] || DICTS.sr['fu.dopuna.intro']) : '' }, lang);
+export function makeLetter(items, { lang = 'sr', greeting = '', notOffer = true, topic = '', intro = false, subjectKind = '' } = {}) {
+  const body = composeBody({ greeting, discussed: itemsOn(items, 'discussed'), promised: itemsOn(items, 'promised'), toConfirm: itemsOn(items, 'toConfirm'), important: itemsOn(items, 'important'), notOffer, intro: intro ? (DICTS[lang]?.['fu.dopuna.intro'] || DICTS.sr['fu.dopuna.intro']) : '' }, lang);
   return { subject: buildSubject(topic, lang, subjectKind), body, lang, nCheck: items.filter((i) => !i.on).length, left: placeholdersLeft(body).length };
 }
 
