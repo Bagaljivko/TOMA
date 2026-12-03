@@ -18,10 +18,10 @@ await t('after recording: closing the sample-plan warning with × (or outside) n
 
 await t('after recording: on Reci Tomi a running take shows "Prekini" by itself once it is stuck (no other event needed)', { ...DESK }, async (page) => {
   await boot(page, '#/reci-tomi');
-  await page.evaluate(() => { const now = Date.now(); localStorage.setItem('toma-takes', JSON.stringify([{ id: 'tk_run', state: 'processing', text: 'Pričao sam sa direktorkom škole o autobusu za petak', lease: now - 66000 + 5 * 60 * 1000, at: now - 66000, tripId: null }])); dispatchEvent(new Event('toma-takes')); });
+  await page.evaluate(() => { const now = Date.now(); localStorage.setItem('toma-takes', JSON.stringify([{ id: 'tk_run', state: 'processing', text: 'Pričao sam sa direktorkom škole o autobusu za petak', lease: now - 36000 + 5 * 60 * 1000, at: now - 36000, tripId: null }])); dispatchEvent(new Event('toma-takes')); });
   await page.waitForSelector('[data-take-row="tk_run"]');
   expect(await page.locator('[data-take-act=cancel]').count() === 0, 'not yet stuck');
-  await page.waitForFunction(() => document.querySelector('[data-take-act=cancel]'), null, { timeout: 9000 });
+  await page.waitForFunction(() => document.querySelector('[data-take-act=cancel]'), null, { timeout: 14000 }); // a 36 s old run is 45 s old nine seconds later
 });
 
 
