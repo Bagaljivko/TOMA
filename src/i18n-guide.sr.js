@@ -135,4 +135,5 @@ export default {
  "guide.profili.nxh": "Razmatramo:",
  "guide.dokumenti.nxh": "Razmatramo:",
  "guide.uplate.nxh": "Razmatramo:",
+ "tour.backTo": "Nazad na obilazak",
 };

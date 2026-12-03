@@ -91,3 +91,30 @@ await t('screen guide: on a phone the tour card never covers more of the lit ele
     }
   }
 });
+
+await t('screen guide: no card shows a bold "Ništa"; Sobe says what comes first ("Pre ovoga") with a link, Podaci says it needs a key, Pregled shows neither; no direction chip on a screen card; undecided next steps read "Razmatramo:"', { ...DESK }, async (page) => {
+  await go(page, '#/kako-radi');
+  const read = async (id) => { await page.locator(`.how-page [data-guide=${id}]`).click(); const s = page.locator('.sheet.cn-sh'); await s.waitFor(); await page.waitForTimeout(500); const r = await s.evaluate((el) => ({ txt: el.innerText, dd: !!el.querySelector('.cn-dd'), heads: [...el.querySelectorAll('.cn-h')].map((h) => h.textContent.trim()), next: el.querySelector('.cn-next b')?.textContent.trim() || '' })); await page.keyboard.press('Escape'); await s.waitFor({ state: 'detached' }); return r; };
+  for (const id of ['pregled', 'grupe', 'rute', 'sobe', 'reci', 'podaci', 'profili', 'dokumenti', 'uplate']) {
+    const r = await read(id);
+    expect(!/\bNišta\b/.test(r.txt), `${id}: no "Ništa" row`);
+    expect(!r.dd, `${id}: no direction chip on a screen`);
+    if (r.next) expect(/^Razmatramo:/.test(r.next), `${id}: an undecided next step reads "Razmatramo:" (${r.next})`);
+  }
+  const sobe = await read('sobe'); expect(sobe.heads.includes('Pre ovoga') && !sobe.heads.includes('Šta treba'), 'Sobe: "Pre ovoga", no "Šta treba": ' + sobe.heads);
+  const podaci = await read('podaci'); expect(podaci.heads.includes('Šta treba') && /Tvoj ključ/.test(podaci.txt), 'Podaci: needs a key');
+  const pregled = await read('pregled'); expect(!pregled.heads.includes('Šta treba') && !pregled.heads.includes('Pre ovoga'), 'Pregled: neither row');
+});
+
+await t('screen guide: inside the tour a card ends in "Nazad na obilazak" (no "Otvori u TOMI", no jump to Pregled) and the walk is on the same step', { ...DESK }, async (page) => {
+  await page.goto(srv.base + '#/podesavanja/o-aplikaciji'); await page.waitForFunction(() => window.__toma?.store.all('group').length);
+  await page.locator('[data-act=tour]').click(); await page.locator('.tour-card:not(.busy)').waitFor();
+  await page.locator('.tour-ml[data-g]').click(); const s = page.locator('.sheet.cn-sh'); await s.waitFor();
+  const labels = await s.locator('.sheet-actions .btn, footer .btn').allInnerTexts().catch(() => []);
+  const txt = await s.innerText();
+  expect(/Nazad na obilazak/.test(txt) && !/Otvori u TOMI/.test(txt), 'the card ends in "Nazad na obilazak": ' + txt.slice(-80));
+  const hash0 = await page.evaluate(() => location.hash);
+  await s.getByText('Nazad na obilazak').last().click(); await s.waitFor({ state: 'detached' });
+  await page.waitForFunction(() => !document.querySelector('.tour').hidden);
+  expect((await page.evaluate(() => location.hash)) === hash0 && /^1\//.test(await page.locator('.tour-n').innerText()), 'same screen, same step');
+});

@@ -52,27 +52,30 @@ export const leaveFullscreen = () => { const out = () => { try { if (document.fu
  *       samples?: [[file, label key]] ("Preuzmi primer" buttons), icon?: icon name for the drawing, actions?: extra footer actions, beforeLeave?: () => void (runs before the address changes) } */
 export function cardSheet(o) {
   leaveFullscreen();
-  const pre = o.keyPrefix, working = o.tier === 'on', to = working ? o.open : null, where = txt(pre, 'path'), needs = o.needs || 'none', dir = o.dir || 'out';
+  const pre = o.keyPrefix, working = o.tier === 'on', to = working ? o.open : null, where = txt(pre, 'path'), needs = o.needs || 'none', dir = o.dir || 'out', noDir = dir === 'none'; // dir 'none' (a screen: nothing leaves by itself) hides the direction chip
   const need = { none: 'check', key: 'lock', acct: 'user', srv: 'cloud' }[needs];
   const story = txt(pre, 'pb') || txt(pre, 'pt') ? `<div class="cn-story">${txt(pre, 'pb') ? `<b>${esc(txt(pre, 'pb'))}</b>` : ''}${para(txt(pre, 'pt'))}</div>` : '';
-  const no = para(txt(pre, 'no')), nx = txt(pre, 'nx') ? `<p class="cn-next txt-sel"><b>${esc(t('cn.hNext'))}</b> ${esc(txt(pre, 'nx'))}</p>` : '';
+  const no = para(txt(pre, 'no')), nx = txt(pre, 'nx') ? `<p class="cn-next txt-sel"><b>${esc(txt(pre, 'nxh') || t('cn.hNext'))}</b> ${esc(txt(pre, 'nx'))}</p>` : '';
   const dd = txt(pre, 'd'), nn = needNote(pre, needs);
   const pathRow = to && where ? `<button type="button" class="set-row btnrow cn-pathrow" data-cn-go="${esc(to)}"><span class="set-ic">${icon('pin')}</span><div class="set-t"><b>${esc(where)}</b></div>${icon('chevR', 'dim')}</button>` : '';
+  // "Pre ovoga": the step that comes first in TOMA (a text, with a link when preGo is given) — only where there is one; inside the tour (backLabel) a link would leave the walk, so it is plain text
+  const preTxt = txt(pre, 'pre'), preRow = preTxt ? `<section class="cn-b"><h3 class="cn-h">${esc(t('cn.hBefore'))}</h3>${o.preGo && !o.backLabel ? `<button type="button" class="set-row btnrow" data-cn-go="${esc(o.preGo)}"><span class="set-ic">${icon('link')}</span><div class="set-t"><b>${esc(preTxt)}</b></div>${icon('chevR', 'dim')}</button>` : `<div class="set-row cn-need"><span class="set-ic">${icon('link')}</span><div class="set-t"><b>${esc(preTxt)}</b></div></div>`}</section>` : '';
   let s = null;
   const leave = (addr) => { s?.close(); setTimeout(() => { o.beforeLeave?.(); location.hash = addr; }, 160); }; // close first (the sheet gives its history entry back): one Back press returns
   s = sheet({
     title: o.title, sub: o.sub || '', className: 'cn-sh cn-wide', size: 'lg',
-    actions: [{ label: t('common.close'), kind: 'ghost' }, ...(to && !o.actions ? [{ label: t('cn.open'), icon: 'chevR', kind: 'primary', onClick: () => { leave(to); return false; } }] : []), ...(o.actions || []).map((a) => (a.go ? { ...a, onClick: () => { leave(a.go); return false; } } : a))],
+    actions: o.backLabel ? [{ label: o.backLabel, icon: 'chevL', kind: 'primary' }] : [{ label: t('common.close'), kind: 'ghost' }, ...(to && !o.actions ? [{ label: t('cn.open'), icon: 'chevR', kind: 'primary', onClick: () => { leave(to); return false; } }] : []), ...(o.actions || []).map((a) => (a.go ? { ...a, onClick: () => { leave(a.go); return false; } } : a))],
     body: `<div class="cn-x">${figure({ ...o, tier: o.tier })}<div class="cn-col">
-      <div class="cn-st">${tag(o.tier)}<span class="cn-dd">${dirIc(dir)}${esc(t(`cn.${dir}`))}</span>${to && where ? `<span class="cn-path">${esc(where)}</span>` : ''}</div>
+      <div class="cn-st">${tag(o.tier)}${noDir ? '' : `<span class="cn-dd">${dirIc(dir)}${esc(t(`cn.${dir}`))}</span>`}${to && where ? `<span class="cn-path">${esc(where)}</span>` : ''}</div>
       ${block(t('cn.hIs'), `${para(txt(pre, 'is'))}${exTable(pre, working)}${sampleBtns(o)}`)}
       ${block(t('cn.hP'), story)}
       ${block(t(working ? 'cn.hTomi' : 'cn.hWould'), para(txt(pre, 'tm')))}
       ${block(t('cn.hNot'), `${no}${nx}`)}
       ${!working ? `<div class="cn-warn">${icon('info')}<span>${esc(t(o.tier === 'wait' ? 'cn.warnWait' : 'cn.warnIdea'))}</span></div>` : ''}
-      <div class="cn-two"><section class="cn-b"><h3 class="cn-h">${esc(t('cn.needs'))}</h3><div class="set-row cn-need"><span class="set-ic">${icon(need)}</span><div class="set-t"><b>${esc(t(`cn.need.${needs}`))}</b>${nn}</div></div></section>
-      ${dd ? `<section class="cn-b"><h3 class="cn-h">${esc(t('cn.where'))}</h3><div class="set-row cn-need"><span class="set-ic">${icon(/Drive/i.test(dd) ? 'drive' : { in: 'download', out: 'upload', both: 'refresh' }[dir])}</span><div class="set-t"><b>${esc(t(`cn.dirB.${dir}`))}</b><small>${esc(dd)}</small></div></div></section>` : ''}</div>
-      ${pathRow}
+      ${preRow}
+      <div class="cn-two ${needs === 'none' || !dd ? 'one' : ''}">${needs === 'none' ? '' : `<section class="cn-b"><h3 class="cn-h">${esc(t('cn.needs'))}</h3><div class="set-row cn-need"><span class="set-ic">${icon(need)}</span><div class="set-t"><b>${esc(t(`cn.need.${needs}`))}</b>${nn}</div></div></section>`}
+      ${dd ? `<section class="cn-b"><h3 class="cn-h">${esc(t('cn.where'))}</h3><div class="set-row cn-need"><span class="set-ic">${icon(/Drive/i.test(dd) ? 'drive' : noDir ? 'shield' : { in: 'download', out: 'upload', both: 'refresh' }[dir])}</span><div class="set-t">${noDir ? `<b>${esc(dd)}</b>` : `<b>${esc(t(`cn.dirB.${dir}`))}</b><small>${esc(dd)}</small>`}</div></div></section>` : ''}</div>
+      ${o.backLabel ? '' : pathRow}
     </div></div>`,
   });
   s.el.addEventListener('click', async (e) => {

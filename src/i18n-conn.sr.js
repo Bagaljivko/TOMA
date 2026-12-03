@@ -115,6 +115,7 @@ export default {
  'cn.hWould': 'Šta bi TOMA radila',
  'cn.hNot': 'Šta TOMA ne radi (još)',
  'cn.hNext': 'Sledeći korak:',
+ 'cn.hBefore': 'Pre ovoga',
  'cn.open': 'Otvori u TOMI',
  'cn.figOn': 'Ovako izgleda u TOMI',
  'cn.figHint': 'Ovako bi moglo da izgleda',

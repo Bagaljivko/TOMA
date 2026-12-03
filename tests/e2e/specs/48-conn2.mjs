@@ -99,12 +99,13 @@ await t('Povezivanja (tablet 1024×768, light and dark; phone dark): lists in tw
   expect(fit && /Spisak za osiguranje/.test(await s.innerText()) && /Osiguravaču/.test(await s.innerText()), 'a new item opens a sheet that fits');
 });
 
-await t('Povezivanja: the "Šta treba" row says "Ništa" once (no "Ništa / Ništa"), also for "Ništa — samo fajl"', { ...PHONE }, async (page) => {
+await t('Povezivanja: no "Šta treba" row that only says "Ništa" (user, 2026-12-03: show it only for a real requirement) — "nav" and "xls" need nothing, so no such row; "gem" needs a key and keeps it', { ...PHONE }, async (page) => {
   await go(page, '#/podesavanja/povezivanja');
-  for (const id of ['nav', 'xls']) {
-    await page.locator(`.cn-lists [data-cn="${id}"]`).first().click(); await page.locator('.sheet .cn-need').first().waitFor();
-    const txt = await page.locator('.sheet .cn-need .set-t').first().innerText();
-    expect((txt.match(/Ništa/g) || []).length === 1, `${id}: "Ništa" appears once in that row (“${txt.replace(/\n/g, ' / ')}”)`);
+  for (const [id, want] of [['nav', false], ['xls', false], ['gem', true]]) {
+    await page.locator(`.cn-lists [data-cn="${id}"]`).first().click(); await page.locator('.sheet .cn-b').first().waitFor(); await page.waitForTimeout(400);
+    const heads = await page.locator('.sheet .cn-h').allInnerTexts(), txt = await page.locator('.sheet').innerText();
+    expect(heads.some((h) => /šta treba/i.test(h)) === want, `${id}: the "Šta treba" row is ${want ? 'shown (a real requirement)' : 'hidden'} (${heads.join(' | ')})`);
+    expect(want || !/\bNišta\b/.test(txt.replace(/TOMA ništa ne šalje/gi, '')) || !/Šta treba/.test(txt), `${id}: no bold "Ništa" row`);
     await page.keyboard.press('Escape'); await page.locator('.sheet').waitFor({ state: 'detached' });
   }
 });

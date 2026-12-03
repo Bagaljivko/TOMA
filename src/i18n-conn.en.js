@@ -115,6 +115,7 @@ export default {
  'cn.hWould': 'What TOMA would do',
  'cn.hNot': 'What TOMA does not do (yet)',
  'cn.hNext': 'Next step:',
+ 'cn.hBefore': 'Before this',
  'cn.open': 'Open in TOMA',
  'cn.figOn': 'How it looks in TOMA',
  'cn.figHint': 'How it could look',

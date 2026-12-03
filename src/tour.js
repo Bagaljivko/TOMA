@@ -130,7 +130,7 @@ export function endTour(done = false) {
 
 /** "Više": the screen's card opens above the walk (the walk hides, comes back when the card is closed; "Otvori" leaves the walk like any other link). */
 function openCard(id) {
-  const me = state, card = openGuide(id); if (!card) return;
+  const me = state, card = openGuide(id, { backLabel: t('tour.backTo') }); if (!card) return;
   me.root.hidden = true;
   card.result?.finally(() => { if (state === me) { me.root.hidden = false; place(); me.root.querySelector('[data-tour=next]')?.focus({ preventScroll: true }); } });
 }

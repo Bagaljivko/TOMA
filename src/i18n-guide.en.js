@@ -135,4 +135,5 @@ export default {
  "guide.profili.nxh": "Under consideration:",
  "guide.dokumenti.nxh": "Under consideration:",
  "guide.uplate.nxh": "Under consideration:",
+ "tour.backTo": "Back to the tour",
 };
