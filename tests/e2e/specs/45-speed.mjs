@@ -4,8 +4,13 @@ import { t, expect, srv, PHONE, DESK } from '../lib.mjs';
 const boot = async (page, h) => { await page.goto(srv.base + h); await page.waitForFunction(() => window.__toma?.store.all('group').length); await page.waitForTimeout(600); };
 const mark = (page, sel) => page.evaluate((s) => { const e = document.querySelector(s); if (e) e.dataset.kept = '1'; return !!e; }, sel);
 const kept = (page, sel) => page.evaluate((s) => document.querySelector(s)?.dataset.kept === '1', sel);
+// A main tab redraws on return when a minute boundary passed while away (main.js keyNow: "pre 5 min" texts stay right) — on purpose. The keep-the-drawing
+// tests start their clock 1 s after a minute boundary (it then runs normally — a frozen Date.now changes the app's own timing), so the next boundary is
+// ~59 s away and never falls inside them (it did in ~10–15 % of runs).
+const pinClock = async (page, at = Math.floor(Date.now() / 60000) * 60000 + 1000) => { await page.clock.install({ time: at }); return at; };
 
 await t('Speed: coming back to a main tab keeps the drawing when nothing changed, and redraws it when a record changed meanwhile', { ...PHONE }, async (page) => {
+  await pinClock(page);
   await boot(page, '#/pregled'); await page.waitForTimeout(2500); // start-up writes a few device preferences: they must not count as a change
   // a loaded machine delivers a late start-up write after the fixed wait: wait until the store has been still for 1.5 s (a late write is a real change, not a redraw bug)
   await page.evaluate(() => new Promise((res) => { const S = window.__toma.store, st = () => S.stampNow(); let last = st(), at = Date.now(); const iv = setInterval(() => { const n = st(); if (n !== last) { last = n; at = Date.now(); } if (Date.now() - at > 1500) { clearInterval(iv); res(); } }, 100); setTimeout(() => { clearInterval(iv); res(); }, 12000); }));
@@ -23,6 +28,21 @@ await t('Speed: coming back to a main tab keeps the drawing when nothing changed
   await page.evaluate(() => { location.hash = '#/pregled'; }); await page.waitForTimeout(300);
   await page.evaluate(() => { location.hash = '#/grupe'; }); await page.waitForTimeout(300);
   expect(await kept(page, '.v-grupe > *'), 'Grupe keeps its drawing too');
+});
+
+await t('Speed: a minute passed while away → coming back to a main tab redraws it ("pre 5 min" texts stay right), even with nothing else changed', { ...PHONE }, async (page) => {
+  const at = await pinClock(page);
+  await boot(page, '#/pregled');
+  await page.evaluate(() => { location.hash = '#/grupe'; }); await page.waitForTimeout(300);
+  await page.evaluate(() => { location.hash = '#/pregled'; }); await page.waitForTimeout(1800);
+  expect(await mark(page, '.v-pregled > *'), 'Pregled is drawn');
+  await page.evaluate(() => { location.hash = '#/grupe'; }); await page.waitForTimeout(300);
+  await page.evaluate(() => { location.hash = '#/pregled'; }); await page.waitForTimeout(400);
+  expect(await kept(page, '.v-pregled > *'), 'same minute, nothing changed: the same drawing');
+  await page.evaluate(() => { location.hash = '#/grupe'; }); await page.waitForTimeout(300);
+  await page.clock.setSystemTime(at + 60000); // the next minute, while Pregled is away
+  await page.evaluate(() => { location.hash = '#/pregled'; }); await page.waitForTimeout(400);
+  expect(!(await kept(page, '.v-pregled > *')), 'a minute passed while away: Pregled is drawn again');
 });
 
 await t('Speed: a change to a record type the open screen never read does not redraw it (the agency catalogue while on Pregled)', { ...PHONE }, async (page) => {
@@ -49,6 +69,7 @@ await t('Speed: the store answers all(type) from a per-type index — same recor
 });
 
 await t('Speed: the Rute map keeps the pins that did not change when one traveler is edited', { ...PHONE }, async (page) => {
+  await pinClock(page);
   await boot(page, '#/rute');
   await page.waitForSelector('.leaflet-marker-icon .pin', { timeout: 15000 });
   const n = await page.evaluate(() => { const els = [...document.querySelectorAll('.leaflet-marker-icon')]; els.forEach((e) => { e.dataset.kept = '1'; }); return els.length; });
