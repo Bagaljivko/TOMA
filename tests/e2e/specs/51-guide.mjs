@@ -40,7 +40,7 @@ await t('screen guide: reached from Podešavanja and from Ctrl+K; no "?" help bu
   await page.waitForFunction(() => location.hash === '#/kako-radi', null, { timeout: 5000 });
   for (const h of ['#/pregled', '#/grupe', '#/rute', '#/sobe', '#/reci-tomi', '#/podaci']) {
     await go(page, h);
-    const n = await page.evaluate(() => document.querySelectorAll('[data-guide], .guide-help, .help-q, [aria-label="?"]').length);
+    const n = await page.evaluate(() => [...document.querySelectorAll('[data-guide], .guide-help, .help-q, [aria-label="?"]')].filter((e) => e.getClientRects().length).length /* visible ones: the hidden page of the previous screen may still be in the DOM */);
     expect(n === 0, `${h}: no guide button on the screen`);
   }
 });
