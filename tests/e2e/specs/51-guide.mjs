@@ -224,7 +224,7 @@ await t('screen guide release 2: Ctrl+K finds a feature card by its name or a wo
 });
 
 await t('screen guide: a card with a link query opens the real sheet in the first group; a working card without a picture has no placeholder box', { ...DESK }, async (page) => {
-  await go(page, '#/kako-radi'); await page.locator('[data-how-all] summary').click();
+  await go(page, '#/kako-radi'); await page.locator('[data-how-all=stranice] > summary').click();
   await page.locator('.how-page [data-guide=stranice-kratki]').click(); const s = page.locator('.sheet.cn-sh'); await s.waitFor(); await page.waitForTimeout(400);
   expect((await s.locator('.cn-fig').count()) === 0, 'no empty picture box on a working card without a picture');
   await s.locator('.btn.primary').last().click(); await s.waitFor({ state: 'detached' });

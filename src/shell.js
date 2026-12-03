@@ -64,12 +64,12 @@ export function openPalette(go) {
     items = [
       ...here.filter((a) => m(a.label)),
       ...screens.filter(([, , l]) => m(l)).map(([href, ic, l]) => ({ ic, label: l, sub: t('pal.screen'), sec: t('pal.s.screens'), run: () => go(href) })),
-      ...((m(t('how.title')) || m(t('how.kw'))) ? [{ ic: 'list', label: t('how.title'), sub: t('pal.action'), sec: t('how.title'), run: () => go('#/kako-radi') }] : []), // the page itself first ("kako agencija radi" + Enter opens the page, not one card)
-      // a card whose NAME matches comes before one that only has the word among its keywords ("vozač" → Link za vozača, not Profili)
-      ...(q.length > 1 ? GUIDE.filter((g) => m(t(`guide.${g.id}.n`)) || m(t(`how.kw.${g.id}`))).sort((a, b) => (m(t(`guide.${b.id}.n`)) ? 1 : 0) - (m(t(`guide.${a.id}.n`)) ? 1 : 0)).map((g) => ({ ic: g.icon, label: t(`guide.${g.id}.n`), sub: t('how.title'), sec: t('how.title'), run: () => openGuide(g.id) })) : []),
       ...all('group').filter((g) => m(g.name)).slice(0, 5).map((g) => ({ ic: 'users', label: g.name, sub: t('pal.group'), sec: t('pal.s.groups'), run: () => go(`#/grupe/${g.id}`) })),
       ...(q.length > 1 ? all('passenger').filter((p) => m(fullName(p))).slice(0, 8).map((p) => ({ ic: 'user', label: fullName(p), sub: all('group').find((g) => g.id === p.groupId)?.name || '', sec: t('pal.s.pax'), run: () => go(`#/grupe/${p.groupId}?p=${p.id}`) })) : []),
       ...actions.filter((a) => m(a.label) || (a.kw && m(a.kw))).map((a) => ({ ...a, sub: t('pal.action'), sec: t('pal.s.actions') })),
+      ...((m(t('how.title')) || m(t('how.kw'))) ? [{ ic: 'list', label: t('how.title'), sub: t('pal.action'), sec: t('how.title'), run: () => go('#/kako-radi') }] : []), // the page itself first ("kako agencija radi" + Enter opens the page, not one card)
+      // a card whose NAME matches comes before one that only has the word among its keywords ("vozač" → Link za vozača, not Profili)
+      ...(q.length > 1 ? GUIDE.filter((g) => m(t(`guide.${g.id}.n`)) || m(t(`how.kw.${g.id}`))).sort((a, b) => (m(t(`guide.${b.id}.n`)) ? 1 : 0) - (m(t(`guide.${a.id}.n`)) ? 1 : 0)).map((g) => ({ ic: g.icon, label: t(`guide.${g.id}.n`), sub: t('how.title'), sec: t('how.title'), run: () => openGuide(g.id) })) : []),
     ];
     idx = Math.min(idx, Math.max(0, items.length - 1));
     list.innerHTML = items.map((it, i) => `${it.sec !== items[i - 1]?.sec ? `<div class="pal-sec" role="presentation">${esc(it.sec)}</div>` : ''}<button type="button" role="option" class="pal-it ${i === idx ? 'on' : ''}" data-i="${i}" aria-selected="${i === idx}">${icon(it.ic)}<span><b>${esc(it.label)}</b><small>${esc(it.sub)}</small></span></button>`).join('') || `<p class="hint">${esc(t('common.noResults'))}</p>`;
