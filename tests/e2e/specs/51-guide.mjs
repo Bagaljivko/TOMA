@@ -9,8 +9,8 @@ const go = async (page, h) => { await page.goto(srv.base + h); await page.waitFo
 for (const [label, opts] of [['phone 390×844', PHONE], ['tablet 1024×768', TABLET], ['desktop 1440×900', DESK]]) {
   await t(`screen guide (${label}): the page lists twelve cards; every row opens its card with the five blocks, the example and the two facts, inside the screen, no console errors; Esc closes`, { ...opts }, async (page) => {
     await go(page, '#/kako-radi');
-    const rows = page.locator('.how-page [data-guide]');
-    expect((await rows.count()) === 12, 'twelve rows');
+    const rows = page.locator('.how-page [data-how-group] > .set-group [data-guide]');
+    expect((await rows.count()) === 12, 'twelve screen / page rows are visible (the feature cards are folded away)');
     for (const id of IDS) {
       const txt = await page.locator(`.how-page [data-guide=${id}]`).innerText();
       expect(txt.trim().split('\n').length >= 2, `${id}: a name and one real example line`);
@@ -138,8 +138,8 @@ await t('screen guide: "Preuzmi primer" on the cards that name a document — So
 
 await t('screen guide: the page is grouped by screen (screen card first, then its features) and Povezivanja closes the list; Ctrl+K finds the page by "kako", "primer", "pomoć" and a card by a feature or document word ("rooming" → Sobe)', { ...DESK }, async (page) => {
   await go(page, '#/kako-radi');
-  const groups = await page.locator('.how-g').evaluateAll((els) => els.map((e) => [e.dataset.howGroup, [...e.querySelectorAll('[data-guide]')].map((b) => b.dataset.guide).join('+')].join(':')));
-  expect(groups.join() === 'pregled:pregled,grupe:grupe+uplate,rute:rute,sobe:sobe,reci:reci,podaci:podaci+profili+dokumenti,stranice:roditelji+vodic+vozac,povezivanja:', 'groups: ' + groups);
+  const groups = await page.locator('.how-g').evaluateAll((els) => els.map((e) => [e.dataset.howGroup, [...e.querySelectorAll(':scope > .set-group [data-guide]')].map((b) => b.dataset.guide).join('+')].join(':')));
+  expect(groups.join() === 'pregled:pregled,grupe:grupe+uplate,rute:rute,sobe:sobe,reci:reci,podaci:podaci+profili+dokumenti,podesavanja:,stranice:roditelji+vodic+vozac,povezivanja:', 'groups: ' + groups);
   for (const q of ['kako', 'primer', 'pomoć']) {
     await go(page, '#/pregled'); await page.keyboard.press('Control+k'); await page.locator('[data-pal]').fill(q);
     expect(/Kako agencija radi u TOMI/.test(await page.locator('.pal-list').innerText()), `Ctrl+K "${q}" finds the page`);
@@ -177,4 +177,48 @@ await t('screen guide: Ctrl+K finds the cards and the page without diacritics ("
   const m = await page.evaluate(() => { const i = document.querySelector('.sheet.cn-sh .cn-shot img').getBoundingClientRect(), col = document.querySelector('.sheet.cn-sh .cn-col').getBoundingClientRect(), f = getComputedStyle(document.querySelector('.sheet.cn-sh .cn-fig')); return { w: i.width, above: i.bottom <= col.top + 4, shadow: f.boxShadow, pad: f.paddingLeft }; });
   expect(m.w >= 400, `the picture is shown at its real size: ${Math.round(m.w)} px wide`);
   expect(m.above, 'above the text, in one column'); expect(m.shadow === 'none' && m.pad === '0px', 'no empty bordered box around it');
+});
+
+// ---- release 2: a card for every feature
+const FEATURE_SAMPLE = 8; // on a phone and a tablet one card in every 8 is opened; on the desktop all of them
+await t('screen guide release 2 (desktop): every feature card opens, inside the screen, with its blocks and no console errors; an idea / on-hold card shows its example and has no "Otvori u TOMI"', { ...DESK }, async (page) => {
+  await go(page, '#/kako-radi');
+  const ids = await page.evaluate(async () => (await import('./src/guidelist.js')).GUIDE.filter((g) => g.tier !== undefined).map((g) => [g.id, g.tier]));
+  expect(ids.length >= 100, 'a card for every feature: ' + ids.length);
+  for (const [id, tier] of ids) {
+    await page.evaluate((id) => { const b = document.querySelector(`[data-guide="${id}"]`); b.closest('details')?.setAttribute('open', ''); b.click(); }, id); // synthetic-ok: the row sits inside a folded <details>; opening 120 cards through the fold by real taps would test the fold 120 times — the fold itself is tapped for real in the next test
+    const s = page.locator('.sheet.cn-sh'); await s.waitFor(); await page.waitForTimeout(120);
+    const m = await s.evaluate((el) => { const r = el.getBoundingClientRect(); return { ok: r.left >= -1 && r.right <= innerWidth + 1 && r.top >= -1 && r.bottom <= innerHeight + 1, heads: el.querySelectorAll('.cn-h').length, open: [...el.querySelectorAll('.btn.primary')].some((b) => /Otvori u TOMI/.test(b.textContent)), ex: !!el.querySelector('.cn-ex') }; });
+    expect(m.ok && m.heads >= 3, `${id}: inside the screen, at least three blocks (${JSON.stringify(m)})`);
+    if (tier !== 'on') expect(!m.open && m.ex, `${id} (${tier}): no "Otvori u TOMI", and the "Ovako bi izgledao" example`);
+    await page.keyboard.press('Escape'); await s.waitFor({ state: 'detached' });
+  }
+});
+for (const [label, opts] of [['phone 390×844', PHONE], ['tablet 1024×768', TABLET]]) {
+  await t(`screen guide release 2 (${label}): the groups unfold by a tap on "Sve funkcije"; one in ${FEATURE_SAMPLE} feature cards opens inside the screen`, { ...opts }, async (page) => {
+    await go(page, '#/kako-radi');
+    const folds = page.locator('.how-all > summary'); expect((await folds.count()) >= 7, 'a fold per group');
+    expect(await page.locator('.how-all[open]').count() === 0, 'folded at first (calm)');
+    await folds.first().click(); expect(await page.locator('.how-all[open]').count() === 1, 'a tap unfolds one group');
+    const ids = await page.evaluate(async () => (await import('./src/guidelist.js')).GUIDE.filter((g) => g.tier !== undefined).map((g) => g.id));
+    for (let i = 0; i < ids.length; i += FEATURE_SAMPLE) {
+      await page.evaluate((id) => { const b = document.querySelector(`[data-guide="${id}"]`); b.closest('details')?.setAttribute('open', ''); b.click(); }, ids[i]); // synthetic-ok: see the desktop test above
+      const s = page.locator('.sheet.cn-sh'); await s.waitFor(); await page.waitForTimeout(500);
+      const ok = await s.evaluate((el) => { const r = el.getBoundingClientRect(); return r.left >= -1 && r.right <= innerWidth + 1 && r.top >= -1 && r.bottom <= innerHeight + 1 && el.scrollWidth <= el.clientWidth + 1; });
+      expect(ok, `${ids[i]}: inside the screen, no sideways scroll`);
+      await page.keyboard.press('Escape'); await s.waitFor({ state: 'detached' });
+    }
+  });
+}
+await t('screen guide release 2: Ctrl+K finds a feature card by its name or a word of it (first hit), without diacritics; the primary button of a working card goes to its screen', { ...DESK }, async (page) => {
+  for (const [q, id] of [['kontingent', 'sobe-kontingent'], ['tacke vracanja', 'podesavanja-vracanje'], ['optimizuj', 'rute-optimizuj'], ['kuhinj', 'sobe-kuhinja'], ['rooming', 'dokumenti-rooming']]) {
+    await go(page, '#/pregled'); await page.keyboard.press('Control+k'); await page.locator('[data-pal]').fill(q); await page.locator('.pal-it').first().waitFor();
+    const first = await page.locator('.pal-it').first().innerText();
+    const want = await page.evaluate(async (id) => (await import('./src/i18n.js')).t(`guide.${id}.n`), id);
+    expect(first.includes(want), `Ctrl+K "${q}": first hit is "${want}" (got "${first.split('\n')[0]}")`);
+    await page.keyboard.press('Escape');
+  }
+  await go(page, '#/kako-radi'); await page.locator('.how-all > summary').first().click(); await page.locator('.how-all[open] [data-guide]').first().click();
+  const s = page.locator('.sheet.cn-sh'); await s.waitFor(); await page.waitForTimeout(400);
+  if (await s.locator('.btn.primary', { hasText: 'Otvori u TOMI' }).count()) { await s.locator('.btn.primary', { hasText: 'Otvori u TOMI' }).click(); await page.waitForFunction(() => !/kako-radi/.test(location.hash), null, { timeout: 5000 }); }
 });
