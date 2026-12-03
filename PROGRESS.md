@@ -3,7 +3,7 @@
 Work is done in small steps; each step is tested, committed and pushed before the next one starts.
 If work stops, the last line under "Where I stopped" says exactly what to pick up next.
 
-## (next release) v0.72.1 — MARLI-inspired Gemini engine (F)
+## v0.72.0 — (F part) MARLI-inspired Gemini engine, combined with J's look/guide/map release and G's consent sync / e-mail ending / photo prep
 - **One engine** (`generate` in src/gemini.js, TOMA's own code; MARLI read for ideas only): streamed answers (`src/sse.js`, `streamGenerateContent?alt=sse`) — no text for 25 s = stuck → the next model; 30 s idle = stopped; a repeating text = stop; every TOMA answer is a JSON that must arrive whole, so a stream that ends without a finish reason counts as stuck. 75 s per attempt, 120 s per read; **Prekini aborts the request at once** (an AbortController per take).
 - **Per-model cool-down** on 429 / 503: Google's retryDelay + 1 s (cap 90 s), else 60 s / 30 s; the quota model named in the message rests too; PerDay → until Pacific midnight; the quotaId is in the diagnostics. In automatic mode the next model is asked at once; when all rest, the read waits for the soonest one only if it fits the deadline, else it ends with the real reason.
 - **Ranking:** newest flash, then flash-lite, stable before preview (a preview never goes first even if it worked last), Pro last and never while a flash model is usable, up to 8 candidates; the model list from GET /models cached 12 h per key, used offline; 404 "no longer available" models skipped for 14 days.
