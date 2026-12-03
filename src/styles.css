@@ -2173,3 +2173,8 @@ body:has(.cn-ov) .sheet-back { z-index: 1400; }
 
 /* A Povezivanja card over the map / lists: a plain darker scrim, no backdrop blur of an animated page (a blurred, animating backdrop starved the GPU on phones: blurred sheets, black map tiles). */
 .sheet-back:has(.cn-sh) { -webkit-backdrop-filter: none; backdrop-filter: none; background: rgba(10, 10, 11, .58); }
+.rc-name-edit { cursor: pointer; }
+.rc-name-edit:hover { text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: 3px; }
+.rt-name-edit { all: unset; cursor: pointer; font: inherit; color: inherit; }
+.rt-name-edit:hover { text-decoration: underline; text-underline-offset: 3px; }
+.rt-name-edit:focus-visible { outline: 2px solid var(--accent, currentColor); outline-offset: 2px; border-radius: var(--r-xs); }
