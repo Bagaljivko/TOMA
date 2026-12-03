@@ -142,14 +142,13 @@ export function openOverlay() {
     const now = performance.now(), gg = g; g = null;
     const tap = !gg.multi && gg.dist < 10 && now - gg.t0 < 500 && now - lastGestureEnd > 250;
     if (!tap) { lastGestureEnd = now; clearTimeout(pending); pending = 0; lastTap = 0; return; }
-    const dbl = now - lastTap < 320;
-    if (dbl) { // the second tap of a double-tap: the whole map / zoom in, and no card
-      clearTimeout(pending); pending = 0; lastTap = 0; lastGestureEnd = now;
+    if (gg.node) { lastTap = 0; connectSheet(gg.node.dataset.cn); return; } // a real tap on a node opens its card at once (a second tap of a double-tap then lands on the scrim and does nothing)
+    if (now - lastTap < 320) { // a double-tap on empty map: the whole map / zoom in
+      lastTap = 0; lastGestureEnd = now;
       const r = view.getBoundingClientRect(); if (k > fit + 0.05) toFit(); else zoomAt(e.clientX - r.left, e.clientY - r.top, Math.min(3, fit * 2.4));
       return;
     }
     lastTap = now;
-    if (gg.node) { const id = gg.node.dataset.cn; clearTimeout(pending); pending = setTimeout(() => { pending = 0; lastTap = 0; connectSheet(id); }, 330); }
   });
   view.addEventListener('pointercancel', (e) => { pts.delete(e.pointerId); if (!pts.size) { g = null; lastGestureEnd = performance.now(); clearTimeout(pending); pending = 0; } });
   view.addEventListener('wheel', (e) => { e.preventDefault(); const r = view.getBoundingClientRect(); zoomAt(e.clientX - r.left, e.clientY - r.top, k * (e.deltaY < 0 ? 1.12 : 0.89)); }, { passive: false });

@@ -153,7 +153,7 @@ await t('Dodaj hotel with the REAL offline list (OpenStreetMap): "Zlatibor" and 
 await t('Katalog hotela (phone / tablet): long-press a row → selection mode; taps toggle rows (they do not open the hotel); the bar offers "Dodaj u putovanje" and "Spoji duplikate"; × leaves the mode; the "Izaberi" chip does the same without a long-press', { ...PHONE }, async (page) => {
   await FULL(page); await boot(page, '#/podaci/profili/katalog');
   const row = (name) => page.locator('.hc-r', { hasText: name }).first();
-  const press = async (name) => { const r = row(name); await r.dispatchEvent('pointerdown', { pointerType: 'touch' }); await page.waitForTimeout(650); await r.dispatchEvent('pointerup', { pointerType: 'touch' }); await r.dispatchEvent('click'); };
+  const press = async (name) => { const r = row(name); await r.dispatchEvent('pointerdown', { pointerType: 'touch' }); await page.waitForTimeout(650); await r.dispatchEvent('pointerup', { pointerType: 'touch' }); await r.dispatchEvent('click'); /* synthetic-ok: the long-press helper replays the pointer sequence and the click a browser sends on release */ };
   await press('Hotel Palisad');
   const bar = page.locator('.hc-bar'); await bar.waitFor();
   expect(/1 izabrano/.test(await bar.innerText()) && await page.locator('.hc-pick-cb').count() === 12 && await page.locator('.pf-sheet').count() === 0, 'a long press selects the row and shows checkboxes; the press did not open the hotel: ' + (await bar.innerText()).replace(/\s+/g, ' '));
