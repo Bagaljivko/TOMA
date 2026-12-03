@@ -97,3 +97,7 @@ test('explain: seven kinds, each with a title, a body and a severity; the daily 
   assert.match(explainGemini(cases[3][1]).body, /23 s/, 'the per-minute wait is in the text'); assert.equal(explainGemini(cases[7][1]).title, 'Nema interneta');
   assert.equal(explainGemini(cases[0][1]).severity, 'error'); assert.equal(explainGemini(cases[4][1]).severity, 'warn');
 });
+test('a refused prompt in a stream is returned as feedback (the caller reports "blocked"), without trying every other model', async () => {
+  reset(); const w = world(NAMES, { 'gemini-3.8-flash': () => sseResponse([ev({ promptFeedback: { blockReason: 'SAFETY' } })]) });
+  const r = await ask(w); assert.equal(r.data.promptFeedback.blockReason, 'SAFETY'); assert.equal(w.calls.length, 1, 'one model asked');
+});

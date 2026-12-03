@@ -288,6 +288,7 @@ export async function generate(body, { key = geminiKey(), selection = geminiMode
         const s = await readSSE(res.body, { idleMs: T.idle, signal: ctl.signal, onFirst: () => { clearTimeout(firstT); onFirst?.(); } });
         if (s.ended === 'error') { const st = Number(s.error?.code) || 500; return { ok: false, status: st, data: { error: s.error } }; }
         if (s.ended === 'aborted') throw gone();
+        if (s.ended === 'done' && !s.finishReason && s.blocked) return { ok: true, status: res.status, data: asResponse(s), chunks: s.chunks }; // the prompt was refused: the caller reads the block reason, no other model is bothered
         if (s.ended === 'idle' || s.ended === 'loop' || !s.finishReason) { logAttempt({ model, status: 'stuck', ms: Date.now() - t0, chunks: s.chunks, msg: s.ended === 'done' ? 'ended without a finish' : s.ended }); throw new GeminiError('timeout', { model, stuck: true }); } // every TOMA answer is a JSON that must arrive whole: a stream that stopped halfway counts as stuck
         return { ok: true, status: res.status, data: asResponse(s), chunks: s.chunks };
       }

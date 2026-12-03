@@ -40,3 +40,7 @@ test('the caller\'s abort ends it at once as "aborted"', async () => {
 test('an error event ends it as "error" with the error', async () => {
   const r = await readSSE(stream([ev({ error: { code: 503, message: 'overloaded', status: 'UNAVAILABLE' } })])); assert.equal(r.ended, 'error'); assert.equal(r.error.code, 503);
 });
+test('a refused prompt (promptFeedback without any candidate) is handed on as feedback, not mistaken for a stuck stream', async () => {
+  const r = await readSSE(stream([ev({ promptFeedback: { blockReason: 'SAFETY' } })])); assert.equal(r.ended, 'done'); assert.equal(r.blocked.blockReason, 'SAFETY');
+  assert.deepEqual(asResponse(r), { promptFeedback: { blockReason: 'SAFETY' } });
+});

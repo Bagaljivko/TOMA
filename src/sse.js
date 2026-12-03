@@ -17,7 +17,7 @@ export function looksLooping(text) {
  */
 export async function readSSE(body, { onText, onFirst, idleMs = 30000, signal } = {}) {
   const reader = body.getReader(), dec = new TextDecoder();
-  let buf = '', text = '', finishReason = '', usage = null, chunks = 0, ended = 'done', error = null, idleT = 0, wake = null, first = false;
+  let buf = '', text = '', finishReason = '', usage = null, blocked = null, chunks = 0, ended = 'done', error = null, idleT = 0, wake = null, first = false;
   const cancel = () => { try { reader.cancel(); } catch { /* already closed */ } };
   const arm = () => { clearTimeout(idleT); idleT = setTimeout(() => { ended = 'idle'; cancel(); wake && wake(); }, idleMs); };
   const onAbort = () => { ended = 'aborted'; cancel(); wake && wake(); };
@@ -37,6 +37,7 @@ export async function readSSE(body, { onText, onFirst, idleMs = 30000, signal } 
         let j; try { j = JSON.parse(data); } catch { continue; }
         if (j.error) { error = j.error; ended = 'error'; cancel(); break; }
         if (j.usageMetadata) usage = j.usageMetadata;
+        if (j.promptFeedback) blocked = j.promptFeedback; // a refused prompt arrives as feedback without any candidate
         const c = j.candidates?.[0]; if (!c) continue;
         chunks++;
         const add = (c.content?.parts || []).map((p) => (p.thought ? '' : p.text || '')).join('');
@@ -47,8 +48,8 @@ export async function readSSE(body, { onText, onFirst, idleMs = 30000, signal } 
     }
   } catch (e) { if (ended === 'done') { ended = 'error'; error = { message: String(e?.message || e) }; } }
   finally { clearTimeout(idleT); if (signal) signal.removeEventListener('abort', onAbort); }
-  return { text, finishReason, usage, chunks, ended, error };
+  return { text, finishReason, usage, blocked, chunks, ended, error };
 }
 
 /** The answer as the non-streaming API would have returned it, so everything downstream (parsers, diagnostics) stays the same. */
-export const asResponse = (r) => ({ candidates: [{ content: { parts: [{ text: r.text }] }, finishReason: r.finishReason || 'STOP' }], ...(r.usage ? { usageMetadata: r.usage } : {}) });
+export const asResponse = (r) => (!r.text && !r.finishReason && r.blocked ? { promptFeedback: r.blocked } : { candidates: [{ content: { parts: [{ text: r.text }] }, finishReason: r.finishReason || 'STOP' }], ...(r.usage ? { usageMetadata: r.usage } : {}) });
