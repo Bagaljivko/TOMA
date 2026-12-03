@@ -2,7 +2,7 @@
 // offline). A new version = new CACHE number (node scripts/update-sw.mjs); the app then shows "Reload".
 // Only TOMA's own files are handled; map tiles and Google go straight to the network.
 // Cache names start with "toma-" — the origin is shared with other apps (e.g. Gitara), whose caches are never touched.
-const CACHE = "toma-v178";
+const CACHE = "toma-v184";
 const SHELL = [
   "./",
   "fonts/Geist-Variable.woff2",
@@ -68,6 +68,7 @@ const SHELL = [
   "src/comms.js",
   "src/config.js",
   "src/connect.js",
+  "src/connectgeom.js",
   "src/consent.js",
   "src/contacts.js",
   "src/days.js",
@@ -78,6 +79,7 @@ const SHELL = [
   "src/dictation.js",
   "src/docs.js",
   "src/drive.js",
+  "src/explainimg.js",
   "src/feedback.js",
   "src/fieldnotes.js",
   "src/fields.js",
@@ -126,6 +128,7 @@ const SHELL = [
   "src/main.js",
   "src/map.js",
   "src/mapstyle.js",
+  "src/minversion.js",
   "src/missing.js",
   "src/model.js",
   "src/nav.js",
@@ -142,6 +145,7 @@ const SHELL = [
   "src/recovery.js",
   "src/recs.js",
   "src/reminder.js",
+  "src/restorepoints.js",
   "src/rooming.js",
   "src/samplewarn.js",
   "src/schema.js",
@@ -157,6 +161,7 @@ const SHELL = [
   "src/sync.js",
   "src/syncwire.js",
   "src/takes.js",
+  "src/templaterows.js",
   "src/textsize.js",
   "src/toastlogic.js",
   "src/tour.js",
@@ -176,6 +181,7 @@ const SHELL = [
   "src/views/callui.js",
   "src/views/calui.js",
   "src/views/cancelui.js",
+  "src/views/cardui.js",
   "src/views/commsui.js",
   "src/views/connectui.js",
   "src/views/copyui.js",
@@ -204,6 +210,7 @@ const SHELL = [
   "src/views/profiles.js",
   "src/views/reci.js",
   "src/views/recui.js",
+  "src/views/restoreui.js",
   "src/views/rooms.js",
   "src/views/routes.js",
   "src/views/settings.js",

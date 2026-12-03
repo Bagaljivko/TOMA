@@ -142,7 +142,7 @@ function openCard(id) {
     const n = e.target.closest('[data-rt^=nudge], [data-rt^=reply]'); if (n) { nudgeClick(n.dataset.rt, n).then(() => { const slot = s.body.querySelector('[data-nudge-slot]'); if (slot) slot.innerHTML = nudgeHtml(getTake(id) || x); }); return; }
     const b = e.target.closest('[data-card-act]'); if (!b) return; s.close(); setTimeout(() => act(b.dataset.cardAct, id), 0); });
   // MI.15 r3: the cleaned text of the call, kept on this phone only, collapsed — one quiet line, never on a list
-  if (x.noteId) transcriptOf(x.noteId).then((txt) => { if (!txt || !s.body.isConnected) return; const d = document.createElement('details'); d.className = 'rc-more rc-tx'; d.innerHTML = `<summary>${esc(t('rc.card.tx'))}</summary><p class="rc-txt">${esc(txt)}</p>`; s.body.append(d); }).catch(() => {});
+  if (x.noteId) transcriptOf(x.noteId).then((txt) => { if (!txt || !s.body.isConnected) return; const d = document.createElement('details'); d.className = 'rc-more rc-tx'; d.innerHTML = `<summary>${esc(t('rc.card.tx'))}</summary><p class="rc-txt txt-sel">${esc(txt)}</p>`; s.body.append(d); }).catch(() => {});
 }
 /** "Obradi ponovo iz snimka": the recording (still on this phone, else from the planner's own Drive) becomes a NEW take that replaces this call when it is ready; if it fails the old call stays. */
 async function reprocess(id) {

@@ -1,6 +1,7 @@
 // Podaci — upload fleet lists, passenger lists and rooming lists (CSV / XLSX / photo), then a review screen where the
 // extracted rows are checked and fixed before import. CSV and Excel files are really read (header → column guess);
 // XLSX and photos show sample extracted rows (parsing / OCR comes later). Import only records the history entry.
+import { TEMPLATE_ROWS } from '../templaterows.js';
 import { live } from '../cancel.js';
 import { all, get, create, update, currentUser } from '../store.js';
 import { t, tn, DICTS } from '../i18n.js';
@@ -386,7 +387,7 @@ async function lookupPlaces(places, box) {
 }
 function downloadTemplate(kind) {
   const head = FIELDS[kind].map((f) => t(`field.${f}`));
-  const ex = sampleExtraction(kind).rows.slice(0, 2);
+  const ex = (TEMPLATE_ROWS[kind] || sampleExtraction(kind).rows).slice(0, 3);
   const csv = [head, ...ex].map((r) => r.map((v) => (/[;"\n]/.test(v) ? `"${String(v).replace(/"/g, '""')}"` : v)).join(';')).join('\r\n');
   const a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob(['﻿' + csv], { type: 'text/csv;charset=utf-8' }));

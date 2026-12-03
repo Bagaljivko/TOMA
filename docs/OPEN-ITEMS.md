@@ -135,6 +135,7 @@ Everything below is an unknown, not a finding.
 ## 5. Left by the fix session (v0.20.1 – v0.23.1) — for a person
 - Lawyer: the wording of the intake notice, the consent question, pv.consent, the erase text and privacy.html was drafted as pointers; the ZZPL article numbers the drafting agent quoted from memory are unverified (section 1.1 already lists the questions).
 - Not built (in the roadmap as `proposed`): CSP script hashes instead of 'unsafe-inline'; scrubbing money mentioned in free-text notes from a 'copy without payments'; an agency e-mail in the notice; cancelled travelers dropping out of manifest / rooming / bus seat counts and the guide's list; custom desktop date picker; 44 px base `.btn` on touch; the other proposed items listed in 2.3.
+- Real-device check (Android Chrome, cannot be automated): tap plain text on the privacy page header and on app titles/subtitles/cards — Chrome's "Touch to Search" panel must not open (user-select is none on app chrome; only .sel text, inputs and the policy body are selectable).
 - Real-Google check of the CSP (sign-in popup, map, Gemini) on a real device: the fake-service tests pass, but only a real session proves it.
 - Guarded parts (sync format + merge rules, intro, About layout, translation parity) were not touched.
 

@@ -56,8 +56,14 @@
 *, *::before, *::after { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 html, body { height: 100%; margin: 0; overflow: hidden; overscroll-behavior: none; }
 body { position: fixed; inset: 0; background: var(--bg); color: var(--text); font: 450 calc(15px * var(--ts))/1.45 var(--font); font-feature-settings: 'cv11', 'ss01'; -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; touch-action: pan-x pan-y; -webkit-text-size-adjust: 100%; }
-body, button, a, .nav, .pchip, .room, label { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
-input, textarea, select, [contenteditable], .selectable { -webkit-user-select: text; user-select: text; -webkit-touch-callout: default; }
+/* App chrome is never selectable (a tap on plain text opens Android's "Touch to Search" over the app). Readable content opts in with .txt-sel (not .sel: that already means "selected" on chips and rows); inputs, notes and copyable text are selectable. */
+html, body, body * { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+input, textarea, select, [contenteditable], .selectable, .txt-sel, .txt-sel * { -webkit-user-select: text; user-select: text; -webkit-touch-callout: default; }
+.txt-sel :is(h1, h2, h3, h4, button, button *, summary, .btn, .btn *, .chip, .tag, .pill) { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+/* Things people really copy stay selectable: phones and e-mails, addresses, note / task / e-mail-draft text, the diagnostics report, and the reading cards of the parent / guide / driver pages. */
+a[href^="tel:"], a[href^="mailto:"], .facts dd, .gd-b-t p, .pi-t b, .nt-t, .nt-text, .nt-note, .nt-nt, .nt-prop, .note, .rem-body, .rc-txt, .diag-report, .viewer .vw-stop small, .viewer .vw-calls a,
+a[href^="tel:"] *, a[href^="mailto:"] *, .facts dd *, .gd-b-t p *, .pi-t b *, .nt-t *, .nt-text *, .nt-note *, .nt-nt *, .nt-prop *, .note *, .rem-body *, .rc-txt *, .diag-report *,
+.viewer .vw-card, .viewer .vw-card :not(button, button *, .btn, .btn *, .tag, [role="checkbox"], [role="checkbox"] *, [role="button"], [role="button"] *) { -webkit-user-select: text; user-select: text; -webkit-touch-callout: default; }
 button, a, label, select, summary, [role="button"], [role="tab"], .chip, .btn { touch-action: manipulation; }
 button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; text-align: inherit; }
 a { color: var(--link); text-decoration: none; }
@@ -1907,10 +1913,10 @@ body.has-pv #shell { margin-right: 400px; }
 @media (max-width: 520px) { .e3 { gap: 12px; } .e3-card { padding: 16px; } }
 /* the bar above the sample tour */
 
-/* Povezivanja — danas i sutra: the map only when the pane is ≥ 1160 px wide, else grouped lists (two columns when there is room) */
-.cn-wrap { display: grid; gap: 14px; }
-.cn-map, .cn-w { display: none; } .cn-leg.cn-w { display: none; }
-.cn-leg { align-items: center; gap: 10px 22px; padding: 12px 16px; border: 1px solid var(--line); border-radius: var(--r-row); background: var(--surface); flex-wrap: wrap; }
+/* Povezivanja v2 — the map only when the pane (container) is ≥ 1120 px wide; on a phone in portrait a teaser opens a full-screen map; else grouped lists (two columns when there is room) */
+.cn-wrap { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; } /* (minmax: the wide map inside the teaser must not widen the column past the phone) */
+.cn-mapslot, .cn-tease { display: none; } .cn-w { display: none; }
+.cn-leg { display: flex; align-items: center; gap: 10px 22px; padding: 12px 16px; border: 1px solid var(--line); border-radius: var(--r-row); background: var(--surface); flex-wrap: wrap; }
 .cn-li { display: flex; align-items: center; gap: 8px; font-size: calc(13px * var(--ts)); color: var(--muted); white-space: nowrap; }
 .cn-dirs { display: flex; align-items: center; gap: 14px; margin-left: auto; font-size: calc(12.5px * var(--ts)); color: var(--muted); white-space: nowrap; }
 .cn-dirs span, .cn-d, .cn-dd { display: inline-flex; align-items: center; gap: 5px; } .cn-dirs .ic, .cn-d .ic, .cn-dd .ic { width: 15px; height: 15px; color: var(--text-2); flex: none; }
@@ -1919,9 +1925,9 @@ svg.ln.wait line { stroke: var(--muted); stroke-dasharray: 6 4; } svg.ln.idea li
 .tag.cn-wait { background: transparent; box-shadow: inset 0 0 0 1px var(--line-strong); color: var(--text-2); }
 .tag.cn-idea { background: transparent; box-shadow: inset 0 0 0 1px var(--faint); color: var(--muted); }
 .cn-foot { margin: 2px 4px 0; background: none; padding: 0; color: var(--muted); font-size: calc(12.5px * var(--ts)); }
-.cn-lists { display: grid; gap: 4px 18px; }
-.cn-g { display: flex; align-items: center; gap: 8px; margin: 14px 2px 8px; font-size: calc(12.5px * var(--ts)); color: var(--muted); } .cn-g em { margin-left: auto; font-style: normal; font: 500 calc(12px * var(--ts)) var(--mono); color: var(--faint); }
-.cn-list { display: grid; border: 1px solid var(--line); border-radius: var(--r-row); overflow: hidden; background: var(--surface); }
+.cn-lists { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px 18px; }
+.cn-g { display: flex; align-items: center; gap: 8px; margin: 14px 2px 8px; font-size: calc(12.5px * var(--ts)); color: var(--muted); } .cn-g em { margin-left: auto; font-style: normal; font: 500 calc(12px * var(--ts)) var(--mono); }
+.cn-list { display: grid; grid-template-columns: minmax(0, 1fr); border: 1px solid var(--line); border-radius: var(--r-row); overflow: hidden; background: var(--surface); }
 .cn-list.wait { border-style: dashed; } .cn-list.idea { border-style: dotted; border-color: var(--faint); background: transparent; }
 .cn-r { display: flex; align-items: center; gap: 12px; min-height: 58px; padding: 8px 12px; width: 100%; text-align: left; color: var(--text); background: none; border: 0; cursor: pointer; } .cn-r + .cn-r { border-top: 1px solid var(--line); }
 .cn-r:hover, .cn-n:hover { background: var(--surface-2); } .cn-r:focus-visible, .cn-n:focus-visible { outline: 2px solid var(--text); outline-offset: -2px; }
@@ -1933,26 +1939,58 @@ svg.ln.wait line { stroke: var(--muted); stroke-dasharray: 6 4; } svg.ln.idea li
 .cn-r.idea .hic, .cn-n.idea .hic { background: transparent; box-shadow: inset 0 0 0 1px var(--faint); color: var(--faint); } .cn-r.idea b, .cn-n.idea b { color: var(--text-2); font-weight: 560; }
 @container (min-width: 640px) { .cn-lists { grid-template-columns: 1fr 1fr; align-items: start; } }
 @container (min-width: 1120px) { /* the drawing is 1120 wide: the pane (content box) must hold it — a 1440 window qualifies, a 1280 one gets the lists */
-  .cn-lists, .cn-legend-line { display: none; }
-  .cn-map { display: block; position: relative; width: 1120px; margin: 0 auto; }
-  .cn-w { display: inline; } .cn-leg.cn-w { display: flex; }
+  .cn-lists, .cn-legend-line, .cn-leg, .cn-tease { display: none; }
+  .cn-mapslot { display: block; } .cn-w { display: inline; }
+  .cn-wrap { gap: 0; margin-top: -16px; } /* (a container query cannot style the container itself: the page's 20 px top padding is eaten here) */ /* the whole drawing (nodes, hub, key row) fits a 1440 × 900 window without scrolling; the privacy footer follows below it */
 }
+.cn-map { position: relative; width: 1120px; margin: 0 auto; }
 .cn-map .wires { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
 .cn-map .w { fill: none; stroke-linecap: round; } .cn-map .w.on { stroke: var(--text-2); stroke-width: 1.6; color: var(--text-2); }
 .cn-map .w.wait { stroke: var(--muted); stroke-width: 1.5; stroke-dasharray: 7 5; color: var(--muted); }
-.cn-map .w.idea { stroke: var(--muted); stroke-width: 1.8; stroke-dasharray: 1 5; color: var(--muted); }
+.cn-map .w.idea { stroke: var(--muted); stroke-width: 1.8; stroke-dasharray: 1 5; color: var(--muted); opacity: .8; }
 .cn-map .hit { fill: none; stroke: transparent; stroke-width: 16; cursor: pointer; pointer-events: stroke; }
-.cn-hub { position: absolute; left: 498px; top: calc(50% - 62px); width: 124px; height: 124px; border-radius: var(--r-pill); background: var(--surface); box-shadow: 0 0 0 1px var(--line-strong); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; z-index: 2; }
+.cn-tint { position: absolute; left: 560px; right: 0; border-radius: var(--r-card) 0 0 var(--r-card); background: color-mix(in srgb, var(--surface) 35%, transparent); pointer-events: none; }
+.cn-cap { position: absolute; font: 500 11px/1 var(--mono); letter-spacing: .16em; color: var(--faint); z-index: 2; }
+.cn-hub { position: absolute; left: 498px; width: 124px; height: 124px; border-radius: var(--r-pill); background: var(--surface); box-shadow: 0 0 0 1px var(--line-strong); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; z-index: 2; }
 .cn-hub img { width: 46px; height: 46px; border-radius: var(--r-xs); } .cn-hub b { font-weight: 720; letter-spacing: .02em; margin-top: 4px; } .cn-hub small { color: var(--muted); font-size: calc(11.5px * var(--ts)); }
-.cn-n { position: absolute; width: 330px; height: 52px; display: flex; align-items: center; gap: 10px; padding: 0 12px 0 8px; border-radius: var(--r-field); background: var(--surface); border: 1px solid var(--line-strong); text-align: left; color: var(--text); z-index: 2; cursor: pointer; }
-.cn-n.wait { border-style: dashed; } .cn-n.idea { border: 1px dotted var(--faint); background: transparent; }
-.cn-gh { position: absolute; display: flex; align-items: center; gap: 8px; font-size: calc(12px * var(--ts)); color: var(--muted); z-index: 2; white-space: nowrap; }
+.cn-br { position: absolute; inset: 0; border-radius: var(--r-pill); border: 2px solid var(--o-1); opacity: 0; pointer-events: none; animation: cnBreathe 3.6s ease-out infinite; } .cn-br.b2 { animation-delay: 1.8s; }
+@keyframes cnBreathe { from { transform: scale(1); opacity: .45; } to { transform: scale(1.32); opacity: 0; } }
+.cn-n { position: absolute; width: 330px; height: 45px; display: flex; align-items: center; gap: 10px; padding: 0 12px 0 7px; border-radius: var(--r-field); background: var(--surface); border: 1px solid var(--line-strong); text-align: left; color: var(--text); z-index: 2; cursor: pointer; }
+.cn-n .hic { width: 30px; height: 30px; } .cn-n.wait { border-style: dashed; } .cn-n.idea { border: 1px dotted var(--faint); background: transparent; }
+.cn-ring { position: absolute; inset: -4px; border-radius: var(--r-field); border: 2px solid var(--o-1); opacity: 0; pointer-events: none; }
+.cn-pulse .dot { fill: var(--o-1); } .cn-pulse .halo { fill: var(--o-1); opacity: .22; }
+.cn-map.paused .cn-br, .cn-map.static .cn-br { animation: none; opacity: 0; } .cn-map.static .cn-pulse, .cn-map.static .cn-ring { display: none; }
+.cn-gh { position: absolute; display: flex; align-items: center; gap: 8px; font-size: calc(12px * var(--ts)); color: var(--muted); z-index: 2; white-space: nowrap; } .cn-gh .cn-dot { color: var(--faint); font-style: normal; }
+.cn-keyrow { position: absolute; left: 0; right: 0; display: flex; justify-content: center; z-index: 2; } .cn-keyrow .cn-dirs { margin: 0; }
+/* the small orange / quiet pill used by the teaser and the overlay */
+.cn-pill { display: inline-flex; align-items: center; padding: 6px 12px; border-radius: var(--r-pill); font: 600 calc(12.5px * var(--ts)) var(--font); background: var(--o-1); color: var(--o-on); white-space: nowrap; }
+/* phone, portrait: a teaser instead of a shrunken map */
+@media (max-width: 759px) and (orientation: portrait) { .cn-tease { display: block; } }
+.cn-tease { position: relative; height: 200px; width: 100%; overflow: hidden; border-radius: var(--r-row); border: 1px solid var(--line); background: var(--surface); padding: 0; text-align: left; cursor: pointer; color: var(--text); }
+.cn-tease-map { position: absolute; inset: 0; -webkit-mask-image: linear-gradient(#000 35%, transparent 92%); mask-image: linear-gradient(#000 35%, transparent 92%); pointer-events: none; }
+.cn-tease-map .cn-map { position: absolute; left: 50%; margin-left: -347px; top: -153px; margin: 0 0 0 -347px; transform: scale(.62); transform-origin: 0 0; }
+.cn-tease-bar { position: absolute; left: 0; right: 0; bottom: 0; display: flex; align-items: center; gap: 12px; padding: 12px 14px; background: color-mix(in srgb, var(--surface) 90%, transparent); border-top: 1px solid var(--line); }
+.cn-tease-bar .tx { flex: 1; min-width: 0; display: flex; flex-direction: column; } .cn-tease-bar b { font-weight: 640; font-size: calc(14px * var(--ts)); } .cn-tease-bar small { color: var(--muted); font-size: calc(12px * var(--ts)); }
+.cn-rot { width: 30px; height: 30px; display: grid; place-items: center; color: var(--o-1); flex: none; } .cn-rot .ic { width: 22px; height: 22px; animation: cnRot 3.2s ease-in-out infinite; transform-origin: 50% 50%; }
+@keyframes cnRot { 0%, 15% { transform: rotate(0); } 45%, 65% { transform: rotate(-90deg); } 95%, 100% { transform: rotate(0); } }
+@media (prefers-reduced-motion: reduce) { .cn-rot .ic { animation: none; } .cn-br { animation: none; opacity: 0; } }
+/* the full-screen map */
+.cn-ov { position: fixed; inset: 0; z-index: 1300; background: var(--bg); }
+.cn-ov-view { position: absolute; inset: 0; overflow: hidden; touch-action: none; }
+.cn-ov-pan { position: absolute; left: 0; top: 0; width: 1120px; transform-origin: 0 0; will-change: transform; } .cn-ov-pan .cn-map { margin: 0; }
+.cn-ov-t { position: absolute; left: max(12px, env(safe-area-inset-left)); top: max(12px, env(safe-area-inset-top)); background: var(--surface); color: var(--text); box-shadow: 0 0 0 1px var(--line-strong); }
+.cn-ov-h { position: absolute; left: max(12px, env(safe-area-inset-left)); bottom: max(12px, env(safe-area-inset-bottom)); background: var(--surface); color: var(--muted); box-shadow: 0 0 0 1px var(--line); font-weight: 500; }
+.cn-ov-x { position: absolute; right: max(12px, env(safe-area-inset-right)); top: max(12px, env(safe-area-inset-top)); width: 44px; height: 44px; border-radius: var(--r-pill); display: grid; place-items: center; background: var(--surface); color: var(--text); box-shadow: 0 0 0 1px var(--line-strong); }
 .cn-sh .cn-st { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 8px; }
 .cn-h { font-size: calc(12px * var(--ts)); font-weight: 650; letter-spacing: .05em; text-transform: uppercase; color: var(--muted); margin: 14px 2px 6px; }
 .cn-p { margin: 0 2px; color: var(--text-2); line-height: 1.5; font-size: calc(14.5px * var(--ts)); }
 .cn-need { cursor: default; pointer-events: none; }
-.cn-warn { display: flex; gap: 10px; align-items: flex-start; margin-top: 14px; padding: 10px 12px; border-radius: var(--r-field); background: var(--surface-2); color: var(--text-2); font-size: calc(13.5px * var(--ts)); line-height: 1.45; } .cn-warn .ic { width: 17px; height: 17px; flex: none; margin-top: 1px; color: var(--muted); }
-.cn-page { max-width: none; width: 100%; container-type: inline-size; } /* the pane itself decides: map from 1160 px */
+.cn-warn { display: flex; gap: 10px; align-items: flex-start; margin-top: 14px; padding: 10px 12px; border-radius: var(--r-field); background: var(--surface-2); color: var(--text-2); font-size: calc(13.5px * var(--ts)); line-height: 1.45; } .cn-warn .ic { width: 16px; height: 16px; flex: none; margin-top: 2px; }
+.cn-page { max-width: none; width: 100%; container-type: inline-size; } /* the pane itself decides: map from 1120 px */
+/* "Roditelji prate put uživo" — coming up: the chip on the group screen and its sheet */
+.lp-chip { display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px; border: 1px dashed var(--line-strong); border-radius: var(--r-pill); background: var(--surface-2); color: var(--muted); font-size: calc(12.5px * var(--ts)); cursor: pointer; } .lp-chip:hover { color: var(--text); }
+.lp-chip b { font: 600 calc(10.5px * var(--ts)) var(--mono); letter-spacing: .1em; color: var(--text-2); }
+.lp-art { width: 100%; height: auto; display: block; margin: 0 0 4px; } .lp-need { list-style: none; margin: 0 2px; padding: 0; display: grid; gap: 8px; } .lp-need li { display: flex; gap: 10px; align-items: flex-start; color: var(--text-2); font-size: calc(14px * var(--ts)); } .lp-need .ic { width: 16px; height: 16px; flex: none; margin-top: 2px; color: var(--o-ink); }
 
 /* Sobe — the adaptive hotel switch (chips, one chip + sheet, desktop list) */
 .hs-wrap:empty { display: none; }
@@ -2043,5 +2081,44 @@ body.tour-bar #shell { top: 44px; } /* the walkthrough's DEMO bar: the page (and
 .e3-more .set-t b, .e3-more .set-t small { white-space: normal; overflow-wrap: anywhere; }
 body.tour-bar .dm-frame { display: none; } /* the walkthrough's bar already says DEMO */
 
+/* Povezivanja — the explanation sheet: a picture column on a wide screen, five short blocks, "Šta treba" / "Kuda idu podaci" side by side */
+.cn-wide .cn-x { display: block; }
+.cn-wide .cn-fig { display: none; margin: 0 0 12px; }
+.cn-col { min-width: 0; }
+.cn-b { margin: 0; } .cn-b + .cn-b { margin-top: 2px; } .cn-two .cn-b + .cn-b { margin-top: 0; }
+.cn-st .cn-path { color: var(--muted); font-size: calc(12.5px * var(--ts)); }
+.cn-story { padding: 12px 14px; border-radius: var(--r-field); background: var(--surface-2); margin: 0; } .cn-story b { display: block; margin: 0 0 4px; font-weight: 650; color: var(--text); } .cn-story .cn-p { margin: 0; }
+.cn-next { margin: 8px 2px 0; color: var(--text-2); font-size: calc(14px * var(--ts)); line-height: 1.5; } .cn-next b { color: var(--text); font-weight: 650; }
+.cn-ex { margin: 10px 2px 0; border-radius: var(--r-field); } .cn-ex .tbl { font-size: calc(12.5px * var(--ts)); font-variant-numeric: tabular-nums; } .cn-ex .tbl th, .cn-ex .tbl td { padding: 6px 9px; white-space: nowrap; }
+.cn-two { display: grid; grid-template-columns: 1fr; gap: 0 14px; align-items: start; }
+.cn-two .set-row { height: auto; align-items: flex-start; } .cn-two .set-t small { white-space: normal; }
+.cn-pathrow { margin-top: 12px; }
+.cn-wide .cn-shot { width: 100%; max-width: 472px; margin: 0 auto; border-radius: var(--r-field); overflow: hidden; background: var(--surface-2); box-shadow: 0 0 0 1px var(--line); display: grid; place-items: center; }
+.cn-wide .cn-shot img { display: block; width: 100%; height: auto; }
+.cn-wide .cn-shot.phone { width: min(100%, 236px); border-radius: var(--r-sheet); background: var(--surface-3); box-shadow: 0 0 0 1px var(--line-strong); padding: 8px; } .cn-wide .cn-shot.phone img { border-radius: var(--r-card); }
+.cn-wide .cn-shot.hint { background: none; box-shadow: none; max-width: 236px; }
+.cn-art { width: 100%; height: auto; display: block; }
+.cn-figcap { margin: 8px 0 0; text-align: center; color: var(--muted); font-size: calc(12px * var(--ts)); }
+/* a figure column from 900 px; the phone bottom sheet (under 760 px) has none and the path is a row */
+@media (min-width: 760px) { .cn-pathrow { display: none; } .cn-wide .cn-fig { display: block; } .cn-wide .cn-shot:not(.hint) { max-height: 150px; } .cn-wide .cn-shot:not(.hint) img { object-fit: cover; object-position: top; max-height: 150px; } .cn-wide .cn-shot.phone { display: none; } }
+@media (min-width: 900px) {
+  .cn-wide .cn-x.has-fig { display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: 22px; align-items: start; }
+  .cn-wide .cn-fig { display: block; align-self: start; margin: 0; padding: 14px; border-radius: var(--r-card); background: transparent; box-shadow: inset 0 0 0 1px var(--line); } .cn-fig-in { position: sticky; top: 0; }
+  .cn-wide .cn-shot { max-width: 180px; } .cn-wide .cn-shot:not(.hint), .cn-wide .cn-shot:not(.hint) img { max-height: none; } .cn-wide .cn-shot.phone { display: grid; width: 180px; }
+  .cn-two { grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); }
+}
+@media (min-width: 1180px) {
+  .sheet.cn-wide { max-width: min(1000px, calc(100vw - 96px)); }
+  .cn-wide .cn-x.has-fig { grid-template-columns: 300px minmax(0, 1fr); }
+  .sheet.cn-wide:not(:has(.cn-x.has-fig)) { max-width: min(760px, calc(100vw - 96px)); } /* no picture: a single column */
+  .cn-wide .cn-shot { max-width: 236px; } .cn-wide .cn-shot.phone { width: 236px; }
+  .cn-col { max-width: 66ch; }
+}
+@media (max-width: 759px) { .cn-wide .cn-fig { display: none; } .cn-st .cn-path { display: none; } .cn-ex .tbl th, .cn-ex .tbl td { padding: 6px 7px; } .cn-ex { -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 22px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 22px), transparent); } }
+/* a sheet opened from the full-screen map sits above it */
+body:has(.cn-ov) .sheet-back { z-index: 1400; }
+
+.cn-samples { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 2px 0; }
+.cn-exhint { margin: 10px 2px 0; color: var(--muted); font-size: calc(12.5px * var(--ts)); font-style: italic; } .cn-exhint + .cn-ex { margin-top: 4px; }
 /* N9l restore points: the lines under the date wrap instead of running off a phone */
 .rp-sheet .set-t { min-width: 0; } .rp-sheet .set-t small { white-space: normal; overflow-wrap: anywhere; }

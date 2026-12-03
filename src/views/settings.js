@@ -22,7 +22,7 @@ export const gemErr = (e, ctx = '') => t('gem.e.' + (e?.code === 'cut' && ctx ==
 import { playIntro, acronymHTML } from '../intro.js';
 import { startTour } from '../tour.js';
 import { tryPrimer } from '../primer.js';
-import { connectPage, connectSheet } from './connectui.js';
+import { connectPage, connectSheet, connectStart } from './connectui.js';
 import { STEPS, STEP_KEYS, textSize, setTextSize } from '../textsize.js';
 import { WHATS_NEW } from '../whatsnew.js';
 import { privacyBody, privacyWire } from './privacy.js';
@@ -72,13 +72,13 @@ const view = {
     el.addEventListener('change', (e) => { if (e.target.matches('[data-navapp]')) { setNavApp(e.target.value); toast(t('common.saved')); } });
     if (!hooked) { hooked = true; onAuth(() => view.render()); onInstallChange(() => view.render()); onSync(() => { if (!root) return; if (view.sub === 'main') { view.render(); return; } const c = root.querySelector('[data-sync-card]'); if (c) c.outerHTML = syncCard(); }); }
   },
-  show(params) { this.sub = { 'o-aplikaciji': 'about', gemini: 'gemini', 'povratne-informacije': 'feedback', 'podaci-i-privatnost': 'privacy', 'izgled-i-jezik': 'look', napredno: 'adv', 'google-drive': 'drive', povezivanja: 'conn' }[params?.[0]] || 'main'; this.render(); root.querySelector('.pane-scroll')?.scrollTo(0, 0); },
+  show(params) { this.sub = { 'o-aplikaciji': 'about', gemini: 'gemini', 'povratne-informacije': 'feedback', 'podaci-i-privatnost': 'privacy', 'izgled-i-jezik': 'look', napredno: 'adv', 'google-drive': 'drive', povezivanja: 'conn' }[params?.[0]] || 'main'; this.render(); /* the page was just rebuilt: its scroll area is new and already at the top (no forced layout here) */ },
   layoutChanged() { this.render(); },
   render() {
     if (!root) return;
     const a = authState(), s = syncStatus(), me = currentUser();
     if (this.sub === 'about') { root.innerHTML = aboutPage(); return; }
-    if (this.sub === 'conn') { root.innerHTML = connectPage(); return; }
+    if (this.sub === 'conn') { root.innerHTML = connectPage(); connectStart(root); return; }
     if (this.sub === 'gemini') { root.innerHTML = geminiPage(); if (geminiKey() && !ls.get('gemini-models', null)?.list?.length) listModels().then(() => { if (this.sub === 'gemini') view.render(); }, () => {}); return; }
     if (this.sub === 'feedback') { root.innerHTML = feedbackPage(); return; }
     if (this.sub === 'look') { root.innerHTML = lookPage(); return; }
@@ -349,7 +349,7 @@ async function onClick(e) {
   else if (act === 'intro') playIntro();
   else if (act === 'primer') tryPrimer((h) => { location.hash = h; });
   else if (act === 'tour') startTour((h) => { location.hash = h; });
-  else if (act === 'whatsnew') sheet({ title: t('wn.title'), size: 'sm', body: `<div class="wn">${WHATS_NEW.map((r) => `<section><h3><span class="about-ver">v${esc(r.v)}</span></h3><ul>${r.items.map((k) => `<li>${esc(t(k))}</li>`).join('')}</ul></section>`).join('')}</div>`, actions: [{ label: t('common.close'), kind: 'primary' }] });
+  else if (act === 'whatsnew') sheet({ title: t('wn.title'), size: 'sm', body: `<div class="wn txt-sel">${WHATS_NEW.map((r) => `<section><h3><span class="about-ver">v${esc(r.v)}</span></h3><ul>${r.items.map((k) => `<li>${esc(t(k))}</li>`).join('')}</ul></section>`).join('')}</div>`, actions: [{ label: t('common.close'), kind: 'primary' }] });
 }
 
 export async function installFlow() {

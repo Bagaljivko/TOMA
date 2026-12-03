@@ -26,7 +26,7 @@ await t('delete a traveler everywhere (N2): found by name, confirmed, gone — o
   expect(/svuda|Drive/.test(await sh.innerText()), 'the confirm says it goes everywhere');
   await sh.getByRole('button', { name: /Obriši/ }).click();
   await page.waitForFunction((id) => !window.__toma.store.get(id), target.id);
-  const left = await page.evaluate((x) => { const S = window.__toma.store; const tomb = S.dump().find((r) => r.id === x.id); return { tomb: tomb ? Object.keys(tomb).filter((k) => !['id', 'type', 'createdAt', 'createdBy', 'updatedAt', 'updatedBy', 'rev', 'deleted', 'dev'].includes(k)) : [], friends: x.friends.filter((f) => (S.get(f)?.wantsWith || []).includes(x.id)).length }; }, target);
+  const left = await page.evaluate((x) => { const S = window.__toma.store; const tomb = S.dump().find((r) => r.id === x.id); return { tomb: tomb ? Object.keys(tomb).filter((k) => !['id', 'type', 'createdAt', 'createdBy', 'updatedAt', 'updatedBy', 'rev', 'erased', 'deleted', 'dev'].includes(k)) : [], friends: x.friends.filter((f) => (S.get(f)?.wantsWith || []).includes(x.id)).length }; }, target);
   expect(left.tomb.length === 0, 'nothing personal in the marker: ' + left.tomb.join(','));
   expect(left.friends === 0, 'other travelers no longer point at them');
 });
