@@ -50,11 +50,11 @@ await t('Povezivanja explanations: "Otvori u TOMI" navigates to the screen; dark
   expect(urls[0] === 'img/explain/xls-d-en.jpg' && urls[1] === 'img/explain/xls-l-sr.jpg', 'file names by theme and language: ' + urls);
 });
 
-await t('Povezivanja explanations: offline with no copy of the picture the drawing and the path stay; the sheet still works', { ...DESK }, async (page, ctx) => {
+await t('Povezivanja explanations: offline with no copy of the picture the card is a single column (no empty box, no drawing) and the path and the text stay; the sheet still works', { ...DESK }, async (page, ctx) => {
   await go(page, '#/podesavanja/povezivanja');
   await ctx.route('**/img/explain/**', (r) => r.abort('internetdisconnected'));
   await open(page, 'cal'); await page.waitForTimeout(500);
-  expect(await page.locator('.cn-shot img').count() === 0 && await page.locator('.cn-art').count() === 1, 'the drawing stays');
+  expect(await page.locator('.cn-shot img').count() === 0 && await page.locator('.sheet .cn-fig').count() === 0 && await page.locator('.sheet .cn-x.has-fig').count() === 0, 'no picture, no figure column — a single column (screen guide review: no empty box)');
   expect(/Grupe › Stranica za roditelje/.test(await page.locator('.cn-st .cn-path').innerText()) && /Šta je to|U TOMI/i.test(await page.locator('.sheet').innerText()), 'the path and the text are there');
 });
 

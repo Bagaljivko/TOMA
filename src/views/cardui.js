@@ -37,9 +37,10 @@ function figure(o) {
 async function fillShot(root, o) {
   const box = root.querySelector('[data-shot]'), name = o.shot || o.preview; if (!box || !name) return;
   const dark = document.documentElement.classList.contains('is-dark'), url = await explainImg(name, dark, getLang());
-  if (!url || !box.isConnected) return;
+  const noPic = () => { const fig = box.closest('.cn-fig'); if (fig && box.isConnected) { fig.closest('.cn-x')?.classList.remove('has-fig'); fig.remove(); } }; // no picture (offline, not cached, missing): a single column, not a drawing in a box (K, design review)
+  if (!url) { noPic(); return; } if (!box.isConnected) return;
   const img = new Image(); img.width = EXW; img.height = EXH; img.loading = 'lazy'; img.decoding = 'async'; img.alt = ''; img.src = url;
-  const art = box.firstElementChild; img.onerror = () => { if (box.isConnected && art) { box.replaceChildren(art); box.classList.remove('has-img'); } };
+  img.onerror = () => noPic();
   box.replaceChildren(img); box.classList.add('has-img'); // (a detached lazy image never loads, so it goes in at once; the blob is local)
 }
 
@@ -48,14 +49,14 @@ async function fillShot(root, o) {
  *       sample?: { file, label? } | samples?: [[file, label key]], preview?: 'shot' (on-hold documents: a picture, no download), backLabel?: string (the primary action closes the card instead of opening the screen), preGo?: '#/address' (the "Pre ovoga" row becomes a link) ("Preuzmi primer" buttons), icon?: icon name for the drawing, actions?: extra footer actions, beforeLeave?: () => void (runs before the address changes) } */
 export function cardSheet(o) {
   if (o.sample && !o.samples) o = { ...o, samples: [[o.sample.file, o.sample.label || 'cn.sample']] };
-  const pre = o.keyPrefix, working = o.tier === 'on', to = working ? o.open : null, where = txt(pre, 'path'), needs = o.needs || 'none', dir = o.dir || 'out';
+  const pre = o.keyPrefix, working = o.tier === 'on', to = working ? o.open : null, where = txt(pre, 'path'), needs = o.needs || 'none', dir = o.dir || 'out', noDir = dir === 'none'; // dir 'none' (a screen of TOMA: nothing leaves by itself) hides the direction chip and puts the data line as the row's own text (K)
   const need = { none: 'check', key: 'lock', acct: 'user', srv: 'cloud' }[needs];
   const story = txt(pre, 'pb') || txt(pre, 'pt') ? `<div class="cn-story">${txt(pre, 'pb') ? `<b>${esc(txt(pre, 'pb'))}</b>` : ''}${para(txt(pre, 'pt'))}</div>` : '';
   const no = para(txt(pre, 'no')), nx = txt(pre, 'nx') ? `<p class="cn-next txt-sel"><b>${esc(txt(pre, 'nxh') || t(o.tier === 'on' ? 'cn.hNext' : 'cn.hConsider'))}</b> ${esc(txt(pre, 'nx'))}</p>` : '';
   const dd = txt(pre, 'd'), fr = factRows({ needs, k: txt(pre, 'k'), pre: txt(pre, 'pre'), d: dd });
   const needRow = fr.need ? `<section class="cn-b"><h3 class="cn-h">${esc(t('cn.needs'))}</h3><div class="set-row cn-need"><span class="set-ic">${icon(need)}</span><div class="set-t"><b>${esc(t(`cn.need.${needs}`))}</b>${needNote(pre, needs)}</div></div></section>` : '';
   const preRow = fr.beforeText ? `<section class="cn-b"><h3 class="cn-h">${esc(t('cn.hBefore'))}</h3>${o.preGo ? `<button type="button" class="set-row btnrow" data-cn-go="${esc(o.preGo)}"><span class="set-ic">${icon('link')}</span><div class="set-t"><b>${esc(fr.beforeText)}</b></div>${icon('chevR', 'dim')}</button>` : `<div class="set-row cn-need"><span class="set-ic">${icon('link')}</span><div class="set-t"><b>${esc(fr.beforeText)}</b></div></div>`}</section>` : '';
-  const whereRow = fr.where ? `<section class="cn-b"><h3 class="cn-h">${esc(t('cn.where'))}</h3><div class="set-row cn-need"><span class="set-ic">${icon(o.whereIcon || { in: 'download', out: 'upload', both: 'refresh' }[dir])}</span><div class="set-t"><b>${esc(t(`cn.dirB.${dir}`))}</b><small>${esc(dd)}</small></div></div></section>` : '';
+  const whereRow = fr.where ? `<section class="cn-b"><h3 class="cn-h">${esc(t('cn.where'))}</h3><div class="set-row cn-need"><span class="set-ic">${icon(o.whereIcon || (/Drive/i.test(dd) ? 'drive' : noDir ? 'shield' : { in: 'download', out: 'upload', both: 'refresh' }[dir]))}</span><div class="set-t">${noDir ? `<span>${esc(dd)}</span>` : `<b>${esc(t(`cn.dirB.${dir}`))}</b><small>${esc(dd)}</small>`}</div></div></section>` : '';
   const rowsHtml = [needRow, preRow, whereRow].some(Boolean) ? `<div class="cn-two">${needRow}${preRow}${whereRow}</div>` : '';
   const pathRow = to && where ? `<button type="button" class="set-row btnrow cn-pathrow" data-cn-go="${esc(to)}"><span class="set-ic">${icon('pin')}</span><div class="set-t"><b>${esc(where)}</b></div>${icon('chevR', 'dim')}</button>` : '';
   const fig = figure({ ...o, tier: o.tier });
@@ -65,7 +66,7 @@ export function cardSheet(o) {
     title: o.title, sub: o.sub || '', className: 'cn-sh cn-wide', size: 'lg',
     actions: [{ label: t('common.close'), kind: 'ghost' }, ...(o.backLabel ? [{ label: o.backLabel, kind: 'primary' }] : to && !o.actions ? [{ label: t('cn.open'), icon: 'chevR', kind: 'primary', onClick: () => { leave(to); return false; } }] : []), ...(o.actions || []).map((a) => (a.go ? { ...a, onClick: () => { leave(a.go); return false; } } : a))],
     body: `<div class="cn-x ${fig ? 'has-fig' : ''}">${fig}<div class="cn-col">
-      <div class="cn-st">${tag(o.tier, true)}<span class="cn-dd">${dirIc(dir)}${esc(t(`cn.${dir}`))}</span>${to && where ? `<span class="cn-path">${esc(where)}</span>` : ''}</div>
+      <div class="cn-st">${tag(o.tier, true)}${noDir ? '' : `<span class="cn-dd">${dirIc(dir)}${esc(t(`cn.${dir}`))}</span>`}${to && where ? `<span class="cn-path">${esc(where)}</span>` : ''}</div>
       ${!working ? `<div class="cn-warn">${icon('info')}<span>${esc(t(o.tier === 'wait' ? 'cn.warnWait' : 'cn.warnIdea'))}</span></div>` : ''}
       ${block(t('cn.hIs'), `${para(txt(pre, 'is'))}${exTable(pre, working)}${sampleBtns(o)}`)}
       ${block(t('cn.hP'), story)}

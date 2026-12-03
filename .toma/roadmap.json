@@ -1,7 +1,7 @@
 {
   "about": "TOMA product roadmap and decisions — the source of truth for what comes next. Every session and every agent reads this first. Never delete, reorder or rewrite items without the user's explicit OK; new ideas are appended as status 'proposed'. Human-readable detail lives in docs/PLAN.md; progress log in PROGRESS.md.",
-  "updated": "2026-11-29",
-  "version_at_update": "0.31.0",
+  "updated": "2026-12-03",
+  "version_at_update": "0.70.0",
   "rules": {
     "backlog": [
       "Preserve every existing backlog item, its order and priority. Do not delete, move, merge, rewrite or mark done unless it is actually shipped.",
@@ -443,6 +443,18 @@
       "date": "2026-12-02",
       "what": "Sample agency = Super Kamp (Super Tours d.o.o.), with their written OK, per the user 2026-12-02 (via orchestrator). Only the agency is real (name, logo, brand blue, public office contact on document headers); travellers, parents, staff and drivers stay invented; no licence number is made up. Their exact blue (agencyHex) and the sharper logo are used only in the headers of printed / exported documents; TOMA's own UI keeps TOMA's look. SEED_VERSION 8; an edited plan that still carries the old sample agency follows to the new one.",
       "by": "user"
+    },
+    {
+      "date": "2026-12-02",
+      "what": "User (typed in the G session, 2026-12-02): \"OK: move the Povezivanja row into the new Podešavanja group with \\\"Kako agencija radi u TOMI\\\" and the tour; update the about guard.\" Done (K, screen guide): the Povezivanja row left the About layout and now sits in a new Podešavanja group above the feedback group (Kako agencija radi u TOMI · Obilazak · Povezivanja); the About tour row stays; guard `about` re-approved with --user-approved; the Povezivanja page's back arrow goes to Podešavanja."
+    },
+    {
+      "date": "2026-12-03",
+      "what": "User (relayed by the orchestrator): for tonight's explanations/documents, visual approval is delegated to the designer + product agents (first-time-user lens); the user reviews afterwards. Also: \"Ništa\" is never shown as a requirement row (Šta treba only for a real requirement; \"Pre ovoga\" for what comes first); undecided (proposed) next steps read \"Razmatramo: …\"; the tour is \"Obilazak\" (\"vodič\" means the group's guide)."
+    },
+    {
+      "date": "2026-12-03",
+      "what": "User (relayed by the orchestrator): \"Do better with QA\" after the Povezivanja map bugs reached the phone (synthetic clicks in specs, no finger/GPU testing); the plan QA2 (chaos/finger pass, slow-phone specs, every reported bug becomes a scenario spec first, QA agent rules, low-end phone profile) was answered \"Ok\" — planned for right after the 2026-12-03 10:00 releases, before any new feature. Also: the \"Proveri na telefonu\" release-note rule was dropped by the user; e2e specs use real input (tap / touchscreen / mouse) unless a line carries `// synthetic-ok: <reason>`."
     }
   ],
   "now": "N9g built (v0.30.0): SYNC_V 2, on its own branch claude/n9g-syncv, waiting for N9h to ship first and for the flaky-aware runner. Then MI.3 after N9 is left to whoever continues.",
@@ -1818,7 +1830,7 @@
       "id": "CONN2",
       "src": "orchestrator 2026-12-02 (user: \"Throw them in the idea side and add them to the ideas into the roadmap anyway\")",
       "title": "Povezivanja v2: animated loop (pulses along lines in their data direction, breathing hub ring); phone-landscape full-screen map with pinch-zoom; phone-portrait animated mini-hub + \"rotate for the full map\" hint; balanced desktop layout; per item \"Primer iz prakse / Kako radi sada / Gde još može\"; Roditelji prate put uživo (LIVE-PARENTS) as a \"coming up\" node. Mockups shown to the user, NOT approved — do not build until the orchestrator sends the approved spec. No Google/Waze/Gemini brand logos without approval: TOMA's own pictograms.",
-      "status": "built (branch claude/j-conn2, release v0.70.0): 14/4/8 items, animated loop, phone teaser + full-screen map, sheets with Primer / Kako radi / Gde još, Uskoro chip + sheet",
+      "status": "built (branch claude/j-conn2, release v0.70.0; counted again in the code on 2026-12-03: 14 working / 4 on hold / 11 ideas): items (first release was 14/4/8), animated loop, phone teaser + full-screen map, sheets with Primer / Kako radi / Gde još, Uskoro chip + sheet",
       "effort": "L"
     },
     {
@@ -2040,6 +2052,44 @@
       "title": "Free-tier friendly Gemini, v0.71.1: (a) text-first when the live words are good, audio only when the words are missing or poor (compatible with VM1: the text is never shown); (b) calls per memo counted in Detalji; (c) streaming (streamGenerateContent?alt=sse) with stuck detection — no first token within seconds or an idle stream aborts that model and moves on; (d) optional hedged request after N s of silence; (e) per-model cool-down from RetryInfo (429 PerMinute = wait N s, PerDay = skip until tomorrow, 503 = 30 s) with quotaId read from the error details; (f) per-model memory of the accepted thinking variant and rejected media options; (g) 75 s per attempt with a 120 s whole-job deadline and fast switching on 'stuck'; (h) listModels cached 12 h. Never suggest rotating keys or projects. Fake SSE streams in the tests (stuck, idle, cut)",
       "status": "proposed — next release after v0.71.0",
       "effort": "L"
+    },
+    {
+      "id": "GD1",
+      "src": "QA review of the screen guide 2026-12-03 (via orchestrator)",
+      "title": "Screen guide: the Uplate card's \"Otvori u TOMI\" stops on the #/grupe list — give it an address that opens the payments sheet of the first group (an openQ like the parents' page and the guide's list).",
+      "status": "proposed"
+    },
+    {
+      "id": "GD2",
+      "src": "QA review of the screen guide 2026-12-03 (via orchestrator)",
+      "title": "Sample files of the screen guide: the \"nedostaje\" cells and the empty birth-date column in the exports, and Serbian-only sample files for English users (an English set of the same samples).",
+      "status": "proposed"
+    },
+    {
+      "id": "GD3",
+      "src": "QA review of the screen guide 2026-12-03 (via orchestrator)",
+      "title": "Tour: the import card (stop 3 of the first tour) cannot be reached on a phone — the stop points at a card the phone layout does not show.",
+      "status": "proposed"
+    },
+    {
+      "id": "GD4",
+      "src": "QA review of the screen guide 2026-12-03 (via orchestrator)",
+      "title": "Tour card inside the tour: \"Zatvori\" and \"Nazad na obilazak\" do the same thing — keep one.",
+      "status": "proposed"
+    },
+    {
+      "id": "QA2",
+      "src": "user, relayed by the orchestrator 2026-12-03 (the user asked \"Do better with QA\" after the Povezivanja map bugs reached the phone — synthetic clicks in specs, no finger/GPU testing; then answered \"Ok\" to this plan)",
+      "title": "QA upgrade (before any new feature, right after the 2026-12-03 10:00 releases)",
+      "status": "planned",
+      "items": [
+        "Chaos/finger pass on every screen: phone and tablet sizes, seeded random taps, drags, double-taps, fast repeat taps and rotation; fails on a pageerror, more than one sheet of a kind, a stuck overlay, or horizontal overflow.",
+        "Slow-phone specs in the style of MARLI's 16-memory and 17-speed (ideas only, no copied code): start-up and transition budgets at 6x CPU throttle; no leaked nodes or listeners after several rounds through all screens.",
+        "Every user-reported bug (video or screenshot) becomes a named scenario spec before it is fixed.",
+        "QA agent rules: test the merged release candidate before the push; the \"not checked\" list is empty or explicitly accepted by the orchestrator; QA hands over failing tests, not only findings.",
+        "\"Low-end phone\" Chromium profile (GPU memory cap / low-end mode) with a black-tile detector, if the experiment running now reproduces the v0.70.0 map bug.",
+        "Optional later: real Android devices in the cloud."
+      ]
     }
   ],
   "done_recently": [

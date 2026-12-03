@@ -4,7 +4,7 @@ What is **not done yet**, in one place: questions that need a person outside the
 deferred, and what the reviews did not look at. The ordered plan and every decision stay in `.toma/roadmap.json`; this file
 is the readable overview and the two question lists to forward. Keep it current: when an item ships, move it to "Closed" with the version.
 
-State on 2026-11-30, app v0.22.1.
+State on 2026-11-30, app v0.22.1 (header refreshed 2026-12-03: the app is v0.70.0 — the list below was not re-audited; see docs/GUIDE-INVENTORY.md for the feature list built from the code).
 
 ---
 

@@ -129,6 +129,11 @@ function mainPage(a, s, me) {
           ${setRow({ href: '#/podesavanja/napredno', ic: icon('sliders'), label: t('set.advRow') })}
         </div></section>
         <section class="set-sec"><div class="set-group">
+          ${setRow({ href: '#/kako-radi', ic: icon('list'), label: t('how.row'), hint: t('how.rowSub') })}
+          ${setRow({ act: 'tour', ic: icon('play'), label: t('tour.title'), hint: t('tour.offerSub') })}
+          ${setRow({ href: '#/podesavanja/povezivanja', ic: icon('link'), label: t('cn.row'), hint: t('cn.rowSub') })}
+        </div></section>
+        <section class="set-sec"><div class="set-group">
           ${setRow({ href: '#/podesavanja/povratne-informacije', ic: icon('chat'), sub: 'feedback', label: t('set.fbRow'), extra: pending() ? `<span class="tag warn">${esc(tn('fb.waiting', pending()))}</span>` : '' })}
           <a class="set-row btnrow about-link" href="#/podesavanja/o-aplikaciji"><img src="icons/icon.svg" alt="" width="38" height="38"><div class="set-t"><b>${esc(t('about.title'))}</b></div><span class="set-v">v${esc(APP_VERSION)}</span>${chev()}</a>
         </div></section>
@@ -208,7 +213,7 @@ function geminiPage() {
           <div class="set-row"><span class="set-ic">${icon('cloud')}</span><div class="set-t"><b>${esc(t('set.gemSync'))}</b><small>${esc(t('set.gemSyncHint'))}</small></div>${seg('gemsync', [['on', t('set.on')], ['off', t('set.off')]], geminiSyncKey() ? 'on' : 'off')}</div>
           <div class="set-row"><span class="set-ic">${icon('shield')}</span><div class="set-t"><b>${esc(t('set.gemConsent'))}</b><small>${esc(t('set.gemConsentHint'))}</small></div>${seg('gemconsent', [['on', t('set.on')], ['off', t('set.off')]], hasConsent() ? 'on' : 'off')}</div>
           <div class="set-row"><span class="set-ic">${icon('chat')}</span><div class="set-t"><b>${esc(t('rc.notify'))}</b><small>${esc(t('rc.notifyHint'))}</small></div>${seg('notify', [['on', t('set.on')], ['off', t('set.off')]], notifyOn() ? 'on' : 'off')}</div>
-          ${local.get('gemini-quota', 0) ? `<p class="gem-usage" data-gem-free>${icon('info')}<span>${esc(t('set.gemFree'))} <a class="link" href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a></span></p>` : ''}
+          ${local.get('gemini-quota', 0) ? `<p class="gem-usage" data-gem-free>${icon('info')}<span>${esc(t('set.gemBilling'))} <a class="link" href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a></span></p>` : ''}
           ${geminiKey() ? `<p class="gem-usage">${icon('clock')}<span>${esc(t('set.gemUsage', { n: usageToday(), time: new Date(quotaResetAt()).toLocaleTimeString(getLang() === 'en' ? 'en-GB' : 'sr-Latn', { hour: '2-digit', minute: '2-digit' }) }))}</span></p>` : ''}
           ${exhaustedModels().length ? `<p class="gem-usage">${icon('clock')}<span>${esc(t('set.gemPaused', { m: exhaustedModels().join(', ') }))}</span></p>` : ''}
           ${modelNotice() ? `<p class="note warn" data-model-gone>${icon('warn')} ${esc(t('set.modelGone', { m: modelNotice().from }))}</p>` : ''}
@@ -279,8 +284,7 @@ function aboutPage() {
           <button type="button" class="set-row btnrow" data-act="tour"><span class="set-ic">${icon('play')}</span><div class="set-t"><b>${esc(t('tour.title'))}</b><small>${esc(t('tour.offerSub'))}</small></div>${icon('chevR', 'dim')}</button>
           <button type="button" class="set-row btnrow" data-act="whatsnew"><span class="set-ic">${icon('spark')}</span><div class="set-t"><b>${esc(t('about.wn', { v: WHATS_NEW[0].v }))}</b><small>${esc(t(WHATS_NEW[0].items[0]))}…</small></div>${icon('chevR', 'dim')}</button>
         </section>
-        <section class="set-sec"><div class="set-group"><button type="button" class="set-row btnrow" data-act="primer"><span class="set-ic">${icon('star')}</span><div class="set-t"><b>${esc(t('ex.try'))}</b><small>${esc(t('ex.trySub'))}</small></div>${icon('chevR', 'dim')}</button>
-          <a class="set-row btnrow" href="#/podesavanja/povezivanja"><span class="set-ic">${icon('link')}</span><div class="set-t"><b>${esc(t('cn.row'))}</b><small>${esc(t('cn.rowSub'))}</small></div>${icon('chevR', 'dim')}</a></div></section>
+        <section class="set-sec"><div class="set-group"><button type="button" class="set-row btnrow" data-act="primer"><span class="set-ic">${icon('star')}</span><div class="set-t"><b>${esc(t('ex.try'))}</b><small>${esc(t('ex.trySub'))}</small></div>${icon('chevR', 'dim')}</button></div></section>
 
         <section class="set-sec"><h2>${esc(t('set.app'))}</h2>
           ${isStandalone() ? `<div class="set-row"><span class="set-ic">${icon('check')}</span><div class="set-t"><b>${esc(t('set.installed'))}</b><small>${esc(t('set.installedHint'))}</small></div></div>`

@@ -2140,8 +2140,33 @@ body.tour-bar .dm-frame { display: none; } /* the walkthrough's bar already says
 /* a sheet opened from the full-screen map sits above it */
 body:has(.cn-ov) .sheet-back { z-index: 1400; }
 
+/* Screen guide (K): one real agency example in a tour stop, and its "Više" link */
+.tour[hidden] { display: none; }
+.tour-ex { margin: 10px 0 0; padding: 8px 10px; background: var(--surface-2); border-radius: var(--r-xs); display: flex; flex-direction: column; gap: 3px; }
+.tour-ex small { font: 600 calc(10.5px * var(--ts)) var(--mono); letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.tour-ex span { color: var(--text-2); font-size: calc(13.5px * var(--ts)); line-height: 1.4; }
+.tour-ml { display: inline-flex; align-items: center; gap: 2px; min-height: 44px; margin: 0 0 -6px; padding: 0; border: 0; background: none; color: var(--text); font: 600 calc(14px * var(--ts)) var(--font); cursor: pointer; }
+.tour-ml:hover { text-decoration: underline; } .tour-ml .ic { width: 16px; height: 16px; }
+.how-page .set-row small { white-space: normal; }
+@media (max-width: 759px) { .tour-ex span { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; } .how-page .set-row small { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; } }
+.how-page .set-group { max-width: 720px; }
+.tour-card.c1 .tour-ex { display: none; } .tour-card.c2 .tour-ml[data-g] { display: none; }
 .cn-samples { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 2px 0; }
 .cn-exhint { margin: 10px 2px 0; color: var(--muted); font-size: calc(12.5px * var(--ts)); font-style: italic; } .cn-exhint + .cn-ex { margin-top: 4px; }
+.cn-two.one { grid-template-columns: 1fr; } @media (min-width: 760px) { .cn-two.one { grid-template-columns: 1fr; } }
+
+/* K (design review): the picture at its real size, ABOVE the text — one column, no empty box beside it; the page and the sample buttons */
+@media (min-width: 760px) {
+  .cn-wide .cn-x.has-fig { display: block; }
+  .cn-wide .cn-fig { display: block; margin: 0 0 14px; padding: 0; box-shadow: none; border-radius: 0; background: none; }
+  .cn-wide .cn-fig-in { position: static; }
+  .cn-wide .cn-shot:not(.hint) { max-width: 472px; max-height: none; margin: 0; } .cn-wide .cn-shot:not(.hint) img { max-height: none; object-fit: fill; }
+  .cn-wide .cn-shot.phone { display: none; } .cn-wide .cn-figcap { text-align: left; }
+  .sheet.cn-wide { max-width: min(760px, calc(100vw - 96px)); }
+  .how-page .set-group, .how-page > section > h2 { margin-inline: auto; } .how-page .set-sec { max-width: 720px; margin-inline: auto; }
+}
+@media (pointer: coarse) { .cn-samples .btn { min-height: 44px; } }
+.cn-need .set-t > span { font-weight: 400; color: var(--text); }
 /* N9l restore points: the lines under the date wrap instead of running off a phone */
 .rp-sheet .set-t { min-width: 0; } .rp-sheet .set-t small { white-space: normal; overflow-wrap: anywhere; }
 
