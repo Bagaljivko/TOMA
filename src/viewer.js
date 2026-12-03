@@ -15,7 +15,7 @@ import { taxBand } from './docs.js';
 import { bindMenu, closeTopSheet, coarse } from './ui.js';
 import { go } from './nav.js';
 import { navigate } from './views/navui.js';
-import { brandColors, initials } from './brand.js';
+import { brandColors, initials, brandName } from './brand.js';
 import { statusRowHtml, statusSheet } from './views/statusui.js';
 import { fieldCardHtml, fieldSheet } from './views/fieldui.js';
 import { NOTES_PREFIX } from './fieldnotes.js';
@@ -44,8 +44,12 @@ function strip(pkg, role, plain, tag = true) {
   const off = tag ? `<span class="tag">${esc(t('vw.offline'))}</span>` : '';
   if (!pkg.ac && !pkg.lg) return `<header class="vw-top"><img src="icons/icon.svg" alt="" width="26" height="26"><span>${esc(plain)}</span>${off}</header>`;
   const tile = pkg.lg ? `<span class="vw-logo"><img src="${esc(pkg.lg)}" alt=""></span>` : initials(pkg.ag) ? `<span class="vw-logo mono" aria-hidden="true">${esc(initials(pkg.ag))}</span>` : '<img src="icons/icon.svg" alt="" width="28" height="28">';
-  return `<header class="vw-top brand">${tile}<span class="vw-who"><b>${esc(pkg.ag || 'TOMA')}</b><small>${esc(role.replace(/^TOMA · /, ''))}</small></span>${off}</header>`;
+  return `<header class="vw-top brand">${tile}<span class="vw-who"><b>${esc(brandName(pkg.ag) || 'TOMA')}</b><small>${esc(role.replace(/^TOMA · /, ''))}</small></span>${off}</header>`;
 }
+// A logo with light lettering (white on transparent) is invisible on the white tile: such a logo gets the agency colour behind it.
+const lightLogo = (img) => { try { const c = document.createElement('canvas'); c.width = c.height = 12; const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(img, 0, 0, 12, 12); const d = x.getImageData(0, 0, 12, 12).data; let sum = 0, n = 0; for (let i = 0; i < d.length; i += 4) if (d[i + 3] > 128) { sum += 0.2126 * d[i] + 0.7152 * d[i + 1] + 0.0722 * d[i + 2]; n++; } return n > 8 && sum / n / 255 > 0.62; } catch { return false; } };
+const tileLogos = (root = document) => root.querySelectorAll('.vw-logo:not(.mono) img').forEach((im) => { const go = () => im.parentElement.classList.toggle('on-brand', lightLogo(im)); im.complete ? go() : im.addEventListener('load', go, { once: true }); });
+new MutationObserver((m) => { if (m.some((r) => r.addedNodes.length)) tileLogos(); }).observe(document.documentElement, { childList: true, subtree: true });
 theme(); matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', theme);
 
 // one storage slot per sheet: kind + its own id (vehicle/group + plan); older links without an id fall back to vehicle + date
@@ -162,7 +166,7 @@ function paintPkg(pkg) {
   const numbered = stops.filter((s) => s.kind === (back ? 'drop' : 'pickup'));
   const nPick = numbered.length;
   el.innerHTML = `
-    ${strip(pkg, t('vw.for'), t('vw.for'))}
+    ${strip(pkg, t('vw.for'), [brandName(pkg.ag) || 'TOMA', t('vw.for')].join(' · '))}
     <div class="vw-h"><h1>${esc(pkg.trip || 'TOMA')}</h1><p>${esc([fmtDay(pkg.date), pkg.veh.filter(Boolean).join(' · ')].filter(Boolean).join(' · '))}</p>${pkg.drv ? `<p class="vw-drv">${icon('user')} ${esc(pkg.drv)}</p>` : ''}</div>
     <button type="button" class="btn primary vw-go" data-act="route">${icon('play')}<span>${esc(t('vw.route'))}</span></button>
     ${staleNow ? '' : `<button type="button" class="btn vw-cal" data-act="cal">${icon('calendar')}<span>${esc(t('vw.cal'))}</span></button>`}
@@ -296,7 +300,7 @@ function renderGd(pkg) {
 
   let nPick = 0;
   el.innerHTML = `
-    ${strip(pkg, t('gl.v.for'), [pkg.ag || 'TOMA', t('gl.v.for')].join(' · '))}
+    ${strip(pkg, t('gl.v.for'), [brandName(pkg.ag) || 'TOMA', t('gl.v.for')].join(' · '))}
     <div class="vw-h"><p>${esc([pkg.grp, tn('pax.count', pax.length)].filter(Boolean).join(' · '))}</p><h1>${esc(pkg.trip || 'TOMA')}</h1>${pkg.gn ? `<p class="vw-drv">${icon('user')} ${esc(t('gl.v.guide', { name: pkg.gn }))}</p>` : ''}</div>
     ${statusRowHtml()}
     ${lbl([t('trv.depart'), fmtDay(pkg.date)].filter(Boolean).join(' · '))}
@@ -385,7 +389,7 @@ function renderTrv(pkg) {
   };
   const packRows = () => pkg.pk.map((x, i) => `<button type="button" class="vw-pax ${ticks.has(x) ? 'on' : ''}" data-pk="${i}" role="checkbox" aria-checked="${ticks.has(x)}"><span class="vw-box">${ticks.has(x) ? icon('check') : ''}</span><span class="vw-pn">${esc(x)}</span></button>`).join('');
   el.innerHTML = `
-    ${strip(pkg, t(adult ? 'vw.forTravelers' : 'vw.forParents'), [pkg.ag || 'TOMA', t(adult ? 'vw.forTravelers' : 'vw.forParents')].join(' · '), false)}
+    ${strip(pkg, t(adult ? 'vw.forTravelers' : 'vw.forParents'), [brandName(pkg.ag) || 'TOMA', t(adult ? 'vw.forTravelers' : 'vw.forParents')].join(' · '), false)}
     ${pkg.ph ? `<div class="vw-hero"><img src="${esc(pkg.ph)}" alt=""><span class="th-shade"></span><div><small>${esc(pkg.grp)}</small><h1>${esc(pkg.trip || 'TOMA')}</h1></div></div>` : `<div class="vw-h"><p>${esc(pkg.grp)}</p><h1>${esc(pkg.trip || 'TOMA')}</h1></div>`}
     ${asked ? `<div class="vw-card vw-where" data-where><b>${esc(t('trv.where'))}</b><small>${esc(t('trv.whereHint'))}</small><div class="vw-chips">${stops.map((s) => `<button type="button" class="btn small" data-mine="${s.i}">${esc(hhmm(s.min))} · ${esc(s.name)}</button>`).join('')}</div></div>` : ''}
     <div class="vw-card vw-dates"><div><small>${esc(t('trv.depart'))}</small><b>${esc(when(pkg.date, first && !asked ? hhmm(first.min) : ''))}</b>${stops.length > 1 && !asked ? `<button type="button" class="linkbtn" data-mine="-1">${esc(first.name)} · ${esc(t('trv.change'))}</button>` : ''}</div><div><small>${esc(t('trv.return'))}</small><b>${esc(when(pkg.rd, pkg.rt && t('trv.approx', { t: pkg.rt })) || '—')}</b>${pkg.rp ? `<span>${esc(pkg.rp)}</span>` : ''}</div></div>

@@ -21,6 +21,13 @@ export const brandColors = (id, dark) => { const s = swatch(id); return s ? { fi
 export const LOGO_MAX = 2800;
 export const validLogo = (v) => typeof v === 'string' && v.length <= LOGO_MAX && /^data:image\/(png|webp);base64,[A-Za-z0-9+/]{16,}={0,2}$/.test(v);
 
+/** The brand name for the pages people see: "Super Tours d.o.o. — SUPER KAMP, Beograd" → "SUPER KAMP" (the legal name and the city stay on documents). */
+export const brandName = (ag) => {
+  let n = String(ag || '').trim(); const dash = n.split(/\s[—–-]\s/); if (dash.length > 1) n = dash[dash.length - 1].trim();
+  const comma = n.indexOf(','); if (comma > 1) n = n.slice(0, comma).trim();
+  return n;
+};
+
 /** One or two capital letters for the tile shown when the agency has a colour but no logo. */
 export const initials = (name) => {
   const w = String(name || '').replace(/[^\p{L}\p{N}\s]/gu, ' ').split(/\s+/).filter(Boolean);

@@ -132,3 +132,14 @@ await t('documents look (designer): white page in print (light and dark theme), 
   expect(k.cls === 'dx-tot' && /^(Ukupno)$/.test(k.cells[0]) && Number(k.cells[1]) > 0, 'the kitchen list ends with a totals row: ' + JSON.stringify(k));
   await page.evaluate(() => document.querySelector('.print-doc')?.remove());
 });
+
+await t('documents look (QA): the Excel files carry the foot lines — tax counts and guest-nights in the rooming list, the allergy names in the kitchen list', { ...DESK }, async (page) => {
+  const { inflateRawSync } = await import('node:zlib');
+  const unzip = (buf) => { const f = {}, eocd = buf.lastIndexOf(Buffer.from([0x50, 0x4b, 0x05, 0x06])); let p = buf.readUInt32LE(eocd + 16); for (let k = 0; k < buf.readUInt16LE(eocd + 10); k++) { const cs = buf.readUInt32LE(p + 20), nl = buf.readUInt16LE(p + 28), off = buf.readUInt32LE(p + 42), name = buf.subarray(p + 46, p + 46 + nl).toString('utf8'), st = off + 30 + buf.readUInt16LE(off + 26) + buf.readUInt16LE(off + 28); f[name] = inflateRawSync(buf.subarray(st, st + cs)).toString('utf8'); p += 46 + nl + buf.readUInt16LE(p + 30) + buf.readUInt16LE(p + 32); } return f; };
+  await page.goto(srv.base + '#/podaci'); await page.waitForFunction(() => window.__toma);
+  for (const [k, re] of [['kitchen', /Alergij[^<]*: [^<]+ — [^<]+/], ['rooming', /noćenja: \d+/]]) {
+    const [dl] = await Promise.all([page.waitForEvent('download'), page.locator(`[data-dx-xlsx=${k}]`).click()]);
+    const f = unzip(readFileSync(await dl.path())), sheets = Object.keys(f).filter((n) => /worksheets\/sheet\d+\.xml/.test(n)).map((n) => f[n]).join('\n');
+    expect(re.test(sheets), `${k}: the foot lines are in the Excel file`);
+  }
+});

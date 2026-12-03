@@ -13,7 +13,7 @@ test('every sample traveller has a birth date that gives exactly their age on th
   const pax = recs.filter((r) => r.type === 'passenger'); assert.ok(pax.length > 120);
   const bad = [];
   for (const p of pax) {
-    const ref = start.get(p.planId) || [...start.values()][0];
+    const ref = start.get(p.id.replace(/_p\d+$/, '')) || start.get('pln_zlatibor');
     if (!/^\d{4}-\d{2}-\d{2}$/.test(p.birthDate || '')) { bad.push(`${p.id}: no birth date`); continue; }
     const a = ageOn(p.birthDate, ref); if (a !== p.age) bad.push(`${p.id}: ${p.birthDate} gives ${a}, age is ${p.age}`);
     if (taxBand(a, TAX_BANDS) !== taxBand(p.age, TAX_BANDS)) bad.push(`${p.id}: band differs`);

@@ -100,3 +100,8 @@ test('print setup: landscape by default, portrait for lists that ask (rooming, k
   const f = unzip(await writeXlsx([{ name: 'A', title: 'T', rows: [['a'], ['b']] }, { name: 'B', title: 'T', portrait: true, rows: [['a'], ['b']] }]));
   assert.match(f['xl/worksheets/sheet1.xml'], /orientation="landscape"/); assert.match(f['xl/worksheets/sheet2.xml'], /orientation="portrait"/);
 });
+
+import { brandName } from '../src/brand.js';
+test('brandName: the pages show the brand, documents keep the legal name', () => {
+  assert.equal(brandName('Super Tours d.o.o. — SUPER KAMP, Beograd'), 'SUPER KAMP'); assert.equal(brandName('Putokaz Travel d.o.o., Beograd'), 'Putokaz Travel d.o.o.'); assert.equal(brandName('Moja Agencija'), 'Moja Agencija'); assert.equal(brandName(''), ''); assert.equal(brandName(undefined), '');
+});
