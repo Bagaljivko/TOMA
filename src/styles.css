@@ -1262,7 +1262,7 @@ body.viewer { background: var(--bg); color: var(--text); margin: 0; }
 .print-doc { display: none; }
 @media print {
   @page { size: A4; margin: 15mm; }
-  html:has(> body > .print-doc) { color-scheme: light; --brand: #161616; --brand-strong: #000000; --brand-soft: #EDEDEA; --brand-line: #D5D5D0; --on-brand: #ffffff;  --accent: #E54D2E; --accent-strong: #C9391C; --accent-soft: #FCEDE9; --on-accent: #ffffff; --link: #C9391C;  --glass: rgba(255, 255, 255, .16); --side: #F1F1EE; --bg: #F7F7F5; --surface: #ffffff; --surface-2: #F1F1EE; --surface-3: #E9E9E5; --line: #E7E7E3; --line-strong: #D5D5D0;  --text: #161616; --text-2: #3D3D3A; --muted: #6B6B65; --faint: #A3A39D;  --bad: #CE2C31; --bad-soft: #FCEBEC; --warn: #AD5700; --warn-soft: #FDF1E4; --good: #18794E; --good-soft: #E6F4EC; --info: #0B68CB; --info-soft: #EAF2FC; } /* a dark-mode planner still prints black on white */
+  :root:has(> body > .print-doc) { color-scheme: light; --brand: #161616; --brand-strong: #000000; --brand-soft: #EDEDEA; --brand-line: #D5D5D0; --on-brand: #ffffff;  --accent: #E54D2E; --accent-strong: #C9391C; --accent-soft: #FCEDE9; --on-accent: #ffffff; --link: #C9391C;  --glass: rgba(255, 255, 255, .16); --side: #F1F1EE; --bg: #F7F7F5; --surface: #ffffff; --surface-2: #F1F1EE; --surface-3: #E9E9E5; --line: #E7E7E3; --line-strong: #D5D5D0;  --text: #161616; --text-2: #3D3D3A; --muted: #6B6B65; --faint: #A3A39D;  --bad: #CE2C31; --bad-soft: #FCEBEC; --warn: #AD5700; --warn-soft: #FDF1E4; --good: #18794E; --good-soft: #E6F4EC; --info: #0B68CB; --info-soft: #EAF2FC; } /* a dark-mode planner still prints black on white */
   html:has(> body > .print-doc), body.viewer, body:has(> .print-doc) { background: #fff !important; }
   html:has(> body > .print-doc), body:has(> .print-doc) { height: auto !important; overflow: visible !important; position: static !important; }
   body:has(> .print-doc) > *:not(.print-doc) { display: none !important; }
@@ -2135,7 +2135,7 @@ body.tour-bar .dm-frame { display: none; } /* the walkthrough's bar already says
   .cn-wide .cn-shot { max-width: 236px; } .cn-wide .cn-shot.phone { width: 236px; }
   .cn-col { max-width: 66ch; }
 }
-@media (max-width: 759px) { .cn-wide .cn-fig { display: none; } .cn-st .cn-path { display: none; } .cn-ex .tbl th, .cn-ex .tbl td { padding: 6px 7px; } .cn-ex:not(.end) { -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 22px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 22px), transparent); } }
+@media (max-width: 759px) { .cn-wide .cn-fig { display: none; } .cn-st .cn-path { display: none; } .cn-ex .tbl th, .cn-ex .tbl td { padding: 6px 7px; } } /* the edge fade on example tables comes from the shared fx-l / fx-r scroller fades (ui.js): only while the table overflows */
 /* a sheet opened from the full-screen map sits above it */
 body:has(.cn-ov) .sheet-back { z-index: 1400; }
 

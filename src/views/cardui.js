@@ -3,7 +3,7 @@
 // Texts come from i18n keys `${keyPrefix}.<field>` — n (title) s (sub) is pb pt tm no nx k d ex path; missing optional fields are skipped. Pictures: img/explain/<shot>-<l|d>-<sr|en>.jpg (scripts/connect-shots.mjs),
 // fetched lazily the first time (src/explainimg.js), not precached; a drawing (dashed = on hold, dotted = idea, solid = working) shows when there is no picture.
 import { t, getLang } from '../i18n.js';
-import { esc, icon, sheet, toast } from '../ui.js';
+import { esc, icon, sheet, toast, fadeOne } from '../ui.js';
 import { parseEx, factRows } from '../connect.js';
 import { explainImg, downloadSample, W as EXW } from '../explainimg.js';
 const EXH = 340; // the pictures are 472 × 340
@@ -85,7 +85,7 @@ export function cardSheet(o) {
     const g = e.target.closest('[data-cn-go]'); if (g) { leave(g.dataset.cnGo); return; }
     const d = e.target.closest('[data-cn-sample]'); if (d && !(await downloadSample(d.dataset.cnSample))) toast(t('cn.sampleErr'));
   });
-  s.el.querySelectorAll('.cn-ex').forEach((w) => { const fade = () => w.classList.toggle('end', w.scrollLeft + w.clientWidth >= w.scrollWidth - 2); w.addEventListener('scroll', fade, { passive: true }); requestAnimationFrame(fade); }); // the edge fade goes when the table is scrolled to its end
+  requestAnimationFrame(() => s.el.querySelectorAll('.cn-ex').forEach(fadeOne)); // sheets sit outside #views, so the shared edge fades need this first measure (scrolling is handled globally)
   fillShot(s.el, o);
   return s;
 }

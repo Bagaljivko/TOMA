@@ -133,3 +133,17 @@ await t('Povezivanja (phone 390): nothing runs past the right edge — the tease
   expect(r.tease !== null && r.tease <= r.w - 13 && r.sw <= r.w, 'teaser right edge ' + JSON.stringify(r));
   await page.locator('.cn-lists').scrollIntoViewIfNeeded().catch(() => {});
 });
+
+await t('Povezivanja explanations (phone 390): the example-table edge fade only shows while the table overflows and is not scrolled to its end', { ...PHONE }, async (page) => {
+  await go(page, '#/podesavanja/povezivanja'); let overflowing = 0, fits = 0;
+  for (const id of ['xls', 'mail', 'etur', 'nar']) {
+    await open(page, id); await page.waitForTimeout(200);
+    const r = await page.evaluate(() => { const w = document.querySelector('.sheet .cn-ex'); if (!w) return null; const m = () => getComputedStyle(w).maskImage || getComputedStyle(w).webkitMaskImage; return { over: w.scrollWidth > w.clientWidth + 1, masked: m() !== 'none' && m() !== '', w }; });
+    if (r) {
+      expect(r.masked === r.over, `${id}: fade only when it overflows (overflow ${r.over}, masked ${r.masked})`);
+      if (r.over) { overflowing++; await page.evaluate(() => { const w = document.querySelector('.sheet .cn-ex'); w.scrollLeft = w.scrollWidth; }); await page.waitForTimeout(150); expect(await page.evaluate(() => !document.querySelector('.sheet .cn-ex').classList.contains('fx-r')), `${id}: no right-edge fade once scrolled to the end`); } else fits++;
+    }
+    await close(page);
+  }
+  expect(overflowing + fits >= 2, 'at least two example tables were checked');
+});

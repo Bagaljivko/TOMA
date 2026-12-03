@@ -143,3 +143,21 @@ await t('documents look (QA): the Excel files carry the foot lines — tax count
     expect(re.test(sheets), `${k}: the foot lines are in the Excel file`);
   }
 });
+
+await t('print in dark mode: the PDF page margin is white, not the app\'s dark background', {}, async (page) => {
+  const { execFileSync } = await import('node:child_process'); const { writeFileSync, mkdtempSync } = await import('node:fs'); const { tmpdir } = await import('node:os'); const { join } = await import('node:path');
+  await page.goto(srv.base + '#/podaci'); await page.waitForFunction(() => window.__toma?.store.all('group').length); await page.waitForTimeout(400);
+  await page.evaluate(() => { window.print = () => {}; });
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await page.locator('[data-dx-print=manifest]').first().click(); await page.locator('.print-doc .dx-page').first().waitFor({ state: 'attached' });
+  await page.emulateMedia({ media: 'print', colorScheme: 'dark' });
+  const pdf = await page.pdf({ format: 'A4', printBackground: true, preferCSSPageSize: true });
+  const d = mkdtempSync(join(tmpdir(), 'toma-pdf-')); writeFileSync(join(d, 'a.pdf'), pdf);
+  execFileSync('pdftoppm', ['-r', '20', '-f', '1', '-l', '1', '-png', join(d, 'a.pdf'), join(d, 'p')]);
+  const { readdirSync, readFileSync } = await import('node:fs'); const png = readFileSync(join(d, readdirSync(d).find((f) => f.endsWith('.png'))));
+  const { inflateSync } = await import('node:zlib'); // top-left pixel: decode the first scanline
+  let o = 8, idat = [], w = 0, h = 0, ct = 0; while (o < png.length) { const n = png.readUInt32BE(o), ty = png.toString('ascii', o + 4, o + 8); if (ty === 'IHDR') { w = png.readUInt32BE(o + 8); h = png.readUInt32BE(o + 12); ct = png[o + 17]; } if (ty === 'IDAT') idat.push(png.subarray(o + 8, o + 8 + n)); o += 12 + n; }
+  const raw = inflateSync(Buffer.concat(idat)), bpp = ct === 2 ? 3 : ct === 6 ? 4 : 1; const px = raw.subarray(1, 1 + bpp); // filter byte, then pixel (0,0): unfiltered for the first row
+  expect(raw[0] <= 1 && px[0] > 240 && px[1] > 240 && px[2] > 240 || raw[0] === 0 && px[0] > 240, `page margin is white: filter ${raw[0]}, rgb ${[...px].join(',')} (${w}×${h})`);
+  await page.emulateMedia({ media: 'screen', colorScheme: 'light' }); await page.evaluate(() => document.querySelector('.print-doc')?.remove());
+});
