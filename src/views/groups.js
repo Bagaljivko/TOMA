@@ -7,7 +7,7 @@ import { field, formData } from '../fields.js';
 import { all, get, create, update, updateMany, removeMany, restore, undoTop, currentUser, local, pageSpace, dump } from '../store.js';
 import { hostedParentsUrl, revokeHostedParents } from '../hosted.js';
 import { t, tn } from '../i18n.js';
-import { pimg, esc, icon, fullName, layout, sheet, bindMenu, menu, toast, modKey, resizer, isTyping, fmtAgo, seg, onSeg, confirmSheet, meBtn, fmtDate, closeTopSheet } from '../ui.js';
+import { sampleTagHtml, pimg, esc, icon, fullName, layout, sheet, bindMenu, menu, toast, modKey, resizer, isTyping, fmtAgo, seg, onSeg, confirmSheet, meBtn, fmtDate, closeTopSheet } from '../ui.js';
 import { groupColor, groupPax, groupStatus, vehicleColor, hhmm, dateRange, planSummary } from '../model.js';
 import { validate } from '../schema.js';
 import { openProfile } from './profiles.js';
@@ -150,7 +150,7 @@ function overviewHtml() {
         const cities = [...new Set(s.pax.map((p) => get(p.pickupId)?.city).filter(Boolean))];
         return `<a class="tix-row lvl-${s.level}" role="listitem" href="#/grupe/${g.id}" data-g-id="${g.id}" style="--c:${groupColor(g)}">
           <span class="tix-code"><b>${esc(g.code || '')}</b><small>${esc(t('group.kind.' + g.kind))}</small></span>
-          <span class="tix-name">${g.photo ? `<img ${pimg(g.photo, '64px')} alt="" loading="lazy" decoding="async">` : `<i class="tix-ph"></i>`}<span><b>${esc(g.name)}</b><small>${esc(cities.join(', '))} → ${esc(hotel?.name || '—')}</small></span></span>
+          <span class="tix-name">${g.photo ? `<img ${pimg(g.photo, '64px')} alt="" loading="lazy" decoding="async">` : `<i class="tix-ph"></i>`}<span><b>${esc(g.name)}</b>${sampleTagHtml(g, t('sm.tag'), t('sm.tagHint'))}<small>${esc(cities.join(', '))} → ${esc(hotel?.name || '—')}</small></span></span>
           <span class="tix-dep"><small>${esc(t('groups.col.dep'))}</small>${hhmm(s.departure)}</span>
           <span class="tix-pax"><small>${esc(t('groups.col.pax'))}</small>${s.pax.length}</span>
           <span class="tix-veh">${s.vehicles.map((v) => `<i class="vmini" style="--c:${vehicleColor(v)}" title="${esc(v.name)}">V${v.order + 1}</i>`).join('') || '<span class="muted">—</span>'}</span>
@@ -168,7 +168,7 @@ const gview = () => (local.get('groups-view', 'list') === 'cards' ? 'cards' : 'l
 function cardHtml(g, s, statusLabel) {
   const hotel = get(g.hotelId), cities = [...new Set(s.pax.map((p) => get(p.pickupId)?.city).filter(Boolean))];
   return `<a class="gpc lvl-${s.level}" role="listitem" href="#/grupe/${g.id}" data-g-id="${g.id}" style="--c:${groupColor(g)}">
-    <span class="gc-ph">${g.photo ? `<img ${pimg(g.photo, '(max-width: 600px) 50vw, 280px')} alt="" loading="lazy" decoding="async">` : ''}<span class="gc-shade"></span><span class="glass gc-pill">${esc(g.code || '')} · ${esc(t('group.kind.' + g.kind))}</span><b>${esc(g.name)}</b></span>
+    <span class="gc-ph">${g.photo ? `<img ${pimg(g.photo, '(max-width: 600px) 50vw, 280px')} alt="" loading="lazy" decoding="async">` : ''}<span class="gc-shade"></span><span class="glass gc-pill">${esc(g.code || '')} · ${esc(t('group.kind.' + g.kind))}${g.sample === true ? ' · ' + esc(t('sm.tag')) : ''}</span><b>${esc(g.name)}</b></span>
     <span class="gc-b"><small>${esc(cities.join(', '))} → ${esc(hotel?.name || '—')}</small>
       <span class="gc-n"><span><b>${s.pax.length}</b> ${esc(tn('groups.kpi.pax', s.pax.length))}</span><span><b class="mono">${hhmm(s.departure)}</b> ${esc(t('groups.col.dep').toLowerCase())}</span></span>
       <span class="gc-f"><span class="tix-guide" data-act="pickGuide" data-gid="${g.id}">${s.guide ? `${s.guide.photo ? `<img src="${esc(s.guide.photo)}" alt="" loading="lazy">` : ''}<span>${esc(s.guide.name)}</span>` : `<i class="tix-noguide">+</i><span class="warn-t">${esc(t('groups.st.noGuide'))}</span>`}</span><span class="tix-status st-${s.level}"><i></i>${esc(statusLabel(s))}</span></span></span>
@@ -184,7 +184,7 @@ function drawGroups() {
     const cities = [...new Set(pax.map((p) => get(p.pickupId)?.city).filter(Boolean))];
     return `<button type="button" class="gcard ${g.id === gid ? 'on' : ''}" data-g-id="${g.id}" style="--c:${groupColor(g)}">
       <span class="gbar"></span>
-      <span class="gmain"><span class="gtop"><span class="tag soft">${esc(t('group.kind.' + g.kind))}</span><b class="gcount">${pax.length}</b></span>
+      <span class="gmain"><span class="gtop"><span class="tag soft">${esc(t('group.kind.' + g.kind))}</span>${sampleTagHtml(g, t('sm.tag'), t('sm.tagHint'))}<b class="gcount">${pax.length}</b></span>
         <b class="gname">${esc(g.name)}</b>
         <small>${icon('pin')}${esc(cities.join(', '))} → ${esc(get(g.hotelId)?.name || '—')}</small>
         <span class="gstats">${kids ? `<span>${icon('child')}${esc(tn('groups.kids', kids))}</span>` : ''}${fams ? `<span>${icon('family')}${esc(tn('groups.families', fams))}</span>` : ''}<span>${icon('user')}${esc(g.contact)}</span></span>

@@ -7,6 +7,8 @@ export const $ = (s, root = document) => root.querySelector(s);
 export const $$ = (s, root = document) => [...root.querySelectorAll(s)];
 const ESC = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
 export const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ESC[c]);
+/** SM: the small "Primer" tag on a record that belongs to the sample (invented data, this device only). Empty for a real record. `t` is passed in to keep ui.js free of the texts module. */
+export const sampleTagHtml = (rec, label, hint = '') => (rec && rec.sample === true ? `<span class="tag soft sample-tag" data-sample-tag title="${esc(hint)}">${esc(label)}</span>` : '');
 /** Attributes for a sample place photo: the small thumbnail where a small picture is enough, the WebP sizes for big ones; the original stays as `src` (any other picture: just src). */
 export function pimg(src, sizes = '100vw') {
   const m = /^img\/places\/([\w-]+)\.jpg$/.exec(src || '');

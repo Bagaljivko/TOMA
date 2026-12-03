@@ -45,7 +45,8 @@ export function startSync({ onApplied } = {}) {
   const sp = space();
   const drive = createDrive({ token: (force) => getToken({ force, silent: true }), space: sp });
   const storeAdapter = {
-    records: () => store.dump().filter((r) => !store.isSample(r)), // the sample is device-only: not counted as "what is here" (deletions, the mass-delete share) mine: store.mine, outbox: store.outbox, clearOutbox: store.clearOutbox,
+    // the sample is device-only: not counted as "what is here" (deletions, the mass-delete share)
+    records: () => store.dump().filter((r) => !store.isSample(r)), mine: store.mine, outbox: store.outbox, clearOutbox: store.clearOutbox,
     applyRemote: store.applyRemote, touch: store.touch, purge: store.purge, reload: store.reload, reloadIds: store.reloadIds,
   };
   const state = { get: (k, d) => local.get(spaceKey(k, sp), d), set: (k, v) => local.set(spaceKey(k, sp), v), del: (k) => local.del(spaceKey(k, sp)) };

@@ -11,6 +11,7 @@
 // passengers, rooms, plans) and every write is queued in the "outbox" for sync.js. Views never touch IndexedDB.
 import { NS } from './config.js';
 import { upgradeSeed } from './seedupgrade.js';
+import { recordsToCopy, wasInSample, oldSyncKeys } from './samplemigrate.js';
 import { UNSCOPED, REF_KEYS, STARTER_REV, tripsOf, nextOrder, ownerOf, refOwner, context, pickCurrent, allowedInArchive } from './trips.js';
 
 // ONE space on each device (SM, "sample as data"): the planner's data. The sample agency ("Primer") is ordinary records of that space carrying `sample: true`:
@@ -185,10 +186,48 @@ const f0 = (f) => f.type;
 function readonly(type, trip) { events.dispatchEvent(new CustomEvent('readonly', { detail: { type, trip } })); }
 
 // ---------------- public API ----------------
+// ---------------- one-time move from the old sample space (SM) ----------------
+const idbList = async () => { try { return indexedDB.databases ? (await indexedDB.databases()).map((d) => d.name) : null; } catch { return null; } };
+/** Open an OLD database only if it exists (never creates one): by name list when the browser has it, else by opening and cancelling the upgrade a new database would need. */
+async function openOld(name, list) {
+  if (list && !list.includes(name)) return null;
+  return new Promise((resolve) => {
+    let fresh = false; const req = indexedDB.open(name);
+    req.onupgradeneeded = () => { fresh = true; req.transaction.abort(); };
+    req.onsuccess = () => resolve(fresh ? null : req.result); req.onerror = () => resolve(null); req.onblocked = () => resolve(null);
+  });
+}
+const readOld = (db, store) => new Promise((resolve) => { try { const os = db.transaction(store).objectStore(store); const k = os.getAllKeys(), v = os.getAll(); v.onsuccess = () => resolve({ keys: k.result || [], vals: v.result || [] }); v.onerror = () => resolve({ keys: [], vals: [] }); } catch { resolve({ keys: [], vals: [] }); } });
+/** Once per device: a device that was in the OLD sample space brings its sample (and what the person did in it) into the single space as `sample: true`; a device that was in real data just forgets the old sample. */
+export async function migrateSampleSpace() {
+  if (ls.get('sample-migrated', 0)) return 0;
+  let copied = 0;
+  try {
+    const inSample = wasInSample(ls.get('demo', true)), list = await idbList();
+    if (ls.get('sample-on', null) === null) ls.set('sample-on', inSample);
+    const old = await openOld(NS, list);
+    if (old && inSample) {
+      const { vals } = await readOld(old, 'records'), metaK = await readOld(old, 'meta');
+      const db = await open(), have = new Set(await reqP(db.transaction('records').objectStore('records').getAllKeys()));
+      const recs = recordsToCopy(vals, have);
+      if (recs.length) { const tx = db.transaction('records', 'readwrite'); recs.forEach((r) => tx.objectStore('records').put(r)); await done(tx); copied = recs.length; }
+      for (const [i, k] of metaK.keys.entries()) if ((k === 'seeded' || k === 'seedVersion') && !(await getMeta(k))) await setMeta(k, metaK.vals[i]);
+      // kept recordings / call texts of the old sample: the rows move over (add-if-absent)
+      const oa = await openOld(`${NS}-audio-demo`, list); if (oa) { const { keys, vals: bl } = await readOld(oa, 'clips'); for (const [i, k] of keys.entries()) if (!(await audioGet(k))) await audioPut(k, bl[i]); oa.close(); }
+      const ot = await openOld(`${NS}-text-demo`, list); if (ot) { const { keys, vals: tx2 } = await readOld(ot, 'tx'); for (const [i, k] of keys.entries()) if (!(await textGet(k))) await textPut(k, tx2[i]); ot.close(); }
+    }
+    old?.close();
+    for (const k of oldSyncKeys(ls.keys('demo-sync-'))) ls.del(k); // the old sample space's sync state (the Drive folder "TOMA – Primer" stays as it is)
+    ls.set('sample-migrated', 1); // last: a run cut off half way starts over (every step is add-if-absent)
+  } catch (e) { console.error('sample migration failed', e); }
+  return copied;
+}
+
 /** Load everything into memory. seed() → array of { type, ...fields } used once on a fresh device. */
 let seedV = 1;
 export async function initStore({ seed, seedVersion = seedV } = {}) {
   seedV = seedVersion; JR.steps.length = 0; JR.redo.length = 0; JR.open = null; // a new store (first start, a reset) has nothing to undo
+  await migrateSampleSpace(); // once per device: the old sample space becomes sample records of the one space
   const db = await open();
   const all = await reqP(db.transaction('records').objectStore('records').getAll());
   clearCache();

@@ -5,6 +5,7 @@
 
 import { demoTrips } from './demo2.js';
 import { key as hotelKey } from './hotelcat.js';
+import { UNSCOPED } from './trips.js';
 
 function rng(seed) { return () => { seed |= 0; seed = (seed + 0x6d2b79f5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 
@@ -226,7 +227,7 @@ export function seedData(today = new Date()) {
   add('import', { id: 'imp_2', kind: 'passengers', file: 'Spisak putnika Zlatibor.xlsx', rows: 121, accepted: 120, at: noon - 5 * 864e5, order: 1 });
   add('import', { id: 'imp_3', kind: 'rooming', file: 'rooming-hotel-olimp.jpg', rows: 26, accepted: 24, at: noon - 4 * 864e5, order: 2 });
 
-  return out;
+  return out.map((r) => (r.type === 'plan' || UNSCOPED.includes(r.type) || r.planId ? r : { ...r, planId: PLAN_ID })); // every record names its trip: the plan is a trip (trip: 1) now, not the 'home' plan older records fall back to
 }
 
 /** Rows "extracted" from an uploaded file in stage 1 (no real parsing / OCR yet). */

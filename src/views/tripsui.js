@@ -4,7 +4,7 @@ import { all, allTrips, trips, tripOf, currentTripId, setTrip, deleteTrip, curre
 import { archiveTrip, restoreTrip } from '../analytics.js';
 import { eraseRecs, nudgeRecs } from '../recs.js';
 import { t, tn } from '../i18n.js';
-import { esc, icon, sheet, toast, menu, fmtDate } from '../ui.js';
+import { esc, icon, sheet, toast, menu, fmtDate, sampleTagHtml } from '../ui.js';
 import { buildTemplate, readCopy } from '../plancopy.js';
 import { openAsNewTrip, blankTrip } from '../tripnew.js';
 
@@ -36,7 +36,7 @@ function card(plan, c, cur) {
   const g = c.g.get(plan.id) || 0, p = c.p.get(plan.id) || 0;
   const suggest = !plan.archived && st.key === 'over' && st.since > SUGGEST_DAYS;
   return `<div class="set-row trip-card${plan.id === cur ? ' on' : ''}" data-trip="${esc(plan.id)}">
-    <div class="set-t"><b>${esc(name)}</b><small>${esc([plan.destination, when].filter(Boolean).join(' · '))}</small>
+    <div class="set-t"><b>${esc(name)}${sampleTagHtml(plan, t('sm.tag'), t('sm.tagHint'))}</b><small>${esc([plan.destination, when].filter(Boolean).join(' · '))}</small>
       <small>${esc(t('tr.counts', { g: `${g} ${tn('tr.groups', g).replace(/^\d+ /, '')}`, p: `${p} ${tn('tr.pax', p).replace(/^\d+ /, '')}` }))} · ${esc(stTxt)}</small>
       ${suggest ? `<small class="trip-suggest">${esc(t('tr.suggest', { n: SUGGEST_DAYS }))} <button type="button" class="linkbtn" data-act="archive">${esc(t('tr.archiveAct'))}</button></small>` : ''}</div>
     <div class="trip-act">${plan.id === cur ? `<span class="tag">${esc(t('tr.openNow'))}</span>` : `<button type="button" class="btn small" data-act="open">${esc(t('tr.open'))}</button>`}
