@@ -18,7 +18,7 @@ const view = {
   layoutChanged() {},
   render() {
     if (!root) return;
-    root.innerHTML = `<header class="vh"><button type="button" class="icon-btn back" data-act="back" aria-label="${esc(t('guide.back'))}">${icon('chevL')}</button><div class="vh-t"><h1>${esc(t('guide.title'))}</h1><p class="sub">${esc(t('guide.sub'))}</p></div></header>
+    root.innerHTML = `<header class="vh"><button type="button" class="icon-btn back" data-act="back" aria-label="${esc(t('how.back'))}">${icon('chevL')}</button><div class="vh-t"><h1>${esc(t('how.title'))}</h1><p class="sub">${esc(t('how.sub'))}</p></div></header>
       <div class="pane-scroll page how-page"><div class="set-group">${GUIDE.map((g) => `<button type="button" class="set-row btnrow" data-guide="${g.id}"><span class="set-ic">${icon(g.icon)}</span><div class="set-t"><b>${esc(t(`guide.${g.id}.n`))}</b><small>${esc(t(`guide.${g.id}.tour`))}</small></div>${icon('chevR', 'dim')}</button>`).join('')}</div></div>`;
   },
 };

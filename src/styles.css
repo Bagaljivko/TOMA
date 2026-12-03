@@ -2127,3 +2127,4 @@ body:has(.cn-ov) .sheet-back { z-index: 1400; }
 .how-page .set-row small { white-space: normal; }
 @media (max-width: 759px) { .tour-ex span { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; } .how-page .set-row small { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; } }
 .how-page .set-group { max-width: 720px; }
+.tour-card.c1 .tour-ex { display: none; } .tour-card.c2 .tour-ml[data-g] { display: none; }

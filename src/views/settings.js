@@ -129,7 +129,7 @@ function mainPage(a, s, me) {
           ${setRow({ href: '#/podesavanja/napredno', ic: icon('sliders'), label: t('set.advRow') })}
         </div></section>
         <section class="set-sec"><div class="set-group">
-          ${setRow({ href: '#/kako-radi', ic: icon('list'), label: t('guide.row'), hint: t('guide.rowSub') })}
+          ${setRow({ href: '#/kako-radi', ic: icon('list'), label: t('how.row'), hint: t('how.rowSub') })}
           ${setRow({ act: 'tour', ic: icon('play'), label: t('tour.title'), hint: t('tour.offerSub') })}
           ${setRow({ href: '#/podesavanja/povezivanja', ic: icon('link'), label: t('cn.row'), hint: t('cn.rowSub') })}
         </div></section>

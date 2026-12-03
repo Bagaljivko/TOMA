@@ -1,12 +1,14 @@
 // Screen guide (K): every main screen has its card in Serbian and English, inside the word limits, with a real example, no roadmap ids, no Cyrillic, and its four pictures.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { GUIDE, GUIDE_IDS } from '../src/guidelist.js';
 import { LIMITS, words, parseEx } from '../src/connect.js';
 import { DICTS } from '../src/i18n.js';
+import srGuide from '../src/i18n-guide.sr.js';
+import enGuide from '../src/i18n-guide.en.js';
 
-const REQUIRED = ['n', 's', 'is', 'pb', 'pt', 'tm', 'no', 'nx', 'd', 'path', 'tour']; // ('k' = what is needed, only where something really is; 'pre' = what comes first, only where something does)
+const REQUIRED = ['n', 's', 'is', 'pb', 'pt', 'tm', 'no', 'd', 'path', 'tour']; // 'nx' only where the next step is not built yet // ('k' = what is needed, only where something really is; 'pre' = what comes first, only where something does)
 const LANGS = ['sr', 'en'];
 
 test('the guide covers the agreed screens, each with a screen to open', () => {
@@ -16,8 +18,8 @@ test('the guide covers the agreed screens, each with a screen to open', () => {
 });
 test('every card has all its texts in sr and en, plus the "Više o …" link and the page texts', () => {
   for (const l of LANGS) {
-    for (const g of GUIDE) { for (const k of REQUIRED) assert.ok(DICTS[l][`guide.${g.id}.${k}`], `${l} guide.${g.id}.${k}`); assert.ok(DICTS[l][`guide.more.${g.id}`], `${l} guide.more.${g.id}`); }
-    for (const k of ['title', 'sub', 'row', 'rowSub', 'tourLink', 'exLabel']) assert.ok(DICTS[l][`guide.${k}`], `${l} guide.${k}`);
+    for (const g of GUIDE) { for (const k of REQUIRED) assert.ok(DICTS[l][`guide.${g.id}.${k}`], `${l} guide.${g.id}.${k}`); assert.ok(DICTS[l][`how.more.${g.id}`], `${l} how.more.${g.id}`); }
+    for (const k of ['title', 'sub', 'row', 'rowSub', 'tourLink', 'exLabel']) assert.ok(DICTS[l][`how.${k}`], `${l} how.${k}`);
   }
   assert.notEqual(DICTS.sr['guide.sobe.is'], DICTS.en['guide.sobe.is']);
 });
@@ -54,6 +56,7 @@ test('"Sledeći korak" only for roadmap items that are decided or in progress; a
   const road = JSON.parse(readFileSync(new URL('../.toma/roadmap.json', import.meta.url), 'utf8')), byId = new Map();
   (function walk(x) { if (Array.isArray(x)) x.forEach(walk); else if (x && typeof x === 'object') { if (x.id && x.status !== undefined) byId.set(x.id, x); Object.values(x).forEach(walk); } })(road);
   for (const g of GUIDE) {
+    if (!DICTS.sr[`guide.${g.id}.nx`]) continue; // no next step (already built)
     const item = byId.get(g.rid); assert.ok(item, `${g.id}: roadmap item ${g.rid} exists`);
     const proposed = /^proposed/i.test(String(item.status || ''));
     for (const l of LANGS) {
@@ -62,4 +65,12 @@ test('"Sledeći korak" only for roadmap items that are decided or in progress; a
       else assert.equal(head, '', `${l} ${g.id}: ${g.rid} is ${item.status} — it may say "Sledeći korak"`);
     }
   }
+});
+
+test('no key of the screen guide overwrites a key another dictionary defines (guide.title is the group-guide sheet title: the guide page once renamed it)', () => {
+  const dir = new URL('../src/', import.meta.url);
+  const others = readdirSync(dir).filter((f) => /^i18n.*\.js$/.test(f) && !/^i18n-guide\./.test(f)).map((f) => readFileSync(new URL(f, dir), 'utf8')).join('\n');
+  const mine = [...Object.keys(srGuide), ...Object.keys(enGuide)];
+  const clash = mine.filter((k) => others.includes(`'${k}':`) || others.includes(`"${k}":`));
+  assert.deepEqual(clash, [], 'keys already defined elsewhere');
 });

@@ -69,9 +69,16 @@ function place() {
     const top = Math.max(top0 + 4, r.top - pad), left = Math.max(4, r.left - pad), tall = r.height + pad * 2 > vh * 0.5, w = Math.min(r.width + pad * 2, vw - left - 4);
     const h = tall ? Math.round(vh * 0.4) : Math.min(r.height + pad * 2, vh - top - 4); // a tall element (a map, a long block): only its top is lit, the card sits below
     Object.assign(hole.style, { display: 'block', top: top + 'px', left: left + 'px', width: w + 'px', height: h + 'px' });
-    const cw = Math.min(360, vw - 24), ch = card.offsetHeight || 180, phone = layout() === 'phone';
-    let cx, cy;
-    if (phone) { cx = 12; cy = tall ? vh - ch - 12 - 70 : r.top + r.height / 2 > vh / 2 ? Math.max(12, top - ch - 12) : Math.min(vh - ch - 12, top + h + 12); if (cy < 12 || cy + ch > vh - 12) cy = vh - ch - 12 - 70; }
+    const cw = Math.min(360, vw - 24), phone = layout() === 'phone';
+    let ch = card.offsetHeight || 180, cx, cy;
+    if (phone) {
+      const where = () => { cx = 12; cy = tall ? vh - ch - 12 - 70 : r.top + r.height / 2 > vh / 2 ? Math.max(12, top - ch - 12) : Math.min(vh - ch - 12, top + h + 12); if (cy < 12 || cy + ch > vh - 12) cy = vh - ch - 12 - 70; };
+      const covers = () => cy < top + h && cy + ch > top;
+      for (const c of ['', 'c1', 'c2']) { // the screen guide's example and "Više" link never cost the spotlight: when the card would sit on the lit element, drop the example box first, then the link (both stay on the page "Kako agencija radi u TOMI")
+        card.classList.remove('c1', 'c2'); if (c) card.classList.add(c === 'c2' ? 'c1' : c, c);
+        ch = card.offsetHeight || 180; where(); if (!covers()) break;
+      }
+    }
     else {
       cx = r.right + 16 + cw < vw ? r.right + 16 : r.left - 16 - cw > 0 ? r.left - 16 - cw : Math.min(vw - cw - 12, Math.max(12, r.left));
       cy = Math.min(vh - ch - 12, Math.max(12, r.right + 16 + cw < vw || r.left - 16 - cw > 0 ? r.top : r.bottom + 12 + ch < vh ? r.bottom + 12 : r.top - ch - 12));
@@ -94,16 +101,16 @@ async function show(i) {
   if (step.trip && currentTripId() !== step.trip) { setTrip(step.trip); await new Promise((r) => setTimeout(r, 120)); } // the walk follows the sample's own trips
   if (location.hash.split('?')[0] !== want) state.go(want);
   const card = state.root.querySelector('.tour-card');
-  card.classList.add('busy'); // the old card and its spotlight disappear AT ONCE: never stale text, never a hole on the wrong thing while the next screen is found
+  card.classList.remove('c1', 'c2'); card.classList.add('busy'); // the old card and its spotlight disappear AT ONCE: never stale text, never a hole on the wrong thing while the next screen is found
   state.root.querySelector('.tour-hole').style.display = 'none';
   const el = await wait(step);
   if (!state || state.i !== i) return;
   el?.scrollIntoView({ block: el.getBoundingClientRect().height > innerHeight * 0.5 ? 'start' : 'center', behavior: 'instant' }); // a tall list is shown from its top, not from its middle
   state.el = el; state.had = !!el; state.retry = 0;
   card.innerHTML = `<div class="tour-top"><span class="tour-n">${i + 1}/${stepsOf().length}</span><button type="button" class="icon-btn" data-tour="close" aria-label="${esc(t('tour.skip'))}">${icon('x')}</button></div>
-    <h3>${esc(t(`tour.${step.key}.t`))}</h3><p>${esc(t(`tour.${step.key}.d`))}</p>${guideAt(i) ? `<div class="tour-ex"><small>${esc(t('guide.exLabel'))}</small><span>${esc(t(`guide.${guideAt(i)}.tour`))}</span></div><button type="button" class="tour-ml" data-tour="guide" data-g="${guideAt(i)}">${esc(t(`guide.more.${guideAt(i)}`))}${icon('chevR')}</button>` : ''}
+    <h3>${esc(t(`tour.${step.key}.t`))}</h3><p>${esc(t(`tour.${step.key}.d`))}</p>${guideAt(i) ? `<div class="tour-ex"><small>${esc(t('how.exLabel'))}</small><span>${esc(t(`guide.${guideAt(i)}.tour`))}</span></div><button type="button" class="tour-ml" data-tour="guide" data-g="${guideAt(i)}">${esc(t(`how.more.${guideAt(i)}`))}${icon('chevR')}</button>` : ''}
     <div class="tour-dots" aria-hidden="true">${stepsOf().map((_, k) => `<i class="${k === i ? 'on' : ''}"></i>`).join('')}</div>
-    ${i === stepsOf().length - 1 ? `<button type="button" class="tour-ml" data-tour="howto">${esc(t('guide.tourLink'))}${icon('chevR')}</button>` : ''}${i === stepsOf().length - 1 && state.id === 'first' ? `<button type="button" class="btn tour-more" data-tour="more">${esc(t('tour.moreGo'))}</button>` : ''}<div class="tour-f"><button type="button" class="btn ghost" data-tour="skip">${esc(t('tour.skip'))}</button><span></span>${i ? `<button type="button" class="btn" data-tour="back">${esc(t('tour.back'))}</button>` : ''}<button type="button" class="btn primary" data-tour="next">${esc(i === stepsOf().length - 1 ? t('tour.done') : t('tour.next'))}</button></div>`;
+    ${i === stepsOf().length - 1 ? `<button type="button" class="tour-ml" data-tour="howto">${esc(t('how.tourLink'))}${icon('chevR')}</button>` : ''}${i === stepsOf().length - 1 && state.id === 'first' ? `<button type="button" class="btn tour-more" data-tour="more">${esc(t('tour.moreGo'))}</button>` : ''}<div class="tour-f"><button type="button" class="btn ghost" data-tour="skip">${esc(t('tour.skip'))}</button><span></span>${i ? `<button type="button" class="btn" data-tour="back">${esc(t('tour.back'))}</button>` : ''}<button type="button" class="btn primary" data-tour="next">${esc(i === stepsOf().length - 1 ? t('tour.done') : t('tour.next'))}</button></div>`;
   card.classList.remove('busy'); state.busy = false;
   place(); card.classList.remove('in'); void card.offsetWidth; card.classList.add('in'); // measured first, then shown: opacity + a small slide only
   card.querySelector('[data-tour=next]').focus({ preventScroll: true });

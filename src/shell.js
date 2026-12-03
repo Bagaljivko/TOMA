@@ -39,7 +39,7 @@ export function openPalette(go) {
     { ic: 'star', label: t('ex.try'), run: () => tryPrimer() },
     { ic: 'link', label: t('cn.title'), run: () => go('#/podesavanja/povezivanja') },
     { ic: 'info', label: t('fq.menu'), run: faqSheet },
-    { ic: 'list', label: t('guide.title'), run: () => go('#/kako-radi') },
+    { ic: 'list', label: t('how.title'), run: () => go('#/kako-radi') },
     ...(demoMode() ? [{ ic: 'undo', label: t('ex.reset'), run: resetPrimer }, { ic: 'back', label: t('ex.leave'), run: leavePrimer }] : []),
     { ic: 'play', label: t('tour.title'), run: () => startTour(go) },
     { ic: 'play', label: t('tour.moreTitle'), run: () => startTour(go, 'more') },

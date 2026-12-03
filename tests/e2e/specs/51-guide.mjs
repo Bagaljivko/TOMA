@@ -67,3 +67,27 @@ await t('screen guide: tour stops show ONE real agency line and "Više o …"; t
     expect((await p.locator('.tour').count()) === 0 || (await p.locator('.tour.out').count()) > 0, 'the walk ended');
   }
 });
+
+await t('screen guide: the group-guide sheet ("Dodeli vodiča") keeps its own title — the guide page did not rename it', { ...DESK }, async (page) => {
+  await go(page, '#/grupe/grp_skola?guide=1');
+  const s = page.locator('.sheet'); await s.waitFor();
+  expect(/Vodič grupe/.test(await s.locator('h2, .sheet-t, header').first().innerText()), 'the sheet title is "Vodič grupe": ' + (await s.innerText()).slice(0, 60));
+});
+
+await t('screen guide: on a phone the tour card never covers more of the lit element than it did without the example and the "Više" link (390×844 and 360×640, every stop of the first tour)', { ...DESK }, async (page, ctx) => {
+  for (const vp of [{ width: 390, height: 844 }, { width: 360, height: 640 }]) {
+    const p = await (await ctx.browser().newContext({ ...devices['iPhone 13'], viewport: vp, serviceWorkers: 'block' })).newPage();
+    await p.goto(srv.base + '#/podesavanja/o-aplikaciji'); await p.waitForFunction(() => window.__toma?.store.all('group').length);
+    await p.locator('[data-act=tour]').click(); const card = p.locator('.tour-card');
+    const over = () => p.evaluate(() => { const c = document.querySelector('.tour-card').getBoundingClientRect(), h = document.querySelector('.tour-hole'), r = h.getBoundingClientRect(); if (getComputedStyle(h).display === 'none') return 0; return Math.max(0, Math.min(c.bottom, r.bottom) - Math.max(c.top, r.top)) * (Math.min(c.right, r.right) > Math.max(c.left, r.left) ? 1 : 0); });
+    const total = Number((await card.locator('.tour-n').innerText().catch(async () => { await card.waitFor(); return card.locator('.tour-n').innerText(); })).split('/')[1]);
+    for (let i = 1; i <= total; i++) {
+      await p.waitForFunction((i) => document.querySelector('.tour-n')?.textContent.startsWith(i + '/') && !document.querySelector('.tour-card.busy'), i, { timeout: 8000 });
+      await p.waitForTimeout(350); const now = await over();
+      await p.addStyleTag({ content: '.tour-ex, .tour-ml { display: none !important; }' }).then(() => p.evaluate(() => dispatchEvent(new Event('resize')))); await p.waitForTimeout(350);
+      const base = await over(); await p.evaluate(() => { document.querySelectorAll('style').forEach((s) => { if (/tour-ex, \.tour-ml \{ display: none !important/.test(s.textContent)) s.remove(); }); dispatchEvent(new Event('resize')); });
+      expect(now <= base + 2, `${vp.width}×${vp.height} stop ${i}/${total}: the card covers ${Math.round(now)} px of the lit element (${Math.round(base)} px without the example and the link)`);
+      await card.locator('[data-tour=next]').click();
+    }
+  }
+});
