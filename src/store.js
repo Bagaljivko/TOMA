@@ -11,13 +11,16 @@
 // passengers, rooms, plans) and every write is queued in the "outbox" for sync.js. Views never touch IndexedDB.
 import { NS } from './config.js';
 import { upgradeSeed } from './seedupgrade.js';
-import { UNSCOPED, STARTER_REV, tripsOf, nextOrder, ownerOf, refOwner, context, pickCurrent, allowedInArchive } from './trips.js';
+import { UNSCOPED, REF_KEYS, STARTER_REV, tripsOf, nextOrder, ownerOf, refOwner, context, pickCurrent, allowedInArchive } from './trips.js';
 
-// Two spaces on each device: the demo plan (for showing TOMA to someone) and the planner's real data. They never mix:
-// switching only changes which database is open. The demo keeps the original database name (it always held the sample);
-// real data has its own. Sync (step 11) only ever touches the real space.
-export const demoMode = () => ls.get('demo', true) !== false;
-const dbName = () => (demoMode() ? NS : `${NS}-data`);
+// ONE space on each device (SM, "sample as data"): the planner's data. The sample agency ("Primer") is ordinary records of that space carrying `sample: true`:
+// switched on = they are inserted through this file, switched off = exactly those records (and their kept audio / text) are deleted. They stay on THIS device:
+// a sample record is never queued for upload (persist), never in `mine()` / `outbox()`, and the tombstone of one carries the flag. Every feature works on them as on any record.
+/** Is the sample switched on (device preference `sample-on`)? A device that never chose follows the old `demo` choice (a new device starts in the sample). */
+export const sampleOn = () => { const v = ls.get('sample-on', null); return v === null ? ls.get('demo', true) !== false : v === true; };
+export const demoMode = sampleOn; // the old name: "the sample is on" (what the Primer strip, the tour and the settings switch ask)
+export const isSample = (r) => !!(r && r.sample === true);
+const dbName = () => `${NS}-data`;
 const DB_VERSION = 2; // 2: 'mine' — ids of records this device ever changed (sync uploads them)
 const cache = new Map();
 // ---------------- trips (N9): which trip a record belongs to — rules in trips.js, nothing is rewritten on disk ----------------
@@ -57,7 +60,7 @@ const sawGet = (r, id) => { if (r) readLog.add(r.type); else if (id) readLog.add
 export const resetReads = () => readLog.clear();
 let dataVer = 0, prefVer = 0;
 /** Changes whenever any record or device preference changes (a screen that was drawn at this stamp is still exactly right). */
-export const stampNow = () => `${dataVer}.${prefVer}.${demoMode()}`;
+export const stampNow = () => `${dataVer}.${prefVer}.${sampleOn()}`;
 
 // ---------------- device + user ----------------
 // Device preferences written by the app itself at start-up / in the background that no screen draws from: they do not count as a change (a tab keeps its drawing).
@@ -68,8 +71,8 @@ const ls = {
   del: (k) => { if (!QUIET.has(k)) prefVer++; try { localStorage.removeItem(`${NS}-${k}`); } catch {} },
   keys: (prefix = '') => { try { return Object.keys(localStorage).filter((k) => k.startsWith(`${NS}-${prefix}`)).map((k) => k.slice(NS.length + 1)); } catch { return []; } },
 };
-/** The space THIS page was opened in (fixed at load): another tab switching the sample on or off must not change where this tab sends things. */
-export const pageSpace = demoMode() ? 'demo' : 'real';
+/** The one space (kept for callers that name it: sync keys, hosted files). */
+export const pageSpace = 'real';
 export { ls as local }; // device-only preferences (language, theme, pane widths) — never synced
 
 export function deviceId() {
@@ -98,7 +101,7 @@ export function observe(rev) {
 // The planner's own recording of a take, kept on THIS device until it is processed (never synced, never in a link). A separate small IndexedDB so the main
 // database's version and migrations are untouched; named with the app's `toma` prefix. Every call fails soft (resolves null / false): audio is an extra, never a requirement.
 let audioDbp = null;
-export const audioDbName = (demo = demoMode()) => (demo ? `${NS}-audio-demo` : `${NS}-audio`); // v0.59: the sample's recordings never share a store with the real ones (a cut-off real call must not come back as a take inside the sample, or the reverse)
+export const audioDbName = () => `${NS}-audio`; // v0.59: the sample's recordings never share a store with the real ones (a cut-off real call must not come back as a take inside the sample, or the reverse)
 const audioDb = () => (audioDbp ||= new Promise((resolve, reject) => {
   const req = indexedDB.open(audioDbName(), 1);
   req.onupgradeneeded = () => { if (!req.result.objectStoreNames.contains('clips')) req.result.createObjectStore('clips'); };
@@ -114,7 +117,7 @@ export const audioKeys = () => audioTx('readonly', (s) => s.getAllKeys(), true);
 // The cleaned transcript of a call, kept on THIS device only (never synced, never in a copy / link / export), hidden behind "Ceo transkript" on the call card.
 // Same pattern as the audio store: a separate small IndexedDB, every call fails soft. Key = the note's id; value = { t, at, trip }.
 let textDbp = null;
-export const textDbName = (demo = demoMode()) => (demo ? `${NS}-text-demo` : `${NS}-text`); // the sample plan and the real data never share a store (a sweep in one would see none of the other's notes)
+export const textDbName = () => `${NS}-text`; // the sample plan and the real data never share a store (a sweep in one would see none of the other's notes)
 const textDb = () => (textDbp ||= new Promise((resolve, reject) => {
   const req = indexedDB.open(textDbName(), 1);
   req.onupgradeneeded = () => { if (!req.result.objectStoreNames.contains('tx')) req.result.createObjectStore('tx'); };
@@ -160,7 +163,7 @@ function persist(recs) {
   writing = writing.then(async () => {
     const db = await open();
     const tx = db.transaction(['records', 'outbox', 'mine'], 'readwrite');
-    for (const r of recs) { tx.objectStore('records').put(r); tx.objectStore('outbox').put(r.rev, r.id); tx.objectStore('mine').put(1, r.id); }
+    for (const r of recs) { tx.objectStore('records').put(r); if (isSample(r)) continue; tx.objectStore('outbox').put(r.rev, r.id); tx.objectStore('mine').put(1, r.id); } // a sample record (and the tombstone of one) stays on this device
     await done(tx);
   }).catch((e) => { console.error('store write failed', e); events.dispatchEvent(new CustomEvent('error', { detail: e })); });
   return writing;
@@ -190,14 +193,16 @@ export async function initStore({ seed, seedVersion = seedV } = {}) {
   const all = await reqP(db.transaction('records').objectStore('records').getAll());
   clearCache();
   for (const r of all) { put(r.id, r); observe(r.rev); }
-  if (!demoMode()) seed = null; // real data is never mixed with the sample
-  if (!all.length && seed && !(await getMeta('seeded'))) {
-    await insertMany(seed(), { by: 'seed' });
+  if (!sampleOn()) seed = null; // the sample is only made while it is switched on
+  const sampleSeed = seed && (() => seed().map((r) => ({ ...r, sample: true }))); // every sample record carries the flag (device-only, removed by "Primer: off")
+  if (seed && !all.length && !(await getMeta('seeded'))) {
+    await insertMany(sampleSeed(), { by: 'seed' });
     await setMeta('seeded', Date.now());
     await setMeta('seedVersion', seedVersion);
-  } else if (seed && all.length && (await getMeta('seeded')) && ((await getMeta('seedVersion')) || 0) < seedVersion) {
-    // this device has an older sample plan → bring in the new sample (photos, guides…), keeping every edit
-    const { replace, patch, insert } = upgradeSeed(cache, seed());
+  } else if (seed && (await getMeta('seeded')) && ((await getMeta('seedVersion')) || 0) < seedVersion) {
+    // this device has an older sample plan → bring in the new sample (photos, guides, tour…), keeping every edit; only the SAMPLE records are looked at
+    const mineSample = new Map([...cache].filter(([, r]) => isSample(r)));
+    const { replace, patch, insert } = upgradeSeed(mineSample, sampleSeed());
     const recs = [
       ...replace.map((r) => stamp(r, 'seed', false)),
       ...insert.map((r) => stamp({ ...r }, 'seed', true)),
@@ -207,6 +212,40 @@ export async function initStore({ seed, seedVersion = seedV } = {}) {
     if (recs.length) { persist(recs); await writing; }
     await setMeta('seedVersion', seedVersion);
   }
+}
+
+/** "Primer: on": the sample agency as ordinary records of this space, each marked `sample: true` (device-only). A record whose id already exists is left alone (real data is never overwritten). */
+export async function seedSample(seed, { version = seedV } = {}) {
+  await writing;
+  const list = seed().filter((r) => !cache.get(r.id)).map((r) => ({ ...r, sample: true }));
+  if (list.length) insertMany(list, { by: 'seed' });
+  await writing;
+  await setMeta('seeded', Date.now()); await setMeta('seedVersion', version);
+  ls.set('sample-on', true);
+  return list.length;
+}
+/** The records of the sample (including tombstones of deleted sample records) and how many of them were made or edited by the person. */
+export const sampleRecords = () => [...cache.values()].filter(isSample);
+export const sampleEdits = () => sampleRecords().filter((r) => !r.deleted && r.updatedBy !== 'seed').length;
+/** "Primer: off": delete exactly the records marked `sample: true` for good (no tombstone, so nothing is ever synced), with their kept audio and call text. Everything else is untouched. */
+export async function removeSample() {
+  await writing;
+  const recs = sampleRecords(), ids = recs.map((r) => r.id);
+  const kept = new Set(ids);
+  if (ids.length) {
+    const db = await open(), tx = db.transaction(['records', 'outbox', 'mine'], 'readwrite');
+    for (const id of ids) ['records', 'outbox', 'mine'].forEach((st) => tx.objectStore(st).delete(id));
+    await done(tx);
+    ids.forEach((id) => unput(id));
+  }
+  // kept clips / call texts of a sample take or note: the records are gone, so are their rows (the keys are the take / note ids)
+  try { for (const k of (await audioKeys()) || []) if (kept.has(k) || kept.has(String(k).replace(/^clip_/, ''))) await audioDel(k); } catch { /* audio is an extra */ }
+  try { for (const x of (await textAll()) || []) if (kept.has(x.id) || (x.trip && kept.has(x.trip))) await textDel(x.id); } catch { /* text is an extra */ }
+  JR.steps.length = 0; JR.redo.length = 0; JR.open = null; // the undo journal may name records that are gone
+  await setMeta('seeded', 0); await setMeta('seedVersion', 0);
+  ls.set('sample-on', false);
+  events.dispatchEvent(new CustomEvent('change', { detail: { ids, types: ['*'] } }));
+  return ids.length;
 }
 
 const PREFIX = { vehicle: 'veh', group: 'grp', passenger: 'pax', place: 'plc', route: 'rte', hotel: 'htl', roomType: 'rty', room: 'rm', rule: 'rul', payment: 'pay', note: 'not', task: 'tsk', comm: 'com', status: 'sta', import: 'imp', plan: 'pln' };
@@ -273,6 +312,12 @@ export function all(type, filter) {
 export function create(type, fields = {}) { return insertMany([{ ...fields, type }])[0]; }
 /** Many new records as one write and one change event (opening a planner copy). Each keeps its id; the store stamps the rest. */
 export function createMany(list) { return list.length ? insertMany(list.map((r) => { const { rev, createdAt, createdBy, updatedAt, updatedBy, deleted, ...f } = r; return f; })) : []; }
+/** D1: a record made INSIDE a sample trip, group or traveler is part of the sample (Primer tag, removed with it, never synced). A new top-level trip or group stays real; agency / device records stay real. */
+const inSample = (f, pid) => {
+  if (f.sample === true || UNSCOPED.includes(f.type) || f.type === 'plan') return false;
+  if (pid && isSample(cache.get(pid))) return true;
+  return REF_KEYS.some((k) => f[k] && isSample(cache.get(f[k])));
+};
 function insertMany(list, { by = currentUser().id } = {}) {
   const cur = by === 'seed' ? '' : M().cur;
   // the trip of a new record: the one it names, else its parent's (Back after a switch, a second tab), else the open one
@@ -281,7 +326,7 @@ function insertMany(list, { by = currentUser().id } = {}) {
     const shut = list.filter((f) => f.type !== 'plan' && isShut(f.type, tripFor(f), null));
     if (shut.length) { readonly(f0(shut[0]), cur); return list.map((f) => ({ ...f, id: f.id || newId(f.type) })); }
   }
-  const recs = list.map((f) => { const pid = cur ? tripFor(f) : ''; return stamp({ ...f, id: f.id || newId(f.type), ...(pid && !f.planId ? { planId: pid } : {}) }, by, true); });
+  const recs = list.map((f) => { const pid = cur ? tripFor(f) : ''; return stamp({ ...f, id: f.id || newId(f.type), ...(pid && !f.planId ? { planId: pid } : {}), ...(inSample(f, pid) ? { sample: true } : {}) }, by, true); });
   recs.push(...adoptStarter(recs.filter((r) => r.type !== 'plan' && !UNSCOPED.includes(r.type)).map((r) => r.planId))); // the first thing put into a starter plan queues it (with its oldest revision) so it travels with that
   recs.forEach((r) => put(r.id, r));
   persist(recs); emit(recs); if (by !== 'seed') jot(recs.map((r) => ({ id: r.id, prev: null }))); // the sample plan is not the planner's edit
@@ -338,7 +383,7 @@ export function remove(id) {
   const cur = cache.get(id);
   if (!cur) return;
   if (isShut(cur.type, cur.type === 'plan' ? cur.id : ownerId(cur), null, true)) return readonly(cur.type, ownerId(cur));
-  const t = stamp({ id, type: cur.type, createdAt: cur.createdAt, createdBy: cur.createdBy, deleted: true }, currentUser().id, false);
+  const t = stamp({ id, type: cur.type, createdAt: cur.createdAt, createdBy: cur.createdBy, deleted: true, ...(isSample(cur) ? { sample: true } : {}) }, currentUser().id, false);
   if (quietGone(cur)) { t.rev = STARTER_REV; put(id, t); persistQuiet([t]); emit([t]); return; }
   put(id, t); persist([t]); emit([t]); jot([{ id, prev: cur }]);
 }
@@ -351,7 +396,7 @@ export function removeMany(ids, { force = false } = {}) {
     const cur = cache.get(id);
     if (!cur || cur.deleted) continue;
     gone.push(cur);
-    const t = stamp({ id, type: cur.type, createdAt: cur.createdAt, createdBy: cur.createdBy, deleted: true }, by, false);
+    const t = stamp({ id, type: cur.type, createdAt: cur.createdAt, createdBy: cur.createdBy, deleted: true, ...(isSample(cur) ? { sample: true } : {}) }, by, false);
     if (quietGone(cur)) { t.rev = STARTER_REV; quiet.push(t); } else recs.push(t);
     put(id, t);
   }
@@ -376,7 +421,7 @@ export async function outbox() {
   await writing;
   const os = (await open()).transaction('outbox').objectStore('outbox');
   const [keys, vals] = await Promise.all([reqP(os.getAllKeys()), reqP(os.getAll())]);
-  return new Map(keys.map((k, i) => [k, vals[i]]));
+  return new Map(keys.map((k, i) => [k, vals[i]]).filter(([k]) => !isSample(cache.get(k)))); // a sample record never travels, even if an older build queued it
 }
 /** …and clears exactly those entries afterwards: an edit made during the upload has a new rev and stays queued. */
 export async function clearOutbox(snapshot) {
@@ -390,7 +435,7 @@ export async function clearOutbox(snapshot) {
 export async function mine() {
   await writing;
   const ids = await reqP((await open()).transaction('mine').objectStore('mine').getAllKeys());
-  return ids.map((id) => cache.get(id)).filter(Boolean);
+  return ids.map((id) => cache.get(id)).filter((r) => r && !isSample(r)); // what sync writes to Drive: never a sample record
 }
 /** Every record including tombstones (sync + backup). */
 export const dump = () => { saw('*'); return [...cache.values()]; };
@@ -400,7 +445,7 @@ export async function applyRemote(recs) {
   for (const r of recs) {
     observe(r.rev); // every rev, applied or not: the local clock never falls behind another device
     const cur = cache.get(r.id);
-    if (cur && cur.rev >= r.rev) continue;
+    if (cur && (cur.rev >= r.rev || isSample(cur))) continue; // a sample record is this device's own: nothing that arrives can change or delete it
     put(r.id, r); changed.push(r);
   }
   if (!changed.length) return 0;
@@ -448,28 +493,17 @@ export async function reloadIds(ids) {
   return changed.length;
 }
 
-/** Demo switch. On: a fresh copy of the sample plan; real data stays untouched in its own database. The caller reloads. */
+/** Hooks that must stop before the sample is switched (kept for callers; the space no longer changes, so nothing runs a sync-space switch any more). */
 const beforeSwitch = [];
-/** Things that must stop before the open space changes (the sync round: it must never carry one space's files into the other). */
 export const onBeforeSpaceSwitch = (fn) => { beforeSwitch.push(fn); };
+/** The "Primer" switch. on: a fresh sample (the old one is removed first: "Vrati primer"); off: the sample records go. Real records are never touched. The caller reloads. */
 export async function setDemo(on, seed) {
   for (const f of beforeSwitch) { try { await f(); } catch { /* a stuck hook never blocks the switch */ } }
   await writing;
-  if (on) { ls.set('demo', true); dbp?.then((db) => db.close()); dbp = null; await resetAll(seed); }
-  else { ls.set('demo', false); dbp?.then((db) => db.close()); dbp = null; }
+  if (on) { await removeSample(); await seedSample(seed); } else await removeSample();
 }
-/** Wipe the open space and start over with the sample plan. */
-export async function resetAll(seed) {
-  await writing;
-  const db = await open();
-  const tx = db.transaction(['records', 'outbox', 'meta', 'mine'], 'readwrite');
-  ['records', 'outbox', 'meta', 'mine'].forEach((s) => tx.objectStore(s).clear());
-  await done(tx);
-  clearCache();
-  await textClear(); // a full reset takes the kept call texts too
-  await initStore({ seed });
-  events.dispatchEvent(new CustomEvent('change', { detail: { ids: [], types: ['*'] } }));
-}
+/** Wipe the sample and start it over (the old `resetAll`): only sample records are ever removed. */
+export async function resetAll(seed) { await setDemo(true, seed); }
 
 // ---------------- trips (N9) ----------------
 /** Every trip (active and archived), in order. */

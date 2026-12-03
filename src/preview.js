@@ -8,7 +8,6 @@ import { t } from './i18n.js';
 import { esc, icon } from './ui.js';
 import { encodePkg, viewerUrl, demoPkg } from './share.js';
 import { qrSvg } from './feedback.js';
-import { demoMode } from './store.js';
 import { hhmm } from './model.js';
 
 export const firstMinOf = (pkg) => (pkg?.k === 'trv' ? pkg.s?.[0]?.[5] : pkg?.s?.[0]?.[6]);
@@ -17,7 +16,7 @@ export const previewWide = () => matchMedia('(min-width: 1440px) and (hover: hov
 
 /** The link of a preview: `link` = what a parent would scan (no preview flags), `frame` = the same page for the frame (nothing kept, optional "was"). */
 export async function previewLinks(pkg, { was = null, back = false } = {}) {
-  const p = demoMode() ? demoPkg(pkg) : pkg, link = viewerUrl(await encodePkg(p));
+  const p = pkg?.demo ? demoPkg(pkg) : pkg, link = viewerUrl(await encodePkg(p));
   const flags = `&pv=1${back ? '&back=1' : ''}${Number.isFinite(was) && was !== firstMinOf(p) ? `&was=${was}` : ''}`;
   return { link, frame: link + flags, pkg: p };
 }
@@ -39,7 +38,7 @@ export async function openPreview({ pkg, kind = 'parent', was = null, onSend = n
   panel = document.createElement('aside');
   panel.className = 'pv-panel'; panel.setAttribute('role', 'complementary'); panel.setAttribute('aria-label', t('pv.menu'));
   panel.innerHTML = `
-    <header class="pv-h"><span class="pv-strip">${esc(t(demoMode() ? kd : kr))}</span><button type="button" class="icon-btn" data-pv="close" aria-label="${esc(t('pv.close'))}" title="${esc(t('pv.close'))} (Esc)">${icon('x')}</button></header>
+    <header class="pv-h"><span class="pv-strip">${esc(t(p.demo ? kd : kr))}</span><button type="button" class="icon-btn" data-pv="close" aria-label="${esc(t('pv.close'))}" title="${esc(t('pv.close'))} (Esc)">${icon('x')}</button></header>
     <div class="pv-phone"><iframe title="${esc(t('pv.menu'))}" src="${esc(frame)}" loading="eager"></iframe></div>
     ${moved ? `<div class="pv-changed" role="status"><p>${icon('warn')} <span>${esc(t('pv.changed', { a: hhmm(was), b: hhmm(firstMinOf(p)) }))}</span></p>${onSend ? `<div class="pv-send"><button type="button" class="btn primary" data-pv="viber">${esc(t('pv.sendChange'))}</button><button type="button" class="btn" data-pv="whatsapp">${esc(t('pv.sendWa'))}</button></div>` : ''}</div>` : ''}
     <div class="pv-qr"><div class="qr-tile" data-qr>${qr}</div><div><b>${esc(t('pv.scan'))}</b><ul class="send-list">${['pv.l1', 'pv.l2', 'pv.l3'].map((k) => `<li>${icon('check')}<span>${esc(t(k))}</span></li>`).join('')}</ul></div></div>`;

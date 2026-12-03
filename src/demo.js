@@ -14,7 +14,7 @@ const SURNAMES = ['Petrović', 'Jovanović', 'Nikolić', 'Marković', 'Đorđevi
 
 export const PLAN_ID = 'pln_zlatibor';
 /** Bump when the sample plan gains something devices with the old sample should get (store.js upgrades unedited records). */
-export const SEED_VERSION = 7; // 7: the agency's hotel catalogue · 2: photos, guides, group codes, drivers as staff, amenities · 3: real Serbian places (Wikimedia Commons) · 4: edited sample records that still pointed at deleted photos get the new ones · 5: the trip's dates are relative to today (departure in 10 days), not fixed · 6: merged with the other sample change (both had bumped to 5)
+export const SEED_VERSION = 8; // 8: the sample's plans are trips (trip: 1) with a high order, so they never take the home-trip slot of real data · 7: the agency's hotel catalogue · 2: photos, guides, group codes, drivers as staff, amenities · 3: real Serbian places (Wikimedia Commons) · 4: edited sample records that still pointed at deleted photos get the new ones · 5: the trip's dates are relative to today (departure in 10 days), not fixed · 6: merged with the other sample change (both had bumped to 5)
 
 // Approximate road shapes (no routing engine in stage 1): highway waypoints so lines follow real corridors.
 const TRUNK_A = [[44.655, 20.205], [44.455, 20.075], [44.37, 20.16]]; // Obrenovac → Ub → Lajkovac (A2)
@@ -39,7 +39,7 @@ export function seedData(today = new Date()) {
   const add = (type, o) => { out.push({ type, ...o }); return o; };
 
   // ---------------- plan, places, hotels ----------------
-  add('plan', { id: PLAN_ID, name: 'Zlatibor — zimski vikend', agency: 'Putokaz Travel d.o.o., Beograd', ...sampleDates(today), destination: 'Zlatibor', photo: 'img/places/zlatibor-tornik.jpg', optimizedAt: noon - 4 * 864e5, objective: 'minKm' });
+  add('plan', { id: PLAN_ID, trip: 1, order: 900, name: 'Zlatibor — zimski vikend', agency: 'Putokaz Travel d.o.o., Beograd', ...sampleDates(today), destination: 'Zlatibor', photo: 'img/places/zlatibor-tornik.jpg', optimizedAt: noon - 4 * 864e5, objective: 'minKm' });
 
   const places = [
     ['plc_ns_skola', 'OŠ „Vuk Karadžić“', 'Novi Sad', 'Bulevar oslobođenja 54', 45.2551, 19.8361],

@@ -7,6 +7,8 @@ import srTpl from './i18n-tpl.sr.js'; // N7 texts
 import enTpl from './i18n-tpl.en.js';
 import srFu from './i18n-fu.sr.js'; // MI.4 texts (call summary + follow-up letter)
 import enFu from './i18n-fu.en.js';
+import srSm from './i18n-sm.sr.js'; // SM: the sample as data (merged last: replaces the old "own space / own folder" texts)
+import enSm from './i18n-sm.en.js';
 import srFn from './i18n-fn.sr.js'; // V1 texts (guide's field notes)
 import enFn from './i18n-fn.en.js';
 import srRc from './i18n-rc.sr.js'; // MI.11 texts (record button)
@@ -958,6 +960,7 @@ Object.assign(sr, srIntake); Object.assign(en, enIntake); Object.assign(sr, srTp
 Object.assign(sr, srTrips); Object.assign(en, enTrips);
 Object.assign(sr, srTour); Object.assign(en, enTour);
 Object.assign(sr, srSet); Object.assign(en, enSet); Object.assign(sr, srConn); Object.assign(en, enConn); Object.assign(sr, srHc); Object.assign(en, enHc);
+Object.assign(sr, srSm); Object.assign(en, enSm);
 Object.assign(sr, srAn); Object.assign(en, enAn);
 Object.assign(sr, srCx); Object.assign(en, enCx);
 export const DICTS = { sr, en };

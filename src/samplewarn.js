@@ -1,13 +1,13 @@
 // Sample-plan safety (agents' decision, 2026-12-01; the owner can override): with the PRIMER badge gone, the FIRST time the planner adds or edits a traveler
 // — or records a call — while the sample plan is on, one calm sheet says so and offers a real trip. Remembered on this device with `local`; never again.
-import { demoMode, setDemo, local } from './store.js';
+import { setDemo, local, isSample, currentTrip } from './store.js';
 import { t } from './i18n.js';
 import { sheet } from './ui.js';
 import { seedAll } from './demo.js';
 
 const KEY = 'sample-warned';
 let armedAt = Infinity, open = false;
-const due = () => demoMode() && !local.get(KEY, false) && Date.now() >= armedAt && !open;
+const due = () => isSample(currentTrip()) && !local.get(KEY, false) && Date.now() >= armedAt && !open;
 /** Shows the sheet; resolves true when the planner chose to carry on in the sample. */
 export function sampleSheet() {
   open = true; local.set(KEY, true);

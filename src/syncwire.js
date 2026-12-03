@@ -1,12 +1,11 @@
 // Browser wiring for sync.js: the real store, Google Drive, sign-in, prompts and the Gemini key opt-in.
-// Two spaces, never mixed: the real data syncs to the folder "TOMA", the sample plan to its own folder "TOMA – Primer". Everything this file keeps
-// about a sync (folder id, file ids, what was seen, account, lease) is prefixed per space, so one space can never push into the other's folder.
+// One space (SM, "sample as data"): the planner's data syncs to the folder "TOMA". The sample agency is ordinary records marked `sample: true`: store.js keeps them out of
+// `mine()` / `outbox()`, so they never reach Drive, and a pull never touches them. The old "TOMA – Primer" folder is never created again and never deleted automatically.
 import * as store from './store.js';
-import { local, deviceId, demoMode, events as storeEvents, onBeforeSpaceSwitch, resetAll } from './store.js';
-import { seedAll } from './demo.js';
-import { initSync, refreshSync, stopSync } from './sync.js';
+import { local, deviceId, events as storeEvents } from './store.js';
+import { initSync, refreshSync } from './sync.js';
 import { createDrive } from './drive.js';
-const space = () => (demoMode() ? 'demo' : 'real');
+const space = () => 'real';
 const SK = ['sync-folder', 'sync-file', 'sync-seen', 'sync-at', 'sync-account', 'sync-devices', 'sync-cool', 'sync-lease', 'sync-fail', 'sync-extra-ids', 'sync-others-at', 'sync-extra'];
 export const spaceKey = (k, sp = space()) => (sp === 'demo' && k.startsWith('sync-') ? `demo-${k}` : k);
 import { gzip, gunzip } from './gzip.js';
@@ -33,7 +32,6 @@ async function askDelete({ count, total }) {
 
 /** Gemini key opt-in: keep the synced copy in line with this device (and take one that came from another device). */
 function geminiOut(explicit) {
-  if (demoMode()) return;
   const rec = store.get(GEMINI), key = geminiKey();
   if (geminiSyncKey() && key && rec?.key !== key) rec ? store.update(GEMINI, { key }) : store.create('config', { id: GEMINI, key });
   if (rec && ((!geminiSyncKey()) || (explicit && !key))) store.remove(GEMINI); // switch off, or key removed here → removed everywhere
@@ -45,33 +43,16 @@ function geminiIn() {
 
 export function startSync({ onApplied } = {}) {
   const sp = space();
-  // This round belongs to ONE space. Once the space is switched (or about to be) every store / Drive call of a round still in flight throws, so a round
-  // started in the real space can never read the sample's records, clear the real outbox, or write into the other space's Drive folder (and the reverse).
-  let dead = false;
-  const bound = (fn) => (...a) => { if (dead || demoMode() !== (sp === 'demo')) throw Object.assign(new Error('space-changed'), { code: 'space-changed' }); return fn(...a); }; // thrown, not rejected: store.dump is synchronous (a rejected promise would be taken for the record list)
-  const guardAll = (o) => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, typeof v === 'function' ? bound(v) : v]));
-  onBeforeSpaceSwitch(async () => { dead = true; await stopSync(); });
-  const drive = guardAll(createDrive({ token: (force) => getToken({ force, silent: true }), space: sp }));
-  const storeAdapter = guardAll({
-    records: store.dump, mine: store.mine, outbox: store.outbox, clearOutbox: store.clearOutbox,
+  const drive = createDrive({ token: (force) => getToken({ force, silent: true }), space: sp });
+  const storeAdapter = {
+    records: () => store.dump().filter((r) => !store.isSample(r)), // the sample is device-only: not counted as "what is here" (deletions, the mass-delete share) mine: store.mine, outbox: store.outbox, clearOutbox: store.clearOutbox,
     applyRemote: store.applyRemote, touch: store.touch, purge: store.purge, reload: store.reload, reloadIds: store.reloadIds,
-  });
+  };
   const state = { get: (k, d) => local.get(spaceKey(k, sp), d), set: (k, v) => local.set(spaceKey(k, sp), v), del: (k) => local.del(spaceKey(k, sp)) };
   initSync({
     engineDeps: {
       drive, store: storeAdapter, state, dev: deviceId(), gzip, gunzip, label: deviceLabel(), log, askDelete,
-      // The sample's Drive folder is gone while this device had synced it before: "Vrati primer" was pressed on another device. Start over with a fresh sample here too
-      // (never re-create the folder with this device's old sample data). The real space is never touched: there a missing folder is simply made again.
-      onFolderGone: async () => {
-        if (sp !== 'demo' || !demoMode()) return 'recreate';
-        dead = true; // nothing else of this round may touch the store or Drive
-        for (const k of SK) local.del(spaceKey(k, 'demo'));
-        await resetAll(seedAll);
-        local.set('primer-reset-note', 1);
-        try { new BroadcastChannel('toma-sync-demo').postMessage({ t: 'reset' }); } catch { /* single tab */ } // the other tabs of this device reload too
-        setTimeout(() => location.reload(), 50);
-        return 'reset';
-      },
+      onFolderGone: async () => 'recreate', // the folder was deleted in Drive: it is made again (the real data is never reset; the sample is not in Drive)
       account: () => { const a = authState(); return { id: a.userId || a.email, email: a.email }; },
       now: () => Date.now(),
     },
@@ -88,7 +69,7 @@ export function startSync({ onApplied } = {}) {
   refreshSync();
 }
 
-/** "Vrati primer" on a connected device: the sample's Drive folder is trashed too, and this device forgets it (a new sample starts a new folder). Never touches the real folder. */
+/** The OLD sample folder "TOMA – Primer" (made by earlier versions): trashed only when the person asks for it explicitly; nothing calls this automatically any more. Never touches the real folder. */
 export async function clearSampleFolder({ drive = createDrive({ token: (force) => getToken({ force, silent: true }), space: 'demo' }) } = {}) {
   let n = 0; try { n = await drive.trashSampleFolder(); } catch { /* offline / no access: the sample folder stays; the local reset still happens */ }
   for (const k of SK) local.del(spaceKey(k, 'demo'));

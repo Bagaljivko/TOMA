@@ -1,11 +1,10 @@
 // Podešavanja — language, appearance, Google Drive connection, team (placeholder), app (install, updates, data).
 import { navApp, setNavApp, platform } from '../nav.js';
-import { all, local, currentUser, setCurrentUser, demoMode, setDemo, deviceId } from '../store.js';
+import { all, local, currentUser, setCurrentUser, demoMode, setDemo, sampleEdits, deviceId } from '../store.js';
 import { t, tn, getLang, setLang } from '../i18n.js';
 import { busyRun, esc, icon, seg, onSeg, sheet, toast, confirmSheet, layout, modKey, coarse } from '../ui.js';
 import { authState, onAuth, connect, disconnect } from '../auth.js';
 import { syncStatus, syncInfo, onSync, syncNow, adoptAccount } from '../sync.js';
-import { clearSampleFolder } from '../syncwire.js';
 import { isStandalone, isIOS, canPromptInstall, promptInstall, onInstallChange, inAppBrowser } from '../install.js';
 import { APP_VERSION } from '../version.js';
 import { seedAll } from '../demo.js';
@@ -49,8 +48,8 @@ const view = {
     onSeg(el, 'demo', async (v) => {
       const on = v === 'on';
       if (on === demoMode()) return;
-      if (!(await confirmSheet({ title: t(on ? 'demo.onTitle' : 'demo.offTitle'), text: t(on ? 'demo.onText' : 'demo.offText'), ok: t(on ? 'demo.onOk' : 'demo.offOk') }))) { view.render(); return; }
-      if (on) { try { await clearSampleFolder(); } catch { /* the local reset happens anyway */ } }
+      const edits = on ? 0 : sampleEdits(); // what the person made INSIDE the sample goes with it: say so first
+      if (!(await confirmSheet({ title: t(on ? 'demo.onTitle' : 'demo.offTitle'), text: t(on ? 'demo.onText' : 'demo.offText') + (edits ? ' ' + t('sm.offEdits', { n: edits }) : ''), ok: t(on ? 'demo.onOk' : 'demo.offOk') }))) { view.render(); return; }
       await setDemo(on, seedAll);
       location.hash = '#/pregled'; location.reload();
     });
@@ -248,9 +247,9 @@ function syncCard() {
   const devs = st === 'off' || st === 'demo' ? [] : (i.devices || []).slice().sort((a, b) => b.at - a.at);
   const me = deviceId();
   return `<div class="sync-card st-${st}" data-sync-card data-status="${st}">
-      <div class="sync-head"><span class="sync-ic">${icon(ic)}</span><div class="set-t"><b>${esc(demoMode() && ['synced', 'pending', 'syncing'].includes(st) ? t('sync.sampleOn') : t('sync.' + st))}</b><small>${esc(reason)}</small></div>${act}</div>
+      <div class="sync-head"><span class="sync-ic">${icon(ic)}</span><div class="set-t"><b>${esc(t('sync.' + st))}</b><small>${esc(reason)}</small></div>${act}</div>
       ${devs.length ? `<div class="sync-devs"><h3>${esc(t('sync.devices'))}</h3><ul>${devs.map((d) => `<li class="${d.dev === me ? 'me' : ''}"><span>${icon(/iPhone|Android|iPad/.test(d.label) ? 'mobile' : 'laptop')}</span><b>${esc(d.label || d.dev)}</b><small>${esc(d.dev === me ? t('sync.thisDevice') : t('sync.seen', { when: ago(d.at) }))}</small></li>`).join('')}</ul></div>` : ''}
-      ${i.folders > 1 ? `<p class="hint" data-folders-note>${esc(t('sync.merged', { n: i.folders, name: demoMode() ? 'TOMA – Primer' : 'TOMA' }))}</p>` : ''}
+      ${i.folders > 1 ? `<p class="hint" data-folders-note>${esc(t('sync.merged', { n: i.folders, name: 'TOMA' }))}</p>` : ''}
       <p class="sync-what">${esc(t(demoMode() ? 'sync.sampleWhat' : 'sync.what'))}</p>
     </div>`;
 }

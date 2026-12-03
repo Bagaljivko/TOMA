@@ -1,7 +1,7 @@
 // Pregled — the start screen: the trip at a glance and what needs attention, one tap from every action.
 // Photo hero (trip, countdown, key numbers on frosted glass) · "Spremnost putovanja" (N1: score + every problem with its fix) · today's departures ·
 // photo tiles to every part of the app (Podaci lives here instead of the tab bar). Light: no map, only data already in memory.
-import { all, get, demoMode } from '../store.js';
+import { all, get, demoMode, isSample } from '../store.js';
 import { t, tn } from '../i18n.js';
 import { pimg, esc, icon, fmtNum, meBtn } from '../ui.js';
 import { planSummary, groupStatus, roomChecks, occupancy, vehicleColor, hhmm, dateRange } from '../model.js';
@@ -62,12 +62,12 @@ const view = {
     root.innerHTML = `
       <div class="pane-scroll dash">
         <header class="dash-top only-phone"><div><b>${esc(t('nav.home'))}</b><a class="brand-trip" href="#/putovanja" data-go="#/putovanja" title="${esc(t('tr.title'))}"><small>${esc(plan.name || 'TOMA')}</small>${icon('chevD')}</a></div>${meBtn()}</header>
-        ${demoMode() ? `<div class="dm-frame" data-demo-row role="status"><b>${esc(t('ex.demoRow'))}</b><button type="button" class="icon-btn" data-act="leaveDemo" aria-label="${esc(t('ex.leaveDemo'))}" title="${esc(t('ex.leaveDemo'))}">${icon('x')}</button></div>` : ''}
+        ${isSample(plan) ? `<div class="dm-frame" data-demo-row role="status"><b>${esc(t('ex.demoRow'))}</b><button type="button" class="icon-btn" data-act="leaveDemo" aria-label="${esc(t('ex.leaveDemo'))}" title="${esc(t('ex.leaveDemo'))}">${icon('x')}</button></div>` : ''}
         <section class="dash-hero">
           ${plan.photo ? `<img ${pimg(plan.photo, '100vw')} alt="" decoding="async">` : ''}<span class="th-shade"></span>
           <div class="dh-top">${plan.date ? `<span class="glass hpill"><i></i>${esc(dateRange(plan.date, plan.returnDate).replace(/ (\d{4})$/, ''))}<span class="hp-more">&nbsp;${esc((plan.returnDate || plan.date).slice(0, 4))}</span></span>` : '<span></span>'}${days != null && days >= 0 ? `<span class="glass hpill dh-count"><b>${days}</b>${esc(tn('dash.daysShort', days))}<span class="hp-more">&nbsp;${esc(t('dash.toGo'))}</span></span>` : ''}</div>
           <div class="dh-main">
-            <p class="dh-agency"><span>${esc(plan.agency || '')}</span>${demoMode() ? `<span class="dh-demo">${esc(t('demo.badge'))}</span>` : ''}</p>
+            <p class="dh-agency"><span>${esc(plan.agency || '')}</span>${isSample(plan) ? `<span class="dh-demo">${esc(t('demo.badge'))}</span>` : ''}</p>
             <h1>${esc(plan.name || 'TOMA')}<button type="button" class="glass dh-edit" data-act="trip" title="${esc(t('trip.edit'))}" aria-label="${esc(t('trip.edit'))}">${icon('edit')}</button></h1>
             <div class="glass dh-kpis">
               <span><b>${sum.pax.length}</b><small>${esc(tn('groups.kpi.pax', sum.pax.length))}</small></span>

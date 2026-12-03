@@ -4,7 +4,7 @@
 //  • Drive is the record of what was kept: every file carries appProperties { trip, take }, so archiving a trip / erasing a take trashes them from ANY device.
 //    A trash job that cannot run now (offline) waits in `rec-trash`.
 //  • Never shared by link: nothing in this file (or the drive calls it makes) touches sharing — tests/recs.test.mjs checks that.
-import { local, audioGet, audioDel, getAny } from './store.js';
+import { local, audioGet, audioDel, getAny, isSample } from './store.js';
 
 const Q = 'rec-queue', T = 'rec-trash', FOLDER_KEY = 'rec-folder';
 export const SNIMCI = 'Snimci';
@@ -16,7 +16,7 @@ const write = (k, v, store = local) => store.set(k, v);
 export const queued = (store = local) => read(Q, store);
 // Whose Drive this is: a clip or a trash job belongs to the account that was signed in when it was made (set once from main.js). A different account never receives it.
 let acctFn = () => ''; export const setAccountFn = (f) => { acctFn = f || (() => ''); };
-const tripIsDone = (id) => { const p = getAny(id); return !p || !!p.archived; }; // deleted (here or by sync) or archived: nothing more is kept for it
+const tripIsDone = (id) => { const p = getAny(id); return !p || !!p.archived || isSample(p); }; // deleted (here or by sync), archived, or a SAMPLE trip (device-only): nothing is kept in Drive for it
 
 /** Queue these clips (already in the audio store) for the upload. Returns how many were queued; 0 when keeping is off. */
 export function keepClips(keys, { tripId, takeId, now = Date.now(), store = local, done = tripIsDone, acct = acctFn() } = {}) {

@@ -17,7 +17,7 @@ const defaultDrive = (space) => createDrive({ token: (force) => getToken({ force
 /** → the short link for this group's package, or null (caller falls back). `rec.parentsFile` = { id, k, sig, at }. */
 const inflight = new Map();
 export function hostedParentsUrl(rec, pkg, opts = {}) { // one upload per group at a time: a double tap never makes two shared files
-  const k = rec?.id; if (!k) return Promise.resolve(null);
+  const k = rec?.id; if (!k || rec.sample) return Promise.resolve(null); // a SAMPLE group is never put in Drive: the caller falls back to the self-contained link (which says Primer)
   if (!inflight.has(k)) inflight.set(k, hostedOnce(rec, pkg, opts).finally(() => inflight.delete(k)));
   return inflight.get(k);
 }

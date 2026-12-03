@@ -2,7 +2,7 @@
 // Always kept (user decision 2026-12-01: not a setting), until the trip is archived; deleted with the note; never synced, never in a copy / link / export.
 // Safeguards (tech-privacy): stored only from the audio route, never when it names a traveler of the trip, long digit runs (phones, ID numbers) are scrubbed first;
 // at most 100 per trip; leaves with the note, the trip's archive, an erased contact or an erased traveler. (Health words no longer matter — user decision 2026-12-01.)
-import { local, textPut, textGet, textDel, textAll, getAny, demoMode, textDbName } from './store.js';
+import { local, textPut, textGet, textDel, textAll, getAny, textDbName } from './store.js';
 export { textDbName };
 import { namesPerson } from './notes.js';
 
@@ -39,9 +39,8 @@ export async function keepTranscript(noteId, text, { trip = '', people = [], put
 export const transcriptOf = (noteId, get = textGet) => get(noteId).then((r) => r?.t || null).catch(() => null);
 
 /** Drop what no longer has a reason to exist: the note is gone, or its trip is archived / gone. deps: { all, del, getAny }. → how many were dropped. */
-export async function sweepTranscripts({ all = textAll, del = textDel, get = getAny, demo = demoMode } = {}) {
-  let n = 0;
-  if (demo()) return 0; // the sample plan has none of the real notes: never judge real texts by it
+export async function sweepTranscripts({ all = textAll, del = textDel, get = getAny } = {}) {
+  let n = 0; // one space: the sample's notes are records here too, so a live note's text (sample or real) is kept and an orphan goes
   for (const x of await all()) {
     const note = get(x.id), plan = x.trip ? get(x.trip) : null;
     if (!note || note.deleted || (x.trip && (!plan || plan.deleted || plan.archived))) { await del(x.id); n++; }

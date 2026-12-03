@@ -43,8 +43,9 @@ test('erase helpers: by predicate (a person\'s notes), and a traveler named in a
   assert.equal(await dropWhere((x) => ['n2'].includes(x.id), { all: f.all, del: f.del }), 1); assert.equal(f.rows.size, 0);
 });
 
-test('QA-MI15-1: the sample plan and the real data have separate text stores; the sweep never runs in the sample (it would see none of the real notes)', async () => {
-  assert.notEqual(textDbName(true), textDbName(false)); assert.ok(/^toma-/.test(textDbName(true)) && /^toma-/.test(textDbName(false)));
-  const f = fake(); await f.put('realNote', { t: 'tekst', at: 1, trip: 'pReal' });
-  assert.equal(await sweepTranscripts({ all: f.all, del: f.del, get: () => null, demo: () => true }), 0); assert.equal(f.rows.size, 1, 'in the sample nothing is swept');
+test('SM: one text store; the sweep runs always and keeps the text of every live note (sample or real), dropping only an orphan', async () => {
+  assert.ok(/^toma-/.test(textDbName()));
+  const f = fake(); await f.put('realNote', { t: 'tekst', at: 1, trip: 'pReal' }); await f.put('sampleNote', { t: 'primer', at: 1, trip: 'pSample' }); await f.put('orphan', { t: 'x', at: 1, trip: 'pReal' });
+  const live = { realNote: { id: 'realNote' }, sampleNote: { id: 'sampleNote', sample: true }, pReal: { id: 'pReal' }, pSample: { id: 'pSample', sample: true } };
+  assert.equal(await sweepTranscripts({ all: f.all, del: f.del, get: (id) => live[id] || null }), 1); assert.deepEqual([...f.rows.keys()].sort(), ['realNote', 'sampleNote']);
 });
