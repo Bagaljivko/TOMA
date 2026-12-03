@@ -1,6 +1,6 @@
 // N9 texts (several trips + archive) — own file; same keys in i18n-trips.en.js.
 export default {
- 'tr.title': 'Putovanja',
+ 'trips.title': 'Putovanja',
  'tr.sub': 'Otvoreno putovanje vidiš u celoj aplikaciji (samo na ovom uređaju).',
  'tr.startFrom': 'Počni od',
  'tr.new': 'Novo putovanje',
@@ -12,7 +12,7 @@ export default {
  'tr.openNow': 'Otvoreno',
  'tr.archiveAct': 'Arhiviraj',
  'tr.restore': 'Vrati iz arhive',
- 'tr.delete': 'Obriši putovanje',
+ 'trips.delete': 'Obriši putovanje',
  'tr.noName': 'Putovanje bez naziva',
  'tr.counts': '{g} · {p}',
  'tr.groups': ['grupa', 'grupe', 'grupa'],
@@ -47,7 +47,7 @@ export default {
  'tr.deleteType': 'Naziv putovanja',
  'tr.deleteWrong': 'Naziv se ne poklapa.',
  'tr.deleteLabel': 'Obriši zauvek',
- 'tr.deleted': 'Putovanje je obrisano.',
+ 'trips.deleted': 'Putovanje je obrisano.',
  'tr.eraseArchived': 'Putovanje je u arhivi, pa se podaci putnika ne mogu brisati. Vrati putovanje iz arhive, obriši putnika, pa ga ponovo arhiviraj — brojke putovanja ostaju.',
  'tr.back': 'Putovanja',
  'tr.lastDay': 'poslednji dan {d}',

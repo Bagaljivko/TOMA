@@ -89,3 +89,7 @@ test('"Preuzmi primer": every sample a card offers is a real file made from the 
   assert.deepEqual(bad, []);
   assert.ok(GUIDE.filter((g) => g.samples).map((g) => g.id).join() === 'sobe,podaci,dokumenti', 'the cards that name a document: Sobe (rooming, kitchen), Podaci (import template, passenger list), Dokumenti (all five)');
 });
+
+test('the Reci Tomi card names the real stop button (rc.stop), not a wording that drifted', () => {
+  for (const l of LANGS) { const stop = DICTS[l]['rc.stop']; assert.ok(stop, `${l} rc.stop`); for (const k of ['guide.reci.tm', 'guide.reci.pt']) assert.ok(DICTS[l][k].includes(stop), `${l} ${k} should name "${stop}"`); }
+});

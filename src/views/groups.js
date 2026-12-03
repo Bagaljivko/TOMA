@@ -85,6 +85,7 @@ const view = {
     if (!gid && once('new')) requestAnimationFrame(() => groupSheet()); // Pregled (3 koraka) → "Grupa ručno"
     if (gid && query.get('parents') === '1') { const id = gid; requestAnimationFrame(() => parentsSheet(get(id))); } // Pregled → "Pošalji ponovo"
     if (gid && once('pay')) { const id = gid; requestAnimationFrame(() => paySheet(id)); } // Pregled → overdue payments
+    if (gid && once('glink')) { const id = gid; requestAnimationFrame(() => guideLinkSheet(get(id))); } // the screen guide → "Otvori u TOMI" on the guide's list
     if (gid && query.get('guide') === '1') { const id = gid; requestAnimationFrame(() => guideSheet(get(id))); } // Pregled → "Dodeli"/
   },
   layoutChanged() { this.render(); },

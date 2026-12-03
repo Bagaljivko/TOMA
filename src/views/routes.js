@@ -78,6 +78,7 @@ const view = {
     this.render(); sheetBox();
     if (d != null) root.querySelector('.psheet').dataset.snap = snap;
     if (query?.get('o')) { history.replaceState(null, '', '#/rute'); if (dayI) { dayI = 0; sel = null; focusStop = null; this.render(); } requestAnimationFrame(() => optimize()); } // from an import: straight to the proposal — on the departure day, whichever day was open last
+    if (query?.get('send') === '1') { history.replaceState(null, '', '#/rute'); const v = all('vehicle').sort((x, y) => (x.order ?? 0) - (y.order ?? 0))[0]; if (v) requestAnimationFrame(() => sendSheet(v.id)); } // the screen guide → "Otvori u TOMI" on the driver's link (first vehicle)
     await initMap();
     if (!view.skipped) requestAnimationFrame(() => map?.invalidateSize()); // a visit that kept the drawing has the same window size: nothing to re-measure
   },

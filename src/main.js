@@ -52,7 +52,7 @@ const NAV = [ // the tab bar / sidebar (keys 1–5)
   ['podaci', 'data', 'nav.data', dataView], // desktop sidebar (below a divider); on the phone Podaci is reached from Pregled, the palette and Podešavanja
 ];
 // Settings: from the photo (phone) or the gear next to your name (sidebar) — not a tab
-const ROUTES = [...NAV, ['podesavanja', 'settings', 'nav.settings', settingsView], ['putovanja', 'route', 'tr.title', tripsView], ['analitika', 'data', 'an.title', analyticsView], ['kako-radi', 'info', 'how.title', howView]];
+const ROUTES = [...NAV, ['podesavanja', 'settings', 'nav.settings', settingsView], ['putovanja', 'route', 'trips.title', tripsView], ['analitika', 'data', 'an.title', analyticsView], ['kako-radi', 'info', 'how.title', howView]];
 const DEFAULT = 'pregled';
 // Coming back to a main tab with nothing changed (no record, no preference, same link, language, day and window size) keeps what is drawn:
 // show() asks for a render, and the wrapper below answers only when something is different. Other screens always render (they show live state).
@@ -78,7 +78,7 @@ function renderNav() {
   const plan = all('plan')[0]?.name || 'TOMA';
   const s = syncStatus(), a = authState();
   navEl.innerHTML = `
-    <div class="brand"><img src="icons/icon.svg" alt="" width="34" height="34"><div><b>TOMA</b><a class="brand-trip" href="#/putovanja" title="${esc(t('tr.title'))}"><small>${esc(plan)}</small>${icon('chevD')}</a></div></div>
+    <div class="brand"><img src="icons/icon.svg" alt="" width="34" height="34"><div><b>TOMA</b><a class="brand-trip" href="#/putovanja" title="${esc(t('trips.title'))}"><small>${esc(plan)}</small>${icon('chevD')}</a></div></div>
     <button type="button" class="nav-search" data-act="palette">${icon('search')}<span>${esc(t('pal.short'))}</span><kbd>${modKey()} K</kbd></button>
     <div class="nav-items" role="tablist">${NAV.map(([id, ic, key], i) => `<a href="#/${id}" class="nav-it" data-nav="${id}" role="tab" aria-selected="false">${icon(ic)}<span>${esc(t(key + (key === 'nav.groups' ? 'Short' : '')))}</span><kbd>${i + 1}</kbd></a>${id === 'podaci' ? navSub() : ''}`).join('')}</div>
     ${navTrip()}

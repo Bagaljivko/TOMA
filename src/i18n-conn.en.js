@@ -380,6 +380,5 @@ export default {
  'cn.consent.ex': 'Child|Class|Consent\nLazar Popović|VIII-2|received\nLuka Nikolić|VIII-2|waiting\nTijana Savić|VIII-1|received',
  'cn.papers.ex': 'Vehicle|Inspection until|Registration until\nV1 Setra|14.03.2027.|30.11.2026.\nV2 MAN|02.09.2027.|20.05.2027.',
  'cn.eturista.ex': 'Name|Phone|E-mail|Address\nLazar Popović|064 555 0101|parent@example.rs|Novi Sad\nLuka Nikolić|064 555 0102|parent2@example.rs|Novi Sad',
- 'cn.hBefore': 'Before this',
  'cn.hConsider': 'Under consideration:',
 };
