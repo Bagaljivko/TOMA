@@ -1,11 +1,12 @@
 // Povezivanja explanations: every one of the 26 sheets opens on phone / tablet / desktop without console errors, fits, has at most five blocks; the picture loads lazily for what works,
 // a drawing (dashed / dotted) for what does not; "Otvori u TOMI" only for working items and it navigates; offline with no picture shows the drawing and the path.
 import { t, expect, srv, PHONE, DESK, devices } from '../lib.mjs';
+import { finger } from '../finger.mjs';
 
 const IDS = ['drive', 'login', 'xls', 'forms', 'gem', 'link', 'osm', 'wiki', 'wx', 'etur', 'cal', 'msg', 'mail', 'nav', 'live', 'file', 'ips', 'mup', 'gmail', 'auto', 'bank', 'book', 'nar', 'prog', 'osig', 'fly', 'eturista', 'consent', 'papers'];
 const ON = IDS.slice(0, 14);
 const go = async (page, h) => { await page.goto(srv.base + h); await page.waitForFunction(() => window.__toma?.store.all('group').length); await page.waitForTimeout(250); };
-const open = async (page, id) => { await page.locator(`.cn-lists [data-cn="${id}"], .cn-mapslot [data-cn="${id}"]`).first().dispatchEvent('click'); await page.locator('.sheet').first().waitFor(); await page.waitForTimeout(320); };
+const open = async (page, id) => { await page.locator(`.cn-lists [data-cn="${id}"], .cn-mapslot [data-cn="${id}"]`).first().click(); await page.locator('.sheet').first().waitFor(); await page.waitForTimeout(320); };
 const close = async (page) => { await page.keyboard.press('Escape'); await page.locator('.sheet').waitFor({ state: 'detached' }); };
 
 for (const [name, opts] of [['desktop 1440×900', { ...DESK }], ['tablet 1024×768', { viewport: { width: 1024, height: 768 } }], ['phone 390×844', { ...PHONE }]]) {
@@ -71,10 +72,10 @@ await t('Povezivanja explanations: Gemini has one primary button; "forms" opens 
   await page.goBack(); await page.waitForFunction(() => location.hash === '#/podesavanja/povezivanja', null, { timeout: 4000 });
 });
 
-await t('Povezivanja explanations (phone): a sheet opened from the full-screen map is on top of it; Escape closes the sheet, then the map', { ...PHONE }, async (page) => {
+await t('Povezivanja explanations (phone): a sheet opened from the full-screen map is on top of it; Escape closes the sheet, then the map', { ...PHONE, hasTouch: true, isMobile: true }, async (page) => {
   await go(page, '#/podesavanja/povezivanja');
   await page.locator('[data-cn-open]').click(); await page.locator('.cn-ov').waitFor();
-  await page.locator('.cn-ov [data-cn=drive]').first().dispatchEvent('click'); await page.locator('.sheet').first().waitFor(); await page.waitForTimeout(400);
+  await finger(page).tap(page.locator('.cn-ov button.cn-n[data-cn=drive]')); await page.locator('.sheet').first().waitFor(); await page.waitForTimeout(400);
   const top = await page.evaluate(() => { const s = document.querySelector('.sheet').getBoundingClientRect(), e = document.elementFromPoint(s.left + s.width / 2, s.top + s.height / 2); return !!e.closest('.sheet'); });
   expect(top, 'the sheet is above the map');
   await page.keyboard.press('Escape'); await page.locator('.sheet').waitFor({ state: 'detached' });
@@ -101,7 +102,7 @@ await t('Povezivanja explanations: "Preuzmi primer" gives a real file from the s
   }
   await open(page, 'xls'); expect(await page.locator('[data-cn-sample]').count() === 2, 'xls: the sample and the import template');
   const [dl2] = await Promise.all([page.waitForEvent('download', { timeout: 8000 }), page.locator('[data-cn-sample]').nth(1).click()]); expect(/\.csv$/.test(dl2.suggestedFilename()), 'template is a csv'); await close(page);
-  await open(page, 'nar'); expect(await page.locator('[data-cn-sample]').count() === 0 && /Ovako bi izgledao/.test(await page.locator('.sheet').innerText()), 'an idea document: no download, only the example table');
+  await open(page, 'nar'); expect(await page.locator('[data-cn-sample]').count() === 0 && /Ovako bi izgledao/i.test(await page.locator('.sheet').innerText()), 'an idea document: no download, only the example table');
   await close(page);
   expect(await page.evaluate(() => JSON.stringify([window.__toma.store.all('group').length, window.__toma.store.all('passenger').length, document.body.classList.contains('is-demo')])) === before, 'the data is untouched');
 });

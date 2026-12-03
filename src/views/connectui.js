@@ -5,7 +5,7 @@
 import { t } from '../i18n.js';
 import { esc, icon, sheet, coarse, sheetOpen } from '../ui.js';
 import { CONNECTIONS, byTier, WHERE, PHONE_FRAME, SAMPLE_FILES, PRE_GO } from '../connect.js';
-import { cardSheet, dirIc, tag, leaveFullscreen, setFsPending } from './cardui.js';
+import { cardSheet, dirIc, tag } from './cardui.js';
 import { geom, stepPulses, PULSE } from '../connectgeom.js';
 
 const name = (c) => t(`cn.${c.id}.n`);
@@ -111,7 +111,7 @@ export function openOverlay() {
   if (ov) return;
   const el = document.createElement('div'); el.className = 'cn-ov'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', t('cn.ovTitle'));
   el.innerHTML = `<div class="cn-ov-view"><div class="cn-ov-pan">${mapHtml('cn-o')}</div></div>
-    <span class="cn-pill cn-ov-t">${esc(t('cn.ovTitle'))}</span><button type="button" class="cn-ov-x" data-cn-close aria-label="${esc(t('cn.mapClose'))}">${icon('x')}</button><span class="cn-pill cn-ov-h">${esc(t('cn.ovHint'))}</span>`;
+    <span class="cn-pill cn-ov-t">${esc(t('cn.ovTitle'))}</span><button type="button" class="cn-ov-x" data-cn-close aria-label="${esc(t('cn.mapClose'))}">${icon('x')}</button><span class="cn-pill cn-ov-h">${esc(t('cn.ovHint'))}</span><span class="cn-pill cn-ov-rot">${esc(t('cn.ovRotate'))}</span>`; // a full-window overlay, never the Fullscreen API (Chrome would print its "exit full screen" notice over the map)
   document.body.append(el); ov = el;
   const view = el.querySelector('.cn-ov-view'), pan = el.querySelector('.cn-ov-pan'), map = el.querySelector('.cn-map');
   const W = 1120, H = parseFloat(map.style.height) || 812;
@@ -122,39 +122,56 @@ export function openOverlay() {
   toFit();
   const zoomAt = (cx, cy, nk) => { nk = Math.max(fit, Math.min(3, nk)); x = cx - (cx - x) * (nk / k); y = cy - (cy - y) * (nk / k); k = nk; apply(); };
   const pts = new Map(); let d0 = 0, k0 = 1, lastTap = 0, moved = false, sx = 0, sy = 0, ox = 0, oy = 0;
-  view.addEventListener('pointerdown', (e) => { view.setPointerCapture?.(e.pointerId); pts.set(e.pointerId, { x: e.clientX, y: e.clientY }); moved = false; if (pts.size === 2) { const [a, b] = [...pts.values()]; d0 = Math.hypot(a.x - b.x, a.y - b.y); k0 = k; } else { sx = e.clientX; sy = e.clientY; ox = x; oy = y; } });
+  // A card opens only on a REAL tap: down and up on the same node, < 10 px, < 500 ms, one finger, not in the tail of a pan / pinch, and not the first half of a double-tap.
+  let g = null, lastGestureEnd = 0, pending = 0;
+  view.addEventListener('pointerdown', (e) => {
+    const node = e.target.closest?.('[data-cn]') || null;
+    try { view.setPointerCapture?.(e.pointerId); } catch { /* a pointer that is gone */ } pts.set(e.pointerId, { x: e.clientX, y: e.clientY }); moved = false;
+    if (!g) g = { node, x0: e.clientX, y0: e.clientY, t0: performance.now(), dist: 0, multi: false };
+    if (pts.size >= 2) { g.multi = true; const [a, b] = [...pts.values()]; d0 = Math.hypot(a.x - b.x, a.y - b.y); k0 = k; } else { sx = e.clientX; sy = e.clientY; ox = x; oy = y; }
+  });
   view.addEventListener('pointermove', (e) => {
     if (!pts.has(e.pointerId)) return; pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (g) g.dist = Math.max(g.dist, Math.hypot(e.clientX - g.x0, e.clientY - g.y0));
     if (pts.size === 2) { const [a, b] = [...pts.values()], d = Math.hypot(a.x - b.x, a.y - b.y), r = view.getBoundingClientRect(); moved = true; zoomAt((a.x + b.x) / 2 - r.left, (a.y + b.y) / 2 - r.top, k0 * (d / (d0 || 1))); }
     else if (pts.size === 1 && k > fit + 0.01) { const dx = e.clientX - sx, dy = e.clientY - sy; if (Math.abs(dx) + Math.abs(dy) > 4) moved = true; x = ox + dx; y = oy + dy; apply(); }
   });
   view.addEventListener('pointerup', (e) => {
     pts.delete(e.pointerId);
-    if (!moved && !pts.size && !e.target.closest('[data-cn]')) { const now = performance.now(); if (now - lastTap < 320) { const r = view.getBoundingClientRect(); if (k > fit + 0.05) toFit(); else zoomAt(e.clientX - r.left, e.clientY - r.top, Math.min(3, fit * 2.4)); lastTap = 0; } else lastTap = now; }
+    if (pts.size || !g) return;
+    const now = performance.now(), gg = g; g = null;
+    const tap = !gg.multi && gg.dist < 10 && now - gg.t0 < 500 && now - lastGestureEnd > 250;
+    if (!tap) { lastGestureEnd = now; clearTimeout(pending); pending = 0; lastTap = 0; return; }
+    if (gg.node) { lastTap = 0; connectSheet(gg.node.dataset.cn); return; } // a real tap on a node opens its card at once (a second tap of a double-tap then lands on the scrim and does nothing)
+    if (now - lastTap < 320) { // a double-tap on empty map: the whole map / zoom in
+      lastTap = 0; lastGestureEnd = now;
+      const r = view.getBoundingClientRect(); if (k > fit + 0.05) toFit(); else zoomAt(e.clientX - r.left, e.clientY - r.top, Math.min(3, fit * 2.4));
+      return;
+    }
+    lastTap = now;
   });
-  view.addEventListener('pointercancel', (e) => pts.delete(e.pointerId));
+  view.addEventListener('pointercancel', (e) => { pts.delete(e.pointerId); if (!pts.size) { g = null; lastGestureEnd = performance.now(); clearTimeout(pending); pending = 0; } });
   view.addEventListener('wheel', (e) => { e.preventDefault(); const r = view.getBoundingClientRect(); zoomAt(e.clientX - r.left, e.clientY - r.top, k * (e.deltaY < 0 ? 1.12 : 0.89)); }, { passive: false });
   el.addEventListener('click', (e) => {
     if (e.target.closest('[data-cn-close]')) { closeOverlay(); return; }
-    const c = e.target.closest('[data-cn]'); if (c && !moved) connectSheet(c.dataset.cn);
+    const c = e.target.closest('[data-cn]'); if (c && e.detail === 0) connectSheet(c.dataset.cn); // (a touch is handled by the tap logic above; a click with no detail is the keyboard)
   });
   addEventListener('resize', () => { if (ov === el) { const wasFit = k <= fit + 0.01; fit = Math.min(view.clientWidth / W, view.clientHeight / H); if (wasFit) toFit(); else apply(); } });
   el._esc = (e) => { if (e.key === 'Escape' && !sheetOpen()) closeOverlay(); }; // (a sheet opened from a node closes first)
   document.addEventListener('keydown', el._esc);
   watch(map);
-  try { if (coarse()) setFsPending(el.requestFullscreen?.().then(() => screen.orientation?.lock?.('landscape').catch(() => {})).catch(() => {})); } catch { /* never fails: an iPhone just shows the fit view */ }
 }
 export function closeOverlay() {
   if (!ov) return; const el = ov; ov = null;
   document.removeEventListener('keydown', el._esc); const m = el.querySelector('.cn-map'); if (m) unwatch(m);
-  try { screen.orientation?.unlock?.(); if (document.fullscreenElement === el) document.exitFullscreen?.(); } catch { /* ignore */ }
   el.remove();
 }
 
 // ---------------- the sheet of one connection (the shared card: views/cardui.js) ----------------
 export function connectSheet(id) {
   const c = CONNECTIONS.find((x) => x.id === id); if (!c) return;
-  if (c.id === 'live') { leaveFullscreen(); liveSheet(); return; }
+  if (sheetOpen()) return; // one card at a time: a second request while one is open or opening (a sheet joins the stack when it is created) is ignored
+  if (c.id === 'live') { liveSheet(); return; }
   cardSheet({ title: name(c), sub: t(`cn.${c.id}.s`), tier: c.tier, dir: c.dir, needs: c.needs, keyPrefix: `cn.${c.id}`, open: c.id === 'gem' ? null : WHERE[c.id], shot: c.id, phoneFrame: PHONE_FRAME.has(c.id), icon: c.icon, samples: SAMPLE_FILES[c.id], preGo: PRE_GO[c.id],
     actions: c.id === 'gem' ? [{ label: t('gem.setUp'), kind: 'primary', go: '#/podesavanja/gemini' }] : null, beforeLeave: closeOverlay });
 }
@@ -168,7 +185,6 @@ const liveArt = () => `<svg class="lp-art" viewBox="0 0 320 120" role="img" aria
   <g><rect x="190" y="88" width="100" height="26" rx="13" fill="var(--surface)" stroke="var(--line-strong)"/><text x="240" y="105" text-anchor="middle" font-size="11" fill="var(--text)">${esc(t('lp.bubble2'))}</text></g>
   <text x="30" y="108" text-anchor="middle" font-size="10" fill="var(--muted)">${esc(t('lp.from'))}</text><text x="296" y="54" text-anchor="middle" font-size="10" fill="var(--muted)">${esc(t('lp.to'))}</text></svg>`;
 export function liveSheet() {
-  leaveFullscreen();
   sheet({
     title: t('lp.title'), sub: t('lp.sub'), className: 'cn-sh lp-sh', size: 'md',
     actions: [{ label: t('common.close'), kind: 'primary' }],

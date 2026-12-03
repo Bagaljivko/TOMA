@@ -19,7 +19,7 @@ await t('one Gemini consent (MI.13): saving a key needs the tick (with the priva
   await page.locator('[data-seg=gemconsent] [data-v=off]').click();
   expect(await page.evaluate(() => localStorage.getItem('toma-gemini-consent')) === 'null', 'withdrawn');
   expect(await page.locator('[data-seg=gemconsent] .on').getAttribute('data-v') === 'off', 'shows off');
-  let hits = 0; await page.route('https://generativelanguage.googleapis.com/**', (r) => { hits++; r.abort(); });
+  let hits = 0; /* only requests that carry content count: the Settings page may still list the models in the background (GET /models, the key only, no content) */ await page.route('https://generativelanguage.googleapis.com/**', (r) => { if (r.request().method() !== 'GET') hits++; r.abort(); });
   await page.goto(srv.base + '#/reci-tomi'); await page.waitForFunction(() => window.__toma?.store.all('group').length); await page.waitForTimeout(300);
   await manual(page, 'callsum'); const cs = page.locator('.cs-sheet'); await cs.waitFor();
   await cs.locator('[data-raw]').fill('Razgovarali smo sa direktorkom škole o ponudi za maj, treba još potvrda.');
@@ -38,7 +38,7 @@ await t('one Gemini consent (MI.13) layout: the sheet and the Settings form fit 
 });
 
 await t('health words in a dictated take (decision 2026-12-01): no question — "Obradi" goes straight to the model, like any other take', { ...DESK }, async (page) => {
-  let hits = 0; await page.route('https://generativelanguage.googleapis.com/**', (r) => { hits++; r.abort(); });
+  let hits = 0; /* only requests that carry content count: the Settings page may still list the models in the background (GET /models, the key only, no content) */ await page.route('https://generativelanguage.googleapis.com/**', (r) => { if (r.request().method() !== 'GET') hits++; r.abort(); });
   await page.addInitScript(() => { localStorage.setItem('toma-gemini-key', '"AIza-health-test-key"'); localStorage.setItem('toma-gemini-consent', '{"v":4,"at":1}');
     localStorage.setItem('toma-takes', JSON.stringify([{ id: 'tk_h', state: 'recorded', text: 'Razgovarao sam sa direktorkom. Jedna devojčica ima celijakiju pa treba posebna hrana na putovanju.', at: Date.now() }])); });
   await page.goto(srv.base + '#/reci-tomi'); await page.waitForFunction(() => window.__toma?.store.all('group').length); await page.waitForTimeout(400);

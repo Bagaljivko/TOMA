@@ -75,6 +75,7 @@ export default {
  'cn.mapOpen': 'Open',
  'cn.mapClose': 'Close the map',
  'cn.ovHint': 'Pinch to zoom · double-tap for the whole map',
+ 'cn.ovRotate': 'Turn your phone for a bigger map',
  'cn.ovTitle': 'Connections',
  'cn.dir': 'Data direction',
  'lp.badge': 'COMING SOON',

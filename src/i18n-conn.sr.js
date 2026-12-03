@@ -75,6 +75,7 @@ export default {
  'cn.mapOpen': 'Otvori',
  'cn.mapClose': 'Zatvori mapu',
  'cn.ovHint': 'Uvećaj prstima · dvaput tapni za celu mapu',
+ 'cn.ovRotate': 'Okreni telefon za veću mapu',
  'cn.ovTitle': 'Povezivanja',
  'cn.dir': 'Smer podataka',
  'lp.badge': 'USKORO',
