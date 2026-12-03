@@ -866,3 +866,20 @@ test('a 429 quota: the retry comes after the delay Google named (+5 s), the mess
   const f = getTake(x.id); assert.equal(f.retryAt, T0 + 47_000, 'after the delay Google named, plus 5 s'); const fr = failReason(f);
   assert.equal(fr.key, 'rc.err.quota'); assert.ok(fr.min >= 1);
 });
+
+test('"Prekini" aborts the running request at once (the abort signal reaches Gemini) and the take ends as interrupted with its words kept', async () => {
+  const { GeminiError: G } = await import('../src/gemini.js'); _useStore(mem());
+  const w = world(), x = addTake({ text: SAID, groupId: 'g1' }); let sig = null;
+  w.deps.generate = (req, o = {}) => new Promise((_, rej) => { sig = o.signal; o.signal.addEventListener('abort', () => rej(new G('cancelled'))); });
+  const run = processTake(x.id, w.deps); await new Promise((r) => setTimeout(r, 20));
+  assert.ok(sig && !sig.aborted, 'the request has a live signal'); const t0 = Date.now(); cancelTake(x.id); const r = await run;
+  assert.ok(sig.aborted, 'the signal was aborted'); assert.ok(Date.now() - t0 < 200, 'at once'); assert.equal(getTake(x.id).state, 'failed'); assert.equal(getTake(x.id).err, 'interrupted'); assert.equal(getTake(x.id).text, SAID, 'the words are kept');
+});
+test('status steps: the row can show what the read is doing (Šaljem… → Probam drugi način… → Čekam N s), and the line is gone when the take ends', async () => {
+  const { stepOf } = await import('../src/takes.js'); _useStore(mem());
+  const w = world(), x = addTake({ text: SAID, groupId: 'g1' }), seen = [], pings = [];
+  w.deps.onStep = (id, step) => pings.push(step);
+  w.deps.generate = async (req, o = {}) => { o.onStatus('send', 'm'); seen.push(stepOf(x.id)?.step); o.onStatus('switch', 'm2'); seen.push(stepOf(x.id)?.step); o.onStatus('wait', 12); seen.push(JSON.stringify(stepOf(x.id)).includes('12')); return reply(MODEL); };
+  await processTake(x.id, w.deps);
+  assert.deepEqual(seen, ['send', 'switch', true]); assert.deepEqual(pings, ['send', 'switch', 'wait'], 'the row is told on every step'); assert.equal(stepOf(x.id), null, 'nothing left after the take ended');
+});

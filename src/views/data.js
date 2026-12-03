@@ -178,17 +178,19 @@ function fromRows(kind, name, rows, source, ordered = false) {
   body.forEach((r, i) => columns.forEach((c, j) => { if (req.includes(c) && !r[j]) (issues[i] = issues[i] || []).push([c, c === 'phone' ? 'missingPhone' : 'missingValue']); }));
   return { kind, source, file: name, columns, rows: body, issues, off: new Set() };
 }
+/** The status line of a running read: Šaljem… → Gemini čita… → Probam drugi model… → Čekam N s (on the busy sheet; the paste sheet's own button). */
+const stepLine = (sh) => (step, arg) => { const el = sh?.body?.querySelector?.('[data-step]') || sh?.el?.querySelector?.('.sheet-f .primary'); if (el) el.textContent = t('gs.' + step, { n: arg }); };
 async function readFile(kind, file) {
   const isImg = file.type.startsWith('image/'), isPdf = file.type === 'application/pdf' || /\.pdf$/i.test(file.name);
   const ai = (isImg || isPdf) && geminiKey();
   if (ai && !hasConsent('file') && !(await geminiConsentSheet('file'))) return; // children's data goes to Google only after the notice (N6)
-  const busy = ai ? sheet({ title: t('gem.reading'), size: 'sm', body: `<div class="reading"><div class="spin"></div><p><b>${esc(file.name)}</b><br><span class="muted">${esc(t('gem.readingSub'))}</span></p></div>`, actions: [{ label: t('common.cancel'), onClick: () => ctl.abort() }] }) : null;
+  const busy = ai ? sheet({ title: t('gem.reading'), size: 'sm', body: `<div class="reading"><div class="spin"></div><p><b>${esc(file.name)}</b><br><span class="muted" data-step>${esc(t('gem.readingSub'))}</span></p></div>`, actions: [{ label: t('common.cancel'), onClick: () => ctl.abort() }] }) : null;
   const ctl = new AbortController();
   let r = null;
   try {
     if (/\.csv$/i.test(file.name) || file.type === 'text/csv') r = fromCsv(kind, file, await file.text());
     else if (/\.xlsx$/i.test(file.name)) r = fromRows(kind, file.name, await readXlsx(await file.arrayBuffer()), 'xlsx');
-    else if (ai) r = fromRows(kind, file.name, await extract(kind, { mime: isPdf ? 'application/pdf' : file.type, base64: await fileToBase64(file) }, { signal: ctl.signal }), isPdf ? 'pdf' : 'photo', true);
+    else if (ai) r = fromRows(kind, file.name, await extract(kind, { mime: isPdf ? 'application/pdf' : file.type, base64: await fileToBase64(file) }, { signal: ctl.signal, onStatus: stepLine(busy) }), isPdf ? 'pdf' : 'photo', true);
     else if (isImg || isPdf) { r = fromSample(kind, 'photo', file.name, isImg ? URL.createObjectURL(file) : ''); toast(t('gem.noKeyHint'), { ms: 6000 }); }
     else r = fromSample(kind, 'xlsx', file.name);
     if (r && isImg && ai) r.imageUrl = URL.createObjectURL(file);
@@ -210,7 +212,7 @@ function pasteSheet(kind) {
       const text = api.body.querySelector('[data-gem-text]').value.trim();
       if (!text) return false;
       const btn = api.el.querySelector('.sheet-f .primary'); btn.disabled = true; btn.textContent = t('gem.readingShort');
-      try { const rows = await extract(kind, { text }, { signal: ctl.signal }); review = fromRows(kind, t('gem.pasted'), rows, 'paste', true); show = 'all'; api.close(); app.go(`#/podaci/pregled/${kind}`); }
+      try { const rows = await extract(kind, { text }, { signal: ctl.signal, onStatus: stepLine(api) }); review = fromRows(kind, t('gem.pasted'), rows, 'paste', true); show = 'all'; api.close(); app.go(`#/podaci/pregled/${kind}`); }
       catch (e) { btn.disabled = false; btn.textContent = t('gem.read'); if (e.code !== 'cancelled') toast(gemErr(e, 'import'), { kind: 'bad', ms: 6000 }); }
       return false;
     } }],

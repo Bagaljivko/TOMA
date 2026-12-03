@@ -121,12 +121,15 @@ const sigOf = (plan, userName = '') => L.get(SIG, '') || [String(userName || '')
  * Process one take. deps: { generate, groups, plan, today, create, createMany, lang }.
  * → the take in its new state. Never throws: a failure leaves the take 'failed' (raw words kept); no key → it stays 'recorded' with err 'nokey'.
  */
+const aborts = new Map(), steps = new Map();
+/** What the running take is doing right now (Šaljem… / Gemini čita… / Probam drugi model… / Čekam N s) — for its row. */
+export const stepOf = (id) => steps.get(id) || null;
 export async function processTake(id, deps) {
   try { return await runTake(id, deps); }
   catch (e) { // whatever happens, a take is never left in 'processing'
     if (getTake(id)?.state === 'processing') return patch(id, { state: 'failed', lease: undefined, err: 'ai', errMsg: String(e?.message || e).slice(0, 120) });
     return getTake(id);
-  }
+  } finally { aborts.delete(id); steps.delete(id); }
 }
 /** The audio route: the clip from the device store → one request to Gemini (audio + glossary) → the notes from the transcript it returned. A refused container is retried once as 16 kHz WAV. */
 async function viaAudio(x, deps) {
@@ -153,6 +156,9 @@ async function runTake(id, deps) {
   if (own && !mine(own)) return own; // another trip is open: nothing is written into the wrong trip; the take waits for its own
   const x = claim(id, deps.now?.());
   if (!x) return getTake(id);
+  // every Gemini request of this take can be aborted at once ('Prekini') and reports what it is doing (Šaljem… / Gemini čita… / Probam drugi model… / Čekam N s)
+  const ctl = new AbortController(), base = deps.generate; aborts.set(id, ctl);
+  deps = { ...deps, generate: (req, o = {}) => base(req, { ...o, signal: ctl.signal, onStatus: (step, arg) => { steps.set(id, { step, arg, at: Date.now() }); try { deps.onStep?.(id, step, arg); } catch { /* a status line never breaks a read */ } } }) };
   const { generate, groups = [], plan = {}, today = '', create, createMany, lang = 'sr' } = deps;
   const parent = x.parentId ? getTake(x.parentId) : null;
   if (parent && parent.state === 'ready' && parent.noteId && !clipsOf(x).length) return processAddition(x, parent, deps); // a 'Dopuni' with a recording is processed as its own call (the clip is used)
@@ -322,7 +328,7 @@ export function cardLines(x) {
   return { brief, points: c.brief ? lines : lines.slice(1) };
 }
 /** 'Prekini': a running take ends at once as 'failed / interrupted' (its words are kept); a late answer is ignored. */
-export const cancelTake = (id) => (getTake(id)?.state === 'processing' ? patch(id, { state: 'failed', lease: undefined, err: 'interrupted', dead: [...(getTake(id).dead || []), getTake(id).run].filter(Boolean) }) : getTake(id));
+export const cancelTake = (id) => (getTake(id)?.state === 'processing' ? (() => { const r = patch(id, { state: 'failed', lease: undefined, err: 'interrupted', dead: [...(getTake(id).dead || []), getTake(id).run].filter(Boolean) }) ; aborts.get(id)?.abort(); return r; })() : getTake(id)); // the request itself is aborted too, at once
 /** 'Snimi ponovo' on a failed take: it becomes a waiting take again, so the new words are added to the old ones. */
 export function reopenTake(id) { const x = getTake(id); return x && x.state === 'failed' ? patch(id, { state: 'recorded', err: undefined, errMsg: undefined, errAt: undefined, errModel: undefined }) : x; }
 /** The i18n key of the short reason label for an error code (Detalji): never the raw English code. */

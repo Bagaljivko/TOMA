@@ -17,6 +17,7 @@ import { buildReport } from '../diag.js';
 import { APP_URL } from '../config.js';
 import { geminiKey, geminiModel, setGemini, testKey, checkKey, listModels, lastModel, usageToday, quotaResetAt, geminiSyncKey, setGeminiSync, exhaustedModels, FALLBACK_MODELS, AUTO, modelNotice, clearModelNotice } from '../gemini.js';
 import { local as ls } from '../store.js';
+import { explainGemini } from '../gemexplain.js';
 const modelList = () => ls.get('gemini-models', null)?.list || FALLBACK_MODELS; // never an empty dropdown; the key's own list replaces it
 export const gemErr = (e, ctx = '') => t('gem.e.' + (e?.code === 'cut' && ctx === 'import' ? 'cutImport' : (e?.code || 'server')), { time: e?.resetAt ? new Date(e.resetAt).toLocaleTimeString(getLang() === 'en' ? 'en-GB' : 'sr-Latn', { hour: '2-digit', minute: '2-digit' }) : '' });
 import { playIntro, acronymHTML } from '../intro.js';
@@ -327,14 +328,14 @@ async function onClick(e) {
     if (!key) { toast(t('gem.e.nokey'), { kind: 'bad' }); return; }
     await busyRun(b, async () => {
       try { const m = await checkKey(key); toast(t('set.gemOk', { m })); if (key === geminiKey()) view.render(); } // GET /models: no quota spent
-      catch (e) { toast(gemErr(e), { kind: 'bad', ms: 6000 }); }
+      catch (e) { const x = explainGemini(e); toast(`${x.title} — ${x.body}`, { kind: x.severity === 'error' ? 'bad' : '', ms: 7000 }); }
     });
   } else if (act === 'gemProbe') {
     const f = root.querySelector('[data-gem-form]'), k = f.querySelector('[data-key]').value.trim(), key = k.startsWith('••') ? geminiKey() : k;
     if (!key) { toast(t('gem.e.nokey'), { kind: 'bad' }); return; }
     await busyRun(b, async () => {
       try { const m = await testKey(key, f.elements.model.value); toast(t('set.gemOk', { m })); if (key === geminiKey()) view.render(); } // one tiny request (spends a little quota)
-      catch (e) { toast(gemErr(e), { kind: 'bad', ms: 6000 }); }
+      catch (e) { const x = explainGemini(e); toast(`${x.title} — ${x.body}`, { kind: x.severity === 'error' ? 'bad' : '', ms: 7000 }); }
     });
   } else if (act === 'gemModels') {
     await busyRun(b, async () => {

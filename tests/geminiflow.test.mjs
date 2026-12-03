@@ -66,7 +66,7 @@ test('when the soonest model rests longer than the deadline allows, the call end
 });
 test('status steps: send → (reading) → switch to another model', async () => {
   reset(); const steps = []; const w = world(NAMES, { 'gemini-3.8-flash': () => sseResponse([], { hang: true }) }); await ask(w, { onStatus: (s, a) => steps.push(s + ':' + (a || '')) });
-  assert.deepEqual(steps.filter((x) => /^(send|switch)/.test(x)).slice(0, 3), ['send:gemini-3.8-flash', 'switch:gemini-3.5-flash', 'send:gemini-3.5-flash']);
+  assert.deepEqual(steps.filter((x) => /^(send|switch)/.test(x)).slice(0, 3), ['send:gemini-3.8-flash', 'switch:gemini-3.5-flash'], 'after the switch the next send stays quiet, so "another model" is what the row says until it is reading');
 });
 test('cancel ("Prekini") aborts at once, even in the middle of a stream', async () => {
   reset(); const ctl = new AbortController(); setTimeout(() => ctl.abort(), 40);
@@ -86,4 +86,14 @@ test('the model list is cached 12 h per key and used offline', async () => {
   const cached = JSON.parse(mem.get('toma-gemini-models')); cached.at = Date.now() - 13 * 3600e3; mem.set('toma-gemini-models', JSON.stringify(cached));
   const off = (url) => (/streamGenerateContent/.test(url) ? Promise.resolve(GOOD()) : Promise.reject(new TypeError('Failed to fetch')));
   const r = await generate({ contents: [], generationConfig: {} }, { key: KEY, selection: 'auto', fetchFn: off, timing: { hedge: 0 } }); assert.equal(r.model, 'gemini-3.8-flash', 'a stale list is still used when the network is gone');
+});
+
+// ---- explain(): the same words everywhere ----
+test('explain: seven kinds, each with a title, a body and a severity; the daily quota names its reset time and the quota id; offline says so', async () => {
+  const { explainGemini } = await import('../src/gemexplain.js'), E = (code, extra) => Object.assign(new G.GeminiError(code), extra);
+  const cases = [['key', E('key')], ['key', E('nokey')], ['daily', E('daily', { resetAt: Date.UTC(2026, 11, 3, 8, 0), quotaId: 'GenerateRequestsPerDayPerProjectPerModel-FreeTier' })], ['minute', E('minute', { retryMs: 23000 })], ['overload', E('overload')], ['overload', E('timeout')], ['network', E('network', { offline: false })], ['network', E('network', { offline: true })], ['region', E('region')], ['other', E('server')], ['other', new Error('x')]];
+  for (const [kind, err] of cases) { const x = explainGemini(err); assert.equal(x.kind, kind, err.code); assert.ok(x.title && x.body && x.title !== x.body, 'title and body'); assert.ok(['error', 'warn'].includes(x.severity)); assert.ok(!/\bgx\./.test(x.title + x.body), 'no raw i18n key'); }
+  const d = explainGemini(cases[2][1]); assert.match(d.body, /\d{1,2}[:.]\d{2}/, 'the reset time is in the text'); assert.equal(d.quotaId, 'GenerateRequestsPerDayPerProjectPerModel-FreeTier');
+  assert.match(explainGemini(cases[3][1]).body, /23 s/, 'the per-minute wait is in the text'); assert.equal(explainGemini(cases[7][1]).title, 'Nema interneta');
+  assert.equal(explainGemini(cases[0][1]).severity, 'error'); assert.equal(explainGemini(cases[4][1]).severity, 'warn');
 });

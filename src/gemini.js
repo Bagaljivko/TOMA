@@ -21,7 +21,7 @@ export const VOICE_TIMING = { attempt: 75000, total: 120000 };
 const MODELS_TTL = 12 * 3600e3, ATTEMPT_MS = 75000, TOTAL_MS = 120000, FIRST_MS = 25000, IDLE_MS = 30000, HEDGE_MS = 10000, BACKOFF_PIN = [2000, 5000], MAX_MODELS = 8;
 // One deadline for the whole read (all models and retries): the import never waits longer than this.
 // Tests on 127.0.0.1 may shorten the timings (local 'gemini-ms' = { attempt, total }).
-const timings = () => { const o = typeof location !== 'undefined' && location.hostname === '127.0.0.1' ? local.get('gemini-ms', null) : null; return { attempt: o?.attempt || ATTEMPT_MS, total: o?.total || TOTAL_MS }; };
+const timings = () => { const o = typeof location !== 'undefined' && location.hostname === '127.0.0.1' ? local.get('gemini-ms', null) : null; return Object.fromEntries(Object.entries({ attempt: o?.attempt, total: o?.total, first: o?.first, idle: o?.idle, hedge: o?.hedge }).filter(([, v]) => v !== undefined && v !== null)); }; // tests on 127.0.0.1 may shorten every timer
 
 export const geminiKey = () => local.get('gemini-key', '') || '';
 export const geminiModel = () => { const m = local.get('gemini-model', '') || AUTO; return /^gemini-/.test(m) || m === AUTO ? m : AUTO; };
@@ -152,7 +152,7 @@ export async function generate(body, { key = geminiKey(), selection = geminiMode
   if (!key) throw new GeminiError('nokey');
   const T = { attempt: ATTEMPT_MS, total: TOTAL_MS, first: FIRST_MS, idle: IDLE_MS, hedge: HEDGE_MS, backoff: BACKOFF_PIN, ...timings(), ...timing }, end = Date.now() + T.total;
   const say = (step, arg) => { try { onStatus?.(step, arg); } catch { /* a status line never breaks a read */ } };
-  let netFails = 0;
+  let netFails = 0, skipSend = false; // after 'switch' the next model's 'send' stays quiet, so "another model" stays on screen until it is 'reading'
   const isAuto = !selection || selection === AUTO;
   try { return await run(await candidates(key, selection, fetchFn, prefer), isAuto); }
   catch (e) {
@@ -172,7 +172,7 @@ export async function generate(body, { key = geminiKey(), selection = geminiMode
         if (tried.has(model)) continue;
         if (signal?.aborted) throw new GeminiError('cancelled');
         if (Date.now() >= end) throw new GeminiError('timeout');
-        if (prev && prev !== model) say('switch', model);
+        if (prev && prev !== model) { say('switch', model); skipSend = true; }
         prev = model; tried.add(model);
         try {
           const alt = auto && T.hedge ? ready.find((m) => m !== model && !tried.has(m)) : null;
@@ -213,7 +213,7 @@ export async function generate(body, { key = geminiKey(), selection = geminiMode
           if (runs.length === 1) { clearTimeout(ht); startB(); } else if (fails >= runs.length) { done = true; finish(); reject(firstErr); }
         });
       };
-      const startB = () => { if (done || runs.length > 1) return; say('switch', b); start(b); };
+      const startB = () => { if (done || runs.length > 1) return; say('switch', b); skipSend = true; start(b); };
       ht = setTimeout(() => { if (!heard) startB(); }, T.hedge);
       start(a);
     });
@@ -229,7 +229,7 @@ export async function generate(body, { key = geminiKey(), selection = geminiMode
       if (variants[vi]) gc.thinkingConfig = variants[vi]; else delete gc.thinkingConfig;
       if (!schema) delete gc.responseSchema;
       const payload = JSON.stringify({ ...body, generationConfig: gc }), t0 = Date.now();
-      say('send', model);
+      if (!skipSend) say('send', model); skipSend = false;
       const readT = setTimeout(() => say('reading', model), Math.min(8000, Math.max(700, payload.length / 250)));
       let r;
       try { r = await once(model, payload, sig, onFirst, auto, t0); } finally { clearTimeout(readT); }
@@ -282,8 +282,9 @@ export async function generate(body, { key = geminiKey(), selection = geminiMode
     }
     netFails = 0;
     try {
-      const ct = String(res.headers?.get?.('content-type') || '');
-      if (res.ok && res.body?.getReader && /event-stream/i.test(ct)) {
+      const ct = String(res.headers?.get?.('content-type') || ''), sse = res.ok && res.body?.getReader && /event-stream/i.test(ct);
+      if (!sse) clearTimeout(firstT); // a plain JSON answer (an error body, a non-streaming reply) has arrived: only the attempt cap still applies
+      if (sse) {
         const s = await readSSE(res.body, { idleMs: T.idle, signal: ctl.signal, onFirst: () => { clearTimeout(firstT); onFirst?.(); } });
         if (s.ended === 'error') { const st = Number(s.error?.code) || 500; return { ok: false, status: st, data: { error: s.error } }; }
         if (s.ended === 'aborted') throw gone();
