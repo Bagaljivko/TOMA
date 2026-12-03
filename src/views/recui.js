@@ -10,7 +10,7 @@ import { t, tn, getLang } from '../i18n.js';
 import { esc, icon, sheet, toast, confirmSheet, fmtAgo } from '../ui.js';
 import { glossaryOf } from '../followup.js';
 import { geminiKey, generate as gemGenerate, VOICE_TIMING, logRoute } from '../gemini.js';
-const generate = (body, o = {}) => gemGenerate(body, { timing: VOICE_TIMING, ...o });
+const generate = (body, o = {}) => gemGenerate(body, { timing: VOICE_TIMING, prefer: 'lite', ...o }); // voice memos: the lite model first (free-tier friendly)
 import { hasConsent } from '../consent.js';
 import { geminiConsentSheet } from './gemconsent.js';
 import { todayIso } from '../payments.js';

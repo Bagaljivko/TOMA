@@ -15,7 +15,7 @@ import { checkForUpdate } from '../update.js';
 import { pending, enqueue, userEmail, shareApp, qrSvg, feedbackReady } from '../feedback.js';
 import { buildReport } from '../diag.js';
 import { APP_URL } from '../config.js';
-import { geminiKey, geminiModel, setGemini, testKey, listModels, lastModel, usageToday, quotaResetAt, geminiSyncKey, setGeminiSync, exhaustedModels, FALLBACK_MODELS, AUTO, modelNotice, clearModelNotice } from '../gemini.js';
+import { geminiKey, geminiModel, setGemini, testKey, checkKey, listModels, lastModel, usageToday, quotaResetAt, geminiSyncKey, setGeminiSync, exhaustedModels, FALLBACK_MODELS, AUTO, modelNotice, clearModelNotice } from '../gemini.js';
 import { local as ls } from '../store.js';
 const modelList = () => ls.get('gemini-models', null)?.list || FALLBACK_MODELS; // never an empty dropdown; the key's own list replaces it
 export const gemErr = (e, ctx = '') => t('gem.e.' + (e?.code === 'cut' && ctx === 'import' ? 'cutImport' : (e?.code || 'server')), { time: e?.resetAt ? new Date(e.resetAt).toLocaleTimeString(getLang() === 'en' ? 'en-GB' : 'sr-Latn', { hour: '2-digit', minute: '2-digit' }) : '' });
@@ -203,11 +203,12 @@ function geminiPage() {
             <label class="fld"><span>${esc(t('set.gemKey'))}</span><input data-key type="text" class="secret" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="AIza…" value="${geminiKey() ? '••••••••' + esc(geminiKey().slice(-4)) : ''}"></label>
             <label class="fld"><span>${esc(t('set.gemModel'))}</span><span class="gem-model"><select name="model">${[AUTO, ...modelList()].map((m) => `<option value="${esc(m)}" ${m === geminiModel() ? 'selected' : ''}>${esc(m === AUTO ? t('set.gemAuto') : m)}</option>`).join('')}</select><button type="button" class="icon-btn" data-act="gemModels" title="${esc(t('set.gemRefresh'))}" aria-label="${esc(t('set.gemRefresh'))}" ${geminiKey() ? '' : 'disabled'}>${icon('refresh')}</button></span></label>
             ${hasConsent() ? '' : `<label class="gc-ck"><input type="checkbox" name="consent"><span>${esc(t('gc.ck'))} · <a href="privacy.html?lang=${getLang()}" target="_blank" rel="noopener">${esc(t('gc.policy'))}</a></span></label>`}
-            <div class="gem-a"><button type="submit" class="btn primary">${esc(t('common.save'))}</button><button type="button" class="btn" data-act="gemTest">${esc(t('set.gemTest'))}</button>${geminiKey() ? `<button type="button" class="btn ghost" data-act="gemRemove">${esc(t('set.gemRemove'))}</button>` : ''}<a class="link" href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">${icon('link')} ${esc(t('set.gemGet'))}</a></div>
+            <div class="gem-a"><button type="submit" class="btn primary">${esc(t('common.save'))}</button><button type="button" class="btn" data-act="gemTest">${esc(t('set.gemTest'))}</button>${geminiKey() ? `<button type="button" class="btn ghost" data-act="gemProbe">${esc(t('set.gemProbe'))}</button>` : ''}${geminiKey() ? `<button type="button" class="btn ghost" data-act="gemRemove">${esc(t('set.gemRemove'))}</button>` : ''}<a class="link" href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">${icon('link')} ${esc(t('set.gemGet'))}</a></div>
           </form>
           <div class="set-row"><span class="set-ic">${icon('cloud')}</span><div class="set-t"><b>${esc(t('set.gemSync'))}</b><small>${esc(t('set.gemSyncHint'))}</small></div>${seg('gemsync', [['on', t('set.on')], ['off', t('set.off')]], geminiSyncKey() ? 'on' : 'off')}</div>
           <div class="set-row"><span class="set-ic">${icon('shield')}</span><div class="set-t"><b>${esc(t('set.gemConsent'))}</b><small>${esc(t('set.gemConsentHint'))}</small></div>${seg('gemconsent', [['on', t('set.on')], ['off', t('set.off')]], hasConsent() ? 'on' : 'off')}</div>
           <div class="set-row"><span class="set-ic">${icon('chat')}</span><div class="set-t"><b>${esc(t('rc.notify'))}</b><small>${esc(t('rc.notifyHint'))}</small></div>${seg('notify', [['on', t('set.on')], ['off', t('set.off')]], notifyOn() ? 'on' : 'off')}</div>
+          ${local.get('gemini-quota', 0) ? `<p class="gem-usage" data-gem-free>${icon('info')}<span>${esc(t('set.gemFree'))} <a class="link" href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a></span></p>` : ''}
           ${geminiKey() ? `<p class="gem-usage">${icon('clock')}<span>${esc(t('set.gemUsage', { n: usageToday(), time: new Date(quotaResetAt()).toLocaleTimeString(getLang() === 'en' ? 'en-GB' : 'sr-Latn', { hour: '2-digit', minute: '2-digit' }) }))}</span></p>` : ''}
           ${exhaustedModels().length ? `<p class="gem-usage">${icon('clock')}<span>${esc(t('set.gemPaused', { m: exhaustedModels().join(', ') }))}</span></p>` : ''}
           ${modelNotice() ? `<p class="note warn" data-model-gone>${icon('warn')} ${esc(t('set.modelGone', { m: modelNotice().from }))}</p>` : ''}
@@ -325,7 +326,14 @@ async function onClick(e) {
     const f = root.querySelector('[data-gem-form]'), k = f.querySelector('[data-key]').value.trim(), key = k.startsWith('••') ? geminiKey() : k;
     if (!key) { toast(t('gem.e.nokey'), { kind: 'bad' }); return; }
     await busyRun(b, async () => {
-      try { const m = await testKey(key, f.elements.model.value); toast(t('set.gemOk', { m })); if (key === geminiKey()) view.render(); }
+      try { const m = await checkKey(key); toast(t('set.gemOk', { m })); if (key === geminiKey()) view.render(); } // GET /models: no quota spent
+      catch (e) { toast(gemErr(e), { kind: 'bad', ms: 6000 }); }
+    });
+  } else if (act === 'gemProbe') {
+    const f = root.querySelector('[data-gem-form]'), k = f.querySelector('[data-key]').value.trim(), key = k.startsWith('••') ? geminiKey() : k;
+    if (!key) { toast(t('gem.e.nokey'), { kind: 'bad' }); return; }
+    await busyRun(b, async () => {
+      try { const m = await testKey(key, f.elements.model.value); toast(t('set.gemOk', { m })); if (key === geminiKey()) view.render(); } // one tiny request (spends a little quota)
       catch (e) { toast(gemErr(e), { kind: 'bad', ms: 6000 }); }
     });
   } else if (act === 'gemModels') {

@@ -78,7 +78,7 @@ const markOverloaded = (model) => { try { local.set('gemini-503', { ...overloade
 export const clearOverloaded = () => { try { local.set('gemini-503', {}); } catch { /* ignore */ } };
 function markExhausted(model, until) { local.set('gemini-exhausted', { ...exhausted(), [model]: until || quotaResetAt() }); }
 
-async function candidates(key, selection, fetchFn) {
+async function candidates(key, selection, fetchFn, prefer = '') {
   const out = Object.fromEntries([...Object.entries(exhausted()), ...deadModels(key).map((m) => [m, Infinity])]); // a retired model is skipped like an exhausted one — for good
   if (selection && selection !== AUTO && !out[selection]) return [selection]; // a pinned model that ran out falls back to automatic until the reset
   const known = lastModel();
@@ -90,7 +90,10 @@ async function candidates(key, selection, fetchFn) {
   for (const n of names) if (!order.includes(n)) order.push(n);
   const usable = order.filter((n) => !out[n]);
   if (!usable.length) throw new GeminiError('daily', { resetAt: Math.min(...Object.values(out).filter(Number.isFinite), Date.now() + 864e5) });
-  const busy = overloaded(), calm = usable.filter((n) => !busy[n]), pick = (calm.length ? calm : usable).slice(0, MAX_MODELS);
+  const busy = overloaded(), calm = usable.filter((n) => !busy[n]);
+  let ordered = calm.length ? calm : usable;
+  if (prefer === 'lite') { const lite = ordered.find((n) => /-lite/.test(n) && !/preview|exp/.test(n)); if (lite) ordered = [lite, ...ordered.filter((n) => n !== lite)]; } // free-tier friendly: the small model first for short memos (its own quota, far fewer tokens), the full one next
+  const pick = ordered.slice(0, MAX_MODELS);
   logAttempt({ model: 'pick', status: 'order', msg: pick.join(' > ') + (last ? ` (last worked: ${last}${/preview|exp/.test(last) ? ', a preview: not first' : ''})` : '') }); // why this model
   return pick;
 }
@@ -138,20 +141,21 @@ export const usageToday = () => { const u = local.get('gemini-usage', null); ret
 const sleep = (ms, signal) => new Promise((res, rej) => { const t = setTimeout(res, ms); signal?.addEventListener('abort', () => { clearTimeout(t); rej(new GeminiError('cancelled')); }, { once: true }); });
 
 /** generateContent with automatic model choice, thinking/schema fallbacks and a short quota retry. → { data, model } */
-export async function generate(body, { key = geminiKey(), selection = geminiModel(), signal, fetchFn = fetch, timing, allowCut = false } = {}) {
+export async function generate(body, { key = geminiKey(), selection = geminiModel(), signal, fetchFn = fetch, timing, allowCut = false, prefer = '' } = {}) {
   if (!key) throw new GeminiError('nokey');
   const { attempt, total, backoff = BACKOFF_503 } = { ...timings(), ...timing }, end = Date.now() + total;
-  try { return await run(await candidates(key, selection, fetchFn)); }
+  try { return await run(await candidates(key, selection, fetchFn, prefer)); }
   catch (e) {
     // a pinned model that is GONE (404 / "no longer available"): back to automatic, and the setting stops pinning it
     if (e?.code !== 'model' || !selection || selection === AUTO || e.model !== selection) throw e; // only when the PINNED model itself is gone
-    const r = await run((await candidates(key, AUTO, fetchFn)).filter((n) => n !== selection));
+    const r = await run((await candidates(key, AUTO, fetchFn, prefer)).filter((n) => n !== selection));
     local.set('gemini-model', AUTO); local.set('gemini-notice', { from: selection, at: Date.now() });
     return r;
   }
   async function run(models) {
-  let last = null, netFails = 0, backoffs = 0;
+  let last = null, netFails = 0, backoffs = 0, quota429 = 0, skipFamily = null;
   for (const model of models) {
+    if (skipFamily !== null && /-lite/.test(model) === skipFamily) continue; // after a 429 only ONE model of the OTHER family is tried (free quotas are per model)
     let variants = thinkingVariants(model), schema = true, retried = false, grown = 0;
     for (let vi = thinkStart(model, variants.length); vi < variants.length;) {
       if (signal?.aborted) throw new GeminiError('cancelled');
@@ -187,7 +191,7 @@ export async function generate(body, { key = geminiKey(), selection = geminiMode
       const wait = e.code === 'overload' ? backoff[Math.min(backoffs++, backoff.length - 1)] : e.code === 'minute' && e.retryMs <= 5000 ? e.retryMs : 0; // 503: once more after 2 s, then (next model) after 5 s
       if (wait && !retried && Date.now() + wait < end) { retried = true; await sleep(wait, signal); continue; }
       if (e.code === 'model' && /no longer available|not found|deprecated/i.test(String(data?.error?.message || '') + ' ' + r.status)) markDead(key, model); // Google retired it for this key: never asked again
-      if (e.code === 'minute') throw e; // a 429 quota: it is per project, the other models answer 429 too — stop here, the schedule comes back after the delay Google named
+      if (e.code === 'minute') { try { local.set('gemini-quota', Date.now()); } catch { /* memory only */ } if (++quota429 >= 2 || !models.some((m) => /-lite/.test(m) !== /-lite/.test(model))) throw e; skipFamily = /-lite/.test(model); last = e; break; } // a 429 quota: ONE model of the other family (lite <-> flash) is tried, then stop — the schedule comes back after the delay Google named
       if (e.code === 'daily') markExhausted(model, e.resetAt);
       last = e; break; // model gone, quota, overload, other 400 → next model
     }
@@ -239,6 +243,12 @@ export async function extract(kind, input, opts = {}) {
 }
 
 /** Real check: a tiny call through the same path (model choice included). → model that answered */
+/** The free key check: GET /models spends no generation quota. 200 = the key works (→ the model Automatski would use), 400/403 = a bad key, 429 = quota. */
+export async function checkKey(key, opts = {}) {
+  const list = await listModels(key, { force: true, fetchFn: opts.fetchFn || fetch });
+  if (!list.length) throw new GeminiError('model');
+  return list.find((n) => !/preview|exp/.test(n)) || list[0];
+}
 export async function testKey(key, selection = AUTO, opts = {}) {
   const { model } = await generate({ contents: [{ role: 'user', parts: [{ text: 'Odgovori samo: OK' }] }], generationConfig: { temperature: 0, maxOutputTokens: 256 } }, { key, selection, allowCut: true, ...opts });
   return model;
