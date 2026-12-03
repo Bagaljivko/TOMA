@@ -80,7 +80,7 @@ export default {
  "rc.err.quota": "The free Gemini key has used its quota — trying again by myself in {min} min. The recording is saved. For steady use, switch on billing (Settings › Gemini).",
  "rc.err.quotaEnd": "The free Gemini key has used its quota. The recording is saved; try again a little later or switch on billing (Settings › Gemini).",
  "set.gemProbe": "Test request",
- "set.gemFree": "Free key — Google limits requests per minute and per day. For steady use switch on billing (about 1 cent per memo):",
+ "set.gemBilling": "Free key — Google limits requests per minute and per day. For steady use switch on billing (about 1 cent per memo):",
  'rc.row.failed': 'Toma could not finish. The recording is saved.',
  'rc.row.nokey': 'Saved. Toma is not set up yet.',
  'rc.row.ready': 'Ready: notes and a draft e-mail',

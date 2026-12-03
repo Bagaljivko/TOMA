@@ -29,3 +29,10 @@ test('the day-trip sheet keeps its own words (Izlet / Day trip); the trips page 
   assert.equal(DICTS.sr['tr.deleted'], 'Izlet je obrisan.'); assert.match(DICTS.sr['tr.delete'], /izlet/i);
   assert.equal(DICTS.sr['trips.title'], 'Putovanja'); assert.equal(DICTS.sr['trips.delete'], 'Obriši putovanje');
 });
+
+test('the key field keeps its privacy note (set.gemFree: Google may use content on the free tier) and the quota/billing line has its own key (set.gemBilling)', () => {
+  assert.match(DICTS.sr['set.gemFree'], /^Besplatni nivo: Google može da koristi/); assert.match(DICTS.en['set.gemFree'], /^Free tier: Google may use/);
+  assert.match(DICTS.sr['set.gemBilling'], /plaćanje/); assert.match(DICTS.en['set.gemBilling'], /billing/);
+  const settings = readFileSync(new URL('../src/views/settings.js', import.meta.url), 'utf8');
+  assert.ok(settings.includes("t('set.gemBilling')") && settings.includes("t('set.gemFree')"), 'both lines are used, each with its own key');
+});

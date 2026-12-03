@@ -80,7 +80,7 @@ export default {
  "rc.err.quota": "Besplatni Gemini ključ je potrošio kvotu — pokušaću ponovo za {min} min. Snimak je sačuvan. Za stalan rad uključi plaćanje (Podešavanja › Gemini).",
  "rc.err.quotaEnd": "Besplatni Gemini ključ je potrošio kvotu. Snimak je sačuvan; pokušaj ponovo malo kasnije ili uključi plaćanje (Podešavanja › Gemini).",
  "set.gemProbe": "Probni zahtev",
- "set.gemFree": "Besplatni ključ — Google ograničava broj zahteva po minutu i po danu. Za stalan rad uključi plaćanje (oko 1 cent po belešci):",
+ "set.gemBilling": "Besplatni ključ — Google ograničava broj zahteva po minutu i po danu. Za stalan rad uključi plaćanje (oko 1 cent po belešci):",
  'rc.row.failed': 'Toma nije uspeo. Snimak je sačuvan.', 'rc.row.details': 'Detalji', 'rc.row.saved': '✓ Sačuvano — možeš da zaključaš telefon',
  'rc.row.nokey': 'Zapisano. Toma još nije podešen.',
  'rc.row.ready': 'Spremno: beleške i nacrt e-maila',
