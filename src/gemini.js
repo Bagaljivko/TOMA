@@ -150,7 +150,7 @@ const sleep = (ms, signal) => new Promise((res, rej) => { const t = setTimeout(r
  *  opts: { key, selection, signal, fetchFn, timing, allowCut, prefer, onStatus(step, arg) } — steps: 'send' | 'reading' | 'switch' | 'wait'. */
 export async function generate(body, { key = geminiKey(), selection = geminiModel(), signal, fetchFn = fetch, timing, allowCut = false, prefer = '', onStatus } = {}) {
   if (!key) throw new GeminiError('nokey');
-  const T = { attempt: ATTEMPT_MS, total: TOTAL_MS, first: FIRST_MS, idle: IDLE_MS, hedge: HEDGE_MS, backoff: BACKOFF_PIN, ...timings(), ...timing }, end = Date.now() + T.total;
+  const T = { attempt: ATTEMPT_MS, total: TOTAL_MS, first: FIRST_MS, idle: IDLE_MS, hedge: HEDGE_MS, backoff: BACKOFF_PIN, ...timing, ...timings() }, end = Date.now() + T.total;
   const say = (step, arg) => { try { onStatus?.(step, arg); } catch { /* a status line never breaks a read */ } };
   let netFails = 0, skipSend = false; // after 'switch' the next model's 'send' stays quiet, so "another model" stays on screen until it is 'reading'
   const isAuto = !selection || selection === AUTO;
