@@ -146,3 +146,19 @@ await t('branding: the pages show the brand name (SUPER KAMP, not "Super Tours d
   expect(h >= 24, 'the logo is at least 24 px tall: ' + h);
   await v.ctx.close(); await ctx.close();
 });
+
+await t('branding: renaming the sample agency, or replacing its logo, drops the sample\'s exact blue, sharp logo and office line (no SUPER KAMP letterhead under another name)', {}, async () => {
+  for (const how of ['name', 'logo']) {
+    const { ctx, page } = await planner();
+    const before = await page.evaluate(() => { const p = window.__toma.store.all('plan')[0]; return p && { id: p.id, hex: p.agencyHex, hd: p.agencyLogoHd, c: p.agencyContact }; });
+    expect(before && before.hex && before.hd && before.c, 'the sample plan starts with the brand assets');
+    await openTrip(page);
+    const sh = page.locator('.trip-sheet'); await sh.waitFor();
+    if (how === 'name') await sh.locator('[data-f=agency]').fill('Agencija Sunce');
+    else await sh.locator('[data-act=logoDel]').click();
+    await sh.getByRole('button', { name: 'Sačuvaj' }).click();
+    const p = await page.evaluate((id) => window.__toma.store.get(id), before.id);
+    expect(!p.agencyHex && !p.agencyLogoHd && !p.agencyContact, how + ': brand assets dropped: ' + JSON.stringify([p.agencyHex, p.agencyLogoHd, p.agencyContact]));
+    await ctx.close();
+  }
+});

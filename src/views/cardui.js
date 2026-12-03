@@ -85,6 +85,7 @@ export function cardSheet(o) {
     const g = e.target.closest('[data-cn-go]'); if (g) { leave(g.dataset.cnGo); return; }
     const d = e.target.closest('[data-cn-sample]'); if (d && !(await downloadSample(d.dataset.cnSample))) toast(t('cn.sampleErr'));
   });
+  s.el.querySelectorAll('.cn-ex').forEach((w) => { const fade = () => w.classList.toggle('end', w.scrollLeft + w.clientWidth >= w.scrollWidth - 2); w.addEventListener('scroll', fade, { passive: true }); requestAnimationFrame(fade); }); // the edge fade goes when the table is scrolled to its end
   fillShot(s.el, o);
   return s;
 }

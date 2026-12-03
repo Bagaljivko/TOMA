@@ -12,7 +12,7 @@ import { swatch, validLogo, initials } from '../brand.js';
 import { AGENCY } from '../sampleagency.js';
 import { DASH, dropEmptyColumns, dashEmpty } from '../docshape.js';
 /** The sample agency's exact brand (hex, sharper logo, office contact) belongs to the sample agency only: once the agency name is changed, none of it is printed. */
-const isSampleAgency = (plan) => plan.agency === AGENCY.agency;
+export const isSampleAgency = (plan) => plan.agency === AGENCY.agency && plan.agencyLogo === AGENCY.agencyLogo; // name AND logo: a renamed or re-logoed agency keeps none of the sample's brand assets
 /** The brand colour of a document header: the agency's own exact #rrggbb (documents only) or its swatch. */
 export const docAccent = (plan) => (isSampleAgency(plan) && /^#[0-9a-fA-F]{6}$/.test(plan.agencyHex || '') ? plan.agencyHex : swatch(plan.agencyColor)?.l || '');
 const hdLogo = (plan) => (isSampleAgency(plan) && /^img\/brand\/[\w.-]+\.png$/.test(plan.agencyLogoHd || '') ? plan.agencyLogoHd : '');

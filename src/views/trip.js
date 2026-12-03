@@ -70,6 +70,7 @@ export function tripSheet() {
     const out = Object.fromEntries(FIELDS.map((k) => [k, field(form, k).value.trim()]));
     out.earlyMin = out.earlyMin === '' ? 15 : Number(out.earlyMin);
     out.packing = packingToSave(out.packing, plan.packing, packingTemplate(school)); // the untouched default is not saved: every group keeps the default for its own kind (school / adults)
+    if (out.agency !== (plan.agency || '') || logo !== (plan.agencyLogo || '')) Object.assign(out, { agencyHex: '', agencyLogoHd: '', agencyContact: '' }); // the sample's exact blue, sharp logo and office line go with its name and logo
     out.agencyLogo = logo; out.agencyColor = color; out.brandDriver = field(form, 'brandDriver').checked ? '1' : '';
     const errs = validate('plan', out);
     if (!out.date) errs.unshift({ field: 'date', code: 'required' }); // a trip without a departure date can't be planned
