@@ -464,7 +464,7 @@ await t('VA2: a call interrupted mid-recording (the page is killed, no Gotovo) i
   await page.locator('.toast').filter({ hasText: 'Prekinut snimak' }).first().waitFor({ timeout: 3000 }).catch(() => {});
 });
 
-await t('MI.15 r3: the cleaned text of an audio-route call is kept ON THIS PHONE ONLY, NEVER shown anywhere (VM1: no "Ceo tekst snimka" on the card), only "Obradi ponovo" can use it when the recording is gone; archiving the trip removes it', { ...PHONE }, async (page) => {
+await t('MI.15 r3: the cleaned text of an audio-route call is kept ON THIS PHONE ONLY, hidden behind "Ceo tekst snimka" on the call card (VM1 variant: it stays visible there) and "Obradi ponovo" can use it when the recording is gone; archiving the trip removes it', { ...PHONE }, async (page) => {
   const log = await setup(page, { ack: true, gem: 'audio', audio: true });
   await boot(page);
   const call = async () => {
@@ -480,9 +480,10 @@ await t('MI.15 r3: the cleaned text of an audio-route call is kept ON THIS PHONE
   const row = await page.locator('[data-take-row].ready').first().innerText();
   expect(!/Ceo tekst snimka|Obećao sam/.test(row), 'never on a row');
   const c = await openCard(page); await page.waitForTimeout(600);
-  expect(await c.locator('details.rc-tx, .rc-txt').count() === 0 && !/Obećao sam da ću do petka/.test(await c.innerText()), 'VM1: the hidden text is NOT on the card (not even collapsed)');
+  await c.locator('details.rc-tx').waitFor();
+  expect(await c.locator('details.rc-tx').count() === 1 && !(await c.locator('.rc-txt').isVisible()), 'one collapsed line on the card');
+  await c.locator('details.rc-tx summary').click(); expect(/Obećao sam da ću do petka/.test(await c.locator('.rc-txt').innerText()), 'opening it shows the text');
   expect(await c.locator('[data-card-act=reprocess]').count() === 1, 'with no recording kept but the hidden text, "Obradi ponovo" is offered');
-  expect(!/Obećao sam da ću do petka/.test(await page.evaluate(() => document.body.innerText)), 'and the text is nowhere on the page');
   // VM1: "Obradi ponovo" with only the hidden text: the call is made again from it (the text route), replaces the old one, and the new note keeps the hidden text too
   const oldNote = (await recs(page, 'note'))[0].id;
   await page.locator('.sheet-f .btn', { hasText: /Još|Više|Ostalo/ }).first().click(); await c.locator('[data-card-act=reprocess]').click();

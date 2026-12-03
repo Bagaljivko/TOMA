@@ -112,7 +112,7 @@ test('VM1: a call redone from the hidden text keeps that text for the new note, 
   assert.equal(r.state, 'ready'); assert.ok(kept.some(([id, t]) => id === r.noteId && t === SAID), 'the new note keeps the hidden text: ' + JSON.stringify(kept));
   assert.ok(dropped.includes(first.noteId), 'the old note\'s hidden text is dropped');
 });
-test('VM1: the hidden text is never rendered (recui.js has no card section for it and no rc.card.tx / rc-txt)', () => {
+test('VM1 (variant): the call card still shows the hidden text collapsed ("Ceo tekst snimka") and offers Obradi ponovo from it when the recording is gone', () => {
   const src = readFileSync(new URL('../src/views/recui.js', import.meta.url), 'utf8');
-  assert.ok(!/rc\.card\.tx|rc-txt|details\.rc-tx|className = 'rc-more rc-tx'/.test(src));
+  assert.ok(/rc\.card\.tx/.test(src) && /rc-tx/.test(src) && /data-card-act=reprocess/.test(src));
 });
