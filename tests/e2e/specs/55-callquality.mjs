@@ -23,6 +23,7 @@ const boot = async (page, answer) => {
 await t('Reci Tomi, a call summary: the full flash model reads it first (not the lite one) and the card says which model read it', { ...PHONE }, async (page) => {
   const asked = await boot(page, GOOD);
   expect(asked[0] === 'gemini-3.8-flash', 'the first request went to the full flash model: ' + JSON.stringify(asked));
+  expect(asked.length === 1, 'exactly one request for the memo: ' + JSON.stringify(asked));
   const x = await page.evaluate(() => JSON.parse(localStorage.getItem('toma-takes') || '[]')[0]);
   expect(x.state === 'ready' && x.model === 'gemini-3.8-flash' && !!x.letter, 'ready, with the model written down: ' + JSON.stringify({ s: x.state, m: x.model }));
 });
@@ -35,4 +36,13 @@ await t('Reci Tomi, a read where nothing could be confirmed (phone 390): a plain
   expect(/Nisam našao ništa što mogu da potvrdim/.test(txt) && !/ovo u skladu/.test(txt), 'the plain sentence: ' + txt);
   expect(await row.getByRole('button', { name: 'Pokušaj ponovo' }).count() === 1 && await row.getByRole('button', { name: 'Dopiši' }).count() === 1 && await row.getByRole('button', { name: 'Obriši' }).count() === 1, 'the three options');
   expect(await page.locator('[data-take-act=mail], [data-take-act=open]').count() === 0, 'no e-mail action');
+});
+await t('Reci Tomi, the call card (phone 390): "označeno kao poslato" is a status ("Stanje"), never a line under "Proveri"', { ...PHONE }, async (page) => {
+  await page.addInitScript(() => { localStorage.setItem('toma-takes', JSON.stringify([{ id: 'tk_r', state: 'ready', summary: '• Razgovor sa direktorkom škole\n• Ponuda do petka', letter: { subject: 'Hvala na razgovoru', body: 'Poštovani,\n\n• Šaljemo ponudu do petka.', lang: 'sr', nCheck: 0, left: 0 }, sent: true, sentAny: true, letterKind: 'replace', doneAt: Date.now() - 60000, at: Date.now() - 120000, items: [], taskTitles: [] }])); localStorage.setItem('toma-sample-full', '1'); localStorage.setItem('toma-sample-warned', 'true'); });
+  await page.goto(srv.base + '#/reci-tomi'); await page.waitForFunction(() => window.__toma?.store.all('group').length);
+  await page.locator('[data-take-row=tk_r] [data-take-act=card], [data-take=tk_r][data-take-act=card]').first().click();
+  const secs = await page.locator('.rc-sec').evaluateAll((l) => l.map((s) => [s.querySelector('h4')?.textContent.trim(), s.innerText.replace(/\s+/g, ' ')]));
+  const proveri = secs.find((s) => s[0] === 'Proveri'), stanje = secs.find((s) => s[0] === 'Stanje');
+  expect(!proveri || !/označeno kao poslato/.test(proveri[1]), 'not under "Proveri": ' + JSON.stringify(secs));
+  expect(stanje && /označeno kao poslato/.test(stanje[1]), 'under "Stanje": ' + JSON.stringify(secs));
 });

@@ -15,6 +15,7 @@ export default {
  'rc.err.slow': 'Toma is busy — will try again by itself.', 'rc.err.slowEnd': 'Toma is still busy — try again a little later.', 'rc.err.offline': 'No internet — I will try as soon as the connection is back.',
  'rc.err.interrupted': 'Interrupted — try again.', 'rc.cancel': 'Stop', 'rc.row.secs': '{s} s',
  'rc.row.call': 'Call', 'rc.mail': 'E-mail', 'rc.card.brief': 'In short', 'rc.card.points': 'Key points', 'rc.card.obst': 'Obstacles', 'rc.card.next': 'Next steps', 'rc.card.budget': 'Budget', 'rc.card.dates': 'Dates', 'rc.card.budgetYes': 'mentioned: {b}', 'rc.card.budgetNo': 'not mentioned', 'rc.card.moreMenu': 'More',
+ 'rc.card.state': 'Status',
  'rc.card.check': 'Check', 'rc.card.important': 'Important', 'rc.card.checkMark': 'check', 'rc.row.checkShort': 'to check',
  'set.keepRec': 'Keep recordings in Drive', 'set.keepRecHint': 'Your recording is kept in your own Google Drive (TOMA/Snimci, never shared by link) until you archive the trip. Turn it off if you do not want it kept.',
  'set.betterSpeech': 'Better speech recognition (trial)', 'set.betterSpeechHint': 'Your voice is recorded on the phone while you talk, until the notes are made (at most 7 days). Turn it off if you do not want a recording.',

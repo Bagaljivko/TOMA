@@ -38,3 +38,35 @@ test('call summaries never ask for the lite model first (recui.js passes no pref
   const src = readFileSync(new URL('../src/views/recui.js', import.meta.url), 'utf8').split('\n').filter((l) => /gemGenerate\(/.test(l)).join('\n');
   assert.ok(src && !/prefer\s*:\s*'lite'/.test(src), 'recui generate wrapper: ' + src.slice(0, 160));
 });
+
+// ---- the shape of the user's real take (synthetic words): a school contact, a trip to Zlatarsko jezero, two things to send, a month to confirm, the number of children later ----
+const TRIP = 'Razgovarao sam sa koleginicom iz osnovne škole o ekskurziji na Zlatarsko jezero za šesti, sedmi i osmi razred. Tačan broj dece će javiti kasnije. Moram da joj pošaljem dve potvrde: cenu prevoza i specifikaciju troškova, da bi mogli da odobre. Ona treba da potvrdi da li ide u aprilu ili možda u maju.';
+const SPLIT = { summary: '• Ekskurzija na Zlatarsko jezero za šesti, sedmi i osmi razred', brief: 'Ekskurzija na Zlatarsko jezero.',
+  discussed: [{ text: 'Ekskurzija na Zlatarsko jezero za šesti, sedmi i osmi razred.', quote: 'ekskurziji na Zlatarsko jezero za šesti, sedmi i osmi razred' }],
+  promised: [{ text: 'Šaljemo cenu prevoza.', quote: 'cenu prevoza i specifikaciju troškova' }, { text: 'Šaljemo specifikaciju troškova.', quote: 'moram da joj pošaljem dve potvrde' }],
+  toConfirm: [{ text: 'Potvrda termina: april ili maj.', quote: 'potvrdi da li ide u aprilu ili možda u maju' }, { text: 'Tačan broj dece.', quote: 'Tačan broj dece će javiti kasnije' }], important: [], tasks: [] };
+test('the lumped-take shape: promised (transport cost + itemized costs) and toConfirm (April or May + the number of children) reach the letter — word forms ("šaljemo"/"pošaljem", a hedged "možda u maju") do not drop them', async () => {
+  const x = addTake({ text: TRIP }), r = await processTake(x.id, deps(reply(SPLIT)).deps);
+  assert.equal(r.state, 'ready');
+  for (const line of ['• Šaljemo cenu prevoza.', '• Šaljemo specifikaciju troškova.', '• Potvrda termina: april ili maj.', '• Tačan broj dece.']) assert.ok(r.letter.body.includes(line), 'letter has ' + line + '\n' + r.letter.body);
+  assert.ok(!/ovo u skladu/.test(r.letter.body), 'not the bare frame');
+});
+test('every checked item fails but the card has key points the words support → they go into the letter under "discussed" (never the bare frame, never "nothing" while there are points)', async () => {
+  const LUMP = { ...SPLIT, summary: '• Ekskurzija na Zlatarsko jezero za šesti, sedmi i osmi razred\n• Pošalje se cena prevoza i specifikacija troškova', discussed: [], promised: [{ text: 'Šaljemo cenu prevoza.', quote: 'nešto što nije rečeno u razgovoru' }], toConfirm: [{ text: 'Potvrda termina.', quote: 'ni ovo nije rečeno u razgovoru' }] };
+  const x = addTake({ text: TRIP }), r = await processTake(x.id, deps(reply(LUMP)).deps);
+  assert.equal(r.state, 'ready', 'the key points are enough for a letter');
+  assert.ok(r.letter.body.includes('• Ekskurzija na Zlatarsko jezero'), 'the point is in the letter:\n' + r.letter.body);
+});
+test('a key point the words do not support is never put into a letter (an invented line stays out; with no supported point the take says "nothing confirmed")', async () => {
+  const INVENT = { ...SPLIT, summary: '• Dogovoren besplatan prevoz sa doručkom u hotelu Moskva', discussed: [], promised: [], toConfirm: [] };
+  const x = addTake({ text: TRIP }), r = await processTake(x.id, deps(reply(INVENT)).deps);
+  assert.equal(r.state, 'failed'); assert.equal(r.err, 'nothing');
+});
+
+test('lean: a normal call summary is exactly ONE generateContent request (no hidden second call, not even when nothing could be confirmed)', async () => {
+  for (const [answer, state] of [[reply(GOOD), 'ready'], [reply(BAD), 'failed']]) {
+    _useStore(mem()); let n = 0; const w = deps(answer); const g = w.deps.generate; w.deps.generate = async (...a) => { n++; return g(...a); };
+    const x = addTake({ text: SAID }), r = await processTake(x.id, w.deps);
+    assert.equal(r.state, state); assert.equal(n, 1, 'requests for this memo (' + state + ')');
+  }
+});

@@ -15,6 +15,7 @@ export default {
  'rc.err.slow': 'Toma je zauzet — pokušaće ponovo sam.', 'rc.err.slowEnd': 'Toma je i dalje zauzet — pokušaj ponovo malo kasnije.', 'rc.err.offline': 'Nema interneta — pokušaću čim se veza vrati.',
  'rc.err.interrupted': 'Prekinuto — pokušaj ponovo.', 'rc.cancel': 'Prekini', 'rc.row.secs': '{s} s',
  'rc.row.call': 'Razgovor', 'rc.mail': 'E-mail', 'rc.card.brief': 'Ukratko', 'rc.card.points': 'Ključne tačke', 'rc.card.obst': 'Prepreke', 'rc.card.next': 'Sledeći koraci', 'rc.card.budget': 'Budžet', 'rc.card.dates': 'Datumi', 'rc.card.budgetYes': 'pomenut: {b}', 'rc.card.budgetNo': 'nije pomenut', 'rc.card.moreMenu': 'Više',
+ 'rc.card.state': 'Stanje',
  'rc.card.check': 'Proveri', 'rc.card.important': 'Važno', 'rc.card.checkMark': 'proveri', 'rc.row.checkShort': 'za proveru',
  'set.keepRec': 'Čuvaj snimke na Drive-u', 'set.keepRecHint': 'Tvoj snimak se čuva u tvom Google Drive-u (TOMA/Snimci, nikad se ne deli linkom) dok ne arhiviraš putovanje. Isključi ako ne želiš da se čuva.',
  'set.betterSpeech': 'Bolje prepoznavanje govora (probno)', 'set.betterSpeechHint': 'Tvoj glas se snima dok pričaš, na telefonu, dok se beleške ne naprave (najviše 7 dana). Isključi ako ne želiš snimak.',
