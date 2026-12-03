@@ -390,3 +390,12 @@ test('SG: a build below the minimum READS but never WRITES — its edits stay on
   const f = await d2.folder(); await d2.create(f, 'dev-zzz.toma.gz', await gz({ app: 'toma', v: SYNC_V + 1, dev: 'zzz', at: T, records: [] }), { app: 'toma', dev: 'zzz', v: String(SYNC_V + 1) });
   T += 1000; M.store.create('x1'); const rm = await M.sync(); assert.equal(rm.status, 'update'); assert.equal(rm.pushed, 0, 'a newer format in the folder: no write');
 });
+
+test('a Drive 403 "insufficient authentication scopes" (the message alone, as in a user\'s log) is the "scope" reason with the reconnect instructions, not a bare "forbidden"; a full Drive is "quota"', async () => {
+  const { syncReason } = await import('../src/sync.js');
+  assert.equal(syncReason({ status: 403, message: 'Request had insufficient authentication scopes.' }), 'scope');
+  assert.equal(syncReason({ status: 403, reasons: 'ACCESS_TOKEN_SCOPE_INSUFFICIENT' }), 'scope');
+  assert.equal(syncReason({ status: 403, reason: 'storageQuotaExceeded' }), 'quota');
+  assert.equal(syncReason({ status: 403, message: 'something else' }), 'forbidden');
+  assert.equal(syncReason({ status: 401 }), 'auth');
+});

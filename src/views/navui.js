@@ -26,7 +26,7 @@ export function chooseApp() {
 export const navigate = (p) => (hasLoc(p) ? openNav(p, { choose: chooseApp }) : toast(t('pf.noLoc')));
 
 export async function copyAddress(p) {
-  try { await navigator.clipboard.writeText(addressText(p)); toast(t('nav.copied')); } catch { toast(addressText(p)); }
+  try { await navigator.clipboard.writeText(addressText(p)); toast(t('nav.copied')); } catch { toast(addressText(p)); } /* out:ok — text marked where built / not message text */
 }
 
 /** Menu items for a stop / hotel / place: desktop gets Google Maps + Waze, phones one "Navigacija" (their own app). */

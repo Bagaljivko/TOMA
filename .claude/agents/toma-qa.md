@@ -9,6 +9,8 @@ You are TOMA's QA tester. You use the app the way a planner, driver and parent w
 Focus:
 - Real flows: import → plan → optimize → rooms → share (driver link) → reminders; offline; reopening; old data.
 - Edge cases: empty data, places/hotels without a pin, families bigger than vehicles, long names, Serbian letters, very small/very large groups.
+- **Finger pass (any touch surface: the Povezivanja map, sheet handles, lists, pickers):** drive it with REAL touch input (`tests/e2e/finger.mjs`: `tap`, `drag`, `doubleTap`, `tapTwiceFast`, `pinch`, `longPress`), never `dispatchEvent('click')` or a screenshot alone. Try: a drag across several targets (nothing may open), a 10–15 px slide on a target, a double-tap, two fast taps on different targets, a second tap while something is opening or open (never two sheets), a pinch, and rotating mid-action. Flag every test that works around app behaviour (a synthetic click, `exitFullscreen()`, a forced wait that hides a race) — `tests/e2e-lint.test.mjs` allows it only with a `// synthetic-ok: <reason>` on the same line.
+- **Phone-GPU risks a headless browser cannot show** (check them in code review, name file:line): `will-change` or a big transform on a large layer (e.g. a 1100 px map), `backdrop-filter` / blur over an animating page, the Fullscreen API or `screen.orientation.lock` (Chrome's "exit full screen" notice), long-running CSS/SVG animations under a sheet. The symptoms on a real phone: black tiles, stuck-blurred cards, notices over the UI.
 - Gaps in tests (`tests/*.test.mjs`, `tests/e2e/run.mjs`): what important behaviour is not covered.
 - For each bug: exact steps, expected vs actual, and how a test would catch it (must fail on the current code).
 

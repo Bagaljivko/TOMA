@@ -2,11 +2,13 @@
 // parents / travelers, or the guide), edit the text, open it in Viber / WhatsApp / SMS or copy it. TOMA sends nothing; the
 // planner's own app does. What was opened or copied is logged (kind, audience, channel, time — never the text). Logic: src/comms.js.
 import { get, create, events } from '../store.js';
+import { markOut } from '../demomark.js';
 import { t, tn } from '../i18n.js';
 import { esc, icon, sheet, toast, seg, onSeg, fmtAgo } from '../ui.js';
 import { groupPax } from '../model.js';
 import { buildMessage, commData, sendLinks, chatNumber, sentLog, KINDS, EMERGENCY_PLACEHOLDER } from '../comms.js';
 import { go } from '../nav.js';
+import { shareButton, nativeShare, copyForViber } from './sendhelp.js';
 
 export function commsSheet(g0) {
   if (!g0) return;
@@ -24,7 +26,7 @@ export function commsSheet(g0) {
       <label class="fld" data-whatf hidden><span>${esc(t('com.what'))}</span><input data-what type="text" maxlength="300" autocomplete="off"></label>
       <textarea class="rem-text" data-rem rows="8" aria-label="${esc(t('com.title'))}"></textarea>
       <p class="hint" data-hint></p>
-      <div class="rem-apps">${[['viber', 'Viber', 'chat'], ['whatsapp', 'WhatsApp', 'chat'], ['sms', 'SMS', 'phone']].map(([k, l, ic]) => `<button type="button" class="btn" data-share="${k}">${icon(ic)}<span>${l}</span></button>`).join('')}</div>
+      <div class="rem-apps">${[['viber', 'Viber', 'chat'], ['whatsapp', 'WhatsApp', 'chat'], ['sms', 'SMS', 'phone']].map(([k, l, ic]) => `<button type="button" class="btn" data-share="${k}">${icon(ic)}<span>${l}</span></button>`).join('')}${shareButton()}</div>
       <div class="sec-h"><h3>${esc(t('com.log'))}</h3></div><div data-log></div>`,
     actions: [{ label: t('common.close'), kind: 'ghost' }, { label: t('rem.copy'), kind: 'primary', onClick: () => { copy(); return false; } }],
     onClose: () => events.removeEventListener('change', onChange),
@@ -73,12 +75,15 @@ export function commsSheet(g0) {
   const log = (channel) => create('comm', { groupId: g0.id, kind, audience: aud, channel, at: Date.now() });
   async function copy() {
     if (!ready()) return;
-    try { await navigator.clipboard.writeText(ta.value); log('copy'); toast(t('rem.copied')); } catch { ta.select(); toast(t('rem.selectCopy')); }
+    try { await navigator.clipboard.writeText(markOut(ta.value)); log('copy'); toast(t('rem.copied')); } catch { ta.select(); toast(t('rem.selectCopy')); }
   }
   B.addEventListener('click', (e) => {
     const b = e.target.closest('[data-share]'); if (!b || b.disabled || !ready()) return;
+    const text = markOut(ta.value), phone = aud === 'guide' ? guide()?.phone : '';
+    if (b.dataset.share === 'native') { nativeShare(text).then((r) => { if (r === true) log('copy'); else if (r === false) toast(t('rem.selectCopy')); }); return; }
     log(b.dataset.share);
-    go(sendLinks(ta.value, aud === 'guide' ? guide()?.phone : '')[b.dataset.share]);
+    if (b.dataset.share === 'viber' && !chatNumber(phone || '')) copyForViber(text);
+    go(sendLinks(text, phone)[b.dataset.share]); /* out:ok — text marked by markOut() on the line above (const text) */
   });
   return s;
 }

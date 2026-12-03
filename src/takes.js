@@ -26,7 +26,6 @@ export const SAFEGUARD_MS = 10 * 60 * 1000; // a take nobody tapped 'Obradi' for
 export const LEASE_MS = 5 * 60 * 1000;      // a 'processing' take whose run vanished (tab closed, phone asleep) can be taken again after this
 export const MAX_TAKES = 20;
 const KEY = 'takes';
-const SIG = 'call-signature';
 
 const read = () => { const l = L.get(KEY, []); return Array.isArray(l) ? l : []; };
 /** More than MAX_TAKES: only FINISHED takes (ready) make room, oldest first — a take that was not processed is never dropped. */
@@ -114,19 +113,20 @@ export function claim(id, now = Date.now()) {
   return patch(id, { state: 'processing', lease: now + LEASE_MS, run: uid(), attempts: (x.attempts || 0) + 1, err: undefined, errMsg: undefined, errAt: undefined, errModel: undefined });
 }
 
-/** The sign-off: the planner's own typed signature, else "name, agency" (the name only when the planner has set one — never the demo person). */
-const sigOf = (plan, userName = '') => L.get(SIG, '') || [String(userName || '').trim(), plan?.agency].filter(Boolean).join(', ');
 
 /**
  * Process one take. deps: { generate, groups, plan, today, create, createMany, lang }.
  * → the take in its new state. Never throws: a failure leaves the take 'failed' (raw words kept); no key → it stays 'recorded' with err 'nokey'.
  */
+const aborts = new Map(), steps = new Map();
+/** What the running take is doing right now (Šaljem… / Gemini čita… / Probam drugi model… / Čekam N s) — for its row. */
+export const stepOf = (id) => steps.get(id) || null;
 export async function processTake(id, deps) {
   try { return await runTake(id, deps); }
   catch (e) { // whatever happens, a take is never left in 'processing'
     if (getTake(id)?.state === 'processing') return patch(id, { state: 'failed', lease: undefined, err: 'ai', errMsg: String(e?.message || e).slice(0, 120) });
     return getTake(id);
-  }
+  } finally { aborts.delete(id); steps.delete(id); }
 }
 /** The audio route: the clip from the device store → one request to Gemini (audio + glossary) → the notes from the transcript it returned. A refused container is retried once as 16 kHz WAV. */
 async function viaAudio(x, deps) {
@@ -137,7 +137,7 @@ async function viaAudio(x, deps) {
   const mimeOf = (b) => String(b.type || 'audio/webm').split(';')[0];
   const once = async (bs) => {
     const audio = []; for (const b of bs) audio.push({ mime: mimeOf(b), base64: await A.b64(b) });
-    const { data } = await deps.generate(buildCallRequest('', { today, groups: groups.map((g) => g.name), lang, glossary: deps.glossary || [], audio }), { timing: AUDIO_TIMING }); // hearing the clip gets ~40 s: the live words are the fast fallback, so the whole read still ends inside ~90 s
+    const { data } = await deps.generate(buildCallRequest('', { today, groups: groups.map((g) => g.name), lang, glossary: deps.glossary || [], audio }), { timing: AUDIO_TIMING }); /* hearing the clip gets 45 s: the live words are the fallback, so the whole read still ends inside ~90 s */
     return { r: parseCall(data, '', { fromAudio: true, live: x.text }), bytes: bs.reduce((n, b) => n + b.size, 0), mime: mimeOf(bs[0]) };
   };
   try { return await once(blobs); }
@@ -153,6 +153,10 @@ async function runTake(id, deps) {
   if (own && !mine(own)) return own; // another trip is open: nothing is written into the wrong trip; the take waits for its own
   const x = claim(id, deps.now?.());
   if (!x) return getTake(id);
+  // every Gemini request of this take can be aborted at once ('Prekini') and reports what it is doing (Šaljem… / Gemini čita… / Probam drugi model… / Čekam N s)
+  const ctl = new AbortController(), base = deps.generate; aborts.set(id, ctl);
+  const answered = { model: '' }; /* which model gave the answer — shown on the card and in the diagnostics */
+  deps = { ...deps, generate: async (req, o = {}) => { const res = await base(req, { ...o, signal: ctl.signal, onStatus: (step, arg) => { steps.set(id, { step, arg, at: Date.now() }); try { deps.onStep?.(id, step, arg); } catch { /* a status line never breaks a read */ } } }); if (res?.model) answered.model = res.model; return res; } };
   const { generate, groups = [], plan = {}, today = '', create, createMany, lang = 'sr' } = deps;
   const parent = x.parentId ? getTake(x.parentId) : null;
   if (parent && parent.state === 'ready' && parent.noteId && !clipsOf(x).length) return processAddition(x, parent, deps); // a 'Dopuni' with a recording is processed as its own call (the clip is used)
@@ -174,7 +178,10 @@ async function runTake(id, deps) {
       r = parseCall(data, x.text);
     }
     { const c0 = getTake(id); if (c0?.dead?.includes(x.run)) return c0; } // this run was stopped by the planner ('Prekini'): whatever it returns later is never written — a slow run that merely outlived its lease is NOT thrown away
-    if (useAudio) deps.audio.log?.({ route, fellBack: route === 'text', ...(why ? { why } : {}), ms: Date.now() - t0, bytes, ...(mime ? { mime } : {}) }); // diagnostics only — no label in the UI
+    if (useAudio) deps.audio.log?.({ route, fellBack: route === 'text', ...(why ? { why } : {}), ms: Date.now() - t0, bytes, ...(mime ? { mime } : {}), ...(answered.model ? { model: answered.model } : {}) }); // diagnostics only — no label in the UI
+    // nothing the planner said could be confirmed (every line failed its check or the model returned none): NO letter is made — plainly "nothing confirmed", the words and the clip stay for a retry or an addition
+    if (!hasLetterLines(r.items) && r.keyPoints?.length) r.items = [...r.items, ...r.keyPoints.map((text) => ({ kind: 'discussed', text, quote: '', check: 'ok', on: true, fromSummary: true }))]; /* every checked item failed but the card has key points the words support: they go into the letter under "discussed" — never the bare frame */
+    if (!hasLetterLines(r.items)) { { const c1 = getTake(id); if (!c1 || c1.state !== 'processing') return c1; } if (useAudio) deps.audio.log?.({ route, fellBack: route === 'text', ...(why ? { why } : {}), ms: Date.now() - t0, bytes, ...(mime ? { mime } : {}), ...(answered.model ? { model: answered.model } : {}), empty: true }); return patch(id, { state: 'failed', lease: undefined, err: 'nothing', errMsg: answered.model ? String(answered.model).slice(0, 60) : undefined, errModel: undefined, retryAt: undefined }); }
     // the note first, and its id written down at once: an interrupted run must not make a second note
     let cur = getTake(id);
     if (!cur) return null; // dismissed meanwhile
@@ -197,9 +204,9 @@ async function runTake(id, deps) {
       taskIds = picked.length ? createMany(picked.map((t) => ({ type: 'task', title: t.title.trim().slice(0, 200), due: t.due || undefined, groupId: matchGroup(t.group, groups)?.id || gid || undefined, noteId, source: t.promise ? 'promise' : 'ai', ...(t.promise && forWho ? { who: forWho } : {}) }))).map((t) => t.id) : [];
       patch(id, { taskIds });
     }
-    const letter = makeLetter(r.items, { signature: sigOf(plan, deps.userName), lang, topic: groups.find((g) => g.id === gid)?.name || '' }); // the subject names the school / group when it is known
+    const letter = makeLetter(r.items, { lang, topic: groups.find((g) => g.id === gid)?.name || '' }); // the subject names the school / group when it is known
     if (getTake(id)?.state === 'ready') return getTake(id);
-    const done = patch(id, { replaces: undefined, run: undefined, dead: undefined, state: 'ready', audioIds: undefined, audioId: undefined, text: '', lease: undefined, err: undefined, errMsg: undefined, errAt: undefined, errModel: undefined, letter, summary: r.summary.slice(0, 3000), doneAt: Date.now(), nTasks: taskIds.length, checkItems: r.items.filter((i) => !i.on && i.kind !== 'important').slice(0, 8).map((i) => ({ kind: i.kind, text: String(i.text).slice(0, 140) })), ...(importantOf(r.items).length ? { important: importantOf(r.items) } : {}), who: who?.name || '', spoken: r.spoken?.name ? r.spoken : undefined, card: { brief: r.brief, obstacles: r.obstacles, budget: r.budget, dates: r.dates }, taskTitles: madeTitles ?? cur?.taskTitles ?? r.tasks.filter((t) => t.on && t.title.trim()).map((t) => t.title.trim()), items: r.items.filter((i) => i.on).map((i) => ({ kind: i.kind, text: i.text, on: true })), nOff: r.items.filter((i) => !i.on).length + r.tasks.filter((t) => !t.on).length });
+    const done = patch(id, { replaces: undefined, ...(answered.model ? { model: answered.model } : {}), run: undefined, dead: undefined, state: 'ready', audioIds: undefined, audioId: undefined, text: '', lease: undefined, err: undefined, errMsg: undefined, errAt: undefined, errModel: undefined, letter, summary: r.summary.slice(0, 3000), doneAt: Date.now(), nTasks: taskIds.length, checkItems: r.items.filter((i) => !i.on && i.kind !== 'important').slice(0, 8).map((i) => ({ kind: i.kind, text: String(i.text).slice(0, 140) })), ...(importantOf(r.items).length ? { important: importantOf(r.items) } : {}), who: who?.name || '', spoken: r.spoken?.name ? r.spoken : undefined, card: { brief: r.brief, obstacles: r.obstacles, budget: r.budget, dates: r.dates }, taskTitles: madeTitles ?? cur?.taskTitles ?? r.tasks.filter((t) => t.on && t.title.trim()).map((t) => t.title.trim()), items: r.items.filter((i) => i.on).map((i) => ({ kind: i.kind, text: i.text, on: true })), nOff: r.items.filter((i) => !i.on).length + r.tasks.filter((t) => !t.on).length });
     if (noteId && r.transcript && deps.text?.on?.()) Promise.resolve(deps.text.keep(noteId, r.transcript, { trip: x.tripId })).catch(() => {}); // MI.15 r3: the cleaned text of the call, on this phone only (audio route only; policy in transcripts.js)
     const clips = clipsOf(x); // the notes exist: the clips go to the planner's own Drive (VA) when that is on and connected, else they are no longer needed on this device
     if (!clips.length || !deps.audio?.keep?.(clips, { tripId: x.tripId, takeId: x.id })) clips.forEach((k) => deps.audio?.del?.(k));
@@ -264,11 +271,11 @@ async function processAddition(x, parent0, deps) {
     const fresher = getTake(parent.id) || parent; // and once more right before writing (a tap on 'Označi kao poslato' during the model call counts)
     const items = [...(fresher.items || []), ...r.items.filter((i) => i.on).map((i) => ({ kind: i.kind, text: i.text, on: true }))].slice(-60);
     const sentAny = !!(fresher.sentAny || fresher.sent), kind = sentAny ? 'dopuna' : 'replace';
-    const sig = sigOf(plan, deps.userName);
-    const from = fresher.sentUpTo ?? (fresher.items || []).length;
-    const letter = kind === 'dopuna' ? makeLetter(items.slice(from), { signature: sig, lang, intro: true, subjectKind: 'dopuna' }) : makeLetter(items, { signature: sig, lang });
-    letter.nCheck += r.contradicts.length;
-    const out = patch(parent.id, { summary: String(getNote(parent.noteId)?.text || parent.summary || '').slice(0, 3000), taskIds: [...(fresher.taskIds || []), ...made], taskTitles: [...(fresher.taskTitles || []), ...fresh.map((t) => t.title.trim())], items, letter, letterKind: kind, ...(newImp.length ? { important: mergedImp } : {}), sent: false, nudge: undefined, replied: undefined, sentAny, sentUpTo: sentAny ? from : undefined, added: (fresher.added || 0) + 1, contra: (fresher.contra || 0) + r.contradicts.length, nTasks: (fresher.taskIds || []).length + made.length, mergedFrom: [...(fresher.mergedFrom || []), id], who: fresher.who });
+        const from = fresher.sentUpTo ?? (fresher.items || []).length;
+    const newLines = kind === 'dopuna' ? items.slice(from) : items; /* an addition with no verified line of its own keeps the letter that is there: never a bare frame */
+    const keep = !hasLetterLines(newLines), letter = keep ? fresher.letter : (kind === 'dopuna' ? makeLetter(newLines, { lang, intro: true, subjectKind: 'dopuna' }) : makeLetter(items, { lang }));
+    if (letter && !keep) letter.nCheck += r.contradicts.length;
+    const out = patch(parent.id, { summary: String(getNote(parent.noteId)?.text || parent.summary || '').slice(0, 3000), taskIds: [...(fresher.taskIds || []), ...made], taskTitles: [...(fresher.taskTitles || []), ...fresh.map((t) => t.title.trim())], items, ...(keep ? {} : { letter, letterKind: kind }), ...(newImp.length ? { important: mergedImp } : {}), ...(keep ? {} : { sent: false, nudge: undefined, replied: undefined, sentAny, sentUpTo: sentAny ? from : undefined }), added: (fresher.added || 0) + 1, contra: (fresher.contra || 0) + r.contradicts.length, nTasks: (fresher.taskIds || []).length + made.length, mergedFrom: [...(fresher.mergedFrom || []), id], who: fresher.who });
     dismissTake(id);
     return out;
   } catch (e) {
@@ -284,9 +291,12 @@ async function processAddition(x, parent0, deps) {
   }
 }
 
+/** True when at least one verified line (discussed / important / promised / toConfirm) exists: without one a letter would be the bare frame ("potvrdite da je ovo…" pointing at nothing). */
+export const hasLetterLines = (items) => ['discussed', 'important', 'promised', 'toConfirm'].some((k) => itemsOn(items, k).length > 0);
+
 /** The letter from the verified items only. Greeting stays neutral (no guessed vocative); the address is never part of it. */
-export function makeLetter(items, { signature = '', lang = 'sr', greeting = '', notOffer = true, topic = '', intro = false, subjectKind = '' } = {}) {
-  const body = composeBody({ greeting, discussed: itemsOn(items, 'discussed'), promised: itemsOn(items, 'promised'), toConfirm: itemsOn(items, 'toConfirm'), important: itemsOn(items, 'important'), signature, notOffer, intro: intro ? (DICTS[lang]?.['fu.dopuna.intro'] || DICTS.sr['fu.dopuna.intro']) : '' }, lang);
+export function makeLetter(items, { lang = 'sr', greeting = '', notOffer = true, topic = '', intro = false, subjectKind = '' } = {}) {
+  const body = composeBody({ greeting, discussed: itemsOn(items, 'discussed'), promised: itemsOn(items, 'promised'), toConfirm: itemsOn(items, 'toConfirm'), important: itemsOn(items, 'important'), notOffer, intro: intro ? (DICTS[lang]?.['fu.dopuna.intro'] || DICTS.sr['fu.dopuna.intro']) : '' }, lang);
   return { subject: buildSubject(topic, lang, subjectKind), body, lang, nCheck: items.filter((i) => !i.on).length, left: placeholdersLeft(body).length };
 }
 
@@ -306,7 +316,7 @@ export const HINT_RECORDINGS = 10;
 export const showLiveHint = (n) => (Number(n) || 0) < HINT_RECORDINGS;
 /** 'Obriši sve kontakte': what was said about the people (name, firm) and the chosen contact leave the device-only takes queue too. The mejl and the summary stay. */
 export function eraseTakeContacts() { const l = read(); if (l.some((x) => x.spoken || x.contactId || x.noContact)) write(l.map((x) => ({ ...x, spoken: undefined, contactId: undefined, noContact: undefined }))); }
-export const AUDIO_TIMING = { attempt: 35000, total: 40000 }, FALLBACK_TIMING = { attempt: 30000, total: 45000 };
+export const AUDIO_TIMING = { attempt: 45000, total: 45000, first: 40000 }, /* hearing the clip: one 45 s attempt on the full model (it was 35/40 s); the live words stay the 45 s fallback, so the whole read still ends inside 90 s */ FALLBACK_TIMING = { attempt: 30000, total: 45000 };
 const TRANSIENT = ['timeout', 'overload', 'server', 'minute', 'network'], MAX_NET_TRIES = 8, BACKOFF_MIN = [5, 15, 30], BACKOFF_DROP_MIN = [0.25, 2, 10]; // a request that was cut while the phone is ONLINE (screen locked, tab asleep) is tried again within seconds, not after 5 minutes // slow / busy / offline Gemini: the app retries by itself (about 5, 15 and 30 min; an offline phone also at once when the connection returns), then leaves it to the planner
 /** At app start: a clip no take points to (older than an hour — the gap between storing the clip and making the take) is deleted; a take unprocessed for a week gives its clip up (its words stay). */
 export async function sweepClips(keys = audioKeys, now = Date.now(), queue = queued) {
@@ -322,7 +332,7 @@ export function cardLines(x) {
   return { brief, points: c.brief ? lines : lines.slice(1) };
 }
 /** 'Prekini': a running take ends at once as 'failed / interrupted' (its words are kept); a late answer is ignored. */
-export const cancelTake = (id) => (getTake(id)?.state === 'processing' ? patch(id, { state: 'failed', lease: undefined, err: 'interrupted', dead: [...(getTake(id).dead || []), getTake(id).run].filter(Boolean) }) : getTake(id));
+export const cancelTake = (id) => (getTake(id)?.state === 'processing' ? (() => { const r = patch(id, { state: 'failed', lease: undefined, err: 'interrupted', dead: [...(getTake(id).dead || []), getTake(id).run].filter(Boolean) }) ; aborts.get(id)?.abort(); return r; })() : getTake(id)); // the request itself is aborted too, at once
 /** 'Snimi ponovo' on a failed take: it becomes a waiting take again, so the new words are added to the old ones. */
 export function reopenTake(id) { const x = getTake(id); return x && x.state === 'failed' ? patch(id, { state: 'recorded', err: undefined, errMsg: undefined, errAt: undefined, errModel: undefined }) : x; }
 /** The i18n key of the short reason label for an error code (Detalji): never the raw English code. */
@@ -331,6 +341,7 @@ export const codeLabelKey = (c) => (DICTS.sr['rc.code.' + c] ? 'rc.code.' + c : 
 export function failReason(x) {
   const c = x?.err || '';
   if (c === 'short') return { key: 'rc.err.short' };
+  if (c === 'nothing') return { key: 'rc.err.nothing' };
   if (c === 'ai') return { key: 'rc.err.ai' };
   if (c === 'interrupted') return { key: 'rc.err.interrupted' };
   if (c === 'network') return x?.offline === false ? (x?.retryAt ? { key: 'rc.err.dropped', min: Math.max(1, Math.round((x.retryAt - Date.now()) / 60000)) } : { key: 'rc.err.droppedEnd' }) : { key: 'rc.err.offline' }; // online but the request was cut: say so, never 'no internet'
@@ -340,7 +351,7 @@ export function failReason(x) {
   return { key: DICTS.sr['gem.e.' + c] ? 'gem.e.' + c : 'gem.e.server', time: x?.errAt, model: x?.errModel };
 }
 /** The mail link for a ready take: subject + body, and the address only when the planner chose a contact who has one (never from the model). → { url, tooLong }. */
-export const takeMail = (x, to = '') => mailtoUrl({ to, subject: x.letter.subject, body: x.letter.body });
+export const takeMail = (x, to = '') => mailtoUrl({ to, subject: x.letter.subject, body: x.letter.body }); /* out:ok — pure builder, every caller passes markLetter() */
 
 /**
  * App opened / came back to the foreground / a timer: process what was waiting. `opened` = the app was just opened → every recorded take goes

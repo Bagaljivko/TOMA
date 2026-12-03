@@ -37,7 +37,7 @@ test('a template holds no passenger, payment, health, guardian, document, sent-m
 test('a template keeps the structure to start the next trip from', () => {
   const t = buildTemplate({ db: dbOf(sensitive()) }), by = (ty) => t.records.filter((r) => r.type === ty);
   const plan = by('plan')[0];
-  assert.equal(plan.name, 'Zlatibor — zimski vikend'); assert.equal(plan.agency, 'Putokaz Travel d.o.o., Beograd'); assert.ok(!plan.date && !plan.returnDate && !plan.optimizedAt, 'dates cleared');
+  assert.equal(plan.name, 'Zlatibor — zimski vikend'); assert.equal(plan.agency, 'Super Tours d.o.o. — SUPER KAMP, Beograd'); assert.ok(!plan.date && !plan.returnDate && !plan.optimizedAt, 'dates cleared');
   assert.equal(by('group').length, 5); assert.ok(by('group').every((g) => g.name && g.kind && !g.contact && !g.price));
   assert.equal(by('vehicle').length, 6); assert.equal(by('staff').length, 11); assert.equal(by('hotel').length, 2); assert.equal(by('roomType').length, 7); assert.ok(by('room').length > 50);
   assert.equal(by('place').length, 6); assert.equal(by('route').length, 3); assert.equal(by('rule').length, 9);

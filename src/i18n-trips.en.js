@@ -1,6 +1,6 @@
 // N9 texts (several trips + archive) — same keys as i18n-trips.sr.js.
 export default {
- 'tr.title': 'Trips',
+ 'trips.title': 'Trips',
  'tr.sub': 'The open trip is the one you see across the app (on this device only).',
  'tr.startFrom': 'Start from',
  'tr.new': 'New trip',
@@ -12,7 +12,7 @@ export default {
  'tr.openNow': 'Open',
  'tr.archiveAct': 'Archive',
  'tr.restore': 'Restore from archive',
- 'tr.delete': 'Delete trip',
+ 'trips.delete': 'Delete trip',
  'tr.noName': 'Trip without a name',
  'tr.counts': '{g} · {p}',
  'tr.groups': ['group', 'groups'],
@@ -47,7 +47,7 @@ export default {
  'tr.deleteType': 'Trip name',
  'tr.deleteWrong': 'The name does not match.',
  'tr.deleteLabel': 'Delete for good',
- 'tr.deleted': 'The trip is deleted.',
+ 'trips.deleted': 'The trip is deleted.',
  'tr.eraseArchived': 'The trip is archived, so a traveler\'s data cannot be erased. Restore the trip, erase the traveler, then archive it again — the trip\'s figures stay.',
  'tr.back': 'Trips',
  'tr.lastDay': 'last day {d}',

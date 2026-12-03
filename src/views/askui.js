@@ -3,6 +3,7 @@
 //   "Kome ide e-mail?" no contact, or one without an address → ONE field for the address (name / school / phone behind "Izmeni"), "Otvori bez adrese", one privacy line.
 // Nothing is saved before the rep taps; the address stays on this phone (and in the plan like any contact) and goes nowhere but the rep's own mail app.
 import { all, get, create, update } from '../store.js';
+import { markOut, markLetter } from '../demomark.js';
 import { t } from '../i18n.js';
 import { esc, toast } from '../ui.js';
 import { getTake, setContact, takeMail, markOpened } from '../takes.js';
@@ -43,7 +44,7 @@ export function askClick(k, b, root, open, takeAct) {
   if (k === 'askOther') { openAsk(id, 'email'); return true; }
   if (k === 'askNoAddr') { // the e-mail opens WITHOUT an address; a contact the rep already chose / matched stays on the call
     const c = contactOf(x); closeAsk();
-    if (c) { const m = takeMail(x, ''); if (m.tooLong) { navigator.clipboard?.writeText(`${x.letter.subject}\n\n${x.letter.body}`).then(() => toast(t('rc.long'), { ms: 7000 })).catch(() => {}); } else { markOpened(id); openMail(m.url); } }
+    if (c) { const m = takeMail(markLetter(x), ''); if (m.tooLong) { navigator.clipboard?.writeText(markOut(`${x.letter.subject}\n\n${x.letter.body}`)).then(() => toast(t('rc.long'), { ms: 7000 })).catch(() => {}); } else { markOpened(id); openMail(m.url); } }
     else { setContact(id, null, { ...opts, none: true }); open(); }
     return true; }
   if (k === 'askSend') {

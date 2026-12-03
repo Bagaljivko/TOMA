@@ -39,7 +39,7 @@ await t('short links: the parents\' page is a ~100-character link to a sealed fi
   expect(files.length === 1 && files[0].public === true, 'one public file on Drive');
   expect(/^toma-[a-z0-9]+\.bin$/.test(files[0].name) && !files[0].description && Object.keys(files[0].appProperties).join() === 'kind', 'a neutral file name and nothing else in its metadata: ' + files[0].name);
   const raw = files[0].body.toString('latin1');
-  expect(!/Vuk|Karad|Zlatibor|Putokaz|\+381/.test(raw), 'the file is unreadable without the key');
+  expect(!/Vuk|Karad|Zlatibor|Super Tours|Putokaz|\+381/.test(raw), 'the file is unreadable without the key');
   const folder = [...d.files.values()].find((f) => f.id === files[0].parent);
   expect(folder?.name === 'TOMA – Primer', 'it lives in the sample\'s folder: ' + folder?.name);
   // the parent's phone opens the short link

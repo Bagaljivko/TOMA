@@ -61,7 +61,7 @@ const view = {
     if (!sum.pax.length) { root.innerHTML = e3Html(plan, sum); return; } // an empty plan: three steps, nothing else (no zero tiles, no "100% ready")
     root.innerHTML = `
       <div class="pane-scroll dash">
-        <header class="dash-top only-phone"><div><b>${esc(t('nav.home'))}</b><a class="brand-trip" href="#/putovanja" data-go="#/putovanja" title="${esc(t('tr.title'))}"><small>${esc(plan.name || 'TOMA')}</small>${icon('chevD')}</a></div>${meBtn()}</header>
+        <header class="dash-top only-phone"><div><b>${esc(t('nav.home'))}</b><a class="brand-trip" href="#/putovanja" data-go="#/putovanja" title="${esc(t('trips.title'))}"><small>${esc(plan.name || 'TOMA')}</small>${icon('chevD')}</a></div>${meBtn()}</header>
         ${isSample(plan) ? `<div class="dm-frame" data-demo-row role="status"><b>${esc(t('ex.demoRow'))}</b><button type="button" class="icon-btn" data-act="leaveDemo" aria-label="${esc(t('ex.leaveDemo'))}" title="${esc(t('ex.leaveDemo'))}">${icon('x')}</button></div>` : ''}
         <section class="dash-hero">
           ${plan.photo ? `<img ${pimg(plan.photo, '100vw')} alt="" decoding="async">` : ''}<span class="th-shade"></span>
@@ -163,7 +163,7 @@ function e3Html(plan, sum) {
   const n = done.filter(Boolean).length;
   const step = (i, ttl, sub, action) => `<li class="e3-step ${done[i] ? 'done' : ''}"><span class="e3-n">${done[i] ? icon('check') : i + 1}</span><span class="e3-t"><b>${esc(ttl)}</b><small ${i === 0 && done[0] ? 'class="e3-name"' : ''}>${esc(sub)}</small></span>${done[i] ? '' : action}</li>`;
   return `<div class="pane-scroll dash e3">
-    <header class="dash-top only-phone"><div><b>${esc(t('nav.home'))}</b><a class="brand-trip" href="#/putovanja" data-go="#/putovanja" title="${esc(t('tr.title'))}"><small>${esc(plan.name || 'TOMA')}</small>${icon('chevD')}</a></div>${meBtn()}</header>
+    <header class="dash-top only-phone"><div><b>${esc(t('nav.home'))}</b><a class="brand-trip" href="#/putovanja" data-go="#/putovanja" title="${esc(t('trips.title'))}"><small>${esc(plan.name || 'TOMA')}</small>${icon('chevD')}</a></div>${meBtn()}</header>
     <section class="e3-card" data-e3 aria-label="${esc(t('e3.title'))}">
       <header><h2>${esc(t('e3.title'))}</h2><span class="e3-of">${esc(t('e3.of', { n }))}</span></header>
       <span class="bar e3-bar"><i style="width:${Math.round(n / 3 * 100)}%"></i></span>

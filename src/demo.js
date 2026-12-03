@@ -1,9 +1,11 @@
-// Sample plan for stage 1 (mockups): agency "Putokaz Travel", winter weekend on Zlatibor.
+// Sample plan for stage 1 (mockups): agency "Super Kamp", winter weekend on Zlatibor.
 // 6 vehicles, 120 passengers in 5 groups, 2 hotels. Deterministic (seeded), so screenshots and tests are stable.
 // A few rule problems are placed on purpose so the room board has something to warn about.
 // Everything returned here goes through store.js like any other record (id, createdBy, updatedBy, updatedAt…).
 
 import { demoTrips } from './demo2.js';
+import { AGENCY } from './sampleagency.js';
+import { bornOn } from './samplebirth.js';
 import { key as hotelKey } from './hotelcat.js';
 import { UNSCOPED } from './trips.js';
 
@@ -15,7 +17,7 @@ const SURNAMES = ['Petrović', 'Jovanović', 'Nikolić', 'Marković', 'Đorđevi
 
 export const PLAN_ID = 'pln_zlatibor';
 /** Bump when the sample plan gains something devices with the old sample should get (store.js upgrades unedited records). */
-export const SEED_VERSION = 8; // 8: the sample's plans are trips (trip: 1) with a high order, so they never take the home-trip slot of real data · 7: the agency's hotel catalogue · 2: photos, guides, group codes, drivers as staff, amenities · 3: real Serbian places (Wikimedia Commons) · 4: edited sample records that still pointed at deleted photos get the new ones · 5: the trip's dates are relative to today (departure in 10 days), not fixed · 6: merged with the other sample change (both had bumped to 5)
+export const SEED_VERSION = 9; // 9: the sample's plans are trips (trip: 1) with a high order and every record names its trip, so they never take the home-trip slot of real data · 8: the sample agency is Super Kamp (name, logo, colour, contact) · 7: the agency's hotel catalogue · 2: photos, guides, group codes, drivers as staff, amenities · 3: real Serbian places (Wikimedia Commons) · 4: edited sample records that still pointed at deleted photos get the new ones · 5: the trip's dates are relative to today (departure in 10 days), not fixed · 6: merged with the other sample change (both had bumped to 5)
 
 // Approximate road shapes (no routing engine in stage 1): highway waypoints so lines follow real corridors.
 const TRUNK_A = [[44.655, 20.205], [44.455, 20.075], [44.37, 20.16]]; // Obrenovac → Ub → Lajkovac (A2)
@@ -40,7 +42,7 @@ export function seedData(today = new Date()) {
   const add = (type, o) => { out.push({ type, ...o }); return o; };
 
   // ---------------- plan, places, hotels ----------------
-  add('plan', { id: PLAN_ID, trip: 1, order: 900, name: 'Zlatibor — zimski vikend', agency: 'Putokaz Travel d.o.o., Beograd', ...sampleDates(today), destination: 'Zlatibor', photo: 'img/places/zlatibor-tornik.jpg', optimizedAt: noon - 4 * 864e5, objective: 'minKm' });
+  add('plan', { id: PLAN_ID, trip: 1, order: 900, name: 'Zlatibor — zimski vikend', ...AGENCY, ...sampleDates(today), destination: 'Zlatibor', photo: 'img/places/zlatibor-tornik.jpg', optimizedAt: noon - 4 * 864e5, objective: 'minKm' });
 
   const places = [
     ['plc_ns_skola', 'OŠ „Vuk Karadžić“', 'Novi Sad', 'Bulevar oslobođenja 54', 45.2551, 19.8361],
@@ -120,7 +122,7 @@ export function seedData(today = new Date()) {
   const pax = [];
   const person = (o) => {
     const female = o.gender === 'f';
-    const p = { id: `pax_${String(++n).padStart(3, '0')}`, firstName: o.firstName || pick(female ? FEMALE : MALE), lastName: o.lastName || pick(SURNAMES), gender: o.gender, age: o.age, phone: o.age >= 16 ? phone() : '', groupId: o.groupId, pickupId: o.pickupId, vehicleId: o.vehicleId ?? null, roomId: null, familyId: o.familyId || null, wantsWith: [], tags: o.tags || [], note: '', order: n };
+    const p = { id: `pax_${String(++n).padStart(3, '0')}`, firstName: o.firstName || pick(female ? FEMALE : MALE), lastName: o.lastName || pick(SURNAMES), gender: o.gender, age: o.age, birthDate: bornOn(o.age, sampleDates(today).date, n), phone: o.age >= 16 ? phone() : '', groupId: o.groupId, pickupId: o.pickupId, vehicleId: o.vehicleId ?? null, roomId: null, familyId: o.familyId || null, wantsWith: [], tags: o.tags || [], note: '', order: n };
     pax.push(p); return p;
   };
   const sexes = (k) => Array.from({ length: k }, (_, i) => (i % 2 ? 'f' : 'm'));

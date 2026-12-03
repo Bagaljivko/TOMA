@@ -117,7 +117,7 @@ function callPaneHtml() {
   if (!x || x.state !== 'ready') { selId = null; return ''; }
   const p = cardParts(x), w = whoState(x), contact = w.kind === 'matched' || w.kind === 'chosen' ? w.contact : null, name = p.who;
   return `<section class="rt-call rec-card" aria-label="${esc(name)}" data-call="${esc(x.id)}">
-    <header><span class="rt-av" aria-hidden="true">${initials(name) ? esc(initials(name)) : icon('user')}</span><div class="rt-call-t"><h3>${esc(name)}</h3><small>${esc([contact?.org, p.sub].filter(Boolean).join(' · '))}</small></div><button type="button" class="icon-btn" data-rt="callClose" aria-label="${esc(t('common.close'))}">${icon('x')}</button></header>
+    <header><span class="rt-av" aria-hidden="true">${initials(name) ? esc(initials(name)) : icon('user')}</span><div class="rt-call-t">${contact ? `<h3><button type="button" class="rt-name-edit" data-card-act="editContact" title="${esc(t('rc.contact.edit'))}" aria-label="${esc(name + ' — ' + t('rc.contact.edit'))}">${esc(name)}</button></h3>` : `<h3>${esc(name)}</h3>`}<small>${esc([contact?.org, p.sub].filter(Boolean).join(' · '))}</small></div><button type="button" class="icon-btn" data-rt="callClose" aria-label="${esc(t('common.close'))}">${icon('x')}</button></header>
     <div class="rt-call-body">${p.body}<div class="rt-slot" data-slot="nudge">${nudgeHtml(x)}</div></div>
     <footer><button type="button" class="btn primary" data-take-act="${esc(p.main)}" data-take="${esc(x.id)}">${esc(p.paneLabel)}<kbd>E</kbd></button><button type="button" class="btn ghost" data-rt="callMore" aria-expanded="false">${esc(t('rc.card.moreMenu'))}</button></footer>
     ${p.more.replace(' hidden', ' hidden id="rt-call-more"')}

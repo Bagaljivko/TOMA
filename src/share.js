@@ -148,7 +148,7 @@ export const viewerUrl = (payload, base = location.href) => new URL('v.html', ba
 
 // ---------------- what the driver taps ----------------
 /** Google Maps directions through every stop, in order; split into parts of at most 9 stops (Maps' limit per link). */
-export function routeLinks(points, per = 9) {
+export function routeLinks(points, per = 9) { /* out:ok — map route URLs, no message text */
   const pts = points.filter((p) => Number.isFinite(p.lat) && Number.isFinite(p.lng)).map((p) => `${p.lat},${p.lng}`);
   const out = [];
   for (let i = 0; i < pts.length; i += per) {

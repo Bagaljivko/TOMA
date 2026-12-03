@@ -14,14 +14,14 @@ const sigOf = (recs) => recs.length + ':' + recs.reduce((a, r) => (String(r.rev)
 export function createRestorePoints(deps) {
   const { dump, snap: { put: snapPut, get: snapGet, del: snapDel, all: snapAll }, restoreTo, mark = () => {} } = deps;
   /** Save a snapshot of the live plan. reason: 'daily' | 'before-sync' | 'before-restore'. → its metadata, or null when there is nothing to keep / nothing new. */
-  async function takeSnapshot(reason, { now = Date.now(), force = false } = {}) {
+  async function takeSnapshot(reason, { now = Date.now(), force = false, why = {} } = {}) {
     const recs = JSON.parse(JSON.stringify(dump())), live = recs.filter((r) => !r.deleted);
-    if (!live.length && !force) return null; // nothing worth keeping (a forced one — before a restore — is kept even when everything was deleted, so the restore can be undone)
+    if (!live.length && !force) { why.skip = 'empty'; return null; } // nothing worth keeping (a forced one — before a restore — is kept even when everything was deleted, so the restore can be undone)
     const sig = sigOf(recs), all = (await snapAll()).sort((a, b) => b.at - a.at);
-    if (!force && all[0]?.sig === sig) return null; // nothing changed since the newest one: no second copy of the same data
+    if (!force && all[0]?.sig === sig) { why.skip = 'same'; return null; } // nothing changed since the newest one: no second copy of the same data (the newest copy already holds this state)
     const counts = {}; for (const r of live) counts[r.type] = (counts[r.type] || 0) + 1;
     const rec = { id: uid(), at: now, reason, total: live.length, counts, sig, bytes: JSON.stringify(recs).length, records: recs };
-    if (!(await snapPut(rec.id, rec))) return null;
+    if (!(await snapPut(rec.id, rec))) { why.skip = 'failed'; return null; }
     await prune();
     try { mark(now); } catch { /* bookkeeping only */ }
     return meta(rec);

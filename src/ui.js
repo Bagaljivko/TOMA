@@ -184,12 +184,21 @@ export function closeTopSheet() { const s = stack[stack.length - 1]; if (s) { s.
  */
 // Android Back (and the browser's Back) closes the open sheet instead of leaving the screen: every sheet pushes one history entry with the same address; Back pops it and closes the top sheet.
 // A sheet closed in any other way gives its entry back once nothing is open any more (and only while it is still the current entry — after a tab change it is left alone).
-let navEntries = 0, navIgnore = 0, navTimer = 0;
+let navEntries = 0, navIgnore = 0, navTimer = 0, navTimerOn = false;
 const navPush = () => { try { history.pushState({ tomaSheet: 1 }, ''); navEntries++; } catch { /* no history */ } };
 const navSettle = () => {
   clearTimeout(navTimer);
-  navTimer = setTimeout(() => { if (stack.length || !navEntries) return; if (history.state?.tomaSheet) { const n = navEntries; navEntries = 0; navIgnore++; try { history.go(-n); } catch { navIgnore--; } } else navEntries = 0; }, 80);
+  navTimerOn = true;
+  navTimer = setTimeout(() => { navTimerOn = false; if (stack.length || !navEntries) return; if (history.state?.tomaSheet) { const n = navEntries; navEntries = 0; navIgnore++; try { history.go(-n); } catch { navIgnore--; } } else navEntries = 0; }, 80);
 };
+/** Resolves once no closed sheet still has to give its history entry back. That step is asynchronous (the 80 ms timer, then history.go, then popstate),
+ *  and a page load started in the meantime is CANCELLED by it (QA2-B3: "Pogledaj kao roditelj" on a busy phone did nothing). */
+export function sheetsSettled(max = 1500) {
+  const t0 = performance.now();
+  return new Promise((done) => { const tick = () => ((!navTimerOn && !navIgnore) || performance.now() - t0 > max ? done() : setTimeout(tick, 16)); tick(); });
+}
+/** Leave the app for another page (traveler / driver preview, a navigation app): always through here, after any closed sheet's history step. */
+export async function leaveTo(url) { await sheetsSettled(); location.href = url; }
 addEventListener('popstate', () => {
   if (navIgnore) { navIgnore--; return; }
   if (navEntries) navEntries--;
@@ -359,7 +368,7 @@ export function onSeg(root, name, fn) {
 
 // ---------------- edge fades: horizontal scrollers show where more content hides ----------------
 const FADE_SEL = '.scroll-x, .tbl-wrap, .kpis, .map-chips, .strip, .dy-seg';
-function fadeOne(el) {
+export function fadeOne(el) {
   const max = el.scrollWidth - el.clientWidth, more = max > 2;
   el.classList.toggle('fx-l', more && el.scrollLeft > 2);
   el.classList.toggle('fx-r', more && el.scrollLeft < max - 2);

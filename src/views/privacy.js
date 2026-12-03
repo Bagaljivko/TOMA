@@ -2,6 +2,7 @@
 // parents to copy, and deleting one traveler everywhere. The delete leaves only an empty marker (id + type), which sync
 // carries to Drive and every team device so an old copy can't bring the traveler back.
 import { STAYS_ATTRIBUTION } from '../stays.js';
+import { markOut } from '../demomark.js';
 import { all, allTrips, get, update, updateMany, removeMany, local, tripOf } from '../store.js';
 import { paymentIdsOf } from '../payments.js';
 import { mentionsOf, namesPerson } from '../notes.js';
@@ -52,7 +53,7 @@ export function privacyWire(root, rerender) {
   box.addEventListener('input', (e) => { if (e.target.matches('[data-erase-q]')) { q = e.target.value; box.querySelector('[data-erase-hits]').innerHTML = hits(); } });
   box.addEventListener('click', async (e) => {
     if (e.target.closest('[data-act=copyConsent]')) {
-      try { await navigator.clipboard.writeText(consentText()); toast(t('pv.copied')); } catch { toast(t('rem.selectCopy')); }
+      try { await navigator.clipboard.writeText(markOut(consentText())); toast(t('pv.copied')); } catch { toast(t('rem.selectCopy')); }
       return;
     }
     if (e.target.closest('[data-act=eraseTexts]')) {

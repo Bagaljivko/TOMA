@@ -46,12 +46,11 @@ await t('call summary (MI.4): words → summary, tasks, a checked letter; an unv
   expect(b.includes('Hvala Vam na izdvojenom vremenu') && b.includes('• Šaljemo ponudu do petka.') && b.includes('• Potvrdite broj učenika, ukupno 120.'), 'the verified items are in the letter: ' + b);
   expect(!b.includes('besplatno') && !b.includes('230'), 'the invented promise and the swapped price are NOT in the letter');
   expect(await cs.locator('.cs-item.off').count() === 2 && (await cs.locator('.cs-why').allInnerTexts()).some((x) => /Nema u tvojim rečima/.test(x)) && (await cs.locator('.cs-why').allInnerTexts()).some((x) => /Broj ili vreme/.test(x)), 'both are marked proveri with the reason');
-  await cs.locator('[data-signature]').fill('');
-  expect((await cs.locator('[data-left]').innerText()).includes('[ime i agencija]'), 'the empty signature is a visible placeholder');
-  // greeting + signature are the planner's words
-  await cs.locator('[data-greeting]').fill('Poštovana gospođo Jovanović,'); await cs.locator('[data-signature]').fill('Ana, Agencija Primer');
+  expect(await cs.locator('[data-signature]').count() === 0, 'no signature field: the letter ends on the regards line (user, 2026-12-03)');
+  // the greeting is the planner's word
+  await cs.locator('[data-greeting]').fill('Poštovana gospođo Jovanović,');
   b = await body();
-  expect(b.startsWith('Poštovana gospođo Jovanović,') && b.trim().endsWith('Ana, Agencija Primer') && !(await cs.locator('[data-left]').isVisible()), 'greeting and signature in the letter, no placeholder left');
+  expect(b.startsWith('Poštovana gospođo Jovanović,') && b.trimEnd().endsWith('Srdačan pozdrav,') && !(await cs.locator('[data-left]').isVisible()), 'greeting in the letter, it ends exactly on "Srdačan pozdrav,", no placeholder left');
   // switching on a checked item adds it
   await cs.locator('.cs-item.off [data-iinc]').first().check();
   expect((await body()).includes('Nastavnici putuju besplatno.'), 'the planner switched it on → it is in the letter');
@@ -65,14 +64,14 @@ await t('call summary (MI.4): words → summary, tasks, a checked letter; an unv
   // mailto: only subject + body, no address unless typed; a bad address is refused
   const href = () => cs.locator('[data-mailto]').getAttribute('href');
   let h = await href();
-  expect(h.startsWith('mailto:?subject=Hvala%20na%20razgovoru&body=') && !/cc=|bcc=/.test(h), 'mailto without address: ' + h.slice(0, 80));
+  expect(h.startsWith('mailto:?subject=PRIMER%20%E2%80%94%20Hvala%20na%20razgovoru&body=') && !/cc=|bcc=/.test(h), 'mailto without address: ' + h.slice(0, 80));
   await cs.locator('[data-to]').fill('skola@primer.rs'); h = await href();
   expect(h.startsWith('mailto:skola@primer.rs?subject='), 'typed address is used');
   await cs.locator('[data-to]').fill('a@b.rs,c@d.rs'); h = await href();
   expect(h.startsWith('mailto:?subject='), 'a list / injection is not put into the link');
   await cs.locator('[data-to]').fill('');
   await cs.locator('[data-act=copy]').click(); await page.waitForTimeout(100);
-  expect((await page.evaluate(() => window.__copied)).startsWith('Hvala na razgovoru\n\nPoštovani gospodine Petroviću,'), 'copy = subject + letter');
+  expect((await page.evaluate(() => window.__copied)).startsWith('PRIMER — Hvala na razgovoru\n\nPoštovani gospodine Petroviću,'), 'copy = subject + letter');
   // the letter is always Serbian (Latin, ekavica) until the user says otherwise: there is no language switch and no English frame
   expect(await cs.locator('[data-seg=cslang]').count() === 0, 'no language switch for the letter');
   expect(!/Kind regards|Thank you for your time/.test(await body()) && /Srdačan pozdrav/.test(await body()), 'the letter is Serbian');

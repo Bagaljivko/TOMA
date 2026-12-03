@@ -1,11 +1,12 @@
 // Povezivanja explanations: every one of the 26 sheets opens on phone / tablet / desktop without console errors, fits, has at most five blocks; the picture loads lazily for what works,
 // a drawing (dashed / dotted) for what does not; "Otvori u TOMI" only for working items and it navigates; offline with no picture shows the drawing and the path.
 import { t, expect, srv, PHONE, DESK, devices } from '../lib.mjs';
+import { finger } from '../finger.mjs';
 
 const IDS = ['drive', 'login', 'xls', 'forms', 'gem', 'link', 'osm', 'wiki', 'wx', 'etur', 'cal', 'msg', 'mail', 'nav', 'live', 'file', 'ips', 'mup', 'gmail', 'auto', 'bank', 'book', 'nar', 'prog', 'osig', 'fly', 'eturista', 'consent', 'papers'];
 const ON = IDS.slice(0, 14);
 const go = async (page, h) => { await page.goto(srv.base + h); await page.waitForFunction(() => window.__toma?.store.all('group').length); await page.waitForTimeout(250); };
-const open = async (page, id) => { await page.locator(`.cn-lists [data-cn="${id}"], .cn-mapslot [data-cn="${id}"]`).first().dispatchEvent('click'); await page.locator('.sheet').first().waitFor(); await page.waitForTimeout(320); };
+const open = async (page, id) => { await page.locator(`.cn-lists [data-cn="${id}"], .cn-mapslot [data-cn="${id}"]`).first().click(); await page.locator('.sheet').first().waitFor(); await page.waitForTimeout(320); };
 const close = async (page) => { await page.keyboard.press('Escape'); await page.locator('.sheet').waitFor({ state: 'detached' }); };
 
 for (const [name, opts] of [['desktop 1440×900', { ...DESK }], ['tablet 1024×768', { viewport: { width: 1024, height: 768 } }], ['phone 390×844', { ...PHONE }]]) {
@@ -49,11 +50,11 @@ await t('Povezivanja explanations: "Otvori u TOMI" navigates to the screen; dark
   expect(urls[0] === 'img/explain/xls-d-en.jpg' && urls[1] === 'img/explain/xls-l-sr.jpg', 'file names by theme and language: ' + urls);
 });
 
-await t('Povezivanja explanations: offline with no copy of the picture the drawing and the path stay; the sheet still works', { ...DESK }, async (page, ctx) => {
+await t('Povezivanja explanations: offline with no copy of the picture the card is a single column (no empty box, no drawing) and the path and the text stay; the sheet still works', { ...DESK }, async (page, ctx) => {
   await go(page, '#/podesavanja/povezivanja');
   await ctx.route('**/img/explain/**', (r) => r.abort('internetdisconnected'));
   await open(page, 'cal'); await page.waitForTimeout(500);
-  expect(await page.locator('.cn-shot img').count() === 0 && await page.locator('.cn-art').count() === 1, 'the drawing stays');
+  expect(await page.locator('.cn-shot img').count() === 0 && await page.locator('.sheet .cn-fig').count() === 0 && await page.locator('.sheet .cn-x.has-fig').count() === 0, 'no picture, no figure column — a single column (screen guide review: no empty box)');
   expect(/Grupe › Stranica za roditelje/.test(await page.locator('.cn-st .cn-path').innerText()) && /Šta je to|U TOMI/i.test(await page.locator('.sheet').innerText()), 'the path and the text are there');
 });
 
@@ -71,10 +72,10 @@ await t('Povezivanja explanations: Gemini has one primary button; "forms" opens 
   await page.goBack(); await page.waitForFunction(() => location.hash === '#/podesavanja/povezivanja', null, { timeout: 4000 });
 });
 
-await t('Povezivanja explanations (phone): a sheet opened from the full-screen map is on top of it; Escape closes the sheet, then the map', { ...PHONE }, async (page) => {
+await t('Povezivanja explanations (phone): a sheet opened from the full-screen map is on top of it; Escape closes the sheet, then the map', { ...PHONE, hasTouch: true, isMobile: true }, async (page) => {
   await go(page, '#/podesavanja/povezivanja');
   await page.locator('[data-cn-open]').click(); await page.locator('.cn-ov').waitFor();
-  await page.locator('.cn-ov [data-cn=drive]').first().dispatchEvent('click'); await page.locator('.sheet').first().waitFor(); await page.waitForTimeout(400);
+  await finger(page).tap(page.locator('.cn-ov button.cn-n[data-cn=drive]')); await page.locator('.sheet').first().waitFor(); await page.waitForTimeout(400);
   const top = await page.evaluate(() => { const s = document.querySelector('.sheet').getBoundingClientRect(), e = document.elementFromPoint(s.left + s.width / 2, s.top + s.height / 2); return !!e.closest('.sheet'); });
   expect(top, 'the sheet is above the map');
   await page.keyboard.press('Escape'); await page.locator('.sheet').waitFor({ state: 'detached' });
@@ -101,7 +102,7 @@ await t('Povezivanja explanations: "Preuzmi primer" gives a real file from the s
   }
   await open(page, 'xls'); expect(await page.locator('[data-cn-sample]').count() === 2, 'xls: the sample and the import template');
   const [dl2] = await Promise.all([page.waitForEvent('download', { timeout: 8000 }), page.locator('[data-cn-sample]').nth(1).click()]); expect(/\.csv$/.test(dl2.suggestedFilename()), 'template is a csv'); await close(page);
-  await open(page, 'nar'); expect(await page.locator('[data-cn-sample]').count() === 0 && /Ovako bi izgledao/.test(await page.locator('.sheet').innerText()), 'an idea document: no download, only the example table');
+  await open(page, 'nar'); expect(await page.locator('[data-cn-sample]').count() === 0 && /Ovako bi izgledao/i.test(await page.locator('.sheet').innerText()), 'an idea document: no download, only the example table');
   await close(page);
   expect(await page.evaluate(() => JSON.stringify([window.__toma.store.all('group').length, window.__toma.store.all('passenger').length, document.body.classList.contains('is-demo')])) === before, 'the data is untouched');
 });
@@ -134,3 +135,29 @@ await t('Povezivanja (phone 390): nothing runs past the right edge — the tease
   const l = await page.evaluate(() => { const w = innerWidth, bad = []; for (const e of document.querySelectorAll('.cn-lists *, .cn-lists')) { const b = e.getBoundingClientRect(); if (b.width && b.right > w - 12) bad.push(e.className.toString().slice(0, 24) + ':' + Math.round(b.right)); } const c = [...document.querySelectorAll('.cn-g em')].map((e) => { const b = e.getBoundingClientRect(); return [e.textContent.trim(), Math.round(b.right)]; }); return { bad: bad.slice(0, 5), counts: c }; });
   expect(l.bad.length === 0 && l.counts.length === 3 && l.counts[0][0] === '14' && l.counts.every(([, r]) => r <= 390 - 12), 'the list keeps a right gutter and the group counts are fully visible: ' + JSON.stringify(l));
 });
+
+await t('Povezivanja explanations (phone 390): the example-table edge fade only shows while the table overflows and is not scrolled to its end', { ...PHONE }, async (page) => {
+  await go(page, '#/podesavanja/povezivanja'); let overflowing = 0, fits = 0;
+  for (const id of ['xls', 'mail', 'etur', 'nar']) {
+    await open(page, id); await page.waitForTimeout(200);
+    const r = await page.evaluate(() => { const w = document.querySelector('.sheet .cn-ex'); if (!w) return null; const m = () => getComputedStyle(w).maskImage || getComputedStyle(w).webkitMaskImage; return { over: w.scrollWidth > w.clientWidth + 1, masked: m() !== 'none' && m() !== '', w }; });
+    if (r) {
+      expect(r.masked === r.over, `${id}: fade only when it overflows (overflow ${r.over}, masked ${r.masked})`);
+      if (r.over) { overflowing++; await page.evaluate(() => { const w = document.querySelector('.sheet .cn-ex'); w.scrollLeft = w.scrollWidth; }); await page.waitForTimeout(150); expect(await page.evaluate(() => !document.querySelector('.sheet .cn-ex').classList.contains('fx-r')), `${id}: no right-edge fade once scrolled to the end`); } else fits++;
+    }
+    await close(page);
+  }
+  expect(overflowing + fits >= 2, 'at least two example tables were checked');
+});
+
+for (const [name, opts] of [['desktop 1440×900', { ...DESK }], ['tablet 1024×768', { viewport: { width: 1024, height: 768 } }]]) {
+  await t(`Povezivanja explanations (${name}): the picture on a card is shown at its natural size or close (never half size), and is centred in the sheet`, opts, async (page) => {
+    await go(page, '#/podesavanja/povezivanja');
+    for (const id of ['wx', 'etur', 'osm', 'gem']) {
+      await open(page, id); await page.locator('.cn-shot img').first().waitFor({ timeout: 4000 }).catch(() => {});
+      const r = await page.evaluate(() => { const i = document.querySelector('.cn-shot img'); if (!i) return null; const b = i.getBoundingClientRect(), sh = document.querySelector('.sheet').getBoundingClientRect(); return { w: b.width, nat: i.naturalWidth, off: Math.abs((b.left + b.width / 2) - (sh.left + sh.width / 2)) }; });
+      if (r) { expect(r.w >= Math.min(420, r.nat * 0.9) || r.w >= r.nat * 0.9, `${id}: picture ${Math.round(r.w)} px of ${r.nat} natural`); expect(r.off <= 26, `${id}: centred (off by ${Math.round(r.off)} px)`); }
+      await close(page);
+    }
+  });
+}

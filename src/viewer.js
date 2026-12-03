@@ -2,6 +2,7 @@
 // (no intro, tour, sync or sample data). The package is kept on the phone (device-only `local`), so it opens offline,
 // and wiped after its expiry (return date + 3 days).
 import { local as real } from './store.js';
+import { markOutText } from './outmark.js';
 import { t, tn } from './i18n.js';
 import { esc, icon, sheet, toast, menu } from './ui.js';
 import { startNoAutofill } from './noautofill.js';
@@ -15,7 +16,7 @@ import { taxBand } from './docs.js';
 import { bindMenu, closeTopSheet, coarse } from './ui.js';
 import { go } from './nav.js';
 import { navigate } from './views/navui.js';
-import { brandColors, initials } from './brand.js';
+import { brandColors, initials, brandName } from './brand.js';
 import { statusRowHtml, statusSheet } from './views/statusui.js';
 import { fieldCardHtml, fieldSheet } from './views/fieldui.js';
 import { NOTES_PREFIX } from './fieldnotes.js';
@@ -43,9 +44,13 @@ function paintBrand() { const c = brandColors(brandId, dark()); el.classList.tog
 function strip(pkg, role, plain, tag = true) {
   const off = tag ? `<span class="tag">${esc(t('vw.offline'))}</span>` : '';
   if (!pkg.ac && !pkg.lg) return `<header class="vw-top"><img src="icons/icon.svg" alt="" width="26" height="26"><span>${esc(plain)}</span>${off}</header>`;
-  const tile = pkg.lg ? `<span class="vw-logo"><img src="${esc(pkg.lg)}" alt=""></span>` : initials(pkg.ag) ? `<span class="vw-logo mono" aria-hidden="true">${esc(initials(pkg.ag))}</span>` : '<img src="icons/icon.svg" alt="" width="28" height="28">';
-  return `<header class="vw-top brand">${tile}<span class="vw-who"><b>${esc(pkg.ag || 'TOMA')}</b><small>${esc(role.replace(/^TOMA · /, ''))}</small></span>${off}</header>`;
+  const tile = pkg.lg ? `<span class="vw-logo"><img src="${esc(pkg.lg)}" alt=""></span>` : initials(brandName(pkg.ag) || pkg.ag) ? `<span class="vw-logo mono" aria-hidden="true">${esc(initials(brandName(pkg.ag) || pkg.ag))}</span>` : '<img src="icons/icon.svg" alt="" width="28" height="28">';
+  return `<header class="vw-top brand">${tile}<span class="vw-who"><b>${esc(brandName(pkg.ag) || 'TOMA')}</b><small>${esc(role.replace(/^TOMA · /, ''))}</small></span>${off}</header>`;
 }
+// A logo with light lettering (white on transparent) is invisible on the white tile: such a logo gets the agency colour behind it.
+const lightLogo = (img) => { try { const c = document.createElement('canvas'); c.width = c.height = 12; const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(img, 0, 0, 12, 12); const d = x.getImageData(0, 0, 12, 12).data; let sum = 0, n = 0; for (let i = 0; i < d.length; i += 4) if (d[i + 3] > 128) { sum += 0.2126 * d[i] + 0.7152 * d[i + 1] + 0.0722 * d[i + 2]; n++; } return n > 8 && sum / n / 255 > 0.62; } catch { return false; } };
+const tileLogos = (root = document) => root.querySelectorAll('.vw-logo:not(.mono) img').forEach((im) => { const go = () => im.parentElement.classList.toggle('on-brand', lightLogo(im)); im.complete ? go() : im.addEventListener('load', go, { once: true }); });
+new MutationObserver((m) => { if (m.some((r) => r.addedNodes.length)) tileLogos(); }).observe(document.documentElement, { childList: true, subtree: true });
 theme(); matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', theme);
 
 // one storage slot per sheet: kind + its own id (vehicle/group + plan); older links without an id fall back to vehicle + date
@@ -150,7 +155,11 @@ function backBar(pkg) {
   el.prepend(b);
 }
 function render(pkg) { paintPkg(pkg); banner(); backBar(pkg); }
+// What leaves this page is marked PRIMER only when the PACKAGE says it was made from the sample — never because of this phone's own sample mode (a real driver on a fresh phone would send PRIMER).
+let pkgDemo = false;
+const markOut = (text) => markOutText(text, pkgDemo, t('ex.markPrefix'));
 function paintPkg(pkg) {
+  pkgDemo = !!pkg.demo;
   brandId = pkg.ac || ''; paintBrand();
   document.title = t(pkg.k === 'gd' ? 'gl.v.title' : pkg.k === 'trv' ? (pkg.gk === 'school' ? 'vw.titleParents' : 'vw.titleTravelers') : 'vw.titleDriver');
   if (pkg.k === 'trv') return renderTrv(pkg);
@@ -162,8 +171,8 @@ function paintPkg(pkg) {
   const numbered = stops.filter((s) => s.kind === (back ? 'drop' : 'pickup'));
   const nPick = numbered.length;
   el.innerHTML = `
-    ${strip(pkg, t('vw.for'), t('vw.for'))}
-    <div class="vw-h"><h1>${esc(pkg.trip || 'TOMA')}</h1><p>${esc([fmtDay(pkg.date), pkg.veh.filter(Boolean).join(' · ')].filter(Boolean).join(' · '))}</p>${pkg.drv ? `<p class="vw-drv">${icon('user')} ${esc(pkg.drv)}</p>` : ''}</div>
+    ${strip(pkg, t('vw.for'), [brandName(pkg.ag) || 'TOMA', t('vw.for').replace(/^TOMA · /, '')].join(' · '))}
+    <div class="vw-h"><h1>${esc(pkg.trip || 'TOMA')}</h1><p>${[fmtDay(pkg.date), ...pkg.veh.filter(Boolean)].filter(Boolean).map((x) => `<span class="nw">${esc(x)}</span>`).join(' · ')}</p>${pkg.drv ? `<p class="vw-drv">${icon('user')} ${esc(pkg.drv)}</p>` : ''}</div>
     <button type="button" class="btn primary vw-go" data-act="route">${icon('play')}<span>${esc(t('vw.route'))}</span></button>
     ${staleNow ? '' : `<button type="button" class="btn vw-cal" data-act="cal">${icon('calendar')}<span>${esc(t('vw.cal'))}</span></button>`}
     ${statusRowHtml()}
@@ -181,11 +190,11 @@ function paintPkg(pkg) {
 
   el.onclick = (e) => {
     const b = e.target.closest('[data-act],[data-nav],[data-count],[data-st]'); if (!b) return;
-    if (b.dataset.st) { const last = stops.at(-1); statusSheet({ kind: b.dataset.st, who: pkg.veh[0], label: pkg.veh.filter(Boolean).join(' · '), trip: pkg.trip, plannedEnd: last ? hhmm(last.min) : '', place: last?.name || '', ap: pkg.ap, dir: back ? 'back' : 'out' }); }
+    if (b.dataset.st) { const last = stops.at(-1); statusSheet({ mark: markOut, kind: b.dataset.st, who: pkg.veh[0], label: pkg.veh.filter(Boolean).join(' · '), trip: pkg.trip, plannedEnd: last ? hhmm(last.min) : '', place: last?.name || '', ap: pkg.ap, dir: back ? 'back' : 'out' }); }
     else if (b.dataset.nav) { const s = stops[+b.dataset.nav]; navigate({ lat: s.lat, lng: s.lng, name: s.name }); }
     else if (b.dataset.count) countSheet(stops[+b.dataset.count], { key, counts, who: pkg.veh[0], ap: pkg.ap, redraw: () => render(pkg) });
     else if (b.dataset.act === 'route') {
-      const links = routeLinks(stops);
+      const links = routeLinks(stops); /* out:ok — map route URLs, no message text */
       if (links.length === 1) go(links[0], true);
       else menu(links.map((u, i) => ({ label: t('vw.part', { n: i + 1, of: links.length }), icon: 'map', onClick: () => go(u, true) })), { title: t('vw.route') });
     } else if (b.dataset.act === 'cal') calendar();
@@ -210,17 +219,18 @@ function countSheet(s, { key, counts, who, ap, redraw }) {
   });
   function report() {
     const missing = s.board.filter((n) => !on.has(n));
-    const text = t('vw.reportText', { veh: who, stop: s.name, time: hhmm(s.min), n: on.size, of: s.board.length }) + (missing.length ? ' ' + t('vw.reportMissing', { names: missing.join(', ') }) : '');
+    const text = markOut(t('vw.reportText', { veh: who, stop: s.name, time: hhmm(s.min), n: on.size, of: s.board.length }) + (missing.length ? ' ' + t('vw.reportMissing', { names: missing.join(', ') }) : ''));
     const q = encodeURIComponent(text), ph = digits(ap);
-    menu([{ label: 'Viber', icon: 'chat', onClick: () => go(`viber://forward?text=${q}`) },
-      { label: 'WhatsApp', icon: 'chat', onClick: () => go(`https://wa.me/${ph.replace(/^\+/, '')}?text=${q}`) },
-      { label: 'SMS', icon: 'phone', onClick: () => go(`sms:${ph}?&body=${q}`) },
-      { label: t('rem.copy'), icon: 'link', onClick: async () => { try { await navigator.clipboard.writeText(text); toast(t('rem.copied')); } catch { toast(text); } } }], { title: t('vw.report') });
+    menu([{ label: 'Viber', icon: 'chat', onClick: () => go(`viber://forward?text=${q}`) }, /* out:ok — text marked where built / not message text */
+      { label: 'WhatsApp', icon: 'chat', onClick: () => go(`https://wa.me/${ph.replace(/^\+/, '')}?text=${q}`) }, /* out:ok — text marked where built / not message text */
+      { label: 'SMS', icon: 'phone', onClick: () => go(`sms:${ph}?&body=${q}`) }, /* out:ok — text marked where built / not message text */
+      { label: t('rem.copy'), icon: 'link', onClick: async () => { try { await navigator.clipboard.writeText(text); toast(t('rem.copied')); } catch { toast(text); } } }], { title: t('vw.report') }); /* out:ok — text marked where built / not message text */
   }
 }
 
 // ---------------- the guide's page (plan 3c) ----------------
 function renderGd(pkg) {
+  pkgDemo = !!pkg.demo;
   const key = keyOf(pkg), counts = local.get('view-count-' + key, {});
   const stops = pkg.s.map(([k, name, city, address, lat, lng, min, board, drop, veh], i) => ({ i, kind: KIND[k] || 'pickup', name, city, address, lat, lng, min, board: board || [], drop: drop || 0, veh }));
   const pax = pkg.p.map(([name, age, room, pickup, health, gName, gPhone, flag], i) => ({ i, name, age, room, pickup, health, gName, gPhone, flag }));
@@ -253,7 +263,7 @@ function renderGd(pkg) {
   const checkRow = (id, title, sub, n, of) => `<button type="button" class="vw-pax gd-row ck-open" data-check="${id}"><span class="vw-pn">${esc(title)}<small>${esc(sub)}</small></span><b class="ck-n">${n}/${of}</b>${icon('chevR')}</button>`;
   const checksHtml = () => (tasks.length || kids.length ? `<div class="vw-card gd-list" data-checks>${tasks.length ? checkRow('hotel', t('ck.hotel'), [h.name, h.checkIn && t('ck.from', { t: h.checkIn })].filter(Boolean).join(' · '), doneTasks(), tasks.length) : ''}${kids.length ? checkRow('return', t('ck.return'), [fmtDay(pkg.rd), pkg.rp].filter(Boolean).join(' · '), handed(), kids.length) : ''}</div>` : '');
   const drawChecks = () => { const c = el.querySelector('[data-checks]'); if (c) c.outerHTML = checksHtml(); };
-  const sendMenu = (text, title) => { const q = encodeURIComponent(text), ph = digits(pkg.ap); menu([{ label: 'Viber', icon: 'chat', onClick: () => go(`viber://forward?text=${q}`) }, { label: 'WhatsApp', icon: 'chat', onClick: () => go(`https://wa.me/${ph.replace(/^\+/, '')}?text=${q}`) }, { label: 'SMS', icon: 'phone', onClick: () => go(`sms:${ph}?&body=${q}`) }, { label: t('rem.copy'), icon: 'link', onClick: async () => { try { await navigator.clipboard.writeText(text); toast(t('rem.copied')); } catch { toast(text); } } }], { title }); };
+  const sendMenu = (text, title) => { text = markOut(text); const q = encodeURIComponent(text), ph = digits(pkg.ap); menu([{ label: 'Viber', icon: 'chat', onClick: () => go(`viber://forward?text=${q}`) }, { label: 'WhatsApp', icon: 'chat', onClick: () => go(`https://wa.me/${ph.replace(/^\+/, '')}?text=${q}`) }, { label: 'SMS', icon: 'phone', onClick: () => go(`sms:${ph}?&body=${q}`) }, { label: t('rem.copy'), icon: 'link', onClick: async () => { try { await navigator.clipboard.writeText(text); toast(t('rem.copied')); } catch { toast(text); } } }], { title }); };
 
   function hotelSheet() {
     const head = () => { const n = doneTasks(); return `<div class="vw-cnt-h"><b>${n}</b><span>/ ${tasks.length} ${esc(t('ck.done'))}</span><span class="tag">${esc(n === tasks.length ? t('ck.allDone') : t('ck.left', { n: tasks.length - n }))}</span></div>`; };
@@ -296,7 +306,7 @@ function renderGd(pkg) {
 
   let nPick = 0;
   el.innerHTML = `
-    ${strip(pkg, t('gl.v.for'), [pkg.ag || 'TOMA', t('gl.v.for')].join(' · '))}
+    ${strip(pkg, t('gl.v.for'), [brandName(pkg.ag) || 'TOMA', t('gl.v.for')].join(' · '))}
     <div class="vw-h"><p>${esc([pkg.grp, tn('pax.count', pax.length)].filter(Boolean).join(' · '))}</p><h1>${esc(pkg.trip || 'TOMA')}</h1>${pkg.gn ? `<p class="vw-drv">${icon('user')} ${esc(t('gl.v.guide', { name: pkg.gn }))}</p>` : ''}</div>
     ${statusRowHtml()}
     ${lbl([t('trv.depart'), fmtDay(pkg.date)].filter(Boolean).join(' · '))}
@@ -337,7 +347,7 @@ function renderGd(pkg) {
   el.onclick = (e) => {
     const b = e.target.closest('[data-act],[data-nav],[data-count],[data-pax],[data-check],[data-st],[data-notes]'); if (!b) return;
     if (b.dataset.notes !== undefined) fieldSheet({ key, pkg, total: pax.length, stops: stops.filter((x) => x.kind === 'pickup').map((x) => x.name), send: sendMenu, redraw: () => { const w = el.querySelector('[data-fnwrap]'); if (w) w.innerHTML = fieldCardHtml(key); } });
-    else if (b.dataset.st) { const last = stops.at(-1); statusSheet({ kind: b.dataset.st, who: pkg.grp, label: pkg.grp, trip: pkg.trip, plannedEnd: last ? hhmm(last.min) : '', place: h?.name || last?.name || '', ap: pkg.ap }); }
+    else if (b.dataset.st) { const last = stops.at(-1); statusSheet({ mark: markOut, kind: b.dataset.st, who: pkg.grp, label: pkg.grp, trip: pkg.trip, plannedEnd: last ? hhmm(last.min) : '', place: h?.name || last?.name || '', ap: pkg.ap }); }
     else if (b.dataset.check) { if (b.dataset.check === 'hotel') hotelSheet(); else returnSheet(); }
     else if (b.dataset.nav) { const p = b.dataset.nav === 'h' ? h : stops[+b.dataset.nav]; navigate({ lat: p.lat, lng: p.lng, name: p.name }); }
     else if (b.dataset.count) { const s = stops[+b.dataset.count]; countSheet(s, { key, counts, who: [s.veh, pkg.grp].filter(Boolean).join(' · '), ap: pkg.ap, redraw: () => render(pkg) }); }
@@ -348,6 +358,7 @@ function renderGd(pkg) {
 
 // ---------------- parents' / travelers' page (plan 3b) ----------------
 function renderTrv(pkg) {
+  pkgDemo = !!pkg.demo;
   const key = keyOf(pkg), adult = pkg.gk !== 'school'; shownKey = key;
   const ticks = new Set(local.get('view-pack-' + key, []).map((x) => (typeof x === 'number' ? pkg.pk[x] : x)).filter(Boolean)); // ticks are kept by the item's text, so a changed list keeps the right ones
   const stops = pkg.s.map(([name, city, address, lat, lng, min], i) => ({ i, name, city, address, lat, lng, min }));
@@ -385,7 +396,7 @@ function renderTrv(pkg) {
   };
   const packRows = () => pkg.pk.map((x, i) => `<button type="button" class="vw-pax ${ticks.has(x) ? 'on' : ''}" data-pk="${i}" role="checkbox" aria-checked="${ticks.has(x)}"><span class="vw-box">${ticks.has(x) ? icon('check') : ''}</span><span class="vw-pn">${esc(x)}</span></button>`).join('');
   el.innerHTML = `
-    ${strip(pkg, t(adult ? 'vw.forTravelers' : 'vw.forParents'), [pkg.ag || 'TOMA', t(adult ? 'vw.forTravelers' : 'vw.forParents')].join(' · '), false)}
+    ${strip(pkg, t(adult ? 'vw.forTravelers' : 'vw.forParents'), [brandName(pkg.ag) || 'TOMA', t(adult ? 'vw.forTravelers' : 'vw.forParents')].join(' · '), false)}
     ${pkg.ph ? `<div class="vw-hero"><img src="${esc(pkg.ph)}" alt=""><span class="th-shade"></span><div><small>${esc(pkg.grp)}</small><h1>${esc(pkg.trip || 'TOMA')}</h1></div></div>` : `<div class="vw-h"><p>${esc(pkg.grp)}</p><h1>${esc(pkg.trip || 'TOMA')}</h1></div>`}
     ${asked ? `<div class="vw-card vw-where" data-where><b>${esc(t('trv.where'))}</b><small>${esc(t('trv.whereHint'))}</small><div class="vw-chips">${stops.map((s) => `<button type="button" class="btn small" data-mine="${s.i}">${esc(hhmm(s.min))} · ${esc(s.name)}</button>`).join('')}</div></div>` : ''}
     <div class="vw-card vw-dates"><div><small>${esc(t('trv.depart'))}</small><b>${esc(when(pkg.date, first && !asked ? hhmm(first.min) : ''))}</b>${stops.length > 1 && !asked ? `<button type="button" class="linkbtn" data-mine="-1">${esc(first.name)} · ${esc(t('trv.change'))}</button>` : ''}</div><div><small>${esc(t('trv.return'))}</small><b>${esc(when(pkg.rd, pkg.rt && t('trv.approx', { t: pkg.rt })) || '—')}</b>${pkg.rp ? `<span>${esc(pkg.rp)}</span>` : ''}</div></div>

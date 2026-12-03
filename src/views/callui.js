@@ -3,6 +3,7 @@
 // the planner's own e-mail. Nothing is saved before the planner confirms, and the text, the letter and the address are never stored —
 // only the confirmed summary (note kind 'call') and the ticked tasks. Logic and checks: src/followup.js.
 import { all, create, createMany } from '../store.js';
+import { markOut } from '../demomark.js';
 import { t, tn } from '../i18n.js';
 import { esc, icon, sheet, toast } from '../ui.js';
 import { geminiKey, generate } from '../gemini.js';
@@ -17,7 +18,6 @@ import { local } from '../store.js';
 
 const KINDS = ['discussed', 'promised', 'toConfirm', 'important'];
 const groupOptions = (sel) => `<option value="">${esc(t('nt.wholeTrip'))}</option>${all('group').map((g) => `<option value="${esc(g.id)}" ${g.id === sel ? 'selected' : ''}>${esc(g.name)}</option>`).join('')}`;
-const SIG = 'call-signature'; // the planner's signature — device-only convenience, never synced
 
 export function callSummarySheet({ groupId = null } = {}) {
   const groups = all('group').map((g) => ({ id: g.id, name: g.name }));
@@ -25,7 +25,7 @@ export function callSummarySheet({ groupId = null } = {}) {
   const lang = 'sr'; // the letter is always written in Serbian (Latin, ekavica) until the user says otherwise (decision 2026-11-30)
   let saving = false, notes = '', busy = false, gen = 0, step = 'input';
   let draft = { summary: '', tasks: [], items: [], ai: false, lang };
-  const letter = { greeting: '', signature: local.get(SIG, '') || [plan.agency].filter(Boolean).join(''), notOffer: true, subject: '', body: '', edited: false, to: '' };
+  const letter = { greeting: '', notOffer: true, subject: '', body: '', edited: false, to: '' };
   const s = sheet({ title: t('cs.title'), sub: t('cs.sub'), size: 'md', className: 'nt-sheet nt-form cs-sheet', body: '<div data-step></div>', actions: [] });
   const host = s.body.querySelector('[data-step]'), ctl = new AbortController();
   s.el.querySelector('.sheet-f')?.remove();
@@ -70,7 +70,7 @@ export function callSummarySheet({ groupId = null } = {}) {
   const on = (k) => itemsOn(draft.items, k);
   function compose() {
     letter.subject = letter.subjectEdited ? letter.subject : buildSubject(groups.find((g) => g.id === groupId)?.name || '', lang);
-    if (!letter.edited) letter.body = composeBody({ greeting: letter.greeting, discussed: on('discussed'), promised: on('promised'), toConfirm: on('toConfirm'), important: on('important'), signature: letter.signature, notOffer: letter.notOffer }, lang);
+    if (!letter.edited) letter.body = composeBody({ greeting: letter.greeting, discussed: on('discussed'), promised: on('promised'), toConfirm: on('toConfirm'), important: on('important'), notOffer: letter.notOffer }, lang);
   }
   const itemRow = (x, i) => `<div class="cs-item ${x.check === 'proveri' && !x.on ? 'off' : ''}" data-ii="${i}"><label class="nt-inc"><input type="checkbox" data-iinc ${x.on ? 'checked' : ''} aria-label="${esc(t('cs.item'))}"></label>
     <input data-itext type="text" maxlength="240" value="${esc(x.text)}" placeholder="${esc(t('cs.itemPh'))}" aria-label="${esc(t('cs.item'))}">${x.check === 'proveri' ? `<small class="cs-why" data-why><b>${esc(t('cs.proveri'))}</b> · ${esc(t('cs.why.' + x.why))}</small>` : ''}</div>`;
@@ -82,7 +82,6 @@ export function callSummarySheet({ groupId = null } = {}) {
       <div class="sec-h"><h3>${esc(t('cs.letter'))}</h3></div>
       <label class="fld"><span>${esc(t('cs.greeting'))}</span><input data-greeting type="text" maxlength="120" autocomplete="off" value="${esc(letter.greeting)}" placeholder="${esc(GREETINGS[lang][0])}"></label>
       <div class="chips scroll-x">${GREETINGS[lang].map((g) => `<button type="button" class="chip" data-greet="${esc(g)}">${esc(g)}</button>`).join('')}</div>
-      <label class="fld"><span>${esc(t('cs.signature'))}</span><input data-signature type="text" maxlength="120" autocomplete="off" value="${esc(letter.signature)}"></label>
       <label class="nt-consent"><input type="checkbox" data-notoffer ${letter.notOffer ? 'checked' : ''}><span>${esc(t('cs.notOffer'))}</span></label>
       <label class="fld"><span>${esc(t('cs.subject'))}</span><input data-subject type="text" maxlength="120" value="${esc(letter.subject)}"></label>
       <label class="fld"><span>${esc(t('cs.body'))}</span><textarea data-body rows="14" maxlength="6000">${esc(letter.body)}</textarea></label>
@@ -100,7 +99,7 @@ export function callSummarySheet({ groupId = null } = {}) {
     if (!body) return;
     const left = placeholdersLeft(body.value), L = host.querySelector('[data-left]');
     L.hidden = !left.length; L.textContent = left.length ? t('cs.left', { l: left.join(' ') }) : '';
-    const to = host.querySelector('[data-to]').value.trim(), m = mailtoUrl({ to, subject: subject.value, body: body.value });
+    const to = host.querySelector('[data-to]').value.trim(), m = mailtoUrl({ to, subject: markOut(subject.value), body: markOut(body.value) });
     const a = host.querySelector('[data-mailto]');
     a.hidden = m.tooLong; host.querySelector('[data-long]').hidden = !m.tooLong;
     a.setAttribute('href', m.tooLong ? '#' : m.url);
@@ -109,7 +108,7 @@ export function callSummarySheet({ groupId = null } = {}) {
     const q = (x) => host.querySelector(x);
     if (!q('[data-body]')) return;
     draft.items = draft.items.map((x) => x); // item rows are applied on change (below)
-    letter.greeting = q('[data-greeting]').value; letter.signature = q('[data-signature]').value; letter.notOffer = q('[data-notoffer]').checked; letter.to = q('[data-to]').value;
+    letter.greeting = q('[data-greeting]').value; letter.notOffer = q('[data-notoffer]').checked; letter.to = q('[data-to]').value;
   }
   const recompose = () => { if (letter.edited) return refresh(); compose(); host.querySelector('[data-body]').value = letter.body; host.querySelector('[data-subject]').value = letter.subject; refresh(); };
 
@@ -118,7 +117,7 @@ export function callSummarySheet({ groupId = null } = {}) {
   host.addEventListener('input', (e) => {
     const el = e.target;
     if (el.matches('[data-itext]')) { draft.items[Number(el.closest('[data-ii]').dataset.ii)].text = el.value; recompose(); }
-    else if (el.matches('[data-greeting],[data-signature]')) { readLetter(); recompose(); }
+    else if (el.matches('[data-greeting]')) { readLetter(); recompose(); }
     else if (el.matches('[data-body]')) { letter.edited = true; letter.body = el.value; host.querySelector('[data-act=regen]').hidden = false; refresh(); }
     else if (el.matches('[data-subject]')) { letter.subject = el.value; letter.subjectEdited = true; refresh(); }
     else if (el.matches('[data-to]')) { letter.to = el.value; refresh(); }
@@ -168,8 +167,8 @@ export function callSummarySheet({ groupId = null } = {}) {
 
   async function copy() {
     readLetter();
-    const body = host.querySelector('[data-body]').value, subject = host.querySelector('[data-subject]').value, text = `${subject}\n\n${body}`;
-    try { await navigator.clipboard.writeText(text); toast(t('cs.copied')); } catch { host.querySelector('[data-body]').select(); toast(t('rem.selectCopy')); }
+    const body = host.querySelector('[data-body]').value, subject = host.querySelector('[data-subject]').value, text = markOut(`${subject}\n\n${body}`);
+    try { await navigator.clipboard.writeText(text); toast(t('cs.copied')); } catch { host.querySelector('[data-body]').select(); toast(t('rem.selectCopy')); } /* out:ok — text marked where built / not message text */
   }
   // a typed address that is not an address is said before the mail app opens
   host.addEventListener('click', (e) => {
@@ -184,7 +183,6 @@ export function callSummarySheet({ groupId = null } = {}) {
     const summary = draft.summary.trim(), tasks = draft.tasks.filter((x) => x.on !== false && x.title.trim());
     if (!summary && !tasks.length) { toast(t('cs.nothing')); return; }
     saving = true;
-    if (letter.signature.trim()) local.set(SIG, letter.signature.trim().slice(0, 120));
     let noteId;
     if (summary) noteId = create('note', { kind: 'call', text: summary.slice(0, 3000), who: '', groupId: groupId || undefined, at: Date.now(), ...(importantOf(draft.items).length ? { important: importantOf(draft.items) } : {}) }).id;
     if (tasks.length) createMany(tasks.map((x) => ({ type: 'task', title: x.title.trim().slice(0, 200), due: x.due || undefined, groupId: x.groupId || undefined, noteId, source: draft.ai ? 'ai' : 'note' })));

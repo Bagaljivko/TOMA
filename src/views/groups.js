@@ -1,10 +1,10 @@
 // Grupe i putnici — groups (kind, hotel, contact, pickups) and their passengers with tags:
 // family, child/age, gender, "wants to be with", free tags (diet, mobility…), note.
 // Desktop: groups | passengers | passenger editor. Tablet: groups | passengers (+ sheet). Phone: list → group → sheet.
-import { markNote } from '../demomark.js';
+import { markNote, markOut } from '../demomark.js';
 import { live, isCancelled } from '../cancel.js';
 import { field, formData } from '../fields.js';
-import { all, get, create, update, updateMany, removeMany, restore, undoTop, currentUser, local, pageSpace, dump } from '../store.js';
+import { all, get, create, update, updateMany, removeMany, restore, undoTop, currentUser, local, pageSpace, dump, isSample } from '../store.js';
 import { hostedParentsUrl, revokeHostedParents } from '../hosted.js';
 import { t, tn } from '../i18n.js';
 import { sampleTagHtml, pimg, esc, icon, fullName, layout, sheet, bindMenu, menu, toast, modKey, resizer, isTyping, fmtAgo, seg, onSeg, confirmSheet, meBtn, fmtDate, closeTopSheet } from '../ui.js';
@@ -12,7 +12,8 @@ import { groupColor, groupPax, groupStatus, vehicleColor, hhmm, dateRange, planS
 import { validate } from '../schema.js';
 import { openProfile } from './profiles.js';
 import { commsSheet } from './commsui.js';
-import { travelerPackage, encodePkg, viewerUrl, pkgSig, sameSig } from '../share.js';
+import { shareButton, nativeShare, copyForViber } from './sendhelp.js';
+import { travelerPackage, encodePkg, viewerUrl, pkgSig, sameSig, demoPkg } from '../share.js';
 import { qrSvg } from '../feedback.js';
 import { openPreview, closePreview, previewLinks, firstMinOf } from '../preview.js';
 import { packingTemplate } from './trip.js';
@@ -83,8 +84,9 @@ const view = {
     if (pid && layout() !== 'desktop') { const id = pid; requestAnimationFrame(() => editSheet(get(id))); }
     const once = (k) => { const on = query.get(k) === '1'; if (on) { const [path, q = ''] = location.hash.split('?'), sp = new URLSearchParams(q); sp.delete(k); history.replaceState(null, '', `${location.pathname}${location.search}${path}${sp.toString() ? '?' + sp : ''}`); } return on; }; // a one-shot Pregled link: it must not come back on reload or a language switch
     if (!gid && once('new')) requestAnimationFrame(() => groupSheet()); // Pregled (3 koraka) → "Grupa ručno"
-    if (gid && query.get('parents') === '1') { const id = gid; requestAnimationFrame(() => parentsSheet(get(id))); } // Pregled → "Pošalji ponovo"
+    if (gid && once('parents')) { const id = gid; requestAnimationFrame(() => parentsSheet(get(id))); } // Pregled → "Pošalji ponovo"
     if (gid && once('pay')) { const id = gid; requestAnimationFrame(() => paySheet(id)); } // Pregled → overdue payments
+    if (gid && once('glink')) { const id = gid; requestAnimationFrame(() => guideLinkSheet(get(id))); } // the screen guide → "Otvori u TOMI" on the guide's list
     if (gid && query.get('guide') === '1') { const id = gid; requestAnimationFrame(() => guideSheet(get(id))); } // Pregled → "Dodeli"/
   },
   layoutChanged() { this.render(); },
@@ -473,13 +475,13 @@ export function previewGroup(g) {
   const pkg = pkgFor(g);
   return openPreview({ pkg, kind: g.kind === 'school' ? 'parent' : 'adult', was: Number.isFinite(g.parentsLinkMin) ? g.parentsLinkMin : null,
     onSend: async (how) => {
-      const { link } = await previewLinks(pkg), short = await hostedParentsUrl(get(g.id) || g, pkg, { space: pageSpace }), msg = encodeURIComponent(t('trv.msgChange', { grp: g.name, trip: pkg.trip, url: short || link }));
-      markParentsSent(g); closePreview(); go(how === 'viber' ? `viber://forward?text=${msg}` : `https://wa.me/?text=${msg}`);
+      const { link } = await previewLinks(pkg), short = await hostedParentsUrl(get(g.id) || g, pkg, { space: pageSpace }), msg = encodeURIComponent(markOut(t('trv.msgChange', { grp: g.name, trip: pkg.trip, url: short || link })));
+      markParentsSent(g); closePreview(); go(how === 'viber' ? `viber://forward?text=${msg}` : `https://wa.me/?text=${msg}`); /* out:ok — text marked where built / not message text */
     } });
 }
 export async function parentsSheet(g) {
   if (!g) return;
-  const pkg = pkgFor(g), url = (await hostedParentsUrl(g, pkg, { space: pageSpace })) || viewerUrl(await encodePkg(pkg)), adult = g.kind !== 'school'; // a short link kept on the planner's Drive when possible, else the self-contained one
+  const pkg = pkgFor(g), url = (await hostedParentsUrl(g, pkg, { space: pageSpace })) || viewerUrl(await encodePkg(isSample(g) ? demoPkg(pkg) : pkg)), adult = g.kind !== 'school'; // a short link kept on the planner's Drive when possible, else the self-contained one
   const mark = () => update(g.id, { parentsLinkAt: Date.now(), parentsLinkSig: pkgSig(pkg), parentsLinkMin: firstMinOf(pkg) ?? null });
   let qr = ''; try { qr = await qrSvg(url, 3); } catch {}
   const stale = linkStale(g);
@@ -488,19 +490,21 @@ export async function parentsSheet(g) {
     body: `${stale ? `<p class="note warn" data-stale>${esc(t('trv.staleLong'))}</p>` : ''}${pkg.tbd ? `<p class="note">${esc(t('trv.tbdNote'))}</p>` : ''}
       <div class="trv-share"><div class="qr-tile" data-qr>${qr}</div>
       <ul class="send-list">${['trv.g.dates', 'trv.g.stops', 'trv.g.hotel', 'trv.g.phones'].map((k) => `<li>${icon('check')}<span>${esc(t(k))}</span></li>`).join('')}<li class="no">${icon('x')}<span>${esc(t(adult ? 'trv.g.noAdult' : 'trv.g.no'))}</span></li></ul></div>
-      <div class="rem-apps two">${[['viber', 'Viber'], ['whatsapp', 'WhatsApp']].map(([k, l]) => `<button type="button" class="btn" data-share="${k}">${icon('chat')}<span>${l}</span></button>`).join('')}</div>
+      <div class="rem-apps two">${[['viber', 'Viber'], ['whatsapp', 'WhatsApp']].map(([k, l]) => `<button type="button" class="btn" data-share="${k}">${icon('chat')}<span>${l}</span></button>`).join('')}${shareButton()}</div>
       <button type="button" class="btn wide" data-act="preview">${icon('mobile')}<span>${esc(t(adult ? 'pv.menuAdult' : 'pv.menu'))}</span></button>
       <button type="button" class="btn wide" data-act="print">${icon('file')}<span>${esc(t('trv.print'))}</span></button>
       <p class="hint">${esc(t('trv.oneLink'))}</p>`,
     actions: [{ label: t('common.close'), kind: 'ghost' }, { label: t('drv.copy'), kind: 'primary', onClick: () => { copy(); return false; } }],
   });
-  async function copy() { mark(); try { await navigator.clipboard.writeText(url); toast(t('drv.copied')); } catch { toast(url); } }
+  async function copy() { mark(); try { await navigator.clipboard.writeText(url); toast(t('drv.copied')); } catch { toast(url); } } /* out:ok — text marked where built / not message text */
   s.body.addEventListener('click', (e) => {
     const b = e.target.closest('[data-share],[data-act=print],[data-act=preview]'); if (!b) return;
     if (b.dataset.act === 'preview') { closeTopSheet(); previewGroup(g); return; }
     if (b.dataset.act === 'print') { mark(); printNotice(pkg, url); return; }
-    const msg = encodeURIComponent(t(stale ? 'trv.msgChange' : 'trv.msg', { grp: g.name, trip: pkg.trip, url }));
-    mark(); go(b.dataset.share === 'viber' ? `viber://forward?text=${msg}` : `https://wa.me/?text=${msg}`);
+    const plain = markOut(t(stale ? 'trv.msgChange' : 'trv.msg', { grp: g.name, trip: pkg.trip, url })), msg = encodeURIComponent(plain);
+    if (b.dataset.share === 'native') { mark(); nativeShare(plain).then((r) => { if (r === false) toast(t('rem.selectCopy')); }); return; }
+    if (b.dataset.share === 'viber') copyForViber(plain);
+    mark(); go(b.dataset.share === 'viber' ? `viber://forward?text=${msg}` : `https://wa.me/?text=${msg}`); /* out:ok — text marked where built / not message text */
   });
 }
 

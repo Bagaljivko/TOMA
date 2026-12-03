@@ -113,8 +113,9 @@ ctest('every working card that names a document offers a sample, the generator m
   const bad = [];
   for (const [id, list] of Object.entries(SAMPLE_FILES)) for (const [f, label] of list) {
     const p = `img/explain/samples/${f}`; if (!existsSync(p)) { bad.push('missing ' + p); continue; }
-    const buf = rf(p); if (buf.length < 200 || buf.length > 40000) bad.push(`${p}: ${buf.length} bytes`);
-    if (f.endsWith('.xlsx')) { const head = buf.subarray(0, 4).toString('latin1'), names = buf.toString('latin1'); if (head !== 'PK\u0003\u0004' || !names.includes('xl/workbook.xml') || !names.includes('xl/worksheets/sheet1.xml')) bad.push(p + ': not an xlsx'); }
+    const buf = rf(p); if (buf.length < 200 || buf.length > 200000) bad.push(`${p}: ${buf.length} bytes`);
+    if (f.endsWith('.pdf')) { const t = buf.toString('latin1'); if (!t.startsWith('%PDF-') || (t.match(/\/Type\s*\/Page[^s]/g) || []).length < 1) bad.push(p + ': not a pdf with pages'); }
+    else if (f.endsWith('.xlsx')) { const head = buf.subarray(0, 4).toString('latin1'), names = buf.toString('latin1'); if (head !== 'PK\u0003\u0004' || !names.includes('xl/workbook.xml') || !names.includes('xl/worksheets/sheet1.xml')) bad.push(p + ': not an xlsx'); }
     else { const txt = buf.toString('utf8'); if (!/;/.test(txt) || txt.split('\n').length < 2) bad.push(p + ': not a csv'); if (/\d{11,}/.test(txt)) bad.push(p + ': a long number'); }
     if (!srConn[label] || !enConn[label]) bad.push('label ' + label);
   }

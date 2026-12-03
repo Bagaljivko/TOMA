@@ -7,7 +7,7 @@ const csvOf = (rows) => Buffer.from('﻿' + [HEAD, ...rows].map((r) => r.join(';
 const drop = async (page, rows) => { await page.goto(srv.base + '#/podaci'); await page.waitForFunction(() => window.__toma); await page.locator('[data-file=passengers]').first().setInputFiles({ name: 'odgovori.csv', mimeType: 'text/csv', buffer: csvOf(rows) }); await hash(page, /pregled\/passengers/); };
 
 await t('form answers (N5/N6): our own question titles map exactly; a bad phone and a future date are flagged on their cells; a child already in another group needs a choice', { ...DESK }, async (page) => {
-  const p = await (async () => { await page.goto(srv.base + '#/podaci'); await page.waitForFunction(() => window.__toma); return page.evaluate(() => { const S = window.__toma.store; const x = S.all('passenger')[0]; const py = Number((S.all('plan')[0].date || new Date().toISOString()).slice(0, 4)); return { f: x.firstName, l: x.lastName, bd: `${py - x.age}-01-01` }; }); })();
+  const p = await (async () => { await page.goto(srv.base + '#/podaci'); await page.waitForFunction(() => window.__toma); return page.evaluate(() => { const S = window.__toma.store; const x = S.all('passenger')[0]; const py = Number((S.all('plan')[0].date || new Date().toISOString()).slice(0, 4)); return { f: x.firstName, l: x.lastName, bd: x.birthDate || `${py - x.age}-01-01` }; }); })();
   await drop(page, [
     ['Mina', 'Kos', 'Ž', '05.03.2012', 'Jelena Kos', '12', 'Slavija', 'Nema', 'Kajakaši'],
     ['Raša', 'Kos', 'M', '05.03.2999', 'Jelena Kos', '+381 64 111 2222', 'Slavija', 'Orašasti plodovi', 'Kajakaši'],
@@ -95,7 +95,7 @@ await t('intake sheet and review on a phone: nothing overflows, targets are 44 p
 
 await t('the duplicate choice is what the import really does (QA): "Dodaj kao novog" adds one traveler, the default skips', { ...DESK }, async (page) => {
   await page.goto(srv.base + '#/podaci'); await page.waitForFunction(() => window.__toma);
-  const p = await page.evaluate(() => { const S = window.__toma.store; const x = S.all('passenger')[0]; const py = Number((S.all('plan')[0].date || new Date().toISOString()).slice(0, 4)); return { f: x.firstName, l: x.lastName, bd: `${py - x.age}-01-01`, n: S.all('passenger').length }; });
+  const p = await page.evaluate(() => { const S = window.__toma.store; const x = S.all('passenger')[0]; const py = Number((S.all('plan')[0].date || new Date().toISOString()).slice(0, 4)); return { f: x.firstName, l: x.lastName, bd: x.birthDate || `${py - x.age}-01-01`, n: S.all('passenger').length }; });
   const row = [p.f, p.l, 'M', p.bd, 'Roditelj Test', '+381 64 000 1111', 'Slavija', 'Nema', 'Kajakaši'];
   await drop(page, [row]);
   await page.locator('[data-act=import]').first().click();

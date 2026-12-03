@@ -60,7 +60,7 @@ const view = {
         const p = trips().find((x) => x.id === id), r = b.getBoundingClientRect();
         menu([p.id !== currentTripId() && { label: t('tr.open'), icon: 'route', onClick: () => openTrip(id) },
           p.archived ? { label: t('tr.restore'), icon: 'undo', onClick: () => { if (restoreTrip(id)) toast(t('tr.restored')); } } : { label: t('tr.archiveAct'), icon: 'download', onClick: () => { if (archiveTrip(id)) toast(t('tr.archived')); } },
-          '-', { label: t('tr.delete'), icon: 'trash', danger: true, onClick: () => deleteSheet(p) }], { x: r.right, y: r.bottom, title: p.name });
+          '-', { label: t('trips.delete'), icon: 'trash', danger: true, onClick: () => deleteSheet(p) }], { x: r.right, y: r.bottom, title: p.name });
       }
     });
   },
@@ -71,7 +71,7 @@ const view = {
     const list = trips(), c = counts(), cur = currentTripId();
     const act = list.filter((p) => !p.archived), arc = list.filter((p) => p.archived);
     root.innerHTML = `<div class="pane-scroll trips">
-      <header class="dash-top"><div><b>${esc(t('tr.title'))}</b><small>${esc(t('tr.sub'))}</small></div><div class="trip-head-act"><a class="btn" href="#/analitika" data-go="#/analitika">${esc(t('an.link'))}</a><button type="button" class="btn primary" data-act="new">${icon('plus')}<span>${esc(t('tr.new'))}</span></button></div></header>
+      <header class="dash-top"><div><b>${esc(t('trips.title'))}</b><small>${esc(t('tr.sub'))}</small></div><div class="trip-head-act"><a class="btn" href="#/analitika" data-go="#/analitika">${esc(t('an.link'))}</a><button type="button" class="btn primary" data-act="new">${icon('plus')}<span>${esc(t('tr.new'))}</span></button></div></header>
       <h3 class="sec-h">${esc(t('tr.active'))}</h3>
       ${act.length ? act.map((p) => card(p, c, cur)).join('') : `<p class="muted">${esc(t('tr.none'))}</p>`}
       ${arc.length ? `<h3 class="sec-h">${esc(t('tr.archive'))}</h3><p class="hint">${esc(t('tr.archiveHint'))}</p>${arc.map((p) => card(p, c, cur)).join('')}` : ''}
@@ -126,7 +126,7 @@ function deleteSheet(p) {
       const wasCur = p.id === currentTripId();
       deleteTrip(p.id); eraseRecs({ trip: p.id }).then(nudgeRecs, () => {});
       if (wasCur) { const next = trips().find((x) => !x.archived) || trips()[0]; if (next) setTrip(next.id); }
-      toast(t('tr.deleted'));
+      toast(t('trips.deleted'));
     } }],
   });
 }
