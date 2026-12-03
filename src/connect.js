@@ -66,3 +66,13 @@ export const SAMPLE_FILES = {
 };
 /** Working cards whose text names a document: each needs a sample (tests/connect.test.mjs). On-hold / idea documents only show their little example table ("Ovako bi izgledao"). */
 export const DOC_CARDS = ['etur', 'xls', 'mail'];
+
+/** The step needed first in TOMA ("Pre ovoga" row, a link) for built-in features that have one. */
+export const PRE_GO = { etur: '#/sobe', mup: '#/rute', nar: '#/rute', osig: '#/grupe', link: '#/podesavanja/google-drive' };
+
+/** Which fact rows a card shows. "Šta treba" only for a real requirement (a key, an account, a server) — never a row that says "Ništa"/"Nothing"; a built-in feature shows "Pre ovoga" instead
+ *  (the step needed first in TOMA: its own text `.pre`, or the old `.k` note), as a link when `preGo` is given. "Kuda idu podaci" shows when there is a text. A single row takes the full width. */
+export function factRows({ needs = 'none', k = '', pre = '', d = '' }) {
+  const need = needs !== 'none', before = (pre || (!need ? k : '')).trim();
+  return { need, beforeText: before, where: !!d.trim(), needNote: need ? k.trim() : '' };
+}

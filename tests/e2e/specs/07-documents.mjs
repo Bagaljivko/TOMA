@@ -37,7 +37,7 @@ await t('documents (5.2/5.3): Podaci lists five documents; passenger list prints
   await card.locator('[data-dx-print=rooming]').click();
   await page.locator('.print-doc .dx-page').first().waitFor({ state: 'attached' });
   const rt = await page.locator('.print-doc').innerText();
-  expect(/15\+ \(pun iznos\)/.test(rt) && /noćenja/.test(rt) && /eTuristu/.test(rt), 'rooming list: tax bands, guest-nights, eTurista line');
+  expect(/15\+ \(pun iznos\)/.test(rt) && /noćenja/.test(rt) && /JMBG i mesto prebivališta/.test(rt) && /strance putnu ispravu/.test(rt), 'rooming list: tax bands, guest-nights, eTurista line');
   expect(!/proveri/i.test(rt), 'no "proveri" left on the confirmed tax bands');
   await page.evaluate(() => document.querySelector('.print-doc')?.remove());
 });
