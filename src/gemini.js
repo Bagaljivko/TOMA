@@ -148,7 +148,12 @@ const sleep = (ms, signal) => new Promise((res, rej) => { const t = setTimeout(r
 
 /** Where is it: the one engine. generateContent (streamed) with automatic model choice, thinking/schema fallbacks, per-model cool-downs, stuck detection and hedging. → { data, model }
  *  opts: { key, selection, signal, fetchFn, timing, allowCut, prefer, onStatus(step, arg) } — steps: 'send' | 'reading' | 'switch' | 'wait'. */
-export async function generate(body, { key = geminiKey(), selection = geminiModel(), signal, fetchFn = fetch, timing, allowCut = false, prefer = '', onStatus } = {}) {
+export async function generate(body, opts = {}) {
+  const stats = { n: 0 }; /* how many generateContent requests this one job really sent (retries, a second model, a hedge): shown in Detalji, so a memo that costs more than one request is visible */
+  try { const r = await generateJob(body, opts, stats); return { ...r, requests: stats.n }; }
+  catch (e) { if (e && typeof e === 'object') e.requests = stats.n; throw e; }
+}
+async function generateJob(body, { key = geminiKey(), selection = geminiModel(), signal, fetchFn = fetch, timing, allowCut = false, prefer = '', onStatus } = {}, stats) {
   if (!key) throw new GeminiError('nokey');
   const T = { attempt: ATTEMPT_MS, total: TOTAL_MS, first: FIRST_MS, idle: IDLE_MS, hedge: HEDGE_MS, backoff: BACKOFF_PIN, ...timing, ...timings() }, end = Date.now() + T.total;
   const say = (step, arg) => { try { onStatus?.(step, arg); } catch { /* a status line never breaks a read */ } };
@@ -272,6 +277,7 @@ export async function generate(body, { key = geminiKey(), selection = geminiMode
     const cleanup = () => { clearTimeout(capT); clearTimeout(firstT); sig?.removeEventListener('abort', fromOuter); try { document.removeEventListener('visibilitychange', woke); } catch { /* none */ } };
     const gone = () => { if (why === 'cancelled' || sig?.aborted) return new GeminiError('cancelled'); const e = new GeminiError('timeout', { model, ...(why === 'stuck' ? { stuck: true } : {}) }); return e; };
     let res;
+    stats.n++;
     try { res = await fetchFn(`${API}/models/${encodeURIComponent(model)}:streamGenerateContent?alt=sse`, { method: 'POST', headers: { 'content-type': 'application/json', 'x-goog-api-key': key }, body: payload, signal: ctl.signal }); }
     catch (err) {
       cleanup(); if (why) { logAttempt({ model, status: why === 'cancelled' ? 'cancelled' : 'timeout', ms: Date.now() - t0, ...(why === 'stuck' ? { msg: 'no text' } : {}) }); throw gone(); }

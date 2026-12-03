@@ -119,3 +119,9 @@ test('call summaries: with no preference the first request goes to the newest fu
   reset(); const w2 = world(NAMES2, { 'gemini-3.8-flash': () => new Response('{}', { status: 429 }) }); await ask(w2).catch(() => {}); assert.ok(!/-lite/.test(w2.calls[0]), 'lite is not first even when asked nothing');
   reset(); const w3 = world(NAMES2, {}); await ask(w3, { prefer: 'lite' }); assert.equal(w3.calls[0], 'gemini-3.8-flash-lite', 'prefer lite still works for callers that want it');
 });
+
+test('GF.2(b): generate reports how many generateContent requests the job sent (one for a clean answer; two when the first model stays silent and the next answers) — also on the error', async () => {
+  reset(); const w = world(NAMES, {}); assert.equal((await ask(w)).requests, 1);
+  reset(); const w2 = world(NAMES, { 'gemini-3.8-flash': () => sseResponse([], { hang: true }) }); assert.equal((await ask(w2)).requests, 2);
+  reset(); const w3 = world(NAMES, { 'gemini-3.8-flash': () => new Response('{"error":{"code":401,"message":"bad key","status":"UNAUTHENTICATED"}}', { status: 401 }) }); const e = await ask(w3).catch((x) => x); assert.ok(e.requests >= 1, 'error carries the count: ' + e.requests);
+});

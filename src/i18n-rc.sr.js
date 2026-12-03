@@ -7,6 +7,7 @@ export default {
  'rc.stop': 'Završi',
  'rc.liveHint': 'Pričaj slobodno — i ako preskačeš sa teme na temu ili se ispravljaš.',
  'rc.heard': 'Nisam ništa čuo. Pokušaj ponovo.',
+ 'rc.row.calls': 'Zahteva: {n}',
  'rc.err.nothing': 'Nisam našao ništa što mogu da potvrdim iz razgovora — e-mail nije napravljen. Pokušaj ponovo ili dopiši šta je rečeno.',
  'rc.code.nothing': 'ništa potvrđeno',
  'rc.append': 'Dopiši',

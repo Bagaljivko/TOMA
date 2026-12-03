@@ -92,3 +92,27 @@ test('a stem inside an unrelated word does not count (no arbitrary substring mat
   const NOTES = 'Razgovarali smo o doplati za autobus.';
   assert.equal(one(NOTES, 'discussed', 'Razgovarali smo o plaćanju smeštaja.', 'Razgovarali smo o doplati za autobus').on, false);
 });
+
+// ---- GF.2(b): the requests a memo cost are counted and written on the take (Detalji / the card show them) ----
+test('GF.2(b): the take stores how many requests the read cost — the engine counts every generateContent it sends (a retry, another model, a hedge), a fake that reports nothing counts as one', async () => {
+  const x = addTake({ text: SAID }), w = deps(reply(GOOD)); const g = w.deps.generate; w.deps.generate = async (...a) => ({ ...(await g(...a)), requests: 3 });
+  const r = await processTake(x.id, w.deps); assert.equal(r.state, 'ready'); assert.equal(r.calls, 3);
+  _useStore(mem()); const y = addTake({ text: SAID }), r2 = await processTake(y.id, deps(reply(GOOD)).deps); assert.equal(r2.calls, 1, 'no count reported → one');
+  _useStore(mem()); const z = addTake({ text: SAID }), v = deps(reply(GOOD)); v.deps.generate = async () => { throw Object.assign(new Error('x'), { code: 'overload', requests: 2 }); };
+  const r3 = await processTake(z.id, v.deps); assert.equal(r3.state, 'failed'); assert.equal(r3.calls, 2, 'a failed read keeps the count too');
+});
+
+// ---- VM1: the hidden full text — never shown, but it can redo a call when the recording is gone ----
+test('VM1: a call redone from the hidden text keeps that text for the new note, and the replaced note\'s hidden text is dropped with it', async () => {
+  const w = deps(reply(GOOD)), kept = [], dropped = []; w.deps.text = { on: () => true, keep: (id, t) => kept.push([id, t]), drop: (id) => dropped.push(id) };
+  w.deps.removeMany = (ids) => ids;
+  const first = await processTake(addTake({ text: SAID }).id, w.deps); assert.equal(first.state, 'ready');
+  const again = addTake({ text: SAID, replaces: first.id, fromTranscript: true }); assert.equal(again.fromTranscript, true);
+  const r = await processTake(again.id, w.deps);
+  assert.equal(r.state, 'ready'); assert.ok(kept.some(([id, t]) => id === r.noteId && t === SAID), 'the new note keeps the hidden text: ' + JSON.stringify(kept));
+  assert.ok(dropped.includes(first.noteId), 'the old note\'s hidden text is dropped');
+});
+test('VM1: the hidden text is never rendered (recui.js has no card section for it and no rc.card.tx / rc-txt)', () => {
+  const src = readFileSync(new URL('../src/views/recui.js', import.meta.url), 'utf8');
+  assert.ok(!/rc\.card\.tx|rc-txt|details\.rc-tx|className = 'rc-more rc-tx'/.test(src));
+});

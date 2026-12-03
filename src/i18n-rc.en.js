@@ -7,6 +7,7 @@ export default {
  'rc.stop': 'Finish',
  'rc.liveHint': 'Talk freely — even if you jump between topics or correct yourself.',
  'rc.heard': 'I heard nothing. Try again.',
+ 'rc.row.calls': 'Requests: {n}',
  'rc.err.nothing': 'I found nothing in the call that I could confirm — no e-mail was made. Try again or add what was said.',
  'rc.code.nothing': 'nothing confirmed',
  'rc.append': 'Add',

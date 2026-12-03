@@ -47,10 +47,10 @@ export const wordCount = (x) => String(x || '').trim().split(/\s+/).filter(Boole
 let eraseRec = eraseRecs; export const _useEraseRecs = (f) => { eraseRec = f || eraseRecs; };
 let delClip = audioDel; export const _useAudioDel = (f) => { delClip = f || audioDel; };
 const clipsOf = (x) => x?.audioIds || (x?.audioId ? [x.audioId] : []); // a take may hold several recordings, in order
-export function addTake({ text, groupId = null, parentId = null, audioId = null, tripId = null, replaces = null, now = Date.now() }) {
+export function addTake({ text, groupId = null, parentId = null, audioId = null, tripId = null, replaces = null, fromTranscript = false, now = Date.now() }) {
   const t = String(text || '').replace(/\s+/g, ' ').trim();
   if (wordCount(t) < 2 && !audioId) return null; // a take with a recording is real even when the live dictation heard nothing
-  const take = { id: uid(), state: 'recorded', text: t.slice(0, 30000), groupId: groupId || null, ...(parentId ? { parentId } : {}), ...(replaces ? { replaces } : {}), ...(audioId ? { audioIds: [audioId] } : {}), tripId: tripId || trip(), at: now };
+  const take = { id: uid(), state: 'recorded', text: t.slice(0, 30000), groupId: groupId || null, ...(parentId ? { parentId } : {}), ...(replaces ? { replaces } : {}), ...(fromTranscript ? { fromTranscript: true } : {}), ...(audioId ? { audioIds: [audioId] } : {}), tripId: tripId || trip(), at: now };
   write([...read(), take]);
   return take;
 }
@@ -155,8 +155,8 @@ async function runTake(id, deps) {
   if (!x) return getTake(id);
   // every Gemini request of this take can be aborted at once ('Prekini') and reports what it is doing (Šaljem… / Gemini čita… / Probam drugi model… / Čekam N s)
   const ctl = new AbortController(), base = deps.generate; aborts.set(id, ctl);
-  const answered = { model: '' }; /* which model gave the answer — shown on the card and in the diagnostics */
-  deps = { ...deps, generate: async (req, o = {}) => { const res = await base(req, { ...o, signal: ctl.signal, onStatus: (step, arg) => { steps.set(id, { step, arg, at: Date.now() }); try { deps.onStep?.(id, step, arg); } catch { /* a status line never breaks a read */ } } }); if (res?.model) answered.model = res.model; return res; } };
+  const answered = { model: '', calls: 0 }; /* which model gave the answer and how many requests the read cost — shown on the card and in Detalji */
+  deps = { ...deps, generate: async (req, o = {}) => { try { const res = await base(req, { ...o, signal: ctl.signal, onStatus: (step, arg) => { steps.set(id, { step, arg, at: Date.now() }); try { deps.onStep?.(id, step, arg); } catch { /* a status line never breaks a read */ } } }); if (res?.model) answered.model = res.model; answered.calls += res?.requests ?? 1; return res; } catch (e) { answered.calls += e?.requests ?? 0; throw e; } } };
   const { generate, groups = [], plan = {}, today = '', create, createMany, lang = 'sr' } = deps;
   const parent = x.parentId ? getTake(x.parentId) : null;
   if (parent && parent.state === 'ready' && parent.noteId && !clipsOf(x).length) return processAddition(x, parent, deps); // a 'Dopuni' with a recording is processed as its own call (the clip is used)
@@ -178,10 +178,10 @@ async function runTake(id, deps) {
       r = parseCall(data, x.text);
     }
     { const c0 = getTake(id); if (c0?.dead?.includes(x.run)) return c0; } // this run was stopped by the planner ('Prekini'): whatever it returns later is never written — a slow run that merely outlived its lease is NOT thrown away
-    if (useAudio) deps.audio.log?.({ route, fellBack: route === 'text', ...(why ? { why } : {}), ms: Date.now() - t0, bytes, ...(mime ? { mime } : {}), ...(answered.model ? { model: answered.model } : {}) }); // diagnostics only — no label in the UI
+    if (useAudio) deps.audio.log?.({ route, fellBack: route === 'text', ...(why ? { why } : {}), ms: Date.now() - t0, bytes, ...(mime ? { mime } : {}), ...(answered.model ? { model: answered.model } : {}), ...(r.transcript ? { txWords: wordCount(r.transcript), lang: 'sr' } : {}) }); // diagnostics only — no label in the UI; of the hidden text only its length (words), its language and the model, never the text
     // nothing the planner said could be confirmed (every line failed its check or the model returned none): NO letter is made — plainly "nothing confirmed", the words and the clip stay for a retry or an addition
     if (!hasLetterLines(r.items) && r.keyPoints?.length) r.items = [...r.items, ...r.keyPoints.map((text) => ({ kind: 'discussed', text, quote: '', check: 'ok', on: true, fromSummary: true }))]; /* every checked item failed but the card has key points the words support: they go into the letter under "discussed" — never the bare frame */
-    if (!hasLetterLines(r.items)) { { const c1 = getTake(id); if (!c1 || c1.state !== 'processing') return c1; } if (useAudio) deps.audio.log?.({ route, fellBack: route === 'text', ...(why ? { why } : {}), ms: Date.now() - t0, bytes, ...(mime ? { mime } : {}), ...(answered.model ? { model: answered.model } : {}), empty: true }); return patch(id, { state: 'failed', lease: undefined, err: 'nothing', errMsg: answered.model ? String(answered.model).slice(0, 60) : undefined, errModel: undefined, retryAt: undefined }); }
+    if (!hasLetterLines(r.items)) { { const c1 = getTake(id); if (!c1 || c1.state !== 'processing') return c1; } if (useAudio) deps.audio.log?.({ route, fellBack: route === 'text', ...(why ? { why } : {}), ms: Date.now() - t0, bytes, ...(mime ? { mime } : {}), ...(answered.model ? { model: answered.model } : {}), empty: true }); return patch(id, { state: 'failed', lease: undefined, err: 'nothing', calls: (getTake(id)?.calls || 0) + answered.calls, errMsg: answered.model ? String(answered.model).slice(0, 60) : undefined, errModel: undefined, retryAt: undefined }); }
     // the note first, and its id written down at once: an interrupted run must not make a second note
     let cur = getTake(id);
     if (!cur) return null; // dismissed meanwhile
@@ -206,15 +206,15 @@ async function runTake(id, deps) {
     }
     const letter = makeLetter(r.items, { lang, topic: groups.find((g) => g.id === gid)?.name || '' }); // the subject names the school / group when it is known
     if (getTake(id)?.state === 'ready') return getTake(id);
-    const done = patch(id, { replaces: undefined, ...(answered.model ? { model: answered.model } : {}), run: undefined, dead: undefined, state: 'ready', audioIds: undefined, audioId: undefined, text: '', lease: undefined, err: undefined, errMsg: undefined, errAt: undefined, errModel: undefined, letter, summary: r.summary.slice(0, 3000), doneAt: Date.now(), nTasks: taskIds.length, checkItems: r.items.filter((i) => !i.on && i.kind !== 'important').slice(0, 8).map((i) => ({ kind: i.kind, text: String(i.text).slice(0, 140) })), ...(importantOf(r.items).length ? { important: importantOf(r.items) } : {}), who: who?.name || '', spoken: r.spoken?.name ? r.spoken : undefined, card: { brief: r.brief, obstacles: r.obstacles, budget: r.budget, dates: r.dates }, taskTitles: madeTitles ?? cur?.taskTitles ?? r.tasks.filter((t) => t.on && t.title.trim()).map((t) => t.title.trim()), items: r.items.filter((i) => i.on).map((i) => ({ kind: i.kind, text: i.text, on: true })), nOff: r.items.filter((i) => !i.on).length + r.tasks.filter((t) => !t.on).length });
-    if (noteId && r.transcript && deps.text?.on?.()) Promise.resolve(deps.text.keep(noteId, r.transcript, { trip: x.tripId })).catch(() => {}); // MI.15 r3: the cleaned text of the call, on this phone only (audio route only; policy in transcripts.js)
+    const done = patch(id, { replaces: undefined, ...(answered.model ? { model: answered.model } : {}), calls: (getTake(id)?.calls || 0) + answered.calls, run: undefined, dead: undefined, state: 'ready', audioIds: undefined, audioId: undefined, text: '', lease: undefined, err: undefined, errMsg: undefined, errAt: undefined, errModel: undefined, letter, summary: r.summary.slice(0, 3000), doneAt: Date.now(), nTasks: taskIds.length, checkItems: r.items.filter((i) => !i.on && i.kind !== 'important').slice(0, 8).map((i) => ({ kind: i.kind, text: String(i.text).slice(0, 140) })), ...(importantOf(r.items).length ? { important: importantOf(r.items) } : {}), who: who?.name || '', spoken: r.spoken?.name ? r.spoken : undefined, card: { brief: r.brief, obstacles: r.obstacles, budget: r.budget, dates: r.dates }, taskTitles: madeTitles ?? cur?.taskTitles ?? r.tasks.filter((t) => t.on && t.title.trim()).map((t) => t.title.trim()), items: r.items.filter((i) => i.on).map((i) => ({ kind: i.kind, text: i.text, on: true })), nOff: r.items.filter((i) => !i.on).length + r.tasks.filter((t) => !t.on).length });
+    { const tx = r.transcript || (x.fromTranscript ? x.text : ''); if (noteId && tx && deps.text?.on?.()) Promise.resolve(deps.text.keep(noteId, tx, { trip: x.tripId })).catch(() => {}); } /* a read from the hidden text keeps that text for the new note too */ // MI.15 r3: the cleaned text of the call, on this phone only (audio route only; policy in transcripts.js)
     const clips = clipsOf(x); // the notes exist: the clips go to the planner's own Drive (VA) when that is on and connected, else they are no longer needed on this device
     if (!clips.length || !deps.audio?.keep?.(clips, { tripId: x.tripId, takeId: x.id })) clips.forEach((k) => deps.audio?.del?.(k));
     else patch(id, { kept: true }); // the recording is kept in the planner's Drive: "Obradi ponovo iz snimka" is offered
     // "Obradi ponovo iz snimka": this take REPLACES an earlier call — only now that the new one is ready do the old note, its tasks, the old take and its recording go
     const old = x.replaces ? getTake(x.replaces) : null;
     if (old && old.state === 'ready') {
-      const oldNote = old.noteId ? deps.getNote?.(old.noteId) : null, gone = [old.noteId, ...(old.taskIds || [])].filter(Boolean); if (gone.length) deps.removeMany?.(gone);
+      const oldNote = old.noteId ? deps.getNote?.(old.noteId) : null, gone = [old.noteId, ...(old.taskIds || [])].filter(Boolean); if (gone.length) deps.removeMany?.(gone); if (old.noteId) Promise.resolve(deps.text?.drop?.(old.noteId)).catch(() => {}); /* the replaced note's hidden text goes with it */
       const carry = { ...(old.contactId ? { contactId: old.contactId } : {}), ...(old.noContact ? { noContact: true } : {}), ...(old.sentAny ? { sent: old.sent, sentAny: true, sentUpTo: old.sentUpTo } : {}) }; // who it was with and what already went out stay known
       const nid = getTake(id)?.noteId; if (old.contactId && nid) deps.update?.(nid, { contactId: old.contactId, who: String(oldNote?.who || old.who || '').slice(0, 80) });
       if (Object.keys(carry).length) patch(id, { ...carry, ...(old.who && !getTake(id)?.who ? { who: old.who } : {}) });
@@ -230,7 +230,7 @@ async function runTake(id, deps) {
     const nowT = deps.now?.() ?? Date.now();
     const retryAt = code === 'minute' && e.retryMs && n <= 3 ? nowT + Math.min(Math.max(e.retryMs + 5000, 30_000), 600_000) // quota: after the delay Google named
       : TRANSIENT.includes(code) && n <= sched.length ? nowT + sched[n - 1] * 60_000 : undefined;
-    return patch(id, { state: 'failed', lease: undefined, retries: n, retryAt, err: code, errAt: e?.resetAt || undefined, errModel: e?.model || undefined, offline: dropped ? false : (code === 'network' ? true : undefined), errMsg: e instanceof GeminiError ? (e.detail ? String(e.detail).slice(0, 120) : undefined) : String(e?.message || e).slice(0, 120) });
+    return patch(id, { state: 'failed', lease: undefined, retries: n, calls: (getTake(id)?.calls || 0) + answered.calls, retryAt, err: code, errAt: e?.resetAt || undefined, errModel: e?.model || undefined, offline: dropped ? false : (code === 'network' ? true : undefined), errMsg: e instanceof GeminiError ? (e.detail ? String(e.detail).slice(0, 120) : undefined) : String(e?.message || e).slice(0, 120) });
   }
 }
 
