@@ -277,6 +277,10 @@ export function remindSheet(groupId) {
   const g = get(groupId);
   if (!g) return;
   let names = false; // the safer text first: no names, no amounts per person (legal pointer)
+  if (!reminderItems(g).items.length) { // nobody owes: say so, offer nothing to send (user request, Poruke queue)
+    sheet({ title: t('pay.remind'), sub: g.name, size: 'sm', className: 'rem-sheet pay-sheet', body: `<p class="note">${icon('check')}<span>${esc(t('pay.rem.none'))}</span></p>`, actions: [{ label: t('common.close'), kind: 'ghost' }] });
+    return;
+  }
   const s = sheet({
     title: t('pay.remind'), sub: g.name, size: 'md', className: 'rem-sheet pay-sheet',
     body: `<div class="rem-body">${seg('premnames', [['names', t('pay.rem.withNames')], ['plain', t('pay.rem.noNames')]], names ? 'names' : 'plain')}
