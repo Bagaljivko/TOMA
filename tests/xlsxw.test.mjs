@@ -49,7 +49,7 @@ test('the document look: title and grey line, header at row 4 (filled, frozen, a
   assert.match(s, /<c r="A2" s="11" t="inlineStr"><is><t xml:space="preserve">Super Tours d\.o\.o\. · Napravljeno: 2\. 12\. 2026\.<\/t>/, 'grey line');
   assert.match(s, /<c r="A4" s="1" t="inlineStr"><is><t xml:space="preserve">Soba<\/t>/, 'header at row 4');
   assert.match(s, /<pane ySplit="4" topLeftCell="A5" activePane="bottomLeft" state="frozen"\/>/, 'frozen under the header');
-  assert.match(s, /<autoFilter ref="A4:E7"\/>/, 'autofilter over the table');
+  assert.match(s, /<autoFilter ref="A4:E6"\/>/, 'autofilter over the table, the totals row stays out of it');
   assert.match(s, /<c r="D5" s="6"><v>40982<\/v><\/c>/, 'a date is a real date (14.03.2012. = 40982), banded row 1 plain');
   assert.match(s, /<c r="D6" s="7"><v>41154<\/v><\/c>/, 'an ISO date too, banded row 2 shaded');
   assert.match(s, /<c r="E5" s="8"><v>1200.5<\/v><\/c>/, 'money keeps its number with the money format');
@@ -59,7 +59,7 @@ test('the document look: title and grey line, header at row 4 (filled, frozen, a
   assert.match(wb, /<definedName name="_xlnm\.Print_Titles" localSheetId="0">'Rooming lista'!\$4:\$4<\/definedName>/, 'the header row repeats on every printed page');
   assert.match(st, /<numFmt numFmtId="164" formatCode="dd\.mm\.yyyy\."\/>/); assert.match(st, /formatCode="#,##0\.00 &quot;RSD&quot;"/, 'money with the moneyUnit');
   assert.match(st, /<fgColor rgb="FFEFEEE8"\/>/, 'light neutral header fill (no orange)'); assert.match(st, /<color rgb="FFC9391C"\/>/, 'the agency colour only as the title underline');
-  assert.match(st, /<cellXfs count="15">/);
+  assert.match(st, /<cellXfs count="17">/);
   assert.match(s, /showGridLines="0"/);
 });
 test('the old export (no title) is unchanged: header bold in row 1, nothing else added', async () => {
@@ -74,7 +74,7 @@ test('sheet names: no leading / trailing apostrophe (Excel refuses it), duplicat
 });
 test('a styled sheet whose last row is "Ukupno" bolds that row (totals) and the autofilter covers exactly the table', async () => {
   const f = unzip(await writeXlsx([{ name: 'T', title: 'T', total: true, rows: [['a', 'b'], ['x', 1], ['Ukupno', 1]] }])), s = f['xl/worksheets/sheet1.xml'];
-  assert.match(s, /<c r="A6" s="12" t="inlineStr"><is><t xml:space="preserve">Ukupno/); assert.match(s, /<autoFilter ref="A4:B6"\/>/);
+  assert.match(s, /<c r="A6" s="12" t="inlineStr"><is><t xml:space="preserve">Ukupno/); assert.match(s, /<autoFilter ref="A4:B5"\/>/);
 });
 
 import { dropEmptyColumns, dashEmpty, DASH } from '../src/docshape.js';

@@ -43,7 +43,7 @@ function paintBrand() { const c = brandColors(brandId, dark()); el.classList.tog
 function strip(pkg, role, plain, tag = true) {
   const off = tag ? `<span class="tag">${esc(t('vw.offline'))}</span>` : '';
   if (!pkg.ac && !pkg.lg) return `<header class="vw-top"><img src="icons/icon.svg" alt="" width="26" height="26"><span>${esc(plain)}</span>${off}</header>`;
-  const tile = pkg.lg ? `<span class="vw-logo"><img src="${esc(pkg.lg)}" alt=""></span>` : initials(pkg.ag) ? `<span class="vw-logo mono" aria-hidden="true">${esc(initials(pkg.ag))}</span>` : '<img src="icons/icon.svg" alt="" width="28" height="28">';
+  const tile = pkg.lg ? `<span class="vw-logo"><img src="${esc(pkg.lg)}" alt=""></span>` : initials(brandName(pkg.ag) || pkg.ag) ? `<span class="vw-logo mono" aria-hidden="true">${esc(initials(brandName(pkg.ag) || pkg.ag))}</span>` : '<img src="icons/icon.svg" alt="" width="28" height="28">';
   return `<header class="vw-top brand">${tile}<span class="vw-who"><b>${esc(brandName(pkg.ag) || 'TOMA')}</b><small>${esc(role.replace(/^TOMA · /, ''))}</small></span>${off}</header>`;
 }
 // A logo with light lettering (white on transparent) is invisible on the white tile: such a logo gets the agency colour behind it.
@@ -166,8 +166,8 @@ function paintPkg(pkg) {
   const numbered = stops.filter((s) => s.kind === (back ? 'drop' : 'pickup'));
   const nPick = numbered.length;
   el.innerHTML = `
-    ${strip(pkg, t('vw.for'), [brandName(pkg.ag) || 'TOMA', t('vw.for')].join(' · '))}
-    <div class="vw-h"><h1>${esc(pkg.trip || 'TOMA')}</h1><p>${esc([fmtDay(pkg.date), pkg.veh.filter(Boolean).join(' · ')].filter(Boolean).join(' · '))}</p>${pkg.drv ? `<p class="vw-drv">${icon('user')} ${esc(pkg.drv)}</p>` : ''}</div>
+    ${strip(pkg, t('vw.for'), [brandName(pkg.ag) || 'TOMA', t('vw.for').replace(/^TOMA · /, '')].join(' · '))}
+    <div class="vw-h"><h1>${esc(pkg.trip || 'TOMA')}</h1><p>${[fmtDay(pkg.date), ...pkg.veh.filter(Boolean)].filter(Boolean).map((x) => `<span class="nw">${esc(x)}</span>`).join(' · ')}</p>${pkg.drv ? `<p class="vw-drv">${icon('user')} ${esc(pkg.drv)}</p>` : ''}</div>
     <button type="button" class="btn primary vw-go" data-act="route">${icon('play')}<span>${esc(t('vw.route'))}</span></button>
     ${staleNow ? '' : `<button type="button" class="btn vw-cal" data-act="cal">${icon('calendar')}<span>${esc(t('vw.cal'))}</span></button>`}
     ${statusRowHtml()}

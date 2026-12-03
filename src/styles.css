@@ -2140,3 +2140,5 @@ body:has(.cn-ov) .sheet-back { z-index: 1400; }
 
 .cn-samples { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 2px 0; }
 .cn-exhint { margin: 12px 2px 0; color: var(--muted); font-size: calc(12px * var(--ts)); font-weight: 650; letter-spacing: .05em; text-transform: uppercase; } .cn-exhint + .cn-ex { margin-top: 4px; }
+
+.vw-h .nw { white-space: nowrap; }

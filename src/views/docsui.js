@@ -77,7 +77,7 @@ const pages = (k) => pagesRaw(k).map(dropEmptyColumns).map(dashEmpty);
 function pagesRaw(k) {
   const d = DOCS.find((x) => x.k === k), plan = all('plan')[0] || {};
   const trip = [plan.name, plan.date && fmtDate(plan.date + 'T12:00', { weekday: 'short', day: 'numeric', month: 'numeric', year: 'numeric' })].filter(Boolean).join(' · ');
-  if (k === 'all') { const a = allTravelers(); return [{ sheet: t('dx.all'), title: t('dx.all'), sub: trip, columns: a.columns, rows: a.rows, foot: [tn('pax.count', a.rows.length)] }]; }
+  if (k === 'all') { const a = allTravelers(); return [{ sheet: t('dx.all'), title: t('dx.all'), sub: trip, columns: a.columns, rows: a.rows, center: [1], foot: [tn('pax.count', a.rows.length)] }]; }
   return chosen(d).map((x) => {
     if (k === 'manifest' || k === 'stops') {
       const drv = get(x.driverId)?.name || '';
@@ -92,7 +92,7 @@ function pagesRaw(k) {
     }
     if (k === 'rooming') {
       const r = rooming(x.id), nights = tn('dx.nights', r.nights);
-      return { sheet: x.name, title: r.title, kicker: x.name, sub: [trip, nights].join(' · '), columns: r.columns, rows: r.rows, portrait: true, blank: [0, 1], byRoom: true, /* the room and type cells of a room's 2nd guest stay empty: a room is a block */
+      return { sheet: x.name, title: r.title, kicker: x.name, sub: [trip, nights].join(' · '), columns: r.columns, rows: r.rows, portrait: true, minWidths: { 2: 26 }, blank: [0, 1], byRoom: true, /* the room and type cells of a room's 2nd guest stay empty: a room is a block */
         foot: [['free', 'half', 'full'].map((b) => `${t('doc.tax.' + b)}: ${r.count[b]}`).join(' · '), r.count[''] ? `${t('doc.missing')}: ${r.count['']}` : '', t('dx.guestNights', { g: r.guests, n: r.guestNights }), t('dx.eturista')].filter(Boolean) };
     }
     const kk = kitchen(x.id);
@@ -150,7 +150,7 @@ async function saveXlsx(k) {
   const kind = (rows, ci) => { const v = rows.map((r) => r[ci]).filter((x) => x !== '' && x != null); return v.length && v.filter((x) => dateSerial(x) !== null).length >= Math.ceil(v.length / 2) ? 'date' : undefined; };
   const bytes = await writeXlsx(ps.map((p) => ({
     name: p.sheet, portrait: p.portrait, title: [p.title, p.kicker, p.sub].filter(Boolean).join(' — '), notes: p.foot || [], sub: [agency || 'TOMA', contact, markNote(), t('dx.madeOn', { d: when })].filter(Boolean).join(' · '), accent, footer: [t('dx.madeIn'), markNote()].filter(Boolean).join(' · '),
-    formats: Object.fromEntries(p.columns.map((_, ci) => [ci, kind(p.rows, ci)]).filter(([, f]) => f)), total: p.rows.length > 0 && /^(Ukupno|Total)\b/i.test(String(p.rows[p.rows.length - 1][0] ?? '')),
+    formats: { ...Object.fromEntries(p.columns.map((_, ci) => [ci, kind(p.rows, ci)]).filter(([, f]) => f)), ...Object.fromEntries((p.center || []).map((ci) => [ci, 'center'])) }, minWidths: p.minWidths, total: p.rows.length > 0 && /^(Ukupno|Total)\b/i.test(String(p.rows[p.rows.length - 1][0] ?? '')),
     rows: [p.columns, ...p.rows], // (the sample note is in the grey line under the title, not a last row: a total stays the last row)
   })));
   const a = document.createElement('a');
