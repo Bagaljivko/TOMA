@@ -127,7 +127,7 @@ await t('days (6.4): the return is edited like the departure (order, vehicle), g
   await page.waitForFunction(() => window.__toma.store.all('leg', (l) => l.kind === 'back').every((l) => l.start === '10:00'));
   // order: the hotel stays first; a drop-off can move down
   await left.locator('.vcard[data-veh=veh_1]').click();
-  const names = () => left.locator('.dy-backlist .stop .smain b').allInnerTexts();
+  const names = () => left.locator('.dy-backlist .stop .smain b').evaluateAll((l) => l.map((b) => b.textContent)); // textContent, not innerText: innerText is '' while the list is mid-redraw (flaked in the v0.72.1 run)
   const n0 = await names();
   const outRoute = () => page.evaluate(() => JSON.stringify(window.__toma.store.all('route').find((r) => r.vehicleId === 'veh_1').stops));
   const out0 = await outRoute();
