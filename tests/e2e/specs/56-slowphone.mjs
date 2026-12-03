@@ -1,11 +1,9 @@
 // Slow phone (QA2): start-up and screen changes on a 6× slower CPU (CDP Emulation.setCPUThrottlingRate), and a leak check — DOM nodes and
-// event listeners do not keep growing over rounds through EVERY screen the router knows, nor over opening / closing the full-screen
-// connection map and the command palette. Budgets come from measured baselines (docs/TESTING.md, "Slow phone") with headroom;
-// the measured numbers are printed in every failure.
+// event listeners do not keep growing over rounds through EVERY screen the router knows, nor over opening / closing the command palette
+// (the full-screen connection map has its own leak test: 58-mapleak). Budgets come from measured baselines (docs/TESTING.md, "Slow phone")
+// with headroom; the measured numbers are printed in every failure.
 import { t, expect, PHONE, ROOT, srv } from '../lib.mjs';
 import { routes } from '../chaos.mjs';
-import { finger } from '../finger.mjs';
-import { knownBug } from '../known.mjs';
 
 const RATE = 6;
 const PH = { ...PHONE, viewport: { width: 390, height: 844 } }; // QA2 phone size
@@ -71,15 +69,3 @@ await t('leaks — every screen: six rounds through every screen the router know
   expect(!grew(e, g, 6), `opening and closing the palette 8 times keeps growing: ${JSON.stringify(e)} → ${JSON.stringify(g)}`);
 });
 
-await t('leaks — the full-screen connection map: opening and closing it (real taps) eight times does not keep adding DOM nodes or event listeners', { ...PH, serial: true }, async (page) => {
-  const metrics = await metricsOf(page), f = finger(page);
-  await page.goto(srv.base + '#/podesavanja/povezivanja'); await page.locator('.v-podesavanja [data-cn-open]').waitFor();
-  const map = async (n) => {
-    for (let i = 0; i < n; i++) {
-      await f.tap(page.locator('.v-podesavanja [data-cn-open]')); await page.locator('.cn-ov').waitFor();
-      await f.tap(page.locator('.cn-ov [data-cn-close]')); await page.locator('.cn-ov').waitFor({ state: 'detached' });
-    }
-  };
-  await map(2); const c = await metrics(); await map(8); const d = await metrics();
-  await knownBug('QA2-B1', () => expect(!grew(c, d, 6), `opening and closing the connection map 8 times keeps growing: ${JSON.stringify(c)} → ${JSON.stringify(d)}`), { match: /connection map 8 times keeps growing/ });
-});

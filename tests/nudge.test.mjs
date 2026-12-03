@@ -6,14 +6,16 @@ import { nudgeText, askEmailText, nudgeHandoff, handoffMode, offerValid, quietHi
 const P = { name: 'Ana Marković', signer: 'Ilija', agency: 'Agencija X' };
 test('the nudge (wording by the agency expert): neutral "Poštovani,", points to the e-mail and asks for a written confirmation, no "danas", spam hint, closing only with a signer, no call details', () => {
   const t = nudgeText(P);
-  assert.equal(t, 'Poštovani, hvala Vam na razgovoru. Na Vašu e-mail adresu poslat je pregled svega što smo dogovorili. Molim Vas da ga pročitate i odgovorite kratkom potvrdom. Ako poruke nema u prijemnom sandučetu, proverite spam (neželjenu poštu).\nSrdačan pozdrav,\nIlija, Agencija X');
+  assert.equal(t, 'Poštovani, hvala Vam na razgovoru. Na Vašu e-mail adresu poslat je pregled svega što smo dogovorili. Molim Vas da ga pročitate i odgovorite kratkom potvrdom. Ako poruke nema u prijemnom sandučetu, proverite spam (neželjenu poštu).\nPozdrav, Ilija');
+  assert.ok(!/Agencija X|Srdačan/.test(t), 'no agency, no "Srdačan pozdrav"'); assert.ok(nudgeText({ ...P, signer: 'Ilija Petrović' }).endsWith('\nPozdrav, Ilija'), 'first name only');
+  assert.ok(nudgeText({ ...P, lang: 'en' }).endsWith('\nRegards, Ilija'));
   assert.ok(t.length < 420, 'short: ' + t.length); assert.doesNotMatch(t, /\d|€|evra|dec[aeu]|alerg|zdravl|cen[aeu]|ponud|danas/i, 'no number, price, child, health word or "today"');
-  assert.equal(nudgeText({}), 'Poštovani, hvala Vam na razgovoru. Na Vašu e-mail adresu poslat je pregled svega što smo dogovorili. Molim Vas da ga pročitate i odgovorite kratkom potvrdom. Ako poruke nema u prijemnom sandučetu, proverite spam (neželjenu poštu).', 'no signer: no closing');
+  assert.equal(nudgeText({}), 'Poštovani, hvala Vam na razgovoru. Na Vašu e-mail adresu poslat je pregled svega što smo dogovorili. Molim Vas da ga pročitate i odgovorite kratkom potvrdom. Ako poruke nema u prijemnom sandučetu, proverite spam (neželjenu poštu).\nPozdrav,', 'no signer: just "Pozdrav,"');
   assert.match(nudgeText({ ...P, lang: 'en' }), /^Dear Sir or Madam, thank you for our conversation\./); assert.doesNotMatch(t, /mejl|gospođ|gospodin/i);
 });
 test('the message that asks for the e-mail address', () => {
-  assert.equal(askEmailText(P), 'Poštovani, hvala Vam na razgovoru. Molim Vas da mi pošaljete Vašu e-mail adresu, kako bismo Vam poslali pisanu potvrdu svega što smo dogovorili.\nSrdačan pozdrav,\nIlija, Agencija X');
-  assert.doesNotMatch(askEmailText({}), /Srdačan/);
+  assert.equal(askEmailText(P), 'Poštovani, hvala Vam na razgovoru. Molim Vas da mi pošaljete Vašu e-mail adresu, kako bismo Vam poslali pisanu potvrdu svega što smo dogovorili.\nPozdrav, Ilija');
+  assert.doesNotMatch(askEmailText({}), /Srdačan|Ilija/); assert.ok(askEmailText({}).endsWith('\nPozdrav,'));
 });
 test('handoff: Viber opens HER chat with the draft (Android), WhatsApp wa.me/<n>?text=, SMS sms:<n>?&body= (works on iPhone and Android); no phone → Viber forward / wa.me/?text= / sms:?&body=', () => {
   const t = 'Poštovani, hvala Vam. Šaljem e-mail & čekam odgovor.', q = encodeURIComponent(t), ph = '064 123 4567';
@@ -39,7 +41,8 @@ test('the three steps: e-mail → message → reply; no phone → no message; ph
   assert.deepEqual(nudgeState({}, { phone: '064 123 4567' }, now), { step: 'email', canNudge: false, askEmail: true }, 'a phone and no e-mail address');
   assert.deepEqual(nudgeState({}, { email: 'a@b.rs' }, now), { step: 'email', canNudge: false, askEmail: false }, 'no phone: no message button');
   assert.deepEqual(nudgeState({ sent: true, sentAt }, c, now), { step: 'message', canNudge: true, askEmail: false });
-  assert.equal(nudgeState({ sent: true, sentAt }, { email: 'a@b.rs' }, now).canNudge, false, 'no phone');
+  assert.equal(nudgeState({ sent: true, sentAt }, { email: 'a@b.rs' }, now).canNudge, true, 'no phone: the nudge is still offered (the rep picks the chat in the app)');
+  assert.equal(nudgeState({ sent: true, sentAt }, null, now).canNudge, true, 'no contact at all');
   assert.equal(nudgeState({ sent: true, sentAt }, c, new Date(2026, 11, 2, 9, 0).getTime()).canNudge, false, 'expired at midnight');
   assert.equal(nudgeState({ sent: true, sentAt, nudge: { ch: 'viber', at: now } }, c, now).step, 'reply');
   assert.equal(nudgeState({ sent: true, sentAt, nudge: { ch: 'viber', at: now }, replied: true }, c, now).step, 'done');

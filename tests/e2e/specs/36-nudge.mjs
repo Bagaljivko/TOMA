@@ -52,11 +52,11 @@ await t('MI.5 (desktop): the pill uses the share sheet, else copies the text; no
   expect((await page.evaluate(() => window.__shared)).length === 1 && /^PRIMER — Poštovani, hvala Vam/.test((await page.evaluate(() => window.__shared))[0]) && (await page.evaluate(() => window.__nav)).length === 0, 'shared, no app link');
 });
 
-await t('MI.5: no phone → no message button; an offer from yesterday is gone; before 08:00 / after 20:00 / Sunday a soft hint; phone without an e-mail address → "Pitaj za e-mail" asks for it', { ...PHONE }, async (page) => {
+await t('MI.5: no phone → the message button is still there (picker links, see below); an offer from yesterday is gone; before 08:00 / after 20:00 / Sunday a soft hint; phone without an e-mail address → "Pitaj za e-mail" asks for it', { ...PHONE }, async (page) => {
   await boot(page);
   await seed(page, { contact: { name: 'Ana Marković', email: 'ana@skola.rs' }, take: sentNow() });
   await page.waitForSelector('.rt-nudge');
-  expect(await page.locator('.rt-open').count() === 0 && await page.locator('.rt-out').count() === 0, 'no phone: no message button, no draft');
+  expect(await page.locator('.rt-open').count() === 1 && await page.locator('.rt-out').count() === 1 && await page.locator('.rt-ch').count() === 3, 'no phone: the draft, the three chat apps and the button are there (user 2026-12-03)');
   await seed(page, { contact: { name: 'Ana Marković', email: 'ana@skola.rs', phone: '064 123 4567' }, take: { sent: true, sentAny: true, sentAt: Date.now() - 30 * 3600e3 } });
   await page.waitForTimeout(300);
   expect(await page.locator('.rt-open').count() === 0, 'the offer expired at midnight');
@@ -113,4 +113,36 @@ await t('MI.5b (desktop pane): V / W / S pick the chat app and Enter opens it', 
   expect(await page.locator('.rt-call .rt-ch[data-ch=whatsapp]').getAttribute('aria-checked') === 'true' && /WhatsApp/.test(await page.locator('.rt-call .rt-open').innerText()), 'W selects WhatsApp');
   await page.keyboard.press('Enter'); await page.waitForTimeout(500);
   expect((await page.evaluate(() => window.__shared)).length === 1 && /otvoreno u WhatsAppu/.test(await page.locator('.rt-call .rt-out.solid small').innerText()), 'Enter opened it');
+});
+
+await t('MI.5 (user 2026-12-03): a contact with an e-mail and NO phone still gets the nudge; the chat app opens in its picker mode (the rep chooses the person) with the text; with a phone the direct chat URLs are used as before; the text ends "Pozdrav, {first name}"', { ...PHONE }, async (page) => {
+  await boot(page);
+  await page.evaluate(() => localStorage.setItem('toma-user', JSON.stringify({ name: 'Ilija Petrović' })));
+  await seed(page, { contact: { name: 'Ana Marković', email: 'ana@skola.rs' }, take: sentNow() });
+  await page.waitForSelector('.rt-open');
+  const draft = await page.locator('.rt-out p').innerText();
+  expect(/\nPozdrav, \S+$/.test(await page.locator('.rt-out p').evaluate((e) => e.textContent)) || /Pozdrav, [^\s]+$/.test(draft.replace(/\n/g, ' ')), 'closing: ' + draft.slice(-30));
+  expect(!/Srdačan pozdrav|Agencija/.test(draft), 'no "Srdačan pozdrav", no agency: ' + draft.slice(-40));
+  await page.locator('.rt-ch[data-ch=whatsapp]').tap(); await page.locator('.rt-open').tap(); await page.waitForTimeout(400);
+  const nav = (await page.evaluate(() => window.__nav))[0] || '';
+  expect(/^https:\/\/wa\.me\/\?text=/.test(nav) && /Poštovani/.test(decodeURIComponent(nav)), 'no phone: wa.me picker link with the text: ' + nav.slice(0, 60));
+  await seed(page, { contact: { name: 'Ana Marković', email: 'ana@skola.rs' }, take: sentNow() }); await page.waitForSelector('.rt-open');
+  await page.locator('.rt-ch[data-ch=sms]').tap(); await page.evaluate(() => { window.__nav = []; }); await page.locator('.rt-open').tap(); await page.waitForTimeout(300);
+  expect(/^sms:\?&body=/.test((await page.evaluate(() => window.__nav))[0] || ''), 'SMS picker link');
+  await seed(page, { contact: { name: 'Ana Marković', email: 'ana@skola.rs', phone: '064 123 4567' }, take: sentNow() });
+  await page.waitForSelector('.rt-open'); await page.evaluate(() => { window.__nav = []; }); await page.locator('.rt-ch[data-ch=whatsapp]').tap(); await page.locator('.rt-open').tap(); await page.waitForTimeout(300);
+  expect(/^https:\/\/wa\.me\/381641234567\?text=/.test((await page.evaluate(() => window.__nav))[0] || ''), 'with a phone: the direct chat URL as before');
+});
+await t('Reci Tomi (phone): Više > Kontakt and a tap on the name open the contact for editing (name, firma, e-mail, telefon); saving updates the contact', { ...PHONE }, async (page) => {
+  await boot(page);
+  await seed(page, { contact: { name: 'Ana Marković', email: 'ana@skola.rs' }, take: sentNow() });
+  await page.waitForSelector('.rt-card'); await page.locator('.rt-name').first().tap(); const sh = page.locator('.rec-card'); await sh.waitFor();
+  await sh.locator('.sheet-ttl h2').tap(); const cs = page.locator('.rc-contact'); await cs.waitFor();
+  expect(await cs.locator('[data-name]').inputValue() === 'Ana Marković' && await cs.locator('[data-email]').inputValue() === 'ana@skola.rs', 'the name tap opens the contact, filled in');
+  await cs.locator('[data-phone]').fill('064 555 0000'); await cs.locator('[data-org]').fill('Osnovna škola'); await cs.locator('.btn.primary').tap(); await cs.waitFor({ state: 'detached' });
+  const c = await page.evaluate(() => window.__toma.store.all('contact').find((x) => x.name === 'Ana Marković'));
+  expect(c.phone === '064 555 0000' && c.org === 'Osnovna škola' && c.email === 'ana@skola.rs', 'saved: ' + JSON.stringify({ p: c.phone, o: c.org }));
+  await page.locator('.rt-name').first().tap(); await sh.waitFor(); await sh.locator('.sheet-f .btn.ghost').first().tap();
+  await sh.locator('[data-card-act=editContact]').tap(); await cs.waitFor();
+  expect(await cs.locator('[data-phone]').inputValue() === '064 555 0000', 'Više > Kontakt opens the same sheet with the saved phone');
 });

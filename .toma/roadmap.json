@@ -1,7 +1,7 @@
 {
   "about": "TOMA product roadmap and decisions — the source of truth for what comes next. Every session and every agent reads this first. Never delete, reorder or rewrite items without the user's explicit OK; new ideas are appended as status 'proposed'. Human-readable detail lives in docs/PLAN.md; progress log in PROGRESS.md.",
   "updated": "2026-12-03",
-  "version_at_update": "0.70.0",
+  "version_at_update": "0.73.1",
   "rules": {
     "backlog": [
       "Preserve every existing backlog item, its order and priority. Do not delete, move, merge, rewrite or mark done unless it is actually shipped.",
@@ -2097,6 +2097,17 @@
         "QA agent rules: test the merged release candidate before the push; the \"not checked\" list is empty or explicitly accepted by the orchestrator; QA hands over failing tests, not only findings.",
         "\"Low-end phone\" Chromium profile (GPU memory cap / low-end mode) with a black-tile detector, if the experiment running now reproduces the v0.70.0 map bug.",
         "Optional later: real Android devices in the cloud."
+      ]
+    },
+    {
+      "id": "MSG.1",
+      "src": "user, relayed by the orchestrator 2026-12-03",
+      "title": "Poruke / Kontakt follow-ups after v0.73.1",
+      "status": "proposed",
+      "items": [
+        "Payment reminder: hide 'send' when nobody owes.",
+        "Kontakt: merge duplicate contacts from the call card (same e-mail or phone).",
+        "Nudge: remember the closing choice per planner if more than a first name is ever wanted."
       ]
     }
   ],

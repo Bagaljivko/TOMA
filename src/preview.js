@@ -5,7 +5,7 @@
 // A preview keeps nothing on the device (the viewer runs from memory when the link says pv=1); from the sample the package is
 // marked demo and valid one day.
 import { t } from './i18n.js';
-import { esc, icon } from './ui.js';
+import { esc, icon, leaveTo } from './ui.js';
 import { encodePkg, viewerUrl, demoPkg } from './share.js';
 import { qrSvg } from './feedback.js';
 import { demoMode } from './store.js';
@@ -32,7 +32,7 @@ export async function openPreview({ pkg, kind = 'parent', was = null, onSend = n
   if (!pkg) return;
   closePreview();
   const { link, frame, pkg: p } = await previewLinks(pkg, { was, back: !previewWide() });
-  if (!previewWide()) { location.href = frame; return; } // phone: the real page, full screen, with its own thin "Nazad u TOMA" bar
+  if (!previewWide()) { await leaveTo(frame); return; } // phone: the real page, full screen, with its own thin "Nazad u TOMA" bar
   let qr = ''; try { qr = await qrSvg(link, 4); } catch {}
   const moved = Number.isFinite(was) && Number.isFinite(firstMinOf(p)) && was !== firstMinOf(p);
   const [kd, kr] = KEY[kind] || KEY.parent;
