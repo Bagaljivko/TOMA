@@ -85,6 +85,7 @@ export default {
  "rc.err.quota": "The free Gemini key has used its quota — trying again by myself in {min} min. The recording is saved.",
  "rc.err.quotaEnd": "The free Gemini key has used its quota. The recording is saved; try again a little later.",
  "set.gemProbe": "Test request",
+ "set.gemBilling": "Free key — Google limits requests per minute and per day. For steady use switch on billing (about 1 cent per memo):",
  "set.gemFreeLimit": "Free key — Google limits requests per minute and per day.",
  "gs.send": "Sending…",
  "gs.reading": "Gemini is reading…",
