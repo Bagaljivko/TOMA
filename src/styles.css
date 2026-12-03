@@ -2120,3 +2120,5 @@ body:has(.cn-ov) .sheet-back { z-index: 1400; }
 
 .cn-samples { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 2px 0; }
 .cn-exhint { margin: 10px 2px 0; color: var(--muted); font-size: calc(12.5px * var(--ts)); font-style: italic; } .cn-exhint + .cn-ex { margin-top: 4px; }
+/* N9l restore points: the lines under the date wrap instead of running off a phone */
+.rp-sheet .set-t { min-width: 0; } .rp-sheet .set-t small { white-space: normal; overflow-wrap: anywhere; }

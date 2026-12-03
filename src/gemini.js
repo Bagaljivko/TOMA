@@ -14,7 +14,7 @@ import { local } from './store.js';
 
 const API = 'https://generativelanguage.googleapis.com/v1beta';
 export const AUTO = 'auto';
-export const FALLBACK_MODELS = ['gemini-3.8-flash', 'gemini-flash-latest', 'gemini-flash-lite-latest', 'gemini-2.5-flash', 'gemini-2.5-flash-lite']; // the 2.5 ones are retired for new keys: last resort only
+export const FALLBACK_MODELS = ['gemini-3.8-flash', 'gemini-flash-latest', 'gemini-flash-lite-latest', 'gemini-3.5-flash-lite']; // the 2.5 ones are retired for new keys: last resort only
 /** Voice calls: a long monologue with a JSON answer from a 3.x model can take 40 s+ — one attempt gets 45 s, but the whole read never runs past 90 s (a stuck Google is told so, not waited on). */
 export const VOICE_TIMING = { attempt: 45000, total: 90000 };
 const MODELS_TTL = 24 * 3600e3, ATTEMPT_MS = 30000, TOTAL_MS = 90000, BACKOFF_503 = [2000, 5000], SKIP_503_MS = 120000, MAX_MODELS = 5;
@@ -47,7 +47,7 @@ const EXCLUDE = /embed|tts|image|imagen|veo|live|audio|aqa|learnlm|gemma|robotic
 const version = (n) => Number((/gemini-(\d+(?:\.\d+)?)/.exec(n) || [])[1] || 0);
 /** Best first for reading lists: newest flash, then flash-lite, then pro; "-latest" aliases right after their family's newest. */
 export function rankModels(names) {
-  const score = (n) => (/-lite/.test(n) ? 1 : /flash/.test(n) ? 2 : /pro/.test(n) ? 0 : 0.5) * 100 + (/-latest$/.test(n) ? 99 : version(n) * 10) - (/preview|exp/.test(n) ? 5 : 0);
+  const score = (n) => (/-lite/.test(n) ? 1 : /flash/.test(n) ? 2 : /pro/.test(n) ? 0 : 0.5) * 100 + (/-latest$/.test(n) ? 99 : version(n) * 10) - (/preview|exp/.test(n) ? 15 : 0); // a stable model wins over a '-preview' of the same generation
   return [...new Set(names)].sort((a, b) => score(b) - score(a) || a.localeCompare(b));
 }
 export function usableModels(models) {
@@ -67,6 +67,9 @@ export async function listModels(key = geminiKey(), { force = false, fetchFn = f
 }
 // Daily limits: a model that hit its free daily limit is skipped until Google resets the quota (midnight in California),
 // then it comes back by itself. Kept per device in `local`.
+const DEAD_MS = 14 * 864e5, deadTag = (key) => String(key || '').slice(-6);
+const deadModels = (key) => { const now = Date.now(), m = local.get('gemini-dead', {}); return Object.keys(m).filter((k) => k.startsWith(deadTag(key) + ':') && now - m[k] < DEAD_MS).map((k) => k.slice(7)); }; // models Google says are gone for THIS key
+const markDead = (key, model) => { try { local.set('gemini-dead', { ...local.get('gemini-dead', {}), [deadTag(key) + ':' + model]: Date.now() }); } catch { /* memory only */ } };
 const exhausted = () => { const now = Date.now(), m = local.get('gemini-exhausted', {}); return Object.fromEntries(Object.entries(m).filter(([, until]) => until > now)); };
 export const exhaustedModels = () => Object.keys(exhausted());
 // A model that answered 503 "high demand" a moment ago is skipped for ~2 min (unless every model did): the chain does not hammer an overloaded service.
@@ -75,20 +78,24 @@ const markOverloaded = (model) => { try { local.set('gemini-503', { ...overloade
 export const clearOverloaded = () => { try { local.set('gemini-503', {}); } catch { /* ignore */ } };
 function markExhausted(model, until) { local.set('gemini-exhausted', { ...exhausted(), [model]: until || quotaResetAt() }); }
 
-async function candidates(key, selection, fetchFn) {
-  const out = exhausted();
+async function candidates(key, selection, fetchFn, prefer = '') {
+  const out = Object.fromEntries([...Object.entries(exhausted()), ...deadModels(key).map((m) => [m, Infinity])]); // a retired model is skipped like an exhausted one — for good
   if (selection && selection !== AUTO && !out[selection]) return [selection]; // a pinned model that ran out falls back to automatic until the reset
   const known = lastModel();
-  if (known && !out[known] && !local.get('gemini-models', null)?.list?.length) return [known, ...FALLBACK_MODELS.filter((n) => n !== known && !out[n])].slice(0, MAX_MODELS); // a model has worked before: go straight to it, no list request on the way
+  if (known && !/preview|exp/.test(known) && !out[known] && !local.get('gemini-models', null)?.list?.length) return [known, ...FALLBACK_MODELS.filter((n) => n !== known && !out[n])].slice(0, MAX_MODELS); // a model has worked before: go straight to it, no list request on the way
   let list = null;
   try { list = await listModels(key, { fetchFn }); } catch (e) { if (e.code === 'key') throw e; }
   const names = list?.length ? list : FALLBACK_MODELS, last = lastModel(), order = [];
-  if (last && (!list || list.includes(last))) order.push(last);
+  if (last && !/preview|exp/.test(last) && (!list || list.includes(last))) order.push(last); // the model that worked last goes first — unless it is a '-preview' (a stable one is tried before it)
   for (const n of names) if (!order.includes(n)) order.push(n);
   const usable = order.filter((n) => !out[n]);
-  if (!usable.length) throw new GeminiError('daily', { resetAt: Math.min(...Object.values(out)) });
+  if (!usable.length) throw new GeminiError('daily', { resetAt: Math.min(...Object.values(out).filter(Number.isFinite), Date.now() + 864e5) });
   const busy = overloaded(), calm = usable.filter((n) => !busy[n]);
-  return (calm.length ? calm : usable).slice(0, MAX_MODELS);
+  let ordered = calm.length ? calm : usable;
+  if (prefer === 'lite') { const lite = ordered.find((n) => /-lite/.test(n) && !/preview|exp/.test(n)); if (lite) ordered = [lite, ...ordered.filter((n) => n !== lite)]; } // free-tier friendly: the small model first for short memos (its own quota, far fewer tokens), the full one next
+  const pick = ordered.slice(0, MAX_MODELS);
+  logAttempt({ model: 'pick', status: 'order', msg: pick.join(' > ') + (last ? ` (last worked: ${last}${/preview|exp/.test(last) ? ', a preview: not first' : ''})` : '') }); // why this model
+  return pick;
 }
 /** Lowest thinking a model accepts (reading a list needs none); the last variant sends no setting at all. */
 export function thinkingVariants(model) {
@@ -134,25 +141,26 @@ export const usageToday = () => { const u = local.get('gemini-usage', null); ret
 const sleep = (ms, signal) => new Promise((res, rej) => { const t = setTimeout(res, ms); signal?.addEventListener('abort', () => { clearTimeout(t); rej(new GeminiError('cancelled')); }, { once: true }); });
 
 /** generateContent with automatic model choice, thinking/schema fallbacks and a short quota retry. → { data, model } */
-export async function generate(body, { key = geminiKey(), selection = geminiModel(), signal, fetchFn = fetch, timing } = {}) {
+export async function generate(body, { key = geminiKey(), selection = geminiModel(), signal, fetchFn = fetch, timing, allowCut = false, prefer = '' } = {}) {
   if (!key) throw new GeminiError('nokey');
   const { attempt, total, backoff = BACKOFF_503 } = { ...timings(), ...timing }, end = Date.now() + total;
-  try { return await run(await candidates(key, selection, fetchFn)); }
+  try { return await run(await candidates(key, selection, fetchFn, prefer)); }
   catch (e) {
     // a pinned model that is GONE (404 / "no longer available"): back to automatic, and the setting stops pinning it
     if (e?.code !== 'model' || !selection || selection === AUTO || e.model !== selection) throw e; // only when the PINNED model itself is gone
-    const r = await run((await candidates(key, AUTO, fetchFn)).filter((n) => n !== selection));
+    const r = await run((await candidates(key, AUTO, fetchFn, prefer)).filter((n) => n !== selection));
     local.set('gemini-model', AUTO); local.set('gemini-notice', { from: selection, at: Date.now() });
     return r;
   }
   async function run(models) {
-  let last = null, netFails = 0, backoffs = 0;
+  let last = null, netFails = 0, backoffs = 0, quota429 = 0, skipFamily = null;
   for (const model of models) {
-    let variants = thinkingVariants(model), schema = true, retried = false;
+    if (skipFamily !== null && /-lite/.test(model) === skipFamily) continue; // after a 429 only ONE model of the OTHER family is tried (free quotas are per model)
+    let variants = thinkingVariants(model), schema = true, retried = false, grown = 0;
     for (let vi = thinkStart(model, variants.length); vi < variants.length;) {
       if (signal?.aborted) throw new GeminiError('cancelled');
       if (Date.now() >= end) throw new GeminiError('timeout');
-      const gc = { ...body.generationConfig };
+      const gc = { ...body.generationConfig }; if (grown && gc.maxOutputTokens) gc.maxOutputTokens = Math.min(gc.maxOutputTokens * 2 ** grown, 32768); // a cut answer gets more room (thinking tokens count toward the limit)
       if (variants[vi]) gc.thinkingConfig = variants[vi]; else delete gc.thinkingConfig;
       if (!schema) delete gc.responseSchema;
       const ctl = new AbortController(), stop = () => ctl.abort(), tm = setTimeout(stop, Math.max(1, Math.min(attempt, end - Date.now()))), t0 = Date.now();
@@ -162,14 +170,18 @@ export async function generate(body, { key = geminiKey(), selection = geminiMode
       const done = () => { clearTimeout(tm); signal?.removeEventListener('abort', stop); try { document.removeEventListener('visibilitychange', wake); } catch { /* none */ } };
       let r;
       try { r = await fetchFn(`${API}/models/${encodeURIComponent(model)}:generateContent`, { method: 'POST', headers: { 'content-type': 'application/json', 'x-goog-api-key': key }, body: JSON.stringify({ ...body, generationConfig: gc }), signal: ctl.signal }); }
-      catch { done(); if (signal?.aborted) throw new GeminiError('cancelled'); const timeout = ctl.signal.aborted; logAttempt({ model, status: timeout ? 'timeout' : 'network', ms: Date.now() - t0 }); if (timeout && Date.now() >= end - 5) throw new GeminiError('timeout'); last = new GeminiError(timeout ? 'timeout' : 'network', { model }); if (!timeout && (navigator.onLine === false || ++netFails >= 2)) throw last; break; } // offline, or the network failed twice in a row: stop, do not burn the whole chain
+      catch (err) { done(); if (signal?.aborted) throw new GeminiError('cancelled'); const timeout = ctl.signal.aborted; logAttempt({ model, status: timeout ? 'timeout' : 'network', ms: Date.now() - t0, ...(timeout ? {} : { msg: `${err?.name || 'Error'}: ${String(err?.message || '').slice(0, 80)}`, online: typeof navigator !== 'undefined' ? navigator.onLine : null }) }); if (timeout && Date.now() >= end - 5) throw new GeminiError('timeout'); last = new GeminiError(timeout ? 'timeout' : 'network', timeout ? { model } : { model, offline: typeof navigator !== 'undefined' && navigator.onLine === false, detail: `${err?.name || 'Error'}: ${String(err?.message || '').slice(0, 60)}` }); /* a dropped request (a locked phone, a tab put to sleep) is NOT 'no internet' */ if (!timeout && (navigator.onLine === false || ++netFails >= 2)) throw last; break; } // offline, or the network failed twice in a row: stop, do not burn the whole chain
       netFails = 0;
       const data = await r.json().catch(() => null); // the same timer still runs: a body that stalls after the headers is cut at the same cap
       done();
       if (ctl.signal.aborted && !signal?.aborted && !data) { logAttempt({ model, status: 'timeout', ms: Date.now() - t0, msg: 'body' }); last = new GeminiError('timeout', { model }); if (Date.now() >= end - 5) throw last; break; }
       if (signal?.aborted) throw new GeminiError('cancelled');
       logAttempt({ model, status: r.status, ms: Date.now() - t0, msg: r.ok ? '' : String(data?.error?.message || '').slice(0, 140) });
-      if (r.ok && data?.candidates?.[0]?.finishReason === 'MAX_TOKENS') { countUse(); throw new GeminiError('cut', { model }); } // the answer stopped halfway
+      if (r.ok && data?.candidates?.[0]?.finishReason === 'MAX_TOKENS') {
+        if (allowCut) { countUse(); local.set('gemini-last', model); return { data, model, cut: true }; } // a key check only needs ANY answer: the key works
+        if (grown < 2 && body.generationConfig?.maxOutputTokens && body.generationConfig.maxOutputTokens * 2 ** (grown + 1) <= 32768) { grown++; continue; } // thinking can eat the whole allowance: ask again with double the room (twice at most)
+        countUse(); throw new GeminiError('cut', { model });
+      } // the answer stopped halfway
       if (r.ok) { countUse(); local.set('gemini-last', model); if (vi) local.set('gemini-think', { ...thinkMemo(), [model]: vi }); return { data, model }; } // a thinking level the model refused is not tried again
       const e = classify(r.status, data, model);
       if (e.code === 'key' || e.code === 'region') throw e;
@@ -178,6 +190,8 @@ export async function generate(body, { key = geminiKey(), selection = geminiMode
       if (e.code === 'overload') markOverloaded(model);
       const wait = e.code === 'overload' ? backoff[Math.min(backoffs++, backoff.length - 1)] : e.code === 'minute' && e.retryMs <= 5000 ? e.retryMs : 0; // 503: once more after 2 s, then (next model) after 5 s
       if (wait && !retried && Date.now() + wait < end) { retried = true; await sleep(wait, signal); continue; }
+      if (e.code === 'model' && /no longer available|not found|deprecated/i.test(String(data?.error?.message || '') + ' ' + r.status)) markDead(key, model); // Google retired it for this key: never asked again
+      if (e.code === 'minute') { try { local.set('gemini-quota', Date.now()); } catch { /* memory only */ } if (++quota429 >= 2 || !models.some((m) => /-lite/.test(m) !== /-lite/.test(model))) throw e; skipFamily = /-lite/.test(model); last = e; break; } // a 429 quota: ONE model of the other family (lite <-> flash) is tried, then stop — the schedule comes back after the delay Google named
       if (e.code === 'daily') markExhausted(model, e.resetAt);
       last = e; break; // model gone, quota, overload, other 400 → next model
     }
@@ -229,8 +243,14 @@ export async function extract(kind, input, opts = {}) {
 }
 
 /** Real check: a tiny call through the same path (model choice included). → model that answered */
+/** The free key check: GET /models spends no generation quota. 200 = the key works (→ the model Automatski would use), 400/403 = a bad key, 429 = quota. */
+export async function checkKey(key, opts = {}) {
+  const list = await listModels(key, { force: true, fetchFn: opts.fetchFn || fetch });
+  if (!list.length) throw new GeminiError('model');
+  return list.find((n) => !/preview|exp/.test(n)) || list[0];
+}
 export async function testKey(key, selection = AUTO, opts = {}) {
-  const { model } = await generate({ contents: [{ role: 'user', parts: [{ text: 'Odgovori samo: OK' }] }], generationConfig: { temperature: 0, maxOutputTokens: 16 } }, { key, selection, ...opts });
+  const { model } = await generate({ contents: [{ role: 'user', parts: [{ text: 'Odgovori samo: OK' }] }], generationConfig: { temperature: 0, maxOutputTokens: 256 } }, { key, selection, allowCut: true, ...opts });
   return model;
 }
 

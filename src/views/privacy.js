@@ -11,6 +11,7 @@ import { eraseTakesOf, eraseTakeContacts } from '../takes.js';
 import { t, tn } from '../i18n.js';
 import { esc, icon, toast, confirmSheet, fmtDate } from '../ui.js';
 import { guideLinkSheet } from './guideui.js';
+const dropSnapshots = () => import('../restorepoints.js').then((m) => m.clearAllSnapshots()).catch(() => {}); // the restore points hold a copy of what is being erased: they go too (N9l)
 
 let q = '';
 const full = (p) => `${p.firstName || ''} ${p.lastName || ''}`.trim();
@@ -62,12 +63,12 @@ export function privacyWire(root, rerender) {
     if (e.target.closest('[data-act=eraseHcatPeople]')) { // the contact person, phone, e-mail and notes of every catalogue hotel — the hotels themselves stay
       const hs = all('hotelcat').filter((c) => c.contact || c.phone || c.email || c.notes); if (!hs.length) return;
       if (!(await confirmSheet({ title: t('pv.hcatPeople'), text: t('pv.hcatPeopleConfirm'), ok: t('pv.hcatPeople'), danger: true }))) return;
-      updateMany(hs.map((c) => [c.id, { contact: '', phone: '', email: '', notes: '' }])); toast(t('pv.hcatGone')); rerender(); return;
+      updateMany(hs.map((c) => [c.id, { contact: '', phone: '', email: '', notes: '' }])); await dropSnapshots(); toast(t('pv.hcatGone')); rerender(); return;
     }
     if (e.target.closest('[data-act=eraseHcat]')) {
       const ids = all('hotelcat').map((c) => c.id); if (!ids.length || !(await confirmSheet({ title: t('pv.hcat'), text: t('pv.hcatConfirm'), ok: t('pv.hcatAll'), danger: true }))) return;
       const shut = new Set(allTrips('plan', (p) => p.archived).map((p) => p.id)); // an archived trip is read-only: its hotels keep a dangling link, which reads simply ignore
-      updateMany(allTrips('hotel', (h) => h.catalogId && !shut.has(tripOf(h.id))).map((h) => [h.id, { catalogId: '' }])); removeMany(ids, { force: true }); toast(t('pv.hcatGone')); rerender(); return;
+      updateMany(allTrips('hotel', (h) => h.catalogId && !shut.has(tripOf(h.id))).map((h) => [h.id, { catalogId: '' }])); removeMany(ids, { force: true, erased: true }); await dropSnapshots(); toast(t('pv.hcatGone')); rerender(); return;
     }
     if (e.target.closest('[data-act=eraseContacts]')) {
       const ids = allTrips('contact').map((c) => c.id); // every trip, archived ones too
@@ -75,7 +76,7 @@ export function privacyWire(root, rerender) {
       const gone = new Set(ids), mine = (x) => gone.has(x.contactId);
       const linkedNotes = new Set(allTrips('note', mine).map((n) => n.id)); dropWhere((x) => linkedNotes.has(x.id)); // the kept full text of those calls names the person: it goes too
       updateMany([...allTrips('note', mine), ...allTrips('task', mine)].map((n) => [n.id, { contactId: '', who: '' }])); // the notes and tasks stay; the link to the person and the name spoken for them go
-      eraseTakeContacts(); removeMany(ids, { force: true }); toast(t('pv.contactsGone')); rerender(); return;
+      eraseTakeContacts(); removeMany(ids, { force: true, erased: true }); await dropSnapshots(); toast(t('pv.contactsGone')); rerender(); return;
     }
     const b = e.target.closest('[data-erase]');
     if (!b) return;
@@ -89,8 +90,9 @@ export function privacyWire(root, rerender) {
     if (!ok) return;
     for (const o of all('passenger', (x) => (x.wantsWith || []).includes(p.id))) update(o.id, { wantsWith: o.wantsWith.filter((id) => id !== p.id) });
     const grp = get(p.groupId);
-    removeMany([p.id, ...paymentIdsOf([p.id]), ...said]);
+    removeMany([p.id, ...paymentIdsOf([p.id]), ...said], { erased: true });
     dropWhere((x) => namesPerson(x.t || '', p)).then(() => sweepTranscripts()).catch(() => {}); // kept call texts that name the traveler (or belong to the notes just removed)
+    await dropSnapshots(); // restore points hold the whole plan, the traveler included (N9l)
     eraseTakesOf(p); // takes waiting on this phone (raw words, summary, letter) that name the traveler go too (MI.11)
     for (const k of local.keys('view-')) local.del(k); // pages this planner opened from a link on this device keep the whole list (names, health notes) — gone too; they come back when the link is opened again
     local.del('copy-backup'); // the 'before I opened a planner copy' backup holds the whole plan — health data and payments included — so it goes with the traveler

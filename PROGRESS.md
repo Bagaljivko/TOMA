@@ -3,6 +3,11 @@
 Work is done in small steps; each step is tested, committed and pushed before the next one starts.
 If work stops, the last line under "Where I stopped" says exactly what to pick up next.
 
+## (next release) N9l restore points + SG minimum-version gate (F)
+- **N9l (device-only, decision: local, not Drive):** snapshots of the whole plan in their own IndexedDB behind store.js (`toma-snaps[-demo]`, one per space, looked up per call), taken BEFORE a pull that changes >20 records or asks the mass-delete question (never on the first sync or a restore; a failing snapshot never blocks the sync), and at least once a day (launch +20 s, then hourly). Last 10 kept with a quota per kind (4 daily / 4 before-sync / 2 other) and a 24 MB cap. Podešavanja › Napredno › Tačke vraćanja: date, what is in it, **Vrati** (confirms first; keeps the state it replaces — no restore without that safety copy; toast **Poništi** undoes it), "Sačuvaj sada", "Obriši sve tačke vraćanja". Never leaves the device (restorepoints.js imports no Drive/sync code; e2e asserts zero external requests).
+- **Erase reaches them:** erasing a traveler / contacts / hotel catalogue and a full reset clear the snapshots (awaited). Erased records are tombstoned with `erased: true` and a restore never un-deletes them (QA + tech-privacy review: a restore on another device could have resurrected an erased traveler). Not reached: an erase on ANOTHER device cannot clear this device's older snapshots (roadmap N9l.2).
+- **SG (no guarded region touched):** sync.js round(): a device whose build is below the published minimum (`data/min-write.json`, network-only, 6 h memory, last known value kept offline, fail-open, x.y.z only, a reached file with no valid minimum lifts the gate) or that sees a newer file format reads but never writes; its edits stay in the outbox, status 'update' ("Ažuriraj TOMU" + button), 'last synced' and the device list still update. Release guard test: min-write ≤ app version.
+- Tests (fail-first shown for each): tests/restorepoints.test.mjs, mingate.test.mjs, sync.test.mjs (beforeBulk hook, two builds), e2e 50-restore (flow on phone + desktop, erase clears, space isolation, manual delete, erased stays erased).
 ## Order
 
 Cosmetic
