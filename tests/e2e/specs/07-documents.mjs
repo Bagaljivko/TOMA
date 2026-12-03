@@ -37,7 +37,7 @@ await t('documents (5.2/5.3): Podaci lists five documents; passenger list prints
   await card.locator('[data-dx-print=rooming]').click();
   await page.locator('.print-doc .dx-page').first().waitFor({ state: 'attached' });
   const rt = await page.locator('.print-doc').innerText();
-  expect(/15\+ \(pun iznos\)/.test(rt) && /noćenja/.test(rt) && /eTuristu/.test(rt), 'rooming list: tax bands, guest-nights, eTurista line');
+  expect(/15\+ \(pun iznos\)/.test(rt) && /noćenja/.test(rt) && /JMBG i mesto prebivališta/.test(rt) && /strance putnu ispravu/.test(rt), 'rooming list: tax bands, guest-nights, eTurista line (JMBG + residence for domestic guests, travel document for foreigners)');
   expect(!/proveri/i.test(rt), 'no "proveri" left on the confirmed tax bands');
   await page.evaluate(() => document.querySelector('.print-doc')?.remove());
 });
@@ -54,9 +54,12 @@ await t('documents (5.3): Excel is a real .xlsx — one sheet per hotel, read ba
     const first = await R.readXlsx(buf);
     const hs = S.all('hotel', (h) => S.all('group', (g) => g.hotelId === h.id).length).sort((a, b) => a.name.localeCompare(b.name, 'sr'));
     const r = D.rooming(hs[0].id, { db: S });
-    return { n: first.length, want: r.rows.length + 2, /* head + rows + the sample's PRIMER closing row */ head: first[0], guest: first[1]?.[2], wantGuest: r.rows[0]?.[2] };
+    return { n: first.length, want: r.rows.length + 2 + 2, /* title + grey line (the reader drops the empty gap row) + head + rows + the sample's PRIMER closing row */ head: first[2], guest: first[3]?.[2], wantGuest: r.rows[0]?.[2], title: first[0]?.[0], sub: first[1]?.[0] };
   }, bytes.toString('base64'));
   expect(back.n === back.want && back.head[0] === 'Soba' && back.guest === back.wantGuest, 'same rows read back: ' + JSON.stringify(back));
+  expect(/^Rooming lista/.test(back.title) && /odštampano/.test(back.sub), 'the new look: a title line and a grey line above the table: ' + JSON.stringify([back.title, back.sub]));
+  const xml = await page.evaluate(async (b64) => { const R = await import('./src/xlsx.js'); void R; const u = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0)); const td = new TextDecoder(); const dv = new DataView(u.buffer); let out = ''; for (let p = 0; p + 30 < u.length && dv.getUint32(p, true) === 0x04034b50;) { const csz = dv.getUint32(p + 18, true), nl = dv.getUint16(p + 26, true), xl = dv.getUint16(p + 28, true), name = td.decode(u.subarray(p + 30, p + 30 + nl)), st = p + 30 + nl + xl; if (/sheet1\.xml|workbook\.xml|styles\.xml/.test(name)) { const ds = new DecompressionStream('deflate-raw'); const w = ds.writable.getWriter(); w.write(u.subarray(st, st + csz)); w.close(); out += name + '\n' + td.decode(await new Response(ds.readable).arrayBuffer()) + '\n'; } p = st + csz; } return out; }, bytes.toString('base64'));
+  expect(/<autoFilter ref="A4:/.test(xml) && /ySplit="4"/.test(xml) && /Print_Titles/.test(xml) && /paperSize="9"/.test(xml) && /fgColor rgb="FFEFEEE8"/.test(xml), 'frozen header, autofilter, print titles, A4, filled header');
 });
 
 await t('documents on a phone: the card fits the screen, every list keeps its Štampaj and Excel buttons', { ...PHONE }, async (page) => {
@@ -68,4 +71,23 @@ await t('documents on a phone: the card fits the screen, every list keeps its Š
     return { right: r.right, w: innerWidth, out: btns.filter((b) => b.right > innerWidth || b.width < 40).length, n: btns.length, scroll: document.querySelector('.v-podaci .pane-scroll')?.scrollWidth > document.querySelector('.v-podaci .pane-scroll')?.clientWidth };
   });
   expect(fit.n === 10 && fit.out === 0 && fit.right <= fit.w && !fit.scroll, 'fits the phone: ' + JSON.stringify(fit));
+});
+
+await t('documents look: the printed page has the agency band (logo or initials, colour line, date), a calm table (filled header that repeats, zebra rows, rows never split, numbers right-aligned, bold totals) and a footer with the page count', { ...DESK }, async (page) => {
+  await page.goto(srv.base + '#/podaci'); await page.waitForFunction(() => window.__toma);
+  await page.evaluate(() => { window.print = () => {}; });
+  await page.locator('[data-dx-print=manifest]').first().click(); await page.locator('.print-doc .dx-page').first().waitFor({ state: 'attached' });
+  await page.emulateMedia({ media: 'print' });
+  const r = await page.evaluate(() => {
+    const d = document.querySelector('.print-doc'), cs = (e, p) => getComputedStyle(e)[p], th = d.querySelector('.pd-tbl th'), rows = [...d.querySelectorAll('.pd-tbl tbody tr')];
+    return { band: !!d.querySelector('.dx-h .dx-brand b') && !!(d.querySelector('.dx-h .dx-tile') || d.querySelector('.dx-h .dx-logo')), line: cs(d.querySelector('.dx-h'), 'borderBottomWidth'), made: !!d.querySelector('.dx-made'), headFill: cs(th, 'backgroundColor'), thead: cs(d.querySelector('.pd-tbl thead'), 'display'),
+      zebra: rows.length > 1 ? cs(rows[1].querySelector('td'), 'backgroundColor') : '', plain: cs(rows[0].querySelector('td'), 'backgroundColor'), avoid: cs(rows[0], 'breakInside'), numCols: d.querySelectorAll('.pd-tbl th.n').length, style: d.querySelector('style')?.textContent || '' };
+  });
+  expect(r.band && r.made, 'agency band with logo/initials and the date');
+  expect(parseFloat(r.line) >= 2, 'a thick colour line under the band: ' + r.line);
+  expect(r.headFill === 'rgb(239, 238, 232)' && r.thead === 'table-header-group', `filled header that repeats: ${r.headFill} ${r.thead}`);
+  expect(r.zebra === 'rgb(248, 248, 245)' && r.plain !== r.zebra && r.avoid === 'avoid', `zebra rows, never split: ${r.zebra} ${r.avoid}`);
+  expect(r.numCols >= 1, 'numeric columns are right-aligned: ' + r.numCols);
+  expect(/@bottom-left/.test(r.style) && /Napravljeno u TOMI/.test(r.style) && /PRIMER/.test(r.style), 'footer text in the page margin (made in TOMA, and the sample note)');
+  await page.emulateMedia({ media: 'screen' }); await page.evaluate(() => document.querySelector('.print-doc')?.remove());
 });

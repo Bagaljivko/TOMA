@@ -7,7 +7,8 @@ import { t, tn } from '../i18n.js';
 import { busyRun, esc, icon, menu, fmtDate } from '../ui.js';
 import { routeInfo } from '../model.js';
 import { manifest, stopList, rooming, kitchen, allTravelers } from '../docs.js';
-import { writeXlsx } from '../xlsxw.js';
+import { writeXlsx, dateSerial } from '../xlsxw.js';
+import { swatch, validLogo, initials } from '../brand.js';
 
 export const DOCS = [
   { k: 'manifest', ic: 'users', per: 'vehicle' },
@@ -91,19 +92,26 @@ function pages(k) {
   });
 }
 
+const cssStr = (x) => String(x).replace(/[\\"\n<]/g, ' '); // a string for a CSS `content:` (the page footer)
 function printDoc(k) {
   const plan = all('plan')[0] || {}, ps = pages(k);
   if (!ps.length) return;
   document.querySelector('.print-doc')?.remove();
-  const head = [plan.agency, plan.agencyLicense && t('trv.licence', { l: plan.agencyLicense })].filter(Boolean).join(' · ');
+  const name = plan.agency || 'TOMA', lic = plan.agencyLicense ? t('trv.licence', { l: plan.agencyLicense }) : '';
+  const sw = swatch(plan.agencyColor), ac = sw?.l || '#161616', when = fmtDate(Date.now(), { day: 'numeric', month: 'long', year: 'numeric' });
+  const mark = validLogo(plan.agencyLogo) ? `<img class="dx-logo" src="${esc(plan.agencyLogo)}" alt="">` : `<span class="dx-tile" ${sw ? `style="background:${sw.l}"` : ''}>${esc(initials(name))}</span>`;
   const doc = document.createElement('section');
   doc.className = 'print-doc dx-doc';
-  doc.innerHTML = ps.map((p) => `<article class="dx-page">
-    <header class="pd-h"><div><small>${esc([head || 'TOMA', p.kicker].filter(Boolean).join(' · '))}</small><h1>${esc(p.title)}</h1><p class="pd-trip">${esc(p.sub || '')}</p></div>${p.side?.length ? `<div class="dx-side">${p.side.map((s) => `<div>${esc(s)}</div>`).join('')}</div>` : ''}</header>
-    <table class="pd-tbl"><thead><tr>${p.columns.map((c) => `<th>${esc(c)}</th>`).join('')}</tr></thead><tbody>${p.rows.map((r) => `<tr>${r.map((v) => `<td>${esc(v)}</td>`).join('')}</tr>`).join('')}</tbody></table>
+  doc.innerHTML = ps.map((p) => {
+    const num = p.columns.map((_, ci) => { const v = p.rows.map((r) => String(r[ci] ?? '')).filter(Boolean); return v.length > 0 && v.every((x) => /^[\d.,\s%+-]+$/.test(x)); });
+    const tot = p.rows.length && /^(Ukupno|Total)\b/i.test(String(p.rows[p.rows.length - 1][0] ?? '')) ? p.rows.length - 1 : -1;
+    return `<article class="dx-page" style="--ac:${ac}">
+    <header class="pd-h dx-h"><div class="dx-brand">${mark}<div><b>${esc(name)}</b>${lic ? `<small>${esc(lic)}</small>` : ''}</div></div><div class="dx-made">${esc(t('trv.printed', { d: when }))}</div></header>
+    <div class="dx-title"><div><small>${esc(p.kicker || '')}</small><h1>${esc(p.title)}</h1><p class="pd-trip">${esc(p.sub || '')}</p></div>${p.side?.length ? `<div class="dx-side">${p.side.map((x) => `<div>${esc(x)}</div>`).join('')}</div>` : ''}</div>
+    <table class="pd-tbl"><thead><tr>${p.columns.map((c, ci) => `<th${num[ci] ? ' class="n"' : ''}>${esc(c)}</th>`).join('')}</tr></thead><tbody>${p.rows.map((r, ri) => `<tr${ri === tot ? ' class="dx-tot"' : ''}>${r.map((v, ci) => `<td${num[ci] ? ' class="n"' : ''}>${esc(v)}</td>`).join('')}</tr>`).join('')}</tbody></table>
     ${p.foot.map((f) => `<p class="dx-foot">${esc(f)}</p>`).join('')}
-    ${p.sign ? `<div class="dx-sign">${['dx.sign.driver', 'dx.sign.guide', 'dx.sign.agency'].map((s) => `<span>${esc(t(s))}</span>`).join('')}</div>` : ''}
-    <footer class="pd-f">${esc([markNote(), t('trv.printed', { d: fmtDate(Date.now(), { day: 'numeric', month: 'long', year: 'numeric' }) })].filter(Boolean).join(' · '))}</footer></article>`).join('');
+    ${p.sign ? `<div class="dx-sign">${['dx.sign.driver', 'dx.sign.guide', 'dx.sign.agency'].map((x) => `<span>${esc(t(x))}</span>`).join('')}</div>` : ''}</article>`;
+  }).join('') + `<style>@page { @bottom-left { content: "${cssStr(t('dx.madeIn'))}"; font: 8pt sans-serif; color: #777; } @bottom-center { content: "${cssStr(markNote())}"; font: 8pt sans-serif; color: #999; } }</style>`;
   document.body.append(doc);
   const done = () => { doc.remove(); removeEventListener('afterprint', done); };
   addEventListener('afterprint', done);
@@ -117,8 +125,14 @@ export const fileName = (s) => String(s).replace(/[đĐ]/g, (c) => (c === 'đ' ?
 async function saveXlsx(k) {
   const ps = pages(k);
   if (!ps.length) return;
-  const bytes = await writeXlsx(ps.map((p) => ({ name: p.sheet, rows: [p.columns, ...markRows(p.rows, p.columns.length)] })));
-  const plan = all('plan')[0] || {};
+  const plan = all('plan')[0] || {}, agency = [plan.agency, plan.agencyLicense && t('trv.licence', { l: plan.agencyLicense })].filter(Boolean).join(' · ');
+  const when = fmtDate(Date.now(), { day: 'numeric', month: 'long', year: 'numeric' }), accent = swatch(plan.agencyColor)?.l || '';
+  const kind = (rows, ci) => { const v = rows.map((r) => r[ci]).filter((x) => x !== '' && x != null); return v.length && v.filter((x) => dateSerial(x) !== null).length >= Math.ceil(v.length / 2) ? 'date' : undefined; };
+  const bytes = await writeXlsx(ps.map((p) => ({
+    name: p.sheet, title: [p.title, p.sub].filter(Boolean).join(' — '), sub: [agency || 'TOMA', t('trv.printed', { d: when })].join(' · '), accent, footer: [t('dx.madeIn'), markNote()].filter(Boolean).join(' · '),
+    formats: Object.fromEntries(p.columns.map((_, ci) => [ci, kind(p.rows, ci)]).filter(([, f]) => f)), total: p.rows.length > 0 && /^(Ukupno|Total)\b/i.test(String(p.rows[p.rows.length - 1][0] ?? '')),
+    rows: [p.columns, ...markRows(p.rows, p.columns.length)],
+  })));
   const a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob([bytes], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }));
   a.download = fileName(markName(`${t(`dx.${k}`)} - ${plan.name || 'TOMA'}`)) + '.xlsx';
