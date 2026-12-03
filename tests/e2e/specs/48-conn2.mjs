@@ -106,6 +106,6 @@ await t('Povezivanja: "Šta treba" shows only a real requirement (never "Ništa"
   expect(/Pre ovoga/i.test(await sheetText('etur')), 'etur: "Pre ovoga"');
   const g = await sheetText('gem'); expect(/Šta treba/i.test(g) && /Tvoj ključ/.test(g), 'gem: a real requirement stays');
   expect(/Razmatramo:/.test(await sheetText('eturista')) && !/Sledeći korak/.test(await sheetText('eturista')), 'an idea says "Razmatramo:"');
-  expect(/Sledeći korak:/.test(await sheetText('mup')), 'a decided item says "Sledeći korak:"');
+  expect(/Sledeći korak:/.test(await sheetText('etur')) && /Razmatramo:/.test(await sheetText('mup')), 'a working item says "Sledeći korak:", an undecided one "Razmatramo:"');
 });
 

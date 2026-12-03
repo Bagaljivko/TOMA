@@ -136,3 +136,14 @@ ctest('fact rows: "Šta treba" only for a real requirement — no card renders a
   for (const go of Object.values(PRE_GO)) cassert.match(go, /^#\//);
   for (const [l, d] of CT) cassert.ok(d['cn.hBefore'] && d['cn.hConsider'], l);
 });
+
+import { TEMPLATE_ROWS } from '../src/templaterows.js';
+ctest('the import template rows: invented pupils with parents, 12 fields like the header, clearly fake phones, a PRIMER note on each row, no real-looking numbers', () => {
+  const rows = TEMPLATE_ROWS.passengers; cassert.ok(rows.length >= 3);
+  for (const r of rows) { cassert.equal(r.length, 12); cassert.match(r[7], /PRIMER/); cassert.match(r[10], /^060 000 0\d{3}$/); cassert.ok(Number(r[2]) >= 6 && Number(r[2]) <= 16, 'pupils'); cassert.ok(r[9], 'a parent'); }
+  cassert.doesNotMatch(JSON.stringify(rows), /Zvezdara|Penzioner|\+381|\d{9,}/);
+});
+
+ctest('example tables show clearly fake phone numbers (060 000 0xxx) and a dummy account', () => {
+  for (const [l, d] of CT) for (const [k, v] of Object.entries(d)) if (/\.ex$/.test(k)) { cassert.doesNotMatch(v, /\b0[6]\d \d{3} \d{4}\b(?<!060 000 \d{4})/, `${l} ${k}`); cassert.doesNotMatch(v, /\b265-\d{7}-\d{2}\b/, `${l} ${k}: a real-looking account`); }
+});

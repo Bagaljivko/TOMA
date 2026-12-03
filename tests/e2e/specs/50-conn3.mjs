@@ -31,10 +31,9 @@ await t('Povezivanja explanations: a working item has a lazy, fixed-size picture
   expect(im.lazy === 'lazy' && im.w === '472' && im.h === '340' && im.nat === 472 && im.async === 'async', 'the picture: ' + JSON.stringify(im));
   expect(/^Ovako izgleda u TOMI$/.test((await page.locator('.cn-figcap').innerText()).trim()) && /Podaci › Dokumenti i izvoz/.test(await page.locator('.cn-st .cn-path').innerText()), 'caption, and the path in the header');
   expect(await page.locator('[data-cn-go], .sheet-f .btn.primary').count() >= 1, 'working: "Otvori u TOMI"'); await close(page);
-  for (const [id, cls] of [['mup', 'wait'], ['bank', 'idea']]) {
+  for (const id of ['mup', 'bank']) {
     await open(page, id); await page.waitForTimeout(300);
-    expect(await page.locator('.cn-shot img').count() === 0 && await page.locator(`.cn-art.${cls}`).count() === 1, `${id}: a drawing, no screenshot`);
-    expect(/Ovako bi moglo da izgleda/.test(await page.locator('.cn-figcap').innerText()), `${id}: the hint caption`);
+    expect(await page.locator('.cn-shot img').count() === 0 && await page.locator('.cn-fig').count() === 0, `${id}: no picture and no figure column`);
     expect(/Zatvori/.test(await page.locator('.sheet-f').innerText()) && !/Otvori u TOMI/.test(await page.locator('.sheet-f').innerText()), `${id}: no open button`);
     await close(page);
   }
@@ -105,4 +104,32 @@ await t('Povezivanja explanations: "Preuzmi primer" gives a real file from the s
   await open(page, 'nar'); expect(await page.locator('[data-cn-sample]').count() === 0 && /Ovako bi izgledao/.test(await page.locator('.sheet').innerText()), 'an idea document: no download, only the example table');
   await close(page);
   expect(await page.evaluate(() => JSON.stringify([window.__toma.store.all('group').length, window.__toma.store.all('passenger').length, document.body.classList.contains('is-demo')])) === before, 'the data is untouched');
+});
+
+await t('Povezivanja explanations (desktop): an idea card has no empty figure column and shows its example once; a working card\'s figure box is no taller than its content; the warning sits right under the status tag; the tag says "Ideja"', { ...DESK }, async (page) => {
+  await go(page, '#/podesavanja/povezivanja');
+  for (const id of ['eturista', 'consent', 'papers', 'bank', 'nar', 'osig']) {
+    await open(page, id);
+    const r = await page.evaluate(() => { const s = document.querySelector('.sheet'), st = s.querySelector('.cn-st'), warn = s.querySelector('.cn-warn'); return { fig: s.querySelectorAll('.cn-fig').length, ex: s.querySelectorAll('.cn-ex').length, hasFig: !!s.querySelector('.cn-x.has-fig'), w: Math.round(s.getBoundingClientRect().width), warnRightAfterTag: !!warn && st.nextElementSibling === warn, tag: st.querySelector('.tag')?.textContent.trim(), nx: s.querySelector('.cn-next b')?.textContent.trim() }; });
+    expect(r.fig === 0 && !r.hasFig, `${id}: no figure column (${JSON.stringify(r)})`);
+    expect(r.ex <= 1, `${id}: the example appears once (${r.ex})`);
+    expect(r.w <= 761, `${id}: a single column, width ${r.w}`);
+    expect(r.warnRightAfterTag && r.tag === 'Ideja', `${id}: warning under the tag, tag "Ideja" (${r.tag})`);
+    expect(!r.nx || /^Razmatramo:/.test(r.nx), `${id}: an undecided item says "Razmatramo:" (${r.nx})`);
+    await close(page);
+  }
+  for (const id of ['xls', 'nav', 'gem', 'forms', 'etur']) {
+    await open(page, id); await page.waitForTimeout(400);
+    const r = await page.evaluate(() => { const f = document.querySelector('.cn-fig'), inn = document.querySelector('.cn-fig-in'); return f ? { fig: Math.round(f.getBoundingClientRect().height), inn: Math.round(inn.getBoundingClientRect().height), nx: document.querySelector('.cn-next b')?.textContent.trim() } : null; });
+    expect(r && r.fig <= r.inn + 40, `${id}: the figure box is sized to its content (${JSON.stringify(r)})`);
+    expect(!r.nx || /^Sledeći korak:/.test(r.nx), `${id}: a working item says "Sledeći korak:" (${r.nx})`);
+    await close(page);
+  }
+});
+
+await t('Povezivanja (phone 390): nothing runs past the right edge — the teaser card has the same gutter as the left', { ...PHONE }, async (page) => {
+  await go(page, '#/podesavanja/povezivanja');
+  const r = await page.evaluate(() => { const w = innerWidth, g = (s) => { const e = document.querySelector(s); return e ? Math.round(e.getBoundingClientRect().right) : null; }; return { w, tease: g('.cn-tease'), wrap: g('.cn-wrap'), lists: g('.cn-lists'), sw: document.documentElement.scrollWidth }; });
+  expect(r.tease !== null && r.tease <= r.w - 13 && r.sw <= r.w, 'teaser right edge ' + JSON.stringify(r));
+  await page.locator('.cn-lists').scrollIntoViewIfNeeded().catch(() => {});
 });
