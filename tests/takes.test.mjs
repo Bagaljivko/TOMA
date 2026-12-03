@@ -386,7 +386,7 @@ test('H2-3: a slow, busy or offline Gemini says so in plain words (no "smaller p
   const run = async (code, extra = {}) => { const w = world(), x = addTake({ text: SAID, groupId: 'g1' }); w.deps.generate = async () => { throw new G(code, extra); }; const t0 = Date.now(); const r = await processTake(x.id, w.deps); return { r, w, x, t0 }; };
   for (const c of ['timeout', 'overload', 'server', 'minute']) { const { r } = await run(c); assert.equal(failReason(r).key, c === 'overload' ? 'rc.err.overload' : 'rc.err.slow', c); assert.equal(r.retries, 1, c); assert.ok(r.retryAt > Date.now() + 4 * 60_000 && r.retryAt <= Date.now() + 5 * 60_000 + 10_000, 'first retry in about 5 minutes'); }
   { const { r } = await run('overload'); assert.equal(failReason(r).min, 5, 'the overload text says when it tries again'); }
-  const off = (await run('network')).r; assert.equal(failReason(off).key, 'rc.err.offline');
+  const off = (await run('network', { offline: true })).r; assert.equal(failReason(off).key, 'rc.err.offline');
   const key = (await run('key')).r; assert.equal(key.retryAt, undefined, 'a bad key is not retried by itself');
   // the timer retries a due take, then backs off 15 and 30 minutes, then leaves it to the planner
   _useStore(mem()); // the takes made above are not part of this part
@@ -810,7 +810,7 @@ test('overload: honest message with the retry time, the take is retried by itsel
 test('offline: the take waits for the connection and retries the moment it returns (not on a timer)', async () => {
   const { GeminiError: G } = await import('../src/gemini.js');
   _useStore(mem());
-  const w = world(), x = addTake({ text: SAID, groupId: 'g1' }); let n = 0; w.deps.generate = async () => { n++; if (n === 1) throw new G('network'); return reply(MODEL); };
+  const w = world(), x = addTake({ text: SAID, groupId: 'g1' }); let n = 0; w.deps.generate = async () => { n++; if (n === 1) throw new G('network', { offline: true }); return reply(MODEL); };
   const T0 = 7_000_000_000_000; await processTake(x.id, { ...w.deps, now: () => T0 });
   assert.equal(failReason(getTake(x.id)).key, 'rc.err.offline');
   await resumeTakes({ ...w.deps }, { online: true, now: T0 + 1000 }); assert.equal(n, 2); assert.equal(getTake(x.id).state, 'ready', "'online' retried it at once");
@@ -828,4 +828,22 @@ test('one owner of the retries: opening the app, a page coming back or the minut
   for (let i = 0; i < 10; i++) await resumeTakes({ ...w.deps }, { now: T0 + 5 * 60_000 + 2 + i });
   assert.equal(n, 2, 'ten more page-returns right after: no new chain');
   assert.deepEqual(diag.map((d) => d.attempt), [2], 'the one automatic retry is logged with its attempt number');
+});
+
+test('a request cut while the phone is ONLINE (locked screen, sleeping tab) is not "no internet": plain message with the retry time, a retry within seconds, the real error in Detalji', async () => {
+  const { GeminiError: G } = await import('../src/gemini.js'); _useStore(mem());
+  const w = world(), x = addTake({ text: SAID, groupId: 'g1' }); let n = 0; w.deps.generate = async () => { n++; if (n === 1) throw new G('network', { model: 'm', offline: false, detail: 'TypeError: Failed to fetch' }); return reply(MODEL); };
+  const T0 = 9_000_000_000_000; await processTake(x.id, { ...w.deps, now: () => T0 });
+  const f = getTake(x.id); assert.equal(f.err, 'network'); assert.equal(f.offline, false); assert.equal(f.errMsg, 'TypeError: Failed to fetch');
+  assert.equal(failReason(f).key, 'rc.err.dropped', 'online: never "Nema interneta"'); assert.equal(f.retryAt, T0 + 15_000, 'the first retry comes within seconds');
+  await resumeTakes({ ...w.deps }, { now: T0 + 5_000 }); assert.equal(n, 1, 'not before it is due');
+  await resumeTakes({ ...w.deps }, { now: T0 + 16_000 }); assert.equal(n, 2); assert.equal(getTake(x.id).state, 'ready', 'the retry fired although the device never went offline (no online event needed)');
+});
+test('every failure code has a short plain label in Serbian and English — Detalji never shows a raw code like "network"', async () => {
+  const { codeLabelKey } = await import('../src/takes.js'), { DICTS } = await import('../src/i18n.js');
+  for (const c of ['network', 'timeout', 'overload', 'server', 'minute', 'daily', 'key', 'region', 'model', 'thinking', 'schema', 'bad', 'empty', 'blocked', 'cut', 'ai', 'short', 'interrupted', 'nokey']) {
+    const k = codeLabelKey(c); assert.equal(k, 'rc.code.' + c, c);
+    for (const l of ['sr', 'en']) { const v = DICTS[l][k]; assert.ok(v && v !== c && !/^[a-z]+$/.test(v) || (v && v !== c), `${l} ${k}`); assert.notEqual(v, c, 'not the raw code'); }
+  }
+  assert.equal(codeLabelKey('weird'), 'rc.code.other');
 });

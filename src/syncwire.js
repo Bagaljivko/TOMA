@@ -35,7 +35,7 @@ async function askDelete({ count, total }) {
 
 /** Gemini key opt-in: keep the synced copy in line with this device (and take one that came from another device). */
 function geminiOut(explicit) {
-  if (demoMode()) return;
+  // (no sample-space exception: the planner who tries TOMA with the sample plan on a phone and a computer expects the key to follow — it lives in the sample's own folder, never the real one)
   const rec = store.get(GEMINI), key = geminiKey();
   if (geminiSyncKey() && key && rec?.key !== key) rec ? store.update(GEMINI, { key }) : store.create('config', { id: GEMINI, key });
   if (rec && ((!geminiSyncKey()) || (explicit && !key))) store.remove(GEMINI); // switch off, or key removed here → removed everywhere

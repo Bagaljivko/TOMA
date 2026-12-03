@@ -219,8 +219,9 @@ async function runTake(id, deps) {
     if (e?.code === 'nokey') return patch(id, { state: 'recorded', lease: undefined, err: 'nokey' });
     if (e?.code === 'cancelled') return patch(id, { state: 'recorded', lease: undefined });
     const code = e instanceof GeminiError ? e.code : 'ai', n = (getTake(id)?.retries || 0) + 1;
-    const retryAt = TRANSIENT.includes(code) && n <= BACKOFF_MIN.length ? (deps.now?.() ?? Date.now()) + BACKOFF_MIN[n - 1] * 60_000 : undefined;
-    return patch(id, { state: 'failed', lease: undefined, retries: n, retryAt, err: code, errAt: e?.resetAt || undefined, errModel: e?.model || undefined, errMsg: e instanceof GeminiError ? undefined : String(e?.message || e).slice(0, 120) });
+    const dropped = code === 'network' && !e.offline, sched = dropped ? BACKOFF_DROP_MIN : BACKOFF_MIN;
+    const retryAt = TRANSIENT.includes(code) && n <= sched.length ? (deps.now?.() ?? Date.now()) + sched[n - 1] * 60_000 : undefined;
+    return patch(id, { state: 'failed', lease: undefined, retries: n, retryAt, err: code, errAt: e?.resetAt || undefined, errModel: e?.model || undefined, offline: dropped ? false : (code === 'network' ? true : undefined), errMsg: e instanceof GeminiError ? (e.detail ? String(e.detail).slice(0, 120) : undefined) : String(e?.message || e).slice(0, 120) });
   }
 }
 
@@ -303,7 +304,7 @@ export const HINT_RECORDINGS = 10;
 export const showLiveHint = (n) => (Number(n) || 0) < HINT_RECORDINGS;
 /** 'Obriši sve kontakte': what was said about the people (name, firm) and the chosen contact leave the device-only takes queue too. The mejl and the summary stay. */
 export function eraseTakeContacts() { const l = read(); if (l.some((x) => x.spoken || x.contactId || x.noContact)) write(l.map((x) => ({ ...x, spoken: undefined, contactId: undefined, noContact: undefined }))); }
-const TRANSIENT = ['timeout', 'overload', 'server', 'minute', 'network'], MAX_NET_TRIES = 8, BACKOFF_MIN = [5, 15, 30]; // slow / busy / offline Gemini: the app retries by itself (about 5, 15 and 30 min; an offline phone also at once when the connection returns), then leaves it to the planner
+const TRANSIENT = ['timeout', 'overload', 'server', 'minute', 'network'], MAX_NET_TRIES = 8, BACKOFF_MIN = [5, 15, 30], BACKOFF_DROP_MIN = [0.25, 2, 10]; // a request that was cut while the phone is ONLINE (screen locked, tab asleep) is tried again within seconds, not after 5 minutes // slow / busy / offline Gemini: the app retries by itself (about 5, 15 and 30 min; an offline phone also at once when the connection returns), then leaves it to the planner
 /** At app start: a clip no take points to (older than an hour — the gap between storing the clip and making the take) is deleted; a take unprocessed for a week gives its clip up (its words stay). */
 export async function sweepClips(keys = audioKeys, now = Date.now(), queue = queued) {
   const list = (await keys()) || [], used = new Set([...read().flatMap(clipsOf), ...queue().map((x) => x.id)]); // a clip waiting for its upload to Drive (VA) is still in use
@@ -321,13 +322,15 @@ export function cardLines(x) {
 export const cancelTake = (id) => (getTake(id)?.state === 'processing' ? patch(id, { state: 'failed', lease: undefined, err: 'interrupted', dead: [...(getTake(id).dead || []), getTake(id).run].filter(Boolean) }) : getTake(id));
 /** 'Snimi ponovo' on a failed take: it becomes a waiting take again, so the new words are added to the old ones. */
 export function reopenTake(id) { const x = getTake(id); return x && x.state === 'failed' ? patch(id, { state: 'recorded', err: undefined, errMsg: undefined, errAt: undefined, errModel: undefined }) : x; }
+/** The i18n key of the short reason label for an error code (Detalji): never the raw English code. */
+export const codeLabelKey = (c) => (DICTS.sr['rc.code.' + c] ? 'rc.code.' + c : 'rc.code.other');
 /** The i18n key and values for the reason a take failed — the real reason, in plain words (limit with its reset time, retired model, overload, bad key…). */
 export function failReason(x) {
   const c = x?.err || '';
   if (c === 'short') return { key: 'rc.err.short' };
   if (c === 'ai') return { key: 'rc.err.ai' };
   if (c === 'interrupted') return { key: 'rc.err.interrupted' };
-  if (c === 'network') return { key: 'rc.err.offline' };
+  if (c === 'network') return x?.offline === false ? (x?.retryAt ? { key: 'rc.err.dropped', min: Math.max(1, Math.round((x.retryAt - Date.now()) / 60000)) } : { key: 'rc.err.droppedEnd' }) : { key: 'rc.err.offline' }; // online but the request was cut: say so, never 'no internet'
   if (c === 'overload') return x?.retryAt ? { key: 'rc.err.overload', min: Math.max(1, Math.round((x.retryAt - Date.now()) / 60000)) } : { key: 'rc.err.overloadEnd' }; // Google said so itself: not the planner's fault, and the text says when it tries again
   if (['timeout', 'server', 'minute'].includes(c)) return { key: x?.retryAt ? 'rc.err.slow' : 'rc.err.slowEnd' }; // the text only promises a retry that is really scheduled
   return { key: DICTS.sr['gem.e.' + c] ? 'gem.e.' + c : 'gem.e.server', time: x?.errAt, model: x?.errModel };

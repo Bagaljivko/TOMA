@@ -259,3 +259,8 @@ test('the network failing twice in a row stops the chain (no burning every model
   await assert.rejects(generate({ contents: [], generationConfig: {} }, { key: 'AIza-net-twice-xxxxxxxxxxxxxxxxxx', selection: 'auto', fetchFn: g.fetchFn, timing: { attempt: 200, total: 900 } }), (e) => e.code === 'network' || assert.fail('got ' + e.code));
   assert.equal(g.calls.length, 2, 'two calls, not the whole chain');
 });
+
+test('a network error says what happened (name + message of the fetch error, no content) and whether the device is offline', async () => {
+  mem.clear(); const g = POST(() => Promise.reject(new TypeError('Failed to fetch')));
+  await assert.rejects(generate({ contents: [], generationConfig: {} }, { key: 'AIza-net-detail-xxxxxxxxxxxxxxxxx', selection: 'auto', fetchFn: g.fetchFn, timing: { attempt: 200, total: 900 } }), (e) => e.code === 'network' && e.offline === false && /TypeError: Failed to fetch/.test(e.detail) || assert.fail(JSON.stringify([e.code, e.offline, e.detail])));
+});
