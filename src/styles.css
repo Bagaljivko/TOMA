@@ -1539,6 +1539,9 @@ html:has(body.viewer), body.viewer { height: auto; min-height: 100%; overflow: v
 @media (prefers-reduced-motion: reduce) { .rec-dot { animation: none; } }
 .rec-live { min-height: 72px; max-height: 26vh; overflow: auto; padding: 10px 12px; border: 1px solid var(--line-strong); border-radius: var(--r-xs); background: var(--surface); color: var(--text); white-space: pre-wrap; } .rec-live i { color: var(--text-2); font-style: normal; }
 .rec-sq { display: inline-block; flex: none; width: .6em; height: .6em; margin-right: .55em; border-radius: var(--r-xs); background: currentColor; } /* the small stop square before "Završi" */
+/* VM2: the one calm question after a long silence (a clear row above Gotovo; the big stop button stays the main thing) */
+.rec-ask { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin: 12px 0 0; padding: 12px; border: 1px solid var(--line-strong); border-radius: var(--r-row); background: var(--surface-2); color: var(--text); font-size: calc(16px * var(--ts)); }
+.rec-ask b { font-weight: 650; } .rec-ask-a { display: flex; gap: 8px; } .rec-ask .btn { min-height: 44px; }
 .rec-stop { position: sticky; bottom: 0; z-index: 2; width: 100%; min-height: 64px; margin-top: 12px; border-radius: var(--r-pill); font-size: calc(17px * var(--ts)); }
 .rec-ok { display: flex; align-items: center; gap: 10px; margin: 0 0 6px; font-size: calc(18px * var(--ts)); } .rec-ok .ic { color: var(--ok, var(--text)); }
 .rec-sheet .chip { min-height: 44px; } .rec-sheet .link { min-height: 44px; margin-top: 6px; }

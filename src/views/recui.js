@@ -22,6 +22,7 @@ import { createWakeLock } from '../wakelock.js';
 import { keepClips, nudgeRecs, fetchRecording } from '../recs.js';
 import { keepTranscript, keepFullText, transcriptOf } from '../transcripts.js';
 import { textDel } from '../store.js';
+import { createSilenceWatch } from '../silence.js';
 import { live } from '../cancel.js';
 import { authState } from '../auth.js';
 import { demoMode } from '../store.js';
@@ -34,6 +35,8 @@ const STUCK_S = 45; // a read never runs past 90 s: from 45 s the row says Googl
 const LANG = 'sr-RS'; // always Serbian — the planner is never asked (the transcript and summary are tolerant of Croatian / Bosnian speech)
 /** People the app already knows — for 'who was it with', matched on this device only (never sent to the model). */
 const people = () => [...all('group').filter((g) => g.contact).map((g) => ({ name: g.contact, groupId: g.id, kind: 'group' })), ...all('hotel').filter((h) => h.contact).map((h) => ({ name: h.contact, kind: 'hotel' })), ...all('staff').map((p) => ({ name: p.name, kind: 'staff' }))];
+/** VM2: the silence rules (20 s question, 60 s end, 9:00 warning, 10:00 cap); a local-only override lets the browser tests use seconds instead of minutes. */
+const silenceTiming = () => (typeof location !== 'undefined' && location.hostname === '127.0.0.1' ? local.get('rec-silence-ms', null) : null) || {};
 const deps = () => ({ onStep: () => window.dispatchEvent(new Event('toma-takes')), removeMany, text: { on: keepFullText, drop: (noteId) => textDel(noteId), keep: (noteId, text, o) => keepTranscript(noteId, text, { ...o, people: all('passenger', live(() => true)).map((p) => ({ firstName: p.firstName, lastName: p.lastName })) }) }, audio: { on: betterSpeechOn, get: audioGet, del: audioDel, keep: (keys, o) => { if (!authState().connected || demoMode()) return 0; const n = keepClips(keys, o); if (n) nudgeRecs(); return n; }, b64: blobToBase64, wav: toWav16k, log: logRoute }, glossary: glossaryOf({ groups: all('group'), hotels: all('hotel'), places: all('place'), agency: all('plan')[0]?.agency }), canSend: () => hasConsent() && !!geminiKey(), userName: local.get('user', null)?.name || '', generate, people: people(), update, getNote: (id) => get(id), groups: all('group').map((g) => ({ id: g.id, name: g.name })), plan: all('plan')[0] || {}, today: todayIso(), create, createMany, lang: 'sr', hasKey: () => !!geminiKey() });
 const copyText = async (x) => { try { await navigator.clipboard.writeText(markOut(x)); return true; } catch { return false; } };
 export function openMail(url) { // only ever called from a tap
@@ -224,14 +227,16 @@ const liveRec = new Set(); // takes whose recording sheet is open: the start-up 
 export async function startRecording({ groupId = null, takeId = null, parentId = null } = {}) {
   if (!speechCtor()) { toast(t('rc.noSupport'), { ms: 6000 }); callSummarySheet({ groupId }); return; }
   if (!(await ack())) return;
-  const rec = betterSpeechOn() && audioSupported() ? createRecorder() : null; // VB: the planner's own voice is kept next to the live text; if the microphone cannot be shared it simply stays off
-  let recStarted = false, buffer = '', interim = '', phase = 'listen', errCode = '', d = null, wl = createWakeLock(), id = takeId, base = takeId ? (getTake(takeId)?.text || '') : '';
+  let watch = null; /* VM2: the silence watch of this recording (levels from the recorder, words from the live dictation) */
+  const rec = betterSpeechOn() && audioSupported() ? createRecorder({ onLevel: (db) => watch?.level(db, Date.now()) }) : null; // VB: the planner's own voice is kept next to the live text; if the microphone cannot be shared it simply stays off
+  let asking = false, warned = false, recStarted = false, buffer = '', interim = '', phase = 'listen', errCode = '', d = null, wl = createWakeLock(), id = takeId, base = takeId ? (getTake(takeId)?.text || '') : '';
   const s = sheet({ title: t('rc.btn'), size: 'sm', className: 'rec-sheet', body: '<div data-rec-body></div>', actions: [] });
   s.el.querySelector('.sheet-f')?.remove();
   // Option 1 (user, 2026-12-01): × keeps the recording exactly like Esc, the backdrop and a swipe do; deleting happens only from the call card
   const host = s.body.querySelector('[data-rec-body]'), hintOn = showLiveHint(local.get('rec-count', 0)); // the hint is for the first 10 recordings only
   function draw() {
     if (phase === 'listen') host.innerHTML = `<p class="rec-state"><span class="rec-dot"></span><span class="rec-word" aria-live="polite">${esc(t('rc.listening'))}</span><span class="rec-time" data-time aria-live="off">${clock()}</span></p><div class="rec-live" data-live aria-live="off">${esc(buffer)} <i>${esc(interim)}</i></div>${hintOn ? `<p class="hint">${esc(t('rc.liveHint'))}</p>` : ''}
+      ${asking ? `<div class="rec-ask" data-ask role="alert"><b>${esc(t('rc.silence.q'))}</b><span class="rec-ask-a"><button type="button" class="btn primary small" data-ask-end>${esc(t('rc.silence.end'))}</button><button type="button" class="btn small" data-ask-go>${esc(t('rc.silence.go'))}</button></span></div>` : ''}${warned ? `<p class="note" data-cap-warn>${icon('info')}<span>${esc(t('rc.cap.warn'))}</span></p>` : ''}
       <button type="button" class="btn primary rec-stop" data-stop><span class="rec-sq" aria-hidden="true"></span>${esc(t('rc.stop'))}</button>`;
     else host.innerHTML = `<p class="note">${icon('info')}<span>${esc(phase === 'empty' ? t('rc.heard') : t('rc.err.' + errCode))}</span></p>
       <div class="nt-foot"><button type="button" class="btn" data-type>${esc(t('rc.type'))}</button><button type="button" class="btn primary" data-again>${esc(t('rc.again'))}</button></div>`;
@@ -246,13 +251,22 @@ export async function startRecording({ groupId = null, takeId = null, parentId =
     if (id) rec?.link?.({ take: id, group: groupId || '', trip: currentTripId() }); // a recovery joins the audio to these words
   }
   function begin() {
-    t0 = Date.now(); clearInterval(tick); tick = setInterval(() => { const el = host.querySelector('[data-time]'); if (el) el.textContent = clock(); }, 1000);
+    t0 = Date.now(); clearInterval(tick); asking = false; warned = false; watch = createSilenceWatch(silenceTiming(), t0);
+    tick = setInterval(() => { const el = host.querySelector('[data-time]'); if (el) el.textContent = clock(); if (phase === 'listen') for (const e of watch.tick(Date.now())) onSilence(e); }, 1000);
     phase = 'listen'; interim = ''; errCode = ''; buffer = ''; base = id ? (getTake(id)?.text || '') : base; draw();
-    d = createDictation({ lang: LANG, onFinal: (x) => { buffer = appendSpoken(buffer, x); interim = ''; commit(buffer); live(); }, onInterim: (x) => { if (x) { interim = x; live(); } }, // an empty interim only means "the engine stopped": the grey words are kept
+    d = createDictation({ lang: LANG, onFinal: (x) => { watch?.heard(Date.now()); buffer = appendSpoken(buffer, x); interim = ''; commit(buffer); live(); }, onInterim: (x) => { if (x) { watch?.heard(Date.now()); interim = x; live(); } }, // an empty interim only means "the engine stopped": the grey words are kept
       onError: (c) => { if (c === 'network' && rec && recStarted && phase === 'listen') { const el = host.querySelector('[data-live]'); if (el) el.innerHTML = `<i>${esc(t('rc.audioOnly'))}</i>`; return; } /* no internet for the speech engine: the recording goes on and is processed when the network is back */ errCode = c; const heard = wordCount(appendSpoken(buffer, interim)) >= 2; if (heard || (rec && recStarted)) { finish(true); /* the dictation failed but the recording may have it all */ if (heard) toast(t('rc.err.' + (c === 'max' ? 'max' : 'failed'))); } else { clearInterval(tick); wl.release(); phase = 'error'; draw(); } } });
     d.start(); wl.acquire(); if (rec && !recStarted) { recStarted = true; rec.start(); } // the screen stays on while listening (the phone's timeout would stop the recognition)
   }
   const live = () => { const el = host.querySelector('[data-live]'); if (el) { el.innerHTML = `${esc(buffer)} <i>${esc(interim)}</i>`; el.scrollTop = el.scrollHeight; } };
+  /** VM2: what the silence watch found. A question after ~20 s of silence (with a vibration), the end after ~60 s unanswered, a warning at 9:00 and the end at 10:00 — everything said is kept each time. */
+  function onSilence(e) {
+    if (phase !== 'listen') return;
+    if (e === 'prompt') { asking = true; try { navigator.vibrate?.([200, 100, 200]); } catch { /* no vibration */ } draw(); }
+    else if (e === 'giveup') { toast(t('rc.silence.done'), { ms: 5000 }); finish(true); }
+    else if (e === 'warn') { warned = true; draw(); }
+    else if (e === 'cap') { toast(t('rc.cap.end'), { ms: 6000 }); finish(true); }
+  }
   async function finish(auto = false) { // 'Gotovo' (auto) → straight on to the notes; closing the sheet only saves the words. Everything said, grey words included, is on the device (read BEFORE the engine is stopped)
     if (phase === 'done' || phase === 'closing') return; // a second tap on Gotovo while the sheet closes
     const spoken = appendSpoken(buffer, interim); clearInterval(tick); d?.stop(); wl.release(); phase = 'closing';
@@ -268,6 +282,8 @@ export async function startRecording({ groupId = null, takeId = null, parentId =
   }
   host.addEventListener('click', async (e) => {
     if (e.target.closest('[data-stop]')) { finish(true); return; }
+    if (e.target.closest('[data-ask-end]')) { finish(true); return; }
+    if (e.target.closest('[data-ask-go]')) { asking = false; watch?.answered(Date.now()); draw(); return; }
     if (e.target.closest('[data-again]')) { begin(); return; }
     if (e.target.closest('[data-type]')) { s.close(); callSummarySheet({ groupId }); return; }
   });
