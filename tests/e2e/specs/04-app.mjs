@@ -731,15 +731,16 @@ await t('sheets: auto-focus never steals focus from a field you already clicked 
 await t('intro exit: a gentle zoom and blur as it leaves (approved by the user); a plain fade with reduced motion', { ...PHONE }, async (page, ctx) => {
   await page.goto(srv.base + '?intro=1#/pregled');
   await page.locator('#boot.play').waitFor();
-  await page.locator('#boot').click(); // tap ends it
-  const st = await page.waitForFunction(() => { const b = document.querySelector('#boot.out'); if (!b) return null; const c = getComputedStyle(b); return { tr: c.transitionProperty, op: c.opacity }; }, null, { timeout: 3000 }).then((h) => h.jsonValue());
+  const tapBoot = async (p) => { const b = await p.locator('#boot').boundingBox(); await p.touchscreen.tap(b.x + b.width / 2, b.y + b.height / 2); }; // a real tap at once: .click() first waits for the zooming intro to hold still, and under load the ~2 s intro had already left on its own (flaky)
+  await tapBoot(page); // tap ends it
+  const st = await page.waitForFunction(() => { const b = document.querySelector('#boot.out'); if (!b) return null; const c = getComputedStyle(b); return { tr: c.transitionProperty, op: c.opacity }; }, null, { timeout: 10000 }).then((h) => h.jsonValue());
   expect(/transform/.test(st.tr) && /filter/.test(st.tr), 'zoom and blur on exit: ' + st.tr);
   const rm = await ctx.browser().newContext({ ...devices['iPhone 13'], reducedMotion: 'reduce', serviceWorkers: 'block' });
   const p2 = await rm.newPage();
   await p2.goto(srv.base + '?intro=1#/pregled');
   await p2.locator('#boot.play').waitFor();
-  await p2.locator('#boot').click();
-  const t2 = await p2.waitForFunction(() => { const b = document.querySelector('#boot.out'); return b ? getComputedStyle(b).transform : null; }, null, { timeout: 3000 }).then((h) => h.jsonValue());
+  await tapBoot(p2);
+  const t2 = await p2.waitForFunction(() => { const b = document.querySelector('#boot.out'); return b ? getComputedStyle(b).transform : null; }, null, { timeout: 10000 }).then((h) => h.jsonValue());
   expect(t2 === 'none', 'reduced motion: no zoom');
   await rm.close();
 });
