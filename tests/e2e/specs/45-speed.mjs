@@ -1,7 +1,10 @@
 // Speed release: a screen that nothing changed for keeps its drawing, a change to a type it never read does not redraw it, the Rute map keeps unchanged pins.
 import { t, expect, srv, PHONE, DESK } from '../lib.mjs';
 
-const boot = async (page, h) => { await page.goto(srv.base + h); await page.waitForFunction(() => window.__toma?.store.all('group').length); await page.waitForTimeout(600); };
+/* The screens' draw key contains the CLOCK MINUTE on purpose ("pre 5 min" texts stay right), so a minute that turns between the first drawing and the return is a correct redraw, not a bug — it made
+   this spec fail about 1 run in 8 (traced: the redraw came through the key, the minute differed). Start only when at least 20 s of the minute are left, so the whole sequence stays inside one minute. */
+const minuteRoom = async (s = 20) => { const left = 60000 - (Date.now() % 60000); if (left < s * 1000) await new Promise((r) => setTimeout(r, left + 300)); };
+const boot = async (page, h) => { await minuteRoom(); await page.goto(srv.base + h); await page.waitForFunction(() => window.__toma?.store.all('group').length); await page.waitForTimeout(600); };
 const mark = (page, sel) => page.evaluate((s) => { const e = document.querySelector(s); if (e) e.dataset.kept = '1'; return !!e; }, sel);
 const kept = (page, sel) => page.evaluate((s) => document.querySelector(s)?.dataset.kept === '1', sel);
 

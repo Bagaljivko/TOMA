@@ -40,7 +40,7 @@ await t('branding (N8): logo made small on this device, colour from the fixed se
   expect(small.n <= 2800 && small.w <= 64 && small.w > small.h, 'logo made small on the device, wide shape kept: ' + JSON.stringify(small));
   await sh.locator('[data-sw=blue]').click();
   expect(await sh.locator('[data-sw=blue]').getAttribute('aria-checked') === 'true' && await sh.locator('[data-sw=toma]').getAttribute('aria-checked') === 'false', 'one colour chosen');
-  expect((await sh.locator('[data-sw=blue]').boundingBox()).height >= 44, 'swatches are 44 px targets');
+  expect(await sh.locator('[data-sw=blue]').evaluate((e) => e.offsetHeight) >= 44, 'swatches are 44 px targets'); // layout height, not the drawn box: a just-tapped swatch can still be :active / animating (scale < 1) for a moment on a busy machine
   await sh.getByRole('button', { name: 'Sačuvaj' }).click();
   const plan = await page.evaluate(() => window.__toma.store.all('plan')[0]);
   expect(plan.agencyColor === 'blue' && plan.agencyLogo.startsWith('data:image/') && !plan.brandDriver, 'saved on the plan');

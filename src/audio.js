@@ -1,6 +1,7 @@
 // VB — "Bolje prepoznavanje govora": the planner's OWN voice is recorded next to the live dictation (MediaRecorder, chunks every ~5 s kept in memory), and on "Gotovo"
 // the recording goes to Gemini (with the one consent) for a verbatim transcript plus the notes in one call; the live dictation text is the automatic fallback.
 // Everything here is defensive: a refused microphone, a browser without MediaRecorder or a failed conversion never breaks dictation — the take simply has no audio.
+import { levelDb } from './silence.js';
 import { local } from './store.js';
 import { realPersist, newSid } from './recovery.js';
 
@@ -12,12 +13,14 @@ export const pickMime = (MR = globalThis.MediaRecorder) => MIMES.find((m) => MR?
 export const audioSupported = (nav = globalThis.navigator, MR = globalThis.MediaRecorder) => !!(nav?.mediaDevices?.getUserMedia && MR);
 
 /** The recorder. start() → true when recording (false: no mic / not allowed / unsupported — dictation goes on without audio); stop() → { blob, mime, ms } | null. */
-export function createRecorder({ nav = globalThis.navigator, MR = globalThis.MediaRecorder, timeslice = 5000, now = () => Date.now(), stopTimeout = 3000, persist = realPersist } = {}) {
-  let stream = null, mr = null, chunks = [], t0 = 0, mime = '', done = null, starting = null, aborted = false, sid = '', n = 0;
+export function createRecorder({ nav = globalThis.navigator, MR = globalThis.MediaRecorder, timeslice = 5000, now = () => Date.now(), stopTimeout = 3000, persist = realPersist, onLevel = null } = {}) {
+  let lvlT = null, actx = null, stream = null, mr = null, chunks = [], t0 = 0, mime = '', done = null, starting = null, aborted = false, sid = '', n = 0;
   // VA2: every chunk is also written to the audio store as it comes, so a page killed mid-call leaves the call recoverable (src/recovery.js)
   const live = (on) => { try { if (on) (globalThis.__tomaRecLive ||= new Set()).add(sid); else globalThis.__tomaRecLive?.delete(sid); } catch { /* no globals */ } };
   const drop = () => { if (!sid) return; const s = sid; live(false); sid = ''; try { return persist?.discard?.(s); } catch { /* ignore */ } };
-  const release = () => { try { stream?.getTracks().forEach((t) => t.stop()); } catch { /* gone */ } stream = null; };
+  const release = () => { clearInterval(lvlT); lvlT = null; try { actx?.close(); } catch { /* gone */ } actx = null; try { stream?.getTracks().forEach((t) => t.stop()); } catch { /* gone */ } stream = null; };
+  /** VM2: the sound level of the same stream every ~100 ms (silence prompt). Never breaks the recording: no AudioContext, no analyser or any error just means no levels. */
+  const watchLevel = () => { if (!onLevel) return; try { const AC = globalThis.AudioContext || globalThis.webkitAudioContext; if (!AC || !stream) return; actx = new AC(); const an = actx.createAnalyser(); an.fftSize = 1024; actx.createMediaStreamSource(stream).connect(an); const buf = new Float32Array(an.fftSize); lvlT = setInterval(() => { try { an.getFloatTimeDomainData(buf); onLevel(levelDb(buf)); } catch { /* skip this reading */ } }, 100); } catch { clearInterval(lvlT); lvlT = null; } };
   return {
     start() {
       aborted = false;
@@ -29,7 +32,7 @@ export function createRecorder({ nav = globalThis.navigator, MR = globalThis.Med
           mime = pickMime(MR); mr = new MR(stream, mime ? { mimeType: mime } : undefined); chunks = []; t0 = now();
           sid = newSid(); n = 0; live(true); try { persist?.begin?.({ sid, mime }); } catch { /* the recording goes on */ }
           mr.ondataavailable = (e) => { if (e.data && e.data.size) { chunks.push(e.data); const s = sid; if (s) try { Promise.resolve(persist?.chunk?.(s, n++, e.data)).catch(() => {}); } catch { /* ignore */ } } };
-          mr.start(timeslice); return true;
+          mr.start(timeslice); watchLevel(); return true;
         } catch { release(); mr = null; return false; }
       })();
       return starting;

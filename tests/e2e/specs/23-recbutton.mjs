@@ -464,7 +464,7 @@ await t('VA2: a call interrupted mid-recording (the page is killed, no Gotovo) i
   await page.locator('.toast').filter({ hasText: 'Prekinut snimak' }).first().waitFor({ timeout: 3000 }).catch(() => {});
 });
 
-await t('MI.15 r3: the cleaned text of an audio-route call is kept ON THIS PHONE ONLY, hidden behind "Ceo tekst snimka" on the call card; the Settings switch turns it off; archiving the trip removes it', { ...PHONE }, async (page) => {
+await t('MI.15 r3: the cleaned text of an audio-route call is kept ON THIS PHONE ONLY, hidden behind "Ceo tekst snimka" on the call card (VM1 variant: it stays visible there) and "Obradi ponovo" can use it when the recording is gone; archiving the trip removes it', { ...PHONE }, async (page) => {
   const log = await setup(page, { ack: true, gem: 'audio', audio: true });
   await boot(page);
   const call = async () => {
@@ -479,10 +479,20 @@ await t('MI.15 r3: the cleaned text of an audio-route call is kept ON THIS PHONE
   expect(!JSON.stringify(await recs(page, 'note')).includes('direktorkom škole. Obećao') && !JSON.stringify(await queue(page)).includes('Obećao sam da ću do petka'), 'it is NOT on the synced note record and the take keeps no raw words');
   const row = await page.locator('[data-take-row].ready').first().innerText();
   expect(!/Ceo tekst snimka|Obećao sam/.test(row), 'never on a row');
-  const c = await openCard(page); await c.locator('details.rc-tx').waitFor();
+  const c = await openCard(page); await page.waitForTimeout(600);
+  await c.locator('details.rc-tx').waitFor();
   expect(await c.locator('details.rc-tx').count() === 1 && !(await c.locator('.rc-txt').isVisible()), 'one collapsed line on the card');
   await c.locator('details.rc-tx summary').click(); expect(/Obećao sam da ću do petka/.test(await c.locator('.rc-txt').innerText()), 'opening it shows the text');
-  await page.locator('.sheet [data-close]').last().click();
+  expect(await c.locator('[data-card-act=reprocess]').count() === 1, 'with no recording kept but the hidden text, "Obradi ponovo" is offered');
+  // VM1: "Obradi ponovo" with only the hidden text: the call is made again from it (the text route), replaces the old one, and the new note keeps the hidden text too
+  const oldNote = (await recs(page, 'note'))[0].id;
+  await page.locator('.sheet-f .btn', { hasText: /Još|Više|Ostalo/ }).first().click(); await c.locator('[data-card-act=reprocess]').click();
+  await page.getByRole('button', { name: 'Obradi ponovo iz snimka' }).last().click();
+  await page.waitForFunction((id) => { const n = window.__toma.store.all('note'); return n.length === 1 && n[0].id !== id; }, oldNote, { timeout: 15000 });
+  const tx2 = await texts();
+  expect(tx2.length === 1 && tx2[0].id !== oldNote && /direktorkom/.test(tx2[0].t), 'the replacing note holds the hidden text, the old one is gone: ' + JSON.stringify(tx2.map((x) => x.id)));
+  expect((await queue(page)).filter((x) => x.state === 'ready').length === 1, 'one call, the old one replaced');
+  await page.waitForTimeout(400); if (await page.locator('.sheet:visible').count()) await page.keyboard.press('Escape'); // (the reprocess may already have closed the card)
   // there is no switch any more (user: "Keep the whole text, why would that be a settings?"): an old 'off' flag changes nothing, the next call keeps its text too
   await page.evaluate(() => localStorage.setItem('toma-keep-text', 'false'));
   await call(); expect((await texts()).length === 2, 'an old off flag is ignored: the second call stored its text');
@@ -493,13 +503,13 @@ await t('MI.15 r3: the cleaned text of an audio-route call is kept ON THIS PHONE
   expect(true, 'archived: gone');
 });
 
-await t('VA2: "Obradi ponovo iz snimka" — the kept recording becomes a NEW call that replaces the old one (note, tasks, take) once it is ready; the card offers it only for a kept recording', { ...PHONE }, async (page) => {
+await t('VA2: "Obradi ponovo iz snimka" — the kept recording becomes a NEW call that replaces the old one (note, tasks, take) once it is ready; the card offers it for a kept recording, or — when the recording is gone — for the hidden text', { ...PHONE }, async (page) => {
   const log = await setup(page, { ack: true, gem: 'audio', audio: true });
   await boot(page);
   await page.locator('.v-reci-tomi [data-rec]:visible').first().click(); const rs = page.locator('.rec-sheet'); await rs.locator('[data-stop]').waitFor();
   await say(page, [[SAID, true]]); await page.waitForTimeout(1500); await rs.locator('[data-stop]').click(); await rs.waitFor({ state: 'detached' });
   await page.waitForFunction(() => document.querySelector('[data-take-row].ready'), null, { timeout: 8000 });
-  let c = await openCard(page); expect(await c.locator('[data-card-act=reprocess]').count() === 0, 'not kept → not offered');
+  let c = await openCard(page); await page.waitForTimeout(600); expect(await c.locator('[data-card-act=reprocess]').count() === 1, 'no recording kept but the hidden text is → offered (VM1: it redoes the call from that text)');
   await page.locator('.sheet [data-close]').last().click(); await page.locator('.rec-card').waitFor({ state: 'detached' });
   const old = (await recs(page, 'note'))[0], oldTake = (await queue(page))[0], oldTasks = (await recs(page, 'task')).map((x) => x.id);
   // the recording is still waiting on this phone (as it is until Drive has it): mark the call kept and queue its clip
