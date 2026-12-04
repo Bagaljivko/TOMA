@@ -77,7 +77,7 @@ test('parseCall: the topic and the question count only when the planner\'s own w
 test('a call with a topic: the letter opens with it, the subject carries it, the question closes it, the take keeps only the safe hook — and still ONE request', async () => {
   const w = world(ANSWER), r = await processTake(addTake({ text: SAID }).id, w.deps);
   assert.equal(r.state, 'ready'); assert.equal(w.count(), 1, 'one generateContent per memo');
-  assert.ok(r.letter.body.split('\n')[2] === `Hvala Vam na razgovoru o ${TOPIC}.`, r.letter.body); assert.ok(r.letter.body.includes(`Kad budete u prilici, molim Vas da nam javite ${ASK}.`), r.letter.body); assert.ok(!r.letter.body.includes('• Ekskurzija na Zlatarsko jezero'), 'the topic is not said twice');
+  assert.ok(r.letter.body.split('\n')[2] === `Hvala Vam na razgovoru o ${TOPIC}.`, r.letter.body); assert.ok(r.letter.body.includes('Kao što smo dogovorili, šaljemo cenu prevoza.') && !r.letter.body.includes('molim Vas da nam javite'), 'the ask (april ili maj) is already in the confirm list, so it is NOT asked again; the one promise closes it: ' + r.letter.body); assert.ok(!r.letter.body.includes('• Ekskurzija na Zlatarsko jezero'), 'the topic is not said twice');
   assert.equal(r.letter.subject, 'Hvala na razgovoru o ekskurziji na Zlatarsko jezero');
   assert.deepEqual(r.hook, { topic: TOPIC, ask: ASK });
 });
@@ -91,4 +91,13 @@ test('never an unverified closing: a question the planner did not say (made-up q
   const fake = { ...ANSWER, promised: [], ask: 'da li želite besplatan doručak', askQuote: 'ovo nije rečeno ni na jednom mestu' };
   const r = await processTake(addTake({ text: SAID }).id, world(fake).deps);
   assert.equal(r.state, 'ready'); assert.ok(r.letter.body.includes('Za sva dodatna pitanja stojim Vam na raspolaganju.') && !r.letter.body.includes('besplatan'), r.letter.body);
+});
+
+test('the question close never repeats the confirm list: an ask that is already listed → the one-promise close or the generic one; an ask that is NOT listed → the question', () => {
+  const listed = composeBody({ discussed: ['Razgovarali smo.'], toConfirm: ['Potvrda termina: april ili maj.'], topic: TOPIC, ask: ASK }, 'sr');
+  assert.ok(!listed.includes('molim Vas da nam javite') && listed.includes('Za sva dodatna pitanja stojim Vam na raspolaganju.'), listed);
+  const withPromise = composeBody({ discussed: ['Razgovarali smo.'], promised: ['Šaljemo ponudu.'], toConfirm: ['Potvrda termina: april ili maj.'], topic: TOPIC, ask: ASK }, 'sr');
+  assert.ok(withPromise.includes('Kao što smo dogovorili, šaljemo ponudu.') && !withPromise.includes('molim Vas da nam javite'), withPromise);
+  const sameWords = composeBody({ discussed: ['Razgovarali smo.'], toConfirm: ['Tačan broj dece.'], topic: TOPIC, ask: 'tačan broj dece' }, 'sr'); assert.ok(!sameWords.includes('molim Vas da nam javite'), 'the same thing in other words is still the same thing');
+  const other = composeBody({ discussed: ['Razgovarali smo.'], toConfirm: ['Tačan broj dece.'], topic: TOPIC, ask: ASK }, 'sr'); assert.ok(other.includes(`Kad budete u prilici, molim Vas da nam javite ${ASK}.`), 'a question that is not in the list is asked');
 });

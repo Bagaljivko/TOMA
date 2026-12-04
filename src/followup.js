@@ -244,8 +244,10 @@ export function composeBody({ greeting = '', discussed = [], promised = [], toCo
   else L.push('', x('fu.confirmGeneric'));
   /* the close (user, 2026-12-04): "generic is good when there is no other option; if there is something better based on the call, use that" — the ONE question the client was asked (verified, privacy-guarded),
      else the ONE thing the agency promised (only when exactly one, so nothing arbitrary is picked), else the generic line. Never an unverified sentence. */
+  const askStems = ask ? stems(ask) : [], covered = askStems.length > 0 && toConfirm.some((c) => { const cs = stems(c); return askStems.filter((w) => cs.includes(w)).length / askStems.length >= 0.6; }); /* the question the e-mail already lists under "potvrdite sledeće" is not asked twice */
+  const askClose = ask && !covered;
   const one = promised.length === 1 ? safeLine(promised[0], { max: 120, loose: true }) : '';
-  L.push('', intro ? x('fu.close') : ask ? x('fu.closeAsk').replace('{ask}', ask) : one ? x('fu.closePromise').replace('{item}', one.charAt(0).toLowerCase() + one.slice(1)) : x('fu.close')); // FU.2: the close is the next step — after a confirm list a soft "as soon as you confirm", the one question when there is no list, else the generic line
+  L.push('', intro ? x('fu.close') : askClose ? x('fu.closeAsk').replace('{ask}', ask) : one ? x('fu.closePromise').replace('{item}', one.charAt(0).toLowerCase() + one.slice(1)) : x('fu.close')); // FU.2: the close is the next step — after a confirm list a soft "as soon as you confirm", the one question when there is no list, else the generic line
   if (notOffer) L.push(x('fu.notOffer'));
   L.push('', x('fu.regards')); // the draft ends exactly here (user, 2026-12-03): no name, no agency, no placeholder — the planner signs in the mail program
   return L.join('\n');
