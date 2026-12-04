@@ -3,6 +3,11 @@
 - **Roadmap first:** read `.toma/roadmap.json` at the start of every session — the ordered plan, the user's decisions and what we
   do NOT build. Keep it updated (status, decisions). Never delete, reorder or rewrite items without the user's OK; outside
   input and new ideas are appended as `proposed`. Anything that should move earlier is a recommendation for the user.
+- **Cookbook check (user rule, 2026-12-04):** At the start of every session, check the Cookbook's CHANGELOG.md for anything
+  new since your last check, and tell me if something applies here before starting work.
+  (The Cookbook is the private repo `Bagaljivko/Cookbook`; in a cloud session attach it with the add-repository tool and
+  clone it. The last check is recorded in `.toma/cookbook-check.json` — the Cookbook commit and the newest CHANGELOG line
+  seen; update it after each check. The Cookbook gives ideas only; it never overrides this file or the roadmap.)
 - **"All agents run a check" / "svi agenti — provera":** run every agent in `.claude/agents/` in parallel (read-only: product,
   designer, QA, agency expert, tech & privacy, integrations & legal, voice & language, UX), merge their reports, append ideas to the roadmap as `proposed`, list confirmed
   bugs as fixes (fail-first tests), and give the user a short summary of what needs their decision. See `agent_check` in the roadmap.

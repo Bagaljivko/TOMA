@@ -1,0 +1,11 @@
+{
+  "about": "Last check of the Cookbook (Bagaljivko/Cookbook) CHANGELOG.md, per the CLAUDE.md rule. Update after each check.",
+  "checked_at": "2026-12-04T08:15:00Z",
+  "checked_by": "orchestrator",
+  "cookbook_commit": "024018e",
+  "newest_line_seen": "2026-12-04 · Changed Claude Code practice: [testing](claude-code/testing.md) — added \"Fast but safe\"",
+  "applies_here": [
+    "PRINCIPLES.md 'Personal apps vs business tools' — told the user; no change (all new work is parked, architecture is the user's call)",
+    "claude-code/testing.md 'Fast but safe' (area tests derived from code coverage) — told the user; matches TOMA's rules except the coverage-map idea, which would be a new proposal"
+  ]
+}
