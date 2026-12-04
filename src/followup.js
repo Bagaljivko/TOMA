@@ -10,6 +10,7 @@
 //  • Greeting and sign-off are typed by the planner (declension of names is never guessed). Links are stripped; model text never reaches
 //    innerHTML or a mailto header.
 // Pure functions over plain data — unit-tested; the screen is views/callui.js.
+import { safeLine } from './fuhook.js';
 import { GeminiError } from './gemini.js';
 import { toLatin } from './translit.js';
 import { DICTS } from './i18n.js';
@@ -241,7 +242,10 @@ export function composeBody({ greeting = '', discussed = [], promised = [], toCo
   if (promised.length) L.push('', x('fu.promised'), ...bullets(promised));
   if (toConfirm.length) L.push('', x(toConfirm.length === 1 ? 'fu.confirm1' : 'fu.confirm'), ...bullets(toConfirm)); // one item: a plain heading
   else L.push('', x('fu.confirmGeneric'));
-  L.push('', intro || !(topic || ask) ? x('fu.close') : toConfirm.length ? x('fu.closeNext') : ask ? x('fu.closeAsk').replace('{ask}', ask) : x('fu.close')); // FU.2: the close is the next step — after a confirm list a soft "as soon as you confirm", the one question when there is no list, else the generic line
+  /* the close (user, 2026-12-04): "generic is good when there is no other option; if there is something better based on the call, use that" — the ONE question the client was asked (verified, privacy-guarded),
+     else the ONE thing the agency promised (only when exactly one, so nothing arbitrary is picked), else the generic line. Never an unverified sentence. */
+  const one = promised.length === 1 ? safeLine(promised[0], { max: 120, loose: true }) : '';
+  L.push('', intro ? x('fu.close') : ask ? x('fu.closeAsk').replace('{ask}', ask) : one ? x('fu.closePromise').replace('{item}', one.charAt(0).toLowerCase() + one.slice(1)) : x('fu.close')); // FU.2: the close is the next step — after a confirm list a soft "as soon as you confirm", the one question when there is no list, else the generic line
   if (notOffer) L.push(x('fu.notOffer'));
   L.push('', x('fu.regards')); // the draft ends exactly here (user, 2026-12-03): no name, no agency, no placeholder — the planner signs in the mail program
   return L.join('\n');

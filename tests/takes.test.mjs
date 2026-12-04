@@ -377,7 +377,7 @@ test('mejl: the subject names the group when it is known; one item to confirm ge
   assert.match(r.letter.subject, /^Hvala na razgovoru — OŠ Vuk$/);
   const { composeBody } = await import('../src/followup.js');
   const one = composeBody({ toConfirm: ['Imena dece.'] }), two = composeBody({ toConfirm: ['Imena dece.', 'Broj učenika.'] });
-  assert.match(one, /Molim Vas da potvrdite sledeće:\n• Imena dece/); assert.doesNotMatch(one, /kao i naš sledeći korak/); assert.match(two, /sledeće, kao i naš sledeći korak/);
+  assert.match(one, /Molim Vas da potvrdite sledeće:\n• Imena dece/); assert.doesNotMatch(one, /kao i naš sledeći korak/); assert.match(two, /Molim Vas da potvrdite sledeće:\n/); assert.doesNotMatch(two, /kao i naš sledeći korak/); /* user decision 2026-12-04: the confirm heading is just "Molim Vas da potvrdite sledeće:" (the duplicate "sledeći korak" is gone) */
 });
 
 // v0.28.2 — slow / busy / offline Gemini: plain words, and the app retries by itself (1, 3, 10 min)

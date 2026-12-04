@@ -48,8 +48,13 @@ test('the e-mail: opens with the call\'s topic, a line that only repeats the top
   const w = composeBody({ discussed: ['Ekskurzija na Zlatarsko jezero.', 'Razgovarali smo o programu.'], toConfirm: ['Potvrda termina.'], topic: TOPIC, ask: ASK }, 'sr');
   assert.equal(w.split('\n')[2], `Hvala Vam na razgovoru o ${TOPIC}.`, w);
   assert.ok(!w.includes('• Ekskurzija na Zlatarsko jezero.') && w.includes('• Razgovarali smo o programu.'), 'the line that only restates the topic is dropped, another stays');
-  assert.ok(w.includes('Čim potvrdite navedeno, šaljemo Vam sledeći korak.') && !/odmah/.test(w), 'after a confirm list: the soft close, no promise of "odmah"'); assert.ok(w.endsWith('Srdačan pozdrav,'));
-  const noList = composeBody({ discussed: ['Razgovarali smo o programu.'], topic: TOPIC, ask: ASK }, 'sr'); assert.ok(noList.includes(`Kad budete u prilici, molim Vas da nam javite ${ASK}.`), 'with no confirm list the close is the one question');
+  assert.ok(w.includes('Molim Vas da potvrdite sledeće:\n') && !/sledeći korak/.test(w), 'the confirm heading is plain, no repeated "sledeći korak"');
+  assert.ok(w.includes(`Kad budete u prilici, molim Vas da nam javite ${ASK}.`), 'the close is the ONE question the client was asked (verified + guarded)'); assert.ok(w.endsWith('Srdačan pozdrav,'));
+  const one = composeBody({ discussed: ['Razgovarali smo o programu.'], promised: ['Šaljemo cenu prevoza.'], topic: TOPIC }, 'sr'); assert.ok(one.includes('Kao što smo dogovorili, šaljemo cenu prevoza.'), 'no question: the ONE promise of the agency closes it (a price WORD is fine here, it is already in the body): ' + one);
+  const two = composeBody({ discussed: ['Razgovarali smo o programu.'], promised: ['Šaljemo ponudu.', 'Šaljemo program.'], topic: TOPIC }, 'sr'); assert.ok(two.includes('Za sva dodatna pitanja stojim Vam na raspolaganju.'), 'two promises: nothing arbitrary is picked — the generic close');
+  const amount = composeBody({ discussed: ['Razgovarali smo o programu.'], promised: ['Šaljemo ponudu od 330 evra.'], topic: TOPIC }, 'sr'); assert.ok(amount.includes('Za sva dodatna pitanja stojim Vam na raspolaganju.') && !amount.includes('Kao što smo dogovorili'), 'an amount never becomes the close: the generic line');
+  const none = composeBody({ discussed: ['Razgovarali smo o programu.'] }, 'sr'); assert.ok(none.includes('Za sva dodatna pitanja stojim Vam na raspolaganju.'), 'nothing better → the generic line');
+  const noList = composeBody({ discussed: ['Razgovarali smo o programu.'], topic: TOPIC, ask: ASK }, 'sr');
   assert.ok(base.includes('Hvala Vam na izdvojenom vremenu i razgovoru.') && base.includes('Za sva dodatna pitanja stojim Vam na raspolaganju.'), 'the generic text is unchanged without a hook');
 });
 
@@ -72,7 +77,7 @@ test('parseCall: the topic and the question count only when the planner\'s own w
 test('a call with a topic: the letter opens with it, the subject carries it, the question closes it, the take keeps only the safe hook — and still ONE request', async () => {
   const w = world(ANSWER), r = await processTake(addTake({ text: SAID }).id, w.deps);
   assert.equal(r.state, 'ready'); assert.equal(w.count(), 1, 'one generateContent per memo');
-  assert.ok(r.letter.body.split('\n')[2] === `Hvala Vam na razgovoru o ${TOPIC}.`, r.letter.body); assert.ok(r.letter.body.includes('Čim potvrdite navedeno, šaljemo Vam sledeći korak.'), r.letter.body); assert.ok(!r.letter.body.includes('• Ekskurzija na Zlatarsko jezero'), 'the topic is not said twice');
+  assert.ok(r.letter.body.split('\n')[2] === `Hvala Vam na razgovoru o ${TOPIC}.`, r.letter.body); assert.ok(r.letter.body.includes(`Kad budete u prilici, molim Vas da nam javite ${ASK}.`), r.letter.body); assert.ok(!r.letter.body.includes('• Ekskurzija na Zlatarsko jezero'), 'the topic is not said twice');
   assert.equal(r.letter.subject, 'Hvala na razgovoru o ekskurziji na Zlatarsko jezero');
   assert.deepEqual(r.hook, { topic: TOPIC, ask: ASK });
 });
@@ -80,4 +85,10 @@ test('a topic that names someone the planner knows never reaches the letter or t
   const named = { ...ANSWER, topic: 'ekskurziji za Anu Jović', topicQuote: 'o ekskurziji na Zlatarsko jezero za šesti' };
   const w = world(named, { people: [{ name: 'Ana Jović', kind: 'group' }] }), r = await processTake(addTake({ text: SAID }).id, w.deps);
   assert.equal(r.state, 'ready'); assert.ok(!r.letter.body.includes('Jović') && r.letter.body.includes('Hvala Vam na izdvojenom vremenu i razgovoru.'), r.letter.body); assert.equal(r.hook?.topic || '', '');
+});
+
+test('never an unverified closing: a question the planner did not say (made-up quote) never closes the e-mail — with no promise either it is the generic line', async () => {
+  const fake = { ...ANSWER, promised: [], ask: 'da li želite besplatan doručak', askQuote: 'ovo nije rečeno ni na jednom mestu' };
+  const r = await processTake(addTake({ text: SAID }).id, world(fake).deps);
+  assert.equal(r.state, 'ready'); assert.ok(r.letter.body.includes('Za sva dodatna pitanja stojim Vam na raspolaganju.') && !r.letter.body.includes('besplatan'), r.letter.body);
 });
