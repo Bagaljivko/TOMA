@@ -3,6 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://accounts.google.com; style-src 'self' 'unsafe-inline' https://accounts.google.com; img-src 'self' data: blob: https://tiles.openfreemap.org https://upload.wikimedia.org https://*.googleusercontent.com; font-src 'self' data:; connect-src 'self' https://www.googleapis.com https://openidconnect.googleapis.com https://generativelanguage.googleapis.com https://nominatim.openstreetmap.org https://commons.wikimedia.org https://tiles.openfreemap.org https://accounts.google.com https://script.google.com https://script.googleusercontent.com; worker-src 'self' blob:; child-src blob:; frame-src 'self' https://accounts.google.com; object-src 'none'; base-uri 'self'; form-action 'self'"><!-- connect-src lists the only hosts the app talks to (see tests/syntax.test.mjs); inline script / style stay because of the intro and the boot screen -->
   <title>TOMA</title>
   <meta name="description" content="TOMA — planiranje ruta i smeštaja za turističku agenciju.">
   <meta name="theme-color" content="#0A0A0B"><!-- one tag, set by window.__tomaBar(): dark while the intro plays, then the app's own theme -->

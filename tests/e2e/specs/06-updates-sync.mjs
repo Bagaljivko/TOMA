@@ -103,9 +103,9 @@ await t('sync: two devices — a change travels both ways, one plan, each device
   expect(await val(A.page, gid, 'name') === 'Sinhro grupa B', 'edit came back to the desktop');
   expect(await A.page.evaluate(() => window.__toma.store.all('plan').length) === 1 && await B.page.evaluate(() => window.__toma.store.all('plan').length) === 1, 'one plan on both (the new device waited for Drive)');
   expect(d.deviceFiles().length === 2 && ownOnly(d), 'two device files, each written only by its own device');
-  expect(d.read('desk01').app === 'toma' && d.read('desk01').v === 1, 'file format');
+  expect(d.read('desk01').app === 'toma' && d.read('desk01').v === 2, 'file format: version 2 (N9g), same body shape');
   await A.page.locator('[data-sync-pill=synced]').waitFor();
-  await A.page.goto(srv.base + '#/podesavanja');
+  await A.page.goto(srv.base + '#/podesavanja/google-drive');
   await A.page.locator('[data-sync-card][data-status=synced] .sync-devs li').nth(1).waitFor();
   expect(await A.page.locator('.sync-devs li.me').count() === 1, 'device list marks this device');
   await closeAll(A, B);
@@ -151,14 +151,14 @@ await t('sync: two tabs of one device — the other tab sees edits at once, only
   }
 });
 
-await t('sync: status in plain words — off, sample, error with retry, wrong account, newer app, reconnect', { ...DESK }, async () => {
+await t('sync: status in plain words — off, sample (own folder), error with retry, wrong account, newer app, reconnect', { ...DESK }, async () => {
   const d = createFakeDrive();
   const off = await device(d, 'off04', { connected: false });
   await off.page.locator('[data-sync-pill=off]').filter({ hasText: 'Samo na ovom uređaju' }).waitFor();
   await off.page.evaluate(() => { localStorage.setItem('toma-demo', 'true'); localStorage.setItem('toma-google', JSON.stringify({ connected: true, email: 'a@b.c', userId: '1234' })); localStorage.setItem('toma-google-token', JSON.stringify({ t: 'at-x', exp: Date.now() + 864e5 })); });
   await off.page.reload(); await off.page.waitForFunction(() => window.__toma);
-  await off.page.locator('[data-sync-pill=demo]').waitFor();
-  expect(d.writes.length === 0, 'the sample plan is never uploaded');
+  await waitSync(off.page);
+  expect([...d.files.values()].filter((f) => f.folder).map((f) => f.name).join() === 'TOMA – Primer', 'the sample syncs, but only to its own folder (v0.60)');
   await closeAll(off);
 
   const A = await device(d, 'desk04', { at: '#/podesavanja' }); await waitSync(A.page);
@@ -176,15 +176,15 @@ await t('sync: status in plain words — off, sample, error with retry, wrong ac
   await waitStatus(A.page, 'synced');
   expect(JSON.parse(await A.page.evaluate(() => localStorage.getItem('toma-sync-account'))).id === '1234', 'continues with this account');
   expect(d.writes.length >= before, 'wrote only after the answer');
-  const fld = [...d.files.values()].find((f) => f.folder).id;
-  d.files.set('f_new', { id: 'f_new', name: 'dev-future.json.gz', parent: fld, appProperties: { app: 'toma', dev: 'future', v: '2' }, body: Buffer.from(''), modifiedTime: d.tick() });
+  const fld = [...d.files.values()].find((f) => f.folder && f.name === 'TOMA').id;
+  d.files.set('f_new', { id: 'f_new', name: 'dev-future.json.gz', parent: fld, appProperties: { app: 'toma', dev: 'future', v: '3' }, body: Buffer.from(''), modifiedTime: d.tick() });
   await syncNow(A.page);
-  await A.page.locator('[data-sync-card][data-status=update]').filter({ hasText: 'novij' }).waitFor();
+  await A.page.locator('[data-sync-card][data-status=update]').filter({ hasText: 'Ažuriraj TOMU' }).waitFor();
   d.files.delete('f_new');
   d.fail = (dev, m) => m !== 'OPTIONS' && 401; // Google no longer accepts the token and there is no long-term grant
   await syncNow(A.page);
   await A.page.locator('[data-sync-card][data-status=reconnect]').waitFor();
-  await A.page.locator('.drive-card [data-act=connect]').waitFor(); // one tap to reconnect — never a popup by itself
+  await A.page.locator('.drive-row [data-act=connect]').waitFor(); // one tap to reconnect — never a popup by itself
   d.fail = null;
   await closeAll(A);
 });
@@ -226,6 +226,7 @@ await t('update from a real older build (v0.4.0, first sync): a synced device up
   await updateTo(A, old); // the old device updates to the build under test
   await waitSync(A, 20000); await syncNow(A); await syncNow(B.page); await syncNow(A);
   expect(d.deviceFiles().filter((f) => f.appProperties.dev === 'oldA').length === 1 && d.deviceFiles().find((f) => f.appProperties.dev === 'oldA').id === fileBefore, 'the updated device keeps its own file (no duplicate)');
+  expect(d.read('oldA').v === 2 && d.deviceFiles().find((f) => f.appProperties.dev === 'oldA').appProperties.v === '2', 'the updated device rewrote its own file as version 2 (N9g)');
   expect(await A.locator('.sheet').count() === 0, 'no first-sync or mass-delete prompt after the update');
   expect(await snapshot(A) === await snapshot(B.page), 'updated device and new device hold the same data');
   expect(ownOnly(d), 'each device wrote only its own file');

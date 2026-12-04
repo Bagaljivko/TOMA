@@ -1,7 +1,7 @@
 // N5 (Google Form intake) + N6 (missing data, Gemini consent, header mapping, dates).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { parsePrefill, buildLink, mapHeaders, QUESTION_SETS, setFor } from '../src/intake.js';
+import { parsePrefill, buildLink, mapHeaders, QUESTION_SETS, setFor, noticeText, isConsentHeader } from '../src/intake.js';
 import { missingData, MISSING_ORDER } from '../src/missing.js';
 import { hasConsent, giveConsent, withdrawConsent, GEMINI_CONSENT_V } from '../src/consent.js';
 import { planImport, isoDate, ageOn } from '../src/importer.js';
@@ -9,9 +9,9 @@ import { DICTS } from '../src/i18n.js';
 import { seedData } from '../src/demo.js';
 
 const GOOD = 'https://docs.google.com/forms/d/e/1FAIpQLSabc123/viewform?usp=pp_url&entry.111=GRUPA&entry.222=PUTOVANJE&entry.333=x';
-const recs = seedData(), by = (t) => recs.filter((r) => r.type === t);
+const recs = seedData(new Date(2026, 11, 1)), by = (t) => recs.filter((r) => r.type === t);
 const PAX = ['firstName', 'lastName', 'age', 'gender', 'phone', 'pickup', 'group', 'note', 'birthDate', 'guardianName', 'guardianPhone', 'health'];
-const ctx = { vehicles: by('vehicle'), staff: by('staff'), places: by('place'), groups: by('group'), passengers: by('passenger'), hotels: by('hotel'), rooms: by('room'), roomTypes: by('roomType'), planId: 'p' };
+const ctx = { vehicles: by('vehicle'), staff: by('staff'), places: by('place'), groups: by('group'), passengers: by('passenger').map(({ birthDate, ...r }) => r),  /* the import tests start from travellers without a birth date */ hotels: by('hotel'), rooms: by('room'), roomTypes: by('roomType'), planId: 'p' };
 
 test('N5 prefill: the two tokens are found; edit links, short links, other hosts and missing tokens are refused', () => {
   const r = parsePrefill(GOOD);
@@ -38,7 +38,7 @@ test('N5 links hold only trip and group names — never a traveler\'s data', () 
 
 test('N5 response columns: the titles of our own questions map exactly, in both languages and both audiences', () => {
   const sr = QUESTION_SETS.minor.map(([f]) => DICTS.sr[`fq.minor.${f}`]);
-  assert.deepEqual(mapHeaders(['Oznaka vremena', ...sr], DICTS), ['', ...QUESTION_SETS.minor.map(([f]) => f)]);
+  assert.deepEqual(mapHeaders(['Oznaka vremena', ...sr], DICTS), ['', ...QUESTION_SETS.minor.map(([f]) => (f === 'consent' ? '' : f))], 'the consent question is not an import column');
   assert.deepEqual(mapHeaders([DICTS.en['fq.adult.guardianPhone'], DICTS.sr['fq.adult.phone']], DICTS), ['guardianPhone', 'phone']);
   assert.equal(setFor('school'), 'minor'); assert.equal(setFor('seniors'), 'adult');
   for (const set of ['minor', 'adult']) for (const [f] of QUESTION_SETS[set]) { assert.ok(DICTS.sr[`fq.${set}.${f}`] && DICTS.en[`fq.${set}.${f}`], f); assert.ok(!/dijet|mlijek/i.test(DICTS.sr[`fq.${set}.${f}`]), 'ekavica'); }
@@ -60,14 +60,16 @@ test('N6 missing data: chase order, "Nema" is an answer, adults need their own p
   assert.equal(missingData(list, { groupId: 'other' }).total, 0);
 });
 
-test('N6 Gemini consent: once per channel, again when the text version changes, only version + date are kept', () => {
+test('Gemini consent (MI.13): ONE consent per device covers every Gemini feature; again only when the text version changes; only version + date are kept; withdrawing turns the AI features off', () => {
   const mem = new Map(), store = { get: (k, d) => (mem.has(k) ? mem.get(k) : d), set: (k, v) => mem.set(k, v) };
   assert.equal(hasConsent('file', store), false);
   giveConsent('file', store, 123);
-  assert.equal(hasConsent('file', store), true); assert.equal(hasConsent('paste', store), false, 'a different channel asks again');
-  assert.deepEqual(mem.get('gemini-consent-file'), { v: GEMINI_CONSENT_V, at: 123 });
-  mem.set('gemini-consent-file', { v: GEMINI_CONSENT_V - 1, at: 1 }); assert.equal(hasConsent('file', store), false, 'old text version');
-  giveConsent('file', store); withdrawConsent(store); assert.equal(hasConsent('file', store), false);
+  for (const ch of ['file', 'paste', 'voice', undefined]) assert.equal(hasConsent(ch, store), true, 'one consent covers ' + ch);
+  assert.deepEqual(mem.get('gemini-consent'), { v: GEMINI_CONSENT_V, at: 123 });
+  assert.equal(GEMINI_CONSENT_V, 4, 'the text changed (the recording is also kept in the planner\'s own Drive): everyone who had a key is asked once more');
+  mem.set('gemini-consent', { v: GEMINI_CONSENT_V - 1, at: 1 }); assert.equal(hasConsent('file', store), false, 'old text version');
+  mem.set('gemini-consent-file', { v: 1, at: 1 }); mem.set('gemini-consent-voice', { v: 2, at: 1 }); assert.equal(hasConsent('voice', store), false, 'the old per-feature acknowledgments do not count');
+  giveConsent('file', store); withdrawConsent(store); assert.equal(hasConsent('voice', store), false);
 });
 
 test('N6 import: same name in different groups of one file is NOT a duplicate (was skipped by mistake)', () => {
@@ -76,7 +78,8 @@ test('N6 import: same name in different groups of one file is NOT a duplicate (w
   assert.equal(out.creates.filter((c) => c.type === 'passenger').length, 2);
   assert.ok(!out.skipped.length);
   const same = planImport('passengers', PAX, [rows[0], rows[0]], ctx);
-  assert.deepEqual(same.skipped.map((x) => x.reasons[0]), ['duplicate'], 'the same child twice in one group still is');
+  assert.deepEqual(same.skipped.map((x) => x.reasons[0]), ['repeat'], 'the same child twice in one group: the earlier row is replaced by the later one (v0.20.1)');
+  assert.equal(same.creates.filter((c) => c.type === 'passenger').length, 1);
 });
 
 test('N6 import: form columns are read — date of birth, guardian, health; a re-import only fills gaps and never overwrites', () => {
@@ -115,4 +118,37 @@ test('N6 review fixes (QA): impossible and ambiguous dates, Excel serials, ±1 y
   const p = ctx.passengers[0];
   const near = planImport('passengers', PAX, [[p.firstName, p.lastName, '', 'M', '', '', 'OŠ Vuk Karadžić', '', `${new Date().getFullYear() - p.age - 1}-01-01`, '', '', '']], { ...ctx, refDate: new Date().toISOString().slice(0, 10) });
   assert.equal(near.creates.filter((c) => c.type === 'passenger').length, 0, 'a year apart is the same child, for review');
+});
+
+// ---- v0.21.1: honest notice, retention typed by the agency, required consent question ----
+test('FIX intake: both question sets end with a REQUIRED consent question; its title is not read as a health column', () => {
+  for (const set of ['minor', 'adult']) { const c = QUESTION_SETS[set].find(([f]) => f === 'consent'); assert.ok(c && c[1] === true, set); assert.ok(DICTS.sr[`fq.${set}.consentOpt`] && DICTS.en[`fq.${set}.consentOpt`]); }
+  assert.ok(isConsentHeader(DICTS.sr['fq.minor.consent']) && isConsentHeader(DICTS.en['fq.adult.consent']));
+  assert.ok(!isConsentHeader(DICTS.sr['fq.minor.health']));
+});
+test('FIX intake notice: says who sees the data (drivers get the name and boarding place), takes the retention the agency typed, never a hard-coded 30 days, and leaves deleting to the agency', () => {
+  for (const set of ['minor', 'adult']) {
+    const typed = noticeText(set, { agency: 'Agencija X', phone: '011 1', email: '', days: '60 dana po povratku', trip: 'Zlatibor' });
+    assert.match(typed, /60 dana po povratku/); assert.doesNotMatch(typed, /30 dana/);
+    assert.match(typed, /vozač/i, 'the driver is named'); assert.match(typed, /brisanje vrši agencija/i); assert.match(typed, /saglasnost/i); assert.match(typed, /Google/); assert.match(typed, /poverenik/i);
+    assert.match(noticeText(set, { agency: 'A', phone: 'p', email: '', days: '', trip: 't' }), /\[rok čuvanja\]/, 'empty retention shows a placeholder to fill');
+  }
+});
+test('FIX intake: texts no longer claim the answers "stay with you" / that nothing is sent anywhere (they live in Google Forms and Sheets)', async () => {
+  assert.doesNotMatch(DICTS.sr['in.sub'], /ostaju kod tebe/); assert.doesNotMatch(DICTS.en['in.sub'], /stay with you/i);
+  const src = (await import('node:fs')).readFileSync(new URL('../src/intake.js', import.meta.url), 'utf8');
+  assert.doesNotMatch(src, /Nothing is sent anywhere/);
+});
+
+test('FIX (QA): the English notice has English placeholders; the consent column is recognised with or without "(required)"', async () => {
+  const { setLang } = await import('../src/i18n.js');
+  setLang('en');
+  try {
+    const x = noticeText('minor', {});
+    assert.ok(!/agencija|telefon|putovanje|rok čuvanja|e-pošta/.test(x), x.slice(0, 200));
+    assert.match(noticeText('minor', { email: 'a@b.rs' }), /e-mail: a@b\.rs/);
+  } finally { setLang('sr'); }
+  assert.ok(isConsentHeader('Saglasnost za obradu podataka o zdravlju'), 'without the bracket');
+  assert.ok(isConsentHeader('Consent to processing of health data'));
+  assert.ok(!isConsentHeader('Zdravlje i ishrana (alergije, lekovi): Nema / Ima – opišite'));
 });

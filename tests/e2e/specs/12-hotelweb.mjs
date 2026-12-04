@@ -22,7 +22,7 @@ async function fakes(page, { osm, gem, photo = true }) {
 }
 
 await t('hotel from the internet (4.2–4.4): every field with its source, AI coordinates ignored, the planner ticks what to take; nothing saved until the hotel is saved', { ...DESK }, async (page) => {
-  await page.addInitScript(() => localStorage.setItem('toma-gemini-key', '"AIza-test-key-hotel"'));
+  await page.addInitScript(() => { localStorage.setItem('toma-gemini-key', '"AIza-test-key-hotel"'); localStorage.setItem('toma-gemini-consent', '{"v":4,"at":1}'); });
   const log = await fakes(page, {
     osm: [hotel('Хотел Палисад', 43.7268, 19.7007, 'Насеље Палисад', 'Златибор', { stars: '4', phone: '+381 31 841 151' })],
     gem: { checkIn: '14:00', checkOut: '11:00', description: 'Hotel uz jezero, bazen i spa', lat: 1, lng: 2, email: 'nije adresa' },
@@ -30,7 +30,7 @@ await t('hotel from the internet (4.2–4.4): every field with its source, AI co
   await page.goto(srv.base + '#/podaci/profili/hoteli'); await page.waitForFunction(() => window.__toma);
   await page.locator('[data-prof-new=hotel]').click();
   const sh = page.locator('.sheet.pf-sheet');
-  await sh.locator('[name=name]').fill('Hotel Palisad');
+  await sh.locator('[data-f=name]').fill('Hotel Palisad');
   await sh.locator('[data-web]').click();
   const hw = page.locator('.hw-sheet'); await hw.locator('[data-take]').first().waitFor();
   const row = (k) => hw.locator(`.hw-row[data-row="${k}"]`);
@@ -49,14 +49,14 @@ await t('hotel from the internet (4.2–4.4): every field with its source, AI co
   await row('phone').locator('input').uncheck();
   await hw.getByRole('button', { name: 'Preuzmi označeno' }).click();
   await hw.waitFor({ state: 'detached' });
-  expect(await sh.locator('[name=address]').inputValue() === 'Naselje Palisad, Zlatibor' && await sh.locator('[name=stars]').inputValue() === '4', 'address + stars in the form');
-  expect(await sh.locator('[name=phone]').inputValue() === '', 'unticked phone not taken');
-  expect(await sh.locator('[name=checkIn]').inputValue() === '14:00' && await sh.locator('[name=checkOut]').inputValue() === '11:00' && (await sh.locator('[name=blurb]').inputValue()).includes('jezero'), 'times + description in the form');
+  expect(await sh.locator('[data-f=address]').inputValue() === 'Naselje Palisad, Zlatibor' && await sh.locator('[data-f=stars]').inputValue() === '4', 'address + stars in the form');
+  expect(await sh.locator('[data-f=phone]').inputValue() === '', 'unticked phone not taken');
+  expect(await sh.locator('[data-f=checkIn]').inputValue() === '14:00' && await sh.locator('[data-f=checkOut]').inputValue() === '11:00' && (await sh.locator('[data-f=blurb]').inputValue()).includes('jezero'), 'times + description in the form');
   expect(/43\.72680/.test(await sh.locator('[data-pin-tag]').innerText()), 'pin set from OSM');
   expect(/J\. Petrović/.test(await sh.locator('[data-photo]').innerText()), 'photo preview with its credit');
-  expect(await page.evaluate(() => window.__toma.store.all('hotel').some((h) => h.name === 'Hotel Palisad')) === false, 'nothing saved yet');
+  expect(await page.evaluate(() => window.__toma.store.all('hotel').filter((h) => h.name === 'Hotel Palisad').length) === 1, 'nothing saved yet (only the sample\'s own Hotel Palisad)');
   await sh.getByRole('button', { name: 'Sačuvaj' }).click();
-  const saved = await page.waitForFunction(() => window.__toma.store.all('hotel').find((h) => h.name === 'Hotel Palisad')).then((h) => h.jsonValue());
+  const saved = await page.waitForFunction(() => window.__toma.store.all('hotel').find((h) => h.name === 'Hotel Palisad' && h.id !== 'htl_vrh')).then((h) => h.jsonValue());
   expect(saved.lat === 43.7268 && saved.stars === 4 && /^data:image\/|^https:\/\/upload\.wikimedia\.org\//.test(saved.photo) && /J\. Petrović · CC BY-SA 4\.0/.test(saved.photoCredit), 'saved with location, photo and credit: ' + JSON.stringify({ ...saved, photo: String(saved.photo).slice(0, 30) }));
 });
 
@@ -76,7 +76,7 @@ await t('hotel from the internet without a Gemini key: OpenStreetMap + photo sti
   expect(/Gemini/.test(await hw.locator('.hw-note').innerText()), 'says what a key would add');
   expect(existing.address && !(await hw.locator('.hw-row[data-row="address"] [data-take]').isChecked()) && (await hw.locator('.hw-row[data-row="address"]').innerText()).includes(existing.address), 'existing address kept unless ticked, shown as "sada"');
   await hw.getByRole('button', { name: 'Otkaži' }).click();
-  expect(await sh.locator('[name=address]').inputValue() === existing.address, 'cancel changes nothing');
+  expect(await sh.locator('[data-f=address]').inputValue() === existing.address, 'cancel changes nothing');
 });
 
 await t('hotel from the internet on a phone: the review fits, rows are not cut off', { ...PHONE }, async (page) => {
@@ -84,7 +84,7 @@ await t('hotel from the internet on a phone: the review fits, rows are not cut o
   await page.goto(srv.base + '#/podaci/profili/hoteli'); await page.waitForFunction(() => window.__toma);
   await page.locator('[data-prof-new=hotel]').click();
   const sh = page.locator('.sheet.pf-sheet');
-  await sh.locator('[name=name]').fill('Hotel Palisad');
+  await sh.locator('[data-f=name]').fill('Hotel Palisad');
   await sh.locator('[data-web]').click();
   const hw = page.locator('.hw-sheet'); await hw.locator('[data-take]').first().waitFor();
   const fit = await hw.evaluate((s) => ({ vw: innerWidth, out: [...s.querySelectorAll('.hw-row, .hw-row *')].filter((x) => x.getBoundingClientRect().right > innerWidth + 1).length }));

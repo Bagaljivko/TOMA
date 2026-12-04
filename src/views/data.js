@@ -1,9 +1,11 @@
 // Podaci — upload fleet lists, passenger lists and rooming lists (CSV / XLSX / photo), then a review screen where the
 // extracted rows are checked and fixed before import. CSV and Excel files are really read (header → column guess);
 // XLSX and photos show sample extracted rows (parsing / OCR comes later). Import only records the history entry.
+import { TEMPLATE_ROWS } from '../templaterows.js';
+import { live } from '../cancel.js';
 import { all, get, create, update, currentUser } from '../store.js';
 import { t, tn, DICTS } from '../i18n.js';
-import { mapHeaders } from '../intake.js';
+import { mapHeaders, isConsentHeader } from '../intake.js';
 import { hasConsent } from '../consent.js';
 import { geminiConsentSheet } from './gemconsent.js';
 import { missingData } from '../missing.js';
@@ -12,10 +14,13 @@ import { intakeCardHtml, intakeClick } from './intakeui.js';
 import { esc, icon, layout, sheet, toast, fmtAgo, fmtDate, seg, onSeg, isTyping, coarse, meBtn } from '../ui.js';
 import { sampleExtraction } from '../demo.js';
 import { profilesHtml, listHtml, openProfile, TABS } from './profiles.js';
+import { catClick, catFiltersHtml, catBarHtml, catalogListHtml, pruneSel, catPress } from './hotelcatui.js';
 import { planImport, applyImport } from '../importer.js';
 import { searchPlaces } from '../geo.js';
+import { toLatin } from '../translit.js';
 import { readXlsx } from '../xlsx.js';
 import { geminiKey, extract, fileToBase64 } from '../gemini.js';
+import { prepareImage } from '../imageprep.js';
 import { gemErr } from './settings.js';
 import { docsCardHtml, docsClick } from './docsui.js';
 import { copyCardHtml, copyClick, copyChange } from './copyui.js';
@@ -33,6 +38,9 @@ const view = {
   id: 'podaci',
   mount(el, ctx) {
     root = el; app = ctx;
+    for (const ev of ['pointerdown', 'pointerup', 'pointercancel', 'pointermove']) el.addEventListener(ev, (e) => { if (ptab === 'katalog') catPress(e, redrawCat); }, { passive: true });
+    el.addEventListener('contextmenu', (e) => { if (ptab === 'katalog' && coarse() && e.target.closest('[data-cat-row]')) e.preventDefault(); }); // the long-press menu of the browser must not open over the selection
+    el.addEventListener('click', (e) => { if (ptab === 'katalog') catPress(e, redrawCat); }, true); // capture: the click that ends a long press is swallowed (stopPropagation) before anything opens
     el.addEventListener('click', onClick);
     el.addEventListener('change', onChange);
     el.addEventListener('input', onInput);
@@ -40,6 +48,16 @@ const view = {
     el.addEventListener('dragleave', (e) => { e.target.closest('[data-zone]')?.classList.remove('over'); });
     el.addEventListener('drop', (e) => { const z = e.target.closest('[data-zone]'); if (!z) return; e.preventDefault(); z.classList.remove('over'); const f = e.dataTransfer.files?.[0]; if (f) readFile(z.dataset.zone, f); });
     onSeg(el, 'show', (v) => { show = v; drawTable(); });
+    // desktop: rows copied from Excel (tab-separated) pasted anywhere on the import screen become a review — parsed here on the device, nothing is sent
+    document.addEventListener('paste', (e) => {
+      if (!root || root.hidden || this.mode !== 'home' || isTyping(e)) return;
+      const text = e.clipboardData?.getData('text/plain') || ''; if (!text.includes('\t') || !/\n/.test(text.trim())) return;
+      const rows = parseCsv(text.replace(/\s+$/, ''), '\t'); if (rows.length < 2) return;
+      e.preventDefault();
+      const kind = guessKind(rows[0]), r = fromRows(kind, t('data.pasted'), rows, 'xlsx');
+      if (!r) { toast(t('data.readFailed'), { kind: 'bad' }); return; }
+      review = r; show = 'all'; toast(tn('data.pastedToast', rows.length - 1)); app.go(`#/podaci/pregled/${kind}`);
+    });
   },
   show(params, query) {
     const sub = params[0];
@@ -51,6 +69,8 @@ const view = {
     this.render();
   },
   layoutChanged() { this.render(); },
+  /** A change to catalogue records only: redraw the catalogue's own list, not the whole screen (one edit must not rebuild everything and drop the search field's focus). */
+  changed(types) { if (ptab === 'katalog' && types.every((x) => x === 'hotelcat') && root?.querySelector('[data-slot=pflist]')) { redrawCat(); return true; } return false; },
   render() {
     if (!root) return;
     root.innerHTML = this.mode === 'review' && review ? reviewHtml() : this.mode === 'profiles' ? profilesPage() : homeHtml();
@@ -77,7 +97,7 @@ function profilesPage() {
 function homeHtml() {
   const counts = {
     fleet: tn('data.count.fleet', all('vehicle').length),
-    passengers: tn('data.count.pax', all('passenger').length),
+    passengers: tn('data.count.pax', all('passenger', live()).length),
     rooming: t('data.count.rooming', { h: all('hotel').length, r: all('room').length }),
   };
   const imports = all('import').sort((a, b) => b.at - a.at);
@@ -113,9 +133,9 @@ function fromSample(kind, source, file = '', imageUrl = '') {
   const s = sampleExtraction(kind);
   return { kind, source, sample: true, file: file || t(`data.sampleFile.${kind}`), imageUrl, columns: [...s.columns], rows: s.rows.map((r) => [...r]), issues: structuredClone(s.issues || {}), off: new Set() };
 }
-function parseCsv(text) {
+function parseCsv(text, forced = '') {
   const first = text.split(/\r?\n/)[0] || '';
-  const delim = (first.match(/;/g) || []).length > (first.match(/,/g) || []).length ? ';' : first.includes('\t') ? '\t' : ',';
+  const delim = forced || ((first.match(/;/g) || []).length > (first.match(/,/g) || []).length ? ';' : first.includes('\t') ? '\t' : ',');
   const rows = []; let row = [], cell = '', q = false;
   for (let i = 0; i < text.length; i++) {
     const c = text[i];
@@ -135,6 +155,12 @@ const GUESS = {
   birthDate: /(datum ro|rodjen|rođen|birth)/i, guardianName: /(roditelj|staratelj|guardian|parent)/i, guardianPhone: /(tel.*(roditelj|staratelj|kontakt)|(parent|guardian|contact).*phone)/i, health: /(zdravl|alergij|ishran|health|diet)/i,
   hotel: /hotel/i, room: /^(soba|room|br)/i, roomType: /(tip sobe|room ?type|tip)/i, guest1: /(gost|guest).*1|^gost$/i, guest2: /(gost|guest).*2/i, guest3: /(gost|guest).*3/i, guest4: /(gost|guest).*4/i,
 };
+/** Which list a pasted table is: the kind whose columns the header names match best (passengers when unsure). */
+function guessKind(head) {
+  let best = 'passengers', n = 0;
+  for (const k of Object.keys(FIELDS)) { const c = FIELDS[k].filter((f) => GUESS[f] && head.some((h) => GUESS[f].test(String(h)))).length; if (c > n) { n = c; best = k; } }
+  return best;
+}
 function fromCsv(kind, file, text) { return fromRows(kind, file.name, parseCsv(text), 'csv'); }
 /** Table rows (first row = header) → review. Columns are guessed from the header. With `ordered`, rows are already in FIELDS order (Gemini). */
 function fromRows(kind, name, rows, source, ordered = false) {
@@ -146,28 +172,30 @@ function fromRows(kind, name, rows, source, ordered = false) {
   exact.forEach((f) => f && used.add(f));
   const SPECIFIC = ['guardianPhone', 'guardianName', 'birthDate', 'health']; // before the loose guesses ('telefon roditelja' is not the traveler's phone)
   const guessOrder = [...SPECIFIC.filter((x) => fields.includes(x)), ...fields.filter((x) => !SPECIFIC.includes(x))];
-  const columns = ordered ? [...fields] : head.map((hd, j) => { if (exact[j]) return exact[j]; const f = guessOrder.find((x) => !used.has(x) && GUESS[x]?.test(hd)); if (f) used.add(f); return f || ''; });
+  const columns = ordered ? [...fields] : head.map((hd, j) => { if (exact[j]) return exact[j]; if (!ordered && isConsentHeader(hd)) return ''; const f = guessOrder.find((x) => !used.has(x) && GUESS[x]?.test(toLatin(hd))); if (f) used.add(f); return f || ''; });
   const body = (ordered ? rows : rows.slice(1)).map((r) => head.map((_, i) => r[i] ?? ''));
   const issues = {};
   const req = { passengers: ['firstName', 'lastName', 'phone'], fleet: ['plate', 'seats', 'driver'], rooming: ['room', 'guest1'] }[kind];
   body.forEach((r, i) => columns.forEach((c, j) => { if (req.includes(c) && !r[j]) (issues[i] = issues[i] || []).push([c, c === 'phone' ? 'missingPhone' : 'missingValue']); }));
   return { kind, source, file: name, columns, rows: body, issues, off: new Set() };
 }
+/** The status line of a running read: Šaljem… → Gemini čita… → Probam drugi model… → Čekam N s (on the busy sheet; the paste sheet's own button). */
+const stepLine = (sh) => (step, arg) => { const el = sh?.body?.querySelector?.('[data-step]') || sh?.el?.querySelector?.('.sheet-f .primary'); if (el) el.textContent = t('gs.' + step, { n: arg }); };
 async function readFile(kind, file) {
   const isImg = file.type.startsWith('image/'), isPdf = file.type === 'application/pdf' || /\.pdf$/i.test(file.name);
   const ai = (isImg || isPdf) && geminiKey();
   if (ai && !hasConsent('file') && !(await geminiConsentSheet('file'))) return; // children's data goes to Google only after the notice (N6)
-  const busy = ai ? sheet({ title: t('gem.reading'), size: 'sm', body: `<div class="reading"><div class="spin"></div><p><b>${esc(file.name)}</b><br><span class="muted">${esc(t('gem.readingSub'))}</span></p></div>`, actions: [{ label: t('common.cancel'), onClick: () => ctl.abort() }] }) : null;
+  const busy = ai ? sheet({ title: t('gem.reading'), size: 'sm', body: `<div class="reading"><div class="spin"></div><p><b>${esc(file.name)}</b><br><span class="muted" data-step>${esc(t('gem.readingSub'))}</span></p></div>`, actions: [{ label: t('common.cancel'), onClick: () => ctl.abort() }] }) : null;
   const ctl = new AbortController();
   let r = null;
   try {
     if (/\.csv$/i.test(file.name) || file.type === 'text/csv') r = fromCsv(kind, file, await file.text());
     else if (/\.xlsx$/i.test(file.name)) r = fromRows(kind, file.name, await readXlsx(await file.arrayBuffer()), 'xlsx');
-    else if (ai) r = fromRows(kind, file.name, await extract(kind, { mime: isPdf ? 'application/pdf' : file.type, base64: await fileToBase64(file) }, { signal: ctl.signal }), isPdf ? 'pdf' : 'photo', true);
+    else if (ai) { const prep = isImg ? await prepareImage(file) : null; /* a photo is cropped to the paper, grey, ≤ 1600 px, ≤ 500 KB first; if that fails the original goes */ r = fromRows(kind, file.name, await extract(kind, prep ? { mime: prep.mime, base64: prep.base64 } : { mime: isPdf ? 'application/pdf' : file.type, base64: await fileToBase64(file) }, { signal: ctl.signal, onStatus: stepLine(busy) }), isPdf ? 'pdf' : 'photo', true); }
     else if (isImg || isPdf) { r = fromSample(kind, 'photo', file.name, isImg ? URL.createObjectURL(file) : ''); toast(t('gem.noKeyHint'), { ms: 6000 }); }
     else r = fromSample(kind, 'xlsx', file.name);
     if (r && isImg && ai) r.imageUrl = URL.createObjectURL(file);
-  } catch (e) { busy?.close(); if (e.code !== 'cancelled') toast(e.code ? gemErr(e) : t('data.readFailed'), { kind: 'bad', ms: 6000 }); return; }
+  } catch (e) { busy?.close(); if (e.code !== 'cancelled') toast(e.code ? gemErr(e, 'import') : t('data.readFailed'), { kind: 'bad', ms: 6000 }); return; }
   busy?.close();
   if (!r) { toast(t('data.readFailed'), { kind: 'bad' }); return; }
   review = r; show = 'all';
@@ -185,8 +213,8 @@ function pasteSheet(kind) {
       const text = api.body.querySelector('[data-gem-text]').value.trim();
       if (!text) return false;
       const btn = api.el.querySelector('.sheet-f .primary'); btn.disabled = true; btn.textContent = t('gem.readingShort');
-      try { const rows = await extract(kind, { text }, { signal: ctl.signal }); review = fromRows(kind, t('gem.pasted'), rows, 'paste', true); show = 'all'; api.close(); app.go(`#/podaci/pregled/${kind}`); }
-      catch (e) { btn.disabled = false; btn.textContent = t('gem.read'); if (e.code !== 'cancelled') toast(gemErr(e), { kind: 'bad', ms: 6000 }); }
+      try { const rows = await extract(kind, { text }, { signal: ctl.signal, onStatus: stepLine(api) }); review = fromRows(kind, t('gem.pasted'), rows, 'paste', true); show = 'all'; api.close(); app.go(`#/podaci/pregled/${kind}`); }
+      catch (e) { btn.disabled = false; btn.textContent = t('gem.read'); if (e.code !== 'cancelled') toast(gemErr(e, 'import'), { kind: 'bad', ms: 6000 }); }
       return false;
     } }],
   });
@@ -237,8 +265,14 @@ function drawTable() {
       <td class="st">${dupes.has(i) ? dupChips(i, dupes.get(i)) : ''}${skip.has(i) ? `<span class="tag bad" title="${esc(skip.get(i).map(reasonText).join('\n'))}">${icon('x')}${esc(t('imp.skipBecause', { r: reasonText(skip.get(i)[0]) }))}</span>` : iss.length ? `<span class="tag warn" title="${esc(iss.map(([, k]) => t(`issue.${k}`)).join('\n'))}">${icon('warn')}${esc(t(`issue.${iss[0][1]}`))}${iss.length > 1 ? ` +${iss.length - 1}` : ''}</span>` : `<span class="tag good">${icon('check')}${esc(t('data.ok'))}</span>`}</td></tr>`).join('')}
   </tbody></table></div>${rows.length ? '' : `<p class="hint">${esc(t('common.noResults'))}</p>`}`;
 }
+/** The hotel catalogue tab redraws its filters, list and selection bar (not the whole screen: the search keeps focus). */
+function redrawCat() {
+  pruneSel(pq.trim()); // rows hidden by a filter or the search are no longer selected
+  const set = (sel, html) => { const el = root.querySelector(sel); if (el) el.innerHTML = html; };
+  set('[data-slot=catfil]', catFiltersHtml()); set('[data-slot=pflist]', catalogListHtml(pq.trim())); set('[data-slot=catbar]', catBarHtml());
+}
 function onInput(e) {
-  if (e.target.matches('[data-prof-q]')) { pq = e.target.value; const type = TABS.find(([k]) => k === ptab)[1]; root.querySelector('[data-slot=pflist]').innerHTML = listHtml(type, pq.trim().toLowerCase()); return; }
+  if (e.target.matches('[data-prof-q]')) { pq = e.target.value; if (ptab === 'katalog') { redrawCat(); return; } const type = TABS.find(([k]) => k === ptab)[1]; root.querySelector('[data-slot=pflist]').innerHTML = listHtml(type, pq.trim().toLowerCase()); return; }
   const c = e.target.closest('[data-cell]'); if (!c || !review) return;
   const [i, j] = c.dataset.cell.split(':').map(Number);
   review.rows[i][j] = c.value;
@@ -259,6 +293,7 @@ function onChange(e) {
   if (e.target.matches('[data-col]')) { review.columns[+e.target.dataset.col] = e.target.value; drawTable(); }
 }
 function onClick(e) {
+  if (ptab === 'katalog' && catClick(e, redrawCat, pq.trim())) return;
   const pt = e.target.closest('[data-prof-tab],[data-prof],[data-prof-new]');
   if (pt) {
     if (pt.dataset.profTab) { ptab = pt.dataset.profTab; pq = ''; app.go(`#/podaci/profili/${ptab}`); }
@@ -291,7 +326,7 @@ function analyse() {
   return { skip, flags, dupes, planned };
 }
 const preview = () => analyse().skip;
-const flagText = (f) => (['dupe', 'new', 'duplicate', 'ambiguous'].includes(f.code) ? t(`imp.f.${f.code}`) : reasonText(f.code));
+const flagText = (f) => (['dupe', 'new', 'duplicate', 'ambiguous', 'repeat'].includes(f.code) ? t(`imp.f.${f.code}`) : reasonText(f.code));
 const flagAt = (list, col) => (list || []).find((f) => f.field === col);
 const dupChips = (i, d) => {
   const modes = d.same ? ['update', 'add'] : ['skip', 'update', 'add'], old = get(d.id);
@@ -315,7 +350,7 @@ function doImport() {
   review = null;
   app.go('#/podaci');
   const reasons = planned.skipped.flatMap((x) => x.reasons.map((r) => `${t('data.row')} ${idx[x.row] + 1}: ${reasonText(r)}`)).slice(0, 6);
-  const miss = missingData(all('passenger'));
+  const miss = missingData(all('passenger', live()));
   const done = sheet({
     title: t('imp.title'), sub: t(`data.kind.${kind}`), size: 'sm',
     body: `<div class="opt-kpis"><div><small>${esc(t('imp.created'))}</small><b>${res.created}</b></div><div><small>${esc(t('imp.updated'))}</small><b>${res.updated}</b></div><div class="${skipped ? 'bad' : ''}"><small>${esc(t('imp.skipped'))}</small><b>${skipped}</b></div></div>
@@ -337,7 +372,7 @@ async function lookupPlaces(places, box) {
     if (!box.isConnected) return;
     const n = [...st.values()].filter((v) => v !== 'wait').length;
     box.hidden = false;
-    box.innerHTML = `<b>${esc(t('geo.progress', { n, of: places.length }))}</b><span class="bar"><i style="width:${Math.round((n / places.length) * 100)}%"></i></span>
+    box.innerHTML = `<b>${esc(t('geo.progress', { n, of: places.length }))}</b><span class="bar"><i style="transform:scaleX(${(n / places.length).toFixed(3)})"></i></span>
       <ul>${places.map((p) => { const v = st.get(p.id); return `<li class="${v}" data-geo-row="${p.id}" data-st="${v}">${icon(v === 'found' ? 'check' : v === 'wait' ? 'clock' : 'warn')}<span>${esc(p.name)}</span>${v === 'wait' ? `<span class="tag">${esc(t('geo.wait'))}</span>` : `<span class="tag ${v === 'found' ? '' : 'warn'}">${esc(t('geo.st.' + v))}</span>`}</li>`; }).join('')}</ul>
       ${n === places.length ? `<p class="hint">${esc(t('geo.checkHint'))}</p>` : ''}`;
   };
@@ -355,7 +390,7 @@ async function lookupPlaces(places, box) {
 }
 function downloadTemplate(kind) {
   const head = FIELDS[kind].map((f) => t(`field.${f}`));
-  const ex = sampleExtraction(kind).rows.slice(0, 2);
+  const ex = (TEMPLATE_ROWS[kind] || sampleExtraction(kind).rows).slice(0, 3);
   const csv = [head, ...ex].map((r) => r.map((v) => (/[;"\n]/.test(v) ? `"${String(v).replace(/"/g, '""')}"` : v)).join(';')).join('\r\n');
   const a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob(['﻿' + csv], { type: 'text/csv;charset=utf-8' }));

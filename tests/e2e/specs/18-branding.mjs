@@ -40,7 +40,7 @@ await t('branding (N8): logo made small on this device, colour from the fixed se
   expect(small.n <= 2800 && small.w <= 64 && small.w > small.h, 'logo made small on the device, wide shape kept: ' + JSON.stringify(small));
   await sh.locator('[data-sw=blue]').click();
   expect(await sh.locator('[data-sw=blue]').getAttribute('aria-checked') === 'true' && await sh.locator('[data-sw=toma]').getAttribute('aria-checked') === 'false', 'one colour chosen');
-  expect((await sh.locator('[data-sw=blue]').boundingBox()).height >= 44, 'swatches are 44 px targets');
+  expect(await sh.locator('[data-sw=blue]').evaluate((e) => e.offsetHeight) >= 44, 'swatches are 44 px targets'); // layout height, not the drawn box: a just-tapped swatch can still be :active / animating (scale < 1) for a moment on a busy machine
   await sh.getByRole('button', { name: 'Sačuvaj' }).click();
   const plan = await page.evaluate(() => window.__toma.store.all('plan')[0]);
   expect(plan.agencyColor === 'blue' && plan.agencyLogo.startsWith('data:image/') && !plan.brandDriver, 'saved on the plan');
@@ -49,7 +49,7 @@ await t('branding (N8): logo made small on this device, colour from the fixed se
   expect(pk.trv.ac === 'blue' && !('lg' in pk.trv), 'the parents\' link: colour only, no picture');
   expect(!('ac' in pk.drv) && !('lg' in pk.drv), 'the driver\'s sheet stays neutral by default');
   await openTrip(page);
-  await sh.locator('input[name=brandDriver]').evaluate((i) => i.click()); await sh.getByRole('button', { name: 'Sačuvaj' }).click();
+  await sh.locator('input[data-f=brandDriver]').evaluate((i) => i.click()); await sh.getByRole('button', { name: 'Sačuvaj' }).click();
   const drv = await page.evaluate(async () => (await import('./src/share.js')).driverPackage(window.__toma.store.all('route')[0].vehicleId));
   expect(drv.ac === 'blue' && !('lg' in drv), 'switched on: the driver\'s sheet gets the colour, never the picture');
   await openTrip(page);
@@ -113,7 +113,7 @@ await t('branding (N8, QA): a colour the app does not know never blocks Save; a 
   await page.evaluate(() => { const S = window.__toma.store; S.update(S.all('plan')[0].id, { agencyColor: 'orange', agencyLogo: 'javascript:1', agency: '!!! ---' }); });
   await openTrip(page);
   const sh = page.locator('.trip-sheet');
-  await sh.locator('input[name=name]').fill('Nova tura');
+  await sh.locator('input[data-f=name]').fill('Nova tura');
   await sh.getByRole('button', { name: 'Sačuvaj' }).click();
   await page.waitForFunction(() => window.__toma.store.all('plan')[0].name === 'Nova tura', null, { timeout: 4000 });
   const p = await page.evaluate(() => window.__toma.store.all('plan')[0]);
@@ -121,7 +121,7 @@ await t('branding (N8, QA): a colour the app does not know never blocks Save; a 
   await openTrip(page);
   await sh.locator('[data-sw=teal]').click();
   expect(await sh.locator('.br-strip .vw-logo.mono').count() === 0, 'no letters in the name: no empty coloured tile in the preview');
-  await sh.locator('input[name=agency]').fill('Agencija Sunce');
+  await sh.locator('input[data-f=agency]').fill('Agencija Sunce');
   const bg = () => sh.locator('.br-btn').evaluate((b) => getComputedStyle(b).backgroundColor);
   const light = await bg(); await page.evaluate(() => document.documentElement.classList.add('is-dark')); const dark = await bg();
   expect(light === 'rgb(11, 122, 131)' && dark === 'rgb(60, 198, 208)', 'the preview button follows the theme: ' + light + ' / ' + dark);
@@ -130,4 +130,35 @@ await t('branding (N8, QA): a colour the app does not know never blocks Save; a 
   const V = await viewer('light', 'd=' + code);
   expect(await V.page.locator('.vw-logo.mono').count() === 0 && await V.page.locator('.vw-top.brand .vw-logo img[src="icons/icon.svg"], .vw-top.brand > img').count() === 1, 'the page keeps the TOMA icon instead of an empty tile');
   await V.ctx.close();
+});
+
+await t('branding: the pages show the brand name (SUPER KAMP, not "Super Tours d.o.o. —…"), the driver\'s sheet names the agency, and a light logo gets the agency colour behind it (at least 24 px tall)', {}, async () => {
+  const { ctx, page } = await planner();
+  const drv = await link(page, 'drv', 'veh_1'), trv = await link(page, 'trv', 'grp_skola');
+  const d = await viewer('light', drv.d); const dTop = await d.page.locator('.vw-top').innerText();
+  expect(/SUPER KAMP/.test(dTop) && !/Super Tours/.test(dTop) && (dTop.match(/TOMA/g) || []).length === 0, 'the driver sheet names the agency by its brand: ' + dTop.replace(/\n/g, ' | '));
+  await d.ctx.close();
+  const v = await viewer('light', trv.d); const pTop = await v.page.locator('.vw-top').innerText();
+  expect(/SUPER KAMP/.test(pTop) && !/Super Tours/.test(pTop) && /\bSK\b/.test(pTop), 'the parents page: brand name and the SK tile: ' + pTop.replace(/\n/g, ' | '));
+  await v.page.evaluate((src) => { const top = document.querySelector('.vw-top'); top.insertAdjacentHTML('afterbegin', '<span class="vw-logo" id="zz"><img src="' + src + '" alt=""></span>'); }, 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAAAYCAMAAAB9agt2AAAANlBMVEX////1qizqqitwmIz22yX09PTpSy7r0UnxXir31zb4+Pj7+/v39/f+/v7OyWUYe8AcebpunJPyHMPyAAAAAXRSTlMAQObYZgAAATRJREFUOMvtU9GOhCAMBLqItBbd///Zm1K81b2Y2/h4uSaWCnQ6nWoIf8xiuj6j03Jhj99r5MuTCU+6vEifQ6Vyp/levhQwSI90B8Aw5lhrvZtt+fOUYv1AxgtDPnysrkFmk6i7INIvMI+FwsKwk4bTBAALyuhBFOesC8JF1VJJbStkW7Qbv7cQQgtxjIDttqpj+eqLmFc/fZvjPJWXhFace42s3NEMIBuBHcD5Hc2G8ALYOSKbeoQNGXQGwIEBrXDIrw04zQFExZmPXgCI7EX6O2e8HL7Obd2oGEBNMcahgRrH7IIhUiHpHFyWswTrtq2tEkjEmOyXZO/XqYiRNxoLdgWF5V2/bQ30fEKAEtGAUegKiTLtE8gdTn3APwaAZqg19J7ge2c5D/8dhEx+Me+n/7bbFzNVDN4FI8pUAAAAAElFTkSuQmCC');
+  await v.page.waitForFunction(() => document.querySelector('#zz')?.classList.contains('on-brand'), null, { timeout: 5000 });
+  const h = await v.page.evaluate(() => Math.round(document.querySelector('#zz img').getBoundingClientRect().height));
+  expect(h >= 24, 'the logo is at least 24 px tall: ' + h);
+  await v.ctx.close(); await ctx.close();
+});
+
+await t('branding: renaming the sample agency, or replacing its logo, drops the sample\'s exact blue, sharp logo and office line (no SUPER KAMP letterhead under another name)', {}, async () => {
+  for (const how of ['name', 'logo']) {
+    const { ctx, page } = await planner();
+    const before = await page.evaluate(() => { const p = window.__toma.store.all('plan')[0]; return p && { id: p.id, hex: p.agencyHex, hd: p.agencyLogoHd, c: p.agencyContact }; });
+    expect(before && before.hex && before.hd && before.c, 'the sample plan starts with the brand assets');
+    await openTrip(page);
+    const sh = page.locator('.trip-sheet'); await sh.waitFor();
+    if (how === 'name') await sh.locator('[data-f=agency]').fill('Agencija Sunce');
+    else await sh.locator('[data-act=logoDel]').click();
+    await sh.getByRole('button', { name: 'Sačuvaj' }).click();
+    const p = await page.evaluate((id) => window.__toma.store.get(id), before.id);
+    expect(!p.agencyHex && !p.agencyLogoHd && !p.agencyContact, how + ': brand assets dropped: ' + JSON.stringify([p.agencyHex, p.agencyLogoHd, p.agencyContact]));
+    await ctx.close();
+  }
 });

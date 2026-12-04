@@ -3,7 +3,8 @@
 // (fragment → never sent to any server), compressed: JSON → deflate-raw → base64url, with a version and an expiry.
 // Driver gets: trip, date, vehicle, stops (name, place, address, pin, time, who boards — full names, user's choice
 // 2026-11-28 — how many get off), the guides' and agency's phones. Never: travelers' phones, ages, notes, tags, rooms.
-import { all, get } from './store.js';
+import { live } from './cancel.js';
+import { all, get, pageSpace } from './store.js';
 import { routeInfo } from './model.js';
 import { driverOf } from './schema.js';
 import { roomNo } from './allotment.js';
@@ -48,11 +49,11 @@ function clean(p) {
   if (p.k === 'gd') return cleanGd(p, bad);
   if (!Array.isArray(p.veh) || !Array.isArray(p.s)) bad();
   return {
-    v: int(p.v), k: p.k, id: str(p.id, 80), exp: date(p.exp), trip: str(p.trip, 120), date: date(p.date), ag: str(p.ag, 80), ap: str(p.ap, 30),
+    v: int(p.v), k: p.k, id: str(p.id, 80), at: Math.max(0, int(p.at)), exp: date(p.exp), trip: str(p.trip, 120), date: date(p.date), ag: str(p.ag, 80), ap: str(p.ap, 30),
     veh: [str(p.veh[0], 10), str(p.veh[1], 60), str(p.veh[2], 20)], drv: str(p.drv, 80),
     g: Array.isArray(p.g) ? p.g.slice(0, 10).map((x) => (Array.isArray(x) ? [str(x[0], 80), str(x[1], 30)] : ['', ''])) : [],
     s: p.s.slice(0, 60).map((x) => (Array.isArray(x) ? [['p', 'r', 'd'].includes(x[0]) ? x[0] : 'p', str(x[1], 120), str(x[2], 60), str(x[3], 120), num(x[4]), num(x[5]), int(x[6]), strs(x[7], 120), Math.max(0, int(x[8]))] : ['p', '', '', '', NaN, NaN, 0, [], 0])),
-    ...cleanBrand(p),
+    ...cleanBrand(p), ...(p.demo ? { demo: 1 } : {}),
   };
 }
 
@@ -78,7 +79,7 @@ export function driverPackage(vehicleId, { today = new Date().toISOString().slic
   const guides = [...new Map(groups.map((g) => get(g.guideId)).filter(Boolean).map((s) => [s.id, [s.name, s.phone || '']])).values()];
   const K = { pickup: 'p', rest: 'r', drop: 'd' };
   return {
-    v: SHARE_V, k: 'drv', id: `${v.id}.${plan.id || ''}${leg ? '.b' : ''}`, exp: addDays(plan.returnDate || plan.date || today, 3),
+    v: SHARE_V, k: 'drv', id: `${v.id}.${plan.id || ''}${leg ? '.b' : ''}`, at: Date.now(), exp: addDays(plan.returnDate || plan.date || today, 3),
     trip: plan.name || '', date: (leg ? plan.returnDate : '') || plan.date || '', ag: plan.agency || '', ap: plan.agencyPhone || '',
     veh: [`V${(v.order ?? 0) + 1}`, v.name || '', v.plate || ''], drv: drv?.name || v.driver || '', g: guides,
     s: info.stops.map((s) => [K[s.kind] || 'p', s.place.name || '', s.place.city || '', s.place.address || '', r5(s.place.lat), r5(s.place.lng), Math.round(s.arrive), s.board.map(fullName), s.drop.length]),
@@ -97,7 +98,7 @@ function cleanTrv(p, bad) {
     h: h ? [str(h[0], 80), str(h[1], 120), str(h[2], 60), num(h[3]), num(h[4]), time(h[5])] : null,
     pk: strs(p.pk, 120).slice(0, 25), nt: str(p.nt, 1500), gd: gd ? [str(gd[0], 40), str(gd[1], 30)] : null,
     ph: typeof p.ph === 'string' && /^img\/[\w./-]+\.(jpe?g|png|webp)$/.test(p.ph) ? p.ph : '',
-    ...cleanBrand(p),
+    ...cleanBrand(p), ...(p.demo ? { demo: 1 } : {}),
   };
 }
 
@@ -109,7 +110,7 @@ function cleanTrv(p, bad) {
 export function travelerPackage(groupId, { today = new Date().toISOString().slice(0, 10), packingFallback = [] } = {}) {
   const plan = all('plan')[0] || {}, g = get(groupId);
   if (!g) return null;
-  const pax = all('passenger', (p) => p.groupId === g.id), mine = new Set(pax.map((p) => p.id));
+  const pax = all('passenger', live((p) => p.groupId === g.id)), mine = new Set(pax.map((p) => p.id));
   const byPlace = new Map();
   for (const r of all('route')) {
     const info = routeInfo(r);
@@ -141,11 +142,13 @@ export function pkgSigLegacy(pkg) { const { at, ...rest } = pkg || {}; return ha
 export const sameSig = (pkg, stored) => !!stored && (pkgSig(pkg) === stored || pkgSigLegacy(pkg) === stored);
 
 /** The link the planner sends: same folder as the app, light page, package in the fragment. */
+/** A package made from the SAMPLE: marked demo, valid for one day only (the viewer shows a "Primer" strip and keeps nothing). */
+export const demoPkg = (pkg, today = new Date().toISOString().slice(0, 10)) => ({ ...pkg, demo: 1, exp: addDays(today, 1) });
 export const viewerUrl = (payload, base = location.href) => new URL('v.html', base).href.replace(/[?#].*$/, '') + '#d=' + payload;
 
 // ---------------- what the driver taps ----------------
 /** Google Maps directions through every stop, in order; split into parts of at most 9 stops (Maps' limit per link). */
-export function routeLinks(points, per = 9) {
+export function routeLinks(points, per = 9) { /* out:ok — map route URLs, no message text */
   const pts = points.filter((p) => Number.isFinite(p.lat) && Number.isFinite(p.lng)).map((p) => `${p.lat},${p.lng}`);
   const out = [];
   for (let i = 0; i < pts.length; i += per) {
@@ -158,21 +161,25 @@ export function routeLinks(points, per = 9) {
 
 const icsEsc = (s) => String(s).replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\r?\n/g, '\\n');
 const fold = (line) => { const out = []; let cur = ''; for (const ch of line) { if (new TextEncoder().encode(cur + ch).length > 74) { out.push(cur); cur = ' ' + ch; } else cur += ch; } out.push(cur); return out.join('\r\n'); };
-const stamp = (date, min) => { // minutes past midnight of `date`; 24:10 is 00:10 the next day
+export const stamp = (date, min) => { // minutes past midnight of `date`; 24:10 is 00:10 the next day
   const d = new Date(date + 'T12:00'); d.setDate(d.getDate() + Math.floor(min / 1440));
   const m = ((Math.round(min) % 1440) + 1440) % 1440;
   return `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}T${String(Math.floor(m / 60)).padStart(2, '0')}${String(m % 60).padStart(2, '0')}00`;
 };
 
+const VTZ = ['BEGIN:VTIMEZONE', 'TZID:Europe/Belgrade', 'BEGIN:DAYLIGHT', 'TZOFFSETFROM:+0100', 'TZOFFSETTO:+0200', 'TZNAME:CEST', 'DTSTART:19700329T020000', 'RRULE:FREQ=YEARLY;BYMONTH=3;BYDAY=-1SU', 'END:DAYLIGHT',
+  'BEGIN:STANDARD', 'TZOFFSETFROM:+0200', 'TZOFFSETTO:+0100', 'TZNAME:CET', 'DTSTART:19701025T030000', 'RRULE:FREQ=YEARLY;BYMONTH=10;BYDAY=-1SU', 'END:STANDARD', 'END:VTIMEZONE'];
 /**
- * Calendar entry for the driver: starts at the first stop, ends at the last, one alarm 1 hour before (user's choice).
- * Local ("floating") times — the phone's calendar shows them as the trip's local time. Returns the .ics text.
+ * One calendar entry as .ics text: starts at `startMin`, ends at `endMin` (at least 30 min), alarms `alarms` minutes before.
+ * Times carry the trip's zone (Europe/Belgrade, with its VTIMEZONE) so they land at the right hour wherever the phone is.
+ * `uid` is stable (the same entry added again replaces itself); `seq` goes up when the time changes. Nothing here may carry a link to the sheet:
+ * a driver's link holds the boarding passengers' names (tests/calendar.test.mjs).
  */
-export function driverIcs({ uid, date, title, location, description, startMin, endMin, alarmText, url, alarms = [60], now = new Date() }) {
+export function driverIcs({ uid, date, title, location, description, startMin, endMin, alarmText, alarms = [60], seq = 0, now = new Date() }) {
   const dt = now.toISOString().replace(/[-:]/g, '').replace(/\.\d+Z$/, 'Z');
-  return ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//TOMA//vozac//SR', 'CALSCALE:GREGORIAN', 'BEGIN:VEVENT',
-    `UID:${uid}@toma`, `DTSTAMP:${dt}`, `DTSTART:${stamp(date, startMin)}`, `DTEND:${stamp(date, Math.max(endMin, startMin + 30))}`,
-    `SUMMARY:${icsEsc(title)}`, `LOCATION:${icsEsc(location)}`, `DESCRIPTION:${icsEsc(description)}`, ...(url ? [`URL:${url}`] : []),
+  return ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//TOMA//kalendar//SR', 'CALSCALE:GREGORIAN', ...VTZ, 'BEGIN:VEVENT',
+    `UID:${uid}@toma`, `DTSTAMP:${dt}`, `SEQUENCE:${seq}`, `DTSTART;TZID=Europe/Belgrade:${stamp(date, startMin)}`, `DTEND;TZID=Europe/Belgrade:${stamp(date, Math.max(endMin, startMin + 30))}`,
+    `SUMMARY:${icsEsc(title)}`, `LOCATION:${icsEsc(location)}`, `DESCRIPTION:${icsEsc(description)}`,
     ...alarms.flatMap((m) => ['BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:${icsEsc(alarmText)}`, `TRIGGER:-PT${Math.floor(m / 60) ? `${Math.floor(m / 60)}H` : ''}${m % 60 ? `${m % 60}M` : ''}`, 'END:VALARM']),
     'END:VEVENT', 'END:VCALENDAR'].map(fold).join('\r\n') + '\r\n';
 }
@@ -186,7 +193,7 @@ function cleanGd(p, bad) {
   if (!Array.isArray(p.s) || !Array.isArray(p.p)) bad();
   const h = Array.isArray(p.h) ? p.h : null;
   return {
-    v: int(p.v), k: 'gd', id: str(p.id, 80), at: Math.max(0, int(p.at)), exp: date(p.exp), trip: str(p.trip, 120), date: date(p.date), rd: date(p.rd),
+    ...(p.demo ? { demo: 1 } : {}), v: int(p.v), k: 'gd', id: str(p.id, 80), at: Math.max(0, int(p.at)), exp: date(p.exp), trip: str(p.trip, 120), date: date(p.date), rd: date(p.rd),
     ag: str(p.ag, 80), ap: str(p.ap, 30), grp: str(p.grp, 120), gn: str(p.gn, 80), gk: str(p.gk, 20), rt: time(p.rt), rp: str(p.rp, 120),
     s: p.s.slice(0, 80).map((x) => (Array.isArray(x) ? [['p', 'r', 'd'].includes(x[0]) ? x[0] : 'p', str(x[1], 120), str(x[2], 60), str(x[3], 120), num(x[4]), num(x[5]), int(x[6]), strs(x[7], 120), Math.max(0, int(x[8])), str(x[9], 10)] : ['p', '', '', '', NaN, NaN, 0, [], 0, ''])),
     h: h ? [str(h[0], 80), str(h[1], 120), str(h[2], 60), num(h[3]), num(h[4]), time(h[5]), str(h[6], 30)] : null,
@@ -206,7 +213,7 @@ function cleanGd(p, bad) {
 export function guidePackage(groupId, { today = new Date().toISOString().slice(0, 10) } = {}) {
   const plan = all('plan')[0] || {}, g = get(groupId);
   if (!g) return null;
-  const pax = all('passenger', (p) => p.groupId === g.id).sort((a, b) => fullName(a).localeCompare(fullName(b), 'sr')), mine = new Set(pax.map((p) => p.id));
+  const pax = all('passenger', live((p) => p.groupId === g.id)).sort((a, b) => fullName(a).localeCompare(fullName(b), 'sr')), mine = new Set(pax.map((p) => p.id));
   const K = { pickup: 'p', rest: 'r', drop: 'd' }, stops = [], drivers = new Map();
   for (const r of all('route')) {
     const info = routeInfo(r);
@@ -230,6 +237,7 @@ export function guidePackage(groupId, { today = new Date().toISOString().slice(0
     h: h ? [h.name || '', h.address || '', h.city || '', r5(h.lat), r5(h.lng), h.checkIn || '', h.phone || ''] : null,
     p: pax.map((p) => [fullName(p), Number.isFinite(p.age) ? p.age : 0, roomNo(get(p.roomId)), get(p.pickupId)?.name || '', p.health || special(p), p.guardianName || '', p.guardianPhone || '', flag(p)]),
     d: [...drivers.values()],
+    ...(pageSpace === 'demo' ? { demo: 1 } : {}), // made from the sample: the page says so and keeps nothing on the phone
     ...brandOf(plan, { logo: true }),
   };
 }
@@ -259,6 +267,11 @@ export async function openPkg(bytes, key) {
 }
 /** The part of the link after v.html: #g=<version>.<Drive file id>.<key> */
 export const guideHash = (fileId, key) => `#g=${SHARE_V}.${fileId}.${key}`;
+export const hostedHash = (fileId, key) => `#t=${SHARE_V}.${fileId}.${key}`; // the parents' page on Drive (same sealed file as the guide list, its own tag)
+export function parseHostedHash(hash) {
+  const m = /[#&]t=(\d+)\.([\w-]+)\.([\w-]{43})(?:&|$)/.exec(String(hash || ''));
+  return m ? { v: +m[1], id: m[2], key: m[3] } : null;
+}
 export function parseGuideHash(hash) {
   const m = /[#&]g=(\d+)\.([\w-]+)\.([\w-]{43})(?:&|$)/.exec(String(hash || ''));
   return m ? { v: +m[1], id: m[2], key: m[3] } : null;

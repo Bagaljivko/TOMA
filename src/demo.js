@@ -1,7 +1,12 @@
-// Sample plan for stage 1 (mockups): agency "Putokaz Travel", winter weekend on Zlatibor.
+// Sample plan for stage 1 (mockups): agency "Super Kamp", winter weekend on Zlatibor.
 // 6 vehicles, 120 passengers in 5 groups, 2 hotels. Deterministic (seeded), so screenshots and tests are stable.
 // A few rule problems are placed on purpose so the room board has something to warn about.
 // Everything returned here goes through store.js like any other record (id, createdBy, updatedBy, updatedAt…).
+
+import { demoTrips } from './demo2.js';
+import { AGENCY } from './sampleagency.js';
+import { bornOn } from './samplebirth.js';
+import { key as hotelKey } from './hotelcat.js';
 
 function rng(seed) { return () => { seed |= 0; seed = (seed + 0x6d2b79f5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 
@@ -11,15 +16,24 @@ const SURNAMES = ['Petrović', 'Jovanović', 'Nikolić', 'Marković', 'Đorđevi
 
 export const PLAN_ID = 'pln_zlatibor';
 /** Bump when the sample plan gains something devices with the old sample should get (store.js upgrades unedited records). */
-export const SEED_VERSION = 4; // 2: photos, guides, group codes, drivers as staff, amenities · 3: real Serbian places (Wikimedia Commons) · 4: edited sample records that still pointed at deleted photos get the new ones
+export const SEED_VERSION = 8; // 8: the sample agency is Super Kamp (name, logo, colour, contact) · 7: the agency's hotel catalogue · 2: photos, guides, group codes, drivers as staff, amenities · 3: real Serbian places (Wikimedia Commons) · 4: edited sample records that still pointed at deleted photos get the new ones · 5: the trip's dates are relative to today (departure in 10 days), not fixed · 6: merged with the other sample change (both had bumped to 5)
 
 // Approximate road shapes (no routing engine in stage 1): highway waypoints so lines follow real corridors.
 const TRUNK_A = [[44.655, 20.205], [44.455, 20.075], [44.37, 20.16]]; // Obrenovac → Ub → Lajkovac (A2)
 const LJIG = [44.229, 20.237];
 const TRUNK_B = [[44.1, 20.3], [43.93, 20.4], [43.875, 20.2], [43.848, 20.04], [43.858, 19.845], [43.755, 19.715]]; // Ljig → Preljina → Požega → Užice → Čajetina
 
-export function seedData() {
-  const r = rng(20261211);
+/** The sample trip leaves 10 days from `today` and lasts two nights (local dates, so the sample never ages into the past). */
+export const sampleDates = (today = new Date()) => { const iso = (n) => { const d = new Date(today.getFullYear(), today.getMonth(), today.getDate() + n); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; }; return { date: iso(10), returnDate: iso(12) }; };
+
+/** The sample the app starts with: the Zlatibor weekend plus the three 'Isprobaj TOMA' trips of the same fictional agency (src/demo2.js). Unit tests keep using seedData(today) alone. */
+/** The sample catalogue entries get the pin of the sample trip hotel of the same name (approximate places of real hotels; the rest stay without a location, honestly). */
+const withPins = (list) => { const pins = new Map(list.filter((r) => r.type === 'hotel' && Number.isFinite(r.lat) && Number.isFinite(r.lng)).map((h) => [hotelKey(h.name), [h.lat, h.lng]])); return list.map((r) => (r.type === 'hotelcat' && pins.has(hotelKey(r.name)) ? { ...r, lat: pins.get(hotelKey(r.name))[0], lng: pins.get(hotelKey(r.name))[1] } : r)); };
+export const seedAll = (today = new Date()) => (classicForTests() ? seedData(today) : withPins([...seedData(today), ...demoTrips(today)]));
+/** Automated browsers keep the classic one-trip sample (the ~300 older tests were written for it) unless a test asks for the full one with localStorage 'toma-sample-full' = '1'. */
+function classicForTests() { try { return !!navigator.webdriver && localStorage.getItem('toma-sample-full') !== '1'; } catch { return false; } }
+export function seedData(today = new Date()) {
+  const r = rng(20261211), noon = new Date(today.getFullYear(), today.getMonth(), today.getDate(), 12).getTime(); // timestamps are whole days: the sample is the same all day
   const pick = (a) => a[Math.floor(r() * a.length)];
   const between = (a, b) => a + Math.floor(r() * (b - a + 1));
   const phone = () => `+381 6${pick([0, 1, 2, 3, 4, 5, 6])} ${between(100, 999)} ${between(1000, 9999)}`;
@@ -27,7 +41,7 @@ export function seedData() {
   const add = (type, o) => { out.push({ type, ...o }); return o; };
 
   // ---------------- plan, places, hotels ----------------
-  add('plan', { id: PLAN_ID, name: 'Zlatibor — zimski vikend', agency: 'Putokaz Travel d.o.o., Beograd', date: '2026-12-11', returnDate: '2026-12-13', destination: 'Zlatibor', photo: 'img/places/zlatibor-tornik.jpg', optimizedAt: Date.UTC(2026, 10, 26, 15, 40), objective: 'minKm' });
+  add('plan', { id: PLAN_ID, name: 'Zlatibor — zimski vikend', ...AGENCY, ...sampleDates(today), destination: 'Zlatibor', photo: 'img/places/zlatibor-tornik.jpg', optimizedAt: noon - 4 * 864e5, objective: 'minKm' });
 
   const places = [
     ['plc_ns_skola', 'OŠ „Vuk Karadžić“', 'Novi Sad', 'Bulevar oslobođenja 54', 45.2551, 19.8361],
@@ -44,14 +58,14 @@ export function seedData() {
   ];
   places.forEach(([id, name, city, address, lat, lng, kind], i) => add('place', { id, name, city, address, lat, lng, kind: kind || 'pickup', order: i }));
 
-  add('hotel', { id: 'htl_vrh', name: 'Hotel Planinski Vrh', stars: 4, address: 'Naselje Zlatibor bb, Zlatibor', lat: 43.7271, lng: 19.6977, checkIn: '14:00', checkOut: '11:00', phone: '+381 31 555 0101', contact: 'Recepcija — Milena', photo: 'img/places/zlatibor-panorama.jpg', blurb: 'Wellness, bazen i pogled na Tornik', email: 'recepcija@planinskivrh.rs', amenities: ['pool', 'spa', 'parking', 'restaurant', 'wifi', 'accessible'], order: 0 });
-  add('hotel', { id: 'htl_kosa', name: 'Hotel Borova Kosa', stars: 3, address: 'Kraljeve vode 12, Zlatibor', lat: 43.7196, lng: 19.711, checkIn: '13:00', checkOut: '10:00', phone: '+381 31 555 0244', contact: 'Prodaja — Đorđe', photo: 'img/places/zlatibor-visoravan.jpg', blurb: 'Mirna lokacija u borovoj šumi, 800 m od centra', email: 'prodaja@borovakosa.rs', amenities: ['parking', 'restaurant', 'wifi', 'kids'], order: 1 });
+  add('hotel', { id: 'htl_vrh', name: 'Hotel Palisad', stars: 4, address: 'Zlatibor', lat: 43.7262, lng: 19.7024, checkIn: '14:00', checkOut: '11:00', photo: 'img/places/zlatibor-panorama.jpg', order: 0 });
+  add('hotel', { id: 'htl_kosa', name: 'Hotel Olimp', stars: 4, address: 'Zlatibor', lat: 43.7288, lng: 19.6992, checkIn: '13:00', checkOut: '10:00', photo: 'img/places/zlatibor-visoravan.jpg', order: 1 });
 
   const types = [
     ['rty_vrh_1', 'htl_vrh', 'single', 1, 64], ['rty_vrh_2', 'htl_vrh', 'double', 2, 48], ['rty_vrh_3', 'htl_vrh', 'triple', 3, 44], ['rty_vrh_4', 'htl_vrh', 'family', 4, 42],
     ['rty_kosa_2', 'htl_kosa', 'double', 2, 39], ['rty_kosa_3', 'htl_kosa', 'triple', 3, 35], ['rty_kosa_4', 'htl_kosa', 'quad', 4, 32],
   ];
-  types.forEach(([id, hotelId, kind, beds, price], i) => add('roomType', { id, hotelId, kind, beds, pricePerBed: price, board: 'HB', order: i }));
+  types.forEach(([id, hotelId, kind, beds], i) => add('roomType', { id, hotelId, kind, beds, board: 'HB', order: i })); // real hotel names are labels only: no prices
   const beds = Object.fromEntries(types.map((t) => [t[0], t[3]]));
 
   const rooms = {};
@@ -107,7 +121,7 @@ export function seedData() {
   const pax = [];
   const person = (o) => {
     const female = o.gender === 'f';
-    const p = { id: `pax_${String(++n).padStart(3, '0')}`, firstName: o.firstName || pick(female ? FEMALE : MALE), lastName: o.lastName || pick(SURNAMES), gender: o.gender, age: o.age, phone: o.age >= 16 ? phone() : '', groupId: o.groupId, pickupId: o.pickupId, vehicleId: o.vehicleId ?? null, roomId: null, familyId: o.familyId || null, wantsWith: [], tags: o.tags || [], note: '', order: n };
+    const p = { id: `pax_${String(++n).padStart(3, '0')}`, firstName: o.firstName || pick(female ? FEMALE : MALE), lastName: o.lastName || pick(SURNAMES), gender: o.gender, age: o.age, birthDate: bornOn(o.age, sampleDates(today).date, n), phone: o.age >= 16 ? phone() : '', groupId: o.groupId, pickupId: o.pickupId, vehicleId: o.vehicleId ?? null, roomId: null, familyId: o.familyId || null, wantsWith: [], tags: o.tags || [], note: '', order: n };
     pax.push(p); return p;
   };
   const sexes = (k) => Array.from({ length: k }, (_, i) => (i % 2 ? 'f' : 'm'));
@@ -175,7 +189,7 @@ export function seedData() {
   put(V(211), nf.slice(6, 9));
   fill([209, 210].map(V), [nm[0], nm[1], nm[2], nm[3]]);
   put(V(212), nm.slice(4, 7)); put(V(214), nm.slice(7, 9));
-  // Borova Kosa
+  // Hotel Olimp
   put(K(101), teachers.filter((p) => p.gender === 'f')); put(K(102), teachers.filter((p) => p.gender === 'm'));
   fill([301, 302, 303, 201, 202].map(K), boys.slice(0, 18)); // boys[18] has no room yet
   fill([304, 305, 306, 204, 205].map(K), girls.slice(0, 18)); put(K(206), [girls[18]]);
@@ -210,9 +224,9 @@ export function seedData() {
   rules.forEach(([key, severity, enabled, placeholder, params], i) => add('rule', { id: `rul_${key}`, key, severity, enabled, placeholder, params, order: i }));
 
   // ---------------- import history ----------------
-  add('import', { id: 'imp_1', kind: 'fleet', file: 'Vozni park — decembar 2026.csv', rows: 6, accepted: 6, at: Date.UTC(2026, 10, 24, 9, 12), order: 0 });
-  add('import', { id: 'imp_2', kind: 'passengers', file: 'Spisak putnika Zlatibor.xlsx', rows: 121, accepted: 120, at: Date.UTC(2026, 10, 25, 13, 5), order: 1 });
-  add('import', { id: 'imp_3', kind: 'rooming', file: 'rooming-borova-kosa.jpg', rows: 26, accepted: 24, at: Date.UTC(2026, 10, 26, 10, 48), order: 2 });
+  add('import', { id: 'imp_1', kind: 'fleet', file: 'Vozni park.csv', rows: 6, accepted: 6, at: noon - 6 * 864e5, order: 0 });
+  add('import', { id: 'imp_2', kind: 'passengers', file: 'Spisak putnika Zlatibor.xlsx', rows: 121, accepted: 120, at: noon - 5 * 864e5, order: 1 });
+  add('import', { id: 'imp_3', kind: 'rooming', file: 'rooming-hotel-olimp.jpg', rows: 26, accepted: 24, at: noon - 4 * 864e5, order: 2 });
 
   return out;
 }
@@ -235,14 +249,14 @@ export function sampleExtraction(kind) {
   if (kind === 'rooming') return {
     columns: ['hotel', 'room', 'roomType', 'guest1', 'guest2', 'guest3', 'guest4'],
     rows: [
-      ['Borova Kosa', '301', '4-krevetna', 'Luka Petrović', 'Stefan Ilić', 'Aleksa Simić', 'Vuk Tomić'],
-      ['Borova Kosa', '302', '4-krevetna', 'Marko Lazić', 'Uroš Savić', 'Filip Babić', 'Pavle Gajić'],
-      ['Borova Kosa', '201', '3-krevetna', 'Milica Kostić', 'Sara Ristić', 'Dunja Matić', 'Lena Pešić'],
-      ['Borova Kosa', '204', '3-krevetna', 'Teodora Vasić', 'Iva Antić', 'Mila Radić', ''],
-      ['Borova Kosa', '101', '2-krevetna', 'Gordana Ilić', 'Jelena Lukić', '', ''],
-      ['Borova Kosa', '102', '2-krevetna', 'Goran Đukić', 'Dejan Janković', '', ''],
-      ['Borova Kosa', '11O', '2-krevetna', 'Nina Cvetković', 'Pera Cvetković', '', ''],
-      ['Borova Kosa', '206', '3-krevetna', 'Sofija Milenković', '', '', ''],
+      ['Hotel Olimp', '301', '4-krevetna', 'Luka Petrović', 'Stefan Ilić', 'Aleksa Simić', 'Vuk Tomić'],
+      ['Hotel Olimp', '302', '4-krevetna', 'Marko Lazić', 'Uroš Savić', 'Filip Babić', 'Pavle Gajić'],
+      ['Hotel Olimp', '201', '3-krevetna', 'Milica Kostić', 'Sara Ristić', 'Dunja Matić', 'Lena Pešić'],
+      ['Hotel Olimp', '204', '3-krevetna', 'Teodora Vasić', 'Iva Antić', 'Mila Radić', ''],
+      ['Hotel Olimp', '101', '2-krevetna', 'Gordana Ilić', 'Jelena Lukić', '', ''],
+      ['Hotel Olimp', '102', '2-krevetna', 'Goran Đukić', 'Dejan Janković', '', ''],
+      ['Hotel Olimp', '11O', '2-krevetna', 'Nina Cvetković', 'Pera Cvetković', '', ''],
+      ['Hotel Olimp', '206', '3-krevetna', 'Sofija Milenković', '', '', ''],
     ],
     issues: { 2: [['guest4', 'overCapacity']], 6: [['room', 'ocrNumber'], ['guest2', 'unknownGuest']] },
   };

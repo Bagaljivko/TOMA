@@ -1,0 +1,22 @@
+// N7 texts (Save as template) — own file like the intake texts; same keys in i18n-tpl.en.js.
+export default {
+ 'tp.title': 'Šablon za sledeće putovanje',
+ 'tp.hint': 'Struktura putovanja bez putnika, uplata i beleški — bezbedno za slanje kolegi ili školi.',
+ 'tp.has': 'podaci o putovanju, grupe (bez kontakata i cena), vozila, vodiči i vozači, mesta, hoteli sa sobama, pravila, redosled stanica na rutama',
+ 'tp.not': 'bez putnika, uplata, beleški, datuma, kontakata, cena, poslatih linkova i veze vodiča; kuće i adrese putnika ne idu u šablon',
+ 'tp.names': 'Zadrži nazive grupa',
+ 'tp.phones': 'Obriši telefone i e-mailove vozača i vodiča',
+ 'tp.save': 'Sačuvaj kao šablon',
+ 'tp.saved': 'Šablon sačuvan',
+ 'tp.openTitle': 'Otvaranje šablona',
+ 'tp.k.hotels': 'Hoteli',
+ 'tp.replace': 'Šablon se otvara kao novo putovanje, pored tvojih. Tvoja putovanja se ne menjaju.',
+ 'tp.note': 'Proveri beleške za roditelje i spisak za pakovanje: tamo mogu da stoje datumi i iznosi iz prošle godine.',
+ 'tp.date': 'Datum polaska (može i kasnije)',
+ 'tp.date2': 'Datum povratka (može i kasnije)',
+ 'tp.openBtn': 'Otvori šablon',
+ 'tp.opened': 'Šablon otvoren: {trip}. Unesi datum polaska.',
+ 'tp.openedDate': 'Šablon otvoren: {trip}',
+ 'wn.022.tpl': 'Šablon: sačuvaj putovanje bez putnika, uplata i beleški i iz njega kreni sledeće (datum polaska se unosi pri otvaranju)',
+ 'tp.badge': 'šablon',
+};

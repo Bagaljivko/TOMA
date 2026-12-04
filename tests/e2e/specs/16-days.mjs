@@ -6,6 +6,7 @@ import { t, expect, srv, DESK, PHONE } from '../lib.mjs';
 const OSM = (lat, lon, name, village) => ({ lat: String(lat), lon: String(lon), name, type: 'attraction', address: { village } });
 const geo = (page) => page.route('https://nominatim.openstreetmap.org/**', (r) => { const q = decodeURIComponent(new URL(r.request().url()).searchParams.get('q') || '').toLowerCase(); r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(q.includes('sirog') ? [OSM(43.6858, 19.8872, 'Muzej na otvorenom Staro selo', 'Sirogojno')] : q.includes('stopi') ? [OSM(43.7029, 19.8542, 'Stopića pećina', 'Rožanstvo')] : []) }); });
 const ready = async (page, hash = '#/rute') => {
+  await page.context().clock.setFixedTime(new Date(2026, 11, 1, 12, 0)); // v0.59: the sample trip leaves 10 days after "today" — these tests are written for 11–13 December, so today is pinned to 1 December
   await page.goto(srv.base + hash); await page.waitForFunction(() => window.__toma?.store.all('route').length);
   // the screen is drawn a moment after the data is there — wait for it (reading the day strip too early failed one full run)
   await page.waitForFunction((rute) => (rute ? document.querySelector('.v-rute .vcard, .v-rute .stoplist') && document.querySelector('.v-rute [data-slot=sub]')?.textContent : document.querySelector('[data-health]')), hash.startsWith('#/rute'));
@@ -26,6 +27,7 @@ await t('days (6.4) on a phone: day strip → a free day gets a day trip with tw
   const free = page.locator('.psheet [data-dy=free]'); await free.waitFor();
   expect(await page.locator('[data-act=optimize]').isDisabled() && await page.locator('.v-rute [data-slot=tabs]').isHidden(), 'no optimiser and no vehicle tabs on a day without driving');
   expect((await page.locator('.v-rute [data-slot=sub]').innerText()).includes('12. decembar'), 'the header names the day');
+  await page.waitForTimeout(450); // colours transition (smoothing, v0.21): read them once settled
   const off = await page.locator('[data-act=optimize]').evaluate((b) => { const probe = document.createElement('i'); probe.style.background = 'var(--surface-2)'; document.body.append(probe); const want = getComputedStyle(probe).backgroundColor; probe.remove(); return { bg: getComputedStyle(b).backgroundColor, want }; });
   expect(off.bg === off.want, 'the switched-off Optimizuj is neutral, not a faded accent (designer): ' + JSON.stringify(off));
   await free.locator('[data-act=addTrip]').tap();
@@ -66,7 +68,7 @@ await t('days (6.4) on a phone: day strip → a free day gets a day trip with tw
   const list = page.locator('.psheet [data-dy=trip]'); await list.waitFor();
   expect((await strip.locator('[data-day="1"] span').innerText()) === 'Izlet', 'the day is now a day trip');
   const rows = await list.locator('.stop').evaluateAll((l) => l.map((x) => [x.querySelector('.smain b').textContent, x.querySelector('.seta b').textContent]));
-  expect(rows.length === 4 && rows[0][0].includes('Borova Kosa') && rows[0][1] === '09:30' && rows[3][1] === back3 && back3 < back2 && rows[1][1] > '09:30' && rows[2][1] > rows[1][1], 'hotel → places → hotel with times: ' + JSON.stringify(rows));
+  expect(rows.length === 4 && rows[0][0].includes('Olimp') && rows[0][1] === '09:30' && rows[3][1] === back3 && back3 < back2 && rows[1][1] > '09:30' && rows[2][1] > rows[1][1], 'hotel → places → hotel with times: ' + JSON.stringify(rows));
   expect((await list.locator('[data-act=editTrip]').boundingBox()).height >= 43.5, 'Izmeni is a 44 px target on a phone (designer)');
   await page.waitForFunction(() => window.__tomaMap && !window.__tomaMap._animatingZoom);
   await page.waitForTimeout(700);
@@ -125,7 +127,7 @@ await t('days (6.4): the return is edited like the departure (order, vehicle), g
   await page.waitForFunction(() => window.__toma.store.all('leg', (l) => l.kind === 'back').every((l) => l.start === '10:00'));
   // order: the hotel stays first; a drop-off can move down
   await left.locator('.vcard[data-veh=veh_1]').click();
-  const names = () => left.locator('.dy-backlist .stop .smain b').allInnerTexts();
+  const names = () => left.locator('.dy-backlist .stop .smain b').evaluateAll((l) => l.map((b) => b.textContent)); // textContent, not innerText: innerText is '' while the list is mid-redraw (flaked in the v0.72.1 run)
   const n0 = await names();
   const outRoute = () => page.evaluate(() => JSON.stringify(window.__toma.store.all('route').find((r) => r.vehicleId === 'veh_1').stops));
   const out0 = await outRoute();
@@ -136,7 +138,8 @@ await t('days (6.4): the return is edited like the departure (order, vehicle), g
   await page.keyboard.press('Escape'); await pickV1(page);
   await left.locator('.dy-backlist .stop').nth(drops[0]).click({ button: 'right' });
   await page.locator('.ctx .ctx-row', { hasText: 'Pomeri kasnije' }).click();
-  await page.waitForFunction((was) => [...document.querySelectorAll('.v-rute [data-slot=left] .dy-backlist .stop .smain b')].map((b) => b.textContent).join('|') !== was, n0.join('|'));
+  const want = n0.slice(); [want[drops[0]], want[drops[1]]] = [want[drops[1]], want[drops[0]]]; // wait for the SETTLED order, not the first change (the list redraws more than once)
+  await page.waitForFunction((w) => [...document.querySelectorAll('.v-rute [data-slot=left] .dy-backlist .stop .smain b')].map((b) => b.textContent).join('|') === w, want.join('|'));
   const n1 = await names();
   expect(n1[drops[0]] === n0[drops[1]] && n1[drops[1]] === n0[drops[0]] && n1[0] === n0[0], 'the two drop-offs swapped: ' + JSON.stringify(n1));
   expect(await outRoute() === out0, 'the departure route is untouched by the edit');
@@ -148,6 +151,7 @@ await t('days (6.4): the return is edited like the departure (order, vehicle), g
   await page.locator(`.dy-change [data-to="${spare}"]`).click();
   await page.waitForFunction((v) => window.__toma.store.all('leg', (l) => l.kind === 'back' && l.vehicleId === v && l.paxOf === 'veh_1').length === 1, spare);
   const card = left.locator(`.vcard[data-veh="${spare}"]:not(.idle)`); await card.waitFor();
+  await page.waitForFunction(([sel, n]) => document.querySelector(sel)?.innerText.startsWith(n), [`.vcard[data-veh="${spare}"]:not(.idle) .vload b`, String(riders)]).catch(() => {}); // the load figure is drawn a moment after the card
   expect((await card.locator('.vload b').innerText()).startsWith(String(riders)), `the other bus carries the same ${riders} travelers: ` + await card.locator('.vload b').innerText());
   expect(await page.evaluate(() => window.__toma.store.all('passenger', (p) => p.vehicleId === 'veh_1').length) === riders, 'nobody was reassigned on the departure');
   // the driver's sheet for the way home
@@ -170,6 +174,7 @@ await t('days (6.4): the return is edited like the departure (order, vehicle), g
   await page.evaluate(() => { const S = window.__toma.store, r = S.all('route').find((x) => x.stops.filter((s) => s.kind === 'pickup').length > 1), st = [...r.stops]; [st[0], st[1]] = [st[1], st[0]]; S.update(r.id, { stops: st }); });
   await left.locator('[data-dy-stale]').waitFor();
   await ready(page, '#/pregled');
+  await page.waitForFunction(() => document.querySelector('[data-program] [data-day-row="2"] [data-day-tag]')?.innerText === 'proveri', null, { timeout: 5000 }).catch(() => {}); // (the day row is drawn a moment after the screen: one built run read it too early)
   expect((await page.locator('[data-program] [data-day-row="2"] [data-day-tag]').innerText()) === 'proveri', 'Pregled says the return needs a look');
   await page.locator('[data-program] [data-day-row="2"]').click();
   await left.locator('[data-dy-stale] [data-act=remakeReturn]').click();
@@ -179,7 +184,7 @@ await t('days (6.4): the return is edited like the departure (order, vehicle), g
   // trip details point at Rute
   await ready(page, '#/pregled');
   await page.evaluate(async () => (await import('./src/views/trip.js')).tripSheet?.());
-  if (await page.locator('.trip-sheet').count()) expect(await page.locator('.trip-sheet [data-return-from]').count() === 1 && await page.locator('.trip-sheet [name=returnTime]').isHidden(), 'trip details: the return time comes from Rute');
+  if (await page.locator('.trip-sheet').count()) expect(await page.locator('.trip-sheet [data-return-from]').count() === 1 && await page.locator('.trip-sheet [data-f=returnTime]').isHidden(), 'trip details: the return time comes from Rute');
 });
 
 await t('days (6.4) layout, upright tablet 768×1024 and a ten-day trip: the strip takes its own row, the title is never squeezed, the chosen day is in view', { viewport: { width: 768, height: 1024 } }, async (page) => {
@@ -256,7 +261,7 @@ await t('QA (6.4 review): moving a stop moves that stop even when an earlier pla
 await t('QA (6.4 review): day trips follow the trip when its dates move; a day trip left outside the trip is removed with an undo', { ...DESK }, async (page) => {
   await ready(page, '#/pregled');
   await page.evaluate(() => { const S = window.__toma.store; S.create('leg', { kind: 'trip', date: '2026-12-12', name: 'Sirogojno', start: '09:30', hotelId: 'htl_kosa', places: [], groupIds: [], vehicleIds: [] }); });
-  const save = async (d, r) => { await page.evaluate(async () => (await import('./src/views/trip.js')).tripSheet()); const f = page.locator('.trip-sheet'); await f.waitFor(); await f.locator('[name=date]').fill(d); await f.locator('[name=returnDate]').fill(r); await f.getByRole('button', { name: 'Sačuvaj' }).click(); await f.waitFor({ state: 'detached' }); };
+  const save = async (d, r) => { await page.evaluate(async () => (await import('./src/views/trip.js')).tripSheet()); const f = page.locator('.trip-sheet'); await f.waitFor(); await f.locator('[data-f=date]').fill(d); await f.locator('[data-f=returnDate]').fill(r); await f.getByRole('button', { name: 'Sačuvaj' }).click(); await f.waitFor({ state: 'detached' }); };
   await save('2026-12-18', '2026-12-20');
   expect((await legs(page, 'trip'))[0].date === '2026-12-19', 'a week later: the day trip is still on the second day');
   await page.waitForFunction(() => /Izlet/.test(document.querySelector('[data-program] [data-day-row="1"]')?.textContent || ''));
@@ -264,4 +269,17 @@ await t('QA (6.4 review): day trips follow the trip when its dates move; a day t
   expect((await legs(page, 'trip')).length === 0, 'a two-day trip has no day in between: the day trip is removed');
   await page.locator('.toast', { hasText: 'van datuma' }).getByRole('button', { name: 'Poništi' }).click();
   expect((await legs(page, 'trip')).length === 1, 'undo brings it back');
+});
+
+await t('desktop: Alt+↑ / Alt+↓ move the selected stop (the menu shows these keys — the old code ignored them)', { ...DESK }, async (page) => {
+  await page.goto(srv.base + '#/rute'); await page.waitForFunction(() => window.__toma); await page.waitForTimeout(500);
+  const left = page.locator('.v-rute [data-slot=left]');
+  await left.locator('.vcard[data-veh=veh_1]').click();
+  await page.waitForFunction(() => document.querySelectorAll('.v-rute [data-slot=left] .stops .stop').length >= 3);
+  const kinds = () => page.evaluate(() => window.__toma.store.all('route').find((x) => x.vehicleId === 'veh_1').stops.map((s) => s.kind).join());
+  const before = await kinds();
+  await left.locator('.stops .stop.rest').click(); await page.waitForTimeout(200);
+  await page.keyboard.press('Alt+ArrowUp'); await page.waitForTimeout(400);
+  const after = await kinds();
+  expect(before !== after && /pickup,rest,/.test(after.replace('pickup,pickup,rest', 'pickup,rest')), `the rest stop moved up: ${before} -> ${after}`);
 });

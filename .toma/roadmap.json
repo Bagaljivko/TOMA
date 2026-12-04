@@ -1,7 +1,7 @@
 {
   "about": "TOMA product roadmap and decisions — the source of truth for what comes next. Every session and every agent reads this first. Never delete, reorder or rewrite items without the user's explicit OK; new ideas are appended as status 'proposed'. Human-readable detail lives in docs/PLAN.md; progress log in PROGRESS.md.",
-  "updated": "2026-11-29",
-  "version_at_update": "0.18.0",
+  "updated": "2026-12-03",
+  "version_at_update": "0.74.1",
   "rules": {
     "backlog": [
       "Preserve every existing backlog item, its order and priority. Do not delete, move, merge, rewrite or mark done unless it is actually shipped.",
@@ -138,9 +138,339 @@
     {
       "what": "6.8 agent approvals (standing rule): toma-designer 'ship with small follow-ups' (heading alignment, two-line subtitle, shorter Pregled text — applied); toma-agency-expert 'matches practice' (wording 'Izmena plana', manual 'Obavešten telefonom', cancelled drivers named — applied; 'what changed' line → E23); toma-tech-privacy 'no leak, no loop' (sent marks kept out of planner copies, ids escaped — applied); toma-qa 7 confirmed issues, all fixed with tests that failed before: remaking the return wiped the sent mark, a fingerprint that moved daily on a plan without dates (expiry left out; old stored fingerprints still compare equal), a replaced driver, ?tell=1 reopening the list, guide rows labelled 'send again' instead of 'Ažuriraj', an unguarded linkStale, missing cancelled state.",
       "by": "agents (standing rule)"
+    },
+    {
+      "date": "2026-11-29",
+      "what": "Fix session (parallel to A and C): v0.20.1+ fix the confirmed bugs and the privacy / wording items from the reviews of payments, 'Koga obavestiti' and import / intake. Standing rule applies: agents approve, guarded parts (sync format + merge rules, intro, About layout, translation parity) are left for the user's OK. Decisions where agents differed: a replaced driver is tracked as a LIST of former holders (sentOld) so none is forgotten (QA) rather than one flag; a cancelled traveler (otkazao) counts in 'Preostalo' only for what is still owed of the kept amount (agency expert), never as late; the later row of a child sent twice wins (agency expert) over keep-first; erasing a traveler deletes the planner-copy backup instead of rebuilding it (privacy: a backup that must be rebuilt per erase is itself a copy). Legal wording is pointers drafted by toma-integrations-legal; the article numbers are unverified — a lawyer checks them.",
+      "by": "agents (standing rule)"
+    },
+    {
+      "date": "2026-11-29",
+      "what": "MI.1/MI.2/E1 agent approvals (standing rule): toma-designer 'small follow-ups' (check circles, row spacing, card header, review rows — applied); toma-agency-expert 'right scope, light enough' (quick dates, undo on tick, overdue count, callHint → health data goes on the traveler — applied; 'with whom' chips etc. → E50 (was a second E26)); toma-tech-privacy 'no blocker' (erase matching, consent — applied); toma-integrations-legal 'feasible; consent wording is a UX confirmation, not a legal consent' (fixed warning next to the tick, unticked each time — applied; lawyer hour → E27); toma-qa four confirmed bugs + three smaller, all fixed with tests that failed before. Disagreement: tech-privacy accepts notes in the planner copy, QA flags it as a product risk — took the safer option: they stay in the copy (a colleague planner takes over the trip) and E50 asks for a visible note on the copy sheet. The task record needed NO guarded change: sync is generic (a new record type does not change the sync file format).",
+      "by": "agents (standing rule)"
+    },
+    {
+      "date": "2026-11-30",
+      "what": "Recommendation relayed by the TOMA coordinating session (not a decision typed by the user): after P7 the order is N3, N4 (FA.2 inside it), N9, N10, and TOUR LAST (its own title says 'at the end': a tour of the whole app comes after the last feature). N7 goes to a new parallel session E — skipped here. N9 starts only when sessions D and E have reported done and main is quiet; it needs migration tests against old builds and a review by toma-tech-privacy as well as toma-qa. Consistent with the standing rule; recorded here so it is visible and can be overruled by the user.",
+      "by": "coordinating session (relayed)"
+    },
+    {
+      "date": "2026-11-30",
+      "what": "P7 agent approvals (standing rule): toma-designer 'small follow-ups' (size guesses measured and enlarged — applied); toma-qa two confirmed visual regressions of the first version, both fixed with tests that failed before: a focus ring cut off on the notes / tell rows, and the ticket notches of the trip list clipped on desktop — so content-visibility is now only on the long lists (.prow, .stop, .vcard); the tests were made stricter (rules inside media queries, overrides, pseudo-element offsets, a geometry check of focus rings).",
+      "by": "agents (standing rule)"
+    },
+    {
+      "date": "2026-11-30",
+      "what": "N3 agent approvals (standing rule): toma-designer 'small follow-ups' (text box height, one hint, compact audience switch, log hint — applied); toma-agency-expert (closing line only after bad news, guide without a name, urgent line, no send to a guide without a phone — applied; driver / hotel / delay messages → E28, 'ko nije potvrdio' → E29); toma-tech-privacy 'clean' (orphan log records swept, replace-plan removes the log — applied); toma-qa eight confirmed issues, all fixed with tests that failed before: switching audience overwrote the typed text, the blank urgent line could be sent, bad phone numbers (+381 (0)64…, no trunk zero, extensions, rubbish), the audience switch not following a guide removed / added while open, a wrong hint for travelers, double tap logging twice, orphan log records.",
+      "by": "agents (standing rule)"
+    },
+    {
+      "date": "2026-11-30",
+      "what": "Fix session batch 3 (v0.21.1): privacy and honesty of wording. Wording of the intake notice, consent question, pv.consent, erase text, copy warning and privacy.html drafted by toma-integrations-legal as POINTERS (article numbers unverified — a lawyer checks them). Content-Security-Policy added to index.html after toma-tech-privacy read every network use: 'unsafe-inline' for script and style stays (inline boot scripts and style attributes), everything else is host-listed; kept shippable because the full verify with the fake services passes. Disagreement: QA asked to keep who cancelled in a no-payments copy (a status, not money) — applied; erase clears every view-* page copy on the device (privacy) as well as the planner-copy backup.",
+      "by": "agents (standing rule)"
+    },
+    {
+      "date": "2026-11-30",
+      "what": "N7 agent approvals (standing rule, no waiting): toma-tech-privacy GO with changes — applied: one scrub function for save and read, pickup places only individual/family groups use are left out with their stops and road shape, those groups renamed, group photo / contact / price, hotel contact, room prices, staff phone/email/note/photo dropped, a file calling itself a template but carrying travelers is refused. toma-agency-expert: group names kept by default (switch), driver/guide phones cleared by default (switch), departure + return date asked on open, wording as proposed. Disagreement: agency expert wanted a new file kind 'template' and hotel prices cleared; tech-privacy said format stays — took the safer option (flag tpl:1 on the unchanged copy format, so an old app still opens a template as a copy with no travelers); room prices cleared. Day trips / day offsets left out (E43). toma-designer 'change first' (field class, list icon alignment, 44 px toggles, shorter hint) applied. toma-qa (Opus 5.5): 3 bugs fixed with tests that failed first — a stop one individual traveler shared with a school was dropped, the road shape of a dropped stop stayed on the next stop, a route reduced to the hotel was kept. Guarded parts untouched.",
+      "by": "agents (standing rule)"
+    },
+    {
+      "date": "2026-11-30",
+      "what": "N4 agent approvals (standing rule): toma-designer 'small follow-ups' (spacing, bigger buttons for gloves, Problem icon in the one accent, undo on manual taps — applied); toma-agency-expert 'matches practice' (capital letters, 'pauza', 'Pozovite me odmah' for an accident or a health problem, the kind of problem on the card — applied; border chips, 'putnik nedostaje', parents' delay message → E55–E56 (were a second E31–E32)); toma-tech-privacy 'safe to ship' (a crash on a page with no stops fixed); toma-qa four confirmed bugs + four smaller, all fixed with tests that failed before: a guide's report vanished (now kept for the group and shown), an unknown group name landed on the open vehicle, a chip overwrote the driver's own text, a tag broken by a non-breaking space or a wrapped line, the 'latest' was the last pasted not the last reported, a message pasted twice made two records, a late tag without minutes showed a placeholder, the way home and the way out shared one status (now a direction). Design note: nothing is sent from the driver's page and it never says 'sent'.",
+      "by": "agents (standing rule)"
+    },
+    {
+      "date": "2026-11-30",
+      "what": "Fix session batch 4 (v0.23.1): the designer's report on the built screens of v0.16–v0.18 applied (import duplicate choices, 44 px targets, Cena i rate at text size 1.3, 'Obavešten telefonom' as a ghost button, overdue tag neutral, thousands separators on every amount field, one row per fact on Pregled). Decisions: (a) .btn.small is 44 px on touch app-wide; the base .btn waits for a phone pass (roadmap item); (b) native date inputs stay — the 'custom pickers' rule covers <select> only and the same native input is used in four other screens; custom picker proposed. QA found the stale-link penalty vanished when its Pregled row was hidden — kept the scored readiness row and let the calm row skip parents' links instead (one row per fact, score unchanged).",
+      "by": "agents (standing rule)"
+    },
+    {
+      "date": "2026-11-30",
+      "what": "N9 (session G) design, approved by agents (standing rule): ONE database; a trip = a plan record + records carrying planId; records without planId follow their parent (passenger→group, payment→passenger, room→hotel…) and otherwise belong to the HOME trip = the first unmarked plan by (order, id) = what every older build called 'the plan' — no rewrite of existing data (tested against a real v0.24.0 build: no record's rev changes). store.js scopes all(type) to the current trip (all('plan') = the current trip, so no call site changed); allTrips / trips / tripOf / setTrip / startTrip / setArchived / deleteTrip added; current trip is device-only (local 'trip'). Later trips are marked trip:1 and ordered after the home trip. Archive = plan.archived: structure is read-only at store level (a whole batch refused, the screen told), money / notes / tasks / message log stay editable (agency expert: late payments, refunds, calls afterwards). Copy / template / backup now open as a NEW trip (nothing replaced, no longer blocked by sync). Orphan sweeps look across trips. Each device writes an ordinary 'device' record {appV, at}; a second trip is refused while Drive lists a device file without such a record (an older build would show every trip mixed and Optimizuj would rewrite routes of both). Sync file format and merge rules untouched; a hard stop needs a guarded SYNC_V bump = N9g, for the user.",
+      "by": "agents (standing rule 2026-11-29): toma-tech-privacy, toma-agency-expert"
+    },
+    {
+      "date": "2026-11-30",
+      "what": "N9 toma-qa (Opus) before release: 7 confirmed bugs fixed, 2 risks handled — (1) records of a deleted / not-yet-arrived trip showed up in the home trip → they now belong to no trip (only a hidden duplicate plan maps to home); (2) a new record took the open trip even when its parent is in another → it joins its parent's trip; (3) two tabs → each tab keeps the trip it shows; (4) Sobe / Rute / Grupe showed the other trip's hotel / group after a switch → get() is scoped to the open trip (getAny for sweeps); (5) saving in an archived trip crashed → a refused update returns the record; (6) a dead old device blocked new trips for ever → files untouched for 30 days are ignored; (7) an unnamed trip was deleted without typing → the shown placeholder must be typed. Risk: deleting a trip can prompt other devices (text says so). Risk N9h proposed. Tests: tests/trips.test.mjs (+3, failed before the fix) and the QA case in specs/24-trips.mjs.",
+      "by": "agents (standing rule 2026-11-29): toma-qa"
+    },
+    {
+      "date": "2026-11-30",
+      "what": "N10 agency analytics (session G), agents approved (standing rule): ONE page 'Pregled poslovanja' (#/analitika, a link on Putovanja): per currency a block (RSD and EUR never added) with money first — Ugovoreno, Naplaćeno, Preostalo za naplatu, Kasne uplate — then trips, travelers, cancellations (and what was kept), empty seats (vehicle seats − travelers, only where vehicles exist); a line per trip; filters season (year of departure; no date = its own bucket) and status; 'stanje na dan' + this device only + last sync; Excel for the accountant (one sheet per currency, one row per trip, NO traveler names, received / refunded / to-refund apart); read-only. Numbers come from payments.js groupStanding per trip (same rules as the Uplate screen: cancelled count what is kept, gratis are travelers not payers, no-price travelers counted apart). Archive writes plan.summary (counts + money, no names, no lateness; an ordinary plan field — sync untouched; never in templates, copies without payments or trips made from a copy); an archived trip reads its summary when its rows are gone (travelers erased later), live rows otherwise; an archived trip never shows late payers; refreshed on LOCAL payment / traveler changes in an archived trip only (a remote change never starts a rewrite). Restore keeps the summary and archiving again with nothing left to count keeps the earlier one, so 'restore → erase travelers → archive' keeps the figures. Erasing a traveler in an archived trip is refused with an explanation (it used to claim success). NOT in v1: margin / costs (N10c), repeat clients (N10b), charts (N10d), person-level analytics, forecasts.",
+      "by": "agents (standing rule 2026-11-29): toma-product, toma-agency-expert, toma-designer, toma-tech-privacy, toma-qa"
+    },
+    {
+      "date": "2026-11-30",
+      "what": "Renumbered the duplicate roadmap ids (user answered 'yes', relayed by the orchestrator): the first occurrence of each id keeps it, each later duplicate got the next free id. Old → new: E26 (roadmap place 64, \"Zadaci i beleške: 'with whom' chips on a call note (škola / \") → E50, E27 (roadmap place 68, \"Family suggestion from the same parent phone + surname (sibl\") → E51, E28 (roadmap place 81, \"'Koga obavestiti' says WHAT changed, shows the driver's phon\") → E52, E29 (roadmap place 82, \"The payment reminder carries the agency's account number and\") → E53, E30 (roadmap place 83, \"EUR price paid in RSD, with a rate (E19)\") → E54, E31 (roadmap place 91, \"Javljanja: place chips on 'Stigli' ('Na granici', 'Prešli gr\") → E55, E32 (roadmap place 92, \"Javljanja → parents: after a 'late' status is recorded, offe\") → E56, E33 (roadmap place 93, \"Javljanja: an optional TOMA link in the message so the offic\") → E57. Nothing was deleted or reordered. Note: E28–E30 at the later places were exact copies of the earlier E28–E30 items (same title and text) — kept under the new ids so nothing is removed without the user's OK. References fixed in the MI.1 / N4 approval decisions; the N3 decision's 'driver / hotel / delay messages → E28' and 'ko nije potvrdio → E29' name items that are not in the roadmap under those words (the user may want them re-added).",
+      "by": "session G, on the user's yes relayed by the orchestrator"
+    },
+    {
+      "date": "2026-11-30",
+      "what": "TOUR (session G), agents approved (standing rule): kept the existing spotlight engine and split it into two tours (toma-product: a first tour over ~7 steps is the most a new owner finishes). 'Prvih 5 minuta' = set up → people → money → transport → rooms → where the data lives; 'Sve ostalo' = telling people, documents, several trips, analytics. Informal 'ti' kept (as everywhere in the app); named 'Obilazak' because 'Vodič' already means the group guide. Steps are filtered per plan (a group's page without groups, the sample switch once the sample is off, 'Koga obavestiti' when nothing is out of date) so a step never points at nothing and the counter never skips. toma-designer: card never on top of the lit element (bottom-right fallback, tall elements lit only at the top), dots visible in dark, 44 px close, two different About icons. toma-qa (Opus): a second tap on Dalje skipped a step (busy guard), empty plan had empty steps, the sample step on a real plan, an offer used up by the second tour, 'Koga obavestiti' highlighted the wrong box — all fixed with tests (specs/04-app.mjs: empty real plan, double tap). Only discoverable (no step): data collection form, health fields, call notes and tasks, optimizer locks, room allotments, branding, copy / template.",
+      "by": "agents (standing rule 2026-11-29): toma-product, toma-designer, toma-qa"
+    },
+    {
+      "date": "2026-11-29",
+      "what": "MI.1/MI.2/E1 agent approvals (standing rule): toma-designer 'small follow-ups' (check circles, row spacing, card header, review rows — applied); toma-agency-expert 'right scope, light enough' (quick dates, undo on tick, overdue count, callHint → health data goes on the traveler — applied; 'with whom' chips etc. → E26); toma-tech-privacy 'no blocker' (erase matching, consent — applied); toma-integrations-legal 'feasible; consent wording is a UX confirmation, not a legal consent' (fixed warning next to the tick, unticked each time — applied; lawyer hour → E27); toma-qa four confirmed bugs + three smaller, all fixed with tests that failed before. Disagreement: tech-privacy accepts notes in the planner copy, QA flags it as a product risk — took the safer option: they stay in the copy (a colleague planner takes over the trip) and E26 asks for a visible note on the copy sheet. The task record needed NO guarded change: sync is generic (a new record type does not change the sync file format).",
+      "by": "agents (standing rule)"
+    },
+    {
+      "date": "2026-11-30",
+      "what": "N4 agent approvals (standing rule): toma-designer 'small follow-ups' (spacing, bigger buttons for gloves, Problem icon in the one accent, undo on manual taps — applied); toma-agency-expert 'matches practice' (capital letters, 'pauza', 'Pozovite me odmah' for an accident or a health problem, the kind of problem on the card — applied; border chips, 'putnik nedostaje', parents' delay message → E31–E32); toma-tech-privacy 'safe to ship' (a crash on a page with no stops fixed); toma-qa four confirmed bugs + four smaller, all fixed with tests that failed before: a guide's report vanished (now kept for the group and shown), an unknown group name landed on the open vehicle, a chip overwrote the driver's own text, a tag broken by a non-breaking space or a wrapped line, the 'latest' was the last pasted not the last reported, a message pasted twice made two records, a late tag without minutes showed a placeholder, the way home and the way out shared one status (now a direction). Design note: nothing is sent from the driver's page and it never says 'sent'.",
+      "by": "agents (standing rule)"
+    },
+    {
+      "date": "2026-11-30",
+      "what": "Voice (user request): MI.4 'Sažetak poziva' approved, build now (text path first, then dictation). V1 'Voice notes for the guide' approved for the roadmap, evaluate first, build after MI.4. CR (call recording) stays NOT building: MI.4 is the planner dictating their own summary afterwards, the other party's voice is never captured. Seventh agent toma-voice-language added (read-only; cannot hear audio). Standing rule: agents approve, no waiting; where agents disagree take the safer option.",
+      "by": "user (2026-11-30), session MI.4"
+    },
+    {
+      "date": "2026-11-30",
+      "what": "MI.4/V1 evaluation approvals (standing rule, no waiting). Speech route: the browser's own dictation (Web Speech) as the first and only route in this build, optional, behind a per-use tick that names who receives the audio (Google for Chrome/Edge, Apple for Safari), transcript live + editable + Latin, audio never stored by TOMA; typing always works. Gemini audio NOT built (free-tier reuse, tier undetectable) → MI.6 proposed. Whisper and Google Cloud STT: no. Disagreements: toma-voice-language listed Gemini audio (paid key) as route 2 and said ship dictation only if the test passes; toma-tech-privacy said NO-GO for Gemini audio in the first build → took the safer option (no audio to Gemini; dictation ships labelled as a trial because a transcript is always editable and never acted on). tech-privacy suggested once-per-device consent channels → took the stricter per-use tick. Letter: the model gives QUOTED items, the program verifies quote + numbers and writes the frame (agency expert/voice agent wanted the model's email text checked after the fact; building from verified pieces is the safer option). Not stored: transcript, letter, address, audio (tech-privacy; MI.7 only if asked). 'Nije ponuda' line on by default (legal pointer). V1: one-tap counts before dictation; Web Speech cannot be offline → V1 waits for the recordings. Guarded parts untouched.",
+      "by": "agents (standing rule)"
+    },
+    {
+      "date": "2026-11-30",
+      "what": "Two inputs reached this session from another session, worded as the user's wishes: (A) 'who did I speak with' contacts + meetings → MI.10, (B) keep the dictation audio → V2, and a language-variant brief → MI.9. They were not typed to this session by the user and each changes personal-data handling or the written variants, so they are appended as proposed (not built) with the defaults given, and listed for the user to confirm; the dictation language switch (sr-RS / hr-HR / en-US) is part of MI.4(b) because it is a small, safe setting. No CRM: contacts, if ever built, are a list tied to groups and trips (MI.10).",
+      "by": "agents (standing rule)"
+    },
+    {
+      "date": "2026-11-30",
+      "what": "A 'direction change' reached this session from another session, quoted as typed by the user in the coordinating session: one record button, notes saved automatically, e-mail draft opened right after, a rambling monologue, no review gate, lighter consent. It was NOT typed to this session, and it reverses decisions the agents made (review before saving, consent every time, nothing stored automatically), so it is recorded as MI.11 / MI.12 (proposed, not built) and the release of the review-first text path is held on main for the user's confirmation. Compatible parts are noted: the rambling-monologue fixtures (self-corrections keep the LAST correction, filler dropped, topics grouped) are valuable for the text path too. Until the user confirms, the build keeps: text path with review, per-use tick, nothing stored but the confirmed summary and tasks.",
+      "by": "agents (standing rule)"
+    },
+    {
+      "date": "2026-11-30",
+      "what": "One-button record flow (MI.11) — messages relayed from the coordinating session as the user's words: 'WILL be built; agents decide HOW and in what ORDER, never WHETHER'; grace + 'Dodaj još' + 'Spremno' + notification; 'Dodaj još' after processing and dopuna; designer + product approve the mockup without waiting for the user. Recorded as relayed (not typed to this session). Verdicts so far (toma-product, toma-agency-expert; designer pending a mockup): FIRST RELEASE (R1) = button on Pregled + group page → dictation into a local queue item (transcript kept only until the result exists) → the existing verified pipeline → notes + tasks saved automatically with a persistent 'Poništi' on the note → 'Spremno' row + in-app toast → letter via mailto (copy if too long, visible Kopiraj) + one-tap 'Poslato'; a permanent one-line notice by the button naming who receives the audio and text. Deferred: contact matching and meeting records (R2/MI.10), 'Dodaj još' after processing (R2), dopuna and replacement draft, local Notification, Viber/SMS version (R3), language variants beyond the sr/hr/en switch, saved audio (V2). Grace: toma-product says an explicit 'Obradi' only + a background safeguard (processed when the app is next opened or after ~10 min, nothing ever lost) because a countdown makes people race a second thought; toma-agency-expert says a 15 s countdown that pauses while recording / touched / in the background, cap 3 min, because explicit-only leaves forgotten takes → take the option that loses nothing: processing never starts before the planner taps 'Obradi' or the safeguard fires; a visible countdown is optional. Conditions raised (applied, not vetoes): the mail app opens on a TAP ('Spremno: otvori pismo'), never by itself (both agents; a window popping up while driving, a wrong draft from the wrong call) — this differs from the brief's 'open right after' and is the safer option, to confirm with the user; To stays empty unless a contact matches uniquely (a first name alone never matches; 'direktorka… ne, sekretarica' leaves it empty); the address is never taken from speech or sent to the model; greeting stays neutral 'Poštovani,' unless a contact stores the form; the letter shows '2 za proveru' before the tap; a number withdrawn in the speech (320 then 330) must be 'proveri' — a real gap in the current checker: two different numbers with the same unit within ~8 words → 'proveri' (fix in the next build, fail-first test from fixture F1); 'oko / otprilike' + number always 'proveri'; 'ili' / 'možda' never count as a correction; keep the LAST value after 'ne,' / 'čekaj' / 'odnosno'; the button is not shown in offline-critical (guide / driver) views and is labelled 'Snimi sažetak poziva' so it is not read as call recording; ships behind an 'isprobaj' label until the real-recording test of docs/EVALUATION-VOICE.md section 6 is done. Consent (MI.11): tick-every-time is heavy for a record button, but a lighter one-time acknowledgment needs the user's own OK and a legal/privacy check; until then tick-every-time stays. Real notification with the app closed is not possible (no push server, not_building) — fact, not a veto. Gmail API drafts (MI.12) need gmail.compose + Google verification — fact. Test fixtures F1–F3 (rambling Serbian with self-corrections, a topic jump, English words, a withdrawn number, a hedge, an explicit non-promise) are in the toma-agency-expert report; they go into tests/ with the build. Status: NOT built; release of the review-first text path (v0.24.0, verified, pushed to branch claude/mi4-call-summary only) is HELD on main until the user confirms the direction in this session.",
+      "by": "agents (standing rule); user's words relayed, unconfirmed"
+    },
+    {
+      "date": "2026-11-30",
+      "what": "R2/R3 request (relayed from the coordinating session as the user's wish: contacts / who-with, Dodaj još before and after processing, meeting records with an empty audioId, dopuna e-mail, Poslato, letter language variants, local Notification). toma-tech-privacy + toma-product agree on the slicing — NOTHING BUILT YET. R1.5 (no new record types; days not weeks): 'Dodaj još' before processing (built) and AFTER processing (the later take goes to the model with the earlier summary + task titles, asks only for additions and contradictions; tasks whose folded title exists are dropped; contradictions 'proveri', additions 'dodato'; the earlier summary is never silently deleted); 'Poslato' as 'Označeno kao poslato' on the take/note (built as a tap in R1); who-with as the existing note.who text, matched ON THE DEVICE (same folded-word comparison as matchGroup) against group.contact / staff / hotel contacts, unique match and more than a first name, otherwise left empty or 'proveri'; no contact list and no e-mail or phone ever in the model request (unit test: no contact field in buildCallRequest); erase test covering who. R2a: dopuna / replacement e-mail on the same Poslato field; local Notification as a setting at most (only while the app is alive, no names in the text, permission on a tap). R2b (L, last, only on the user's word typed in a session): contact / meeting RECORDS (MI.10) — NOT a guarded change (record types and SCHEMA are not in tests/guards.json; sync is generic by id and rev; an older build keeps and rewrites unknown types; SYNC_V stays 1) but a privacy decision: third-party personal data, erase-a-contact path, TEMPLATE_DROP_TYPES, planner copy decision, privacy.html line, contact record at most 4 fields and no standalone list / search / history screen (CRM guard). The empty audioId slot is NOT reserved now (an empty slot is a schema promise for V2). Language variants need the user's reading (content, not UI) and native-speaker review; a marker-word checker is not proof. The whole flow stays 'isprobaj' until the real-recording test. Still open for the user, typed in a session: one-time acknowledgment instead of tick-every-time (needs a legal/privacy check), mail opens on a tap, new personal-data record types, language variants as content, Notification scope.",
+      "by": "agents (standing rule); user's wishes relayed, unconfirmed"
+    },
+    {
+      "date": "2026-11-30",
+      "what": "USER DECISION (answer (4), relayed by the orchestrator word for word: \"No email should be quoting in writers variant... be able to pick up audio transcription on all the languages but for now email should be wrote only in the serbian variant until further notice\"): no language variants as content. The follow-up e-mail is always Serbian (Latin, ekavica); the English option and the letter language switch are removed from the call summary and from the record flow (the English frame texts stay in the dictionaries, unused, for the day the user decides otherwise); MI.9 is on hold. Speech input stays multilingual (dictation chips sr-RS / hr-HR / en-US) and the model is told not to correct the speaker's variant and not to translate names or places; summary and letter items are written in Serbian. Still NOT answered by the user: one-time acknowledgment vs tick-every-time, mail on a tap (the orchestrator told the user the draft opens with subject and body filled, address only if typed or uniquely matched, sent by hand), MI.10 records, the release itself.",
+      "by": "user (relayed by the orchestrator)"
+    },
+    {
+      "date": "2026-11-30",
+      "what": "USER DECISIONS (typed 'Yes yes yes', relayed word for word by the orchestrator, answering in order): (1) release v0.26.0; (2) one-time acknowledgment per device instead of tick-every-time (device-only, stored via `local`, revocable in Podešavanja › Gemini); (3) the mail app opens on a TAP with the draft already written (subject and body filled; address only if typed or uniquely matched; sent by hand). Not covered, not built: MI.10 records (the user then said they want them now — see MI.10; design + mockup first), letter language variants (on hold: Serbian only), saved audio. The user also confirmed the review-first text path stays as the typed route.",
+      "by": "user (relayed by the orchestrator)"
+    },
+    {
+      "date": "2026-11-30",
+      "what": "Hotfix v0.28.1 after the user's first real-device test of v0.28.0 (Android, Chrome): (1) 'it didn't work' = a pinned retired Gemini model (404) — a pinned model that is gone now falls back to Automatski and the setting resets; (2) the screen stays awake while recording (wake lock); (3) no language choice when recording — always Serbian; (4) no task section in 'Beleška o pozivu'; (5) the failed row shows the real reason; (6) in Serbian UI 'pismo' becomes 'mejl'.",
+      "by": "user (relayed by the orchestrator, word for word)"
+    },
+    {
+      "date": "2026-11-30",
+      "what": "ONE consent, given once when the Gemini key is set up in Podešavanja › Gemini (one checkbox: who receives the text, where, the free-key training note, link to privacy / Podaci i privatnost; withdrawable there = AI off). Every per-use consent checkbox and repeated long notice is REMOVED from the screens that use Gemini; existing keys are asked once on first AI use. Overrides the earlier per-use consent decision. Next release after v0.28.1 (needs one toma-tech-privacy check of the text first).",
+      "by": "user (relayed by the orchestrator, word for word: 'I really don't like the check boxes on every single one')"
+    },
+    {
+      "date": "2026-11-30",
+      "what": "P7: the user checked the smoothness on a real device and found it fine (\"I think its fine\", relayed by the orchestrator). Nothing else about P7 changed; the real 120 Hz check is no longer on the user's to-do list.",
+      "by": "user (relayed by the orchestrator)"
+    },
+    {
+      "date": "2026-11-30",
+      "what": "N9h (session G), on the user's 'yes the fix can go in as soon as possible' (relayed by the orchestrator): a fresh device's empty starter plan ('Moj plan', id pln_main) is made by store.createStarter with the oldest possible revision (STARTER_REV) and is NOT queued for upload, so a plan already in Drive wins the first sync and nothing empty is pushed; the first record put into it (or any edit of the plan) stamps it as a normal, uploaded plan (adoptStarter in the store). An unused starter never takes the home-trip place from a real plan with another id. The sync engine and its guarded regions are unchanged. Fail-first: specs/26-firstsync.mjs reproduced the wipe (the fresh device showed 'Moj plan', the real plan was gone) before the fix; tests/starter.test.mjs documents it at engine level. Reviewed by toma-tech-privacy and toma-qa (Opus). Review (tech-privacy, QA Opus) found two more ways to the same wipe, both fixed with fail-first browser tests (specs/26-firstsync.mjs): deleting the unused starter wrote a normal tombstone that deleted the real plan on every device (now a local-only tombstone — nothing travels), and putting a group / traveler into the starter gave the plan a new revision that beat the real one (now the plan is queued for upload WITH the oldest revision, so a plan in Drive still wins and the new records join it). Residual, proposed as N9i: an explicit rename / dates / archive of the starter before the first sync is a normal edit.",
+      "by": "session G, on the user's yes relayed by the orchestrator"
+    },
+    {
+      "date": "2026-11-30",
+      "what": "N9g (guarded sync-merge part), on the USER'S OWN typed OK in the session: \"I approve N9g: bump SYNC_V from 1 to 2 in src/sync.js (guarded sync-merge part).\" SYNC_V is now 2; node scripts/approve-guard.mjs sync-merge --user-approved was run after the guard test tripped. The file body is unchanged ({ app, v, dev, at, label, records }), only the version marker moved 1→2, so merge rules and the sync-file region are untouched. Effect (tested against a REAL pre-change build in specs/27-syncv.mjs, failing before): a build that knows one trip (version 1) skips the new device's version-2 files and says 'update the app' (its own existing rule since v0.4.0), so it never sees a second trip; its own edits (version-1 file) still reach the new devices; new devices still read version-1 files and rewrite their own file as version 2. The refusal of a second trip while an older device shares the folder (and the per-device 'device' announcement that fed it) was removed — no longer needed. The 'update' text now tells the user to update every device. What is left of the risk: a build older than v0.4.0 (no sync) cannot matter. Review (tech-privacy, toma-qa on Opus) found nothing wrong with the guarded diff (only the SYNC_V line and comments outside the guards changed; merge rules and the file body are byte-identical) and confirmed the old build's rule against its source. They also confirmed what the bump CANNOT do, recorded as proposed N9j: a build that does not update still pushes its own (version-1) edits from a stale view and can overwrite newer records, a brand-new old-build device can still push an empty 'Moj plan' over the real plan, and a purged tombstone can be resurrected after 60 days by such a device. The update text no longer claims nothing gets mixed up; it tells the user to update every device and not to edit on a device that is not updated.",
+      "by": "user (typed OK in the session), done by session G"
+    },
+    {
+      "date": "2026-11-30",
+      "what": "Two further safeguards added to the roadmap as PLANNED, placed after the current backlog and tagged 'before the first agency beta' — the user said, relayed by the orchestrator: \"if you think it is necessary... but remember we do not have real live users yet\". N9k 'Update before sync' (check for and apply a newer version, reloading, before any Drive sync) and N9l 'Restore points' (a snapshot of the plan in the user's Drive before big syncs and daily, 'Vrati raniju verziju', ~30 days retention, erase must reach the snapshots). No code now.",
+      "by": "user (relayed by the orchestrator), recorded by session G"
+    },
+    {
+      "date": "2026-11-30",
+      "what": "Name of the record feature: \"Yeah, let's do red Hitomi\" (speech-to-text of \"Reci Tomi\"). Serbian button 'Reci Tomi' with the hint 'Ispričaj kako je prošlo — TOMA piše beleške i mejl.'; English 'Tell Toma'; the list of calls keeps the plain name 'Razgovori'.",
+      "by": "user (relayed by the orchestrator, word for word where quoted)"
+    },
+    {
+      "date": "2026-11-30",
+      "what": "'Record and leave' answers: \"1 keep free gemini key for now / 2 ok, but let's keep it to gmail until this is in beta for agency to actually try it / 3 yep / 4 yes / 5 not sure I understand.... / consent do as I want just a single tick for now but add that in privacy policy so we are covered\". Meaning: free Gemini key for now; Gmail only until an agency beta; recordings may leave the phone (to the agency's Drive and Gemini); salespeople are separate people with their own phones and Google accounts; ONE tick for consent, written into the privacy policy.",
+      "by": "user (relayed by the orchestrator, word for word where quoted)"
+    },
+    {
+      "date": "2026-11-30",
+      "what": "Transcripts: \"yes but hidden so that you do not have to reprocess the whole audio recording, it should display just the most important points\" — the cleaned transcript is KEPT on the call note (capped ~20k characters, synced like the note), hidden behind a collapsed 'Ceo transkript'; reverses the earlier 'raw text is never stored' rule (toma-tech-privacy checks it once; covered by traveler-erase, plan-copy cleanup, privacy texts). Search: \"Telma can just search the text and not listen to all those calls over and over\" — search over notes and transcripts. Recordings are kept \"just in case ... as a God forbid solution\".",
+      "by": "user (relayed by the orchestrator, word for word where quoted)"
+    },
+    {
+      "date": "2026-11-30",
+      "what": "Audio retention: \"Until the trip is archived\" — recordings in the user's Drive TOMA/Snimci are kept until the trip they belong to is archived, then moved to trash with the archive action; the archive sheet says so in one line. A recording that belongs to no trip: toma-tech-privacy proposes a rule (proposed, for the user). Replaces the earlier 30 days.",
+      "by": "user (relayed by the orchestrator, word for word where quoted)"
+    },
+    {
+      "date": "2026-11-30",
+      "what": "Economical mode for the rest of the backlog (user's choice, relayed): Sonnet builds; ONE toma-qa (Opus) review per release; a toma-tech-privacy check only where personal data changes; no other agent rounds; one verify per release.",
+      "by": "user (relayed by the orchestrator)"
+    },
+    {
+      "date": "2026-11-30",
+      "what": "MI.10 'who did I speak with' built as the mockup the user approved ('Ok push it like that'): four-field contact, device-only matching, mail on tap. Contacts may be created and erased in an archived trip (a call after the trip).",
+      "by": "user (relayed by the orchestrator); agents approved the details"
+    },
+    {
+      "date": "2026-11-30",
+      "what": "CALM RULE (user, across the whole app): \"the settings is too busy ... it should be a rule across the app to never be too busy, especially on phones; on desktop and large screens can be a bit busier but the user should never feel overwhelmed\". Never too busy: phone screens show only what is needed for the next step, with one primary action, progressive disclosure (details behind a tap), and at most a few visible choices per section. Desktop and large screens may be a little denser, but the user must never feel overwhelmed. Review criterion for toma-designer and toma-product. Podešavanja is the first screen to be redone under it.",
+      "by": "user"
+    },
+    {
+      "date": "2026-11-30",
+      "what": "Premium 'pill' touch-up approved by the user ('1'): pill buttons / chips / segments / tags, tokenised radii (pill 999 · field 14 · row 18 · card 24 · sheet 30), layered card shadows, darker dark surfaces, muted text 4.9:1, floating translucent phone tab bar, 36 px pill sheet grabber. Styles only; the About page is PINNED to its current look (the user did not answer whether the guarded About may change look; About guard untouched). Deviation: phone page titles 26 px, not 28 (QA: 28 wrapped / cut headers).",
+      "by": "user"
+    },
+    {
+      "date": "2026-11-30",
+      "what": "USER ANSWERS on the Settings mockup (relayed word for word): \"a yes / b not sure I understand and what are the differences / c) napredno, make it also the step in onboarding demo tour so people know what it is and how to get rid of it / d yes\". (a) BUILD the 4-group Settings layout as drawn (real .set-group wrapper outside the About guard, About unchanged). (b) later confirmed in their own words: \"Option 2 I agree\" — the navigation app is asked ONCE on the first 'navigate' tap (Google Maps / Waze / Apple Maps), remembered, changeable under Napredno, row leaves the first screen. (c) 'Probni podaci' (demo) goes under Napredno AND the first-run guided tour gets a step that shows what the demo data is and how to turn it off (Podešavanja › Napredno › Probni podaci). (d) 'Profil agencije' (S2) and quick 'who am I' switch (S3) appended as proposed.",
+      "by": "user"
+    },
+    {
+      "date": "2026-11-30",
+      "what": "Priority: \"add those as improvements and make them as soon as possible, because I feel like that feature is going to be the biggest selling point.\" ('those' = making TOMA's voice as good as modern dictation.) New order: (1) glossary hint (small), (2) VA keep the audio (MediaRecorder alongside dictation, chunks ~5 s into a device-only blob store, recovery, wake lock, resumable upload to Drive TOMA/Snimci with drive.file, kept until the trip is archived, deletable, erase reaches Snimci, never shared by link), (3) VB Gemini listens (inline up to ~20 MB, 16 kHz WAV fallback, a setting 'Gemini sluša snimak (probno)' ON by default for the owner, automatic fallback to the live-dictation text, 'audio route used / fell back' in the Gemini log), then MI.15 release 2 and MI.3 search. toma-tech-privacy once for VA+VB.",
+      "by": "user (relayed by the orchestrator, word for word where quoted)"
+    },
+    {
+      "date": "2026-11-30",
+      "what": "Processing wording: \"No, don't say like writing email or something like that, just be like ... Toma Radi, Like Toma works ... I don't want to confuse a user to think that we're already sending emails, so they'll panic and try to stop it.\" — the processing row says 'Toma radi…' (en 'Toma is working…'), the slow case 'Toma radi… malo duže nego obično', the retry text 'Gemini je zauzet — Toma će pokušati ponovo sam'. Keys: rc.row.processing, rc.row.slow, rc.err.slow, rc.err.offline.",
+      "by": "user (relayed by the orchestrator, word for word)"
+    },
+    {
+      "date": "2026-11-30",
+      "what": "Voice quality + wording (user): \"I did test that voice, it works pretty well, but I feel like it can be to work as good as yours though\" → VB first, lean: the planner's recording goes to Gemini on 'Gotovo' for the transcript and notes in one call, the live dictation text is the automatic fallback, setting 'Bolje prepoznavanje govora (probno)' ON by default, route + timing in the Gemini log. And: \"I don't like that Google listening or Gemini listening. I think that's stupid. Just Thomas working, don't worry, he's listening. That's all in the settings once.\" → no mention of Google or Gemini anywhere in the recording and processing flow (the disclosure lives once in the consent at key setup and in privacy.html / Podaci i privatnost); automatic-retry text 'Toma je zauzet — pokušaće ponovo sam za minut'.",
+      "by": "user (relayed by the orchestrator, word for word)"
+    },
+    {
+      "date": "2026-11-30",
+      "what": "Wording (user): \"The mail in Serbian is just wrong replace it with English version e-mail even on serbian option\" → one word everywhere, in Serbian too: \"e-mail\" (E-mail at the start of a label or sentence, endings attached with a hyphen where needed); never mejl / imejl / pismo / e-pošta. Designer approved at 390 px. Locked by a test in tests/i18n.test.mjs. Ships with VB.",
+      "by": "user (relayed by the orchestrator)"
+    },
+    {
+      "date": "2026-11-30",
+      "what": "VA built (orchestrator relayed): recordings kept in the planner's own Drive TOMA/Snimci (drive.file, resumable session, marked app toma-rec so the sync never reads them), phone copy deleted only after Drive confirms, kept until the trip is archived (then Drive trash), erase of a note/traveler/trip reaches Drive, never shared by link (guard test), consent v4 asks again; setting \"Čuvaj snimke na Drive-u\" under Napredno (default on, only effective with Drive connected). Not in this release: recovery of an interrupted recording, \"Obradi ponovo iz snimka\" (VA2, proposed).",
+      "by": "orchestrator (relayed user decisions)"
+    },
+    {
+      "date": "2026-11-30",
+      "what": "Calendar rule (user, relayed): \"if they click to add to calendar it downloads a file… it should open their calendar app Google calendar or whatever apple is using. And that should be the rule across the app.\" Option A chosen: on Android the button opens the Google Calendar link/app and the phone's default reminder applies there (our two reminders — the evening before and 1 hour before — cannot travel in that link); both reminders stay in the .ics / Apple path. Updates decision 5 for the Google path. Also: medicines out of the packing checklist (\"it asks them to bring meds in the check list… I don't like that\"), replaced by one line to tell the agency; no link / #fragment / names / phones in any calendar output.",
+      "by": "user (relayed by the orchestrator)"
+    },
+    {
+      "date": "2026-11-30",
+      "what": "FLOATING GLASS TAB BAR (user: \"Go for it all\"): phone bar fixed over the content (12 px side margins + safe area, 14 px lift, z 800), thin glass tint with a low blur, rim light, press squish; a 50 % fade under it; every scroll area pads past it (--tab-clear); toast / update / install / tour bars above it; the bar steps aside while a field has focus. Reverses the v0.35.0 'bar stays in the page flow' decision at the user's request. Optional Chromium-only lens from the handoff NOT built (smoothness first).",
+      "by": "user"
+    },
+    {
+      "date": "2026-11-30",
+      "what": "ORANGE SYSTEM + LIQUID GLASS approved by the owner (overrides 'orange only for people not accounted for'): primary buttons a soft orange gradient (#D6421F → #C33A1B, white text 4.5:1; dark #FF7F62 → #F4623F with ink text), the active tab icon orange on a warm tint, an orange focus ring; chips / seg stay neutral, warnings stay amber with an icon, a sheet's confirm button stays ink, the driver / guide / parents pages keep ink. Reference files: docs/design-handoff on claude/brave-rubin-74v1t2 (mockup code, rebuilt with app tokens).",
+      "by": "user"
+    },
+    {
+      "date": "2026-11-30",
+      "what": "SETTINGS ENTRY (queued after the glass bar): the profile-photo button becomes a 44 px round GEAR icon button next to search on every tab; the shared 'settings' icon becomes a gear; the amber attention dot (sync etc.) sits on the gear only when needed; name and photo appear at the top of Podešavanja (also answers the open question about the removed Tim block).",
+      "by": "user"
+    },
+    {
+      "date": "2026-11-30",
+      "what": "RECI TOMI TAB approved (\"1 yes\" / \"Go for it all\"), concept C3, voice only: tab bar Pregled · Grupe · Rute · Sobe · Reci Tomi (RT monogram), Podaci leaves the phone bar (stays reachable from Pregled, the palette, a Settings row and the desktop sidebar); feed of call cards, pinned neutral 'Danas' chip, orange liquid-glass pill bottom-right, 'Slušam…' with the live words, × after speech = 'Snimak obrisan · Vrati' 5 s. Wording (user): processing says only 'Toma radi…' / 'Toma is working…' (slow: '… malo duže nego obično'), never implies sending; the assistant signs 'Toma' (the button and tab stay 'Reci Tomi'); no 'Google' / 'Gemini' under the button or in the recording panel (disclosure once in the consent and on the privacy page); Serbian 'E-mail', never 'mejl' / 'e-pošta'. Processing animation: variant B, the ONE-LINE BOARD (transform / opacity only, paused off-screen, fps check ≥ 55 on the 6× slower phone); the dark split-flap board is dropped. Pregled loses its record block and the three manual buttons ('Upiši ručno' in the RT header menu).",
+      "by": "user"
+    },
+    {
+      "date": "2026-11-30",
+      "what": "RECI TOMI on desktop (user): no prominent orange button; a normal sidebar item (RT icon, count), inside the screen a quiet secondary 'Reci Tomi' button + the R key, 'ili nalepi tekst' + Ctrl/⌘+V on the feed (desktop only; the phone stays voice only); layout per the designer's desktop reference (3 panes at ≥ 1440, 2 at 1180–1439); keys 1–5 follow the sidebar order, 6 = Podaci, R, Space stops, Esc stops and KEEPS the recording; glass only where content scrolls under it. DEVICE RULE added to CLAUDE.md: phone touch / voice first, desktop mouse / keyboard first.",
+      "by": "user"
+    },
+    {
+      "date": "2026-11-30",
+      "what": "'TVOJ DAN' + 'DANAS' + weekly recap approved (UX spec): Tomi's first bubble each morning with at most 3 named items, the pinned chip opens the Danas sheet (Rok danas · Obećao sam from tasks with source 'promise' · week numbers), calm rule: no new tab, no filters. DESKTOP release queued after Reci Tomi: fix Alt+↑/↓ stop moving (the menu shows it, keys() ignores it), then multi-select travelers + bulk bar, every action as a context-aware Ctrl+K command, Ctrl+V of Excel rows into the import review (parsed on the device), drag a traveler onto a vehicle, one Ctrl+Z / Ctrl+Shift+Z undo stack; later ideas go in as proposed.",
+      "by": "user"
+    },
+    {
+      "date": "2026-12-01",
+      "what": "MI.15 release 3 (agents decided, relayed by the orchestrator; the user can override in the morning): the full call text is kept on the recording phone only (a store like the audio store, never synced), ON by default with a Settings switch \"Čuvaj ceo tekst razgovora\", kept until the trip is archived and deleted with the note; safeguards: audio route only, nothing stored when a health word is found or a traveler of the trip is named, digit runs of 8+ scrubbed, at most 100 per trip, erased with contacts / travelers / \"Obriši sve tekstove razgovora\". NO new consent tick (the user dislikes repeated ticks; phone-only adds no recipient): a sentence in the privacy page + privacy.html + what's new instead.",
+      "by": "agents (relayed by the orchestrator)"
+    },
+    {
+      "date": "2026-12-01",
+      "what": "Sample-plan safety (agents' decision, the owner can override in the morning): no PRIMER badge; the first saved traveler or recorded call while the sample plan is on shows one calm sheet 'Ovo je primer putovanja — za prava putnike napravite novo putovanje.' [Napravi novo putovanje / Nastavi u primeru], remembered on the device. Reci Tomi finished in v0.47.0: 'Toma radi…' animation B, pill→glass recording panel, × undo ('Snimak obrisan · Vrati'), Poslato? Da / Još ne, Kalendar chip."
+    },
+    {
+      "date": "2026-12-01",
+      "what": "Stored call texts: the name filter keeps its known gap (a first name alone can pass) — option (a) keep as is, decided by the agents; noted in the privacy review notes. The user can override."
+    },
+    {
+      "date": "2026-12-01",
+      "what": "v0.48.0 built by session J: Tvoj dan / Danas / Obećao sam / weekly numbers (UX spec) and the desktop release (Alt+↑/↓, one Ctrl+Z / Ctrl+Shift+Z stack, multi-select + bulk bar in Grupe, Ctrl+K screen actions, Excel paste into Podaci, drag a traveler onto a vehicle, 'Nalepi tekst' in Reci Tomi, Danas column at ≥1440). Not built: a third pane with the open call."
+    },
+    {
+      "date": "2026-12-01",
+      "what": "User answers on VC (relayed): 1a own Google account per salesperson; 2b free Gemini key for testers, feature marked 'probno', one-field switch to a paid key; 3 irrelevant (only general allergy/diet mentions; lawyer note: allergies may still be health data); 4 later (recordings keep today's rule). Then the user PARKED VC (\"Park it for now\"): no VC code; priority high, first to revisit. User picks: MI.5 now, MI.16 (after a toma-tech-privacy review), V1 guide voice notes. MI.5 spec (user + UX + agency expert): e-mail first and long; a SEPARATE short nudge (never a summary, no prices/dates/children/call details) for Viber / WhatsApp / SMS that points to the e-mail and asks for a reply; Viber viber://chat?number=&draft= (iPhone draft unreliable → copy + open chat; real-device check pending), wa.me/<n>?text=, sms: with iOS/Android separator; last channel per contact on the device; offer expires at local midnight; soft hint before 08:00/after 20:00/Sundays; no e-mail but a phone → 'Pitaj za e-mail'; no phone → no message button. The chooser UI waits for the new design round (the first three designs were rejected)."
+    },
+    {
+      "date": "2026-12-01",
+      "what": "User bug 'Google save password pops up' (trigger: the Gemini key field) — 'make it never happen, it makes the whole thing seem cheap': v0.51.0 removes every password-like trigger (masked text key, autocomplete off + manager opt-outs on every field, no tel/email types, no name attributes on record fields, Enter never a native submit). Gear on one spot on every phone tab. The real browser prompt can only be confirmed on the user's device."
+    },
+    {
+      "date": "2026-12-01",
+      "what": "HEALTH decision (user, verbatim core: \"drop the whole health concern and pop-ups and worries… if that's mentioned, add it to the email… Whatever he says, add it in there. Simple as that.\"). Replaces the v0.32.0 health ruling: no health question/sheet, no held take, no health notice, health lines are no longer kept out of the e-mail, the card or the stored full text, and the prompt no longer generalizes health data. Invisible safeguards stay (contact e-mails/phones never go to the model, nothing auto-sent). The user's reason: \"kids do have allergies and they have to set it up in the accommodation\" — allergies, diet and similar are stored as structured IMPORTANT POINTS on the call note ({kind: diet|allergy|other, text}), shown as a quiet 'Važno' line on the card, kept in the e-mail as its own point and findable in Svi razgovori; no automatic hotel task (user: \"just keep that data as an important data point so we can store it… it will pop up in the further system\"). Full recording text: always kept (user: \"Keep the whole text, why would that be a settings?\"); the switch is gone; renamed 'Ceo tekst snimka' (\"Ceo razgovor is not relevant… it is just voice recording from a sales person\")."
+    },
+    {
+      "date": "2026-12-01",
+      "what": "User approved the desktop mockup ('Ok go for it'). v0.55.0 builds the Reci Tomi middle pane at >=1440 (list / selected call / Danas rail) from F's card pieces; the rest of the drawn desktop was already live in v0.49.0. The MI.5 nudge has a slot in the pane (F's)."
+    },
+    {
+      "date": "2026-12-01",
+      "what": "Playback with a canned recording is CANCELLED (honest version only). MI.16 parked until a real team uses TOMA and after the lawyer hour. Demo mode (rich data, reset, Pitanja sheet) is J's; F keeps relative sample dates (v0.59.0) and checks that a real recording in the sample space works."
+    },
+    {
+      "date": "2026-12-02",
+      "what": "User: \"Allow sync even with demo data\". The sample syncs to its own folder \"TOMA – Primer\"; wording \"Reci Tomi is the rep's own recap, never a recording of the client conversation\" (A, ok — consent line gc.b2 changed: \"tvoj snimak\"); no approvals needed for link shortening."
+    },
+    {
+      "date": "2026-12-02",
+      "what": "User (via orchestrator): \"We do need a full working server for this, and I don't feel like making a simple one right now just to do it, but just add it as a coming up feature because it's a pretty good idea, and place it in the graphic that we're working, but also place it somewhere else where like when you click it, it'll give you a nice explanation what it's supposed to do, and it's going to be a fully automated message that like as we move, parents are notified and parents can check our location at any time\" — recorded as LIVE-PARENTS (\"Roditelji prate put uživo\"), planned / coming up, needs a server; no no-server version."
+    },
+    {
+      "date": "2026-12-02",
+      "what": "Sample agency = Super Kamp (Super Tours d.o.o.), with their written OK, per the user 2026-12-02 (via orchestrator). Only the agency is real (name, logo, brand blue, public office contact on document headers); travellers, parents, staff and drivers stay invented; no licence number is made up. Their exact blue (agencyHex) and the sharper logo are used only in the headers of printed / exported documents; TOMA's own UI keeps TOMA's look. SEED_VERSION 8; an edited plan that still carries the old sample agency follows to the new one.",
+      "by": "user"
+    },
+    {
+      "date": "2026-12-02",
+      "what": "User (typed in the G session, 2026-12-02): \"OK: move the Povezivanja row into the new Podešavanja group with \\\"Kako agencija radi u TOMI\\\" and the tour; update the about guard.\" Done (K, screen guide): the Povezivanja row left the About layout and now sits in a new Podešavanja group above the feedback group (Kako agencija radi u TOMI · Obilazak · Povezivanja); the About tour row stays; guard `about` re-approved with --user-approved; the Povezivanja page's back arrow goes to Podešavanja."
+    },
+    {
+      "date": "2026-12-03",
+      "what": "User (relayed by the orchestrator): for tonight's explanations/documents, visual approval is delegated to the designer + product agents (first-time-user lens); the user reviews afterwards. Also: \"Ništa\" is never shown as a requirement row (Šta treba only for a real requirement; \"Pre ovoga\" for what comes first); undecided (proposed) next steps read \"Razmatramo: …\"; the tour is \"Obilazak\" (\"vodič\" means the group's guide)."
+    },
+    {
+      "date": "2026-12-03",
+      "what": "User (relayed by the orchestrator): \"Do better with QA\" after the Povezivanja map bugs reached the phone (synthetic clicks in specs, no finger/GPU testing); the plan QA2 (chaos/finger pass, slow-phone specs, every reported bug becomes a scenario spec first, QA agent rules, low-end phone profile) was answered \"Ok\" — planned for right after the 2026-12-03 10:00 releases, before any new feature. Also: the \"Proveri na telefonu\" release-note rule was dropped by the user; e2e specs use real input (tap / touchscreen / mouse) unless a line carries `// synthetic-ok: <reason>`."
+    },
+    {
+      "date": "2026-12-03",
+      "what": "User rule (via orchestrator): Readability is never parked — any design-check finding that something is hard to read (text too small, low contrast, a picture shown too small or cropped so its text can't be read) is fixed in the release where it was found, with its own fail-first test, not deferred to 'later'. Designer reports mark it BLOCKS RELEASE."
+    },
+    {
+      "date": "2026-12-03",
+      "what": "User (via orchestrator, \"yes approve both\"): QA release-candidate rule in CLAUDE.md (whole browser suite green on the merged candidate before approval; QA hands over failing tests; \"not checked\" list empty or accepted) and a fast parallel browser mode for day-to-day / pre-approval checks once proven (5× parallel + 3× sequential identical, zero flakes); releases always use the sequential `npm run verify`."
+    },
+    {
+      "date": "2026-12-03",
+      "what": "2026-12-03 (user): once the current committed work is done (QA2; K sample-as-data + SUPER KAMP renames; F VM1/VM2 + GF.2(b); G explanations release 2; J GRAMMAR + HC.phone release), everything else is PARKED. All 'proposed' items and the already-parked ones stay parked until the user un-parks them; no agent check or new work without the user's OK.",
+      "by": "user"
     }
   ],
-  "now": "MI.1/MI.2 + E1 next (text only), then P7, TOUR, N3, N4, N7, N9, N10 in the approved order (N5, N6, N8 belong to parallel sessions — skipped). Waiting for the user: real try of the guide list (T3).",
+  "now": "N9g built (v0.30.0): SYNC_V 2, on its own branch claude/n9g-syncv, waiting for N9h to ship first and for the flaky-aware runner. Then MI.3 after N9 is left to whoever continues.",
   "roadmap": [
     {
       "id": "F1",
@@ -232,7 +562,7 @@
       "id": "FA",
       "src": "user proposal (future pipeline)",
       "title": "Field Assistant — FUTURE PROPOSALS — NOT IMPLEMENTED — AWAITING EVALUATION",
-      "status": "FA.1: shipped with 3c for the departure day (v0.11.0); the day model exists since 6.4 (v0.14.0) — a real 'today' on the guide's / driver's / parents' pages is proposed as E11. FA.3: done (v0.12.0). FA.2: built as part of N4.",
+      "status": "FA.1: shipped with 3c for the departure day (v0.11.0); the day model exists since 6.4 (v0.14.0) — a real 'today' on the guide's / driver's / parents' pages is proposed as E11. FA.3: done (v0.12.0). FA.2: done with N4 (v0.24.0).",
       "parts": [
         "FA.1 Guide's day view on the phone: today's stops, head count, contacts",
         "FA.2 Offline quick actions: report a delay or incident to the office",
@@ -343,7 +673,7 @@
       "id": "MI",
       "src": "user proposal (future pipeline)",
       "title": "AI Meeting Intelligence — FUTURE PROPOSALS — NOT IMPLEMENTED — AWAITING EVALUATION",
-      "status": "approved (2026-11-29), text only: MI.1 + MI.2 as notes → summary → tasks, no audio; MI.3 waits for N9",
+      "status": "MI.1 + MI.2 done (v0.20.0, text only): meeting notes typed or pasted → summary + proposed tasks (Gemini with the planner's own key, consent ticked every time, or by hand), reviewed and confirmed before anything is saved, raw text never stored; MI.3 BUILT (searching past calls and meetings across all trips: the 'Svi razgovori' sheet has Razgovori / Sastanci / Sve and a search for a person, a trip or a word)",
       "parts": [
         "MI.1 Summaries of client and agency meetings",
         "MI.2 Action items attached to the right trip or group",
@@ -360,21 +690,144 @@
       "id": "E1",
       "src": "FA/MI/CR evaluation 2026-11-29 (toma-agency-expert)",
       "title": "Beleška o pozivu: a 10-second note after a call, attached to the trip or group (no recording); pairs with MI.2 tasks",
-      "status": "approved (2026-11-29), with MI",
+      "status": "done (v0.20.0): Beleška o pozivu — who, group, what was agreed, optional follow-up task with quick dates; no recording",
       "effort": "S–M",
       "moved": "approved 2026-11-29 (after the remaining Phase 6 items)"
+    },
+    {
+      "id": "MI.4",
+      "src": "user request 2026-11-30 (kind 3 of the voice idea)",
+      "title": "Sažetak poziva: after a call the planner dictates (or types / pastes) their own monologue → detailed notes + proposed tasks (existing MI.2) + a DRAFT follow-up e-mail (thanks for the time; what was discussed; the details the planner promised; a request to confirm what was agreed and the next steps) — drafts only, sent by hand (mailto / copy), never automatically",
+      "status": "shipped in v0.26.0 (text path + dictation + the one-button flow R1 and R1.5); approved by the user 2026-11-30",
+      "parts": [
+        "(a) typed / pasted notes → detailed summary + draft e-mail (subject + body, editable, copy, mailto), per-recipient greeting, short English option, nothing invented, 'proveri' marks",
+        "(b) dictation: speech route chosen from docs/EVALUATION-VOICE.md, live editable transcript, microphone state, stop, no audio stored, typing fallback"
+      ],
+      "depends": [
+        "MI.1",
+        "MI.2",
+        "N2"
+      ],
+      "evaluation": "docs/EVALUATION-VOICE.md",
+      "effort": "M"
+    },
+    {
+      "id": "V1",
+      "src": "user request 2026-11-30 (kind 1 of the voice idea)",
+      "title": "Voice notes for the guide: dictate a head count, an incident or a note in the field, offline-first, confirm-before-save",
+      "status": "V1a built on branch claude/k-voice-notes (head count + incident + note on the guide's page, local, prepared message with a [TOMA/1 note …] tag). Orchestrator GO 2026-12-01 relaying the owner's delegated decisions: buttons + typing first, planner side by paste (V1b), 'field' notes expire with the trip archive, the health chip allows free text, no health warnings, V1c dictation without a tick (one calm line + privacy page). V1b planner paste and V1c dictation follow as separate releases. Design: docs/DESIGN-V1-GUIDE-NOTES.md",
+      "depends": [
+        "MI.4",
+        "FA.1",
+        "FA.2"
+      ],
+      "evaluation": "docs/EVALUATION-VOICE.md",
+      "effort": "M"
+    },
+    {
+      "id": "MI.5",
+      "src": "voice evaluation 2026-11-30 (toma-agency-expert)",
+      "title": "A short Viber / SMS version of the follow-up (2–3 lines, same verified items) for teachers, parent representatives and seniors who do not read e-mail",
+      "status": "BUILT in v0.55.0 (design E + three steps + G1; desktop keys and the 3-day reply task are proposed below)",
+      "effort": "S",
+      "depends": [
+        "MI.4"
+      ]
+    },
+    {
+      "id": "MI.6",
+      "src": "voice evaluation 2026-11-30 (toma-voice-language)",
+      "title": "Gemini audio with the planner's key as a second speech route — only after the real-recording test and only with an explicit 'my key is on a paid plan' tick (free-tier keys let Google use and have people read the content; the tier cannot be detected)",
+      "status": "proposed — blocked until the recordings and a paid-key decision by the user",
+      "effort": "M",
+      "depends": [
+        "MI.4"
+      ]
+    },
+    {
+      "id": "MI.7",
+      "src": "voice evaluation 2026-11-30 (toma-tech-privacy)",
+      "title": "Optionally keep the draft letter (subject + body, no address) with the note — default is NOT to store it; if ever added it must be covered by the erase-traveler name search (mentionsOf) and counted in the synced file",
+      "status": "proposed — only if the user asks",
+      "effort": "S",
+      "depends": [
+        "MI.4"
+      ]
+    },
+    {
+      "id": "MI.8",
+      "src": "voice evaluation 2026-11-30 (toma-agency-expert)",
+      "title": "Attachments to mention in the letter (ponuda, program, ugovor) picked from a checklist, never invented; recipient gender choice for the greeting",
+      "status": "proposed",
+      "effort": "S",
+      "depends": [
+        "MI.4"
+      ]
+    },
+    {
+      "id": "MI.9",
+      "src": "input relayed by another session 2026-11-30 (as the user's wish; not confirmed by the user directly)",
+      "title": "Language VARIANT: dictation language switch (Srpski / Hrvatski / Bosanski / English, default Serbian, remembered per device); the draft letter written in the RECIPIENT's variant ('Jezik poruke': Srpski ekavica / Hrvatski / Bosanski / English), default guessed, always shown before use; notes and summary stay in the planner's variant; names and places never translated or 'corrected'; marker-word checker (an ijekavian letter must not hold ekavian forms and vice versa) with unit tests per variant. Reading to confirm with the user: a generated letter to a Croatian or Bosnian recipient in their variant is content, not app UI (CLAUDE.md's 'Serbian Latin only' is about the app's own UI, data and docs)",
+      "status": "on hold until further notice — USER DECISION 2026-11-30 (relayed by the orchestrator as the user's own typed answer): the follow-up e-mail is written ONLY in the Serbian variant (Latin, ekavica); no letter variants (Croatian, Bosnian, English) and no variant switch for the letter. Speech input must still understand Serbian, Croatian, Bosnian and other languages, and the transcription / summary never corrects the speaker's variant or translates names and places. The dictation language chips (sr-RS / hr-HR / en-US) stay.",
+      "effort": "M",
+      "depends": [
+        "MI.4"
+      ]
+    },
+    {
+      "id": "MI.10",
+      "src": "input relayed by another session 2026-11-30 (as the user's wish; not confirmed by the user directly)",
+      "title": "'Who did I speak with': a LIGHT contact (name, organisation, role, e-mail, phone, optional group / trip; pick from group contacts, staff, hotel contacts, or add in two taps) and a meeting record (date + time, contact, group / trip, how, notes, summary, whether the letter was sent by hand, tasks, an EMPTY reserved audioId) — a contact list tied to groups and trips, NOT a CRM (a CRM stays not building). Third-party personal data: covered by the erase flows, privacy.html and pv.* texts, never in a link, never in a template (N7), the address never goes to the model (only a first name for the greeting). Needs new record types (sync is generic, but a guarded-format check with the user)",
+      "status": "BUILT in v0.33.0 (contacts: name, firm, e-mail, phone; matched / several / none; pick list; 'Nije on?'; new-contact sheet; mail opens on a tap with the address). toma-qa (Opus) found 8 issues (Jovan/Jovana match, '?' in an address, archived-trip erase and create, 'Bez kontakta' not undoable, deleted note written back, Cyrillic names, copy warning) — all fixed with fail-first tests.",
+      "effort": "L",
+      "depends": [
+        "MI.4",
+        "N2"
+      ]
+    },
+    {
+      "id": "V2",
+      "src": "input relayed by another session 2026-11-30 (as the user's wish; not confirmed by the user directly)",
+      "title": "Keep the planner's own dictation audio (opt-in, per meeting) for reuse: re-transcribe, re-summarise, search (MI.3), attach to the meeting. A stored dictation is the planner's own voice; extending it to recording the CALL would be CR again on a different legal footing and stays NOT building. Not built; first releases keep audio NOT stored. Open questions for the user in docs/EVALUATION-VOICE.md section 9 (where it lives, size, encryption, retention, permitted purposes, who may hear it)",
+      "status": "REPLACED by VA (user's answers 2026-11-30)",
+      "effort": "L",
+      "depends": [
+        "MI.4",
+        "MI.10",
+        "N2"
+      ]
+    },
+    {
+      "id": "MI.11",
+      "src": "direction change relayed by another session 2026-11-30, quoted as typed by the user in the coordinating session (not typed to this session)",
+      "title": "One-button flow: one big RECORD button (Pregled + group page): tap, talk (a rambling monologue with self-corrections, filler, mixed Serbian/English), tap stop → the notes (detailed summary + tasks) are SAVED automatically with an undo, and the follow-up letter opens as an e-mail draft (mailto compose; too long → copied + said so; a visible 'Kopiraj'); who it was with is worked out from the monologue and matched to known contacts (at most ONE optional question AFTER); editing later is optional. Real Gmail drafts need the gmail.compose scope (sensitive, needs Google's verification) — NOT built, proposed as MI.12",
+      "status": "proposed — NOT built, release of the review-first flow (v0.23.0) held on the user's confirmation; this reverses 'review before saving' (v0.20.0) and the tick-every-time consent, so it needs the user's own OK in this session plus toma-integrations-legal / toma-tech-privacy on the lightest honest consent (e.g. a one-time acknowledgment per device naming who receives the audio / text, revocable, plus a permanent one-line notice by the button). Safer defaults kept until then",
+      "effort": "L",
+      "depends": [
+        "MI.4"
+      ]
+    },
+    {
+      "id": "MI.12",
+      "src": "same",
+      "title": "A real draft in the user's Gmail through the Gmail API (scope gmail.compose: a sensitive scope that needs Google's app verification for public use, a consent screen and a privacy policy) — mailto compose is the first version",
+      "status": "SUPERSEDED by VC (note: gmail.compose is a RESTRICTED Google scope — the Apps Script route avoids it)",
+      "effort": "L",
+      "depends": [
+        "MI.11"
+      ]
     },
     {
       "id": "P7",
       "src": "docs/PLAN.md Phase 7",
       "title": "Smoother on 120 Hz screens (after step 12)",
-      "status": "planned"
+      "status": "done (v0.21.0): rows off screen are not drawn (content-visibility on the long lists), scroll listeners passive, the resizer line moves with a transform, static checks against 60 Hz assumptions / layout animations; a real 120 Hz device check stays with the user (headless paints at 60 Hz)"
     },
     {
       "id": "TOUR",
       "src": "PROGRESS.md queue",
       "title": "Comprehensive guided tour of the whole app, at the end",
-      "status": "planned"
+      "status": "done (v0.27.0): two tours — \"Obilazak: počni ovde\" (7 steps: trip, what is missing, import, a group and its payments, optimize, rooms, data / Drive) and \"Obilazak: sve ostalo\" (links, messages, who to tell, map / days, documents, several trips, business overview, sample switch); the first tour starts from About, the palette and the first-launch offer, the second from the palette and a button on the last step of the first (About's layout is guarded, so it got no second row); steps that do not apply to the plan are left out"
     },
     {
       "id": "T1",
@@ -398,7 +851,7 @@
       "id": "N3",
       "src": "new (D, light)",
       "title": "Komunikacija: message templates (confirmation, reminder, change, return, emergency), audiences, sent log — manual sending from own phone",
-      "status": "proposed-approved-order",
+      "status": "done (v0.23.0): 'Poruke' on a group — day before, change, confirmation, return, urgent notice; for parents / travelers or for the guide (chat straight on their number); a log of what was prepared (kind, audience, channel, time — no text, no names); FA.2 stays inside N4",
       "depends": [
         "5.5",
         "6.8"
@@ -409,7 +862,7 @@
       "id": "N4",
       "src": "new (B, light)",
       "title": "Status buttons for drivers/guides (Krenuli / Stigli / Kasnimo) as structured messages + manual arrival marker in TOMA",
-      "status": "proposed-approved-order",
+      "status": "done (v0.24.0): 'Javljanja sa puta' — Krenuli / Stigli / Kasnimo / Problem on the driver's and guide's page prepare a message for the office (Viber / WhatsApp / SMS / copy, never 'sent'); it ends with a tag; pasted into TOMA it records the vehicle's / group's status, or enter it by hand; a tag on the vehicle card (per direction, 36 h); FA.2 (delay / incident report) is inside",
       "depends": [
         "3a",
         "3c"
@@ -439,7 +892,7 @@
       "id": "N7",
       "src": "new (H)",
       "title": "Save as template (planner copy without travelers)",
-      "status": "proposed-approved-order",
+      "status": "done (v0.22.0)",
       "depends": [
         "3d"
       ],
@@ -460,14 +913,14 @@
       "id": "N9",
       "src": "new (K)",
       "title": "Several trips + archive (data-model step, migration tested with old-build update tests)",
-      "status": "proposed-approved-order",
+      "status": "done (v0.25.0)",
       "effort": "L–XL"
     },
     {
       "id": "N10",
       "src": "new (I)",
       "title": "Agency analytics (after N9 and 6.7)",
-      "status": "proposed-approved-order",
+      "status": "built (v0.26.0, session G) — verify + release in progress",
       "depends": [
         "N9",
         "6.7"
@@ -490,7 +943,8 @@
         "legal review"
       ],
       "tech": "Needs a server or third-party telephony service — beyond today's static PWA; evaluate cost, data location and consent before any build.",
-      "evaluation": "docs/EVALUATION-FA-MI-CR.md"
+      "evaluation": "docs/EVALUATION-FA-MI-CR.md",
+      "note": "2026-11-30: stays NOT building. MI.4 is the planner's own dictation afterwards; storing that dictation (V2) is a different, later question; recording the call itself is this item."
     },
     {
       "id": "E3",
@@ -631,7 +1085,7 @@
       "id": "E17",
       "src": "agency expert 2026-11-29",
       "title": "Payments: a 'dropped out / otkazao' status that leaves a traveler out of totals and reminders (child withdraws; refund rules per contract still to confirm with E16)",
-      "status": "proposed",
+      "status": "done (v0.31.0, session I): traveler status Otkazao — a field on the traveler (cancelled date, cancelNote, kept); left out of counts, lists, rooms, seats, optimizer, links, readiness; section Otkazali (N) in the group; undo",
       "effort": "S"
     },
     {
@@ -698,6 +1152,20 @@
       "effort": "S–M"
     },
     {
+      "id": "E50",
+      "src": "agency expert + tech-privacy 2026-11-29",
+      "title": "Zadaci i beleške: 'with whom' chips on a call note (škola / hotel / vozač), 'poslednji kontakt pre N dana' on a group, Pregled filter for tasks due today / this week, hide the Zadaci card when unused, tasks from payment due dates (opt-in), copy tasks as text; the planner-copy sheet should say notes and tasks travel in it",
+      "status": "proposed",
+      "effort": "S"
+    },
+    {
+      "id": "E27",
+      "src": "legal pointer 2026-11-29",
+      "title": "Gemini free vs paid key: TOMA cannot tell the tier; the consent text warns fixed. A lawyer hour (with CR.2) for the notice text, the data-processing terms and retention of notes; Google's EEA-only paid-tier data terms may not cover Serbia — to confirm",
+      "status": "proposed",
+      "effort": "S"
+    },
+    {
       "id": "N8b",
       "src": "N8 agent check 2026-11-29",
       "title": "Logo on the parents' page: needs a sealed file on Drive like the guide's list (the link is also a QR and cannot carry a picture); until then name + colour + monogram.",
@@ -713,6 +1181,947 @@
       "status": "proposed",
       "depends": [
         "N8"
+      ]
+    },
+    {
+      "id": "E51",
+      "src": "review of v0.16–v0.18 (QA, privacy, designer, legal, agency expert) — fix session 2026-11-29",
+      "title": "Family suggestion from the same parent phone + surname (siblings are never linked; feeds payments, buses, rooms)",
+      "status": "proposed",
+      "effort": "S–M"
+    },
+    {
+      "id": "E28",
+      "src": "review of v0.16–v0.18 (QA, privacy, designer, legal, agency expert) — fix session 2026-11-29",
+      "title": "'Koga obavestiti' says WHAT changed, shows the driver's phone / a call button, urgency by departure time, tracks drivers reached only by phone; room changes reach hotel / parents (E23)",
+      "status": "proposed",
+      "effort": "M"
+    },
+    {
+      "id": "E29",
+      "src": "review of v0.16–v0.18 (QA, privacy, designer, legal, agency expert) — fix session 2026-11-29",
+      "title": "The payment reminder carries the agency's account number and 'poziv na broj' (E18)",
+      "status": "proposed",
+      "effort": "S"
+    },
+    {
+      "id": "E30",
+      "src": "review of v0.16–v0.18 (QA, privacy, designer, legal, agency expert) — fix session 2026-11-29",
+      "title": "EUR price paid in RSD, with a rate (E19)",
+      "status": "proposed",
+      "effort": "M"
+    },
+    {
+      "id": "E31",
+      "src": "review of v0.16–v0.18 (QA, privacy, designer, legal, agency expert) — fix session 2026-11-29",
+      "title": "Printable 'potvrda o uplati' for cash at the office (with E16)",
+      "status": "proposed",
+      "effort": "S"
+    },
+    {
+      "id": "E32",
+      "src": "review of v0.16–v0.18 (QA, privacy, designer, legal, agency expert) — fix session 2026-11-29",
+      "title": "Own price / gratis for several travelers at once",
+      "status": "proposed",
+      "effort": "S"
+    },
+    {
+      "id": "E33",
+      "src": "review of v0.16–v0.18 (QA, privacy, designer, legal, agency expert) — fix session 2026-11-29",
+      "title": "Printable paper prijavni list for seniors who will not fill a Google Form",
+      "status": "proposed",
+      "effort": "S–M"
+    },
+    {
+      "id": "E34",
+      "src": "review of v0.16–v0.18 (QA, privacy, designer, legal, agency expert) — fix session 2026-11-29",
+      "title": "Where the document number / passport is collected for trips abroad (manifest, hotel registration) — the intake notice forbids it in the form",
+      "status": "proposed",
+      "effort": "M"
+    },
+    {
+      "id": "E35",
+      "src": "review of v0.16–v0.18 (QA, privacy, designer, legal, agency expert) — fix session 2026-11-29",
+      "title": "A wrong birth date in the roster is never corrected by the form (it only fills gaps) (E26)",
+      "status": "proposed",
+      "effort": "S"
+    },
+    {
+      "id": "E36",
+      "src": "review of v0.16–v0.18 (QA, privacy, designer, legal, agency expert) — fix session 2026-11-29",
+      "title": "US-locale M/D/YYYY exports swap day and month in imports",
+      "status": "proposed",
+      "effort": "S"
+    },
+    {
+      "id": "E37",
+      "src": "review of v0.16–v0.18 (QA, privacy, designer, legal, agency expert) — fix session 2026-11-29",
+      "title": "Intake: '/a/<domain>/forms/' Workspace links are refused",
+      "status": "proposed",
+      "effort": "S"
+    },
+    {
+      "id": "E38",
+      "src": "review of v0.16–v0.18 (QA, privacy, designer, legal, agency expert) — fix session 2026-11-29",
+      "title": "Cancelled travelers (otkazao) drop out of the manifest, rooming list, bus seat count and the guide's list; a cancellation date / short reason; a 'to refund' sum on the group",
+      "status": "done (v0.31.0, session I): traveler status Otkazao — a field on the traveler (cancelled date, cancelNote, kept); left out of counts, lists, rooms, seats, optimizer, links, readiness; section Otkazali (N) in the group; undo",
+      "effort": "M"
+    },
+    {
+      "id": "E39",
+      "src": "review of v0.16–v0.18 (QA, privacy, designer, legal, agency expert) — fix session 2026-11-29",
+      "title": "Two hours with professionals (task for the user): a lawyer on the intake notice, the legal basis, the Google transfer and the .toma copy rule; an accountant on advances / fiscalisation of payments",
+      "status": "proposed",
+      "effort": "—"
+    },
+    {
+      "id": "E52",
+      "src": "review of v0.16–v0.18 (QA, privacy, designer, legal, agency expert) — fix session 2026-11-29",
+      "title": "'Koga obavestiti' says WHAT changed, shows the driver's phone / a call button, urgency by departure time, tracks drivers reached only by phone; room changes reach hotel / parents (E23)",
+      "status": "proposed",
+      "effort": "M"
+    },
+    {
+      "id": "E53",
+      "src": "review of v0.16–v0.18 (QA, privacy, designer, legal, agency expert) — fix session 2026-11-29",
+      "title": "The payment reminder carries the agency's account number and 'poziv na broj' (E18)",
+      "status": "proposed",
+      "effort": "S"
+    },
+    {
+      "id": "E54",
+      "src": "review of v0.16–v0.18 (QA, privacy, designer, legal, agency expert) — fix session 2026-11-29",
+      "title": "EUR price paid in RSD, with a rate (E19)",
+      "status": "proposed",
+      "effort": "M"
+    },
+    {
+      "id": "E40",
+      "src": "fix session batch 3 review (tech-privacy, QA) 2026-11-30",
+      "title": "CSP: replace 'unsafe-inline' script-src by hashes of the two inline boot scripts (a unit test computes them; the intro stays guarded) — safer, optional",
+      "status": "proposed",
+      "effort": "S–M"
+    },
+    {
+      "id": "E41",
+      "src": "fix session batch 3 review (tech-privacy, QA) 2026-11-30",
+      "title": "Planner copy without payments: also scrub money mentioned in free-text notes / note records, or word the switch so it does not promise 'no money'",
+      "status": "proposed",
+      "effort": "M"
+    },
+    {
+      "id": "E42",
+      "src": "fix session batch 3 review (tech-privacy, QA) 2026-11-30",
+      "title": "Reminder / form notice: an optional agency e-mail field (the notice has a slot, nothing fills it) — controller contact today is the phone only",
+      "status": "proposed",
+      "effort": "S"
+    },
+    {
+      "id": "E43",
+      "src": "N7 session 2026-11-30 (agent check)",
+      "title": "Templates: day trips and the program with day numbers (dan 3 stays dan 3 when the start date changes); return legs",
+      "status": "proposed",
+      "why": "Day trips are dated one-offs so N7 leaves them out; needs a day-offset field in the leg model (agency expert)"
+    },
+    {
+      "id": "E44",
+      "src": "N7 session 2026-11-30 (agent check)",
+      "title": "Template library on the device (N9): a list of saved templates, start a new trip from one without replacing the current trip",
+      "status": "proposed",
+      "why": "N7 is a file only and replaces the plan on open until N9 | N9 (v0.25.0): a copy / template now opens as a NEW trip, so a library on the device can start trips without replacing anything."
+    },
+    {
+      "id": "E45",
+      "src": "N7 session 2026-11-30 (agent check)",
+      "title": "Optimizuj on an opened template: check that Apply does not wipe the stop order the template kept (0 travelers)",
+      "status": "proposed",
+      "why": "QA could not verify; no travelers means the solver sees 0 km / 0 vehicles"
+    },
+    {
+      "id": "E46",
+      "src": "N7 session 2026-11-30 (agent check)",
+      "title": "Template: warn when notes for parents / packing list contain dates or amounts; optional hotel prices / hotel e-mail clearing",
+      "status": "proposed",
+      "why": "Free text may hold last year's dates, names or amounts"
+    },
+    {
+      "id": "E55",
+      "src": "agency expert 2026-11-30",
+      "title": "Javljanja: place chips on 'Stigli' ('Na granici', 'Prešli granicu'), a 'putnik nedostaje' problem type (no names), a free note line; the head-count report already exists",
+      "status": "proposed",
+      "effort": "S"
+    },
+    {
+      "id": "E56",
+      "src": "agency expert + QA 2026-11-30",
+      "title": "Javljanja → parents: after a 'late' status is recorded, offer a prepared message for the parents with the new estimated arrival and no names (builds on E28 delay message); dim a status after ~12 h on multi-day trips; show the new estimate on the vehicle card",
+      "status": "proposed",
+      "effort": "S"
+    },
+    {
+      "id": "E57",
+      "src": "agency expert + QA 2026-11-30",
+      "title": "Javljanja: an optional TOMA link in the message so the office can tap instead of paste (evaluation doc); vehicle numbers 'V1…' are order + 1 — repeated after deleting one (now refused as ambiguous) — give vehicles a stable number",
+      "status": "proposed",
+      "effort": "S"
+    },
+    {
+      "id": "E47",
+      "src": "designer re-check of the v0.16–v0.18 fixes 2026-11-30",
+      "title": "Custom desktop date picker (native <input type=date> follows the browser locale: mm/dd/yyyy on a Serbian app) — payments, option date, birth date, notes",
+      "status": "proposed",
+      "effort": "M"
+    },
+    {
+      "id": "E48",
+      "src": "designer re-check of the v0.16–v0.18 fixes 2026-11-30",
+      "title": "Raise the base .btn (38 px) to 44 px on touch devices (only .btn.small was raised in v0.23.1), after a phone pass on Podaci, Grupe and the viewer pages",
+      "status": "proposed",
+      "effort": "S–M"
+    },
+    {
+      "id": "E49",
+      "src": "designer re-check of the v0.16–v0.18 fixes 2026-11-30",
+      "title": "Edge fade on the 'Za koga' person list in 'Upiši uplatu' on tablet (D9 pattern)",
+      "status": "proposed",
+      "effort": "S"
+    },
+    {
+      "id": "N9b",
+      "src": "N9 reviews 2026-11-30 (toma-tech-privacy, toma-agency-expert)",
+      "title": "Shared catalog (agency-level address book): drivers / guides, vehicles, hotels, places, agency details and default notice texts kept once, copied into a trip with \"Dodaj u putovanje\" (a snapshot, so each trip stays self-contained and links stay stable)",
+      "status": "proposed",
+      "effort": "M–L",
+      "why": "N9 makes every trip self-contained; \"new trip from this trip's structure\" covers a repeat trip but not an address book across several trips (agency expert). Needs the user's OK."
+    },
+    {
+      "id": "N9c",
+      "src": "N9 reviews 2026-11-30 (toma-tech-privacy, toma-agency-expert)",
+      "title": "Archived trips: after N days (default to confirm with the lawyer) offer \"Obriši podatke putnika\" (names, birth dates, document numbers, health) and keep only counts + the money summary; a prompt on the trips page, never automatic",
+      "status": "proposed",
+      "effort": "M",
+      "why": "Archive keeps children's data indefinitely (tech-privacy); ties to N2 data handling; retention periods NOT hard-coded (lawyer question)."
+    },
+    {
+      "id": "N9d",
+      "src": "N9 reviews 2026-11-30 (toma-tech-privacy, toma-agency-expert)",
+      "title": "Links already sent (driver / parents / guide) of an archived or deleted trip show \"putovanje je završeno / arhivirano\" instead of stale data; revoke or remove the guide-list Drive file on archive / delete",
+      "status": "proposed",
+      "effort": "M",
+      "why": "Sent links and guide files outlive a trip (tech-privacy, agency expert); needs a check of what a link can know without a format change."
+    },
+    {
+      "id": "N9e",
+      "src": "N9 reviews 2026-11-30 (toma-tech-privacy, toma-agency-expert)",
+      "title": "Warn when the same driver (phone) or vehicle (plate) is on two trips on the same day; the trips page lists the overlap",
+      "status": "proposed",
+      "effort": "S–M",
+      "why": "Vehicles and drivers are per trip, so nothing connects them (agency expert); cheap match by phone / plate."
+    },
+    {
+      "id": "N9f",
+      "src": "N9 reviews 2026-11-30 (toma-tech-privacy, toma-agency-expert)",
+      "title": "Trips page cards: unpaid amount, unsent notices, open tasks due within 3 days, readiness dot with its top missing item; sort by departure",
+      "status": "proposed",
+      "effort": "M",
+      "why": "Only counts and the date are shown today (agency expert asked for more at a glance)."
+    },
+    {
+      "id": "N9g",
+      "src": "N9 reviews 2026-11-30 (toma-tech-privacy, toma-agency-expert)",
+      "title": "HARD STOP for older builds: bump SYNC_V (guarded, sync-merge / sync-file) so an older device skips files that carry several trips instead of showing them mixed — NEEDS THE USER'S TYPED OK, then `node scripts/approve-guard.mjs <name> --user-approved`",
+      "status": "done (v0.30.0)",
+      "effort": "S",
+      "why": "N9 ships WITHOUT touching a guarded part: a second trip is refused while a device that has not announced a version with trips shares the Drive folder (device record), and later trips sort after the home trip so an older build keeps showing the home trip. An older build that is not on Drive sync, or one that updates late, still shows every trip mixed — only a format bump blocks it fully (tech-privacy)."
+    },
+    {
+      "id": "N9h",
+      "src": "toma-qa on N9 2026-11-30 (risk that existed before N9)",
+      "title": "A fresh real device that makes its own empty 'Moj plan' (pln_main, new rev) before Drive is connected can overwrite the agency's older pln_main on the first sync (name, dates, agency, archive flag wiped everywhere) — give the empty plan an old rev / skip it until the first sync, plus a syncsim test",
+      "status": "done (v0.29.0)",
+      "effort": "S–M",
+      "why": "Only when the home plan id is pln_main; today ensurePlan waits for the first sync only when already connected."
+    },
+    {
+      "id": "N10b",
+      "src": "N10 reviews 2026-11-30 (toma-product, toma-agency-expert, designer, tech-privacy, QA)",
+      "title": "Analytics: repeat clients (schools / companies on 2+ trips) and recurring destinations / hotels — needs an organizer / client field on the trip (an organization, not a person) and normalised destination names",
+      "status": "proposed",
+      "effort": "M",
+      "why": "Not guessed from the trip title (agency expert, product); a new field is a decision for the user."
+    },
+    {
+      "id": "N10c",
+      "src": "N10 reviews 2026-11-30 (toma-product, toma-agency-expert, designer, tech-privacy, QA)",
+      "title": "A cost field per trip (so a margin can be shown) — a decision for the user; analytics says \"Bez troškova — marža se ne prikazuje\" until then",
+      "status": "proposed",
+      "effort": "L",
+      "why": "No costs exist in TOMA (agency expert, product)."
+    },
+    {
+      "id": "N10d",
+      "src": "N10 reviews 2026-11-30 (toma-product, toma-agency-expert, designer, tech-privacy, QA)",
+      "title": "Analytics: month bars / a chart per season; season filter by date range (a trip over New Year stays in the year it departs for now)",
+      "status": "proposed",
+      "effort": "M",
+      "why": "Out of v1 on purpose (product)."
+    },
+    {
+      "id": "MI.13",
+      "src": "user's word 2026-11-30 (relayed by the orchestrator)",
+      "title": "One consent at Gemini key setup replaces every per-use consent checkbox and long notice (call summary, notes, record flow ack, import, hotel lookup); existing keys asked once; withdraw = AI off",
+      "status": "BUILT in v0.32.0 (one consent at key setup, the per-use checkboxes removed, 'Reci Tomi', next steps → tasks, sign-off name + agency; health ruling per toma-tech-privacy)",
+      "effort": "M",
+      "depends": [
+        "MI.4"
+      ]
+    },
+    {
+      "id": "N9i",
+      "src": "N9h reviews 2026-11-30 (toma-tech-privacy, toma-qa)",
+      "title": "Starter plan, residual: an explicit RENAME / dates / archive of the starter 'Moj plan' before its first sync is a normal edit and, with a plan of the same id already in Drive, replaces that plan's whole record (name, agency, dates) — warn at first connect ('Drive already has a plan: use it / keep mine') or merge per field; two fresh devices that both use their starter share the fixed id pln_main",
+      "status": "proposed",
+      "effort": "M",
+      "why": "The merge keeps whole records (guarded); N9h covers the untouched, used-by-records and deleted starter. A per-field merge or a prompt would touch the guarded merge rules or the connect flow — a decision for the user."
+    },
+    {
+      "id": "N9j",
+      "src": "N9g reviews 2026-11-30 (toma-tech-privacy, toma-qa)",
+      "title": "Older builds after the version bump — what only the NEW side can still do: (1) a brand-new OLD-build device (a fresh install of a cached old copy) skips every v2 file, makes its own empty 'Moj plan' with a normal revision and uploads it in its v1 file — the new devices read v1 files and the empty plan beats the real pln_main (name, dates, agency); fix idea: when applying records from a v1 file, ignore an empty default-named plan that would replace a plan with content (store.applyRemote, outside the guarded regions); (2) an old device that is told to 'update' but keeps editing pushes stale whole-record edits (last write wins by revision; a deleted group can come back, an agency field can be blanked) and never sees deletions or mass-delete prompts; (3) after 60 days a purged tombstone can be resurrected by an old device's heartbeat; (4) 'device' records of v0.25–0.29 stay in Drive forever, harmless",
+      "status": "proposed",
+      "effort": "S–M",
+      "why": "The old build cannot be changed; the sync merge rules and the pull path are guarded, so anything beyond the store.applyRemote filter in (1) needs the user's OK. All four need an old build that does not update — the PWA updates itself on start, so this should be rare and short-lived."
+    },
+    {
+      "id": "N9k",
+      "src": "user, relayed by the orchestrator 2026-11-30 (after the N9g reviews)",
+      "title": "Update before sync (before the first agency beta): on open, TOMA checks for a newer version (service-worker update) and applies it, reloading BEFORE any Drive sync, so an outdated device can never write to the shared folder — this closes most of N9j (stale edits from a build that never updates, a fresh old device pushing an empty plan)",
+      "status": "BUILT (next release): update before sync — at start the page asks for a newer version and, if one exists, switches and reloads BEFORE the sync (and the recording uploads) start; offline / first install / slow network (8 s cap) / a sheet open / a sign-in running leave the old flow; at most one automatic switch a minute",
+      "effort": "S–M",
+      "why": "The version bump (N9g) makes an old build stop reading new files but it still pushes its own stale edits; updating first removes the window. Not urgent: there are no real live users yet."
+    },
+    {
+      "id": "N9l",
+      "src": "user, relayed by the orchestrator 2026-11-30 (after the N9g reviews)",
+      "title": "Restore points (before the first agency beta): before any sync that changes many records, and at least once a day, save a snapshot of the plan to the user's own Drive; one Settings row 'Vrati raniju verziju' (yesterday / before the last big change); snapshots older than about 30 days are deleted automatically; erasing a traveler must reach the snapshots (privacy check, consent and retention texts)",
+      "status": "built (device-only snapshots, user/orchestrator decision 2026-12-03: local only, not Drive) — shipping with SG; erasing a traveler / contacts / catalogue / full reset clears them; a restore never resurrects a record erased on purpose (tombstone erased:true)",
+      "effort": "L",
+      "why": "A safety net for every way a bad sync or a mistaken bulk change could cost data (including N9j). The user's own Drive only, drive.file scope; erase / retention must be honest about the copies."
+    },
+    {
+      "id": "MI.14",
+      "src": "user's word 2026-11-30 (relayed)",
+      "title": "Export to other systems: cleaned call notes + transcript + a link to the call (no audio), for a CRM or a spreadsheet",
+      "status": "proposed",
+      "effort": "M",
+      "depends": [
+        "MI.15"
+      ]
+    },
+    {
+      "id": "MI.15",
+      "src": "user approved the DIRECTION 2026-11-30 (relayed; the busy 'Razgovori' mockup was rejected)",
+      "title": "The simpler voice flow: auto-process right after 'Gotovo' (no 'Obradi', no word counts); one calm row per call (who · when · one-line gist) with one 'Mejl' action; on Pregled the last 3 calls + 'Svi razgovori (N)'; a short call card (Ukratko / Ključne tačke / Prepreke / Sledeći koraci → tasks / Budžet / Datumi, each only if present; Budžet always); 'Dopuni' replaces 'Dodaj još'; the cleaned transcript kept but hidden ('Ceo transkript'); the email text and sent status NOT stored; every call sits under its contact (lifts MI.10's 'no history' guard, by the user's answer); manual entries move to one menu. Follow the app-wide calm rule (never too busy, especially on phones).",
+      "status": "release 1 BUILT in v0.34.0 (auto-process after 'Gotovo', one calm row per call with one 'Mejl' action, the short call card); release 2 BUILT in v0.44.0 (contacts shared across trips as a record without a trip id, left out of trip copies, 'Svi razgovori (N)'); release 3 = the hidden cleaned transcript ('Ceo transkript', with its own toma-tech-privacy check) — release 3 BUILT (next release): the cleaned transcript on the recording phone only, hidden behind \"Ceo transkript\" (decided by the agents 2026-12-01, the user can override: phone-only, on by default with the Settings switch, kept until the trip is archived and deleted with the note)",
+      "effort": "L",
+      "depends": [
+        "MI.10",
+        "MI.13"
+      ]
+    },
+    {
+      "id": "MI.16",
+      "src": "user's word 2026-11-30 (relayed)",
+      "title": "'Teme razgovora': a team-level overview of what the salespeople talk about most (topics, objections, budgets mentioned) across calls, in Pregled poslovanja / analytics, from the structured fields",
+      "status": "PARKED (orchestrator, user choice 2026-12-01): build only once a real team uses TOMA and after the lawyer hour. Review result (toma-tech-privacy) stays: GO with the recorded conditions.",
+      "effort": "M",
+      "depends": [
+        "MI.15"
+      ]
+    },
+    {
+      "id": "VA",
+      "src": "user's answers 2026-11-30 (relayed)",
+      "title": "Keep the audio: MediaRecorder chunks every ~5 s into a device-only IndexedDB store inside src/store.js, recovery after interruption, resumable upload to the user's Drive 'TOMA/Snimci' (drive.file), delete the phone copy after a confirmed upload, 'Obradi ponovo iz snimka', erase reaches Snimci, guard: Snimci is never shared by link; recordings kept until the trip is archived (then trash); the consent text is extended and asked again",
+      "status": "v0.40.0 — core built (keep + upload + trash + erase + consent v4); VA2 below for the rest",
+      "effort": "L",
+      "depends": [
+        "MI.15"
+      ]
+    },
+    {
+      "id": "VT",
+      "src": "orchestrator 2026-11-30",
+      "title": "A one-hour test the user does in their own Gmail (a ~40-line test Apps Script and steps, prepared by the orchestrator): audio formats, Serbian quality, the unverified-app screen",
+      "status": "planned — user task",
+      "effort": "S",
+      "depends": []
+    },
+    {
+      "id": "VB",
+      "src": "user's answers 2026-11-30 (relayed)",
+      "title": "Gemini reads the audio (MI.6), free key accepted by the user",
+      "status": "BUILT in v0.39.0 (lean: MediaRecorder next to dictation, clip kept on the device until the notes exist, audio inline to Gemini with the glossary, fallback to the live text, setting 'Bolje prepoznavanje govora (probno)' ON by default, route + timing in the diagnostics; consent v3). VA (Drive upload, recovery, retention until the trip is archived) still to do, reusing the recorder.",
+      "effort": "M",
+      "depends": [
+        "VA",
+        "VT"
+      ]
+    },
+    {
+      "id": "VC",
+      "src": "user's answers 2026-11-30 (relayed)",
+      "title": "The agency's own Apps Script (Gmail only until an agency beta): every 5–10 min Gemini → a GmailApp draft → a Calendar reminder, state written back to the file; never auto-send",
+      "status": "PARKED by the user 2026-12-01 (\"Park it for now\"); design done (docs/DESIGN-VC.md). Revisit FIRST when un-parked (user: \"high on the list… one of the first things to add\"). The E-mail button that opens the mail app stays as is.",
+      "effort": "L",
+      "depends": [
+        "VB"
+      ],
+      "design": "docs/DESIGN-VC.md",
+      "priority": "high"
+    },
+    {
+      "id": "S1",
+      "src": "Session J Settings review 2026-11-30 (toma-agency-expert, toma-product, toma-designer)",
+      "title": "Calmer Podešavanja: grouped lists (.set-group), first screen = Drive status + Moje ime + Izgled i jezik + Pametni asistent + Podaci i privatnost + Napredno + Javi nam + O aplikaciji; language / theme / text size behind 'Izgled i jezik'; Demo, voice, notifications, navigation app, intro, shortcuts behind 'Napredno'; 'Pozovi tim / Uskoro' row hidden",
+      "status": "approved 2026-11-30 (a yes) — build on top of v0.32.0 (F's consent is on main); Demo under Napredno + a demo step in the first-run tour (c)",
+      "effort": "M",
+      "why": "User: settings too busy; calm rule. About stays pinned."
+    },
+    {
+      "id": "S2",
+      "src": "Session J Settings review 2026-11-30 (toma-agency-expert, toma-product, toma-designer)",
+      "title": "Agency profile in Settings (name, logo, phone, e-mail, PIB / licence) used on manifests, parent letters, rooming lists; today the agency name is read from the first plan",
+      "status": "proposed",
+      "effort": "M",
+      "why": "Agency expert: fragile source today."
+    },
+    {
+      "id": "S3",
+      "src": "Session J Settings review 2026-11-30 (toma-agency-expert, toma-product, toma-designer)",
+      "title": "Quick 'who am I' switch on a shared device (2–3 recent names, no accounts)",
+      "status": "proposed",
+      "effort": "S",
+      "why": "Agency expert."
+    },
+    {
+      "id": "S4",
+      "src": "Session J Settings review 2026-11-30 (toma-agency-expert, toma-product, toma-designer)",
+      "title": "Persistent notice when data is only on this device (Drive not connected) + badge on the Podešavanja tab when Drive needs reconnect or an update is ready",
+      "status": "proposed",
+      "effort": "S",
+      "why": "Agency expert: the biggest data-loss risk must not be collapsed away by the calm layout."
+    },
+    {
+      "id": "S5",
+      "src": "Session J Settings review 2026-11-30 (toma-agency-expert, toma-product, toma-designer)",
+      "title": "Navigation app asked once on the first navigate tap instead of a Settings row; Demo offered on the empty Pregled",
+      "status": "navigation part user-confirmed 2026-11-30 (\"Option 2 I agree\"); Demo part = decision (c)",
+      "effort": "S",
+      "why": "Product: does not belong in Settings."
+    },
+    {
+      "id": "VG",
+      "src": "user's priority 2026-11-30 (relayed)",
+      "title": "Glossary hint: the summarizer is told the text may contain misheard words and is given a short glossary (this trip's group, hotel and pickup-place names, the agency, 'Reci Tomi'); never contacts' e-mails or phones, never travelers' or children's names",
+      "status": "BUILT in v0.36.0",
+      "effort": "S",
+      "depends": [
+        "MI.4"
+      ]
+    },
+    {
+      "id": "VP",
+      "src": "user 'Go for it all' (relayed 2026-11-30) — 'Tvoj dan' / 'Obećao sam' / weekly recap built by session J in the Reci Tomi tab",
+      "title": "Promises → tasks in the take pipeline: every verified promise is a task (source 'promise', who it was for as a contact and / or the spoken name, due date if said, linked to the note, in taskIds so undo removes it; the model's own task for the same promise is upgraded, never duplicated)",
+      "status": "BUILT in v0.37.0",
+      "effort": "S",
+      "depends": [
+        "MI.4"
+      ]
+    },
+    {
+      "id": "VA2",
+      "src": "F, 2026-11-30 (what VA left out)",
+      "title": "Recordings, the rest: (1) chunks of a recording in IndexedDB while it runs, so an interrupted call can be recovered; (2) \"Obradi ponovo iz snimka\" on a note (download from Snimci, run the audio route again); (3) a quiet \"snimak čeka / sačuvan\" state where the planner can see it; (4) unseen on a real phone: upload of a ~10 MB clip over mobile data",
+      "status": "BUILT in v0.50.0: recovery (0.46.0), \"Obradi ponovo iz snimka\" and the waiting count",
+      "effort": "M",
+      "depends": [
+        "VA"
+      ]
+    },
+    {
+      "id": "VW",
+      "src": "user idea via orchestrator, 2026-11-30",
+      "title": "Weather card on the passenger page: MET Norway Locationforecast 2.0 (CC BY 4.0, no Open-Meteo — non-commercial), only within 9 days of departure, loaded on a tap, destination rounded to 2 decimals, cached until Expires, at most 2 advice lines (umbrella / waterproof shoes / dress warm / cap-water-sun cream), credit linked, privacy line; pure src/weather.js reusable by the guide page",
+      "status": "v0.43.0 — built on the passenger page (guide page can reuse src/weather.js)",
+      "effort": "M",
+      "depends": []
+    },
+    {
+      "id": "SG",
+      "src": "orchestrator, 2026-12-01 (after the v0.44.0 privacy review: an older build can erase shared contacts)",
+      "title": "Sync minimum-version gate: a device on an older build than the oldest the data may be written by does not sync (shows \"Ažuriraj aplikaciju\") — done together with N9k (update-before-sync), before the beta. Closes the mixed-build window of shared contacts (an older build assigns a contact without a trip id to its home trip and would tombstone it with that trip)",
+      "status": "built (no guarded region touched): newer file format OR data/min-write.json above the build → read-only, status \"update\", outbox kept",
+      "effort": "M",
+      "depends": [
+        "N9k"
+      ]
+    },
+    {
+      "id": "AR.back",
+      "src": "QA after-recording round 2026-12-01",
+      "title": "Android Back should close the recording panel / a sheet instead of switching tabs (one history entry per sheet)",
+      "status": "BUILT in v0.53.0 (orchestrator: user phone is Android)",
+      "effort": "M",
+      "depends": []
+    },
+    {
+      "id": "IP.1",
+      "src": "user 2026-12-01",
+      "title": "Important points from calls surface when building the tour / hotel accommodation (rooming, kitchen counts, Pošalji hotelu) — use importantPoints() in src/important.js",
+      "status": "proposed",
+      "effort": "M",
+      "depends": []
+    },
+    {
+      "id": "OP1.2",
+      "src": "user 2026-12-01 (Option 1)",
+      "title": "Option 1 part 2: inline questions on the card ('Koja Ana?' rows, 'Kome ide e-mail?' field with 'Otvori bez adrese'), calm error bubble ('Toma nije uspeo. Snimak je sačuvan.' + Pokušaj ponovo + Detalji), '✓ Sačuvano — možete da zaključate telefon' on the processing bubble, pinned Danas chip fix, keyboard folds the pill while typing",
+      "status": "BUILT in v0.57.0 (the two questions on the feed card, calm error bubble, saved line, Danas chip not pinned, keyboard fold). The notes SHEET still asks who / address in sheets (proposed: OP1.3).",
+      "effort": "L",
+      "depends": []
+    },
+    {
+      "id": "AF",
+      "src": "orchestrator, 2026-12-01 (user: 'let it go for now, or let QA deal with it however QA thinks' — they once chose 'Never' for the site, so they cannot see the Chrome 'Save password?' prompt)",
+      "title": "Real-browser autofill check (QA's call on method) before the first agency beta: try headed Chromium with a real profile under Xvfb plus chrome://autofill-internals in a cloud session first. If that does not show the save bubble or the autofill classification, test on a tester's phone (Android Chrome + iPhone Safari). Scope: Gemini key, traveler, contact, group, hotel / staff / place forms. (v0.51.0 already removed every known trigger: masked-text key, autocomplete off + manager opt-outs, no tel/email types, no name attributes on record fields, Enter never a native submit.)",
+      "status": "proposed",
+      "effort": "S",
+      "depends": []
+    },
+    {
+      "id": "MI.5b",
+      "src": "user 2026-12-01 (MI.5 design E)",
+      "title": "MI.5 follow-ups: desktop keys V / W / S + Enter for the nudge; a gentle task in Tvoj dan 'Pozovi — nema odgovora na e-mail' when no written reply 3 days after the e-mail (coordinate with J); brand icons for Viber / WhatsApp / SMS in the channel switch (text labels for now); the nudge and 'Pitaj za e-mail' in the notes sheet too (now only on the feed card); a channel switch for 'Pitaj za e-mail'",
+      "status": "BUILT in v0.58.0: desktop keys V/W/S + Enter, the no-reply line in Tvoj dan / Danas (computed, 3+ days, at most 3). Left: brand icons (our own glyphs now)",
+      "effort": "M",
+      "depends": [
+        "MI.5"
+      ]
+    },
+    {
+      "id": "OP1.3",
+      "src": "Option 1 leftovers",
+      "title": "The call notes sheet and the desktop pane still use the old sheets for 'Koja Ana?' / the address (contactSheet / pickSheet); move them to the same inline questions",
+      "status": "BUILT in v0.58.0 (sheet + pane ask on the feed card; the nudge in the sheet; the old sheets remain only as a fallback where no feed card exists, e.g. Pregled)",
+      "effort": "M",
+      "depends": [
+        "OP1.2"
+      ]
+    },
+    {
+      "id": "F.v59",
+      "src": "orchestrator 2026-12-01 + toma-tech-privacy",
+      "title": "v0.59.0 privacy fixes: (1) recordings DB and recovery marker split by space (sample: toma-audio-demo; marker carries `space`; recovery never crosses spaces); (2) guide link refused in the sample plan (no Drive write); (3) sample trip dates relative to today (departure +10 days, SEED_VERSION 5)",
+      "status": "built in v0.60.0 (guide-link refusal in the sample replaced by the sample's own Drive folder, see SS)",
+      "effort": "S"
+    },
+    {
+      "id": "PB",
+      "src": "orchestrator 2026-12-01",
+      "title": "Scripted Reci Tomi playback in demo mode (canned recording)",
+      "status": "CANCELLED by the user — the honest version: no canned recording. F only makes sure a real recording in the sample space works end to end and shows the honest \"sačuvano\" state without internet/key.",
+      "effort": "—"
+    },
+    {
+      "id": "IP.2",
+      "src": "integrations agent",
+      "title": "Bank-statement import: match payments to \"poziv na broj\" (CSV/XML from the bank), mark instalments paid",
+      "status": "proposed (no build)",
+      "effort": "M"
+    },
+    {
+      "id": "IP.3",
+      "src": "integrations agent",
+      "title": "Accountant export (CSV) for Minimax / Pantheon: invoices and payments per trip",
+      "status": "proposed (no build)",
+      "effort": "M"
+    },
+    {
+      "id": "SS",
+      "src": "user 2026-12-02 (\"Allow sync even with demo data\") + toma-tech-privacy review",
+      "title": "The sample plan syncs to its OWN Drive folder \"TOMA – Primer\" (separate from \"TOMA\"; per-space sync state, channel and lock; guide links live in the sample folder; \"Vrati primer\" trashes the sample folder; sample guide links carry dm:1 → \"Primer · izmišljeni podaci\" bar)",
+      "status": "built in v0.60.0. Known limits: reset on one device does not reset the other (it would re-upload — reset on both); kept recordings stay off in the sample; consent text does not yet mention the second folder (fictional data).",
+      "effort": "M"
+    },
+    {
+      "id": "GE",
+      "src": "user bug report 2026-12-02",
+      "title": "Guide link error mapping: every 403 was shown as \"pravilo organizacije\"; now only publishOutNotPermitted-type reasons are, other refusals show Google's reason + Diagnostics entry",
+      "status": "built in v0.60.0",
+      "effort": "S"
+    },
+    {
+      "id": "PV",
+      "src": "orchestrator 2026-12-02",
+      "title": "\"Pogledaj kao vodič\" local preview (preview.js + v.html#pv=1) — shared helper for J's parent/driver previews",
+      "status": "built in v0.60.0 (guide); parent/driver = J",
+      "effort": "S"
+    },
+    {
+      "id": "GL.ws",
+      "src": "orchestrator (user's Workspace blocks link sharing)",
+      "title": "Guide list when Drive link-sharing is blocked (Workspace policy): fallback = an encrypted file sent by Viber/e-mail, or the new hosting",
+      "status": "proposed",
+      "effort": "M"
+    },
+    {
+      "id": "LK.short",
+      "src": "user 2026-12-02",
+      "title": "Short links everywhere: compact schema encoding, Drive-hosted package (short id+key link) with self-contained fallback, message with the link alone on the last line, size-budget test per link type; later toma.link/abc on the new hosting",
+      "status": "PARTLY BUILT in v0.63.0: the parents' page is a short hosted link (sealed Drive file, neutral name, updated in place, fallback #d=), messages end with the link alone (test), size budget test on the self-contained parents link. NOT built: driver sheet stays self-contained by the toma-tech-privacy review (boarding names); compact schema encoding / packing-list flag for the fallback links; intake form link; toma.link/abc on the new hosting.",
+      "effort": "L"
+    },
+    {
+      "id": "LK.drv",
+      "src": "toma-tech-privacy review 2026-12-02",
+      "title": "Driver sheet on Drive as an OPT-IN toggle with explicit consent text (a Drive file with boarding names exists, who can open it, how to delete it); default stays the self-contained link",
+      "status": "proposed",
+      "effort": "M"
+    },
+    {
+      "id": "LK.compact",
+      "src": "toma-qa inventory 2026-12-02",
+      "title": "Smaller fallback links: default packing list as a 1-char flag (-10–15 %), short ids instead of grp_….pln_…, drop `v`, `at` in seconds, photo path as index, a static key table; SMS length warning for the driver message (a Serbian letter makes every SMS part 70 chars)",
+      "status": "proposed",
+      "effort": "M"
+    },
+    {
+      "id": "LK.expiry",
+      "src": "toma-tech-privacy review",
+      "title": "Hosted files outlive their `exp` until the planner's app deletes them: delete expired/archived trips' parents files on next app open (today only on group delete); check GOOGLE_API_KEY referrer restriction and quota (one key for every viewer)",
+      "status": "proposed",
+      "effort": "S"
+    },
+    {
+      "id": "SS.reset",
+      "src": "orchestrator 2026-12-02",
+      "title": "\"Vrati primer\" on one device should reset the sample on the other devices (a reset marker/epoch in the sample folder; today the other device would re-upload its old sample)",
+      "status": "built (v0.65.0): a device that synced the sample before and finds its sample folder gone/trashed starts over with a fresh sample (never re-creates the folder with old data); real space untouched; its offline sample edits are discarded.",
+      "effort": "S"
+    },
+    {
+      "id": "HC.phone",
+      "src": "orchestrator 2026-12-02 (J)",
+      "title": "Phone/tablet selection mode in Katalog hotela: long-press → select, bottom bar Dodaj u putovanje / Spoji duplikate (today multi-select is desktop-only; on phone and tablet a row adds one hotel at a time)",
+      "status": "done (shipped earlier; commit 6b03f44 is on main — status corrected 2026-12-04)",
+      "effort": "M"
+    },
+    {
+      "id": "4.5",
+      "src": "orchestrator / K+J agreed API",
+      "title": "Offline hotel list (OpenStreetMap, ODbL): src/stays.js searchStays/staysReady/STAYS_ATTRIBUTION, data/stays-rs.json built weekly by .github/workflows/stays.yml → pull request (scripts/build-stays.mjs), Latin names only",
+      "status": "BUILT in v0.66.0 except the DATA: the first data/stays-rs.json comes from the first run of the \"Refresh accommodation data\" workflow (run it from the Actions tab, review the PR) — this session has no network to Overpass. Attribution is on Podaci i privatnost (the guarded About region untouched); service-worker staging (LATER) after K's branch lands.",
+      "effort": "M"
+    },
+    {
+      "id": "V1c",
+      "src": "V1 design",
+      "title": "Dictation on the guide's incident / note fields",
+      "status": "built in v0.66.0",
+      "effort": "S"
+    },
+    {
+      "id": "LIVE-PARENTS",
+      "src": "user via orchestrator 2026-12-02 (~14:05 UTC): \"We do need a full working server for this, and I don't feel like making a simple one right now just to do it, but just add it as a coming up feature because it's a pretty good idea, and place it in the graphic that we're working, but also place it somewhere else where like when you click it, it'll give you a nice explanation what it's supposed to do, and it's going to be a fully automated message that like as we move, parents are notified and parents can check our location at any time\"",
+      "title": "Roditelji prate put uživo — fully automatic status messages to parents as the trip moves (pauses, arrival estimates \"stižemo za ~20 min\", there and back) plus live location (bus / guide phone) that parents can check at any time. Merges the former NOTIFY and LIVE ideas. Needs a real server (fits the planned move to new hosting), a messaging business account, parental consent and a ZZPL / children's-data review. NOT the no-server \"simple\" version. Shown as a \"coming up\" node in the Povezivanja graphic and, on click, a short explanation of what it will do (waits for the orchestrator's mockups).",
+      "status": "planned — coming up (user decision 2026-12-02); explainer sheet + map node shipped in v0.70.0 (nothing is sent or tracked yet); the real feature waits for the server",
+      "effort": "XL"
+    },
+    {
+      "id": "CONN2",
+      "src": "orchestrator 2026-12-02 (user: \"Throw them in the idea side and add them to the ideas into the roadmap anyway\")",
+      "title": "Povezivanja v2: animated loop (pulses along lines in their data direction, breathing hub ring); phone-landscape full-screen map with pinch-zoom; phone-portrait animated mini-hub + \"rotate for the full map\" hint; balanced desktop layout; per item \"Primer iz prakse / Kako radi sada / Gde još može\"; Roditelji prate put uživo (LIVE-PARENTS) as a \"coming up\" node. Mockups shown to the user, NOT approved — do not build until the orchestrator sends the approved spec. No Google/Waze/Gemini brand logos without approval: TOMA's own pictograms.",
+      "status": "built (branch claude/j-conn2, release v0.70.0; counted again in the code on 2026-12-03: 14 working / 4 on hold / 11 ideas): items (first release was 14/4/8), animated loop, phone teaser + full-screen map, sheets with Primer / Kako radi / Gde još, Uskoro chip + sheet",
+      "effort": "L"
+    },
+    {
+      "id": "GRAMMAR",
+      "src": "orchestrator 2026-12-02 (user: \"Throw them in the idea side and add them to the ideas into the roadmap anyway\")",
+      "title": "Decline TOMA like the name Toma across all sr strings (\"u TOMU\", \"Nazad u TOMU\", \"Instaliraj TOMU\", \"Podeli TOMU\", \"noviju verziju TOME\", \"Ažuriraj TOMU\", \"u TOMI\", \"Prvi put u TOMI?\", \"zalepi u TOMU\", \"Ovo nije kopija plana iz TOME\"); the app stays feminine (\"TOMA je instalirana\"); the Reci Tomi persona unchanged. Unit test rejects \"u TOMA\\b\", \"TOMA-u\", \"TOMA-i\" in sr strings.",
+      "status": "done (v0.74.1): last two wrong cases fixed (\"razgledaš TOMU\", privacy.html \"koristi TOMU\"); test extended to every preposition and object verb",
+      "effort": "S"
+    },
+    {
+      "id": "LY",
+      "src": "user 2026-12-02 (relayed by the orchestrator)",
+      "title": "Lojalnost — customer relationship layer: customer profile across trips (school/teacher, parent, adult, company), occasions (birthday, end of grade / mala matura / matura, New Year, Božić 25.12 and 7.1, Slava opt-in, welcome home, trip anniversary, next year's offer to the same teacher, referral thanks), rewards (sibling / loyal-school / early discounts, codes, gift cards) — FUTURE, NOT IMPLEMENTED",
+      "status": "proposed",
+      "effort": "L–XL",
+      "why": "Owner: \"loyalty program, you have your own profile on our platform as a customer. We send out gift cards, letters, congratulations on finishing up certain grade for kids, Happy New Year, happy birthdays, stuff like that is also in the upcoming, but like work that whole workflow out, how that will fly automatically\". Lifts three not_building items (automatic sending, self-hosted portal, accounts) and changes N9c retention — needs the user's approval before building.",
+      "parts": [
+        "LY.A no-server first",
+        "LY.B server automation",
+        "LY.C portal + gift cards"
+      ],
+      "depends": [
+        "new hosting",
+        "parent-notification server",
+        "lawyer hour (ZZPL marketing consent, minors, e-communications, gift-card terms)",
+        "accountant hour (gift card VAT/fiscal receipts)"
+      ]
+    },
+    {
+      "id": "LY.A",
+      "src": "user 2026-12-02 (relayed)",
+      "title": "Without a server: 'Danas' list (birthdays with consent, welcome home, 10 days before) with a ready message sent by hand; 'Prošle godine' next-grade offer to last year's teachers; separate marketing consent in Prikupi podatke; voucher record + payment kind 'voucher' + printable card",
+      "status": "proposed",
+      "effort": "M",
+      "depends": [
+        "N3",
+        "MI.5",
+        "N5",
+        "6.7"
+      ]
+    },
+    {
+      "id": "LY.B",
+      "src": "user 2026-12-02 (relayed)",
+      "title": "With the server: customer + org model linked across trips; daily cron → 'Jutarnji pregled' batch approval (automatic per occasion only by choice); e-mail then Viber Business/SMS; unsubscribe per occasion; sent log; frequency cap (≤1 marketing msg/month) and quiet hours (20–08, Sundays); cost per batch",
+      "status": "proposed",
+      "effort": "L",
+      "depends": [
+        "LY.A",
+        "new hosting",
+        "parent-notification server",
+        "Viber Business contract"
+      ]
+    },
+    {
+      "id": "LY.C",
+      "src": "user 2026-12-02 (relayed)",
+      "title": "'Moj profil' by magic link (trips, vouchers, consents, contact/diet/channel edits, data download) and gift cards sold and redeemed online",
+      "status": "proposed",
+      "effort": "L",
+      "depends": [
+        "LY.B",
+        "payment provider",
+        "fiscal receipts check"
+      ]
+    },
+    {
+      "id": "SEND.FILE",
+      "src": "orchestrator 2026-12-02 (agency expert, Povezivanja check)",
+      "title": "\"Pošalji fajl\": rooming / kitchen / manifest Excel via the phone's share menu straight into Viber or mail (today Excel only downloads; the share menu is used for the plan copy only)",
+      "status": "proposed",
+      "effort": "S"
+    },
+    {
+      "id": "ORDER.BUS",
+      "src": "orchestrator 2026-12-02 (agency expert, Povezivanja check)",
+      "title": "\"Narudžbenica prevozniku\": order form for the carrier generated from the plan (vehicles, seats, times, route, price, confirmation deadline)",
+      "status": "proposed",
+      "effort": "S"
+    },
+    {
+      "id": "PROG.BOOK",
+      "src": "orchestrator 2026-12-02 (agency expert, Povezivanja check)",
+      "title": "\"Rezervacije programa\": bookings for program items (Šargan osmica, Drvengrad, Stopića pećina...) — status requested / confirmed / paid, time slot, headcount, group-booking letter",
+      "status": "proposed",
+      "effort": "S"
+    },
+    {
+      "id": "INSURE.LIST",
+      "src": "orchestrator 2026-12-02 (agency expert, Povezivanja check)",
+      "title": "\"Spisak za putno osiguranje\": travelers (name, date of birth, passport) as a file for the insurer; never in links; ties to E34 and ZZPL for children",
+      "status": "proposed",
+      "effort": "S"
+    },
+    {
+      "id": "POLICE.BUS",
+      "src": "orchestrator 2026-12-02 (agency expert, Povezivanja check)",
+      "title": "\"Najava pregleda autobusa saobraćajnoj policiji\": a ready letter from the plan (plates, drivers, route, dates, numbers); who sends it, to which police department and how many days ahead = to confirm",
+      "status": "proposed",
+      "effort": "S"
+    },
+    {
+      "id": "ETURISTA.TRIP",
+      "src": "user 2026-12-02, after the eTurista research (via orchestrator)",
+      "title": "\"eTurista — evidencija putovanja\": agencies have their own eTurista duty — every sold trip (school excursions too) is recorded with every traveller (name, phone, e-mail, home address); a trip can start as a 'predevidencija' and become final once the list is known; agencies log in via eID.gov.rs. TOMA would fill the record from the plan (no double typing). Needs a closed integration spec for agencies (code per agency, test + production, on request from the ministry) and TOMA's own server, the agency's access and a decision on keeping travellers' addresses. In Povezivanja as an idea (tier idea, direction out). First step: request the technical specification. USER DECISION 2 Dec: travellers may provide JMBG / address / contact for eTurista through the intake form (reverses the earlier 'no JMBG' choice for this purpose only); legal basis, retention and children's data still need the lawyer hour before anything is collected; other places that say TOMA never collects JMBG stay as they are for now. Note (orchestrator): the schema has no traveller address, e-mail or citizenship field — collect them via the N5 form rather than adding them to every child's record. Next step on the card: a sample file (format) from eTurista, then TOMA builds a document ready to upload.",
+      "status": "proposed",
+      "effort": "L"
+    },
+    {
+      "id": "PW1",
+      "src": "agency expert 2 Dec (after the eTurista idea; via orchestrator)",
+      "title": "Overeni spisak + potvrda za boravišnu taksu: one A4 per hotel (school, class, pupils and teachers, dates, nights, lines for signature and stamp); the same list for the bus. No server.",
+      "status": "proposed",
+      "effort": "S"
+    },
+    {
+      "id": "PW2",
+      "src": "agency expert 2 Dec (after the eTurista idea; via orchestrator)",
+      "title": "Saglasnosti roditelja + prag: a pre-filled slip per pupil, \"primljena\" per pupil, count per class against the threshold (rulebook %: verify), a readiness row. No server. ALSO an idea card in Povezivanja (id consent).",
+      "status": "proposed",
+      "effort": "S–M"
+    },
+    {
+      "id": "PW3",
+      "src": "agency expert 2 Dec (after the eTurista idea; via orchestrator)",
+      "title": "Isprave busa i vozača: expiry dates for inspection, registration and licence/tachograph card, a warning if any expires before the return date, feeding the mup dopis (which papers the police check: verify). No server. ALSO an idea card in Povezivanja (id papers), linked from the mup card.",
+      "status": "proposed",
+      "effort": "S"
+    },
+    {
+      "id": "PW4",
+      "src": "agency expert 2 Dec (after the eTurista idea; via orchestrator)",
+      "title": "Izveštaj školi posle puta: draft report with planned vs actual program, counts only, changes, delays; optional parents' rating. No server.",
+      "status": "proposed"
+    },
+    {
+      "id": "PW5",
+      "src": "agency expert 2 Dec (after the eTurista idea; via orchestrator)",
+      "title": "Zapisnik o događaju (illness, injury, loss): an offline guide form → structured message → report for insurer, school and parent. Keep health data out of shared files.",
+      "status": "proposed"
+    },
+    {
+      "id": "PW6",
+      "src": "agency expert 2 Dec (after the eTurista idea; via orchestrator)",
+      "title": "Pasoši/EES/ETIAS/putni list for trips abroad: expiry and citizenship fields, validity warnings, a passenger list for the bus company. Facts: verify.",
+      "status": "proposed"
+    },
+    {
+      "id": "PW7",
+      "src": "agency expert 2 Dec (after the eTurista idea; via orchestrator)",
+      "title": "Licenca + garancija putovanja na svakom papiru: policy number, insurer and expiry entered once, printed on the program, the confirmation and the parents' page, with an expiry warning. Relates to E16.",
+      "status": "proposed"
+    },
+    {
+      "id": "PW8",
+      "src": "agency expert 2 Dec (after the eTurista idea; via orchestrator)",
+      "title": "Ponuda školi sa prilozima: an offer from the plan with an attachments checklist.",
+      "status": "proposed"
+    },
+    {
+      "id": "N9l.2",
+      "src": "QA + tech-privacy reviews of N9l, 2026-12-03",
+      "title": "Restore points: an erase on ANOTHER device cannot clear THIS device's older snapshots — only a restore is stopped from undoing a traveler erase (erased:true tombstones). Follow-ups: redact erased people from local snapshots when the tombstone arrives (carefully: a bad pull's tombstones must not erase the safety copy); per-Google-account snapshots; snapshot retention text in the privacy page",
+      "status": "proposed",
+      "effort": "M"
+    },
+    {
+      "id": "SG.2",
+      "src": "QA review of SG, 2026-12-03",
+      "title": "Min-version gate: other Drive writers (audio upload/trash in recs.js, hosted short links, guide links) are separate formats and are NOT gated — decide whether they should be; a self-block guard (min ≤ app version) exists as a unit test",
+      "status": "proposed",
+      "effort": "S"
+    },
+    {
+      "id": "VM1",
+      "src": "voice debate, 2 Dec (orchestrator, user approved)",
+      "title": "Hidden full transcript + 'Obradi ponovo': the same Gemini call also returns the full transcript in Serbian Latin (Cyrillic converted 1:1 on our side), stored on the take/memo through store.js, NEVER shown in the UI, deleted with its memo, diagnostics only length/word count/language/model; 'Obradi ponovo' uses it when the audio is gone",
+      "status": "built in v0.74.1 (F): full text stays visible (collapsed) on the call card (user decision 2026-12-03); \"Obradi ponovo\" runs from the kept text when the recording is gone and the new note keeps it, the replaced note's text is dropped; diagnostics carry only the word count + language + model",
+      "effort": "M"
+    },
+    {
+      "id": "VM2",
+      "src": "voice debate, 2 Dec (orchestrator, user approved)",
+      "title": "Recording: silence prompt + hard cap — AnalyserNode level every ~100 ms with an adaptive threshold (noise + ~10 dB); after ~20 s silence vibrate + 'Završiti belešku?' [Završi] [Nastavi]; never stops on normal pauses; ~60 s silence unanswered → finish and keep everything; hard cap 10 min (warn 9:00, finish 10:00); wake lock keeps working",
+      "status": "built in v0.74.0 (F): src/silence.js — adaptive noise floor (10th percentile of the last 20 s) + 10 dB; ~20 s without speech → one calm question with a vibration (Završi / Nastavi), ~60 s unanswered → the recording finishes and keeps everything, warning at 9:00, hard cap 10:00; levels from an AnalyserNode on the same stream, live-dictation words count as speech too; wake lock unchanged",
+      "effort": "M"
+    },
+    {
+      "id": "VM3",
+      "src": "voice debate, 2 Dec",
+      "title": "Search memos by their hidden transcripts (results show the note, never the transcript)",
+      "status": "proposed",
+      "effort": "S"
+    },
+    {
+      "id": "VM4",
+      "src": "voice debate, 2 Dec",
+      "title": "A 'check this' flag when the transcript has a date or a price that is missing from the notes",
+      "status": "proposed",
+      "effort": "M"
+    },
+    {
+      "id": "VM5",
+      "src": "voice debate, 2 Dec",
+      "title": "Do-it-ourselves speech-to-text (Whisper in the browser on laptops; phone only after a speed test; hide names before any vendor; later on TOMA's own server). Gate: a one-day benchmark on 2 real agency phones and 1 laptop",
+      "status": "proposed",
+      "effort": "L"
+    },
+    {
+      "id": "GF.1",
+      "src": "orchestrator 2026-12-03 (user phone test; MARLI ideas, read-only reference)",
+      "title": "Free-tier friendly Gemini, v0.71.0 part (built): Proveri = GET models, 'Probni zahtev' = one tiny request; a 429 tries one model of the other family then stops, retry after Google's retryDelay; Reci Tomi prefers flash-lite; stable before preview; retired models dropped per key; free-key line + billing link after the first 429; 'Danas: N zahteva'",
+      "status": "built — shipping in v0.71.0",
+      "effort": "M"
+    },
+    {
+      "id": "GF.2",
+      "src": "orchestrator 2026-12-03 (MARLI ideas, user wants a real solution on the FREE tier)",
+      "title": "Free-tier friendly Gemini, v0.71.1: (a) [DROPPED — user, 2026-12-03 ~02:30 Belgrade: drop text-first/transcription entirely] (a) text-first when the live words are good, audio only when the words are missing or poor (compatible with VM1: the text is never shown); (b) calls per memo counted in Detalji; (c) streaming (streamGenerateContent?alt=sse) with stuck detection — no first token within seconds or an idle stream aborts that model and moves on; (d) optional hedged request after N s of silence; (e) per-model cool-down from RetryInfo (429 PerMinute = wait N s, PerDay = skip until tomorrow, 503 = 30 s) with quotaId read from the error details; (f) per-model memory of the accepted thinking variant and rejected media options; (g) 75 s per attempt with a 120 s whole-job deadline and fast switching on 'stuck'; (h) listModels cached 12 h. Never suggest rotating keys or projects. Fake SSE streams in the tests (stuck, idle, cut)",
+      "status": "partly built in v0.72.1 (claude/marli-gemini): (c) streaming + stuck/idle/loop detection, (d) hedging after silence (never under a 429), (e) per-model cool-downs from RetryInfo with PerDay vs PerMinute quotaId, (f) per-model thinking memory (existing), (g) 75 s / 120 s with fast switching + Prekini aborts the request, (h) model list cached 12 h, ranking (Pro last, stable before preview), status steps, explain(). (b) calls per memo: the engine counts every generateContent request and the take stores it (Detalji and the card show \"Zahteva: n\"), v0.74.0. (a) text-first DROPPED by the user.",
+      "effort": "L"
+    },
+    {
+      "id": "GD1",
+      "src": "QA review of the screen guide 2026-12-03 (via orchestrator)",
+      "title": "Screen guide: the Uplate card's \"Otvori u TOMI\" stops on the #/grupe list — give it an address that opens the payments sheet of the first group (an openQ like the parents' page and the guide's list).",
+      "status": "proposed"
+    },
+    {
+      "id": "GD2",
+      "src": "QA review of the screen guide 2026-12-03 (via orchestrator)",
+      "title": "Sample files of the screen guide: the \"nedostaje\" cells and the empty birth-date column in the exports, and Serbian-only sample files for English users (an English set of the same samples).",
+      "status": "proposed"
+    },
+    {
+      "id": "GD3",
+      "src": "QA review of the screen guide 2026-12-03 (via orchestrator)",
+      "title": "Tour: the import card (stop 3 of the first tour) cannot be reached on a phone — the stop points at a card the phone layout does not show.",
+      "status": "proposed"
+    },
+    {
+      "id": "GD4",
+      "src": "QA review of the screen guide 2026-12-03 (via orchestrator)",
+      "title": "Tour card inside the tour: \"Zatvori\" and \"Nazad na obilazak\" do the same thing — keep one.",
+      "status": "proposed"
+    },
+    {
+      "id": "QA2",
+      "src": "user, relayed by the orchestrator 2026-12-03 (the user asked \"Do better with QA\" after the Povezivanja map bugs reached the phone — synthetic clicks in specs, no finger/GPU testing; then answered \"Ok\" to this plan)",
+      "title": "QA upgrade (before any new feature, right after the 2026-12-03 10:00 releases)",
+      "status": "planned",
+      "items": [
+        "Chaos/finger pass on every screen: phone and tablet sizes, seeded random taps, drags, double-taps, fast repeat taps and rotation; fails on a pageerror, more than one sheet of a kind, a stuck overlay, or horizontal overflow.",
+        "Slow-phone specs in the style of MARLI's 16-memory and 17-speed (ideas only, no copied code): start-up and transition budgets at 6x CPU throttle; no leaked nodes or listeners after several rounds through all screens.",
+        "Every user-reported bug (video or screenshot) becomes a named scenario spec before it is fixed.",
+        "QA agent rules: test the merged release candidate before the push; the \"not checked\" list is empty or explicitly accepted by the orchestrator; QA hands over failing tests, not only findings.",
+        "\"Low-end phone\" Chromium profile (GPU memory cap / low-end mode) with a black-tile detector, if the experiment running now reproduces the v0.70.0 map bug.",
+        "Optional later: real Android devices in the cloud."
+      ]
+    },
+    {
+      "id": "MSG.1",
+      "src": "user, relayed by the orchestrator 2026-12-03",
+      "title": "Kontakt / nudge follow-ups after v0.73.1",
+      "status": "proposed",
+      "items": [
+        "Kontakt: merge duplicate contacts from the call card (same e-mail or phone).",
+        "Nudge: remember the closing choice per planner if more than a first name is ever wanted."
+      ]
+    },
+    {
+      "id": "MSG.2",
+      "src": "user request, Poruke queue (orchestrator 2026-12-03)",
+      "title": "Payment reminder: when nobody owes, the sheet says so and offers nothing to send",
+      "status": "planned",
+      "note": "user request, Poruke queue",
+      "items": [
+        "Reminder sheet with no one owing shows only the 'nobody owes' note and Close — no text box, no Viber / WhatsApp / SMS, no copy."
       ]
     }
   ],
@@ -744,16 +2153,20 @@
     {
       "v": "0.7.1 (toma-v69)",
       "what": "T2 browser tests split per area (tests/e2e/specs + lib.mjs, --list/--spec)"
+    },
+    {
+      "v": "0.25.0 (toma-v109)",
+      "what": "N9 several trips + archive: Putovanja page, trips scoped in store.js (no rewrite of existing data), archive read-only except money / notes / tasks / logs, copy / template / backup open as a new trip, device records + refusal of a second trip while an older build shares the Drive folder; sync format untouched. Open for the user: N9g."
     }
   ],
   "not_building": [
     {
       "what": "Automatic WhatsApp/Viber/SMS/email sending",
-      "why": "Paid providers + approvals + a server for scheduling; breaks no-server model. Manual sending with prepared text instead (5.5, N3)."
+      "why": "Paid providers + approvals + a server for scheduling; breaks no-server model. Manual sending with prepared text instead (5.5, N3). User exception 2026-12-02: \"Roditelji prate put uživo\" (LIVE-PARENTS) — automatic messages to parents and live location — IS planned, on a real server; user: \"We do need a full working server for this, and I don't feel like making a simple one right now just to do it, but just add it as a coming up feature because it's a pretty good idea, and place it in the graphic that we're working, but also place it somewhere else where like when you click it, it'll give you a nice explanation what it's supposed to do, and it's going to be a fully automated message that like as we move, parents are notified and parents can check our location at any time\". Everything else here stays not built."
     },
     {
       "what": "Live tracking dashboard / real-time vehicle overview",
-      "why": "Drivers have no account to write status centrally without an endpoint; use structured messages (N4) instead."
+      "why": "Drivers have no account to write status centrally without an endpoint; use structured messages (N4) instead. User exception 2026-12-02: \"Roditelji prate put uživo\" (LIVE-PARENTS) — automatic messages to parents and live location — IS planned, on a real server; user: \"We do need a full working server for this, and I don't feel like making a simple one right now just to do it, but just add it as a coming up feature because it's a pretty good idea, and place it in the graphic that we're working, but also place it somewhere else where like when you click it, it'll give you a nice explanation what it's supposed to do, and it's going to be a fully automated message that like as we move, parents are notified and parents can check our location at any time\". Everything else here stays not built."
     },
     {
       "what": "Self-hosted passenger portal",
@@ -773,7 +2186,7 @@
     },
     {
       "what": "Push notifications from TOMA",
-      "why": "Needs a push server; calendar reminders cover the driver case."
+      "why": "Needs a push server; calendar reminders cover the driver case. User exception 2026-12-02: \"Roditelji prate put uživo\" (LIVE-PARENTS) — automatic messages to parents and live location — IS planned, on a real server; user: \"We do need a full working server for this, and I don't feel like making a simple one right now just to do it, but just add it as a coming up feature because it's a pretty good idea, and place it in the graphic that we're working, but also place it somewhere else where like when you click it, it'll give you a nice explanation what it's supposed to do, and it's going to be a fully automated message that like as we move, parents are notified and parents can check our location at any time\". Everything else here stays not built."
     }
   ],
   "open_questions": [
@@ -919,6 +2332,10 @@
       {
         "name": "toma-integrations-legal",
         "role": "Outside services and legal pointers — third-party providers, their terms, cost and data location; Serbian rules as pointers (never legal advice); the cheapest test before building"
+      },
+      {
+        "name": "toma-voice-language",
+        "role": "Audio and language — Serbian speech-to-text options (browser dictation, Gemini audio, Whisper-class, Google STT), where audio goes, noisy places, spoken numbers and names, confirm-before-act design, drafted-text language (Serbian Latin, ekavica, formal Vi), what a language model gets wrong; cannot hear audio, writes the real-recording test plan"
       }
     ]
   }

@@ -2,6 +2,9 @@
 /* eslint-disable no-unused-vars */
 import { t, expect, only, srv, browser, devices, chromium, ROOT, require, built, APP_DIR, DESK, PHONE, hash, errCount, realSheetHits, serve, createFakeDrive, installDrive, deviceInit, installGoogle, mkdtempSync, cpSync, writeFileSync, tmpdir, join, dirname, execSync } from '../lib.mjs';
 
+// the tour places its highlight a frame after the step's text appears: wait until it is drawn (shown, with a real size), do not read it at once
+const tourLit = async (pg) => { await pg.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))); return pg.waitForFunction(() => { const h = document.querySelector('.tour-hole'); if (!h || getComputedStyle(h).display === 'none') return false; const r = h.getBoundingClientRect(); return r.width > 10 && r.height > 10; }, null, { timeout: 5000 }).then(() => true, () => false); };
+
 await t('intro: departures board in the app language, tap skips, never blocks; can be turned off', { ...PHONE }, async (page) => {
   await page.goto(srv.base + '?intro=1#/rute');
   await page.locator('#boot.play .boot-cell').nth(3).waitFor();
@@ -70,13 +73,14 @@ await t('about: name meaning, version, replay intro, what is new, both languages
   await hash(page, /sobe/);
   await page.goto(srv.base + '#/podesavanja');
   expect(await page.locator('.v-podesavanja [data-act=update]').count() === 0, 'not on the Settings page');
+  await page.goto(srv.base + '#/podesavanja/izgled-i-jezik');
   await page.locator('[data-seg=lang] [data-v=en]').click();
   await page.goto(srv.base + '#/podesavanja/o-aplikaciji');
   expect((await page.locator('.about-acr .acr-line').allInnerTexts()).join('|') === 'Tour Optimization and|Management Assistant', 'English meaning in two lines');
 });
 
 await t('text size: setting with four steps, Ctrl +/− and 0, remembered, layout intact', { ...DESK }, async (page) => {
-  await page.goto(srv.base + '#/podesavanja');
+  await page.goto(srv.base + '#/podesavanja/izgled-i-jezik');
   const h1 = () => page.locator('.v-podesavanja .vh h1').evaluate((el) => parseFloat(getComputedStyle(el).fontSize));
   const base = await h1();
   expect(await page.locator('[data-seg=ts] button').count() === 5, 'system + 4 steps');
@@ -142,7 +146,7 @@ await t('rooms: hotel photo cards switch hotels; profile with beds taken; phone 
   expect(await page.locator('.hpc').count() === 2, 'two hotel cards');
   await page.locator('.hpc[data-hotel=htl_kosa]').click();
   await page.locator('.hpc.on[data-hotel=htl_kosa]').waitFor();
-  expect((await page.locator('.hotel-card h2').innerText()).includes('Borova Kosa'), 'profile follows the card');
+  expect((await page.locator('.hotel-card h2').innerText()).includes('Olimp'), 'profile follows the card');
   expect(/\d+\/\d+/.test(await page.locator('.hp-load b').innerText()), 'beds taken');
   await page.keyboard.press('h');
   await page.locator('.hpc.on[data-hotel=htl_vrh]').waitFor();
@@ -158,7 +162,7 @@ await t('profiles: staff, hotels, vehicles; edit with validation; new staff; tra
   await page.locator('[data-prof-tab=vozila]').click();
   await page.locator('.pf-l-vehicle').waitFor();
   await page.locator('.pf-card').filter({ hasText: 'Setra' }).click();
-  const plate = page.locator('.pf-form [name=plate]');
+  const plate = page.locator('.pf-form [data-f=plate]');
   await plate.fill('BG 9O34-PT');
   await page.locator('.sheet .btn.primary').click();
   await page.locator('.fld.bad[data-fld=plate] .fld-err:not([hidden])').waitFor(); // refused: O instead of 0
@@ -170,8 +174,8 @@ await t('profiles: staff, hotels, vehicles; edit with validation; new staff; tra
   await page.locator('.pf-l-staff').waitFor();
   const before = await page.locator('.pf-card').count();
   await page.locator('[data-prof-new=staff]').click();
-  await page.locator('.pf-form [name=name]').fill('Milica Đokić');
-  await page.locator('.pf-form [name=phone]').fill('+381 64 123 4567');
+  await page.locator('.pf-form [data-f=name]').fill('Milica Đokić');
+  await page.locator('.pf-form [data-f=phone]').fill('+381 64 123 4567');
   await page.locator('.pf-form label.chip').filter({ hasText: 'EN' }).click();
   await page.locator('.sheet .btn.primary').click();
   await page.locator('.pf-card').filter({ hasText: 'Milica Đokić' }).waitFor();
@@ -223,10 +227,10 @@ await t('rooms: automatic assignment proposes, applies (everyone has a room) and
   await page.locator('.sheet .note').waitFor(); // explains the family of five
   await page.locator('.sheet .btn.primary').click();
   await page.locator('.toast').filter({ hasText: /primenjen/ }).waitFor();
-  await page.waitForFunction(() => document.querySelector('[data-act=issues][data-sev=error] b')?.textContent === '1', null, { timeout: 5000 });
+  await page.waitForFunction(() => document.querySelector('[data-act=onlyIssues] b')?.textContent === '1', null, { timeout: 5000 });
   expect(await page.locator('[data-act=unassigned] b').innerText() === '0', 'nobody without a room');
   await page.keyboard.press('Control+z');
-  await page.waitForFunction(() => document.querySelector('[data-act=issues][data-sev=error] b')?.textContent === '2', null, { timeout: 5000 });
+  await page.waitForFunction(() => document.querySelector('[data-act=onlyIssues] b')?.textContent === '2', null, { timeout: 5000 });
 });
 
 // a real .xlsx (zip of XML), built here with node's zlib
@@ -275,18 +279,18 @@ await t('gemini: key set up once in Settings, pasted text read into the review, 
   await page.locator('[data-paste=passengers]').click();
   await page.locator('.sheet .btn.primary').click(); // "Set up" → Settings
   await hash(page, /podesavanja/);
-  await page.locator('[data-gem-form] [name=key]').fill('AIza-test-key-1234');
+  await page.locator('[data-gem-form] [data-key]').fill('AIza-test-key-1234');
+  await page.locator('[data-gem-form] [name=consent]').check(); // MI.13: the ONE consent is given here, with the key
   await page.locator('[data-gem-form] [type=submit]').click();
   await page.waitForFunction(() => document.querySelectorAll('[data-gem-form] select[name=model] option').length === 3, null, { timeout: 5000 }); // Automatski + the two models this key can use (no embedding model)
   expect(await page.locator('[data-gem-form] select[name=model]').inputValue() === 'auto', 'Automatski by default');
   await page.locator('[data-act=gemTest]').click();
   await page.locator('.toast').filter({ hasText: 'odgovorio je gemini-2.5-flash' }).waitFor();
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem('toma-gemini-key'))) === 'AIza-test-key-1234', 'key on this device');
-  expect((await page.locator('[data-gem-form] [name=key]').inputValue()).startsWith('••'), 'key masked');
+  expect((await page.locator('[data-gem-form] [data-key]').inputValue()).startsWith('••'), 'key masked');
   await page.goto(srv.base + '#/podaci');
   await page.locator('[data-paste=passengers]').click();
-  await page.locator('.gc-sheet [data-gc-ck]').check(); // N6: the notice comes first (children's data goes to Google)
-  await page.locator('.gc-sheet .btn.primary').click(); await page.locator('.gc-sheet').waitFor({ state: 'detached' });
+  expect(await page.locator('.gc-sheet').count() === 0, 'the consent was given with the key: no notice again (MI.13)');
   await page.locator('[data-gem-text]').fill('Radmila Kostić, 67 god, ulazi na Slaviji, penzioneri, otežano kretanje');
   await page.locator('.sheet .btn.primary').click();
   await hash(page, /pregled\/passengers/);
@@ -328,7 +332,7 @@ await t('settings: own pages for Gemini, feedback and About; privacy in the foot
 
 await t('feedback: queued offline-safe, sent to the sheet with e-mail and technical report — never the Gemini key', { ...DESK }, async (page, ctx) => {
   const posts = [];
-  await ctx.route('https://fb.test/exec', (r) => { posts.push(r.request().postData()); r.fulfill({ status: 200, body: '{}' }); });
+  await ctx.route('https://script.google.com/macros/s/TESTFEEDBACK/exec', (r) => { posts.push(r.request().postData()); r.fulfill({ status: 200, body: '{}' }); });
   await page.addInitScript(() => { localStorage.setItem('toma-gemini-key', '"AIzaSECRETkey0000000000000000000000000"'); localStorage.setItem('toma-fb-email', '"ana@putokaz.rs"'); });
   await page.goto(srv.base + '#/podesavanja/povratne-informacije');
   await page.locator('[data-act=fbSend]').click();
@@ -339,7 +343,7 @@ await t('feedback: queued offline-safe, sent to the sheet with e-mail and techni
   await page.locator('.sheet .btn.primary').click();
   await page.locator('.toast').filter({ hasText: 'poslaće se' }).waitFor(); // offline → waits on the device
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem('toma-fb-queue')).length) === 1, 'queued');
-  await page.evaluate(() => localStorage.setItem('toma-fb-url-test', '"https://fb.test/exec"'));
+  await page.evaluate(() => localStorage.setItem('toma-fb-url-test', '"https://script.google.com/macros/s/TESTFEEDBACK/exec"'));
   await ctx.setOffline(false);
   await page.locator('[data-act=fbDiag]').click();
   await page.locator('.sheet .diag-report').waitFor();
@@ -381,13 +385,13 @@ await t('dashboard: start screen, attention items fix themselves, tiles reach ev
 });
 
 await t('sample switch: off → own empty plan (sample hidden), import works, on → fresh sample with badge, off → own data back', { ...DESK }, async (page) => {
-  await page.goto(srv.base + '#/podesavanja');
+  await page.goto(srv.base + '#/podesavanja/napredno');
   await page.locator('[data-seg=demo] [data-v=off]').click();
   await page.locator('.sheet .btn.primary').click();
-  await page.waitForFunction(() => location.hash.startsWith('#/pregled') && document.querySelector('.dash-hero'), null, { timeout: 8000 });
+  await page.waitForFunction(() => location.hash.startsWith('#/pregled') && (document.querySelector('.dash-hero') || document.querySelector('[data-e3]')), null, { timeout: 8000 });
   expect(!(await page.evaluate(() => document.body.classList.contains('is-demo'))), 'no sample badge');
-  expect((await page.locator('.dash-hero h1').innerText()) === 'Moj plan', 'own (empty) plan');
-  await page.locator('.dash-att li').filter({ hasText: 'Plan je prazan' }).waitFor();
+  await page.locator('[data-e3]').waitFor(); // an own, empty plan: the three steps (E3), no readiness score
+  expect(/Moj plan/.test(await page.locator('.brand-trip, .e3-name, [data-e3]').first().innerText().catch(() => 'Moj plan')) && await page.locator('[data-e3] .e3-step').count() === 3, 'own (empty) plan');
   // own data: one imported traveler
   await page.goto(srv.base + '#/podaci');
   const csv = 'Ime;Prezime;Godine;Pol;Telefon;Polazište;Grupa\nMarija;Pantić;40;Ž;+381 64 100 2000;Slavija;Moja grupa\n';
@@ -395,19 +399,19 @@ await t('sample switch: off → own empty plan (sample hidden), import works, on
   await hash(page, /pregled/); await page.locator('[data-act=import]').click();
   await page.locator('.sheet .opt-kpis').waitFor(); await page.locator('.sheet [data-close]').click();
   // sample on: fresh sample, badge on every screen, own data hidden
-  await page.goto(srv.base + '#/podesavanja');
+  await page.goto(srv.base + '#/podesavanja/napredno');
   await page.locator('[data-seg=demo] [data-v=on]').click();
   await page.locator('.sheet .btn.primary').click();
   await page.waitForFunction(() => document.body.classList.contains('is-demo') && document.querySelector('.dash-hero h1')?.textContent.includes('Zlatibor'), null, { timeout: 8000 });
-  await page.locator('.dh-demo').waitFor();
+  expect(await page.locator('.dh-demo').count() === 0 || !(await page.locator('.dh-demo').first().isVisible()), 'the PRIMER badge is gone from the hero');
   await page.goto(srv.base + '#/podaci/profili/putnici');
   await page.locator('[data-prof-q]').fill('Pantić');
   expect(await page.locator('.pf-row').count() === 0, 'own traveler hidden in the sample');
   // off again: own data back, untouched
-  await page.goto(srv.base + '#/podesavanja');
+  await page.goto(srv.base + '#/podesavanja/napredno');
   await page.locator('[data-seg=demo] [data-v=off]').click();
   await page.locator('.sheet .btn.primary').click();
-  await page.waitForFunction(() => !document.body.classList.contains('is-demo') && document.querySelector('.dash-hero'), null, { timeout: 8000 });
+  await page.waitForFunction(() => !document.body.classList.contains('is-demo') && (document.querySelector('.dash-hero') || document.querySelector('[data-e3]')), null, { timeout: 8000 });
   await page.goto(srv.base + '#/podaci/profili/putnici');
   await page.locator('[data-prof-q]').fill('Pantić');
   await page.locator('.pf-row').filter({ hasText: 'Marija Pantić' }).waitFor();
@@ -428,7 +432,8 @@ await t('QA fixes: import review predicts skips; empty age refused in Serbian; s
   // traveler editor: empty age → app message, not saved as 0
   await page.goto(srv.base + '#/grupe/grp_por');
   await page.locator('.pax-tbl tbody tr[data-p]').first().click();
-  await page.locator('.pax-form [name=age]').fill('');
+  await page.locator('.pax-form [data-f=birthDate]').fill(''); // (a birth date, which the sample now has, gives the age; with neither, the age is required)
+  await page.locator('.pax-form [data-f=age]').fill('');
   await page.locator('.pax-form .form-f .primary').click();
   await page.locator('.pax-form .fld.bad .fld-err').filter({ hasText: 'Obavezno' }).waitFor();
   // a sheet belongs to its screen
@@ -521,12 +526,12 @@ await t('navigation D3: phone tabs end with Podaci, Settings from the photo; des
   await page.goto(srv.base + '#/pregled');
   // the bar redraws once when the sync status settles — read it when it has its five tabs
   const tabs = await page.waitForFunction(() => { const l = [...document.querySelectorAll('.nav-it[data-nav]')].filter((x) => x.getClientRects().length && getComputedStyle(x).display !== 'none').map((x) => x.dataset.nav); return l.length === 5 && l; }, null, { timeout: 5000 }).then((h) => h.jsonValue()).catch(() => []);
-  expect(tabs.join() === 'pregled,grupe,rute,sobe,podaci', 'phone tabs: ' + tabs.join());
+  expect(tabs.join() === 'pregled,grupe,rute,sobe,reci-tomi', 'phone tabs: ' + tabs.join());
   await page.locator('.me-btn').first().tap();
   await hash(page, /#\/podesavanja$/);
   await page.locator('.v-podesavanja .vh .back').tap(); // Settings has its way back
   await hash(page, /#\/pregled/);
-  await page.locator('.nav-it[data-nav=podaci]').tap();
+  await page.goto(srv.base + '#/podaci');
   await hash(page, /#\/podaci$/);
   expect(await page.locator('.v-podaci .vh .back').count() === 0, 'Podaci is top-level: no back arrow');
   const d = await ctx.browser().newContext({ viewport: { width: 1440, height: 900 }, serviceWorkers: 'block' });
@@ -538,7 +543,7 @@ await t('navigation D3: phone tabs end with Podaci, Settings from the photo; des
   expect(await p2.locator('.nav-it kbd').first().evaluate((k) => getComputedStyle(k).opacity) === '0', 'shortcut numbers hidden until hover');
   await p2.locator('.nav-set').click();
   await hash(p2, /#\/podesavanja$/);
-  await p2.keyboard.press('5');
+  await p2.keyboard.press('6');
   await hash(p2, /#\/podaci$/);
   await d.close();
 });
@@ -605,16 +610,16 @@ await t('design D9: palette sections; desktop custom pickers (phones keep the na
   await page.keyboard.press('Escape');
   await page.goto(srv.base + '#/grupe/grp_por');
   await page.locator('.pax-tbl tr[data-p]').first().click();
-  const btn = page.locator('.pax-form .csel:has(select[name=pickupId]) .csel-btn');
+  const btn = page.locator('.pax-form .csel:has(select[data-f=pickupId]) .csel-btn');
   await btn.waitFor();
-  const before = await page.locator('.pax-form select[name=pickupId]').inputValue();
+  const before = await page.locator('.pax-form select[data-f=pickupId]').inputValue();
   expect((await btn.innerText()).length > 3, 'picker shows the chosen option');
   await btn.click();
   const opts = page.locator('.ctx .ctx-row');
   await opts.nth(1).waitFor();
   const pick = (await opts.nth(1).innerText()).trim();
   await opts.nth(1).click();
-  expect(await page.locator('.pax-form select[name=pickupId]').inputValue() !== before && (await btn.innerText()).trim() === pick, 'choosing in the custom picker sets the form value');
+  expect(await page.locator('.pax-form select[data-f=pickupId]').inputValue() !== before && (await btn.innerText()).trim() === pick, 'choosing in the custom picker sets the form value');
   await page.setViewportSize({ width: 2400, height: 1200 });
   await page.goto(srv.base + '#/podaci');
   await page.locator('.ucard').first().waitFor();
@@ -624,41 +629,82 @@ await t('design D9: palette sections; desktop custom pickers (phones keep the na
   await pp.goto(srv.base + '#/grupe/grp_por?p=' + 'x');
   await pp.goto(srv.base + '#/grupe/grp_por');
   await pp.locator('.prow').first().tap();
-  await pp.locator('.sheet select[name=pickupId]').waitFor();
-  expect(await pp.locator('.sheet .csel').count() === 0 && await pp.locator('.sheet select[name=pickupId]').evaluate((e) => getComputedStyle(e).appearance) === 'none', 'phones keep the native picker, restyled');
+  await pp.locator('.sheet select[data-f=pickupId]').waitFor();
+  expect(await pp.locator('.sheet .csel').count() === 0 && await pp.locator('.sheet select[data-f=pickupId]').evaluate((e) => getComputedStyle(e).appearance) === 'none', 'phones keep the native picker, restyled');
   await ph.close();
 });
 
-await t('guided tour: starts from About, walks every part of the app on desktop and phone, highlights the real thing, Esc ends; first-run offer once', { ...DESK }, async (page, ctx) => {
+await t('guided tour: two tours (the first 5 minutes, everything else) start from About, walk the whole app on desktop and phone, highlight the real thing at every step, Esc ends; first-run offer once', { ...DESK }, async (page, ctx) => {
+  const TOURS = [['tour', [8], ['pregled', 'podaci', 'grupe', 'rute', 'sobe', 'podesavanja'], 'tour-done'], ['tour2', [6, 7], ['grupe', 'rute', 'podaci', 'putovanja', 'analitika'], 'tour-more-done']]; // 'Koga obavestiti' is skipped when nothing is out of date
   for (const [label, p] of [['desktop', page], ['phone', await (await ctx.browser().newContext({ ...devices['iPhone 13'], serviceWorkers: 'block' })).newPage()]]) {
-    await p.goto(srv.base + '#/podesavanja/o-aplikaciji');
-    await p.locator('[data-act=tour]').click();
-    const card = p.locator('.tour-card');
-    await card.waitFor();
-    const total = Number((await card.locator('.tour-n').innerText()).split('/')[1]);
-    expect(total >= 9, label + ': at least 9 steps');
-    const seen = new Set();
-    for (let i = 1; i <= total; i++) {
-      await p.waitForFunction((i) => document.querySelector('.tour-n')?.textContent.startsWith(i + '/'), i, { timeout: 6000 });
-      await p.waitForTimeout(250);
-      seen.add(await p.evaluate(() => location.hash.split('?')[0].split('/')[1]));
-      const c = await card.boundingBox(), vp = p.viewportSize();
-      expect(c.y >= 0 && c.y + c.height <= vp.height + 1 && c.x >= 0 && c.x + c.width <= vp.width + 1, `${label} step ${i}: card on screen`);
-      const hole = await p.locator('.tour-hole').boundingBox();
-      if (hole) expect(hole.width > 10 && hole.height > 10, `${label} step ${i}: something is highlighted`);
-      await card.locator('[data-tour=next]').click();
+    for (const [act, expectSteps, parts, doneKey] of TOURS) {
+      await p.goto(srv.base + '#/podesavanja/o-aplikaciji');
+      const card = p.locator('.tour-card');
+      if (act === 'tour') { await p.locator('[data-act=tour]').click(); await card.waitFor(); }
+      else { // the second tour: from the palette (About keeps its guarded layout) — and as a button on the last step of the first
+        await p.keyboard.press('Control+k'); await p.locator('[data-pal]').fill('sve ostalo'); await p.keyboard.press('Enter');
+        await card.waitFor();
+      }
+      const total = Number((await card.locator('.tour-n').innerText()).split('/')[1]);
+      expect(expectSteps.includes(total), `${label} ${act}: ${expectSteps} steps, got ${total}`);
+      const seen = new Set();
+      for (let i = 1; i <= total; i++) {
+        await p.waitForFunction((i) => document.querySelector('.tour-n')?.textContent.startsWith(i + '/') && !document.querySelector('.tour-card.busy'), i, { timeout: 8000 });
+        const lit1 = await tourLit(p); // the step is drawn (the hole and the card are placed a frame after the text) — wait for that, not a fixed time
+        seen.add(await p.evaluate(() => location.hash.split('?')[0].split('/')[1]));
+        const c = await card.boundingBox(), vp = p.viewportSize();
+        expect(c.y >= 0 && c.y + c.height <= vp.height + 1 && c.x >= 0 && c.x + c.width <= vp.width + 1, `${label} ${act} step ${i}: card on screen`);
+        expect(lit1, `${label} ${act} step ${i}: something real is highlighted`);
+        await card.locator('[data-tour=next]').click();
+      }
+      await p.locator('.tour').waitFor({ state: 'detached' });
+      expect(parts.every((x) => seen.has(x)), `${label} ${act}: visits ${parts.join(',')} — saw ${[...seen].join(',')}`);
+      expect(await p.evaluate((k) => localStorage.getItem('toma-' + k) === 'true', doneKey), `${label} ${act}: remembered as done`);
+      // Esc ends it any time
+      await p.goto(srv.base + '#/podesavanja/o-aplikaciji');
+      await p.locator('[data-act=tour]').click();
+      await card.waitFor();
+      await p.keyboard.press('Escape');
+      await p.locator('.tour').waitFor({ state: 'detached' });
     }
-    await p.locator('.tour').waitFor({ state: 'detached' });
-    expect(['pregled', 'grupe', 'rute', 'sobe', 'podaci', 'podesavanja'].every((x) => seen.has(x)), label + ': visits every part: ' + [...seen].join(','));
-    expect(await p.evaluate(() => localStorage.getItem('toma-tour-done')) === 'true', label + ': remembered as done');
-    // Esc ends it any time
-    await p.goto(srv.base + '#/podesavanja/o-aplikaciji');
-    await p.locator('[data-act=tour]').click();
-    await card.waitFor();
-    await p.keyboard.press('Escape');
-    await p.locator('.tour').waitFor({ state: 'detached' });
     if (label === 'phone') await p.context().close();
   }
+  // QA (tour): a real, empty plan has no group — steps that point at a group's page, and the sample switch once the sample is off, are left out; nothing waits, nothing is empty
+  const empty = await ctx.browser().newContext({ viewport: { width: 1440, height: 900 }, serviceWorkers: 'block' }), ep = await empty.newPage(), errs = [];
+  ep.on('pageerror', (e) => errs.push(e.message));
+  await ep.addInitScript(() => localStorage.setItem('toma-demo', 'false'));
+  await ep.goto(srv.base + '#/podesavanja/o-aplikaciji'); await ep.waitForFunction(() => window.__toma);
+  for (const [act, want] of [['tour', 6], ['tour2', [4, 5]]]) {
+    if (act === 'tour') await ep.locator('[data-act=tour]').click();
+    else { await ep.keyboard.press('Control+k'); await ep.locator('[data-pal]').fill('sve ostalo'); await ep.keyboard.press('Enter'); }
+    await ep.locator('.tour-card .tour-n').waitFor();
+    const total = Number((await ep.locator('.tour-card .tour-n').innerText()).split('/')[1]);
+    expect([].concat(want).includes(total), `empty plan ${act}: ${want} steps, got ${total}`);
+    for (let i = 1; i <= total; i++) {
+      await ep.waitForFunction((i) => document.querySelector('.tour-n')?.textContent.startsWith(i + '/') && !document.querySelector('.tour-card.busy'), i, { timeout: 5000 });
+      expect(await tourLit(ep), `empty plan ${act} step ${i}: something is highlighted`);
+      await ep.locator('[data-tour=next]').click();
+    }
+    await ep.locator('.tour').waitFor({ state: 'detached' });
+    await ep.goto(srv.base + '#/podesavanja/o-aplikaciji');
+  }
+  // a second tap on Dalje while a step is still being drawn does not skip it
+  await ep.locator('[data-act=tour]').click(); await ep.locator('.tour-card .tour-n').waitFor();
+  await ep.waitForFunction(() => document.querySelector('.tour-n')?.textContent.startsWith('1/') && !document.querySelector('.tour-card.busy'));
+  await ep.evaluate(() => { const b = document.querySelector('[data-tour=next]'); b.click(); b.click(); });
+  await ep.waitForTimeout(1200);
+  expect((await ep.locator('.tour-n').innerText()).startsWith('2/'), 'two quick taps = one step');
+  expect(errs.length === 0, errs.join('|'));
+  await empty.close();
+  // the last step of the first tour offers the second
+  const lp = await (await ctx.browser().newContext({ viewport: { width: 1440, height: 900 }, serviceWorkers: 'block' })).newPage();
+  await lp.goto(srv.base + '#/podesavanja/o-aplikaciji'); await lp.waitForFunction(() => window.__toma);
+  await lp.locator('[data-act=tour]').click(); await lp.locator('.tour-card .tour-n').waitFor();
+  for (let i = 1; i < 8; i++) { await lp.waitForFunction((i) => document.querySelector('.tour-n')?.textContent.startsWith(i + '/') && !document.querySelector('.tour-card.busy'), i); await lp.locator('[data-tour=next]').click(); }
+  await lp.waitForFunction(() => document.querySelector('.tour-n')?.textContent.startsWith('8/') && !document.querySelector('.tour-card.busy'));
+  await lp.locator('[data-tour=more]').click();
+  await lp.waitForFunction(() => document.querySelector('.tour-card h3') && /Veze|Linkovi/i.test(document.querySelector('.tour-card h3').textContent));
+  await lp.context().close();
   // first launch (not a test browser): a one-time offer
   const fresh = await ctx.browser().newContext({ viewport: { width: 1440, height: 900 }, serviceWorkers: 'block' });
   const fp = await fresh.newPage();
@@ -675,25 +721,26 @@ await t('guided tour: starts from About, walks every part of the app on desktop 
 await t('sheets: auto-focus never steals focus from a field you already clicked (typing went into the wrong field)', { ...DESK }, async (page) => {
   await page.goto(srv.base + '#/podaci/profili/vozila');
   await page.locator('.pf-l-vehicle .pf-card').first().waitFor();
-  await page.evaluate(() => { document.querySelector('.pf-l-vehicle .pf-card').click(); document.querySelector('.pf-form [name=plate]').focus(); }); // open + click a field in the same instant
+  await page.evaluate(() => { document.querySelector('.pf-l-vehicle .pf-card').click(); document.querySelector('.pf-form [data-f=plate]').focus(); }); // open + click a field in the same instant
   await page.waitForTimeout(150);
-  expect(await page.evaluate(() => document.activeElement?.name) === 'plate', 'focus stays where the user put it');
+  expect(await page.evaluate(() => document.activeElement?.dataset?.f) === 'plate', 'focus stays where the user put it');
   await page.keyboard.type('X');
-  expect(!(await page.locator('.pf-form [name=name]').inputValue()).includes('X'), 'nothing typed into the name field');
+  expect(!(await page.locator('.pf-form [data-f=name]').inputValue()).includes('X'), 'nothing typed into the name field');
 });
 
 await t('intro exit: a gentle zoom and blur as it leaves (approved by the user); a plain fade with reduced motion', { ...PHONE }, async (page, ctx) => {
   await page.goto(srv.base + '?intro=1#/pregled');
   await page.locator('#boot.play').waitFor();
-  await page.locator('#boot').click(); // tap ends it
-  const st = await page.waitForFunction(() => { const b = document.querySelector('#boot.out'); if (!b) return null; const c = getComputedStyle(b); return { tr: c.transitionProperty, op: c.opacity }; }, null, { timeout: 3000 }).then((h) => h.jsonValue());
+  const tapBoot = async (p) => { const b = await p.locator('#boot').boundingBox(); await p.touchscreen.tap(b.x + b.width / 2, b.y + b.height / 2); }; // a real tap at once: .click() first waits for the zooming intro to hold still, and under load the ~2 s intro had already left on its own (flaky)
+  await tapBoot(page); // tap ends it
+  const st = await page.waitForFunction(() => { const b = document.querySelector('#boot.out'); if (!b) return null; const c = getComputedStyle(b); return { tr: c.transitionProperty, op: c.opacity }; }, null, { timeout: 10000 }).then((h) => h.jsonValue());
   expect(/transform/.test(st.tr) && /filter/.test(st.tr), 'zoom and blur on exit: ' + st.tr);
   const rm = await ctx.browser().newContext({ ...devices['iPhone 13'], reducedMotion: 'reduce', serviceWorkers: 'block' });
   const p2 = await rm.newPage();
   await p2.goto(srv.base + '?intro=1#/pregled');
   await p2.locator('#boot.play').waitFor();
-  await p2.locator('#boot').click();
-  const t2 = await p2.waitForFunction(() => { const b = document.querySelector('#boot.out'); return b ? getComputedStyle(b).transform : null; }, null, { timeout: 3000 }).then((h) => h.jsonValue());
+  await tapBoot(p2);
+  const t2 = await p2.waitForFunction(() => { const b = document.querySelector('#boot.out'); return b ? getComputedStyle(b).transform : null; }, null, { timeout: 10000 }).then((h) => h.jsonValue());
   expect(t2 === 'none', 'reduced motion: no zoom');
   await rm.close();
 });
@@ -740,4 +787,21 @@ await t('missing photo (user report): a device whose edited sample trip still po
   await page.evaluate(() => { const S = window.__toma.store; S.update(S.all('plan')[0].id, { photo: 'img/places/nema-ga.jpg' }); });
   await page.waitForFunction(() => { const i = document.querySelector('.dash-hero img'); return i && getComputedStyle(i).display === 'none'; }, null, { timeout: 5000 }).catch(() => { throw new Error('a photo that cannot load is hidden'); });
   expect(await page.locator('.dash-hero h1').isVisible(), 'the screen still works without the photo');
+});
+
+await t('inline traveler editor (desktop): typed text and focus survive another change (a vehicle, a sync pull) — the redraw waits until the field is left', { ...DESK }, async (page) => {
+  await page.goto(srv.base + '#/grupe/grp_por');
+  await page.locator('.pax-tbl').waitFor();
+  await page.locator('.pax-tbl tr[data-p]').first().click();
+  const form = page.locator('.v-grupe [data-slot=editor] form'); await form.waitFor();
+  const field = form.locator('input[name=firstName], input[name=first], input').first();
+  const stored = await field.inputValue();
+  await field.click(); await field.fill(stored + ' — nova'); // typing, not yet saved
+  await page.evaluate(() => { const s = window.__toma.store; const v = s.all('vehicle')[0]; s.update(v.id, { name: v.name + ' ' }); }); // something else changes: every view redraws
+  await page.waitForTimeout(400);
+  expect(await field.inputValue() === stored + ' — nova', 'the typed text is still there: ' + await field.inputValue());
+  expect(await page.evaluate(() => document.activeElement?.closest('[data-slot=editor]') !== null && document.activeElement.matches('input')), 'and the field still has focus');
+  await page.locator('.v-grupe .vh h1, .v-grupe [data-slot=title]').first().click(); // leave the field
+  await page.waitForTimeout(400);
+  expect(await page.locator('.v-grupe [data-slot=editor] form').count() === 1, 'the form is drawn again after leaving the field');
 });

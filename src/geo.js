@@ -8,19 +8,8 @@ import { local } from './store.js';
 const URL_ = 'https://nominatim.openstreetmap.org/search';
 const COUNTRIES = 'rs,ba,me,hr,mk'; // where Serbian agencies pick travelers up
 
-const CYR = { а: 'a', б: 'b', в: 'v', г: 'g', д: 'd', ђ: 'đ', е: 'e', ж: 'ž', з: 'z', и: 'i', ј: 'j', к: 'k', л: 'l', љ: 'lj', м: 'm', н: 'n', њ: 'nj', о: 'o', п: 'p', р: 'r', с: 's', т: 't', ћ: 'ć', у: 'u', ф: 'f', х: 'h', ц: 'c', ч: 'č', џ: 'dž', ш: 'š' };
-/** Serbian Cyrillic → Latin (Љ→Lj, Њ→Nj, Џ→Dž; all-caps words stay all caps). */
-export function toLatin(s) {
-  return String(s ?? '').replace(/[Ѐ-ӿ]+/g, (word) => {
-    const caps = word.length > 1 && word === word.toUpperCase();
-    return [...word].map((ch) => {
-      const low = ch.toLowerCase(), lat = CYR[low];
-      if (lat == null) return ch;
-      if (ch === low) return lat;
-      return caps ? lat.toUpperCase() : lat[0].toUpperCase() + lat.slice(1);
-    }).join('');
-  });
-}
+import { toLatin } from './translit.js';
+export { toLatin };
 
 const latinName = (r) => {
   const n = r.namedetails || {};

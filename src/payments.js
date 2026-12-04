@@ -15,7 +15,7 @@ import { t, getLang } from './i18n.js';
 
 export const CURRENCIES = ['RSD', 'EUR'];
 export const MAX_RATES = 8;
-export const MAX_AMOUNT = 999999999; // the schema's limit for one amount
+export const MAX_AMOUNT = 100000000; // the schema's limit for a price (schema.js) — a typed amount never goes above what validation accepts
 const real = (x) => x && isNum(x.amount) && x.amount >= 0; // a payment from sync / a copy with a string or NaN amount counts for nothing
 const r2 = (n) => Math.round((n + Number.EPSILON) * 100) / 100;
 const isNum = (v) => typeof v === 'number' && Number.isFinite(v);
@@ -96,15 +96,17 @@ export function plannedFor(p, group, cur = 'RSD') {
  * Where one traveler stands today. payments = that traveler's records.
  * paid = money in minus refunds; remaining = price − paid (never below 0; an overpayment shows as `over`);
  * overdue = what the installments dated BEFORE today add up to, minus what was paid; next = the first installment not covered yet.
- * state: 'noprice' (no price set) · 'free' · 'paid' · 'late' · 'open'
+ * state: 'noprice' (no price set) · 'free' · 'paid' · 'late' · 'open' · 'cancelled' (otkazao: the price becomes what the agency KEEPS; balance = kept − paid,
+ * so it is never late, never reminded; `over` is what is to be refunded, `remaining` what is still owed of the kept amount)
  */
 export function standing(p, group, payments = [], today = todayIso(), cur = 'RSD') {
-  const price = priceOf(p, group), mine = payments.filter((x) => x.paxId === p.id && real(x));
+  const cancelled = typeof p?.cancelled === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(p.cancelled), price = cancelled ? (isNum(p.kept) && p.kept >= 0 ? p.kept : 0) : priceOf(p, group), mine = payments.filter((x) => x.paxId === p.id && real(x));
   const inn = mine.filter((x) => x.kind !== 'refund').reduce((s, x) => s + x.amount, 0), back = mine.filter((x) => x.kind === 'refund').reduce((s, x) => s + x.amount, 0);
   const paid = Math.max(0, r2(inn - back)); // a refund alone (its payment deleted) never makes 'paid' negative
   const out = { price, paid, in: r2(inn), refunded: r2(back), remaining: 0, over: 0, overdue: 0, next: null, lateSince: null, state: 'noprice' };
   if (!isNum(price)) return out;
   out.remaining = Math.max(0, r2(price - paid)); out.over = Math.max(0, r2(paid - price));
+  if (cancelled) { out.state = 'cancelled'; out.cancelledOn = p.cancelled; return out; }
   if (price === 0) { out.state = 'free'; return out; } // gratis
   const plan = plannedFor(p, group, cur);
   let cum = 0, dueCum = 0;
@@ -125,8 +127,9 @@ export function groupStanding(g, today = todayIso(), db = { all, get }) {
   const rows = db.all('passenger', (p) => p.groupId === g.id).map((p) => ({ p, ...standing(p, g, pay.filter((x) => x.paxId === p.id), today, cur) }));
   rows.sort((a, b) => `${a.p.lastName} ${a.p.firstName}`.localeCompare(`${b.p.lastName} ${b.p.firstName}`));
   const priced = rows.filter((r) => r.state !== 'noprice'), sum = (k) => r2(priced.reduce((s, r) => s + r[k], 0));
-  const total = sum('price'), paid = sum('paid');
-  return { rows, cur, hasPrice: isNum(g.price) || rows.some((r) => r.state !== 'noprice'), total, paid, remaining: sum('remaining'), overdue: sum('overdue'),
+  const counted = (r) => (r.state === 'cancelled' ? Math.min(r.paid, r.price) : r.paid); // money to be refunded is not 'paid' towards the trip
+  const total = sum('price'), paid = r2(priced.reduce((x, r) => x + counted(r), 0)), refund = r2(rows.reduce((x, r) => x + (r.state === 'cancelled' ? r.over : 0), 0));
+  return { rows, cur, refund, hasPrice: isNum(g.price) || rows.some((r) => r.state !== 'noprice'), total, paid, remaining: sum('remaining'), overdue: sum('overdue'),
     late: rows.filter((r) => r.state === 'late').length, open: rows.filter((r) => r.state === 'open').length, done: rows.filter((r) => r.state === 'paid' || r.state === 'free').length,
     pct: total > 0 ? Math.max(0, Math.min(100, Math.round((paid / total) * 100))) : 0, noPrice: rows.filter((r) => r.state === 'noprice').length };
 }

@@ -1,6 +1,6 @@
 // Quality checks: every screen size, speed, memory, smooth scrolling, Gemini trouble.
 /* eslint-disable no-unused-vars */
-import { t, expect, only, srv, browser, devices, chromium, ROOT, require, built, APP_DIR, DESK, PHONE, hash, errCount, realSheetHits, serve, createFakeDrive, installDrive, deviceInit, installGoogle, mkdtempSync, cpSync, writeFileSync, tmpdir, join, dirname, execSync } from '../lib.mjs';
+import { t, expect, only, srv, browser, devices, chromium, ROOT, require, built, APP_DIR, DESK, PHONE, hash, errCount, scrollFps, realSheetHits, serve, createFakeDrive, installDrive, deviceInit, installGoogle, mkdtempSync, cpSync, writeFileSync, tmpdir, join, dirname, execSync } from '../lib.mjs';
 
 // ---------------- screen checks (testing T2): every screen × phone/tablet/desktop × light/dark × sr/en ----------------
 const SCREENS = [['#/pregled', '.dash-hero'], ['#/grupe', '.v-grupe .tix, .v-grupe .gpc'], ['#/grupe/grp_por', '.v-grupe .stats'], ['#/rute', '.v-rute .vcard'], ['#/sobe', '.v-sobe .room'],
@@ -10,7 +10,7 @@ const SCREENS = [['#/pregled', '.dash-hero'], ['#/grupe', '.v-grupe .tix, .v-gru
 const spill = () => {
   const vw = innerWidth, out = [];
   if (document.scrollingElement.scrollWidth > vw + 1) out.push('page scrolls sideways (' + document.scrollingElement.scrollWidth + ' > ' + vw + ')');
-  const SIDE = '.scroll-x, .tbl-wrap, .kpis, .map-chips, .chips, .menu-list, .strip'; // places meant to scroll sideways
+  const SIDE = '.scroll-x, .tbl-wrap, .kpis, .map-chips, .chips, .menu-list, .strip, .hs-row'; // places meant to scroll sideways
   const clipped = (el) => { for (let a = el.parentElement; a && a !== document.body; a = a.parentElement) { const c = getComputedStyle(a); if (a.matches(SIDE) || /(hidden|clip)/.test(c.overflowX)) return true; } return false; };
   for (const pane of document.querySelectorAll('#views section:not([hidden]) .pane-scroll, #views section:not([hidden]) .panes')) if (pane.getClientRects().length && pane.scrollWidth > pane.clientWidth + 1) out.push(`${String(pane.className).split(' ').slice(0, 2).join('.')} scrolls sideways (${pane.scrollWidth} > ${pane.clientWidth})`);
   for (const el of document.querySelectorAll('#views section:not([hidden]) *, .nav *')) {
@@ -54,7 +54,7 @@ await t('screens: every screen on phone (both ways), tablet (both ways) and desk
   expect(!bad.length, `${bad.length} screen problems: ` + bad.slice(0, 30).join(' ¦ '));
 });
 
-await t('speed and memory: screens open quickly on a 4× slower phone; going round all screens and opening/closing sheets does not keep growing memory', { ...PHONE }, async (page) => {
+await t('speed and memory: screens open quickly on a 4× slower phone; going round all screens and opening/closing sheets does not keep growing memory', { ...PHONE, serial: true }, async (page) => {
   const cdp = await page.context().newCDPSession(page);
   await page.goto(srv.base + '#/pregled'); await page.locator('.dash-hero').waitFor();
   await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 });
@@ -88,7 +88,7 @@ await t('speed and memory: screens open quickly on a 4× slower phone; going rou
   expect(d.nodes - c.nodes <= c.nodes * 0.03 && d.listeners - c.listeners <= 20, `memory keeps growing when sheets open and close: ${JSON.stringify({ c, d })}`);
 });
 
-await t('scrolling stays smooth on a 6× slower phone: long screens (Pregled, a 42-traveler group, the traveler list, Sobe) keep ≥ 55 frames per second', { ...PHONE }, async (page) => {
+await t('scrolling stays smooth on a 6× slower phone: long screens (Pregled, a 42-traveler group, the traveler list, Sobe) keep ≥ 55 frames per second', { ...PHONE, serial: true }, async (page) => {
   if (process.env.TOMA_PLANT_SLOW_SCROLL) await page.addInitScript(() => document.addEventListener('scroll', () => { const t = performance.now(); while (performance.now() - t < 20); }, true));
   const cdp = await page.context().newCDPSession(page);
   await page.goto(srv.base + '#/pregled'); await page.locator('.dash-hero').waitFor();
@@ -96,14 +96,8 @@ await t('scrolling stays smooth on a 6× slower phone: long screens (Pregled, a 
   const res = {};
   for (const h of ['#/pregled', '#/grupe/grp_skola', '#/podaci/profili/putnici', '#/sobe']) {
     await page.evaluate((h) => { location.hash = h; }, h); await page.waitForTimeout(1500);
-    res[h] = await page.evaluate(async () => {
-      const el = [...document.querySelectorAll('#views section:not([hidden]) .pane-scroll')].find((e) => e.scrollHeight > e.clientHeight + 200);
-      if (!el) return null;
-      el.scrollTop = 0; await new Promise((r) => setTimeout(r, 200));
-      const max = el.scrollHeight - el.clientHeight, dur = 1500; let frames = 0, slow = 0, last = performance.now(); const t0 = last;
-      await new Promise((done) => { const step = (now) => { frames++; if (now - last > 34) slow++; last = now; const k = Math.min(1, (now - t0) / dur); el.scrollTop = max * k; if (k < 1) requestAnimationFrame(step); else done(); }; requestAnimationFrame(step); });
-      return { fps: Math.round(frames / (dur / 1000)), slow };
-    });
+    await page.evaluate(() => { document.querySelector('[data-fps-el]')?.removeAttribute('data-fps-el'); [...document.querySelectorAll('#views section:not([hidden]) .pane-scroll')].find((e) => e.scrollHeight > e.clientHeight + 200)?.setAttribute('data-fps-el', ''); });
+    res[h] = await scrollFps(page);
   }
   await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 });
   const bad = Object.entries(res).filter(([, r]) => !r || r.fps < 55 || r.slow > 2);
@@ -111,7 +105,7 @@ await t('scrolling stays smooth on a 6× slower phone: long screens (Pregled, a 
 });
 
 // ---------------- fake Gemini (testing T3): the import never hangs and always says what happened ----------------
-await t('Gemini trouble: goes silent, cut-off answer, daily limit, model removed, wrong key — the import never hangs and says what happened', { ...DESK }, async (page, ctx) => {
+await t('Gemini trouble: goes silent, cut-off answer, daily limit, model removed, wrong key — the import never hangs and says what happened', { ...DESK, serial: true }, async (page, ctx) => {
   const MODELS = { models: [{ name: 'models/gemini-2.5-flash', supportedGenerationMethods: ['generateContent'] }, { name: 'models/gemini-2.5-flash-lite', supportedGenerationMethods: ['generateContent'] }] };
   const rows = JSON.stringify({ rows: [['Radmila', 'Kostić', '67', 'Ž', '+381 63 222 3333', 'Slavija', 'Penzioneri Zvezdara', '']] });
   const ok = (r) => r.fulfill({ contentType: 'application/json', body: JSON.stringify({ candidates: [{ content: { parts: [{ text: rows }] }, finishReason: 'STOP' }] }) });
@@ -125,7 +119,7 @@ await t('Gemini trouble: goes silent, cut-off answer, daily limit, model removed
   ];
   for (const [name, says, reply] of scenarios) {
     const c = await ctx.browser().newContext({ viewport: { width: 1440, height: 900 }, serviceWorkers: 'block' });
-    await c.addInitScript(() => { localStorage.setItem('toma-gemini-key', '"AIza-test-key-1234"'); localStorage.setItem('toma-gemini-consent-paste', '{"v":1,"at":1}'); localStorage.setItem('toma-gemini-ms', JSON.stringify({ attempt: 700, total: 2200 })); });
+    await c.addInitScript(() => { localStorage.setItem('toma-gemini-key', '"AIza-test-key-1234"'); localStorage.setItem('toma-gemini-consent', '{"v":4,"at":1}'); localStorage.setItem('toma-gemini-ms', JSON.stringify({ attempt: 700, total: 2200 })); });
     await c.route('https://generativelanguage.googleapis.com/**', (r) => (r.request().method() === 'GET' ? r.fulfill({ contentType: 'application/json', body: JSON.stringify(MODELS) }) : reply(r, r.request().url())));
     const p = await c.newPage();
     await p.goto(srv.base + '#/podaci');

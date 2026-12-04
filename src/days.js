@@ -6,6 +6,7 @@
 //   { kind: 'back', vehicleId, paxOf, start: 'HH:MM', stops: [{ ref, kind: 'pickup' (hotel) | 'rest' | 'drop', via? }], src }
 //   { kind: 'trip', date, name, start, hotelId, places: [{ name, address, lat, lng, stay (min) }], groupIds, vehicleIds, note }
 // Plain logic over records (db = { all, get }), unit-tested; the screens are in views/daysui.js and views/routes.js.
+import { live } from './cancel.js';
 import { all, get } from './store.js';
 import { toMin, roadKm, driveMin, routeInfo, hhmm } from './model.js';
 
@@ -123,7 +124,7 @@ export function tripInfo(leg, db = { all, get }) {
   if (home && prev && prev !== home) { const d = roadKm(prev, home), m = driveMin(d); dist += d; drive += m; clock += m; path.push(home); }
   const groups = (leg.groupIds || []).map((id) => db.get(id)).filter(Boolean), gset = new Set(groups.map((g) => g.id));
   const vehicles = (leg.vehicleIds || []).map((id) => db.get(id)).filter(Boolean);
-  const pax = db.all('passenger', (p) => gset.has(p.groupId)).length, seats = vehicles.reduce((s, v) => s + (v.seats || 0), 0);
+  const pax = db.all('passenger', live((p) => gset.has(p.groupId))).length, seats = vehicles.reduce((s, v) => s + (v.seats || 0), 0);
   return { leg, hotel, start, back: clock, km: dist, driveMin: drive, path, stops, groups, vehicles, pax, seats, short: Math.max(0, pax - seats), missing: stops.filter((s) => !s.located).length };
 }
 
@@ -140,7 +141,7 @@ export function returnInfo(db = { all, get }, info = routeInfo) {
   if (!routes.length) return { made: false, routes: [], stale: false };
   const sig = outSig(db), last = routes.reduce((a, b) => (b.end > a.end ? b : a));
   const carried = new Set(legs.map((l) => l.paxOf || l.vehicleId));
-  const left = db.all('passenger', (p) => p.vehicleId && !carried.has(p.vehicleId)); // came with a vehicle that has no way home
+  const left = db.all('passenger', live((p) => p.vehicleId && !carried.has(p.vehicleId))); // came with a vehicle that has no way home
   return { made: true, routes, stale: legs.some((l) => l.src && l.src !== sig), start: Math.min(...routes.map((r) => r.start)), end: last.end, lastPlace: last.stops.at(-1)?.place || null, left };
 }
 
@@ -151,7 +152,7 @@ export function returnInfo(db = { all, get }, info = routeInfo) {
 export function returnFor(groupId, db = { all, get }, info = routeInfo) {
   const plan = db.all('plan')[0] || {}, legs = backLegs(db);
   if (!legs.length) return { time: plan.returnTime || '', place: plan.returnPlace || '', made: false };
-  const mine = new Set(db.all('passenger', (p) => p.groupId === groupId).map((p) => p.id));
+  const mine = new Set(db.all('passenger', live((p) => p.groupId === groupId)).map((p) => p.id));
   const drops = [];
   for (const l of legs) for (const s of info(l).stops) if (s.drop.some((p) => mine.has(p.id))) drops.push({ min: s.arrive, name: [s.place.name, s.place.city].filter(Boolean).join(', ') });
   if (!drops.length) return { time: '', place: '', made: true }; // made, but nobody of this group rides home yet: say nothing rather than a time typed before (it is no longer on screen)

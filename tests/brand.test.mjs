@@ -15,7 +15,7 @@ test('every colour keeps text readable on the button AND the button readable on 
   for (const w of SWATCHES) {
     for (const bg of ['#ffffff', '#F7F7F5']) assert.ok(contrast(w.l, bg) >= 4.5, `${w.id} light fill on ${bg}: ${contrast(w.l, bg).toFixed(2)}`);
     assert.ok(contrast('#ffffff', w.l) >= 4.5, `${w.id} white text on the light fill`);
-    for (const bg of ['#141416', '#0A0A0B']) assert.ok(contrast(w.d, bg) >= 4.5, `${w.id} dark fill on ${bg}: ${contrast(w.d, bg).toFixed(2)}`);
+    for (const bg of ['#141416', '#18181B', '#0A0A0B']) assert.ok(contrast(w.d, bg) >= 4.5, `${w.id} dark fill on ${bg}: ${contrast(w.d, bg).toFixed(2)}`);
     assert.ok(contrast('#0A0A0B', w.d) >= 4.5, `${w.id} dark text on the dark fill`);
   }
   assert.deepEqual(brandColors('blue', false), { fill: '#1D6FD1', on: '#ffffff' });

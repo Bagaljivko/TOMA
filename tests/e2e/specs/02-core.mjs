@@ -52,7 +52,7 @@ await t('palette, keyboard and language', { ...DESK }, async (page) => {
   await page.locator('.sheet-back').waitFor({ state: 'detached' }); // palette fully closed (keys are ignored while a sheet is open)
   await page.keyboard.press('4'); await hash(page, /#\/sobe/);
   await page.keyboard.press('?'); await page.locator('.kbd-grid').waitFor(); await page.keyboard.press('Escape');
-  await page.goto(srv.base + '#/podesavanja');
+  await page.goto(srv.base + '#/podesavanja/izgled-i-jezik');
   await page.locator('[data-seg=lang] [data-v=en]').click();
   await page.locator('.nav-it[data-nav=rute]').filter({ hasText: 'Routes' }).waitFor();
   await page.reload();
@@ -62,7 +62,7 @@ await t('palette, keyboard and language', { ...DESK }, async (page) => {
 await t('groups: edit passenger keeps who/when', { ...DESK }, async (page) => {
   await page.goto(srv.base + '#/grupe/grp_por');
   await page.locator('.pax-tbl tbody tr[data-p]').first().click(); // traveler rows (family header rows sit between them)
-  const first = page.locator('.pax-form [name=firstName]');
+  const first = page.locator('.pax-form [data-f=firstName]');
   await first.fill('Teodora');
   await page.locator('.pax-form .form-f .primary').click();
   await page.locator('.pax-tbl tbody tr[data-p]').first().filter({ hasText: 'Teodora' }).waitFor();
@@ -132,9 +132,9 @@ await t('privacy policy: own page, both languages, linked from Settings → Abou
   await page.goto(srv.base + 'privacy.html?lang=sr');
   await page.locator('article[lang^=sr] h1').filter({ hasText: 'Politika privatnosti' }).waitFor();
   // follows the app language when no ?lang
-  await page.goto(srv.base + '#/podesavanja');
+  await page.goto(srv.base + '#/podesavanja/izgled-i-jezik');
   await page.locator('[data-seg=lang] [data-v=en]').click();
-  await page.locator('.about-link').click(); // Settings → About
+  await page.goto(srv.base + '#/podesavanja'); await page.locator('.about-link').click(); // Settings → About
   const href = await page.locator('[data-privacy]').getAttribute('href');
   expect(href === 'privacy.html?lang=en', 'settings link carries the app language');
   await page.goto(srv.base + 'privacy.html');

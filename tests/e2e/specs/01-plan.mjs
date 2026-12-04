@@ -1,5 +1,6 @@
 // Planning with own data: trip details, pickup places, search, navigation, reminders, driver sheet, parents' page.
 /* eslint-disable no-unused-vars */
+import { sheetsSettled } from '../lib.mjs';
 import { t, expect, only, srv, browser, devices, chromium, ROOT, require, built, APP_DIR, DESK, PHONE, hash, errCount, realSheetHits, serve, createFakeDrive, installDrive, deviceInit, installGoogle, mkdtempSync, cpSync, writeFileSync, tmpdir, join, dirname, execSync } from '../lib.mjs';
 
 // Phase 1 blockers: an agency's OWN data (not the sample plan) — each check failed on the old code first
@@ -40,7 +41,7 @@ await t('own data: Rute shows the real plan, new groups join it, travelers witho
   expect(ids.family.every((id) => why[id] === 'family'), 'family of 5 with a 4-seat van → family too big');
   // 1.2 a new group made on screen belongs to the real plan (was given the sample plan's id)
   await page.goto(srv.base + '#/grupe'); await page.locator('.v-grupe [data-act=newGroup]').click();
-  await page.locator('[data-gform] input[name=name]').fill('Nova grupa');
+  await page.locator('[data-gform] input[data-f=name]').fill('Nova grupa');
   await page.locator('.sheet').getByRole('button', { name: 'Sačuvaj' }).click();
   await hash(page, /#\/grupe\/grp_/);
   const newPlan = await page.evaluate(() => window.__toma.store.all('group').find((g) => g.name === 'Nova grupa')?.planId);
@@ -81,8 +82,8 @@ const ownData = async (page) => { // a fresh device with the agency's own (empty
 
 await t('trip details (plan 1.1): own plan asks for them on Pregled; saved name, dates and arrival show everywhere; return before departure refused', { ...DESK }, async (page) => {
   await ownData(page);
-  await page.goto(srv.base + '#/pregled'); await page.locator('.dash-trip').click();
-  const f = (k) => page.locator(`[data-trip] [name=${k}]`);
+  await page.goto(srv.base + '#/pregled'); await page.locator('[data-e3] [data-act=trip], .dash-trip').first().click(); // an empty own plan shows the three steps (E3): step 1 is the trip details
+  const f = (k) => page.locator(`[data-trip] [data-f=${k}]`);
   expect(await f('arriveBy').inputValue() === '11:00', 'arrival starts at the usual 11:00');
   await f('name').fill('Tara — ekskurzija'); await f('destination').fill('Tara, Kaluđerske Bare');
   await f('date').fill('2027-06-12'); await f('returnDate').fill('2027-06-10'); await f('arriveBy').fill('10:30');
@@ -96,7 +97,10 @@ await t('trip details (plan 1.1): own plan asks for them on Pregled; saved name,
   await page.waitForFunction(() => window.__toma.store.all('plan')[0].date === '2027-06-10');
   const plan = await page.evaluate(() => window.__toma.store.all('plan')[0]);
   expect(plan.name === 'Tara — ekskurzija' && plan.arriveBy === '10:30' && plan.returnDate === '2027-06-12' && plan.agencyPhone === '+381 11 123 4567' && plan.destination === 'Tara, Kaluđerske Bare', 'all trip fields saved: ' + JSON.stringify(plan));
-  await page.locator('.dash-trip').waitFor({ state: 'detached' });
+  await page.locator('[data-e3] .e3-step.done .e3-name').waitFor();
+  expect((await page.locator('.e3-name').innerText()).includes('Tara — ekskurzija'), 'step 1 shows the saved trip name and dates');
+  await page.evaluate(() => { const S = window.__toma.store, pl = S.all('plan')[0], g = S.create('group', { name: 'G1', kind: 'school', planId: pl.id, order: 0 }); S.create('passenger', { firstName: 'Ana', lastName: 'Ilić', groupId: g.id, planId: pl.id, gender: 'f' }); }); // with travelers the normal Pregled (the hero) takes over
+  await page.locator('.dh-main h1').waitFor();
   expect((await page.locator('.dh-main h1').innerText()).includes('Tara — ekskurzija'), 'hero shows the trip name');
   expect(await page.locator('.dash-hero .hpill').count() > 0, 'hero shows the dates');
   // the pencil opens the same sheet with the saved values
@@ -113,7 +117,7 @@ await t('pickup places (plan 1.3/1.4): Mesta polaska tab, map pin, no-location w
   const gid = await page.evaluate(async () => { const S = window.__toma.store, plan = S.all('plan')[0]; const h = S.create('hotel', { name: 'Hotel Omorika', lat: 43.89, lng: 19.46 }); const g = S.create('group', { name: 'Škola', kind: 'school', planId: plan.id, hotelId: h.id }); await S.flushed(); return g.id; });
   await page.goto(srv.base + '#/podaci/profili/mesta'); await page.locator('[data-prof-new=place]').click();
   const sh = page.locator('.sheet.pf-sheet');
-  await sh.locator('[name=name]').fill('Slavija'); await sh.locator('[name=city]').fill('Beograd');
+  await sh.locator('[data-f=name]').fill('Slavija'); await sh.locator('[data-f=city]').fill('Beograd');
   await sh.locator('.pin-map.leaflet-container').waitFor();
   await page.waitForTimeout(400);
   await sh.locator('.pin-map').click({ position: { x: 200, y: 120 } });
@@ -122,22 +126,24 @@ await t('pickup places (plan 1.3/1.4): Mesta polaska tab, map pin, no-location w
   await page.waitForFunction(() => window.__toma.store.all('place').some((x) => x.name === 'Slavija' && Number.isFinite(x.lat) && Number.isFinite(x.lng) && x.kind === 'pickup'));
   // a place saved without a pin is listed with the warning
   await page.locator('[data-prof-new=place]').click();
-  await sh.locator('[name=name]').fill('Spens'); await sh.getByRole('button', { name: 'Sačuvaj' }).click();
+  await sh.locator('[data-f=name]').fill('Spens'); await sh.getByRole('button', { name: 'Sačuvaj' }).click();
   await page.locator('.pf-place', { hasText: 'Spens' }).locator('[data-noloc]').waitFor();
   expect(await page.locator('.pf-place', { hasText: 'Slavija' }).locator('[data-noloc]').count() === 0, 'pinned place has no warning');
+  await sheetsSettled(page); // the saved sheet's history step must land first, or it undoes the next address change (flaky under load: stayed on Mesta)
   // a new hotel has no made-up location
   await page.goto(srv.base + '#/podaci/profili/hoteli'); await page.locator('[data-prof-new=hotel]').click();
   expect(await sh.locator('[data-pin-tag].warn').count() === 1, 'new hotel starts without a location');
-  await sh.locator('[name=name]').fill('Vila Javor'); await sh.getByRole('button', { name: 'Sačuvaj' }).click();
+  await sh.locator('[data-f=name]').fill('Vila Javor'); await sh.getByRole('button', { name: 'Sačuvaj' }).click();
   await page.waitForFunction(() => window.__toma.store.all('hotel').some((h) => h.name === 'Vila Javor' && h.lat == null));
   await page.locator('.pf-hotel', { hasText: 'Vila Javor' }).locator('[data-noloc]').waitFor();
+  await sheetsSettled(page); // the sheet closes through a history step: a hash change before it lands would be undone by it
   // traveler form: "+ Novo mesto polaska…" creates the place and selects it
-  await page.goto(srv.base + '#/grupe/' + gid); await page.locator('[data-act=newPax]').first().click();
+  await page.evaluate((h) => { location.hash = h; }, '#/grupe/' + gid); await page.waitForFunction((h) => location.hash === h, '#/grupe/' + gid); await page.locator('[data-act=newPax]').first().click(); // (a hash change, not a goto: a same-page goto under load sometimes left the old screen up)
   const pax = page.locator('form.pax-form');
-  await pax.locator('[name=firstName]').fill('Mina'); await pax.locator('[name=lastName]').fill('Ilić'); await pax.locator('[name=age]').fill('13');
+  await pax.locator('[data-f=firstName]').fill('Mina'); await pax.locator('[data-f=lastName]').fill('Ilić'); await pax.locator('[data-f=age]').fill('13');
   await pax.locator('.csel:has([data-pickup]) button').click(); // the desktop picker (D9), as a person uses it
   await page.locator('.ctx-row', { hasText: 'Novo mesto polaska' }).click();
-  await sh.locator('[name=name]').fill('Autobuska stanica'); await sh.locator('[name=city]').fill('Čačak');
+  await sh.locator('[data-f=name]').fill('Autobuska stanica'); await sh.locator('[data-f=city]').fill('Čačak');
   await sh.getByRole('button', { name: 'Sačuvaj' }).click();
   await page.waitForFunction(() => { const s = document.querySelector('form.pax-form [data-pickup]'); return s && s.selectedOptions[0]?.textContent.includes('Autobuska stanica'); });
   await page.waitForFunction(() => document.querySelector('form.pax-form .csel:has([data-pickup]) button')?.textContent.includes('Autobuska stanica'), null, { timeout: 3000 }).catch(() => { throw new Error('the picker label shows the new place'); });
@@ -160,6 +166,16 @@ await t('import: unknown pickup places are created without a location and the re
 
 const OSM = (lat, lon, name, city, road) => ({ lat: String(lat), lon: String(lon), name, namedetails: { name }, address: { road, city }, type: 'square' });
 const navSpy = (page) => page.addInitScript(() => { window.__tomaNavSpy = (u) => { (window.__navLog ||= []).push(u); }; });
+const calOpen = async (p, label) => { // (several boarding places: the page first asks where the person boards)
+  if (await p.locator('[data-mine]').count()) { await p.locator('[data-mine]').first().click(); }
+  // opens the menu of "Dodaj u kalendar", picks a row, returns what the page navigated to (the nav spy sees it; a real phone would open its calendar app)
+  await p.evaluate(() => { window.__navLog = []; window.__tomaNavSpy = (u) => { window.__navLog.push(u); }; localStorage.removeItem('toma-cal-app'); });
+  await p.locator('[data-act=cal]').click(); await p.locator('.menu-row').first().waitFor(); const _rows = await p.locator('.menu-row').allInnerTexts(); await p.locator('.menu-row', { hasText: label }).click({ timeout: 4000 }).catch((e) => { throw new Error('rows: ' + JSON.stringify(_rows) + ' wanted ' + label); });
+  return p.evaluate(() => window.__navLog.at(-1));
+};
+const icsOf = (p, u) => (/^data:/.test(u) ? decodeURIComponent(u.slice(u.indexOf(',') + 1)) : p.evaluate((x) => fetch(x).then((r) => r.text()), u)); // iPhone-style: the entry travels in the data: URL
+/** A link copied from the SAMPLE is a demo package (a sample link keeps nothing on the phone). Tests of what a phone keeps need the real kind: same package without the demo flag. */
+const asReal = (page, url) => page.evaluate(async (u) => { const S = await import('./src/share.js'), i = u.indexOf('#d='); if (i < 0) return u; const pkg = await S.decodePkg(u.slice(i + 3)); if (!pkg.demo) return u; delete pkg.demo; pkg.exp = '2099-01-01'; return u.slice(0, i) + '#d=' + await S.encodePkg(pkg); }, url);
 const navLog = (page) => page.evaluate(() => window.__navLog || []);
 
 await t('address search (plan 4.1): results in Serbian Latin, pick one → pin, empty fields filled; Enter never closes the form; offline says so', { ...DESK }, async (page, ctx) => {
@@ -177,7 +193,7 @@ await t('address search (plan 4.1): results in Serbian Latin, pick one → pin, 
   expect(asked.length === 1 && /q=Slavija%2C%20Beograd/.test(asked[0]), 'only the typed text was sent');
   await sh.locator('[data-geo-i="0"]').click();
   await sh.locator('[data-pin-tag]:not(.warn)').waitFor();
-  expect(await sh.locator('[name=name]').inputValue() === 'Trg Slavija' && await sh.locator('[name=city]').inputValue() === 'Beograd', 'empty name and town filled from the result');
+  expect(await sh.locator('[data-f=name]').inputValue() === 'Trg Slavija' && await sh.locator('[data-f=city]').inputValue() === 'Beograd', 'empty name and town filled from the result');
   await sh.getByRole('button', { name: 'Sačuvaj' }).click();
   await page.waitForFunction(() => window.__toma.store.all('place').some((x) => x.name === 'Trg Slavija' && Math.abs(x.lat - 44.8025) < 1e-6 && Math.abs(x.lng - 20.4667) < 1e-6));
   // offline: no request, plain words
@@ -232,7 +248,7 @@ await t('Navigacija (plan 5.1): desktop menu opens Google Maps / Waze at the pin
       const l = await navLog(p);
       expect(l.every((u) => u.startsWith('https://waze.com/ul?ll=')), 'Waze both times: ' + l.join(' | '));
       expect(await p.locator('.nav-choose').count() === 0, 'asked only once');
-      await p.goto(srv.base + '#/podesavanja'); expect(await p.locator('[data-navapp]').inputValue() === 'waze', 'choice shown in Settings');
+      await p.goto(srv.base + '#/podesavanja/napredno'); expect(await p.locator('[data-navapp]').inputValue() === 'waze', 'choice shown in Settings');
     }
     await c.close();
   }
@@ -247,7 +263,7 @@ await t('reminder message (plan 5.5): written from the plan (stops, times, vehic
   await page.locator('.rem-sheet [data-seg=remtype] [data-v=change]').click();
   await page.waitForFunction(() => document.querySelector('[data-rem]').value.includes('promenjena'));
   await ta.fill('Polazak 05:30 — Slavija'); await page.locator('.rem-sheet [data-share=whatsapp]').click();
-  expect((await navLog(page))[0] === 'https://wa.me/?text=Polazak%2005%3A30%20%E2%80%94%20Slavija', 'WhatsApp opens with the edited text');
+  expect((await navLog(page))[0] === 'https://wa.me/?text=PRIMER%20%E2%80%94%20Polazak%2005%3A30%20%E2%80%94%20Slavija', 'WhatsApp opens with the edited text (marked PRIMER: this is the sample)');
   await page.locator('.sheet').getByRole('button', { name: 'Kopiraj tekst' }).click();
   await page.waitForFunction(async () => (await navigator.clipboard.readText()) === 'Polazak 05:30 — Slavija');
 });
@@ -260,7 +276,7 @@ await t('driver sheet (plan 3a): send from Rute → the driver opens the link: o
   expect(wa.startsWith(`https://wa.me/${drvPhone}?text=`) && decodeURIComponent(wa).includes('/v.html#d=1.'), 'WhatsApp goes to the driver with the link: ' + wa.slice(0, 80));
   await page.locator('.sheet').getByRole('button', { name: 'Kopiraj link' }).click();
   await page.waitForFunction(async () => /\/v\.html#d=1\.[\w-]+$/.test(await navigator.clipboard.readText()));
-  const link = await page.evaluate(() => navigator.clipboard.readText());
+  const link = await asReal(page, await page.evaluate(() => navigator.clipboard.readText()));
   // whitelist: names and stops yes — travelers' phones, ages, notes, tags no
   const chk = await page.evaluate(async (link) => {
     const S = await import('./src/share.js'), pkg = await S.decodePkg(link.split('#d=')[1]), json = JSON.stringify(pkg), st = window.__toma.store;
@@ -294,9 +310,12 @@ await t('driver sheet (plan 3a): send from Rute → the driver opens the link: o
   await p.reload(); await p.locator('[data-count]').first().waitFor();
   expect((await p.locator('[data-count]').first().innerText()) === `2/${total}`, 'count kept on the phone');
   // calendar: one alarm, 1 hour before, starts at the first stop
-  const [dl] = await Promise.all([p.waitForEvent('download'), p.locator('[data-act=cal]').click()]);
-  const ics = (await import('node:fs')).readFileSync(await dl.path(), 'utf8');
-  expect(/TRIGGER:-PT1H/.test(ics) && (ics.match(/TRIGGER/g) || []).length === 1 && /DTSTART:\d{8}T053000/.test(ics), 'calendar entry with one alarm 1 h before: ' + ics.slice(0, 200));
+  let dlSeen = false; p.on('download', () => { dlSeen = true; });
+  const g = await calOpen(p, 'Google kalendar'), gd = decodeURIComponent(g || '');
+  expect(/^https:\/\/calendar\.google\.com\/calendar\/render\?action=TEMPLATE/.test(g) && /ctz=Europe%2FBelgrade/.test(g) && !dlSeen, 'the Google calendar opens (no file download): ' + g);
+  expect(!/#|v\.html/.test(gd) && !/Ivana|Petar|Marko|Jovana/.test(gd) && !/\+\d{6,}|\d{3}[ -]\d{3}[ -]\d{3}/.test(gd), 'no link / #fragment, no passenger name, no phone in the Google link: ' + gd.slice(0, 300));
+  const ics = await icsOf(p, await calOpen(p, /\.ics|Apple kalendar/));
+  expect(/TRIGGER:-PT1H/.test(ics) && (ics.match(/TRIGGER/g) || []).length === 1 && /DTSTART;TZID=Europe\/Belgrade:\d{8}T053000/.test(ics) && !/#|v\.html/.test(ics.replace(/^PRODID.*$/m, '')) && !dlSeen, 'calendar entry with one alarm 1 h before, in the trip zone, no link: ' + ics.slice(0, 200));
   // offline, opened again from the phone's history
   await p.waitForFunction(() => navigator.serviceWorker.controller, null, { timeout: 15000 }).catch(() => p.reload().then(() => p.waitForFunction(() => navigator.serviceWorker.controller, null, { timeout: 15000 })));
   await c.setOffline(true);
@@ -382,7 +401,7 @@ await t('parents\' page (plan 3b): send from the group (QR, Viber, print), only 
   expect(decodeURIComponent((await navLog(page))[0]).includes('/v.html#d=1.'), 'Viber opens with the link');
   await page.locator('.sheet').getByRole('button', { name: 'Kopiraj link' }).click();
   await page.waitForFunction(async () => /v\.html#d=1\./.test(await navigator.clipboard.readText()));
-  const link = await page.evaluate(() => navigator.clipboard.readText());
+  const link = await asReal(page, await page.evaluate(() => navigator.clipboard.readText()));
   const chk = await page.evaluate(async (link) => {
     const S = await import('./src/share.js'), st = window.__toma.store, pkg = await S.decodePkg(link.split('#d=')[1]), json = JSON.stringify(pkg);
     const names = st.all('passenger').flatMap((p) => [`${p.firstName} ${p.lastName}`]);
@@ -419,9 +438,10 @@ await t('parents\' page (plan 3b): send from the group (QR, Viber, print), only 
   expect(!txt.includes('★') && (await p.title()).includes('roditelje'), 'no hotel stars; title for parents');
   await p.locator('[data-pk="0"]').click(); await p.reload(); await p.locator('[data-pk="0"]').waitFor();
   expect((await p.locator('[data-pk="0"]').getAttribute('aria-checked')) === 'true', 'packing tick kept on the phone');
-  const [dl] = await Promise.all([p.waitForEvent('download'), p.locator('[data-act=cal]').click()]);
-  const ics = (await import('node:fs')).readFileSync(await dl.path(), 'utf8');
-  expect((ics.match(/TRIGGER:[^\r]+/g) || []).join(',') === 'TRIGGER:-PT1H,TRIGGER:-PT9H30M', 'two reminders: 1 h before and the evening before at 20:00 — ' + (ics.match(/TRIGGER:[^\r]+/g) || []).join(','));
+  let dl2 = false; p.on('download', () => { dl2 = true; });
+  const ics2 = await icsOf(p, await calOpen(p, /\.ics|Apple kalendar/));
+  expect((ics2.match(/TRIGGER:[^\r]+/g) || []).join(',') === 'TRIGGER:-PT1H,TRIGGER:-PT9H15M', 'two reminders: 1 h before and the evening before at 20:00 (the entry starts 15 min before departure) — ' + (ics2.match(/TRIGGER:[^\r]+/g) || []).join(','));
+  expect(!dl2 && !/#|v\.html|trv-trv/.test(ics2.replace(/^PRODID.*$/m, '')), 'no download, no link to the page in the entry');
   await p.evaluate(() => window.scrollTo(0, 99999)); expect(await p.evaluate(() => scrollY > 100), 'the page scrolls');
   expect(errs.length === 0, 'no errors: ' + errs.join(' | '));
   await c.close();

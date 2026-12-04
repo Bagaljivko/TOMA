@@ -1,15 +1,23 @@
 // Shared UI building blocks: icons, bottom sheets / dialogs, context menus, toasts, resizable panes, formatting.
 import { local, currentUser } from './store.js';
+import { planToast } from './toastlogic.js';
 import { t, getLang } from './i18n.js';
 
 export const $ = (s, root = document) => root.querySelector(s);
 export const $$ = (s, root = document) => [...root.querySelectorAll(s)];
 const ESC = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
 export const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ESC[c]);
+/** Attributes for a sample place photo: the small thumbnail where a small picture is enough, the WebP sizes for big ones; the original stays as `src` (any other picture: just src). */
+export function pimg(src, sizes = '100vw') {
+  const m = /^img\/places\/([\w-]+)\.jpg$/.exec(src || '');
+  return m ? `src="${esc(src)}" srcset="img/places/t/${m[1]}-240.jpg 240w, img/places/${m[1]}-600.webp 600w, img/places/${m[1]}-1200.webp 1200w" sizes="${sizes}"` : `src="${esc(src)}"`;
+}
 export function h(html) { const tpl = document.createElement('template'); tpl.innerHTML = html.trim(); return tpl.content.firstElementChild; }
 
 /** Screen class: phone (bottom tabs, sheets), tablet (rail, two panes), desktop (sidebar, three panes). */
-export const layout = () => (innerWidth >= 1180 ? 'desktop' : innerWidth >= 760 ? 'tablet' : 'phone');
+let lay = ''; // cached: reading innerWidth between page updates can force a layout; it only changes on resize
+addEventListener('resize', () => { lay = ''; });
+export const layout = () => lay || (lay = innerWidth >= 1180 ? 'desktop' : innerWidth >= 760 ? 'tablet' : 'phone');
 export const coarse = () => matchMedia('(pointer: coarse)').matches;
 export const isTyping = (e) => { const el = e.target; return !!el && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName)); };
 export const haptic = (ms = 8) => { try { navigator.vibrate?.(ms); } catch {} };
@@ -22,11 +30,18 @@ const I = {
   users: '<circle cx="9" cy="8" r="3.4"/><path d="M2.8 20c.3-3.5 2.9-5.8 6.2-5.8s5.9 2.3 6.2 5.8"/><path d="M15.5 4.8a3.3 3.3 0 0 1 0 6.4M17.6 14.4c2 .7 3.3 2.7 3.6 5.6"/>',
   route: '<circle cx="6" cy="18.5" r="2.3"/><circle cx="18" cy="5.5" r="2.3"/><path d="M8.3 18.5h7.9a3.3 3.3 0 0 0 0-6.6H7.8a3.3 3.3 0 0 1 0-6.4h7.9"/>',
   bed: '<path d="M3 19V6.5M3 15h18v4M21 15v-3.2A2.8 2.8 0 0 0 18.2 9H11v6"/><circle cx="7" cy="11.2" r="1.9"/>',
-  settings: '<path d="M4 6.5h9M17 6.5h3M4 12h3M11 12h9M4 17.5h11M19 17.5h1"/><circle cx="15" cy="6.5" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="17.5" r="2"/>',
+  settings: '<path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/>', // a gear (phone and desktop match)
+  rt: '<path d="M3.5 18.5V6h4.3a3.4 3.4 0 0 1 0 6.8H3.5M7.2 12.8l3 5.7M13 6h8M17 6v12.5"/>', // the Reci Tomi monogram
+  sliders: '<path d="M4 6.5h9M17 6.5h3M4 12h3M11 12h9M4 17.5h11M19 17.5h1"/><circle cx="15" cy="6.5" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="17.5" r="2"/>',
   search: '<circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/>',
   plus: '<path d="M12 5v14M5 12h14"/>',
   x: '<path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/>',
   chevR: '<path d="m9.5 6 6 6-6 6"/>',
+  docCheck: '<path d="M6.5 3.5h8L18 7v13.5H6.5z"/><path d="M14.5 3.5V7H18M9.5 14.2l2 2 3.5-3.7"/>',
+  // simplified chat marks drawn for TOMA (not logo files): a phone in a speech bubble (Viber), a phone in a round bubble (WhatsApp), a plain speech bubble (SMS)
+  viber: '<path d="M12 3.5c4.4 0 7.5 2.7 7.5 6.6s-3.1 6.6-7.5 6.6c-.8 0-1.5-.1-2.2-.3L6 19v-3.6c-1.5-1.2-1.5-2.9-1.5-5.3C4.5 6.2 7.6 3.5 12 3.5z"/><path d="M9.6 8.4c.2-.4.7-.5 1-.2l.8 1c.2.3.2.6 0 .9l-.4.5c.4.8 1 1.4 1.8 1.8l.5-.4c.3-.2.6-.2.9 0l1 .8c.3.3.2.8-.2 1-.7.6-1.6.6-2.6.1-1.5-.7-2.7-1.9-3.4-3.4-.4-1-.3-1.9.6-2.1z"/>',
+  whatsapp: '<path d="M12 3.5a8.5 8.5 0 0 0-7.3 12.9L3.5 20.5l4.2-1.1A8.5 8.5 0 1 0 12 3.5z"/><path d="M9.6 8.4c.2-.4.7-.5 1-.2l.8 1c.2.3.2.6 0 .9l-.4.5c.4.8 1 1.4 1.8 1.8l.5-.4c.3-.2.6-.2.9 0l1 .8c.3.3.2.8-.2 1-.7.6-1.6.6-2.6.1-1.5-.7-2.7-1.9-3.4-3.4-.4-1-.3-1.9.6-2.1z"/>',
+  sms: '<path d="M5 5.5h14a1.5 1.5 0 0 1 1.5 1.5v8a1.5 1.5 0 0 1-1.5 1.5H11l-4.5 3.5V16.5H5A1.5 1.5 0 0 1 3.5 15V7A1.5 1.5 0 0 1 5 5.5z"/><path d="M8 10h8M8 12.8h5"/>',
   chevL: '<path d="m14.5 6-6 6 6 6"/>',
   chevD: '<path d="m6 9.5 6 6 6-6"/>',
   more: '<circle cx="5.5" cy="12" r="1.2" fill="currentColor"/><circle cx="12" cy="12" r="1.2" fill="currentColor"/><circle cx="18.5" cy="12" r="1.2" fill="currentColor"/>',
@@ -50,6 +65,8 @@ const I = {
   sun: '<circle cx="12" cy="12" r="3.8"/><path d="M12 2.5v2M12 19.5v2M4.6 4.6 6 6M18 18l1.4 1.4M2.5 12h2M19.5 12h2M4.6 19.4 6 18M18 6l1.4-1.4"/>',
   moon: '<path d="M19.8 14.6A8 8 0 0 1 9.4 4.2a8 8 0 1 0 10.4 10.4z"/>',
   monitor: '<rect x="3" y="4.5" width="18" height="12" rx="2"/><path d="M8.5 20h7M12 16.5V20"/>',
+  rain: '<path d="M7 14.5a4.8 4.8 0 0 1-.4-9.6A6 6 0 0 1 18 5.6a4.5 4.5 0 0 1-.5 8.9H7zM8 18l-1 2.4M12 18l-1 2.4M16 18l-1 2.4"/>',
+  snow: '<path d="M12 3v18M4.2 7.5l15.6 9M4.2 16.5l15.6-9M9.5 4.5 12 6.5l2.5-2M9.5 19.5 12 17.5l2.5 2"/>',
   cloud: '<path d="M7 18.5a4.8 4.8 0 0 1-.4-9.6A6 6 0 0 1 18 9.6a4.5 4.5 0 0 1-.5 8.9H7z"/>',
   keyboard: '<rect x="2.5" y="6" width="19" height="12" rx="2"/><path d="M6.5 10h.01M10 10h.01M14 10h.01M17.5 10h.01M7.5 14h9"/>',
   download: '<path d="M12 4v11M7.2 10.4 12 15.2l4.8-4.8M5 20h14"/>',
@@ -63,6 +80,9 @@ const I = {
   edit: '<path d="M4.5 19.5h4L19 9l-4-4L4.5 15.5z"/><path d="m13.5 6.5 4 4"/>',
   spark: '<path d="M12 3.5 13.9 10l6.6 2-6.6 2L12 20.5 10.1 14l-6.6-2 6.6-2z"/>',
   text: '<path d="M5 7V5h14v2M12 5v14M9 19h6"/>',
+  mic: '<rect x="9" y="3.5" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v2.5M9 20.5h6"/>',
+  mail: '<rect x="3.5" y="5.5" width="17" height="13" rx="2"/><path d="M4 7l8 6 8-6"/>',
+  copy: '<rect x="8.5" y="8.5" width="11" height="11" rx="2"/><path d="M15.5 8.5v-2a2 2 0 0 0-2-2h-7a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h2"/>',
   fit: '<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>',
   list: '<path d="M9 6.5h11M9 12h11M9 17.5h11"/><circle cx="4.8" cy="6.5" r=".9" fill="currentColor"/><circle cx="4.8" cy="12" r=".9" fill="currentColor"/><circle cx="4.8" cy="17.5" r=".9" fill="currentColor"/>',
   map: '<path d="M9 4.5 3.5 6.5v13l5.5-2 6 2 5.5-2v-13l-5.5 2z"/><path d="M9 4.5v13M15 6.5v13"/>',
@@ -104,17 +124,50 @@ export const initials = (p) => `${(p.firstName || '?')[0]}${(p.lastName || '')[0
 export const fullName = (p) => `${p.firstName} ${p.lastName}`.trim();
 
 // ---------------- toasts ----------------
+// Never a stack of the same message: a toast whose text is already on screen only restarts its timer (and nudges, transform only); at most two at once.
 let toastHost = null;
+const live = new Map(); // text → { el, close, timer, acts: [fn], btn }
 export function toast(msg, { action, onAction, ms = 3600, kind = '' } = {}) {
   if (!toastHost) { toastHost = h('<div class="toasts" role="status" aria-live="polite"></div>'); document.body.append(toastHost); }
+  const key = String(msg);
+  const plan = planToast([...live.keys()], key), same = plan.again ? live.get(key) : null;
+  if (same && same.el.isConnected) {
+    // the same message again: one toast, its timer restarts. Undo actions are kept, not replaced: one Undo takes back every one of them (two deletes → both come back).
+    if (onAction) same.acts.push(onAction);
+    if (action && !same.btn) { same.btn = h(`<button type="button" class="toast-act">${esc(action)}</button>`); same.btn.addEventListener('click', () => { const fs = same.acts.slice().reverse(); same.close(); fs.forEach((f) => f()); }); same.el.append(same.btn); }
+    clearTimeout(same.timer); same.timer = setTimeout(same.close, ms);
+    same.el.classList.remove('nudge'); void same.el.offsetWidth; same.el.classList.add('nudge'); // a small hop: "yes, again"
+    return same.close;
+  }
+  for (const k of plan.evict) { live.get(k)?.close(true); live.delete(k); } // the oldest goes when a third arrives
   const el = h(`<div class="toast ${kind}"><span>${esc(msg)}</span>${action ? `<button type="button" class="toast-act">${esc(action)}</button>` : ''}</div>`);
   toastHost.append(el);
   requestAnimationFrame(() => el.classList.add('in'));
-  const close = () => { el.classList.remove('in'); setTimeout(() => el.remove(), 220); };
-  el.querySelector('.toast-act')?.addEventListener('click', () => { close(); onAction?.(); });
-  setTimeout(close, ms);
-  return close;
+  const rec = { el, acts: onAction ? [onAction] : [], timer: 0, close: null, btn: el.querySelector('.toast-act') };
+  rec.close = (now) => { clearTimeout(rec.timer); if (live.get(key) === rec) live.delete(key); el.classList.remove('in'); if (now) el.remove(); else setTimeout(() => el.remove(), 220); };
+  live.set(key, rec);
+  rec.btn?.addEventListener('click', () => { const fs = rec.acts.slice().reverse(); rec.close(); fs.forEach((f) => f()); });
+  rec.timer = setTimeout(rec.close, ms);
+  return rec.close;
 }
+
+// ---------------- repeated taps ----------------
+/** One shared busy guard for a button that starts async work: ignored while it runs; disabled + aria-busy so it also looks busy. fn gets nothing, may throw. */
+export async function busyRun(btn, fn) {
+  if (!btn || btn.dataset.busy === '1') return;
+  btn.dataset.busy = '1'; btn.setAttribute('aria-busy', 'true'); const was = btn.disabled; btn.disabled = true;
+  try { return await fn(); } finally { delete btn.dataset.busy; btn.removeAttribute('aria-busy'); if (btn.isConnected) btn.disabled = was; }
+}
+// Primary / saving buttons ignore a second tap on the same button within 450 ms (a frantic tap sequence made two records or two toasts). Steppers and navigation are not covered on purpose.
+const ONCE = '.btn.primary, .sheet-f .btn, button[type=submit], .btnrow, [data-once]';
+let lastTap = { el: null, t: 0 };
+for (const ev of ['input', 'change', 'keydown', 'pointerdown']) document.addEventListener(ev, (e) => { if (ev === 'pointerdown' ? !e.target.closest?.(ONCE) : true) lastTap.el = null; }, true); // typing, choosing or touching something else in between: the next tap is a new one
+document.addEventListener('click', (e) => {
+  const b = e.target?.closest?.(ONCE); if (!b || b.closest('.tour') || e.target.matches?.('input, select, textarea')) return; // a label's own click on the input it holds (a file chooser) is the same tap, not a second one · the walkthrough's Next / Back are meant to be tapped one after the other
+  const now = performance.now();
+  if (b === lastTap.el && b.isConnected && now - lastTap.t < 450) { e.stopImmediatePropagation(); e.preventDefault(); return; } // the very same button, again, at once
+  lastTap = { el: b, t: now }; // a different button (even one that looks the same, e.g. in the next sheet) is a new tap
+}, true);
 
 // ---------------- sheets (phone: bottom sheet; tablet/desktop: dialog or side drawer) ----------------
 const stack = [];
@@ -127,7 +180,30 @@ export function closeTopSheet() { const s = stack[stack.length - 1]; if (s) { s.
  * sheet({ title, sub, body (html | Node | (el) => void), actions: [{ label, kind, value, onClick }], size: 'sm'|'md'|'lg', onClose })
  * → { el, body, close(value), result: Promise<value> }.  An action's onClick may return false to keep the sheet open.
  */
-export function sheet({ title = '', sub = '', body = '', actions = [], size = 'md', onClose, className = '' } = {}) {
+// Android Back (and the browser's Back) closes the open sheet instead of leaving the screen: every sheet pushes one history entry with the same address; Back pops it and closes the top sheet.
+// A sheet closed in any other way gives its entry back once nothing is open any more (and only while it is still the current entry — after a tab change it is left alone).
+let navEntries = 0, navIgnore = 0, navTimer = 0, navTimerOn = false;
+const navPush = () => { try { history.pushState({ tomaSheet: 1 }, ''); navEntries++; } catch { /* no history */ } };
+const navSettle = () => {
+  clearTimeout(navTimer);
+  navTimerOn = true;
+  navTimer = setTimeout(() => { navTimerOn = false; if (stack.length || !navEntries) return; if (history.state?.tomaSheet) { const n = navEntries; navEntries = 0; navIgnore++; try { history.go(-n); } catch { navIgnore--; } } else navEntries = 0; }, 80);
+};
+/** Resolves once no closed sheet still has to give its history entry back. That step is asynchronous (the 80 ms timer, then history.go, then popstate),
+ *  and a page load started in the meantime is CANCELLED by it (QA2-B3: "Pogledaj kao roditelj" on a busy phone did nothing). */
+export function sheetsSettled(max = 1500) {
+  const t0 = performance.now();
+  return new Promise((done) => { const tick = () => ((!navTimerOn && !navIgnore) || performance.now() - t0 > max ? done() : setTimeout(tick, 16)); tick(); });
+}
+/** Leave the app for another page (traveler / driver preview, a navigation app): always through here, after any closed sheet's history step. */
+export async function leaveTo(url) { await sheetsSettled(); location.href = url; }
+addEventListener('popstate', () => {
+  if (navIgnore) { navIgnore--; return; }
+  if (navEntries) navEntries--;
+  const top = stack[stack.length - 1]; if (top) { top.viaBack = true; top.close(); }
+  if (!stack.length && navEntries) navSettle(); // entries left behind by a sheet that opened from a sheet are given back too
+});
+export function sheet({ title = '', sub = '', body = '', actions = [], size = 'md', onClose, className = '', noBack = false } = {}) { // noBack: a sheet that rewrites the address itself (the traveler link ?p=) keeps the old Back behaviour
   const back = h(`<div class="sheet-back"><section class="sheet sheet-${size} ${className}" role="dialog" aria-modal="true" aria-label="${esc(title)}">
     <div class="sheet-grab" aria-hidden="true"></div>
     <header class="sheet-h"><div class="sheet-ttl"><h2>${esc(title)}</h2>${sub ? `<p>${esc(sub)}</p>` : ''}</div><button type="button" class="icon-btn" data-close aria-label="${esc(t('common.close'))}">${icon('x')}</button></header>
@@ -142,16 +218,18 @@ export function sheet({ title = '', sub = '', body = '', actions = [], size = 'm
   const api = { el: panel, body: bodyEl, result, close: (v) => {
     if (closed) return; closed = true;
     const i = stack.indexOf(api); if (i >= 0) stack.splice(i, 1);
+    if (!api.viaBack && !noBack) navSettle();
     if (panel.contains(document.activeElement)) document.activeElement.blur(); // don't leave keys going into a closing sheet
     back.classList.add('out');
-    setTimeout(() => back.remove(), 200);
+    setTimeout(() => back.remove(), parseFloat(getComputedStyle(back).getPropertyValue('--out-ms')) || 200); // a sheet may ask for a longer exit (the recording panel collapses back into its pill)
     onClose?.(v); resolve(v);
     if (api.prevFocus && document.contains(api.prevFocus)) api.prevFocus.focus({ preventScroll: true });
   } };
   const foot = panel.querySelector('.sheet-f');
   actions.forEach((a) => {
     const b = h(`<button type="button" class="btn ${a.kind || ''}" ${a.disabled ? 'disabled' : ''}>${a.icon ? icon(a.icon) : ''}<span>${esc(a.label)}</span></button>`);
-    b.addEventListener('click', async () => { const keep = a.onClick ? await a.onClick(api) : undefined; if (keep !== false) api.close(a.value ?? a.label); });
+    // one click at a time: while the sheet is closing (200 ms) or the action is running, a second tap does nothing (a double tap on Save made two records)
+    b.addEventListener('click', async () => { if (b.dataset.busy) return; b.dataset.busy = '1'; let keep; try { keep = a.onClick ? await a.onClick(api) : undefined; } catch (err) { delete b.dataset.busy; throw err; } if (keep === false) delete b.dataset.busy; else api.close(a.value ?? a.label); });
     foot.append(b);
   });
   back.addEventListener('pointerdown', (e) => { if (e.target === back) back.dataset.down = '1'; });
@@ -169,8 +247,12 @@ export function sheet({ title = '', sub = '', body = '', actions = [], size = 'm
     if (e.shiftKey && (document.activeElement === first || document.activeElement === panel)) { last.focus(); e.preventDefault(); }
     else if (!e.shiftKey && document.activeElement === last) { first.focus(); e.preventDefault(); }
   });
+  const top = stack[stack.length - 1];
+  // The same sheet asked for again within a moment (a repeated tap) is already open: this one stays unattached and silent (closed, never resolves, so a repeated "delete?" never runs twice).
+  if (title && top && top.title === title && performance.now() - (top.at || 0) < 700) { closed = true; queueMicrotask(() => { onClose?.(); resolve(undefined); }); return api; } // (onClose and the result come right after the caller's own set-up, so a listener it adds is removed again)
+  api.title = title; api.at = performance.now();
   document.body.append(back);
-  stack.push(api);
+  stack.push(api); if (!noBack) navPush();
   requestAnimationFrame(() => { if (closed) return; back.classList.add('in'); if (!coarse() && !panel.contains(document.activeElement)) (panel.querySelector('[autofocus]') || panel.querySelector('.sheet-b input, .sheet-b select, .sheet-b textarea') || panel)?.focus?.({ preventScroll: true }); });
   panel.tabIndex = -1;
   return api;
@@ -273,7 +355,7 @@ export function resizer(gutter, pane, { key, min = 220, max = 640, dir = 1, fall
 }
 
 /** Segmented control html. */
-export const seg = (name, options, value) => `<div class="seg" role="radiogroup" data-seg="${esc(name)}">${options.map(([v, label, ic]) => `<button type="button" role="radio" aria-checked="${v === value}" class="${v === value ? 'on' : ''}" data-v="${esc(v)}">${ic ? icon(ic) : ''}<span>${esc(label)}</span></button>`).join('')}</div>`;
+export const seg = (name, options, value) => `<div class="seg" role="radiogroup" data-seg="${esc(name)}">${options.map(([v, label, ic, aria]) => `<button type="button" role="radio" aria-checked="${v === value}" ${aria ? `aria-label="${esc(aria)}"` : ''} class="${v === value ? 'on' : ''}" data-v="${esc(v)}">${ic ? icon(ic) : ''}<span>${esc(label)}</span></button>`).join('')}</div>`;
 export function onSeg(root, name, fn) {
   root.addEventListener('click', (e) => {
     const b = e.target.closest(`[data-seg="${name}"] [data-v]`); if (!b) return;
@@ -284,27 +366,30 @@ export function onSeg(root, name, fn) {
 
 // ---------------- edge fades: horizontal scrollers show where more content hides ----------------
 const FADE_SEL = '.scroll-x, .tbl-wrap, .kpis, .map-chips, .strip, .dy-seg';
-function fadeOne(el) {
+export function fadeOne(el) {
   const max = el.scrollWidth - el.clientWidth, more = max > 2;
   el.classList.toggle('fx-l', more && el.scrollLeft > 2);
   el.classList.toggle('fx-r', more && el.scrollLeft < max - 2);
 }
 export function initEdgeFades() {
   let raf = 0;
-  const run = () => { raf = 0; document.querySelectorAll(FADE_SEL).forEach(fadeOne); };
+  const run = () => { // only scrollers that are on screen (not in a hidden tab), all measurements first, then all class changes (no read/write alternating)
+    raf = 0;
+    const els = [...document.querySelectorAll(FADE_SEL)].filter((e) => !e.closest('[hidden]'));
+    const m = els.map((e) => { const max = e.scrollWidth - e.clientWidth, more = max > 2; return [more && e.scrollLeft > 2, more && e.scrollLeft < max - 2]; });
+    els.forEach((e, i) => { e.classList.toggle('fx-l', m[i][0]); e.classList.toggle('fx-r', m[i][1]); });
+  };
   const later = () => { if (!raf) raf = requestAnimationFrame(run); };
-  document.addEventListener('scroll', (e) => { if (e.target instanceof Element && e.target.matches(FADE_SEL)) fadeOne(e.target); }, true);
+  document.addEventListener('scroll', (e) => { if (e.target instanceof Element && e.target.matches(FADE_SEL)) fadeOne(e.target); }, { capture: true, passive: true }); // passive: never holds up scrolling (P7)
   new MutationObserver(later).observe(document.getElementById('views') || document.body, { childList: true, subtree: true });
   addEventListener('resize', later);
   later();
 }
 
-// ---------------- phone: Settings from your photo (top right of every main screen) ----------------
+// ---------------- phone: Settings from the gear (top right of every main screen); the amber dot shows only when something needs attention ----------------
 /** The sync dot follows body[data-sync] (main.js), so headers never need re-rendering for it. */
 export function meBtn() {
-  const me = currentUser(), g = local.get('google', null);
-  const pic = g?.picture || me.photo;
-  return `<a class="me-btn only-phone" href="#/podesavanja" aria-label="${esc(t('nav.settings'))}">${pic ? `<img src="${esc(pic)}" alt="" width="34" height="34" referrerpolicy="no-referrer">` : `<span class="avatar">${esc(me.name.split(' ').map((x) => x[0]).join('').slice(0, 2))}</span>`}<i class="me-dot"></i></a>`;
+  return `<a class="me-btn only-phone" href="#/podesavanja" aria-label="${esc(t('nav.settings'))}">${icon('settings')}<i class="me-dot"></i></a>`;
 }
 
 // ---------------- pickers: custom on desktop (fine pointer), the phone's own picker elsewhere (restyled in CSS) ----------------

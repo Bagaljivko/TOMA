@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { assignRooms, evaluate } from '../src/rooming.js';
 import { seedData } from '../src/demo.js';
 
-const recs = seedData();
+const recs = seedData(new Date(2026, 11, 1));
 const by = (t) => recs.filter((r) => r.type === t);
 const groups = new Map(by('group').map((g) => [g.id, g]));
 const rooms = by('room');

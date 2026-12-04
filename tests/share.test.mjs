@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { encodePkg, decodePkg, routeLinks, driverIcs, SHARE_V } from '../src/share.js';
 
-const pkg = { v: SHARE_V, k: 'drv', id: 'veh_1.pln_main', exp: '2026-12-16', trip: 'Zlatibor — zimski vikend', date: '2026-12-11', ag: 'Agencija Sunce', ap: '+381 11 123 4567',
+const pkg = { v: SHARE_V, k: 'drv', id: 'veh_1.pln_main', at: 1764500000000, exp: '2026-12-16', trip: 'Zlatibor — zimski vikend', date: '2026-12-11', ag: 'Agencija Sunce', ap: '+381 11 123 4567',
   veh: ['V1', 'Setra S 516 HD', 'BG 2147-PT'], drv: 'Dragan Milić', g: [['Marko Ilić', '+381 60 301 7920']],
   s: [['p', 'OŠ „Vuk Karadžić“', 'Novi Sad', 'Bulevar 1', 45.25, 19.83, 330, Array.from({ length: 40 }, (_, i) => `Putnik${i} Prezimenović${i}`), 0],
     ['p', 'Železnička stanica', 'Novi Sad', '', 45.265, 19.83, 347, ['Ana Ilić', 'Đorđe Šćekić'], 0], ['r', 'Odmorište Ljig', 'Ljig', '', 44.22, 20.24, 469, [], 0], ['d', 'Hotel Borova Kosa', 'Zlatibor', '', 43.72, 19.7, 580, [], 42]] };
@@ -37,7 +37,7 @@ test('"Pokreni celu rutu": Google Maps through every stop in order; long routes 
 test('calendar entry: starts at the first stop, one alarm 1 hour before, all stops in the text, valid lines', () => {
   const ics = driverIcs({ uid: 'drv-veh_1-2026-12-11', date: '2026-12-11', title: 'Polazak V1 — Zlatibor', location: 'OŠ „Vuk Karadžić“, Novi Sad', description: '05:30 OŠ „Vuk Karadžić“\n05:47 Železnička stanica; peron 1, ulaz B', startMin: 330, endMin: 580, alarmText: 'Polazak za 1 sat', url: 'https://bagaljivko.github.io/TOMA/v.html#d=1.abc', now: new Date('2026-12-01T10:00:00Z') });
   assert.match(ics, /^BEGIN:VCALENDAR\r\n/); assert.match(ics, /END:VCALENDAR\r\n$/);
-  assert.match(ics, /DTSTART:20261211T053000\r\n/); assert.match(ics, /DTEND:20261211T094000\r\n/);
+  assert.match(ics, /DTSTART;TZID=Europe\/Belgrade:20261211T053000\r\n/); assert.match(ics, /DTEND;TZID=Europe\/Belgrade:20261211T094000\r\n/);
   assert.equal((ics.match(/TRIGGER:/g) || []).length, 1, 'exactly one reminder'); assert.match(ics, /TRIGGER:-PT1H\r\n/);
   assert.match(ics.replace(/\r\n /g, ''), /DESCRIPTION:05:30 OŠ „Vuk Karadžić“\\n05:47 Železnička stanica\\; peron 1\\, ulaz B/);
   for (const line of ics.split('\r\n')) assert.ok(new TextEncoder().encode(line).length <= 75, 'folded line: ' + line);
@@ -57,7 +57,7 @@ test('F1: a forged link cannot smuggle code — every field is checked and coerc
 
 test('F1: a pickup after midnight lands on the next day in the calendar', () => {
   const ics = driverIcs({ uid: 'u', date: '2026-12-11', title: 't', location: 'l', description: 'd', startMin: 24 * 60 + 10, endMin: 26 * 60, alarmText: 'a', now: new Date('2026-12-01T10:00:00Z') });
-  assert.match(ics, /DTSTART:20261212T001000\r\n/); assert.match(ics, /DTEND:20261212T020000\r\n/);
+  assert.match(ics, /DTSTART;TZID=Europe\/Belgrade:20261212T001000\r\n/); assert.match(ics, /DTEND;TZID=Europe\/Belgrade:20261212T020000\r\n/);
 });
 
 // ---- 3b: parents' / travelers' page ----
@@ -87,4 +87,10 @@ test('3b: the change fingerprint ignores when the link was made, but notices any
 test('3b: parents\' calendar entry has two reminders — the evening before at 20:00 and 1 hour before', () => {
   const ics = driverIcs({ uid: 'u', date: '2026-12-11', title: 't', location: 'l', description: 'd', startMin: 330, endMin: 360, alarmText: 'a', alarms: [60, 330 + 240], now: new Date('2026-12-01T10:00:00Z') });
   assert.deepEqual(ics.match(/TRIGGER:[^\r]+/g), ['TRIGGER:-PT1H', 'TRIGGER:-PT9H30M']);
+});
+
+test('QA: the driver package carries its own time, so an older driver link can be told from the newer one', async () => {
+  const back = await decodePkg(await encodePkg({ ...pkg, at: 1764500000123 }));
+  assert.equal(back.at, 1764500000123);
+  assert.equal((await decodePkg(await encodePkg({ ...pkg, at: undefined }))).at, 0, 'a link from before this change has no time: 0');
 });

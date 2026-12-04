@@ -1,0 +1,277 @@
+{
+ "v": 1,
+ "runs": [
+  {
+   "at": "2026-12-02T10:28:18.784Z",
+   "label": "browser",
+   "seqMs": 1367082,
+   "parMs": 624973,
+   "workers": 3,
+   "tests": 396,
+   "differs": [],
+   "seqFailed": 0,
+   "parFailed": 0
+  },
+  {
+   "at": "2026-12-02T11:01:02.853Z",
+   "label": "browser (built copy)",
+   "seqMs": 1345485,
+   "parMs": 618578,
+   "workers": 3,
+   "tests": 396,
+   "differs": [],
+   "seqFailed": 0,
+   "parFailed": 0
+  },
+  {
+   "at": "2026-12-02T11:40:25.778Z",
+   "label": "browser",
+   "seqMs": 1474345,
+   "parMs": 708950,
+   "workers": 3,
+   "tests": 409,
+   "differs": [
+    {
+     "name": "photos D5: Grupe as photo cards (Lista/Kartice, remembered), slim trip strip, no photo twice on a screen, photos dimmed in dark mode",
+     "seq": "ok",
+     "par": "FAIL"
+    }
+   ],
+   "seqFailed": 0,
+   "parFailed": 1
+  },
+  {
+   "at": "2026-12-02T12:16:09.995Z",
+   "label": "browser (built copy)",
+   "seqMs": 1483069,
+   "parMs": 661137,
+   "workers": 3,
+   "tests": 409,
+   "differs": [
+    {
+     "name": "guide: \"Dodeli\" on Pregled opens the group with the guide picker; the group shows who leads it; change from the list too",
+     "seq": "ok",
+     "par": "FAIL"
+    },
+    {
+     "name": "checklists (FA.3): the guide ticks hotel check-in tasks and hands children over on return — one tap = the listed parent, an exception by holding, a real call button, undo; kept on the phone, light and dark; no return list for adult groups",
+     "seq": "ok",
+     "par": "FAIL"
+    }
+   ],
+   "seqFailed": 0,
+   "parFailed": 2
+  },
+  {
+   "at": "2026-12-02T13:26:50.115Z",
+   "label": "browser",
+   "seqMs": 1548594,
+   "parMs": 697370,
+   "workers": 3,
+   "tests": 413,
+   "differs": [
+    {
+     "name": "Reci Tomi (1440): a call opens in the middle pane (the same card as the phone sheet, orange \"E-mail\", a slot for the nudge), Danas folds to a rail, Esc / × close, ↑↓ move, E acts; below 1440 the card still opens as a sheet",
+     "seq": "ok",
+     "par": "FAIL"
+    }
+   ],
+   "seqFailed": 0,
+   "parFailed": 1
+  },
+  {
+   "at": "2026-12-02T14:03:32.855Z",
+   "label": "browser (built copy)",
+   "seqMs": 1518710,
+   "parMs": 684021,
+   "workers": 3,
+   "tests": 413,
+   "differs": [
+    {
+     "name": "record button (MI.11): no speech support → the typed path opens; an interrupted run (tab reload while processing) is picked up once after the lease; settings can take the acknowledgment back",
+     "seq": "ok",
+     "par": "FAIL"
+    },
+    {
+     "name": "Isprobaj TOMA: from About, from Pregled and from Ctrl+K the walk starts at step 1/7; the ✕ in the walkthrough bar leaves and the real data is untouched",
+     "seq": "ok",
+     "par": "FAIL"
+    }
+   ],
+   "seqFailed": 0,
+   "parFailed": 2
+  },
+  {
+   "at": "2026-12-02T16:29:20.893Z",
+   "label": "browser",
+   "seqMs": 1584685,
+   "parMs": 746897,
+   "workers": 3,
+   "tests": 417,
+   "differs": [],
+   "seqFailed": 0,
+   "parFailed": 0
+  },
+  {
+   "at": "2026-12-02T17:07:42.245Z",
+   "label": "browser (built copy)",
+   "seqMs": 1575393,
+   "parMs": 725947,
+   "workers": 3,
+   "tests": 417,
+   "differs": [
+    {
+     "name": "Isprobaj TOMA: \"Vrati primer\" (Ctrl+K and Napredno) puts the sample back to the start after a confirmation; real data is never touched",
+     "seq": "ok",
+     "par": "FAIL"
+    }
+   ],
+   "seqFailed": 0,
+   "parFailed": 1
+  },
+  {
+   "at": "2026-12-02T18:02:05.717Z",
+   "label": "browser",
+   "seqMs": 1716066,
+   "parMs": 772606,
+   "workers": 3,
+   "tests": 427,
+   "differs": [
+    {
+     "name": "QA fixes (N10): erasing a traveler in an archived trip is refused and says so; plural forms on the page",
+     "seq": "ok",
+     "par": "FAIL"
+    }
+   ],
+   "seqFailed": 0,
+   "parFailed": 1
+  },
+  {
+   "at": "2026-12-02T18:42:53.248Z",
+   "label": "browser (built copy)",
+   "seqMs": 1696050,
+   "parMs": 751471,
+   "workers": 3,
+   "tests": 427,
+   "differs": [
+    {
+     "name": "Pogledaj kao roditelj (phone): the real page full screen with a thin \"Primer · Nazad u TOMU\" bar; nothing is kept; the bar leads back",
+     "seq": "ok",
+     "par": "FAIL"
+    }
+   ],
+   "seqFailed": 0,
+   "parFailed": 1
+  },
+  {
+   "at": "2026-12-02T20:03:14.246Z",
+   "label": "browser",
+   "seqMs": 1705412,
+   "parMs": 774769,
+   "workers": 3,
+   "tests": 428,
+   "differs": [
+    {
+     "name": "record button (MI.11): never lost — a failure keeps the words and retry works; no key keeps it waiting (one line, no request); reopening the app processes it once; speech unsupported → the typed path",
+     "seq": "ok",
+     "par": "FAIL"
+    }
+   ],
+   "seqFailed": 0,
+   "parFailed": 1
+  },
+  {
+   "at": "2026-12-02T21:15:19.382Z",
+   "label": "browser",
+   "seqMs": 1737255,
+   "parMs": 770729,
+   "workers": 3,
+   "tests": 428,
+   "differs": [
+    {
+     "name": "Speed: coming back to a main tab keeps the drawing when nothing changed, and redraws it when a record changed meanwhile",
+     "seq": "ok",
+     "par": "FAIL"
+    }
+   ],
+   "seqFailed": 0,
+   "parFailed": 1
+  },
+  {
+   "at": "2026-12-02T21:56:08.736Z",
+   "label": "browser (built copy)",
+   "seqMs": 1693948,
+   "parMs": 755397,
+   "workers": 3,
+   "tests": 428,
+   "differs": [],
+   "seqFailed": 0,
+   "parFailed": 0
+  }
+ ],
+ "stress": null,
+ "specMs": {
+  "01-plan": 39798,
+  "02-core": 15582,
+  "03-google": 5353,
+  "04-app": 88088,
+  "05-quality": 150138,
+  "06-updates-sync": 244365,
+  "07-documents": 2147,
+  "08-emergency": 2563,
+  "09-readiness": 2695,
+  "10-privacy": 3663,
+  "11-plancopy": 3945,
+  "12-hotelweb": 6173,
+  "13-kitchen": 2241,
+  "14-guide": 84161,
+  "15-allotment": 7416,
+  "16-days": 23732,
+  "17-locks": 14525,
+  "18-branding": 8906,
+  "18-intake": 6380,
+  "19-tell": 10221,
+  "20-notes": 23592,
+  "20-payments": 25079,
+  "21-smooth": 9074,
+  "21-template": 3571,
+  "22-callsummary": 15872,
+  "22-comms": 11931,
+  "22-designer-fixes": 9209,
+  "23-recbutton": 92781,
+  "23-status": 14367,
+  "24-contacts": 19313,
+  "24-trips": 54624,
+  "25-analytics": 9172,
+  "26-cancelled": 12741,
+  "26-firstsync": 32331,
+  "26-shape": 40204,
+  "27-syncv": 17702,
+  "28-consent": 4687,
+  "29-calm-settings": 11551,
+  "30-keeprec": 2542,
+  "30-recitomi": 50213,
+  "31-traveler-page": 19775,
+  "32-weather": 6630,
+  "33-contacts-shared": 11364,
+  "34-desktop": 33885,
+  "34-update-before-sync": 14324,
+  "35-afterrec": 27564,
+  "35-noautofill": 74987,
+  "36-nudge": 12578,
+  "37-inline": 14227,
+  "38-primer": 12768,
+  "38-sample-sync": 69226,
+  "39-preview": 15665,
+  "39-short-links": 20924,
+  "40-entry": 81804,
+  "40-space-switch": 18291,
+  "41-connect": 5011,
+  "42-hotelswitch": 17121,
+  "43-safety": 5421,
+  "44-catalogue": 30015,
+  "45-speed": 42072,
+  "46-typing": 6862,
+  "47-taps": 134536
+ }
+}

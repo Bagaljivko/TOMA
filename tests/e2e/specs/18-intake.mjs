@@ -7,7 +7,7 @@ const csvOf = (rows) => Buffer.from('﻿' + [HEAD, ...rows].map((r) => r.join(';
 const drop = async (page, rows) => { await page.goto(srv.base + '#/podaci'); await page.waitForFunction(() => window.__toma); await page.locator('[data-file=passengers]').first().setInputFiles({ name: 'odgovori.csv', mimeType: 'text/csv', buffer: csvOf(rows) }); await hash(page, /pregled\/passengers/); };
 
 await t('form answers (N5/N6): our own question titles map exactly; a bad phone and a future date are flagged on their cells; a child already in another group needs a choice', { ...DESK }, async (page) => {
-  const p = await (async () => { await page.goto(srv.base + '#/podaci'); await page.waitForFunction(() => window.__toma); return page.evaluate(() => { const S = window.__toma.store; const x = S.all('passenger')[0]; const py = Number((S.all('plan')[0].date || new Date().toISOString()).slice(0, 4)); return { f: x.firstName, l: x.lastName, bd: `${py - x.age}-01-01` }; }); })();
+  const p = await (async () => { await page.goto(srv.base + '#/podaci'); await page.waitForFunction(() => window.__toma); return page.evaluate(() => { const S = window.__toma.store; const x = S.all('passenger')[0]; const py = Number((S.all('plan')[0].date || new Date().toISOString()).slice(0, 4)); return { f: x.firstName, l: x.lastName, bd: x.birthDate || `${py - x.age}-01-01` }; }); })();
   await drop(page, [
     ['Mina', 'Kos', 'Ž', '05.03.2012', 'Jelena Kos', '12', 'Slavija', 'Nema', 'Kajakaši'],
     ['Raša', 'Kos', 'M', '05.03.2999', 'Jelena Kos', '+381 64 111 2222', 'Slavija', 'Orašasti plodovi', 'Kajakaši'],
@@ -41,17 +41,18 @@ await t('Gemini notice (N6): shown before the first photo goes to Google, needs 
   await page.route('https://generativelanguage.googleapis.com/**', (r) => { hits++; r.abort(); });
   await page.addInitScript(() => localStorage.setItem('toma-gemini-key', '"AIza-test-key-consent"'));
   await page.goto(srv.base + '#/podaci'); await page.waitForFunction(() => window.__toma);
+  await page.waitForFunction(() => window.__toma.store.get('cfg_gemini'), null, { timeout: 5000 }).catch(() => {}); await page.waitForTimeout(300); // with a key the synced key record is made at start-up (also in the sample plan): the page redraws once, THEN the file is chosen
   await page.locator('[data-file=passengers]').first().setInputFiles({ name: 'spisak.png', mimeType: 'image/png', buffer: Buffer.from('89504e470d0a1a0a', 'hex') });
   const sh = page.locator('.gc-sheet'); await sh.waitFor();
-  expect(await sh.getByRole('button', { name: 'Pošalji' }).isDisabled(), 'send is disabled until the tick');
-  expect(/Googleovom Gemini/.test(await sh.innerText()) && /plaćanjem/.test(await sh.innerText()), 'says where it goes and the paid-key advice');
+  expect(await sh.getByRole('button', { name: 'Slažem se' }).isDisabled(), 'agree is disabled until the tick');
+  expect(/Gemini/.test(await sh.innerText()) && /plaćanjem/.test(await sh.innerText()) && await sh.locator('a[href*="privacy.html"]').count() === 1, 'says where it goes, the paid-key advice, and links the privacy policy');
   expect(hits === 0, 'nothing sent yet');
   await sh.getByRole('button', { name: 'Otkaži' }).click(); await sh.waitFor({ state: 'detached' });
-  expect(await page.evaluate(() => localStorage.getItem('toma-gemini-consent-file')) === null, 'cancel stores nothing');
+  expect(await page.evaluate(() => localStorage.getItem('toma-gemini-consent')) === null, 'cancel stores nothing');
   await page.locator('[data-file=passengers]').first().setInputFiles({ name: 'spisak.png', mimeType: 'image/png', buffer: Buffer.from('89504e470d0a1a0a', 'hex') });
-  await sh.waitFor(); await sh.locator('[data-gc-ck]').check(); await sh.getByRole('button', { name: 'Pošalji' }).click();
-  const c = await page.evaluate(() => JSON.parse(localStorage.getItem('toma-gemini-consent-file')));
-  expect(c && c.v === 1 && Object.keys(c).sort().join() === 'at,v', 'only version + date kept: ' + JSON.stringify(c));
+  await sh.waitFor(); await sh.locator('[data-gc-ck]').check(); await sh.getByRole('button', { name: 'Slažem se' }).click();
+  const c = await page.evaluate(() => JSON.parse(localStorage.getItem('toma-gemini-consent')));
+  expect(c && c.v === 4 && Object.keys(c).sort().join() === 'at,v', 'only version + date kept: ' + JSON.stringify(c));
 });
 
 await t('intake sheet (N5): questions + notice are copied, a pre-filled link is connected, a link per group holds only group and trip names', { ...DESK }, async (page) => {
@@ -94,7 +95,7 @@ await t('intake sheet and review on a phone: nothing overflows, targets are 44 p
 
 await t('the duplicate choice is what the import really does (QA): "Dodaj kao novog" adds one traveler, the default skips', { ...DESK }, async (page) => {
   await page.goto(srv.base + '#/podaci'); await page.waitForFunction(() => window.__toma);
-  const p = await page.evaluate(() => { const S = window.__toma.store; const x = S.all('passenger')[0]; const py = Number((S.all('plan')[0].date || new Date().toISOString()).slice(0, 4)); return { f: x.firstName, l: x.lastName, bd: `${py - x.age}-01-01`, n: S.all('passenger').length }; });
+  const p = await page.evaluate(() => { const S = window.__toma.store; const x = S.all('passenger')[0]; const py = Number((S.all('plan')[0].date || new Date().toISOString()).slice(0, 4)); return { f: x.firstName, l: x.lastName, bd: x.birthDate || `${py - x.age}-01-01`, n: S.all('passenger').length }; });
   const row = [p.f, p.l, 'M', p.bd, 'Roditelj Test', '+381 64 000 1111', 'Slavija', 'Nema', 'Kajakaši'];
   await drop(page, [row]);
   await page.locator('[data-act=import]').first().click();
@@ -104,4 +105,16 @@ await t('the duplicate choice is what the import really does (QA): "Dodaj kao no
   await page.locator('[data-dup$=":add"]').first().click();
   await page.locator('[data-act=import]').first().click();
   await page.waitForFunction((n) => window.__toma.store.all('passenger').length === n + 1, p.n, { timeout: 4000 });
+});
+
+await t('FIX (v0.21.1): Prikupi podatke — the agency types the retention period (kept on this device), warns that the link can stop matching and to prefer a Workspace account', { ...DESK }, async (page) => {
+  await page.goto(srv.base + '#/podaci'); await page.waitForFunction(() => window.__toma);
+  await page.locator('[data-act=intakeOpen]').click();
+  const sh = page.locator('.in-sheet'); await sh.waitFor();
+  expect(/Workspace/.test(await sh.innerText()), 'the Workspace advice is shown');
+  await sh.locator('[data-in-days]').fill('45 dana po povratku');
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('toma-intake-days'))) === '45 dana po povratku', 'kept on this device');
+  const note = await page.evaluate(async () => { const I = await import('./src/intake.js'); return I.noticeText('minor', { agency: 'A', phone: '1', email: '', trip: 'T', days: JSON.parse(localStorage.getItem('toma-intake-days')) }); });
+  expect(note.includes('45 dana po povratku') && !/30 dana/.test(note), 'the notice carries what was typed');
+  expect(!(await sh.innerText()).includes('ostaju kod tebe'), 'the old promise is gone');
 });

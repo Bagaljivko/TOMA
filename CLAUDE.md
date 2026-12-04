@@ -4,7 +4,7 @@
   do NOT build. Keep it updated (status, decisions). Never delete, reorder or rewrite items without the user's OK; outside
   input and new ideas are appended as `proposed`. Anything that should move earlier is a recommendation for the user.
 - **"All agents run a check" / "svi agenti — provera":** run every agent in `.claude/agents/` in parallel (read-only: product,
-  designer, QA, agency expert, tech & privacy, integrations & legal), merge their reports, append ideas to the roadmap as `proposed`, list confirmed
+  designer, QA, agency expert, tech & privacy, integrations & legal, voice & language, UX), merge their reports, append ideas to the roadmap as `proposed`, list confirmed
   bugs as fixes (fail-first tests), and give the user a short summary of what needs their decision. See `agent_check` in the roadmap.
 
 - Static PWA, no bundler. Paths are relative (app lives at /TOMA/). Same technical setup as Gitara; own look.
@@ -23,9 +23,23 @@
   all three: `npm test`, `npm run e2e`, `node tests/e2e/run.mjs --built` — push only when all pass. Log each step in PROGRESS.md.
 - **Serbian Latin only, never Cyrillic** — UI text, sample data, map labels (`name:sr-Latn` → `name:latin`, never plain `name`), docs.
 
+## Design rules (user, 2026-11-30)
+- **Calm rule — Never too busy: phone screens show only what is needed for the next step, with one primary action, progressive disclosure (details behind a tap), and at most a few visible choices per section. Desktop and large screens may be a little denser, but the user must never feel overwhelmed.** Designer and product agents check every screen against it.
+- **Device rule (user, 2026-11-30) — design for how each device is used:** the phone is touch- and voice-first (people are out and about, moving from school to school; one-thumb reach, big targets, voice for notes). Desktop is mouse- and keyboard-first (people sit at a desk): hover states, keyboard shortcuts, the command palette, right-click / context menus, drag and drop, multi-select, wider multi-pane layouts and typing or pasting as normal input. A feature that is central on the phone may be quieter on desktop and vice versa (e.g. Reci Tomi is a prominent floating button on the phone but a normal sidebar item plus a quiet header button and the R key on desktop). Never just stretch the phone layout.
+- Corner radii only through the tokens in `:root` (`--r-pill`, `--r-field`, `--r-row`, `--r-card`, `--r-sheet`, `--r-xs`); no raw px radius in `styles.css` (a test fails on it).
+
 ## Release protocol (user rules, from 2026-11-28)
 - Run the three suites one at a time, in order: `npm test` → `node tests/e2e/run.mjs` → `node tests/e2e/run.mjs --built`
   — all in `npm run verify` (release bump, suites in order, source-tree hash before/after, lock against overlapping runs).
+- **Parallel browser suite — on trial (user, typed in this session, 2026-12-02: "Approved: parallel browser tests per the plan; update the release rule in CLAUDE.md"):**
+  the three suites still run strictly in order and never overlap; only the inside of one browser suite may run in parallel (`tests/e2e/parallel.mjs`: spec
+  files shared over workers, each with its own server, browser and storage; tests tagged `serial: true` — frame rate, update timing — run alone afterwards;
+  no automatic retries). While on trial the OLD sequential suite is the release gate and `npm run verify` also runs the parallel one and compares every test by
+  name (`tests/e2e/parallel-ledger.json`). Parallel becomes the gate (`E2E_GATE=parallel`) only after 10 identical runs in a row plus a clean stress run
+  (`node tests/e2e/stress.mjs`: 10 runs under CPU load, zero flakes); a test that ever differs is fixed or tagged serial. `E2E_PARALLEL=0` skips the trial; a
+  nightly sequential run (`.github/workflows/e2e-nightly.yml`) is the safety net. Releases are started with `npm run verify -- <version>` (version files are
+  bumped before the hash; a syntax error or disagreeing versions stop it in seconds). A clone must have the full git history (`git fetch --unshallow`).
+- Fast parallel mode for day-to-day and pre-approval checks (user-approved via the orchestrator, 2026-12-03; proven on e6614d8: 5× parallel + 3× sequential, 572 tests, identical, zero flakes): `npm run e2e:fast` (tests/e2e/parallel.mjs; every worker its own process, server port, Chromium and fresh context per test) may be used for the whole-suite runs before asking for approval. A new flaky test found with it is hunted with `node tests/e2e/flakehunt.mjs` and fixed in the test's wait (never a retry); re-prove with `node tests/e2e/proof.mjs` after big test-harness changes. **Releases always use the sequential `npm run verify` (E2E_PARALLEL=0); the release gate does not change.**
 - Never edit or commit while a run is going; never let two runs overlap. If a file changes during a run, start over.
 - Nothing is pushed unless all three pass.
 - After every push: confirm the GitHub Pages deploy (Actions run) succeeded, then tell the user in one line:
@@ -40,3 +54,5 @@
   before any new feature (see PROGRESS.md "Testing upgrade").
 - MARLI lives in the Gitara repository (read-only reference at /home/user/bagaljivko/gitara in cloud sessions):
   read it only for ideas and approaches — never edit or push to it, never copy its code into TOMA.
+- QA (user rule via QA2, 2026-12-03): the WHOLE browser suite (`node tests/e2e/run.mjs` and `--built`, no `--spec`/`--only` filter) runs green on the merged release candidate (branch + origin/main) before anyone asks the user for approval (the fast parallel mode may be used for this run); QA tests that candidate before the push, hands over failing tests (not only findings), and its "not checked" list is empty or each item is explicitly accepted by the orchestrator. Details in `.claude/agents/toma-qa.md`.
+- Readability is never parked (user rule, 2026-12-03): any design-check finding that something is hard to read (text too small, low contrast, a picture shown too small or cropped so its text can't be read) is fixed in the release where it was found, with its own fail-first test, not deferred to 'later'.

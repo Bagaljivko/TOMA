@@ -8,7 +8,7 @@ const clock = () => T;
 function device(dev, drive, o = {}) {
   const store = o.store || new FakeStore(dev, clock), state = o.state || new FakeState(), asked = [];
   const acct = { id: o.acct || 'g-ana', email: 'ana@example.com' };
-  const engine = createEngine({ drive, store, state, dev, now: clock, gzip: gz, gunzip: gunz, label: dev, account: () => acct, askDelete: async (q) => { asked.push(q); return o.answer || 'keep'; }, log: () => {} });
+  const engine = createEngine({ drive, store, state, dev, now: clock, gzip: gz, gunzip: gunz, label: dev, account: () => acct, askDelete: async (q) => { asked.push(q); return o.answer || 'keep'; }, beforeBulk: o.beforeBulk, writeBlocked: o.writeBlocked, log: () => {} });
   return { dev, store, state, engine, asked, acct, sync: (opts) => engine.round(opts) };
 }
 const ids = (s) => s.live().map((r) => r.id).sort();
@@ -48,7 +48,7 @@ test('each device writes only its own file, with the agreed shape and appPropert
   const fa = [...d.files.values()].find((f) => f.name === ownName('aaa'));
   assert.deepEqual(fa.appProperties, { app: 'toma', dev: 'aaa', v: String(SYNC_V), label: 'aaa' }); // label: device name for the list
   const body = d.read('aaa');
-  assert.equal(body.app, 'toma'); assert.equal(body.v, 1); assert.equal(body.dev, 'aaa'); assert.ok(body.at > 0);
+  assert.equal(body.app, 'toma'); assert.equal(body.v, SYNC_V); assert.equal(body.dev, 'aaa'); assert.ok(body.at > 0);
   assert.deepEqual(body.records.map((r) => r.id), ['p1'], 'only what this device changed — not B\'s record it pulled');
 });
 
@@ -105,11 +105,11 @@ test('every remote rev is observed: the local clock never falls behind another d
   assert.ok(A.store.get('p10').rev > future, 'a new local edit is newer than anything seen');
 });
 
-test('a file from a newer app version is not applied → "update the app"; a corrupt file is skipped', async () => {
+test('a file from a newer app version (v3, one this build does not know) is not applied → "update the app"; a corrupt file is skipped', async () => {
   const d = new FakeDrive(), A = device('aaa', d);
   d.folders.push('fld_x'); A.state.set('sync-folder', 'fld_x');
   const rev = `${String(T).padStart(16, '0')}:0000:`;
-  d.put(ownName('nnn'), { app: 'toma', v: 2, dev: 'nnn', records: [{ id: 'new1', rev: rev + 'nnn' }] }, { app: 'toma', dev: 'nnn', v: '2' });
+  d.put(ownName('nnn'), { app: 'toma', v: 3, dev: 'nnn', records: [{ id: 'new1', rev: rev + 'nnn' }] }, { app: 'toma', dev: 'nnn', v: '3' });
   d.put(ownName('ccc'), null, { app: 'toma', dev: 'ccc', v: '1' }, Buffer.from('not gzip at all'));
   d.put(ownName('ok1'), { app: 'toma', v: 1, dev: 'ok1', records: [{ id: 'good', type: 'passenger', rev: rev + 'ok1' }] }, { app: 'toma', dev: 'ok1', v: '1' });
   const r = await A.sync();
@@ -299,4 +299,103 @@ test('after an app update, a device rewrites its own file in the current format 
   await A.sync();
   assert.equal(d.calls.filter((c) => c === 'update').length, before + 1, 'rewritten');
   assert.equal(own.appProperties.v, String(SYNC_V));
+});
+
+test('N9g: the file version is 2 — files of devices that have not updated (v1) are still read, own file is rewritten as v2, and a v1 build can never read a v2 file', async () => {
+  assert.equal(SYNC_V, 2, 'N9 puts several trips in the Drive folder: builds that know one trip must stop at the version marker');
+  const d = new FakeDrive(), A = device('aaa', d);
+  d.folders.push('fld_x'); A.state.set('sync-folder', 'fld_x');
+  const rev = `${String(T).padStart(16, '0')}:0000:`;
+  d.put(ownName('old'), { app: 'toma', v: 1, dev: 'old', at: T, records: [{ id: 'fromold', type: 'passenger', rev: rev + 'old' }] }, { app: 'toma', dev: 'old', v: '1' });
+  d.put(ownName('aaa'), { app: 'toma', v: 1, dev: 'aaa', at: T, records: [] }, { app: 'toma', dev: 'aaa', v: '1' });
+  const r = await A.sync();
+  assert.equal(r.status, 'ok', 'a v1 file is not "newer"');
+  assert.ok(A.store.get('fromold'), 'what a not-yet-updated device wrote still arrives');
+  const own = d.read('aaa');
+  assert.equal(own.v, 2); assert.equal([...d.files.values()].find((f) => f.appProperties.dev === 'aaa').appProperties.v, '2');
+  assert.deepEqual(Object.keys(own).sort(), ['app', 'at', 'dev', 'label', 'records', 'v'], 'the body is the same as before — only the version marker moved');
+  // what a v1 build does with that file (its engine: skip when the file's version is above its own 1) — the rule it has had since v0.4.0
+  assert.ok(Number(own.v) > 1 && Number([...d.files.values()].find((f) => f.appProperties.dev === 'aaa').appProperties.v) > 1);
+});
+
+test('v0.65 (SS.reset): a missing folder on a device that synced before asks onFolderGone; "reset" stops the round without touching Drive; a first sync or another answer re-creates the folder', async () => {
+  const d = new FakeDrive(), A = device('aaa', d);
+  A.store.create('p1', { firstName: 'Ana' });
+  await A.sync(); // synced once: sync-at is set
+  let asked = 0, answer = 'reset';
+  const gone = { ...d, folder: d.folder.bind(d), list: async () => { throw Object.assign(new Error('folder trashed'), { status: 404 }); }, findOwn: d.findOwn.bind(d), download: d.download.bind(d), create: async () => { throw new Error('must not write'); }, update: async () => { throw new Error('must not write'); } };
+  const engine = createEngine({ drive: gone, store: A.store, state: A.state, dev: 'aaa', now: clock, gzip: gz, gunzip: gunz, label: 'aaa', account: () => A.acct, askDelete: async () => 'keep', onFolderGone: async () => { asked++; return answer; } });
+  assert.equal((await engine.round()).status, 'reset'); assert.equal(asked, 1);
+  assert.equal((await engine.round({ adoptAccount: true }).catch((e) => e)).status === 'reset', false, 'another account is never treated as a reset');
+  assert.equal(asked, 1, 'adopting an account does not ask');
+  // a device that never synced: a missing folder is simply made
+  const fresh = device('bbb', new FakeDrive());
+  const e2 = createEngine({ drive: { ...fresh.engine && {}, folder: async () => 'f1', list: async function () { if (!this.n) { this.n = 1; throw Object.assign(new Error('x'), { status: 404 }); } return []; }, findOwn: async () => '', download: async () => null, create: async () => 'id', update: async () => {} }, store: fresh.store, state: fresh.state, dev: 'bbb', now: clock, gzip: gz, gunzip: gunz, label: 'bbb', account: () => fresh.acct, askDelete: async () => 'keep', onFolderGone: async () => { asked++; return 'reset'; } });
+  const r = await e2.round().catch((e) => ({ status: 'threw', e }));
+  assert.notEqual(r.status, 'reset'); assert.equal(asked, 1, 'a first sync never asks');
+});
+
+test('v0.67: two folders with the same name — the oldest is written to, the newer is only READ, so a record that exists only there reaches every device (nothing deleted)', async () => {
+  const d = new FakeDrive();
+  d.siblings = async () => [...d.folders];
+  const A = device('aaa', d), B = device('bbb', d);
+  d.folders.push('fld_old');
+  A.store.create('p-old', { firstName: 'Ana' }); await A.sync(); // A writes to the OLDEST folder (fld_old)
+  d.folders.push('fld_new'); // a device that raced made a newer folder and wrote there
+  const lost = new FakeStore('ccc', clock); lost.create('p-new-only', { firstName: 'Lena' });
+  d.files.set('f_ccc', { id: 'f_ccc', name: 'dev-ccc.json.gz', parent: 'fld_new', body: await gz({ app: 'toma', v: 2, dev: 'ccc', at: 1, records: lost.records() }), appProperties: { app: 'toma', dev: 'ccc', v: '2' }, modifiedTime: d.tick() });
+  const r = await B.sync();
+  assert.equal(B.store.get('p-old')?.firstName, 'Ana', 'the oldest folder is read');
+  assert.equal(B.store.get('p-new-only')?.firstName, 'Lena', 'a record that only exists in the newer folder is merged in');
+  assert.equal(r.folders, 2); assert.equal(B.state.get('sync-extra', 0), 1);
+  const written = [...d.files.values()].filter((f) => f.appProperties.dev === 'bbb');
+  assert.ok(written.every((f) => f.parent === 'fld_old'), 'B writes only to the oldest folder');
+  assert.ok([...d.files.values()].every((f) => !f.trashed), 'nothing is deleted');
+  // a device that had remembered the NEWER folder joins the oldest one
+  const C = device('ddd', d); C.state.set('sync-folder', 'fld_new'); C.store.create('p-c', { firstName: 'Mira' });
+  await C.sync();
+  assert.equal(C.state.get('sync-folder'), 'fld_old');
+  assert.ok([...d.files.values()].some((f) => f.appProperties.dev === 'ddd' && f.parent === 'fld_old'), 'C now writes to the oldest');
+});
+
+test('N9l: a restore point is taken BEFORE a pull that changes more than 20 records (or asks about deletes), never on the first sync, a small pull or a restore — and a failing snapshot never blocks the sync', async () => {
+  const d = new FakeDrive(), calls = [];
+  const A = device('aaa', d), B = device('bbb', d, { beforeBulk: async (i) => { calls.push({ ...i, seen: ids(B.store).length }); } });
+  for (let i = 0; i < 30; i++) A.store.create('p' + i);
+  await A.sync(); await B.sync(); assert.equal(calls.length, 0, 'the first sync takes none');
+  T += 1000; for (let i = 0; i < 3; i++) A.store.del('p' + i); await A.sync(); await B.sync(); assert.equal(calls.length, 0, 'three changes: no restore point');
+  T += 1000; for (let i = 3; i < 26; i++) A.store.del('p' + i); await A.sync(); await B.sync();
+  assert.equal(calls.length, 1, 'a big pull: one restore point'); assert.ok(calls[0].changed > 20 && calls[0].deletes >= 20, JSON.stringify(calls[0]));
+  assert.equal(calls[0].seen, 27, 'taken BEFORE the records were applied (the old state was still there)');
+  const F = device('fff', d, { beforeBulk: async () => { throw new Error('disk full'); } }); await F.sync();
+  T += 1000; for (let i = 26; i < 30; i++) A.store.del('p' + i); for (let i = 0; i < 25; i++) A.store.create('q' + i); await A.sync();
+  await F.sync(); assert.ok(ids(F.store).includes('q0'), 'the sync went on although the snapshot failed');
+});
+
+test('SG: a build below the minimum READS but never WRITES — its edits stay on the device (status "update") until it is updated, then they go out; a newer file format in the folder blocks writing the same way', async () => {
+  const d = new FakeDrive(); let blocked = false;
+  const N = device('nnn', d), O = device('ooo', d, { writeBlocked: async () => blocked });
+  N.store.create('p0'); N.store.create('p1'); await N.sync(); await O.sync();
+  assert.equal(ids(O.store).length, 2, 'the old build reads what the new one wrote');
+  blocked = true; T += 1000; O.store.create('pOld'); N.store.create('p2'); await N.sync();
+  const r = await O.sync(); assert.equal(r.status, 'update'); assert.equal(r.pushed, 0); assert.equal(r.blocked, true);
+  assert.equal(O.state.get('sync-at'), T, 'a blocked round still records when it last looked'); assert.ok(O.state.get('sync-devices')?.some((x) => x.dev === 'ooo'), 'and keeps its place in the device list');
+  assert.equal(ids(O.store).includes('p2') || O.store.live().some((x) => x.id.startsWith('p2')) , true, 'it still READS: the new record arrived');
+  await N.sync(); assert.ok(!N.store.live().some((x) => x.type === 'pOld' || x.id === 'pOld'), 'but its own edit did not reach the shared folder');
+  assert.ok(O.store.outbox && (await O.store.outbox()).size > 0, 'the edit is kept in the outbox, not lost');
+  blocked = false; T += 1000; const r2 = await O.sync(); assert.equal(r2.status, 'ok'); assert.ok(r2.pushed > 0, 'updated: it writes again');
+  await N.sync(); assert.equal(N.store.live().filter((x) => x.id.length).length >= 4, true, 'the edit made while blocked arrived after the update');
+  // a file from a newer format: the old build must not write either
+  const d2 = new FakeDrive(), M = device('mmm', d2); M.store.create('x0'); await M.sync();
+  const f = await d2.folder(); await d2.create(f, 'dev-zzz.toma.gz', await gz({ app: 'toma', v: SYNC_V + 1, dev: 'zzz', at: T, records: [] }), { app: 'toma', dev: 'zzz', v: String(SYNC_V + 1) });
+  T += 1000; M.store.create('x1'); const rm = await M.sync(); assert.equal(rm.status, 'update'); assert.equal(rm.pushed, 0, 'a newer format in the folder: no write');
+});
+
+test('a Drive 403 "insufficient authentication scopes" (the message alone, as in a user\'s log) is the "scope" reason with the reconnect instructions, not a bare "forbidden"; a full Drive is "quota"', async () => {
+  const { syncReason } = await import('../src/sync.js');
+  assert.equal(syncReason({ status: 403, message: 'Request had insufficient authentication scopes.' }), 'scope');
+  assert.equal(syncReason({ status: 403, reasons: 'ACCESS_TOKEN_SCOPE_INSUFFICIENT' }), 'scope');
+  assert.equal(syncReason({ status: 403, reason: 'storageQuotaExceeded' }), 'quota');
+  assert.equal(syncReason({ status: 403, message: 'something else' }), 'forbidden');
+  assert.equal(syncReason({ status: 401 }), 'auth');
 });
