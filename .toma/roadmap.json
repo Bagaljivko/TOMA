@@ -1,7 +1,7 @@
 {
   "about": "TOMA product roadmap and decisions — the source of truth for what comes next. Every session and every agent reads this first. Never delete, reorder or rewrite items without the user's explicit OK; new ideas are appended as status 'proposed'. Human-readable detail lives in docs/PLAN.md; progress log in PROGRESS.md.",
   "updated": "2026-12-03",
-  "version_at_update": "0.73.2",
+  "version_at_update": "0.74.1",
   "rules": {
     "backlog": [
       "Preserve every existing backlog item, its order and priority. Do not delete, move, merge, rewrite or mark done unless it is actually shipped.",
@@ -1815,7 +1815,7 @@
       "id": "HC.phone",
       "src": "orchestrator 2026-12-02 (J)",
       "title": "Phone/tablet selection mode in Katalog hotela: long-press → select, bottom bar Dodaj u putovanje / Spoji duplikate (today multi-select is desktop-only; on phone and tablet a row adds one hotel at a time)",
-      "status": "done (branch claude/j-hcphone, pending release)",
+      "status": "done (shipped earlier; commit 6b03f44 is on main — status corrected 2026-12-04)",
       "effort": "M"
     },
     {
@@ -1850,7 +1850,7 @@
       "id": "GRAMMAR",
       "src": "orchestrator 2026-12-02 (user: \"Throw them in the idea side and add them to the ideas into the roadmap anyway\")",
       "title": "Decline TOMA like the name Toma across all sr strings (\"u TOMU\", \"Nazad u TOMU\", \"Instaliraj TOMU\", \"Podeli TOMU\", \"noviju verziju TOME\", \"Ažuriraj TOMU\", \"u TOMI\", \"Prvi put u TOMI?\", \"zalepi u TOMU\", \"Ovo nije kopija plana iz TOME\"); the app stays feminine (\"TOMA je instalirana\"); the Reci Tomi persona unchanged. Unit test rejects \"u TOMA\\b\", \"TOMA-u\", \"TOMA-i\" in sr strings.",
-      "status": "in progress (J, next release)",
+      "status": "done (v0.74.1): last two wrong cases fixed (\"razgledaš TOMU\", privacy.html \"koristi TOMU\"); test extended to every preposition and object verb",
       "effort": "S"
     },
     {

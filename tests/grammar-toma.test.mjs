@@ -17,6 +17,8 @@ const BAD = [
   [/\b(Instaliraj|Podeli|Ažuriraj|Isprobaj|Otvori) TOMA\b(?![-\w/])/, 'the verb takes "TOMU"'],
   [/\bverziju TOMA\b(?![-\w/])/, '"verziju TOME"'],
   [/\biz TOMA\b(?![-\w/])/, '"iz TOME"'],
+  [/\b(na|za|sa|od|do|kroz|bez|protiv|ka|prema|uz|kod|preko|po|pre|posle|pored|oko|nakon) TOMA\b(?![-\w/])/i, 'a preposition takes TOME / TOMU / TOMI, never TOMA'],
+  [/\b(razgledaš|razgledaj|otvaraš|instaliraš|deliš|pokreni|pokrećeš|koristiš|koristi|isprobaš|zaboravi|nadogradi|izbaci|povežeš|povežite) TOMA\b(?![-\w/])/i, 'a verb that takes an object needs "TOMU"'],
   [/\b(svom|ovom|tom|mom|tvom) TOM[AIU]\b/, 'the app is feminine: "u svojoj TOMI", not "u svom TOMI"'],
 ];
 test('no sr string uses TOMA in the wrong case', () => {
