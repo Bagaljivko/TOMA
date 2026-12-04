@@ -3,11 +3,6 @@
 - **Roadmap first:** read `.toma/roadmap.json` at the start of every session — the ordered plan, the user's decisions and what we
   do NOT build. Keep it updated (status, decisions). Never delete, reorder or rewrite items without the user's OK; outside
   input and new ideas are appended as `proposed`. Anything that should move earlier is a recommendation for the user.
-- **Cookbook check (user rule, 2026-12-04):** At the start of every session, check the Cookbook's CHANGELOG.md for anything
-  new since your last check, and tell me if something applies here before starting work.
-  (The Cookbook is the private repo `Bagaljivko/Cookbook`; in a cloud session attach it with the add-repository tool and
-  clone it. The last check is recorded in `.toma/cookbook-check.json` — the Cookbook commit and the newest CHANGELOG line
-  seen; update it after each check. The Cookbook gives ideas only; it never overrides this file or the roadmap.)
 - **"All agents run a check" / "svi agenti — provera":** run every agent in `.claude/agents/` in parallel (read-only: product,
   designer, QA, agency expert, tech & privacy, integrations & legal, voice & language, UX), merge their reports, append ideas to the roadmap as `proposed`, list confirmed
   bugs as fixes (fail-first tests), and give the user a short summary of what needs their decision. See `agent_check` in the roadmap.
@@ -27,6 +22,22 @@
   run by `tests/e2e/run.mjs`; `--list`, `--spec=<area>`, `--only=<name>`). Before every push run
   all three: `npm test`, `npm run e2e`, `node tests/e2e/run.mjs --built` — push only when all pass. Log each step in PROGRESS.md.
 - **Serbian Latin only, never Cyrillic** — UI text, sample data, map labels (`name:sr-Latn` → `name:latin`, never plain `name`), docs.
+
+## Cookbook (my reusable recipes and house rules)
+
+Cookbook: github.com/Bagaljivko/Cookbook. Follow its PRINCIPLES.md and every file in its rules/ folder.
+Cookbook last read: 2026-12-04 · starter/README.md
+
+- First time: read INDEX.md, PRINCIPLES.md and every rules/ file, then set "Cookbook last read" to the newest
+  CHANGELOG.md entry (date · name).
+- Session start and after compaction: read only the CHANGELOG.md entries above that one. Open only the files they
+  name that matter for this project, then update the line.
+- Before building something, search INDEX.md for a matching entry and open only that. Open claude-code/ only when
+  the task is about testing, safety, speed or credits.
+- Read starter/ only when creating a new project.
+- When something works well, add it to the Cookbook: TEMPLATE.md for entries, starter/ for setup every new project
+  needs. Add an INDEX.md and a CHANGELOG.md line, run agents/cookbook-keeper.md, commit to main. No secrets or
+  personal data; update an existing entry rather than duplicating it.
 
 ## Design rules (user, 2026-11-30)
 - **Calm rule — Never too busy: phone screens show only what is needed for the next step, with one primary action, progressive disclosure (details behind a tap), and at most a few visible choices per section. Desktop and large screens may be a little denser, but the user must never feel overwhelmed.** Designer and product agents check every screen against it.
