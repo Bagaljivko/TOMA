@@ -27,7 +27,8 @@ await t('payments (6.7) on a phone: price + installments → a payment for sever
   expect(sum === 9000, 'the rest makes the sum exact: ' + sum);
   expect(await pr.locator('.pay-rate [data-ra]').last().isDisabled(), 'the rest is not typed');
   await settle(page); // measure sizes after the sheet and the font have settled
-  const tiny = await pr.evaluate((s) => [...s.querySelectorAll('.chip, .pay-rate input, .pay-rate .icon-btn:not([hidden]), .sheet-f .btn, .seg button, [data-price]')].map((x) => [x.className || x.tagName, Math.round(x.getBoundingClientRect().height)]).filter((r) => r[1] < 43.5));
+  // layout height (offsetHeight), not the drawn box: the preset chip just tapped can still be :active (scale .96 → 42 px) for a moment on a busy machine
+  const tiny = await pr.evaluate((s) => [...s.querySelectorAll('.chip, .pay-rate input, .pay-rate .icon-btn:not([hidden]), .sheet-f .btn, .seg button, [data-price]')].map((x) => [x.className || x.tagName, x.offsetHeight]).filter((r) => r[1] < 43.5));
   expect(tiny.length === 0, `touch targets in 'Cena i rate' under 44 px: ${JSON.stringify(tiny)}`);
   await pr.locator('.sheet-f .btn.primary').tap(); await pr.waitFor({ state: 'detached' });
   let st = await page.evaluate((id) => { const x = window.__toma.store.get(id); return { price: x.price, n: x.rates.length, sum: x.rates.reduce((a, r) => a + r.amount, 0) }; }, g.id);
