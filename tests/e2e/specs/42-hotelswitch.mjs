@@ -29,7 +29,7 @@ await t('Sobe hotel switch thresholds: 1 hotel = no switch; 2–5 = chips (a hot
   await setHotels(page, 1); await page.waitForTimeout(400);
   expect(await page.locator('.v-sobe .hs-row').count() === 0 && /^Palisad · /.test(await page.locator('.v-sobe [data-slot=sub]').innerText()), 'one hotel: no switch, the subtitle names it');
   expect(await page.locator('.v-sobe .hs-solo [data-hs=add]').count() === 1, 'one hotel: only the way to add the next one');
-  await setHotels(page, 5, { empty: 1 }); await page.waitForTimeout(400);
+  await setHotels(page, 5, { empty: 1 }); await page.waitForFunction(() => document.querySelectorAll('.hs-chip').length === 5, null, { timeout: 10000 }); await page.waitForTimeout(200); // wait for the five chips to be DRAWN (a fixed 400 ms after the write was too short on a busy machine: 4 chips once)
   const c5 = await page.evaluate(() => ({ chips: document.querySelectorAll('.hs-chip').length, muted: [...document.querySelectorAll('.hs-chip')].map((c) => c.classList.contains('muted')), lbl: document.querySelector('.hs-lbl')?.textContent, add: !!document.querySelector('[data-hs=add]'), one: !!document.querySelector('.hs-one') }));
   expect(c5.chips === 5 && !c5.one && c5.muted.at(-1) === true && c5.muted.slice(0, -1).every((x) => !x) && /Još bez soba \(1\)/.test(c5.lbl) && c5.add, 'five hotels: chips, the one without rooms last and muted: ' + JSON.stringify(c5));
   await setHotels(page, 6); await page.waitForTimeout(400);
