@@ -170,6 +170,7 @@ async function runTake(id, deps) {
       try { ({ r, bytes, mime } = await viaAudio(x, deps)); route = 'audio'; }
       catch (e) {
         if (e?.code === 'nokey' || e?.code === 'cancelled') throw e;
+        if (['overload', 'minute', 'daily'].includes(e?.code)) throw e; /* Google is busy or the quota is spent: a second request with the live words right away hits the same wall and burns more quota — the clip stays and the take is retried calmly (one request per memo) */
         why = e?.code || e?.message || 'failed';
         if (wordCount(x.text) < MIN_WORDS) throw e; // nothing to fall back on: the real reason is shown, the clip stays for the retry
       }

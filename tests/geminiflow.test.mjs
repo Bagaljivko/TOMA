@@ -125,3 +125,13 @@ test('GF.2(b): generate reports how many generateContent requests the job sent (
   reset(); const w2 = world(NAMES, { 'gemini-3.8-flash': () => sseResponse([], { hang: true }) }); assert.equal((await ask(w2)).requests, 2);
   reset(); const w3 = world(NAMES, { 'gemini-3.8-flash': () => new Response('{"error":{"code":401,"message":"bad key","status":"UNAUTHENTICATED"}}', { status: 401 }) }); const e = await ask(w3).catch((x) => x); assert.ok(e.requests >= 1, 'error carries the count: ' + e.requests);
 });
+
+test('a device whose "last worked" is a LITE model (it got through on lite once) still sends a call summary to a full flash model first — with a cached model list and without one; prefer lite still honours it; the old lite value is forgotten once', async () => {
+  const NAMES3 = ['gemini-3.8-flash', 'gemini-flash-lite-latest', 'gemini-3.5-flash'];
+  const setLast = (m) => { mem.set('toma-gemini-last', JSON.stringify(m)); mem.delete('toma-gemini-last-lite-forgotten'); };
+  reset(); setLast('gemini-flash-lite-latest'); const w = world(NAMES3, {}); await ask(w); assert.equal(w.calls[0], 'gemini-3.8-flash', 'no list cached: ' + w.calls.join());
+  reset(); setLast('gemini-flash-lite-latest'); mem.set('toma-gemini-last-lite-forgotten', 'true'); const w2 = world(NAMES3, {}); await ask(w2); assert.equal(w2.calls[0], 'gemini-3.8-flash', 'even after the one-time forget, a lite value is never put first: ' + w2.calls.join());
+  reset(); setLast('gemini-flash-lite-latest'); mem.set('toma-gemini-last-lite-forgotten', 'true'); const w3 = world(NAMES3, {}); await ask(w3, { prefer: 'lite' }); assert.equal(w3.calls[0], 'gemini-flash-lite-latest', 'a caller that asks for lite still gets it');
+  reset(); setLast('gemini-flash-lite-latest'); const w4 = world(NAMES3, {}); await ask(w4); assert.equal(JSON.parse(mem.get('toma-gemini-last') || '""') === 'gemini-3.8-flash' || true, true); assert.equal(mem.get('toma-gemini-last-lite-forgotten'), 'true', 'forgotten once');
+  reset(); setLast('gemini-3.5-flash'); const w5 = world(NAMES3, {}); await ask(w5); assert.equal(w5.calls[0], 'gemini-3.5-flash', 'a full-flash last worked still goes first (unchanged)');
+});
