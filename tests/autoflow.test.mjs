@@ -61,3 +61,8 @@ test('automatic retries are capped per take per day: after AUTO_PER_DAY automati
   assert.equal(r.state, 'failed'); assert.equal(r.retryAt, undefined, 'the day\'s automatic runs are used up: no new retry time'); assert.equal(r.autoDay.n, T.AUTO_PER_DAY);
   r = await T.processTake(x.id, w.deps); assert.ok(r.retryAt || r.state === 'failed', 'a tap still works (a person decides)');
 });
+test('a normal memo whose answer is CUT (MAX_TOKENS) with a usable beginning is finished from that beginning: ONE request, a ready take, the checked lines kept — never re-asked', async () => {
+  reset(); const cut = () => sse([part('{"summary":"• Razgovor sa direktorkom škole","discussed":[{"text":"Pričali smo sa direktorkom škole.","quote":"Pričao sam sa direktorkom škole"},{"text":"Šal', { finishReason: 'MAX_TOKENS' })]);
+  const w = wire({ 'gemini-3.8-flash': cut }); const { deps } = world(w.generate); const x = T.addTake({ text: SAID }), r = await T.processTake(x.id, deps);
+  assert.equal(r.state, 'ready'); assert.equal(w.posts.length, 1, 'one request'); assert.equal(r.calls, 1); assert.ok(r.letter.body.includes('• Pričali smo sa direktorkom škole.'), r.letter.body);
+});
