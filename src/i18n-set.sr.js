@@ -1,5 +1,8 @@
 // Settings (calm layout, S1) texts — same keys in i18n-set.sr.js / .en.js.
 export default {
+ 'set.gemAdv': "Napredno: izbor modela",
+ 'set.gemPinned': "Model je postavljen na {m}.",
+ 'set.gemBackAuto': "Vrati na Automatski (preporučeno)",
  'rt.discarded': 'Snimak obrisan',
  'rt.undoDiscard': 'Vrati',
  'sw.title': 'Ovo je primer putovanja',

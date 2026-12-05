@@ -140,10 +140,23 @@ Ne piši ime primaoca, pozdrav ni potpis. Ne prepisuj lične podatke dece (JMBG,
   const list = { type: 'ARRAY', items: itemSchema };
   return {
     contents: [{ role: 'user', parts: [{ text: prompt }, ...(audio ? clips.map((c) => ({ inline_data: { mime_type: c.mime, data: c.base64 } })) : [{ text: `Pričanje planera:\n${String(text).slice(0, 30000)}` }]) ] }],
-    generationConfig: { temperature: 0, maxOutputTokens: 4096, responseMimeType: 'application/json',
+    generationConfig: { temperature: 0, maxOutputTokens: audio ? 12288 : 8192, /* room for a normal memo on the FIRST request (the answer carries the notes, the lists and, for a recording, the transcript) */ responseMimeType: 'application/json',
       responseSchema: { type: 'OBJECT', properties: { ...(audio ? { transcript: { type: 'STRING' } } : {}), summary: { type: 'STRING' }, brief: { type: 'STRING' }, topic: { type: 'STRING' }, topicQuote: { type: 'STRING' }, ask: { type: 'STRING' }, askQuote: { type: 'STRING' }, obstacles: { type: 'ARRAY', items: { type: 'STRING' } }, budget: { type: 'STRING' }, dates: { type: 'ARRAY', items: { type: 'STRING' } }, who: { type: 'OBJECT', properties: { name: { type: 'STRING' }, org: { type: 'STRING' } } }, discussed: list, promised: list, toConfirm: list, important: { type: 'ARRAY', items: { type: 'OBJECT', properties: { text: { type: 'STRING' }, quote: { type: 'STRING' }, sub: { type: 'STRING' } }, required: ['text', 'quote'] } }, ...(before ? { contradicts: list } : {}),
         tasks: { type: 'ARRAY', items: { type: 'OBJECT', properties: { title: { type: 'STRING' }, group: { type: 'STRING' }, due: { type: 'STRING' }, quote: { type: 'STRING' } }, required: ['title'] } } }, required: audio ? ['transcript', 'summary'] : ['summary'] } },
   };
+}
+
+/** A JSON answer that stopped halfway: close the open string / arrays / objects after the last complete value. → the object, or null when nothing usable is left (then the caller treats it as an empty answer). */
+export function repairCut(raw) {
+  let t = String(raw || '').replace(/^```(?:json)?\s*/, '').trim(); if (!t.startsWith('{')) return null;
+  for (let cut = t.length; cut > 1; cut = Math.max(1, t.lastIndexOf(',', cut - 1))) {
+    const head = t.slice(0, cut).replace(/,\s*$/, ''), stack = []; let inStr = false, esc = false;
+    for (const ch of head) { if (inStr) { if (esc) esc = false; else if (ch === '\\') esc = true; else if (ch === '"') inStr = false; } else if (ch === '"') inStr = true; else if (ch === '{') stack.push('}'); else if (ch === '[') stack.push(']'); else if (ch === '}' || ch === ']') stack.pop(); }
+    const tail = (inStr ? '"' : '') + stack.reverse().join('');
+    try { const o = JSON.parse(head + tail); if (o && typeof o === 'object' && (o.summary || o.transcript)) return o; } catch { /* try an earlier comma */ }
+    if (cut <= 1) break;
+  }
+  return null;
 }
 
 /**
@@ -155,7 +168,7 @@ export function parseCall(json, notes, { maxItems = MAX_ITEMS, fromAudio = false
   const raw = json?.candidates?.[0]?.content?.parts?.filter((p) => !p.thought).map((p) => p.text || '').join('') || '';
   if (!raw) throw new GeminiError(json?.promptFeedback?.blockReason ? 'blocked' : 'empty');
   let data;
-  try { data = JSON.parse(raw.replace(/^```(?:json)?\s*|\s*```$/g, '')); } catch { throw new GeminiError('empty'); }
+  try { data = JSON.parse(raw.replace(/^```(?:json)?\s*|\s*```$/g, '')); } catch { data = repairCut(raw); if (!data) throw new GeminiError('empty'); } // an answer that was cut off (MAX_TOKENS) is repaired when its beginning is usable, instead of asking again
   const transcript = fromAudio ? toLatin(String(data?.transcript ?? '')).replace(/\s+/g, ' ').trim().slice(0, 20000) : '';
   if (fromAudio && wordCountOf(transcript) < 3) throw new GeminiError('empty'); // audio route: no transcript, nothing to check the quotes against
   notes = fromAudio ? transcript : toLatin(String(notes ?? ''));

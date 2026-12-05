@@ -214,7 +214,10 @@ function geminiPage() {
           <div class="drive-card ${geminiKey() ? 'on' : ''}"><span class="set-ic big">${icon('spark')}</span><div class="set-t"><b>${esc(geminiKey() ? t('set.gemOn') : t('set.gemOff'))}</b><small>${esc(geminiKey() && lastModel() ? t('set.gemWorks', { m: lastModel() }) : t('set.gemHint'))}</small></div></div>
           <form class="gem-form" data-gem-form autocomplete="off">
             <label class="fld"><span>${esc(t('set.gemKey'))}</span><input data-key type="text" class="secret" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="AIza…" value="${geminiKey() ? '••••••••' + esc(geminiKey().slice(-4)) : ''}"></label>
+            ${geminiModel() !== AUTO ? `<p class="note" data-pinned>${icon('info')} <span>${esc(t('set.gemPinned', { m: geminiModel() }))}</span> <button type="button" class="link" data-act="modelAuto">${esc(t('set.gemBackAuto'))}</button></p>` : ''}
+            <details class="gem-adv" data-adv ${geminiModel() !== AUTO ? 'open' : ''}><summary>${esc(t('set.gemAdv'))}</summary>
             <label class="fld"><span>${esc(t('set.gemModel'))}</span><span class="gem-model"><select name="model">${[AUTO, ...modelList()].map((m) => `<option value="${esc(m)}" ${m === geminiModel() ? 'selected' : ''}>${esc(m === AUTO ? t('set.gemAuto') : m)}</option>`).join('')}</select><button type="button" class="icon-btn" data-act="gemModels" title="${esc(t('set.gemRefresh'))}" aria-label="${esc(t('set.gemRefresh'))}" ${geminiKey() ? '' : 'disabled'}>${icon('refresh')}</button></span></label>
+            </details>
             ${hasConsent() ? '' : `<label class="gc-ck"><input type="checkbox" name="consent"><span>${esc(t('gc.ck'))} · <a href="privacy.html?lang=${getLang()}" target="_blank" rel="noopener">${esc(t('gc.policy'))}</a></span></label>`}
             <div class="gem-a"><button type="submit" class="btn primary">${esc(t('common.save'))}</button><button type="button" class="btn" data-act="gemTest">${esc(t('set.gemTest'))}</button>${geminiKey() ? `<button type="button" class="btn ghost" data-act="gemProbe">${esc(t('set.gemProbe'))}</button>` : ''}${geminiKey() ? `<button type="button" class="btn ghost" data-act="gemRemove">${esc(t('set.gemRemove'))}</button>` : ''}<a class="link" href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">${icon('link')} ${esc(t('set.gemGet'))}</a></div>
           </form>
@@ -350,6 +353,8 @@ async function onClick(e) {
       try { const m = await testKey(key, f.elements.model.value); toast(t('set.gemOk', { m })); if (key === geminiKey()) view.render(); } // one tiny request (spends a little quota)
       catch (e) { const x = explainGemini(e); toast(`${x.title} — ${x.body}`, { kind: x.severity === 'error' ? 'bad' : '', ms: 7000 }); }
     });
+  } else if (act === 'modelAuto') {
+    setGemini(geminiKey(), AUTO); dispatchEvent(new Event('toma-gemini')); view.render(); // one calm tap back to Automatski; never switched silently
   } else if (act === 'gemModels') {
     if (noConsent(root.querySelector('[data-gem-form]'))) return;
     await busyRun(b, async () => {

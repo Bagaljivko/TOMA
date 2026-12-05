@@ -1,5 +1,8 @@
 // Settings (calm layout, S1) texts — same keys in i18n-set.sr.js / .en.js.
 export default {
+ 'set.gemAdv': "Advanced: choose a model",
+ 'set.gemPinned': "The model is set to {m}.",
+ 'set.gemBackAuto': "Back to Automatic (recommended)",
  'rt.discarded': 'Recording deleted',
  'rt.undoDiscard': 'Undo',
  'sw.title': 'This is a sample trip',

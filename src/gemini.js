@@ -17,7 +17,7 @@ const API = 'https://generativelanguage.googleapis.com/v1beta';
 export const AUTO = 'auto';
 export const FALLBACK_MODELS = ['gemini-3.8-flash', 'gemini-flash-latest', 'gemini-flash-lite-latest', 'gemini-3.5-flash-lite']; // the 2.5 ones are retired for new keys: last resort only
 /** Voice calls: a long monologue with a JSON answer from a 3.x model can take 40 s+ — one attempt gets 45 s, but the whole read never runs past 90 s (a stuck Google is told so, not waited on). */
-export const VOICE_TIMING = { attempt: 75000, total: 120000 };
+export const VOICE_TIMING = { attempt: 75000, total: 120000, first: 25000, idle: 30000, hedge: 0 }; /* a recording: one model at a time (no parallel hedge); no first text within 25 s = stuck → the next model; 30 s without a new chunk = stalled; 75 s per model, 120 s for the job */
 const MODELS_TTL = 12 * 3600e3, ATTEMPT_MS = 75000, TOTAL_MS = 120000, FIRST_MS = 25000, IDLE_MS = 30000, HEDGE_MS = 10000, BACKOFF_PIN = [2000, 5000], MAX_MODELS = 8;
 // One deadline for the whole read (all models and retries): the import never waits longer than this.
 // Tests on 127.0.0.1 may shorten the timings (local 'gemini-ms' = { attempt, total }).
@@ -157,7 +157,7 @@ export async function generate(body, opts = {}) {
   try { const r = await generateJob(body, opts, stats); return { ...r, requests: stats.n }; }
   catch (e) { if (e && typeof e === 'object') e.requests = stats.n; throw e; }
 }
-async function generateJob(body, { key = geminiKey(), selection = geminiModel(), signal, fetchFn = fetch, timing, allowCut = false, prefer = '', onStatus } = {}, stats) {
+async function generateJob(body, { key = geminiKey(), selection = geminiModel(), signal, fetchFn = fetch, timing, allowCut = false, keepCut = false, prefer = '', onStatus } = {}, stats) {
   if (!key) throw new GeminiError('nokey');
   const T = { attempt: ATTEMPT_MS, total: TOTAL_MS, first: FIRST_MS, idle: IDLE_MS, hedge: HEDGE_MS, backoff: BACKOFF_PIN, ...timing, ...timings() }, end = Date.now() + T.total;
   const say = (step, arg) => { try { onStatus?.(step, arg); } catch { /* a status line never breaks a read */ } };
@@ -246,8 +246,8 @@ async function generateJob(body, { key = geminiKey(), selection = geminiModel(),
       const { status, ok, data } = r;
       logAttempt({ model, status, ms: Date.now() - t0, ...(r.chunks ? { chunks: r.chunks } : {}), msg: ok ? '' : `${String(data?.error?.message || '').slice(0, 140)}${quotaIdOf(data) ? ' [' + quotaIdOf(data) + ']' : ''}` });
       if (ok && data?.candidates?.[0]?.finishReason === 'MAX_TOKENS') {
-        if (allowCut) { countUse(); local.set('gemini-last', model); return { data, model, cut: true }; } // a key check only needs ANY answer: the key works
-        if (grown < 2 && body.generationConfig?.maxOutputTokens && body.generationConfig.maxOutputTokens * 2 ** (grown + 1) <= 32768) { grown++; continue; } // thinking can eat the whole allowance: ask again with double the room (twice at most)
+        if (allowCut || keepCut) { countUse(); local.set('gemini-last', model); return { data, model, cut: true }; } // a key check only needs ANY answer (allowCut); a caller that can use a partial answer (keepCut: a call summary, repaired by the parser) is never asked again
+        if (grown < 2 && body.generationConfig?.maxOutputTokens && body.generationConfig.maxOutputTokens * 2 ** (grown + 1) <= 32768) { grown++; logAttempt({ model, status: 'regrow', msg: `MAX_TOKENS: asked again with more room (${grown}x)` }); continue; } // thinking can eat the whole allowance: ask again with double the room (twice at most)
         countUse(); throw new GeminiError('cut', { model });
       } // the answer stopped halfway
       if (ok) { countUse(); local.set('gemini-last', model); if (vi) local.set('gemini-think', { ...thinkMemo(), [model]: vi }); return { data, model }; } // a thinking level the model refused is not tried again
