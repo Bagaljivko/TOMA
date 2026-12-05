@@ -84,11 +84,15 @@ function markExhausted(model, until) { local.set('gemini-exhausted', { ...exhaus
 async function candidates(key, selection, fetchFn, prefer = '') {
   const out = Object.fromEntries([...Object.entries(exhausted()), ...deadModels(key).map((m) => [m, Infinity])]); // a retired model is skipped like an exhausted one — for good
   if (selection && selection !== AUTO && !out[selection]) return [selection]; // a pinned model that ran out falls back to automatic until the reset
-  const known = lastModel();
+  /* "The model that worked last goes first" must never put a LITE model ahead of a working full flash for a caller that did not ask for lite (a call summary, a plan import): a device that once got through on
+     flash-lite (a 429 / 503 on flash) would otherwise stay on lite for good and read memos worse. The lite model stays a fallback; a lite 'last worked' from older versions is forgotten once. */
+  if (/-lite/.test(lastModel()) && !local.get('gemini-last-lite-forgotten', false)) { local.set('gemini-last', ''); local.set('gemini-last-lite-forgotten', true); }
+  const liteLast = (m) => /-lite/.test(m || '') && prefer !== 'lite';
+  const known = liteLast(lastModel()) ? '' : lastModel();
   if (known && !/preview|exp/.test(known) && !out[known] && !local.get('gemini-models', null)?.list?.length) return [known, ...FALLBACK_MODELS.filter((n) => n !== known && !out[n])].slice(0, MAX_MODELS); // a model has worked before: go straight to it, no list request on the way
   let list = null;
   try { list = await listModels(key, { fetchFn }); } catch (e) { if (e.code === 'key') throw e; }
-  const names = list?.length ? list : FALLBACK_MODELS, last = lastModel(), order = [];
+  const names = list?.length ? list : FALLBACK_MODELS, last = liteLast(lastModel()) ? '' : lastModel(), order = [];
   if (last && !/preview|exp/.test(last) && (!list || list.includes(last))) order.push(last); // the model that worked last goes first — unless it is a '-preview' (a stable one is tried before it)
   for (const n of names) if (!order.includes(n)) order.push(n);
   const all = order.filter((n) => !out[n]), usable = all.some((n) => !/-pro\b|-pro-/.test(n)) ? all.filter((n) => !/-pro\b|-pro-/.test(n)) : all; // a Pro model is never tried while a Flash one is usable (free keys have almost no Pro quota)
@@ -97,7 +101,7 @@ async function candidates(key, selection, fetchFn, prefer = '') {
   let ordered = calm.length ? calm : usable;
   if (prefer === 'lite') { const lite = ordered.find((n) => /-lite/.test(n) && !/preview|exp/.test(n)); if (lite) ordered = [lite, ...ordered.filter((n) => n !== lite)]; } // free-tier friendly: the small model first for short memos (its own quota, far fewer tokens), the full one next
   const pick = ordered.slice(0, MAX_MODELS);
-  logAttempt({ model: 'pick', status: 'order', msg: pick.join(' > ') + (last ? ` (last worked: ${last}${/preview|exp/.test(last) ? ', a preview: not first' : ''})` : '') }); // why this model
+  logAttempt({ model: 'pick', status: 'order', msg: pick.join(' > ') + (lastModel() ? ` (last worked: ${lastModel()}${/preview|exp/.test(lastModel()) ? ', a preview: not first' : liteLast(lastModel()) ? ', a lite model: not first' : ''})` : '') }); // why this model
   return pick;
 }
 /** Lowest thinking a model accepts (reading a list needs none); the last variant sends no setting at all. */

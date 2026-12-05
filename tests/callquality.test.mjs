@@ -116,3 +116,21 @@ test('VM1 (variant): the call card still shows the hidden text collapsed ("Ceo t
   const src = readFileSync(new URL('../src/views/recui.js', import.meta.url), 'utf8');
   assert.ok(/rc\.card\.tx/.test(src) && /rc-tx/.test(src) && /data-card-act=reprocess/.test(src));
 });
+
+// ---- lean: a busy Google is not asked twice ----
+test('lean: when the recording is refused because Google is busy / the quota is spent, there is NO second request with the live words (it would hit the same wall and burn quota) — the take fails calmly with an automatic retry and keeps its clip', async () => {
+  for (const code of ['overload', 'minute', 'daily']) {
+    _useStore(mem()); const w = deps(reply(GOOD)); let n = 0; const { GeminiError } = await import('../src/gemini.js');
+    w.deps.generate = async () => { n++; throw new GeminiError(code, { model: 'm', retryMs: code === 'minute' ? 20000 : undefined }); };
+    w.deps.audio = { on: () => true, get: async () => ({ size: 4000, type: 'audio/webm' }), b64: async () => 'AAAA', del: () => {}, log: () => {} };
+    const x = addTake({ text: SAID, audioId: 'clip_1' }), r = await processTake(x.id, w.deps);
+    assert.equal(r.state, 'failed'); assert.equal(r.err, code); assert.equal(n, 1, code + ': one request, not two');
+  }
+});
+test('lean: an unusable ANSWER (200 but empty / unreadable) still falls back to the live words — that is a different failure and the words can save the memo', async () => {
+  const w = deps(reply(GOOD)); let n = 0; const { GeminiError } = await import('../src/gemini.js');
+  w.deps.generate = async () => { n++; if (n === 1) throw new GeminiError('empty'); return reply(GOOD); };
+  w.deps.audio = { on: () => true, get: async () => ({ size: 4000, type: 'audio/webm' }), b64: async () => 'AAAA', del: () => {}, log: () => {} };
+  const x = addTake({ text: SAID, audioId: 'clip_1' }), r = await processTake(x.id, w.deps);
+  assert.equal(r.state, 'ready'); assert.equal(n, 2);
+});
