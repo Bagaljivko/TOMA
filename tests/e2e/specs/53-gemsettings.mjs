@@ -47,5 +47,5 @@ await t('Gemini settings, a pinned device (desktop): ONE calm line says the mode
 await t('Gemini settings, a pinned device (phone 390): the pinned line and its button fit the screen and the button is touch-sized; the fold opens by itself so the pinned model is visible', { ...PHONE }, async (page) => {
   await boot(page, 'gemini-3.5-flash'); const line = page.locator('[data-pinned]'); await line.waitFor();
   const m = await page.evaluate(() => { const l = document.querySelector('[data-pinned]'), b = l.querySelector('button').getBoundingClientRect(); return { fits: l.scrollWidth <= l.clientWidth + 1 && l.getBoundingClientRect().right <= innerWidth, h: b.height, open: document.querySelector('details.gem-adv').open }; });
-  expect(m.fits && m.h >= 40 && m.open, 'fits, touch-sized, fold open: ' + JSON.stringify(m));
+  expect(m.fits && m.h >= 44 && m.open, 'fits, touch-sized, fold open: ' + JSON.stringify(m));
 });
