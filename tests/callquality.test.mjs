@@ -31,8 +31,8 @@ test('hasLetterLines / composeBody: a letter is only made when a line exists (th
   assert.equal(hasLetterLines([{ kind: 'toConfirm', text: 'Broj učenika.', on: true }]), true);
   assert.ok(/potvrdite da je ovo/.test(composeBody({}, 'sr')), 'the bare frame is the thing the take must not produce (this shows what it looks like)');
 });
-test('the clip gets a real listening time (≥ 45 s on one attempt) and the whole read still ends inside 90 s', () => {
-  assert.ok(AUDIO_TIMING.attempt >= 45000, 'attempt ' + AUDIO_TIMING.attempt); assert.ok(AUDIO_TIMING.total + FALLBACK_TIMING.total <= 90000);
+test('the clip gets a real listening time: 75 s per model, 120 s for the job, one model at a time (user, 2026-12-05 — this replaces the earlier 90 s total)', () => {
+  assert.ok(AUDIO_TIMING.attempt >= 75000, 'attempt ' + AUDIO_TIMING.attempt); assert.equal(AUDIO_TIMING.total, 120000); assert.equal(AUDIO_TIMING.hedge, 0); assert.ok(FALLBACK_TIMING.total <= 45000);
 });
 test('call summaries never ask for the lite model first (recui.js passes no prefer)', () => {
   const src = readFileSync(new URL('../src/views/recui.js', import.meta.url), 'utf8').split('\n').filter((l) => /gemGenerate\(/.test(l)).join('\n');

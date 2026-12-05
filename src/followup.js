@@ -149,7 +149,7 @@ Ne piši ime primaoca, pozdrav ni potpis. Ne prepisuj lične podatke dece (JMBG,
 /** A JSON answer that stopped halfway: close the open string / arrays / objects after the last complete value. → the object, or null when nothing usable is left (then the caller treats it as an empty answer). */
 export function repairCut(raw) {
   let t = String(raw || '').replace(/^```(?:json)?\s*/, '').trim(); if (!t.startsWith('{')) return null;
-  for (let cut = t.length; cut > 1; cut = Math.max(1, t.lastIndexOf(',', cut - 1))) {
+  for (let cut = /[}\]]$/.test(t) ? t.length : t.lastIndexOf(','); cut > 1; cut = t.lastIndexOf(',', cut - 1)) { /* an unfinished last element is dropped: start at the last comma unless the text ends on a closed value */
     const head = t.slice(0, cut).replace(/,\s*$/, ''), stack = []; let inStr = false, esc = false;
     for (const ch of head) { if (inStr) { if (esc) esc = false; else if (ch === '\\') esc = true; else if (ch === '"') inStr = false; } else if (ch === '"') inStr = true; else if (ch === '{') stack.push('}'); else if (ch === '[') stack.push(']'); else if (ch === '}' || ch === ']') stack.pop(); }
     const tail = (inStr ? '"' : '') + stack.reverse().join('');

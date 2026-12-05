@@ -12,7 +12,7 @@ const ev = (o) => `data: ${JSON.stringify(o)}\r\n\r\n`, part = (text, extra = {}
 const sse = (pieces) => new Response(new ReadableStream({ start(c) { for (const p of pieces) c.enqueue(enc.encode(p)); c.close(); } }), { status: 200, headers: { 'content-type': 'text/event-stream' } });
 const modelsRes = (names) => new Response(JSON.stringify({ models: names.map((n) => ({ name: 'models/' + n, supportedGenerationMethods: ['generateContent'] })) }), { status: 200, headers: { 'content-type': 'application/json' } });
 const SAID = 'Pričao sam sa direktorkom škole. Obećao sam da ću do petka poslati ponudu sa cenom po detetu. Treba da potvrde broj učenika.';
-const CALL = { summary: '• Razgovor sa direktorkom škole', discussed: [{ text: 'Pričali smo sa direktorkom škole.', quote: 'Pričao sam sa direktorkom škole' }], promised: [{ text: 'Šaljemo ponudu do petka.', quote: 'poslati ponudu sa cenom po detetu' }], toConfirm: [], important: [], tasks: [] };
+const CALL = { transcript: SAID, summary: '• Razgovor sa direktorkom škole', discussed: [{ text: 'Pričali smo sa direktorkom škole.', quote: 'Pričao sam sa direktorkom škole' }], promised: [{ text: 'Šaljemo ponudu do petka.', quote: 'poslati ponudu sa cenom po detetu' }], toConfirm: [], important: [], tasks: [] };
 const store = () => { const m = new Map(); return { get: (k, d = null) => (m.has(k) ? JSON.parse(m.get(k)) : d), set: (k, v) => m.set(k, JSON.stringify(v)), del: (k) => m.delete(k) }; };
 const NAMES = ['gemini-3.8-flash', 'gemini-flash-lite-latest', 'gemini-3.5-flash'];
 /** A real engine behind the take: counts every generateContent request. */

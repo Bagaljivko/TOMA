@@ -846,12 +846,12 @@ test('every failure code has a short plain label in Serbian and English — Deta
   assert.equal(codeLabelKey('weird'), 'rc.code.other');
 });
 
-test('the whole read ends inside ~90 s: the clip gets 40 s, then the live words 45 s; a words-only take gets the normal voice timing', async () => {
-  const { AUDIO_TIMING, FALLBACK_TIMING } = await import('../src/takes.js'); assert.ok(AUDIO_TIMING.total + FALLBACK_TIMING.total <= 90_000, 'audio + fallback <= 90 s');
+test('a recording is read by one model at a time (user, 2026-12-05, MARLI\'s rule): the clip gets 75 s per model and ~120 s for the job (no parallel hedge), the live words only a 45 s fallback; a words-only take gets the normal voice timing', async () => {
+  const { AUDIO_TIMING, FALLBACK_TIMING } = await import('../src/takes.js'); assert.ok(AUDIO_TIMING.attempt >= 75_000 && AUDIO_TIMING.total === 120_000 && AUDIO_TIMING.hedge === 0 && AUDIO_TIMING.first === 25_000 && AUDIO_TIMING.idle === 30_000, 'MARLI numbers: 25 s first text, 30 s idle, 75 s a model, 120 s the job, no hedge');
   _useStore(mem()); let w = audioWorld(), seen = [], n = 0;
   w.deps.generate = async (body, o) => { seen.push(o?.timing || null); if (++n === 1) throw Object.assign(new Error('slow'), { code: 'timeout' }); return reply(MODEL); };
   const x = addTake({ text: SAID, groupId: 'g1', audioId: 'au1' }); const r = await processTake(x.id, w.deps);
-  assert.equal(r.state, 'ready', 'the words saved the take after the clip failed'); assert.deepEqual(seen, [AUDIO_TIMING, FALLBACK_TIMING], 'clip first (40 s), then the words (45 s)');
+  assert.equal(r.state, 'ready', 'the words saved the take after the clip failed'); assert.equal(seen.length, 2); assert.deepEqual({ ...seen[0], attempt: 0, total: 0 }, { ...AUDIO_TIMING, attempt: 0, total: 0 }, 'clip first: one model at a time, no hedge'); assert.ok(seen[0].attempt >= 75_000 && seen[0].total >= 120_000); assert.deepEqual(seen[1], FALLBACK_TIMING, 'then the words (45 s)');
   _useStore(mem()); w = audioWorld({ on: () => false }); seen = [];
   w.deps.generate = async (body, o) => { seen.push(o?.timing || null); return reply(MODEL); };
   const y = addTake({ text: SAID, groupId: 'g1' }); await processTake(y.id, w.deps); assert.deepEqual(seen, [null], 'words only: the normal voice timing');
