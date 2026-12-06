@@ -23,6 +23,28 @@
   all three: `npm test`, `npm run e2e`, `node tests/e2e/run.mjs --built` — push only when all pass. Log each step in PROGRESS.md.
 - **Serbian Latin only, never Cyrillic** — UI text, sample data, map labels (`name:sr-Latn` → `name:latin`, never plain `name`), docs.
 
+## Cookbook (my reusable recipes and house rules)
+
+Cookbook: github.com/Bagaljivko/Cookbook. Follow its PRINCIPLES.md and every file in its rules/ folder.
+Cookbook last read: 2026-12-05 · shared-free-services
+
+- First time: read INDEX.md, PRINCIPLES.md and every rules/ file, then set "Cookbook last read" to the newest
+  CHANGELOG.md entry (date · name).
+- Session start and after compaction: read only the CHANGELOG.md entries above that one. Open only the files they
+  name that matter for this project, then update the line.
+- Before building something, search, don't browse: grep INDEX.md and the "**Keywords:**" lines in agents/,
+  recipes/, snippets/ and learnings/. Read only the first ~12 lines of the best match (In short, Use when / Skip if),
+  then only the `## ` section you need. Never read a whole folder. Open claude-code/ only for testing, safety, speed
+  or credits.
+- Nothing found: add a line to wanted.md (date · project · what) and commit it, then build.
+- Read starter/ only when creating a new project: start from the closest app in starter/blueprints.md.
+- Give back in the same session (TEMPLATE.md; INDEX.md and CHANGELOG.md lines; agents/cookbook-keeper.md; commit to
+  main; no secrets or personal data; update an entry rather than duplicate it):
+  - It works: code to snippets/ (our own code only), how-to to recipes/, lessons to learnings/; remove your
+    wanted.md line. A good idea for later is one line in ideas.md.
+  - An entry you used failed or needed a fix: correct that entry. Put what failed under Gotchas, make its steps
+    and code the way that works, and fix its top lines so the next project starts the right way.
+
 ## Design rules (user, 2026-11-30)
 - **Calm rule — Never too busy: phone screens show only what is needed for the next step, with one primary action, progressive disclosure (details behind a tap), and at most a few visible choices per section. Desktop and large screens may be a little denser, but the user must never feel overwhelmed.** Designer and product agents check every screen against it.
 - **Device rule (user, 2026-11-30) — design for how each device is used:** the phone is touch- and voice-first (people are out and about, moving from school to school; one-thumb reach, big targets, voice for notes). Desktop is mouse- and keyboard-first (people sit at a desk): hover states, keyboard shortcuts, the command palette, right-click / context menus, drag and drop, multi-select, wider multi-pane layouts and typing or pasting as normal input. A feature that is central on the phone may be quieter on desktop and vice versa (e.g. Reci Tomi is a prominent floating button on the phone but a normal sidebar item plus a quiet header button and the R key on desktop). Never just stretch the phone layout.
